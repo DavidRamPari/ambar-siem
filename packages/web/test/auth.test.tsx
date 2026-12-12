@@ -140,6 +140,56 @@ describe('sign-in flow', () => {
     expect(router.state.location.pathname).toBe('/login');
   });
 
+  it('shows and hides the password, and hides it again when the form is sent', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/login', language: 'en', auth: 'signed-out' });
+    const password = await screen.findByLabelText('Password');
+    expect(password).toHaveAttribute('type', 'password');
+    await user.type(password, 'wrong-password');
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('wrong-password');
+    expect(screen.getByText('Your password is visible.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(screen.getByText('Your password is hidden.')).toBeInTheDocument();
+
+    // Shown while signing in: the field is a password field again before the form is sent.
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    await user.type(screen.getByLabelText('User name'), MOCK_USERNAME);
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong user name or password.');
+  });
+
+  it('names its fields for browsers and password managers', async () => {
+    renderApp({ path: '/login', language: 'en', auth: 'signed-out' });
+    const username = await screen.findByLabelText('User name');
+    const password = screen.getByLabelText('Password');
+    expect(username).toHaveAttribute('name', 'username');
+    expect(username).toHaveAttribute('autocomplete', 'username');
+    expect(password).toHaveAttribute('name', 'password');
+    expect(password).toHaveAttribute('autocomplete', 'current-password');
+    // Shown as text, a password must not reach a spell checker.
+    expect(password).toHaveAttribute('spellcheck', 'false');
+    expect(password.closest('form')).toBe(username.closest('form'));
+  });
+
+  it('warns when Caps Lock is on, in Spanish too', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/login', language: 'es', auth: 'signed-out' });
+    const password = await screen.findByLabelText('Contraseña');
+    expect(screen.getByRole('button', { name: 'Mostrar contraseña' })).toBeInTheDocument();
+    await user.click(password);
+    await user.keyboard('{CapsLock}a');
+    expect(screen.getByText('Bloq Mayús está activado.')).toBeInTheDocument();
+    expect(password).toHaveAccessibleDescription('Bloq Mayús está activado.');
+    await user.keyboard('{CapsLock}b');
+    expect(screen.queryByText('Bloq Mayús está activado.')).not.toBeInTheDocument();
+  });
+
   it('explains a lockout with the waiting time, in Spanish too', async () => {
     server.use(
       http.post('/api/auth/login', () =>
