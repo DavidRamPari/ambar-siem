@@ -119,7 +119,7 @@ export function AlertSidePanel({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 pb-5">
+      <div className="relative flex-1 overflow-y-auto px-5 pb-5">
         <h2
           id="alert-panel-title"
           ref={heading}
@@ -198,7 +198,7 @@ export function AlertSidePanel({
           <div className="mt-4">
             <h3 className="text-small font-bold text-muted">{t('alerts.panel.event')}</h3>
             {/* Log content is attacker-controlled: plain text in a <pre>, never HTML. */}
-            <pre className="mt-1.5 max-h-40 overflow-auto rounded-control border border-line bg-code px-3 py-2 font-mono text-caption whitespace-pre-wrap break-all text-fg">
+            <pre className="relative mt-1.5 max-h-40 overflow-auto rounded-control border border-line bg-code px-3 py-2 font-mono text-caption whitespace-pre-wrap break-all text-fg">
               {firstEvent.message}
             </pre>
           </div>
