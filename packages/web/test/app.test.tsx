@@ -7,9 +7,10 @@ import { THEME_STORAGE_KEY, initialTheme } from '../src/lib/theme';
 import { renderApp } from './render';
 import { server } from './setup';
 
-const pages = [
+const pages: Array<{ link: string | RegExp; heading: string; path: string }> = [
   { link: 'Overview', heading: 'Overview', path: '/' },
-  { link: 'Alerts', heading: 'Alerts', path: '/alerts' },
+  // Alerts carries the count of new alerts: "Alerts 5 new".
+  { link: /^Alerts(, \d+ new)?$/, heading: 'Alerts', path: '/alerts' },
   { link: 'Events', heading: 'Events', path: '/events' },
   { link: 'ATT&CK', heading: 'ATT&CK matrix', path: '/attack' },
   { link: 'Rules', heading: 'Rules', path: '/rules' },
@@ -34,6 +35,49 @@ describe('app shell', () => {
         'page',
       );
     }
+  });
+
+  it('groups the menu by task and counts the new alerts of the last 24 hours (S50-01)', async () => {
+    renderApp({ language: 'en' });
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    const groups = within(nav).getAllByRole('list');
+    expect(
+      groups.map(
+        (list) =>
+          list.getAttribute('aria-labelledby') &&
+          within(list)
+            .getAllByRole('link')
+            .map((l) => l.textContent?.replace(/\d+.*$/, '')),
+      ),
+    ).toEqual([
+      ['Overview', 'Alerts'],
+      ['Events', 'ATT&CK', 'Rules'],
+      ['Hosts', 'Connectors', 'Ingest', 'Security'],
+    ]);
+    for (const name of ['Watch', 'Investigate', 'Configure']) {
+      expect(within(nav).getByRole('heading', { name })).toBeInTheDocument();
+    }
+    const alerts = await within(nav).findByRole('link', { name: /^Alerts, \d+ new$/ });
+    expect(alerts).toBeInTheDocument();
+  });
+
+  it('offers Overview, Alerts, Events and More in the bottom bar, and the rest on More', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp({ language: 'en' });
+    const bar = screen.getByRole('navigation', { name: 'Bottom navigation' });
+    const names = within(bar)
+      .getAllByRole('link')
+      .map((link) => link.textContent?.replace(/\d*, \d+ new/, '').replace(/^\d+/, ''));
+    expect(names).toEqual(['Overview', 'Alerts', 'Events', 'More']);
+    await user.click(within(bar).getByRole('link', { name: 'More' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'More' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/more');
+    const main = screen.getByRole('main');
+    for (const name of ['ATT&CK', 'Rules', 'Hosts', 'Connectors', 'Ingest', 'Security']) {
+      expect(within(main).getByRole('link', { name })).toBeInTheDocument();
+    }
+    expect(within(main).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(within(main).getByRole('group', { name: 'Theme' })).toBeInTheDocument();
   });
 
   it('switches to Spanish, persists the choice and keeps navigation working', async () => {
@@ -92,18 +136,14 @@ describe('app shell', () => {
   });
 
   it('follows the system theme until someone chooses one (S50-03)', () => {
-    const original = window.matchMedia;
     const prefer = (light: boolean) => {
-      window.matchMedia = ((query: string) => ({
-        matches: light && query === '(prefers-color-scheme: light)',
-        media: query,
-        onchange: null,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        dispatchEvent: () => false,
-      })) as typeof window.matchMedia;
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: (query: string) => ({
+          matches: light && query === '(prefers-color-scheme: light)',
+          media: query,
+        }),
+      });
     };
     try {
       prefer(true);
@@ -114,7 +154,8 @@ describe('app shell', () => {
       window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
       expect(initialTheme()).toBe('dark');
     } finally {
-      window.matchMedia = original;
+      // jsdom has no matchMedia of its own.
+      Reflect.deleteProperty(window, 'matchMedia');
     }
   });
 

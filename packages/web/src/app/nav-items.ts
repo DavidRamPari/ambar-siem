@@ -1,0 +1,96 @@
+/**
+ * The menu of direction D (DESIGN.md §5, S50-01): three groups by task. The side bar (from
+ * 1024 px), the phone's bottom bar and its "More" page all draw from this table.
+ */
+import {
+  Activity,
+  Bell,
+  Cable,
+  FileUp,
+  Grid3x3,
+  KeyRound,
+  LayoutDashboard,
+  Menu,
+  ScrollText,
+  Server,
+  type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useOverviewStats } from '../api/hooks';
+import { rangeQuery } from '../lib/time-range';
+
+export type NavKey =
+  | 'overview'
+  | 'alerts'
+  | 'events'
+  | 'attack'
+  | 'rules'
+  | 'hosts'
+  | 'connectors'
+  | 'ingest'
+  | 'security';
+
+export interface NavItem {
+  to: string;
+  key: NavKey;
+  icon: LucideIcon;
+}
+
+export type NavGroupKey = 'watch' | 'investigate' | 'configure';
+
+export const NAV_GROUPS: ReadonlyArray<{ key: NavGroupKey; items: readonly NavItem[] }> = [
+  {
+    key: 'watch',
+    items: [
+      { to: '/', key: 'overview', icon: LayoutDashboard },
+      { to: '/alerts', key: 'alerts', icon: Bell },
+    ],
+  },
+  {
+    key: 'investigate',
+    items: [
+      { to: '/events', key: 'events', icon: Activity },
+      { to: '/attack', key: 'attack', icon: Grid3x3 },
+      { to: '/rules', key: 'rules', icon: ScrollText },
+    ],
+  },
+  {
+    key: 'configure',
+    items: [
+      { to: '/hosts', key: 'hosts', icon: Server },
+      { to: '/connectors', key: 'connectors', icon: Cable },
+      { to: '/ingest', key: 'ingest', icon: FileUp },
+      { to: '/security', key: 'security', icon: KeyRound },
+    ],
+  },
+];
+
+/** The phone's bottom bar: the two pages of Watch, Events, and More for the rest. */
+export const BOTTOM_ITEMS: readonly NavItem[] = [
+  { to: '/', key: 'overview', icon: LayoutDashboard },
+  { to: '/alerts', key: 'alerts', icon: Bell },
+  { to: '/events', key: 'events', icon: Activity },
+];
+export const MORE_ICON = Menu;
+
+/** Pages reached from "More" on a phone: those not in the bottom bar. */
+export const MORE_GROUPS = NAV_GROUPS.map((group) => ({
+  ...group,
+  items: group.items.filter((item) => !BOTTOM_ITEMS.some((bottom) => bottom.key === item.key)),
+})).filter((group) => group.items.length > 0);
+
+/** New alerts in the last 24 hours, the number on Alerts in the menu (the Overview's figure). */
+export function useNewAlertCount(): number | undefined {
+  // The window slides with the clock, a minute at a time, like the Overview's query key.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const query = useMemo(
+    () => ({ ...rangeQuery({ kind: 'preset', preset: '24h' }, now), bucket: '1h' as const }),
+    [now],
+  );
+  const stats = useOverviewStats(query);
+  return stats.data?.alerts.byStatus.new;
+}

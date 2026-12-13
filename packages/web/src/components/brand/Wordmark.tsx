@@ -55,10 +55,19 @@ export function Wordmark({ height = 20, className }: { height?: number; classNam
  * The primary lockup: the tower with its light, then the word, in one drawing so the tower's
  * top meets the tip of the accent and its base the baseline. The product name is text.
  */
-export function Lockup({ size = 'md', className }: { size?: 'md' | 'lg'; className?: string }) {
+const LOCKUP_HEIGHT = { md: 26, rail: 30, lg: 54 } as const;
+
+export function Lockup({
+  size = 'md',
+  className,
+}: {
+  /** 26 px; 30 px in the side bar (DESIGN.md §5); 54 px on the sign-in page. */
+  size?: keyof typeof LOCKUP_HEIGHT;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const geometry = lockupGeometry();
-  const height = size === 'lg' ? 54 : 26;
+  const height = LOCKUP_HEIGHT[size];
   return (
     <span className={clsx('inline-flex items-center', className)}>
       <svg

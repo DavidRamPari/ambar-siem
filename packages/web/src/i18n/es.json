@@ -3,13 +3,17 @@
     "name": "Ámbar",
     "skipToContent": "Saltar al contenido",
     "mainNavigation": "Navegación principal",
-    "openMenu": "Abrir el menú",
-    "closeMenu": "Cerrar el menú",
     "groups": {
       "system": "Sistema",
       "display": "Preferencias",
       "account": "Cuenta"
-    }
+    },
+    "bottomNavigation": "Navegación inferior",
+    "searchEvents": "Buscar eventos",
+    "newCount_one": "{{count}} nueva",
+    "newCount_other": "{{count}} nuevas",
+    "silentHosts_one": "{{count}} host sin datos",
+    "silentHosts_other": "{{count}} hosts sin datos"
   },
   "nav": {
     "overview": "Resumen",
@@ -20,7 +24,13 @@
     "ingest": "Ingesta",
     "hosts": "Hosts",
     "connectors": "Conectores",
-    "security": "Seguridad"
+    "security": "Seguridad",
+    "groups": {
+      "watch": "Vigilar",
+      "investigate": "Investigar",
+      "configure": "Configurar"
+    },
+    "more": "Más"
   },
   "auth": {
     "login": {

@@ -3,13 +3,17 @@
     "name": "Ámbar",
     "skipToContent": "Skip to content",
     "mainNavigation": "Main navigation",
-    "openMenu": "Open the menu",
-    "closeMenu": "Close the menu",
     "groups": {
       "system": "System",
       "display": "Preferences",
       "account": "Account"
-    }
+    },
+    "bottomNavigation": "Bottom navigation",
+    "searchEvents": "Search events",
+    "newCount_one": "{{count}} new",
+    "newCount_other": "{{count}} new",
+    "silentHosts_one": "{{count}} host without data",
+    "silentHosts_other": "{{count}} hosts without data"
   },
   "nav": {
     "overview": "Overview",
@@ -20,7 +24,13 @@
     "ingest": "Ingest",
     "hosts": "Hosts",
     "connectors": "Connectors",
-    "security": "Security"
+    "security": "Security",
+    "groups": {
+      "watch": "Watch",
+      "investigate": "Investigate",
+      "configure": "Configure"
+    },
+    "more": "More"
   },
   "auth": {
     "login": {

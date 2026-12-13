@@ -207,13 +207,22 @@ interface SegmentedProps<T extends string> {
   label: string;
   /** Show the label above the control (default) or only to assistive technology. */
   showLabel?: boolean;
-  options: ReadonlyArray<{ value: T; label: string; lang?: string; title?: string }>;
+  options: ReadonlyArray<{
+    value: T;
+    label: string;
+    lang?: string;
+    title?: string;
+    /** The accessible name when the visible label is short ("EN" for English). */
+    ariaLabel?: string;
+  }>;
   value: T;
   onChange: (value: T) => void;
   className?: string;
+  /** Smaller buttons, for the side bar's foot. */
+  compact?: boolean;
 }
 
-/** One choice out of a few, as pressed buttons; the selected one is yellow. */
+/** One choice out of a few, as pressed buttons; the selected one has an amber edge. */
 export function Segmented<T extends string>({
   label,
   showLabel = true,
@@ -221,6 +230,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   className,
+  compact = false,
 }: SegmentedProps<T>) {
   return (
     <div className={clsx('flex flex-col gap-1.5', className)}>
@@ -242,10 +252,12 @@ export function Segmented<T extends string>({
               type="button"
               lang={option.lang}
               title={option.title}
+              aria-label={option.ariaLabel}
               aria-pressed={pressed}
               onClick={() => onChange(option.value)}
               className={clsx(
-                'h-8 rounded-badge px-3 text-small font-semibold transition-colors duration-100',
+                'rounded-badge text-small font-semibold transition-colors duration-100',
+                compact ? 'h-7 px-2.5' : 'h-8 px-3',
                 pressed
                   ? 'bg-selected text-fg ring-1 ring-accent-edge ring-inset'
                   : 'text-muted hover:bg-hover hover:text-fg active:bg-pressed',

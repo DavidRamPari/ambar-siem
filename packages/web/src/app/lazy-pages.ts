@@ -13,3 +13,4 @@ export const HostsPage = lazy(() => import('../features/hosts/HostsPage'));
 export const ConnectorsPage = lazy(() => import('../features/connectors/ConnectorsPage'));
 export const LoginPage = lazy(() => import('../features/auth/LoginPage'));
 export const SecurityPage = lazy(() => import('../features/auth/SecurityPage'));
+export const MorePage = lazy(() => import('./MorePage'));
