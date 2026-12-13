@@ -1,6 +1,6 @@
 /**
  * Pure presentation helpers of the S7b redesign: timeline folding, user names, trends,
- * axis widths, urgency order and the drawn brand letters.
+ * axis widths, urgency order, and the drawn brand: letters, mark and lockup (S49).
  */
 import type { Alert, NormalizedEvent } from '@centinela/shared';
 import { render, screen } from '@testing-library/react';
@@ -9,8 +9,11 @@ import { MemoryRouter } from 'react-router';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 import { CorridorNumber } from '../src/components/brand/CorridorNumber';
-import { DIGITS, LETTERS, MARKS, layout } from '../src/components/brand/corridor';
+import { DIGITS, LETTERS, MARKS, WORDMARK, layout, topOf } from '../src/components/brand/corridor';
+import { lockupGeometry } from '../src/components/brand/lockup';
 import { Mark } from '../src/components/brand/Mark';
+import { TOWER } from '../src/components/brand/mark-paths';
+import { Lockup } from '../src/components/brand/Wordmark';
 import { displayUser, primaryEntity, userDomains } from '../src/features/alerts/entities';
 import { groupTimeline, whatKey } from '../src/features/alerts/timeline/group';
 import { Timeline } from '../src/features/alerts/timeline/Timeline';
@@ -228,6 +231,38 @@ describe('brand', () => {
     expect(LETTERS.i?.dot).toBeDefined();
   });
 
+  it('draws the wordmark Ámbar with one precomposed Á and its accent', () => {
+    expect([...WORDMARK]).toEqual(['\u00C1', 'm', 'b', 'a', 'r']);
+    expect(WORDMARK).toBe(WORDMARK.normalize('NFC'));
+    for (const char of WORDMARK) expect(LETTERS[char]).toBeDefined();
+    expect(LETTERS['\u00C1']?.accent).toHaveLength(4);
+    // The accent rises above the ascender; the tittle of the i does not.
+    expect(topOf(WORDMARK, LETTERS)).toBe(-2.4);
+    expect(topOf('centinela', LETTERS)).toBe(0);
+  });
+
+  it('makes the tower exactly as tall as the word with its accent', () => {
+    const lockup = lockupGeometry();
+    const [, , boxWidth, boxHeight] = TOWER.box;
+    expect(lockup.towerY).toBeCloseTo(lockup.top, 9);
+    expect(lockup.towerY + boxHeight * lockup.towerScale).toBeCloseTo(7, 9);
+    expect(lockup.towerX).toBeCloseTo(8.5 * lockup.towerScale, 9);
+    expect(lockup.wordX).toBeCloseTo(boxWidth * lockup.towerScale + 2, 9);
+    expect(lockup.width).toBeCloseTo(lockup.wordX + layout(WORDMARK, LETTERS).width, 9);
+  });
+
+  it('names the lockup in text and hides the drawing from screen readers', () => {
+    const i18n = createI18n('es');
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <Lockup />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText('Ámbar')).toHaveClass('sr-only');
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelectorAll('polygon')).toHaveLength(1);
+  });
+
   it('lays out glyphs with tracking and gives unknown characters a gap', () => {
     const { items, width } = layout('10', DIGITS);
     expect(items.map((item) => item.x)).toEqual([0, 4.9]);
@@ -242,12 +277,21 @@ describe('brand', () => {
   });
 
   it('draws the mark in colour or in one colour', () => {
-    const { container, rerender } = render(<Mark title="Centinela" />);
-    expect(screen.getByRole('img', { name: 'Centinela' })).toBeInTheDocument();
-    expect(container.querySelectorAll('path, rect')).toHaveLength(3);
+    const { container, rerender } = render(<Mark title="Ámbar" />);
+    expect(screen.getByRole('img', { name: 'Ámbar' })).toBeInTheDocument();
+    expect(container.querySelectorAll('path')).toHaveLength(2);
+    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '-8.5 0 20.5 22');
     rerender(<Mark mono />);
-    for (const shape of container.querySelectorAll('path, rect')) {
+    for (const shape of container.querySelectorAll('path')) {
       expect(shape).toHaveAttribute('fill', 'currentColor');
     }
+  });
+
+  it('switches to the drawing made for 16 px at small sizes', () => {
+    const { container, rerender } = render(<Mark size={16} />);
+    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 0 16 16');
+    expect(container.querySelector('svg')).toHaveAttribute('width', '16');
+    rerender(<Mark size={44} />);
+    expect(container.querySelector('svg')).toHaveAttribute('width', String((44 * 20.5) / 22));
   });
 });

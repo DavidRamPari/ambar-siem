@@ -84,7 +84,7 @@ describe('PlaybookPanel', () => {
     const card = await playbookCard('Playbook');
     // Centinela's own rules: playbooks come later, and the panel says so calmly.
     expect(
-      await within(card).findByText("Playbooks for Centinela's own rules are on the way"),
+      await within(card).findByText("Playbooks for Ámbar's own rules are on the way"),
     ).toBeInTheDocument();
     expect(within(card).queryByRole('note')).not.toBeInTheDocument();
     expect(within(card).queryByRole('alert')).not.toBeInTheDocument();

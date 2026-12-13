@@ -131,13 +131,11 @@
   --c-heat-c-4: #8fabd0;
   --c-heat-c-4-fg: #0f2236;
 
-  /* The brand's colours are the same in both themes (BRAND_COLORS in brand/svg.ts). */
-  --c-brand-yellow: #f2c94c;
-  --c-brand-red: #e5534b;
-  --c-brand-blue: #5d84c2;
-  --c-brand-keyline: #1a1a1a;
-  /* Yellow letters vanish on white: the light wordmark is ink, the mark keeps the colours. */
-  --c-brand-wordmark: #1a1a1a;
+  /* The brand (docs/decisions/S49.md, BRAND_COLORS in brand/svg.ts): on light backgrounds
+   * the tower and the letters are ebony and the light and the accent deep amber, since the
+   * amber of the dark theme is too pale on white. */
+  --c-brand-ink: #17130f;
+  --c-brand-light: #b8701a;
 }
 
 /* Dark theme ("arcade"), the default and the design target. Neutral greys carry the
@@ -209,11 +207,8 @@
   --c-heat-c-4: #45618a;
   --c-heat-c-4-fg: #eef3fa;
 
-  --c-brand-yellow: #f2c94c;
-  --c-brand-red: #e5534b;
-  --c-brand-blue: #5d84c2;
-  --c-brand-keyline: #000000;
-  --c-brand-wordmark: #f2c94c;
+  --c-brand-ink: #f4eedf;
+  --c-brand-light: #f0a83f;
 }
 
 @theme inline {

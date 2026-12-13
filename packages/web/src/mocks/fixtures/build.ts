@@ -1572,7 +1572,7 @@ export function createMockDb({ seed = 42, now = Date.now() }: MockDbOptions = {}
       firstSeen: new Date(silentSince).toISOString(),
       lastSeen: new Date(raisedAt).toISOString(),
       count: 1,
-      author: 'Centinela',
+      author: 'Ámbar',
       ruleUrl: null,
       license: 'MIT',
       createdAt: new Date(raisedAt).toISOString(),

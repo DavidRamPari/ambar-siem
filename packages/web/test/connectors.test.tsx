@@ -274,7 +274,7 @@ describe('connectors page', () => {
 
       await user.click(within(card).getByRole('button', { name: 'Remove m365-viejo' }));
       expect(
-        within(card).getByText(/^Remove m365-viejo\? Centinela stops reading it/),
+        within(card).getByText(/^Remove m365-viejo\? Ámbar stops reading it/),
       ).toBeInTheDocument();
       await user.click(
         within(card).getAllByRole('button', { name: 'Remove m365-viejo' })[1] as HTMLElement,

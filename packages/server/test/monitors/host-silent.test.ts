@@ -59,7 +59,7 @@ describe('centinela-host-silent: candidates', () => {
         level: 'medium',
         techniques: ['T1685'],
         tactics: ['defense-impairment'],
-        author: 'Centinela',
+        author: 'Ámbar',
         url: null,
         license: 'MIT',
       },
@@ -321,7 +321,7 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
     expect(detail.alert).toMatchObject({
       ruleType: 'system',
       ruleTitle: 'A host stopped sending events',
-      author: 'Centinela',
+      author: 'Ámbar',
       license: 'MIT',
       ruleUrl: null,
     });

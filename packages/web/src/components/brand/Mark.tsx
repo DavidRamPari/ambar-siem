@@ -1,14 +1,13 @@
 /**
- * The Centinela mark, "Containment" (docs/decisions/S7b.md): the defender (yellow) and the
- * ground it guards (blue) close in from opposite corners around a threat (red). Drawn on a
- * 16-unit grid so the 16 px favicon is pixel-aligned; the pieces never touch, so the mark
- * also works in one colour.
+ * The Ámbar mark (docs/decisions/S49.md): the tower that keeps watch and, behind it, its
+ * light. At 20 px and below it draws `TOWER_SMALL`, the version made for small sizes; the
+ * light keeps a gap from the tower, so the mark also works in one colour.
  */
 import { clsx } from 'clsx';
-import { MARK_PATHS } from './mark-paths';
+import { TOWER, TOWER_SMALL } from './mark-paths';
 
 interface MarkProps {
-  /** Rendered size in pixels (the mark is square). */
+  /** Rendered height in pixels; the width follows the drawing. */
   size?: number;
   /** One-colour version in `currentColor`. */
   mono?: boolean;
@@ -17,36 +16,25 @@ interface MarkProps {
   title?: string;
 }
 
+const SMALL_MAX = 20;
+
 export function Mark({ size = 24, mono = false, className, title }: MarkProps) {
-  const fill = (color: string) => (mono ? 'currentColor' : `var(${color})`);
+  const small = size <= SMALL_MAX;
+  const [x, y, w, h] = TOWER.box;
+  const paths = small ? TOWER_SMALL : TOWER;
   return (
     <svg
-      width={size}
+      width={small ? size : (size * w) / h}
       height={size}
-      viewBox="0 0 16 16"
+      viewBox={small ? '0 0 16 16' : `${x} ${y} ${w} ${h}`}
       className={clsx('shrink-0', className)}
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
       focusable="false"
     >
-      <path
-        d={MARK_PATHS.defender}
-        fill={fill('--c-brand-yellow')}
-        // Light theme: a dark keyline keeps the yellow piece visible on white.
-        stroke={mono ? undefined : 'var(--c-brand-keyline)'}
-        strokeWidth={mono ? undefined : 0.4}
-        paintOrder="stroke"
-      />
-      <path d={MARK_PATHS.ground} fill={fill('--c-brand-blue')} />
-      <rect
-        x={MARK_PATHS.threat.x}
-        y={MARK_PATHS.threat.y}
-        width={MARK_PATHS.threat.size}
-        height={MARK_PATHS.threat.size}
-        rx={MARK_PATHS.threat.radius}
-        fill={fill('--c-brand-red')}
-      />
+      <path d={paths.light} fill={mono ? 'currentColor' : 'var(--c-brand-light)'} />
+      <path d={paths.ink} fill={mono ? 'currentColor' : 'var(--c-brand-ink)'} />
     </svg>
   );
 }

@@ -25,8 +25,8 @@ export const HOST_SILENT: MonitorMeta = {
     es: 'Un host dejó de enviar eventos',
   },
   description: {
-    en: 'Centinela has received nothing from this host for longer than its limit. The machine may be off or disconnected, or someone may have stopped or reconfigured its log shipper to hide what they do. Check that the host is up and its shipper running; if the silence is expected (a laptop that comes and goes), set the host to have no limit.',
-    es: 'Centinela no ha recibido nada de este host durante más tiempo que su límite. La máquina puede estar apagada o desconectada, o alguien pudo detener o cambiar su agente de envío de logs para ocultar lo que hace. Revisa que el host esté encendido y su agente funcionando; si el silencio es normal (una laptop que va y viene), quítale el límite al host.',
+    en: 'Ámbar has received nothing from this host for longer than its limit. The machine may be off or disconnected, or someone may have stopped or reconfigured its log shipper to hide what they do. Check that the host is up and its shipper running; if the silence is expected (a laptop that comes and goes), set the host to have no limit.',
+    es: 'Ámbar no ha recibido nada de este host durante más tiempo que su límite. La máquina puede estar apagada o desconectada, o alguien pudo detener o cambiar su agente de envío de logs para ocultar lo que hace. Revisa que el host esté encendido y su agente funcionando; si el silencio es normal (una laptop que va y viene), quítale el límite al host.',
   },
   techniques: TECHNIQUES,
   // From ATT&CK, as rule tactics are: never trusted from a tag alone.
@@ -45,7 +45,7 @@ export function monitorRuleInfo(meta: MonitorMeta): AlertRuleInfo {
     level: meta.level,
     techniques: [...meta.techniques],
     tactics: [...meta.tactics],
-    author: 'Centinela',
+    author: 'Ámbar',
     url: null,
     license: 'MIT',
   };

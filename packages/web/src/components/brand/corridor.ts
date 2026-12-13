@@ -1,8 +1,9 @@
 /**
- * "Corridor", Centinela's drawn letters (docs/decisions/S7b.md, brand sheet): one-unit
- * monoline strokes on an orthogonal grid that turn corners with a one-unit radius, like a
- * corridor of a maze. Paths are stroke centrelines; the glyph box is 7 units tall (ascender
- * at 0, x-height at 2, baseline at 7). Used for the wordmark and the Overview numbers only.
+ * "Corridor", the product's drawn letters (docs/decisions/S7b.md, brand sheet; S49 added
+ * the letters of Ámbar): one-unit monoline strokes on an orthogonal grid that turn corners
+ * with a one-unit radius, like a corridor of a maze. Paths are stroke centrelines; the glyph
+ * box is 7 units tall (ascender at 0, x-height at 2, baseline at 7). Used for the wordmark
+ * and the Overview numbers only.
  */
 
 export interface Glyph {
@@ -10,11 +11,20 @@ export interface Glyph {
   width: number;
   /** Stroke centreline path. */
   d: string;
-  /** Square drawn in the threat colour (the tittle of the i). */
+  /** Square drawn in the accent colour (the tittle of the i). */
   dot?: { x: number; y: number };
+  /**
+   * An acute accent, filled in the accent colour: the only diagonal of the alphabet, one
+   * unit thick and cut flat at top and bottom like the grid. It rises above the ascender, so
+   * a word that has one is taller than 7 units (see `topOf`).
+   */
+  accent?: readonly (readonly [number, number])[];
 }
 
-/** Letters of the wordmark, lowercase. */
+/** The product's name as the wordmark draws it: Á is U+00C1, one character. */
+export const WORDMARK = 'Ámbar';
+
+/** Letters of the wordmarks: `centinela` (S7b) and `Ámbar` (S49). */
 export const LETTERS: Readonly<Record<string, Glyph>> = {
   c: { width: 4, d: 'M3.5 2.5H1.5A1 1 0 0 0 0.5 3.5V5.5A1 1 0 0 0 1.5 6.5H3.5' },
   e: {
@@ -26,7 +36,36 @@ export const LETTERS: Readonly<Record<string, Glyph>> = {
   i: { width: 1, d: 'M0.5 2V7', dot: { x: 0, y: 0 } },
   l: { width: 2, d: 'M0.5 0V5.5A1 1 0 0 0 1.5 6.5H1.8' },
   a: { width: 4, d: 'M3.5 2.5H1.5A1 1 0 0 0 0.5 3.5V5.5A1 1 0 0 0 1.5 6.5H3.5M3.5 2V7' },
+  m: {
+    width: 6,
+    d: 'M0.5 7V3.5A1 1 0 0 1 1.5 2.5H2A1 1 0 0 1 3 3.5V7M3 3.5A1 1 0 0 1 4 2.5H4.5A1 1 0 0 1 5.5 3.5V7',
+  },
+  b: { width: 4, d: 'M0.5 0V7M0.5 2.5H2.5A1 1 0 0 1 3.5 3.5V5.5A1 1 0 0 1 2.5 6.5H0.5' },
+  r: { width: 3, d: 'M0.5 7V3.5A1 1 0 0 1 1.5 2.5H2.8' },
+  // Á: a capital as tall as the ascender, an arch with a crossbar; 4.5 units wide, between
+  // the digits (4) and a wide capital (5). Its accent rises at about 53 degrees.
+  Á: {
+    width: 4.5,
+    d: 'M0.5 7V1.5A1 1 0 0 1 1.5 0.5H3A1 1 0 0 1 4 1.5V7M0.5 4H4',
+    accent: [
+      [1.33, -0.8],
+      [2.58, -0.8],
+      [3.78, -2.4],
+      [2.53, -2.4],
+    ],
+  },
 };
+
+/** The highest point of a word, in units: 0, or above it when a letter carries an accent. */
+export function topOf(text: string, glyphs: Readonly<Record<string, Glyph>>): number {
+  let top = 0;
+  for (const char of text) {
+    const glyph = glyphs[char];
+    if (glyph?.dot) top = Math.min(top, glyph.dot.y);
+    for (const [, y] of glyph?.accent ?? []) top = Math.min(top, y);
+  }
+  return top;
+}
 
 /** Digits, as tall as the ascender (0 to 7). */
 export const DIGITS: Readonly<Record<string, Glyph>> = {

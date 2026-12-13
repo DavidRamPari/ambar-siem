@@ -1,60 +1,84 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { LETTERS, layout } from './corridor';
-import { Mark } from './Mark';
+import { LETTERS, WORDMARK, layout, topOf } from './corridor';
+import { lockupGeometry } from './lockup';
+import { TOWER } from './mark-paths';
 
-const WORD = 'centinela';
-const HEIGHT_UNITS = 7;
+const PAD = 0.1;
+
+/** The letters of a word in Corridor: strokes in the ink colour, accents in the light's. */
+function Letters({ word }: { word: string }) {
+  return layout(word, LETTERS).items.map(({ x, char }, index) => {
+    const glyph = LETTERS[char];
+    if (!glyph) return null;
+    return (
+      <g key={index} transform={`translate(${x} 0)`}>
+        <path d={glyph.d} fill="none" stroke="var(--c-brand-ink)" strokeWidth={1} />
+        {glyph.dot ? (
+          <rect x={glyph.dot.x} y={glyph.dot.y} width={1} height={1} fill="var(--c-brand-light)" />
+        ) : null}
+        {glyph.accent ? (
+          <polygon
+            points={glyph.accent.map(([px, py]) => `${px},${py}`).join(' ')}
+            fill="var(--c-brand-light)"
+          />
+        ) : null}
+      </g>
+    );
+  });
+}
 
 /**
- * `centinela` in Corridor letters: yellow strokes, and the tittle of the i is the red square
- * of the mark (the threat). Decorative by default; the lockup carries the accessible name.
+ * `Ámbar` in Corridor letters (docs/decisions/S49.md): the strokes in the ink colour and the
+ * accent in the colour of the light. `height` runs from the tip of the accent to the
+ * baseline. Decorative; the lockup carries the accessible name.
  */
 export function Wordmark({ height = 20, className }: { height?: number; className?: string }) {
-  const { items, width } = layout(WORD, LETTERS);
-  const pad = 0.1;
+  const { width } = layout(WORDMARK, LETTERS);
+  const top = topOf(WORDMARK, LETTERS);
+  const boxHeight = 7 - top;
   return (
     <svg
       height={height}
-      width={(height * (width + 2 * pad)) / (HEIGHT_UNITS + 2 * pad)}
-      viewBox={`${-pad} ${-pad} ${width + 2 * pad} ${HEIGHT_UNITS + 2 * pad}`}
+      width={(height * (width + 2 * PAD)) / (boxHeight + 2 * PAD)}
+      viewBox={`${-PAD} ${top - PAD} ${width + 2 * PAD} ${boxHeight + 2 * PAD}`}
       className={clsx('shrink-0', className)}
       aria-hidden="true"
       focusable="false"
     >
-      {items.map(({ x, char }, index) => {
-        const glyph = LETTERS[char];
-        if (!glyph) return null;
-        return (
-          <g key={index} transform={`translate(${x} 0)`}>
-            <path d={glyph.d} fill="none" stroke="var(--c-brand-wordmark)" strokeWidth={1} />
-            {glyph.dot ? (
-              <rect
-                x={glyph.dot.x}
-                y={glyph.dot.y}
-                width={1}
-                height={1}
-                fill="var(--c-brand-red)"
-              />
-            ) : null}
-          </g>
-        );
-      })}
+      <Letters word={WORDMARK} />
     </svg>
   );
 }
 
-/** Mark and wordmark together, the primary brand lockup, with the product name as text. */
+/**
+ * The primary lockup: the tower with its light, then the word, in one drawing so the tower's
+ * top meets the tip of the accent and its base the baseline. The product name is text.
+ */
 export function Lockup({ size = 'md', className }: { size?: 'md' | 'lg'; className?: string }) {
   const { t } = useTranslation();
-  const markSize = size === 'lg' ? 56 : 28;
-  const wordHeight = size === 'lg' ? 40 : 19;
+  const geometry = lockupGeometry();
+  const height = size === 'lg' ? 54 : 26;
   return (
-    <span
-      className={clsx('inline-flex items-center', size === 'lg' ? 'gap-4' : 'gap-2.5', className)}
-    >
-      <Mark size={markSize} />
-      <Wordmark height={wordHeight} />
+    <span className={clsx('inline-flex items-center', className)}>
+      <svg
+        height={height}
+        width={(height * (geometry.width + 2 * PAD)) / (geometry.height + 2 * PAD)}
+        viewBox={`${-PAD} ${geometry.top - PAD} ${geometry.width + 2 * PAD} ${geometry.height + 2 * PAD}`}
+        className="shrink-0"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <g
+          transform={`translate(${geometry.towerX} ${geometry.towerY}) scale(${geometry.towerScale})`}
+        >
+          <path d={TOWER.light} fill="var(--c-brand-light)" />
+          <path d={TOWER.ink} fill="var(--c-brand-ink)" />
+        </g>
+        <g transform={`translate(${geometry.wordX} 0)`}>
+          <Letters word={WORDMARK} />
+        </g>
+      </svg>
       <span className="sr-only">{t('app.name')}</span>
     </span>
   );

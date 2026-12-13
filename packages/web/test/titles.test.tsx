@@ -20,87 +20,87 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
   {
     name: 'overview',
     path: () => '/',
-    en: () => 'Overview · Centinela',
-    es: () => 'Resumen · Centinela',
+    en: () => 'Overview · Ámbar',
+    es: () => 'Resumen · Ámbar',
   },
   {
     name: 'alerts',
     path: () => '/alerts',
-    en: () => 'Alerts · Centinela',
-    es: () => 'Alertas · Centinela',
+    en: () => 'Alerts · Ámbar',
+    es: () => 'Alertas · Ámbar',
   },
   {
     name: 'alert',
     path: () => `/alerts/${firstAlert().id}`,
-    en: () => `${firstAlert().ruleTitle} · Centinela`,
-    es: () => `${firstAlert().ruleTitle} · Centinela`,
+    en: () => `${firstAlert().ruleTitle} · Ámbar`,
+    es: () => `${firstAlert().ruleTitle} · Ámbar`,
   },
   {
     name: 'events',
     path: () => '/events',
-    en: () => 'Events · Centinela',
-    es: () => 'Eventos · Centinela',
+    en: () => 'Events · Ámbar',
+    es: () => 'Eventos · Ámbar',
   },
   {
     name: 'ATT&CK',
     path: () => '/attack',
-    en: () => 'ATT&CK matrix · Centinela',
-    es: () => 'Matriz ATT&CK · Centinela',
+    en: () => 'ATT&CK matrix · Ámbar',
+    es: () => 'Matriz ATT&CK · Ámbar',
   },
   {
     name: 'rules',
     path: () => '/rules',
-    en: () => 'Rules · Centinela',
-    es: () => 'Reglas · Centinela',
+    en: () => 'Rules · Ámbar',
+    es: () => 'Reglas · Ámbar',
   },
   {
     name: 'rule',
     path: () => `/rules/${firstRule().id}`,
-    en: () => `${firstRule().title} · Centinela`,
-    es: () => `${firstRule().title} · Centinela`,
+    en: () => `${firstRule().title} · Ámbar`,
+    es: () => `${firstRule().title} · Ámbar`,
   },
   {
     name: 'ingest',
     path: () => '/ingest',
-    en: () => 'Ingest · Centinela',
-    es: () => 'Ingesta · Centinela',
+    en: () => 'Ingest · Ámbar',
+    es: () => 'Ingesta · Ámbar',
   },
   {
     name: 'hosts',
     path: () => '/hosts',
-    en: () => 'Hosts · Centinela',
-    es: () => 'Hosts · Centinela',
+    en: () => 'Hosts · Ámbar',
+    es: () => 'Hosts · Ámbar',
   },
   {
     name: 'connectors',
     path: () => '/connectors',
-    en: () => 'Connectors · Centinela',
-    es: () => 'Conectores · Centinela',
+    en: () => 'Connectors · Ámbar',
+    es: () => 'Conectores · Ámbar',
   },
   {
     name: 'security',
     path: () => '/security',
-    en: () => 'Security · Centinela',
-    es: () => 'Seguridad · Centinela',
+    en: () => 'Security · Ámbar',
+    es: () => 'Seguridad · Ámbar',
   },
   {
     name: 'unknown',
     path: () => '/no-such-page',
-    en: () => 'Page not found · Centinela',
-    es: () => 'Página no encontrada · Centinela',
+    en: () => 'Page not found · Ámbar',
+    es: () => 'Página no encontrada · Ámbar',
   },
   {
     name: 'missing alert',
     path: () => '/alerts/01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f',
-    en: () => 'Alert not found · Centinela',
-    es: () => 'Alerta no encontrada · Centinela',
+    en: () => 'Alert not found · Ámbar',
+    es: () => 'Alerta no encontrada · Ámbar',
   },
 ];
 
 describe('browser tab titles', () => {
   for (const language of ['en', 'es'] as const) {
     it.each(cases)(`names the $name page in ${language}`, async (page) => {
-      document.title = 'Centinela';
+      document.title = 'Ámbar';
       renderApp({ path: page.path(), language });
       // The first page also loads its lazy chunk, which can take a moment in jsdom.
       await waitFor(() => expect(document.title).toBe(page[language]()), { timeout: 5000 });
@@ -109,14 +109,14 @@ describe('browser tab titles', () => {
 
   it('names the sign-in page', async () => {
     renderApp({ path: '/login', language: 'es', auth: 'signed-out' });
-    await waitFor(() => expect(document.title).toBe('Iniciar sesión · Centinela'));
+    await waitFor(() => expect(document.title).toBe('Iniciar sesión · Ámbar'));
   });
 
   it('follows a language switch', async () => {
     const { i18n } = renderApp({ path: '/alerts', language: 'en' });
-    await waitFor(() => expect(document.title).toBe('Alerts · Centinela'));
+    await waitFor(() => expect(document.title).toBe('Alerts · Ámbar'));
     await act(() => i18n.changeLanguage('es'));
-    await waitFor(() => expect(document.title).toBe('Alertas · Centinela'));
+    await waitFor(() => expect(document.title).toBe('Alertas · Ámbar'));
     expect(screen.getByRole('heading', { level: 1, name: 'Alertas' })).toBeInTheDocument();
   });
 });

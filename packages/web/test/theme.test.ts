@@ -76,6 +76,9 @@ const GRAPHIC_PAIRS: Array<[fg: string, bg: string]> = [
     `sev-${level}`,
     'bg',
   ]),
+  // The Ámbar mark and wordmark (S49): a logo is exempt from 1.4.11, but it must stay legible.
+  ['brand-ink', 'bg'],
+  ['brand-light', 'bg'],
 ];
 
 describe('design tokens', () => {

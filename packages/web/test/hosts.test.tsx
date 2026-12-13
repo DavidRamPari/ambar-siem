@@ -233,7 +233,7 @@ describe('hosts page', () => {
     expect(authLog).toHaveFocus();
     await user.tab();
     await user.keyboard(' ');
-    screen.getByLabelText(/Centinela's address/).focus();
+    screen.getByLabelText(/Ámbar's address/).focus();
     await user.keyboard('{Enter}');
 
     expect(await screen.findByText('app-02 is ready to send')).toBeInTheDocument();
@@ -312,7 +312,7 @@ describe('hosts page', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('hostname -s')).not.toBeInTheDocument();
     await user.keyboard('ws-0190.corp.example');
-    screen.getByLabelText(/Centinela's address/).focus();
+    screen.getByLabelText(/Ámbar's address/).focus();
     await user.keyboard('{Enter}');
 
     expect(await screen.findByText('ws-0190.corp.example is ready to send')).toBeInTheDocument();
@@ -337,7 +337,7 @@ describe('hosts page', () => {
     renderApp({ path: '/hosts', language: 'en' });
     await user.type(await screen.findByLabelText('Host name'), hostName);
     if (serverUrl !== undefined) {
-      const address = screen.getByLabelText(/Centinela's address/);
+      const address = screen.getByLabelText(/Ámbar's address/);
       await user.clear(address);
       await user.type(address, serverUrl);
     }
@@ -389,10 +389,8 @@ describe('system alerts', () => {
   it('shows the monitor in the page language, and the hosts page as the next step', async () => {
     const user = userEvent.setup();
     const { router } = renderApp({ path: `/alerts/${silentAlert().id}`, language: 'es' });
-    expect(
-      await screen.findByText(/Centinela no ha recibido nada de este host/),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText('Monitor de Centinela').length).toBeGreaterThan(0);
+    expect(await screen.findByText(/Ámbar no ha recibido nada de este host/)).toBeInTheDocument();
+    expect(screen.getAllByText('Monitor de Ámbar').length).toBeGreaterThan(0);
     expect(screen.getByText('Un host dejó de enviar eventos')).toBeInTheDocument();
     expect(screen.getByText(/no hay eventos que mostrar/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Playbook' })).not.toBeInTheDocument();
