@@ -748,7 +748,8 @@
       "when": "When",
       "file": "File",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "counts": "{{accepted}} accepted, {{rejected}} rejected"
     }
   },
   "hosts": {

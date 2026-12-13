@@ -74,6 +74,49 @@ describe('ingest page', () => {
     expect(requests).toBe(0);
   });
 
+  it('shows the last uploads as cards on a phone, the file name as text (S50)', async () => {
+    window.localStorage.setItem(
+      UPLOAD_HISTORY_KEY,
+      JSON.stringify([
+        {
+          at: '2026-12-12T15:14:00.000Z',
+          fileName: '<img src=x onerror=alert(1)>.log',
+          source: 'linux_auth',
+          host: 'bastion-01',
+          summary: {
+            accepted: 1204,
+            rejected: 3,
+            rejections: [],
+            alertsCreated: 2,
+            alertsUpdated: 0,
+            durationMs: 1800,
+          },
+        },
+      ]),
+    );
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        matches: query === '(max-width: 639.98px)',
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+    try {
+      const { container } = renderApp({ path: '/ingest', language: 'es' });
+      const list = await screen.findByRole('list', { name: 'Últimas subidas (este navegador)' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const card = within(list).getByRole('listitem');
+      expect(within(card).getByText('<img src=x onerror=alert(1)>.log')).toBeInTheDocument();
+      expect(card).toHaveTextContent('1,204 aceptadas, 3 rechazadas');
+      expect(card).toHaveTextContent('auth.log de Linux · bastion-01');
+      expect(container.querySelector('img')).toBeNull();
+    } finally {
+      Reflect.deleteProperty(window, 'matchMedia');
+    }
+  });
+
   it('ignores a corrupted upload history in localStorage', async () => {
     window.localStorage.setItem(UPLOAD_HISTORY_KEY, '[{"at":"<script>"}]');
     renderApp({ path: '/ingest', language: 'en' });

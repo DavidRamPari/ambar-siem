@@ -748,7 +748,8 @@
       "when": "Cuándo",
       "file": "Archivo",
       "accepted": "Aceptadas",
-      "rejected": "Rechazadas"
+      "rejected": "Rechazadas",
+      "counts": "{{accepted}} aceptadas, {{rejected}} rechazadas"
     }
   },
   "hosts": {
