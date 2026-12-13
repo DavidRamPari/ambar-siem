@@ -60,7 +60,11 @@ export function isMonitorId(id: string): boolean {
   return monitorMetaSchema.shape.id.safeParse(id).success;
 }
 
-export const LICENSES = ['DRL-1.1', 'MIT'] as const;
+/**
+ * The license of what raised an alert: DRL 1.1 for SigmaHQ rules, MIT for the project's own
+ * rules, and AGPL-3.0-only for its monitors, which are part of its code (S49).
+ */
+export const LICENSES = ['DRL-1.1', 'MIT', 'AGPL-3.0-only'] as const;
 export const licenseSchema = z.enum(LICENSES);
 export type License = z.infer<typeof licenseSchema>;
 

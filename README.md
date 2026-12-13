@@ -225,8 +225,8 @@ Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first
 
 ## Contributing
 
-Bug reports, parsers, rules and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, parsers, rules and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are accepted under a [contributor agreement](CLA.md): you keep the copyright of your work, and what is merged stays open source.
 
 ## License
 
-Code: [MIT](LICENSE). Vendored Sigma rules: [DRL 1.1](rules/sigma/LICENSE.Detection.Rules.md). Third-party material is listed in [NOTICE](NOTICE).
+Code: [GNU AGPL 3.0](LICENSE) (AGPL-3.0-only); earlier commits were published under the MIT License. Ámbar's own rules and their playbooks: MIT. Vendored Sigma rules: [DRL 1.1](rules/sigma/LICENSE.Detection.Rules.md). Third-party material is listed in [NOTICE](NOTICE). The name Ámbar and its logo are not covered by these licenses: see [TRADEMARKS.md](TRADEMARKS.md).

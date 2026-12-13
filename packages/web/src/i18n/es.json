@@ -34,7 +34,8 @@
       "busy": "El inicio de sesión está ocupado. Vuelve a intentarlo en un momento.",
       "pitch": "Detección para Linux, servidores web y Windows, mapeada a MITRE ATT&CK.",
       "hint": "Usa la cuenta de analista configurada para este servidor.",
-      "footer": "Ámbar es de código abierto. Las reglas de detección de SigmaHQ se usan bajo la Detection Rule License 1.1.",
+      "footer": "Ámbar es de código abierto, bajo la GNU Affero General Public License 3.0. Las reglas de detección de SigmaHQ se usan bajo la Detection Rule License 1.1.",
+      "source": "Ver el código fuente",
       "missing": "Escribe tu usuario y tu contraseña."
     },
     "session": {
@@ -585,7 +586,8 @@
     },
     "license": {
       "drl": "Detection Rule License (DRL) 1.1",
-      "mit": "MIT"
+      "mit": "MIT",
+      "agpl": "GNU Affero General Public License 3.0"
     },
     "supported": "Soportada",
     "unsupported": "No soportada",

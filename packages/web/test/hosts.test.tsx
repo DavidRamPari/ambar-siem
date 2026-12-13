@@ -392,6 +392,10 @@ describe('system alerts', () => {
     expect(await screen.findByText(/Ámbar no ha recibido nada de este host/)).toBeInTheDocument();
     expect(screen.getAllByText('Monitor de Ámbar').length).toBeGreaterThan(0);
     expect(screen.getByText('Un host dejó de enviar eventos')).toBeInTheDocument();
+    // A monitor is part of the code, so its license is the code's (S49).
+    expect(
+      screen.getByRole('link', { name: /GNU Affero General Public License 3.0/ }),
+    ).toHaveAttribute('href', 'https://www.gnu.org/licenses/agpl-3.0.html');
     expect(screen.getByText(/no hay eventos que mostrar/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Playbook' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Abrir la página de hosts' }));

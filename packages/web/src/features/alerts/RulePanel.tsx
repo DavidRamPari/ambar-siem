@@ -1,16 +1,18 @@
-import type { Alert, RuleMeta } from '@centinela/shared';
+import type { Alert, License, RuleMeta } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { Section } from '../../components/ui/Section';
-import { DRL_URL } from '../../lib/links';
+import { AGPL_URL, DRL_URL } from '../../lib/links';
 
 /** License with its link; DRL 1.1 requires showing the author and a link to the rule. */
-export function LicenseValue({ license }: { license: 'DRL-1.1' | 'MIT' | null }) {
+export function LicenseValue({ license }: { license: License | null }) {
   const { t } = useTranslation();
   if (license === 'DRL-1.1')
     return <ExternalLink href={DRL_URL}>{t('rules.license.drl')}</ExternalLink>;
+  if (license === 'AGPL-3.0-only')
+    return <ExternalLink href={AGPL_URL}>{t('rules.license.agpl')}</ExternalLink>;
   if (license === 'MIT') return <span>{t('rules.license.mit')}</span>;
   return <span className="text-muted">{t('common.none')}</span>;
 }

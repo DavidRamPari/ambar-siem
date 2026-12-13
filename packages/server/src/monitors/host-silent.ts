@@ -47,7 +47,7 @@ export function monitorRuleInfo(meta: MonitorMeta): AlertRuleInfo {
     tactics: [...meta.tactics],
     author: 'Ámbar',
     url: null,
-    license: 'MIT',
+    license: 'AGPL-3.0-only',
   };
 }
 

@@ -8,6 +8,7 @@ import type {
   IngestAck,
   IngestSummary,
   Level,
+  License,
   NormalizedEvent,
   SourceType,
 } from '@centinela/shared';
@@ -157,7 +158,7 @@ export interface AlertRuleInfo {
   tactics: string[];
   author: string | null;
   url: string | null;
-  license: 'DRL-1.1' | 'MIT';
+  license: License;
 }
 
 export interface AlertCandidate {

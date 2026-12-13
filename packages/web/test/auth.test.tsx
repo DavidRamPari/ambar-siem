@@ -8,6 +8,7 @@ import { ApiError, apiRequest, onUnauthorized } from '../src/api/client';
 import { actionKey, formatDetails } from '../src/features/auth/audit-format';
 import { MOCK_PASSWORD, MOCK_USERNAME, audit } from '../src/features/auth/mocks';
 import { loginPath, safeNextPath } from '../src/features/auth/next-path';
+import { SOURCE_URL } from '../src/lib/links';
 import { currentSearch, renderApp } from './render';
 import { server } from './setup';
 
@@ -130,6 +131,19 @@ describe('sign-in flow', () => {
     renderApp({ path: '/rules', language: 'en', auth: 'fetch' });
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     expect(await screen.findByRole('heading', { level: 1, name: 'Rules' })).toBeInTheDocument();
+  });
+
+  it('names the product and its license, and links the source code (AGPL-3.0, S49)', async () => {
+    renderApp({ path: '/login', language: 'es', auth: 'signed-out' });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Ámbar')).toHaveClass('sr-only');
+    expect(screen.getByText(/bajo la GNU Affero General Public License 3.0/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver el código fuente/ })).toHaveAttribute(
+      'href',
+      SOURCE_URL,
+    );
   });
 
   it('shows a wrong password without leaving the page', async () => {

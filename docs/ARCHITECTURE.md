@@ -163,7 +163,7 @@ export interface AlertRuleInfo {
   tactics: string[];
   author: string | null;
   url: string | null;
-  license: 'DRL-1.1' | 'MIT';
+  license: 'DRL-1.1' | 'MIT' | 'AGPL-3.0-only';
 }
 
 export interface AlertCandidate {
@@ -379,7 +379,7 @@ export interface Alert {
   count: number;                  // matches folded into this alert
   author: string | null;          // DRL 1.1 attribution for SigmaHQ rules
   ruleUrl: string | null;
-  license: 'DRL-1.1' | 'MIT' | null;
+  license: 'DRL-1.1' | 'MIT' | 'AGPL-3.0-only' | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -937,7 +937,7 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 
 ### 7.1 Monitors (S14)
 
-A monitor watches Centinela's own inputs instead of events and raises `system` alerts (`ruleType: 'system'`) through the same alert sink as rules, so they fold, dedup, triage and stream like any alert. Monitors live in `packages/server/src/monitors/`, each with fixed metadata (`MonitorMeta` in `packages/shared`: id `centinela-<name>`, level, title and description in English and Spanish, techniques, and tactics derived from them through the ATT&CK data as for rules). An alert's `ruleId` is the monitor's id, its author `Centinela`, its license MIT and its rule link null; `GET /api/alerts/:id` answers with `monitor` instead of `rule`.
+A monitor watches Centinela's own inputs instead of events and raises `system` alerts (`ruleType: 'system'`) through the same alert sink as rules, so they fold, dedup, triage and stream like any alert. Monitors live in `packages/server/src/monitors/`, each with fixed metadata (`MonitorMeta` in `packages/shared`: id `centinela-<name>`, level, title and description in English and Spanish, techniques, and tactics derived from them through the ATT&CK data as for rules). An alert's `ruleId` is the monitor's id, its author `Ámbar`, its license `AGPL-3.0-only` (a monitor is part of the code; alerts stored before S49 keep `Centinela` and MIT) and its rule link null; `GET /api/alerts/:id` answers with `monitor` instead of `rule`.
 
 A silence cannot be measured in event time, so monitors run on the wall clock: the server runs them every minute, one run at a time, and stops them before it closes. They are outside the detection engine and outside its determinism guarantee (§6), and tests run them with an injected clock.
 

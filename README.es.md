@@ -225,8 +225,8 @@ Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1
 
 ## Contribuir
 
-Se aceptan reportes de errores, parsers, reglas y traducciones: mira [CONTRIBUTING.md](CONTRIBUTING.md).
+Se aceptan reportes de errores, parsers, reglas y traducciones: mira [CONTRIBUTING.md](CONTRIBUTING.md). Los aportes se reciben con un [acuerdo de contribución](CLA.md): conservas los derechos de autor de tu trabajo, y lo que se fusiona sigue siendo de código abierto.
 
 ## Licencia
 
-Código: [MIT](LICENSE). Reglas de Sigma incluidas: [DRL 1.1](rules/sigma/LICENSE.Detection.Rules.md). El material de terceros está en [NOTICE](NOTICE).
+Código: [GNU AGPL 3.0](LICENSE) (AGPL-3.0-only); los commits anteriores se publicaron con la licencia MIT. Reglas propias de Ámbar y sus guías: MIT. Reglas de Sigma incluidas: [DRL 1.1](rules/sigma/LICENSE.Detection.Rules.md). El material de terceros está en [NOTICE](NOTICE). El nombre Ámbar y su logo no entran en estas licencias: mira [TRADEMARKS.md](TRADEMARKS.md).

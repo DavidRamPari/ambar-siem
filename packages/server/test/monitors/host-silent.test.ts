@@ -61,7 +61,7 @@ describe('centinela-host-silent: candidates', () => {
         tactics: ['defense-impairment'],
         author: 'Ámbar',
         url: null,
-        license: 'MIT',
+        license: 'AGPL-3.0-only',
       },
       dedupKey: 'centinela-host-silent|web-01',
       groupKey: 'web-01',
@@ -322,7 +322,7 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
       ruleType: 'system',
       ruleTitle: 'A host stopped sending events',
       author: 'Ámbar',
-      license: 'MIT',
+      license: 'AGPL-3.0-only',
       ruleUrl: null,
     });
     const list = await request(app)

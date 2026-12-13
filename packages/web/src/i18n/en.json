@@ -34,7 +34,8 @@
       "busy": "Sign-in is busy. Try again in a moment.",
       "pitch": "Detection for Linux, web servers and Windows, mapped to MITRE ATT&CK.",
       "hint": "Use the analyst account set up for this server.",
-      "footer": "Ámbar is open source. Detection rules from SigmaHQ are used under the Detection Rule License 1.1.",
+      "footer": "Ámbar is open source, under the GNU Affero General Public License 3.0. Detection rules from SigmaHQ are used under the Detection Rule License 1.1.",
+      "source": "See the source code",
       "missing": "Enter your user name and password."
     },
     "session": {
@@ -585,7 +586,8 @@
     },
     "license": {
       "drl": "Detection Rule License (DRL) 1.1",
-      "mit": "MIT"
+      "mit": "MIT",
+      "agpl": "GNU Affero General Public License 3.0"
     },
     "supported": "Supported",
     "unsupported": "Unsupported",

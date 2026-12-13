@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Syslog collector for Centinela: receives syslog over TLS, TCP and UDP and forwards it to the ingest API.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
     ".": {

@@ -1574,7 +1574,7 @@ export function createMockDb({ seed = 42, now = Date.now() }: MockDbOptions = {}
       count: 1,
       author: 'Ámbar',
       ruleUrl: null,
-      license: 'MIT',
+      license: 'AGPL-3.0-only',
       createdAt: new Date(raisedAt).toISOString(),
       updatedAt: new Date(raisedAt).toISOString(),
     },

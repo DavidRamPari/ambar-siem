@@ -1,10 +1,10 @@
-# Contributing to Centinela
+# Contributing to Ámbar
 
-Thanks for looking. Centinela is a small SIEM with a strict bar: detection has to be correct and explainable, and a security tool must not become the weak point. This page says what helps most and what a change needs before it can be merged.
+Thanks for looking. Ámbar is a small SIEM with a strict bar: detection has to be correct and explainable, and a security tool must not become the weak point. This page says what helps most and what a change needs before it can be merged.
 
 ## What helps
 
-- **A log line Centinela reads wrong.** Open an issue with the line (sanitized, see below), the source it came from and what you expected. A failing test is even better.
+- **A log line Ámbar reads wrong.** Open an issue with the line (sanitized, see below), the source it came from and what you expected. A failing test is even better.
 - **A rule that should match and does not, or matches when it should not.** Include the event. If the rule is one of SigmaHQ's, see the section on rules.
 - **A parser for a format you use.** Bring real samples; the parser comes with tests for each of them and for hostile input.
 - **Spanish and English.** Every string in the dashboard exists in both. Corrections to either are welcome.
@@ -76,9 +76,9 @@ The files under `rules/sigma/` are copied unchanged from SigmaHQ under the Detec
    npm run rules:lint
    ```
 
-2. Send the fix to [SigmaHQ](https://github.com/SigmaHQ/sigma). It reaches Centinela with the next update of the vendored rules.
+2. Send the fix to [SigmaHQ](https://github.com/SigmaHQ/sigma). It reaches Ámbar with the next update of the vendored rules.
 
-Centinela's own rules live in `rules/centinela/` and `rules/correlation/`. A new rule comes with an event that fires it and one that must not.
+Ámbar's own rules live in `rules/centinela/` and `rules/correlation/` (the folders keep the project's code name). A new rule comes with an event that fires it and one that must not.
 
 ## Sample logs
 
@@ -88,6 +88,14 @@ The repository is public. Before you paste a log line into an issue or commit a 
 
 Do not open a public issue for a vulnerability. Report it privately through GitHub's "Report a vulnerability" on the repository, as [SECURITY.md](docs/SECURITY.md#reporting-a-vulnerability) says.
 
-## License
+## License and the contributor agreement
 
-Centinela's code is under the [MIT License](LICENSE), and contributions are accepted under that same license. Third-party material and its terms are listed in [NOTICE](NOTICE).
+Ámbar's code is under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Ámbar's own rules and their playbooks stay under the MIT License, and third-party material keeps its own terms; [NOTICE](NOTICE) lists them all. The name and the logo are not part of either license: see [TRADEMARKS.md](TRADEMARKS.md).
+
+Contributions are accepted under the [Contributor License Agreement](CLA.md). In short, you keep the copyright of your work and give the project a license to use it, also under other terms, so that a commercial license can be offered next to the open-source one; everything that is merged stays available under the open-source license. Before your first pull request can be merged, write this sentence in it:
+
+```text
+I have read the CLA Document and I hereby sign the CLA
+```
+
+Once is enough for all your later contributions.
