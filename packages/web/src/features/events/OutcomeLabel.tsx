@@ -16,7 +16,7 @@ export function OutcomeIcon({ outcome, className }: { outcome: Outcome; classNam
         'size-4 shrink-0',
         className ?? 'self-center',
         outcome === 'success' && 'text-ok',
-        outcome === 'failure' && 'text-warn',
+        outcome === 'failure' && 'text-danger',
         outcome === 'unknown' && 'text-muted',
       )}
     />
@@ -26,7 +26,12 @@ export function OutcomeIcon({ outcome, className }: { outcome: Outcome; classNam
 export function OutcomeLabel({ outcome }: { outcome: Outcome }) {
   const { t } = useTranslation();
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg">
+    <span
+      className={clsx(
+        'inline-flex items-center gap-1.5 whitespace-nowrap',
+        outcome === 'failure' ? 'font-bold text-danger' : 'text-fg',
+      )}
+    >
       <OutcomeIcon outcome={outcome} />
       {t(`outcomes.${outcome}`)}
     </span>

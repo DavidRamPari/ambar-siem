@@ -468,7 +468,6 @@
     }
   },
   "alertDetail": {
-    "back": "All alerts",
     "notFound": "Alert not found",
     "resolution": "Resolution",
     "firstSeen": "First seen",
@@ -486,21 +485,20 @@
     "noTechniques": "The rule is not mapped to any technique.",
     "tactics": "Tactics",
     "timeline": {
-      "title": "Timeline of related events",
+      "title": "Events that triggered it",
       "empty": "No events are linked to this alert.",
       "open": "Open event",
-      "count_one": "{{count}} related event, oldest first",
-      "count_other": "{{count}} related events, oldest first"
+      "count_one": "{{count}} event",
+      "count_other": "{{count}} events, oldest first"
     },
     "rule": {
-      "title": "Rule",
+      "title": "The rule",
       "missing": "This rule is no longer loaded; the attribution below was stored with the alert."
     },
     "whatHappened": "What happened",
     "next": "What to do next",
     "hosts": "Host",
     "when": "When",
-    "matches": "Times matched",
     "matchesValue_one": "{{value}} time",
     "matchesValue_other": "{{value}} times",
     "technical": "Technical details",
@@ -515,10 +513,10 @@
       "noEvents": "A monitor raised this alert because something stopped happening, so there are no events to show.",
       "hostsLink": "Open the hosts page",
       "hostsHint": "Check the host there, or give it no limit if its silence is expected."
-    }
+    },
+    "timesIn": "{{times}} in {{span}}"
   },
   "triage": {
-    "title": "Triage",
     "note": "Note",
     "acknowledge": "Acknowledge",
     "resolution": "Resolution",
@@ -534,12 +532,13 @@
     },
     "noteHint": "Optional. Saved with your next action.",
     "saving": "Saving…",
-    "rolledBack": "The change was not saved: the alert is back to its previous status ({{status}}). {{action}}"
+    "rolledBack": "The change was not saved: the alert is back to its previous status ({{status}}). {{action}}",
+    "steps": "Where the alert stands"
   },
   "playbook": {
     "title": "Playbook",
-    "aiLabel": "AI-generated — review before use",
-    "aiHint": "A language model wrote this guide from the rule. Check each step against your environment before you act on it.",
+    "aiLabel": "Generated with AI.",
+    "aiHint": "Review it before you use it.",
     "sections": {
       "whatItDetects": "What it detects",
       "whyItMatters": "Why it matters",
@@ -573,7 +572,12 @@
       "user": "User",
       "ip": "Source IP",
       "action": "Action",
-      "q": "Text in the message"
+      "q": "Text in the message",
+      "qPlaceholder": "Search the text of the messages",
+      "allSources": "All sources",
+      "allOutcomes": "All outcomes",
+      "more": "More filters",
+      "moreActive": "More filters ({{value}})"
     },
     "table": {
       "caption": "Events, newest first",

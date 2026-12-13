@@ -8,7 +8,7 @@ import { Server } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DescriptionList } from '../../components/ui/DescriptionList';
-import { Section } from '../../components/ui/Section';
+import { Panel } from '../../components/ui/Panel';
 import { isLanguage } from '../../i18n';
 import { LicenseValue } from './RulePanel';
 
@@ -18,8 +18,10 @@ export function MonitorPanel({ alert, monitor }: { alert: Alert; monitor: Monito
   const { t, i18n } = useTranslation();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   return (
-    <Section title={t('alertDetail.monitor.title')} divider>
-      {monitor === null ? <p className="text-muted">{t('alertDetail.monitor.missing')}</p> : null}
+    <Panel title={t('alertDetail.monitor.title')}>
+      {monitor === null ? (
+        <p className="mb-3 text-muted">{t('alertDetail.monitor.missing')}</p>
+      ) : null}
       <DescriptionList
         items={[
           { term: t('rules.fields.name'), value: monitor?.title[language] ?? alert.ruleTitle },
@@ -28,7 +30,7 @@ export function MonitorPanel({ alert, monitor }: { alert: Alert; monitor: Monito
           { term: t('rules.fields.license'), value: <LicenseValue license={alert.license} /> },
         ]}
       />
-    </Section>
+    </Panel>
   );
 }
 

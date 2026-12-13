@@ -33,7 +33,7 @@ describe('PlaybookPanel', () => {
     renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
     const card = await playbookCard('Playbook');
     const note = await within(card).findByRole('note');
-    expect(note).toHaveTextContent('AI-generated — review before use');
+    expect(note).toHaveTextContent('Generated with AI. Review it before you use it.');
     expect(
       within(card).getByText(
         `The rule "${alert.ruleTitle}" matched. Confirm whether the activity was expected.`,
@@ -65,7 +65,7 @@ describe('PlaybookPanel', () => {
     const { i18n } = renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
     const card = await playbookCard('Guía de respuesta');
     expect(await within(card).findByRole('note')).toHaveTextContent(
-      'Generada con IA — revísala antes de usarla',
+      'Generada con IA. Revísala antes de usarla.',
     );
     expect(
       within(card).getByRole('heading', { name: 'Pasos de clasificación' }),

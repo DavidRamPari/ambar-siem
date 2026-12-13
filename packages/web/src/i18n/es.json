@@ -468,7 +468,6 @@
     }
   },
   "alertDetail": {
-    "back": "Todas las alertas",
     "notFound": "Alerta no encontrada",
     "resolution": "Resolución",
     "firstSeen": "Primera vez",
@@ -486,21 +485,20 @@
     "noTechniques": "La regla no está mapeada a ninguna técnica.",
     "tactics": "Tácticas",
     "timeline": {
-      "title": "Línea de tiempo de eventos relacionados",
+      "title": "Eventos que la dispararon",
       "empty": "No hay eventos vinculados a esta alerta.",
       "open": "Abrir evento",
-      "count_one": "{{count}} evento relacionado, del más antiguo al más reciente",
-      "count_other": "{{count}} eventos relacionados, del más antiguo al más reciente"
+      "count_one": "{{count}} evento",
+      "count_other": "{{count}} eventos, del más antiguo al más reciente"
     },
     "rule": {
-      "title": "Regla",
+      "title": "La regla",
       "missing": "Esta regla ya no está cargada; la atribución de abajo se guardó con la alerta."
     },
     "whatHappened": "Qué pasó",
     "next": "Qué hacer ahora",
     "hosts": "Host",
     "when": "Cuándo",
-    "matches": "Coincidencias",
     "matchesValue_one": "{{value}} vez",
     "matchesValue_other": "{{value}} veces",
     "technical": "Detalles técnicos",
@@ -515,10 +513,10 @@
       "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
       "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal."
-    }
+    },
+    "timesIn": "{{times}} en {{span}}"
   },
   "triage": {
-    "title": "Clasificación",
     "note": "Nota",
     "acknowledge": "Reconocer",
     "resolution": "Resolución",
@@ -534,12 +532,13 @@
     },
     "noteHint": "Opcional. Se guarda con tu siguiente acción.",
     "saving": "Guardando…",
-    "rolledBack": "El cambio no se guardó: la alerta vuelve a su estado anterior ({{status}}). {{action}}"
+    "rolledBack": "El cambio no se guardó: la alerta vuelve a su estado anterior ({{status}}). {{action}}",
+    "steps": "En qué punto está la alerta"
   },
   "playbook": {
     "title": "Guía de respuesta",
-    "aiLabel": "Generada con IA — revísala antes de usarla",
-    "aiHint": "Un modelo de lenguaje redactó esta guía a partir de la regla. Contrasta cada paso con tu entorno antes de actuar.",
+    "aiLabel": "Generada con IA.",
+    "aiHint": "Revísala antes de usarla.",
     "sections": {
       "whatItDetects": "Qué detecta",
       "whyItMatters": "Por qué importa",
@@ -573,7 +572,12 @@
       "user": "Usuario",
       "ip": "IP de origen",
       "action": "Acción",
-      "q": "Texto en el mensaje"
+      "q": "Texto en el mensaje",
+      "qPlaceholder": "Busca en el texto de los mensajes",
+      "allSources": "Todos los orígenes",
+      "allOutcomes": "Todos los resultados",
+      "more": "Más filtros",
+      "moreActive": "Más filtros ({{value}})"
     },
     "table": {
       "caption": "Eventos, del más reciente al más antiguo",
