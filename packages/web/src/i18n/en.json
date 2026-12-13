@@ -179,7 +179,7 @@
     "shown": "Showing {{value}}",
     "endOfList": "End of the list",
     "newTab": "(opens in a new tab)",
-    "none": "—",
+    "none": "None",
     "more": "+{{value}} more",
     "breadcrumb": "Breadcrumb",
     "errors": {
@@ -309,7 +309,7 @@
     },
     "alerts": {
       "title": "Alerts",
-      "description": "Every alert, newest first. Filter them, open one to investigate it, or acknowledge several at once."
+      "description": "The most recent first. Choose one to see its summary beside the list."
     },
     "events": {
       "title": "Events",
@@ -401,7 +401,9 @@
       "ip": "IP address",
       "user": "User",
       "technique": "ATT&CK technique",
-      "ruleId": "Rule id"
+      "ruleId": "Rule id",
+      "more": "More filters",
+      "moreActive": "More filters ({{value}})"
     },
     "table": {
       "caption": "Alerts, newest first",
@@ -412,8 +414,9 @@
       "status": "Status",
       "host": "Host",
       "entities": "Entities",
-      "count": "Count",
-      "lastSeen": "Last seen"
+      "count": "Times",
+      "lastSeen": "Last seen",
+      "technique": "Technique"
     },
     "bulk": {
       "acknowledge": "Acknowledge selected",
@@ -428,7 +431,41 @@
       "title": "No alerts",
       "description": "No alert matches these filters in this time range."
     },
-    "loading": "Loading alerts…"
+    "loading": "Loading alerts…",
+    "byHour": {
+      "total_one": "alert",
+      "total_other": "alerts"
+    },
+    "card": {
+      "times_one": "once",
+      "times_other": "{{count}} times"
+    },
+    "panel": {
+      "position": "Alert {{position}} of {{total}}",
+      "previous": "Previous alert",
+      "next": "Next alert",
+      "close": "Close the panel",
+      "whatHappened": "What happened",
+      "noDescription": "The rule has no description.",
+      "host": "Host",
+      "user": "User",
+      "when": "When",
+      "count": "Times",
+      "attack": "ATT&CK",
+      "moreTechniques_one": "and {{count}} more",
+      "moreTechniques_other": "and {{count}} more",
+      "onThisHost": "On this host",
+      "noOthers": "No other alert on {{host}} in the last 24 hours.",
+      "others_one": "{{value}} more alert",
+      "others_other": "{{value}} more alerts",
+      "othersOn": "on {{host}} in the last 24 hours.",
+      "seeThem": "See them",
+      "event": "Event that raised it",
+      "acknowledge": "Acknowledge",
+      "open": "Open the full alert",
+      "failed": "Could not acknowledge the alert.",
+      "keys": "↑ ↓ move between alerts, Escape closes the panel. In the list, Enter opens an alert."
+    }
   },
   "alertDetail": {
     "back": "All alerts",

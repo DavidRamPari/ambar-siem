@@ -15,6 +15,120 @@ function alertByTitle(title: string) {
   return alert;
 }
 
+/** A desktop-sized window: the side panel needs (min-width: 1024px). */
+function wideWindow(): () => void {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query === '(min-width: 1024px)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+  // jsdom has no matchMedia of its own.
+  return () => Reflect.deleteProperty(window, 'matchMedia');
+}
+
+/** A phone-sized window: tables become cards below 640 px. */
+function phoneWindow(): () => void {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query === '(max-width: 639.98px)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+  return () => Reflect.deleteProperty(window, 'matchMedia');
+}
+
+describe('alerts side panel (S50-01)', () => {
+  it('opens the chosen alert beside the list, moves focus in and back, and closes on Escape', async () => {
+    const restore = wideWindow();
+    try {
+      const user = userEvent.setup();
+      const { router } = renderApp({ path: '/alerts', language: 'en' });
+      const rows = await alertRows();
+      const first = rows[0];
+      if (!first) throw new Error('no rows');
+      await user.click(first);
+      const panel = await screen.findByRole('complementary', { name: /.+/ });
+      const heading = within(panel).getByRole('heading', { level: 2 });
+      expect(heading).toHaveFocus();
+      expect(router.state.location.pathname).toBe('/alerts');
+      expect(currentSearch(router).get('alert')).toBeTruthy();
+      expect(within(panel).getByText(/^Alert 1 of \d+$/)).toBeInTheDocument();
+      expect(within(panel).getByRole('link', { name: 'Open the full alert' })).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^\/alerts\/[0-9a-f-]{36}$/),
+      );
+      expect(first).toHaveAttribute('aria-current', 'true');
+
+      // The arrow keys move to the next alert, and focus stays in the panel.
+      const title = heading.textContent;
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() => expect(within(panel).getByText(/^Alert 2 of \d+$/)).toBeInTheDocument());
+      expect(within(panel).getByRole('heading', { level: 2 }).textContent).not.toBe(title);
+      expect(within(panel).getByRole('heading', { level: 2 })).toHaveFocus();
+
+      await user.keyboard('{Escape}');
+      await waitFor(() =>
+        expect(screen.queryByRole('heading', { name: /^Alert \d+ of/ })).not.toBeInTheDocument(),
+      );
+      expect(screen.queryByText(/^Alert \d+ of \d+$/)).not.toBeInTheDocument();
+      expect(currentSearch(router).get('alert')).toBeNull();
+      await waitFor(() => expect(rows[1]).toHaveFocus());
+    } finally {
+      restore();
+    }
+  });
+
+  it('acknowledges the alert from the panel', async () => {
+    const restore = wideWindow();
+    try {
+      const user = userEvent.setup();
+      const alert = alertByTitle('Cross Site Scripting Strings');
+      renderApp({ path: `/alerts?alert=${alert.id}&range=30d`, language: 'en' });
+      const panel = await screen.findByRole('complementary', {
+        name: 'Cross Site Scripting Strings',
+      });
+      await user.click(within(panel).getByRole('button', { name: 'Acknowledge' }));
+      await waitFor(() =>
+        expect(mockDb().alerts.find((a) => a.id === alert.id)?.status).toBe('acknowledged'),
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it('opens the alert page instead on a narrow screen', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp({ path: '/alerts', language: 'en' });
+    const rows = await alertRows();
+    if (!rows[0]) throw new Error('no rows');
+    await user.click(rows[0]);
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/alerts\/.+/));
+  });
+
+  it('shows the alerts as cards on a phone', async () => {
+    const restore = phoneWindow();
+    try {
+      const user = userEvent.setup();
+      const { router } = renderApp({ path: '/alerts', language: 'en' });
+      const list = await screen.findByRole('list', { name: /Alerts, newest first/ });
+      expect(screen.queryByRole('table', { name: /Alerts, newest first/ })).not.toBeInTheDocument();
+      const cards = within(list).getAllByRole('button');
+      expect(cards.length).toBeGreaterThan(0);
+      await user.click(cards[0] as HTMLElement);
+      await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/alerts\/.+/));
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe('alerts list', () => {
   it('filters by level with the chips and keeps the filter in the URL', async () => {
     const user = userEvent.setup();
@@ -38,6 +152,9 @@ describe('alerts list', () => {
     const user = userEvent.setup();
     const { router } = renderApp({ path: '/alerts', language: 'en' });
     await alertRows();
+    // The field filters wait under "More filters" (S50-06).
+    expect(screen.queryByLabelText('Host')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
     await user.type(screen.getByLabelText('Host'), 'web-02{Enter}');
     expect(currentSearch(router).get('host')).toBe('web-02');
     await waitFor(async () => {

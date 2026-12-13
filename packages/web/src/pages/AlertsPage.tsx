@@ -1,10 +1,11 @@
 import type { Alert } from '@centinela/shared';
+import { clsx } from 'clsx';
 import { CheckCheck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { flattenPages, useAlertsList, useBulkUpdateAlerts } from '../api/hooks';
-import { SeverityBadge, StatusBadge } from '../components/ui/Badges';
+import { flattenPages, useAlertsList, useBulkUpdateAlerts, useOverviewStats } from '../api/hooks';
+import { LevelPips, SeverityBadge, StatusBadge, TechniqueChip } from '../components/ui/Badges';
 import { Button } from '../components/ui/Button';
 import { Checkbox } from '../components/ui/Fields';
 import { Truncate } from '../components/ui/Truncate';
@@ -16,6 +17,7 @@ import { lineWidth } from '../components/ui/skeleton-widths';
 import { EmptyState, ErrorState, RefreshFailed, Updating } from '../components/ui/States';
 import { useToasts } from '../components/ui/toast-context';
 import { AlertFilterBar } from '../features/alerts/AlertFilterBar';
+import { AlertSidePanel } from '../features/alerts/AlertSidePanel';
 import {
   ALERT_TEXT_FILTERS,
   alertQueryParams,
@@ -23,11 +25,28 @@ import {
 } from '../features/alerts/alert-filters';
 import { EntitySummary } from '../features/alerts/EntityList';
 import { useFreshAlerts } from '../features/live/live-context';
+import { LivePill } from '../features/live/LiveIndicator';
+import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
+import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
+import { useMediaQuery } from '../lib/media';
+import { useParamUpdater } from '../lib/search-params';
+import { bucketFor, fillBuckets, rangeQuery, writeTimeRange } from '../lib/time-range';
 import { describeError } from '../lib/error-text';
 import { useFormat } from '../lib/format';
 import { useSingleFlight } from '../lib/single-flight';
 import { useDocumentTitle } from '../lib/document-title';
 
+/** The URL parameter that holds the alert shown in the side panel. */
+const PANEL_PARAM = 'alert';
+
+/** The side panel needs the room of a desktop; narrower screens open the alert's page. */
+const PANEL_QUERY = '(min-width: 1024px)';
+
+/**
+ * Alerts (direction D): the filters in one toolbar, alerts by hour, the batch bar and the
+ * table; choosing a row shows its summary in a side panel (S50-01). On a phone the rows
+ * are cards that open the alert's page.
+ */
 export default function AlertsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('pages.alerts.title'));
@@ -35,7 +54,15 @@ export default function AlertsPage() {
   const navigate = useNavigate();
   const { push } = useToasts();
   const [params] = useSearchParams();
-  const search = params.toString();
+  const update = useParamUpdater();
+  const wide = useMediaQuery(PANEL_QUERY);
+  const panelId = params.get(PANEL_PARAM);
+  // The filters are the URL without the panel's alert: opening it keeps the list and selection.
+  const search = useMemo(() => {
+    const copy = new URLSearchParams(params);
+    copy.delete(PANEL_PARAM);
+    return copy.toString();
+  }, [params]);
   const filters = useMemo(() => readAlertFilters(new URLSearchParams(search)), [search]);
   const query = useMemo(() => alertQueryParams(filters), [filters]);
   const list = useAlertsList(query);
@@ -50,6 +77,30 @@ export default function AlertsPage() {
   if (selectionKey !== search) {
     setSelectionKey(search);
     setSelected(new Set());
+  }
+
+  const panelIndex = wide && panelId ? alerts.findIndex((alert) => alert.id === panelId) : -1;
+  const panelAlert = panelIndex >= 0 ? alerts[panelIndex] : undefined;
+
+  const showInPanel = useCallback(
+    (id: string | null) =>
+      update((current) => {
+        if (id) current.set(PANEL_PARAM, id);
+        else current.delete(PANEL_PARAM);
+        return current;
+      }),
+    [update],
+  );
+
+  function closePanel() {
+    const id = panelAlert?.id;
+    showInPanel(null);
+    // Focus returns to the row the panel was opened from.
+    if (id) {
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(`tr[data-row-id="${CSS.escape(id)}"]`)?.focus();
+      });
+    }
   }
 
   const visibleSelected = alerts.filter((alert) => selected.has(alert.id));
@@ -132,7 +183,7 @@ export default function AlertsPage() {
             {alert.ruleTitle}
           </Link>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 @3xl:hidden">
-            <span className="@xl:hidden">
+            <span className="@4xl:hidden">
               <StatusBadge status={alert.status} />
             </span>
             <time dateTime={alert.lastSeen} className="text-small text-muted">
@@ -152,22 +203,38 @@ export default function AlertsPage() {
       ),
     },
     {
+      id: 'technique',
+      header: t('alerts.table.technique'),
+      cell: (alert) =>
+        alert.techniques[0] ? (
+          <TechniqueChip id={alert.techniques[0]} />
+        ) : (
+          <span className="text-muted">{t('common.none')}</span>
+        ),
+      className: 'hidden @2xl:table-cell w-28',
+    },
+    {
       id: 'status',
       header: t('alerts.table.status'),
       cell: (alert) => <StatusBadge status={alert.status} />,
-      className: 'hidden @xl:table-cell w-36',
+      className: 'hidden @4xl:table-cell w-32',
     },
     {
       id: 'host',
       header: t('alerts.table.host'),
-      cell: (alert) => <Truncate text={alert.host ?? t('common.none')} className="max-w-[9rem]" />,
-      className: 'hidden @2xl:table-cell w-36',
+      cell: (alert) =>
+        alert.host ? (
+          <Truncate text={alert.host} className="max-w-[9rem] font-mono text-small" />
+        ) : (
+          <span className="text-muted">{t('common.none')}</span>
+        ),
+      className: 'hidden @3xl:table-cell w-36',
     },
     {
       id: 'entities',
       header: t('alerts.table.entities'),
       cell: (alert) => <EntitySummary entities={alert.entities} />,
-      className: 'hidden @5xl:table-cell w-60',
+      className: 'hidden @6xl:table-cell w-52',
     },
     {
       id: 'count',
@@ -194,12 +261,26 @@ export default function AlertsPage() {
   const newSelected = visibleSelected.filter((alert) => alert.status === 'new').length;
 
   return (
-    <section>
-      <PageHeader title={t('pages.alerts.title')} description={t('pages.alerts.description')} />
+    <section className={clsx(panelAlert && 'lg:pr-[400px]')}>
+      <PageHeader
+        title={t('pages.alerts.title')}
+        description={t('pages.alerts.description')}
+        actions={
+          <>
+            <LivePill />
+            <TimeRangeSelect
+              compact
+              value={filters.range}
+              onChange={(range) => update((current) => writeTimeRange(current, range))}
+            />
+          </>
+        }
+      />
       <AlertFilterBar
         key={ALERT_TEXT_FILTERS.map((key) => filters.text[key] ?? '').join('|')}
         filters={filters}
       />
+      <AlertsByHour filters={filters} />
       <div className="mb-2 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2">
         <Button
           variant="primary"
@@ -247,6 +328,9 @@ export default function AlertsPage() {
                   isRowSelected={(alert) => selected.has(alert.id)}
                   isRowFresh={(alert) => fresh.has(alert.id)}
                   onOpen={(alert) => void navigate(`/alerts/${alert.id}`)}
+                  onChoose={wide ? (alert) => showInPanel(alert.id) : undefined}
+                  isRowCurrent={(alert) => alert.id === panelAlert?.id}
+                  renderCard={(alert) => <AlertCard alert={alert} />}
                 />
                 <LoadMore
                   shown={alerts.length}
@@ -260,6 +344,90 @@ export default function AlertsPage() {
           </Updating>
         </>
       )}
+      {panelAlert ? (
+        <div className="fixed inset-y-0 right-0 z-20 hidden w-[392px] animate-drawer-in lg:block">
+          <AlertSidePanel
+            alert={panelAlert}
+            position={panelIndex + 1}
+            total={alerts.length}
+            onPrevious={
+              panelIndex > 0 ? () => showInPanel(alerts[panelIndex - 1]?.id ?? null) : undefined
+            }
+            onNext={
+              panelIndex < alerts.length - 1
+                ? () => showInPanel(alerts[panelIndex + 1]?.id ?? null)
+                : undefined
+            }
+            onClose={closePanel}
+          />
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+/** Alerts per bucket in the list's range, over the filters (direction D). */
+function AlertsByHour({ filters }: { filters: ReturnType<typeof readAlertFilters> }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const query = useMemo(
+    () => ({ ...rangeQuery(filters.range), bucket: bucketFor(filters.range) }),
+    [filters.range],
+  );
+  const stats = useOverviewStats(query);
+  if (stats.data === undefined) return null;
+  const to = query.to ?? new Date().toISOString();
+  const series = fillBuckets(stats.data.alertsOverTime, query.from, to, query.bucket);
+  return (
+    <div className="mb-4 rounded-panel border border-line bg-raised px-3.5 pt-3 pb-1">
+      <p className="flex items-baseline justify-between gap-3 text-small text-muted">
+        <span>{t(`overview.alertsPer.${query.bucket}`)}</span>
+        <span>
+          <strong className="font-bold text-fg">{format.number(stats.data.alerts.total)}</strong>{' '}
+          {t('alerts.byHour.total', { count: stats.data.alerts.total })}
+        </span>
+      </p>
+      <TimeSeriesChart
+        label={t('overview.alertsOverTime')}
+        data={series}
+        bucket={query.bucket}
+        kind="bar"
+        series="alerts"
+        heightClass="h-20"
+      />
+    </div>
+  );
+}
+
+/** An alert as a card on a phone (DTelAlertas): level and time, the title, technique and host. */
+function AlertCard({ alert }: { alert: Alert }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (
+    <span className="flex flex-col gap-1.5">
+      <span className="flex items-center justify-between gap-3">
+        <span
+          className={clsx(
+            'inline-flex items-center gap-2 font-bold',
+            alert.level === 'critical' ? 'text-sev-critical' : 'text-fg',
+          )}
+        >
+          <LevelPips level={alert.level} />
+          {t(`levels.${alert.level}`)}
+        </span>
+        <time dateTime={alert.lastSeen} className="font-mono text-small text-muted">
+          {format.time(alert.lastSeen)}
+        </time>
+      </span>
+      <span className="font-bold text-fg">{alert.ruleTitle}</span>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small">
+        {alert.techniques[0] ? <TechniqueChip id={alert.techniques[0]} /> : null}
+        {alert.host ? <span className="font-mono text-fg">{alert.host}</span> : null}
+        {alert.count > 1 ? (
+          <span className="text-muted">{t('alerts.card.times', { count: alert.count })}</span>
+        ) : null}
+        {alert.status !== 'new' ? <StatusBadge status={alert.status} /> : null}
+      </span>
+    </span>
   );
 }

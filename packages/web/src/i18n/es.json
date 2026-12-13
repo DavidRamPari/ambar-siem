@@ -179,7 +179,7 @@
     "shown": "Mostrando {{value}}",
     "endOfList": "Fin de la lista",
     "newTab": "(se abre en una pestaña nueva)",
-    "none": "—",
+    "none": "Ninguno",
     "more": "+{{value}} más",
     "breadcrumb": "Ruta de navegación",
     "errors": {
@@ -309,7 +309,7 @@
     },
     "alerts": {
       "title": "Alertas",
-      "description": "Todas las alertas, de la más reciente a la más antigua. Fíltralas, abre una para investigarla o reconoce varias a la vez."
+      "description": "La más reciente primero. Elige una para ver su resumen al lado."
     },
     "events": {
       "title": "Eventos",
@@ -401,7 +401,9 @@
       "ip": "Dirección IP",
       "user": "Usuario",
       "technique": "Técnica ATT&CK",
-      "ruleId": "Id de la regla"
+      "ruleId": "Id de la regla",
+      "more": "Más filtros",
+      "moreActive": "Más filtros ({{value}})"
     },
     "table": {
       "caption": "Alertas, de la más reciente a la más antigua",
@@ -412,8 +414,9 @@
       "status": "Estado",
       "host": "Host",
       "entities": "Entidades",
-      "count": "Cantidad",
-      "lastSeen": "Última vez"
+      "count": "Veces",
+      "lastSeen": "Última vez",
+      "technique": "Técnica"
     },
     "bulk": {
       "acknowledge": "Reconocer seleccionadas",
@@ -428,7 +431,41 @@
       "title": "Sin alertas",
       "description": "Ninguna alerta coincide con estos filtros en este periodo."
     },
-    "loading": "Cargando alertas…"
+    "loading": "Cargando alertas…",
+    "byHour": {
+      "total_one": "alerta",
+      "total_other": "alertas"
+    },
+    "card": {
+      "times_one": "1 vez",
+      "times_other": "{{count}} veces"
+    },
+    "panel": {
+      "position": "Alerta {{position}} de {{total}}",
+      "previous": "Alerta anterior",
+      "next": "Alerta siguiente",
+      "close": "Cerrar el panel",
+      "whatHappened": "Qué pasó",
+      "noDescription": "La regla no tiene descripción.",
+      "host": "Host",
+      "user": "Usuario",
+      "when": "Cuándo",
+      "count": "Veces",
+      "attack": "ATT&CK",
+      "moreTechniques_one": "y {{count}} más",
+      "moreTechniques_other": "y {{count}} más",
+      "onThisHost": "En este host",
+      "noOthers": "Ninguna otra alerta en {{host}} en las últimas 24 horas.",
+      "others_one": "{{value}} alerta más",
+      "others_other": "{{value}} alertas más",
+      "othersOn": "en {{host}} en las últimas 24 horas.",
+      "seeThem": "Verlas",
+      "event": "Evento que la disparó",
+      "acknowledge": "Reconocer",
+      "open": "Abrir la alerta completa",
+      "failed": "No se pudo reconocer la alerta.",
+      "keys": "↑ ↓ para moverte entre alertas, Escape para cerrar el panel. En la lista, Enter abre la alerta."
+    }
   },
   "alertDetail": {
     "back": "Todas las alertas",

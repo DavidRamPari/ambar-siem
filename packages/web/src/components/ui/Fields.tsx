@@ -174,18 +174,24 @@ interface ToggleChipsProps<T extends string> {
   options: ReadonlyArray<{ value: T; label: string }>;
   selected: readonly T[];
   onChange: (next: T[]) => void;
+  /** The label at the left of the chips, in a toolbar. */
+  inlineLabel?: boolean;
 }
 
-/** Multi-select as a group of toggle buttons (`aria-pressed`); pressed chips are yellow. */
+/**
+ * Multi-select as a group of toggle buttons (`aria-pressed`); pressed chips take the
+ * selected fill with an amber edge and a check (direction D).
+ */
 export function ToggleChips<T extends string>({
   label,
   options,
   selected,
   onChange,
+  inlineLabel = false,
 }: ToggleChipsProps<T>) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className={labelClass} aria-hidden="true">
+    <div className={clsx('flex gap-1.5', inlineLabel ? 'flex-row items-center gap-2' : 'flex-col')}>
+      <span className={inlineLabel ? 'text-small text-muted' : labelClass} aria-hidden="true">
         {label}
       </span>
       <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
@@ -208,7 +214,7 @@ export function ToggleChips<T extends string>({
               className={clsx(
                 'inline-flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-small font-semibold transition-colors duration-100 active:translate-y-px',
                 pressed
-                  ? 'border-accent-edge bg-accent text-accent-fg hover:bg-accent-hover'
+                  ? 'border-accent-edge bg-selected text-fg hover:bg-hover'
                   : 'border-line-strong text-fg hover:border-line-hover hover:bg-hover active:bg-pressed',
               )}
             >
