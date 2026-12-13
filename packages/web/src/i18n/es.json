@@ -644,7 +644,10 @@
       "level": "Nivel",
       "origin": "Origen",
       "supported": "Soporte",
-      "enabled": "Estado"
+      "enabled": "Estado",
+      "chip": "{{label}}: {{value}}",
+      "all": "todos",
+      "techniquePlaceholder": "Técnica ATT&CK, p. ej. T1110"
     },
     "table": {
       "caption": "Reglas de detección",
@@ -686,10 +689,8 @@
     "loading": "Cargando reglas…"
   },
   "ruleDetail": {
-    "back": "Todas las reglas",
     "notFound": "Regla no encontrada",
     "source": "Código YAML",
-    "metadata": "Metadatos",
     "state": "Estado",
     "buildingBlock": "Bloque de construcción: alimenta reglas de correlación y no genera alertas propias.",
     "enable": "Habilitar regla",
@@ -704,7 +705,8 @@
     "stateDisabled": "Deshabilitada: Ámbar la omite hasta que la vuelvas a habilitar.",
     "stateUnsupported": "El motor no puede ejecutar esta regla: {{reason}}",
     "dates": "{{date}}, modificada el {{modified}}",
-    "loading": "Cargando la regla…"
+    "loading": "Cargando la regla…",
+    "theRule": "La regla"
   },
   "ingest": {
     "upload": {
