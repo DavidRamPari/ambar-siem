@@ -101,7 +101,10 @@
       "confirmRevokeLabel": "Confirm revoking \"{{label}}\"",
       "cancel": "Cancel",
       "emptyHint": "Create one for each server or script that sends logs, so you can revoke each on its own.",
-      "loading": "Loading tokens…"
+      "loading": "Loading tokens…",
+      "createTitle": "Create an ingest token",
+      "lastUsedOn": "Last used:",
+      "revoked": "Revoked"
     },
     "audit": {
       "title": "Audit log",

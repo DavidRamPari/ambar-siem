@@ -282,6 +282,12 @@ describe('sign-in flow', () => {
   });
 });
 
+/** Opens the token form from the page's "Create token", and returns its panel. */
+async function openCreateToken(user: ReturnType<typeof userEvent.setup>, action = 'Create token') {
+  await user.click(await screen.findByRole('button', { name: action }));
+  return screen.findByRole('dialog');
+}
+
 describe('security page', () => {
   it('creates a token, shows its secret once, and revokes tokens in two steps', async () => {
     const user = userEvent.setup();
@@ -291,10 +297,15 @@ describe('security page', () => {
     expect(within(tokensTable).getByText('web-01 log shipper')).toBeInTheDocument();
     expect(within(tokensTable).getByText(/^Revoked /)).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Label'), 'db-01 shipper');
-    await user.click(screen.getByRole('button', { name: 'Create token' }));
+    const dialog = await openCreateToken(user);
+    expect(dialog).toHaveAccessibleName('Create an ingest token');
+    await user.type(within(dialog).getByLabelText('Label'), 'db-01 shipper');
+    await user.click(within(dialog).getByRole('button', { name: 'Create token' }));
     const created = await screen.findByText('Token "db-01 shipper" created');
+    // The panel closes; the secret stays on the page, once, with focus on it.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const box = created.closest('[role="status"]') as HTMLElement;
+    expect(box).toHaveFocus();
     const secret = within(box).getByLabelText('New ingest token').textContent ?? '';
     expect(secret).toMatch(/^cnt_/);
     expect(within(box).getByText(/cannot be shown again/)).toBeInTheDocument();
@@ -319,16 +330,21 @@ describe('security page', () => {
     const old = within(tokensTable).getByText('old bastion agent').closest('tr') as HTMLElement;
     expect(within(old).getByText(/Any source/)).toHaveTextContent('Any source · any host');
 
+    await openCreateToken(user);
     await user.type(screen.getByLabelText('Label'), 'web farm');
     await user.click(screen.getByRole('checkbox', { name: 'Linux auth.log' }));
     await user.click(screen.getByRole('checkbox', { name: 'nginx access log' }));
     await user.click(screen.getByRole('checkbox', { name: 'Linux auth.log' }));
     await user.type(screen.getByLabelText('Hosts'), 'WEB-*, bastion-01');
-    await user.click(screen.getByRole('button', { name: 'Create token' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Create token' }),
+    );
     await screen.findByText('Token "web farm" created');
     const row = (await screen.findByText('web farm')).closest('tr') as HTMLElement;
     expect(within(row).getByText('web-*, bastion-01')).toBeInTheDocument();
     expect(within(row).getByText(/^nginx access log/)).toBeInTheDocument();
+    // A new form starts empty.
+    await openCreateToken(user);
     expect(screen.getByLabelText('Hosts')).toHaveValue('');
     expect(screen.getByRole('checkbox', { name: 'nginx access log' })).not.toBeChecked();
   });
@@ -336,9 +352,11 @@ describe('security page', () => {
   it('refuses a host pattern the server would refuse, before sending it', async () => {
     const user = userEvent.setup();
     renderApp({ path: '/security', language: 'es' });
+    const dialog = await openCreateToken(user, 'Crear token');
+    expect(dialog).toHaveAccessibleName('Crear un token de ingesta');
     await user.type(await screen.findByLabelText('Etiqueta'), 'agente');
     await user.type(screen.getByLabelText('Hosts'), 'web-(01|02)');
-    await user.click(screen.getByRole('button', { name: 'Crear token' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Crear token' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Cada host puede tener letras');
     expect(screen.getByLabelText('Hosts')).toHaveAttribute('aria-invalid', 'true');
   });
@@ -346,7 +364,8 @@ describe('security page', () => {
   it('refuses an empty label before sending it', async () => {
     const user = userEvent.setup();
     renderApp({ path: '/security', language: 'en' });
-    await user.click(await screen.findByRole('button', { name: 'Create token' }));
+    const dialog = await openCreateToken(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Create token' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter a label of 1 to 100');
   });
 
@@ -383,6 +402,41 @@ describe('security page', () => {
     expect(container.querySelector('b')).toBeNull();
     // The entries this version knows are still translated next to it.
     expect(within(table).getAllByText('Inicio de sesión fallido').length).toBeGreaterThan(0);
+  });
+
+  it('shows tokens and the audit log as cards on a phone, revoking from the card (S50)', async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        matches: query === '(max-width: 639.98px)',
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+    try {
+      const user = userEvent.setup();
+      const { container } = renderApp({ path: '/security', language: 'en' });
+      const tokens = await screen.findByRole('list', { name: 'Ingest tokens' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const card = within(tokens).getByText('web-01 log shipper').closest('li') as HTMLElement;
+      expect(card).toHaveTextContent(/Last used:/);
+      const old = within(tokens).getByText('old bastion agent').closest('li') as HTMLElement;
+      expect(within(old).getByText('Revoked')).toBeInTheDocument();
+      expect(within(old).queryByRole('button')).not.toBeInTheDocument();
+      await user.click(within(card).getByRole('button', { name: 'Revoke' }));
+      await user.click(
+        within(card).getByRole('button', { name: 'Confirm revoking "web-01 log shipper"' }),
+      );
+      await waitFor(() => expect(within(card).getByText('Revoked')).toBeInTheDocument());
+
+      const audit = await screen.findByRole('list', { name: 'Audit log' });
+      expect(within(audit).getAllByText('Failed sign-in').length).toBeGreaterThan(0);
+      expect(within(audit).getByText('<script>alert(1)</script>')).toBeInTheDocument();
+      expect(container.querySelector('script')).toBeNull();
+    } finally {
+      Reflect.deleteProperty(window, 'matchMedia');
+    }
   });
 
   it('formats details and action keys', () => {

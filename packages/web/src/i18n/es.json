@@ -101,7 +101,10 @@
       "confirmRevokeLabel": "Confirmar la revocación de \"{{label}}\"",
       "cancel": "Cancelar",
       "emptyHint": "Crea uno por cada servidor o script que envía logs, para poder revocarlos por separado.",
-      "loading": "Cargando tokens…"
+      "loading": "Cargando tokens…",
+      "createTitle": "Crear un token de ingesta",
+      "lastUsedOn": "Último uso:",
+      "revoked": "Revocado"
     },
     "audit": {
       "title": "Registro de auditoría",
