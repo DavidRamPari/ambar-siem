@@ -85,7 +85,7 @@ describe('rules', () => {
       const cards = within(list).getAllByRole('button');
       expect(cards).toHaveLength(2);
       const card = within(list).getByRole('button', {
-        name: 'SSH brute force from a single source',
+        name: /SSH brute force from a single source/,
       });
       expect(card).toHaveTextContent('T1110.001');
       expect(card).toHaveTextContent(/Ámbar · (Enabled|Disabled)/);

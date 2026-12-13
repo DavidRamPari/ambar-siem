@@ -198,7 +198,11 @@ export function AlertSidePanel({
           <div className="mt-4">
             <h3 className="text-small font-bold text-muted">{t('alerts.panel.event')}</h3>
             {/* Log content is attacker-controlled: plain text in a <pre>, never HTML. */}
-            <pre className="relative mt-1.5 max-h-40 overflow-auto rounded-control border border-line bg-code px-3 py-2 font-mono text-caption whitespace-pre-wrap break-all text-fg">
+            <pre
+              tabIndex={0}
+              aria-label={t('alerts.panel.event')}
+              className="relative mt-1.5 max-h-40 overflow-auto rounded-control border border-line bg-code px-3 py-2 font-mono text-caption whitespace-pre-wrap break-all text-fg"
+            >
               {firstEvent.message}
             </pre>
           </div>

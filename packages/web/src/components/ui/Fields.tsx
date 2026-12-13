@@ -237,7 +237,7 @@ interface SegmentedProps<T extends string> {
     label: string;
     lang?: string;
     title?: string;
-    /** The accessible name when the visible label is short ("EN" for English). */
+    /** The full name after a short visible label: "EN", then "English" for assistive technology. */
     ariaLabel?: string;
   }>;
   value: T;
@@ -277,7 +277,6 @@ export function Segmented<T extends string>({
               type="button"
               lang={option.lang}
               title={option.title}
-              aria-label={option.ariaLabel}
               aria-pressed={pressed}
               onClick={() => onChange(option.value)}
               className={clsx(
@@ -289,6 +288,9 @@ export function Segmented<T extends string>({
               )}
             >
               {option.label}
+              {/* The full name follows the short label, so the accessible name contains the
+                  visible text (WCAG 2.5.3). */}
+              {option.ariaLabel ? <span className="sr-only"> {option.ariaLabel}</span> : null}
             </button>
           );
         })}

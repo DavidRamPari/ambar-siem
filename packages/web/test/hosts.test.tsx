@@ -84,11 +84,11 @@ describe('hosts page', () => {
       renderApp({ path: '/hosts', language: 'en' });
       const list = await screen.findByRole('list', { name: 'Hosts, by name' });
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
-      const card = within(list).getByRole('button', { name: 'db-02, Silent' });
+      const card = within(list).getByRole('button', { name: /^db-02/ });
       expect(card).toHaveTextContent(/^db-02Silent, .+Linux auth\.log0$/);
-      expect(
-        within(list).getByRole('button', { name: 'new-host-01, Waiting for its first event' }),
-      ).toHaveTextContent('Waiting for its first eventNothing yet0');
+      expect(within(list).getByRole('button', { name: /^new-host-01/ })).toHaveTextContent(
+        'Waiting for its first eventNothing yet0',
+      );
       await user.click(card);
       expect(await screen.findByRole('dialog', { name: 'Change db-02' })).toBeInTheDocument();
     } finally {

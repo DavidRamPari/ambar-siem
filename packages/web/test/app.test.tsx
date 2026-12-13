@@ -85,11 +85,11 @@ describe('app shell', () => {
     renderApp({ path: '/alerts', language: 'en' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Alerts' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Español' }));
+    await user.click(screen.getByRole('button', { name: /Español/ }));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Alertas' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Español' })).toHaveAttribute('lang', 'es');
+    expect(screen.getByRole('button', { name: /Español/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Español/ })).toHaveAttribute('lang', 'es');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('es');
     expect(document.documentElement.lang).toBe('es');
 
@@ -97,7 +97,7 @@ describe('app shell', () => {
     await user.click(within(nav).getByRole('link', { name: 'Reglas' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Reglas' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'English' }));
+    await user.click(screen.getByRole('button', { name: /English/ }));
     expect(screen.getByRole('heading', { level: 1, name: 'Rules' })).toBeInTheDocument();
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
   });
@@ -112,7 +112,7 @@ describe('app shell', () => {
     const user = userEvent.setup();
     renderApp({ path: '/alerts', language: 'en' });
     expect((await screen.findAllByText(/^[A-Z][a-z]{2} \d{1,2}, /)).length).toBeGreaterThan(0);
-    await user.click(screen.getByRole('button', { name: 'Español' }));
+    await user.click(screen.getByRole('button', { name: /Español/ }));
     expect((await screen.findAllByText(/^\d{1,2} [a-z]{3}/)).length).toBeGreaterThan(0);
     expect(screen.getByRole('columnheader', { name: 'Última vez' })).toBeInTheDocument();
   });

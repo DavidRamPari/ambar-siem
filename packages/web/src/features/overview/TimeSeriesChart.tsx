@@ -48,6 +48,9 @@ export function TimeSeriesChart({
   const common = {
     data: points,
     responsive: true,
+    // The chart is hidden from assistive technology (the table below carries the numbers),
+    // so it must not take keyboard focus either.
+    accessibilityLayer: false,
     style: { width: '100%', height: '100%' },
     margin: { top: 8, right: 4, bottom: 0, left: 0 },
   };

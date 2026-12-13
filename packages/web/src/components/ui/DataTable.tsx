@@ -140,7 +140,6 @@ export function DataTable<T>({
               {onOpen ? (
                 <button
                   type="button"
-                  aria-label={rowLabel?.(row)}
                   onClick={() => onOpen(row)}
                   className={clsx(cardClass, 'hover:bg-hover active:bg-pressed')}
                 >
