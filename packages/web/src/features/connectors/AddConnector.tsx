@@ -4,6 +4,9 @@
  * domains (a forwarding address outside them is outside the organization) and how often to
  * poll. The secret is a password field: it is sent once and cleared from the page, never
  * shown back, and the answer never carries it.
+ *
+ * Direction D (S50): the steps and the form in a side panel, opened from the page's main
+ * action, with the actions at its foot.
  */
 import {
   M365_CONTENT_TYPES,
@@ -19,7 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { CodeBlock } from '../../components/ui/CodeBlock';
 import { Checkbox, SelectField, TextArea, TextField } from '../../components/ui/Fields';
-import { Section } from '../../components/ui/Section';
+import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
 import { ErrorState } from '../../components/ui/States';
 import { useSingleFlight } from '../../lib/single-flight';
 import { oneTimeSecret, useCreateConnector } from './hooks';
@@ -42,50 +45,66 @@ function domainList(text: string): string[] {
     .filter((domain) => domain !== '');
 }
 
-export function AddConnectorSection() {
+export function AddConnectorDrawer({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const [added, setAdded] = useState<ConnectorSummary | null>(null);
   return (
-    <Section
+    <Drawer
+      narrow
+      eyebrow={t('connectors.add.eyebrow')}
       title={t('connectors.add.title')}
-      description={t('connectors.add.description')}
-      divider
+      onClose={onClose}
     >
-      <SetupSteps />
       {added ? (
-        <div role="status" className="flex flex-col gap-2 border-l-2 border-accent-edge py-1 pl-4">
-          <p className="flex items-center gap-2 font-semibold text-fg">
-            <PlugZap aria-hidden="true" strokeWidth={1.75} className="size-5 text-accent-text" />
-            {t('connectors.add.added', { name: added.name })}
-          </p>
-          <p className="max-w-prose text-muted">{t('connectors.add.addedHint')}</p>
-          <div>
-            <Button variant="quiet" onClick={() => setAdded(null)}>
-              {t('connectors.add.another')}
-            </Button>
+        <div className="flex flex-1 flex-col gap-4">
+          <div
+            role="status"
+            className="flex flex-col gap-2 rounded-control border border-line bg-hover px-3 py-2.5"
+          >
+            <p className="flex items-center gap-2 font-bold text-fg">
+              <PlugZap aria-hidden="true" strokeWidth={1.75} className="size-5 text-accent-text" />
+              {t('connectors.add.added', { name: added.name })}
+            </p>
+            <p className="text-small text-muted">{t('connectors.add.addedHint')}</p>
           </div>
+          <DrawerFooter>
+            <div className="flex justify-between gap-2">
+              <Button onClick={onClose}>{t('common.close')}</Button>
+              <Button icon={Plus} onClick={() => setAdded(null)}>
+                {t('connectors.add.another')}
+              </Button>
+            </div>
+          </DrawerFooter>
         </div>
       ) : (
-        <AddConnectorForm onAdded={setAdded} />
+        <AddConnectorForm onAdded={setAdded} onCancel={onClose} />
       )}
-    </Section>
+    </Drawer>
   );
 }
 
 function SetupSteps() {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby="connector-steps" className="flex flex-col gap-3">
-      <h3 id="connector-steps" className="text-lead font-semibold text-fg">
+    <section aria-labelledby="connector-steps" className="flex flex-col gap-2">
+      <h3 id="connector-steps" className="font-bold text-fg">
         {t('connectors.steps.title')}
       </h3>
-      <ol className="flex max-w-prose list-decimal flex-col gap-3 pl-5 marker:text-muted">
+      <p className="text-small text-muted">{t('connectors.add.description')}</p>
+      <ol className="flex list-decimal flex-col gap-2 pl-5 text-small marker:text-muted">
         <li>{t('connectors.steps.register')}</li>
         <li>{t('connectors.steps.permission')}</li>
         <li>{t('connectors.steps.secret')}</li>
-        <li className="flex flex-col gap-1.5">
-          <span>{t('connectors.steps.audit')}</span>
-          <CodeBlock text={AUDIT_COMMANDS} label={t('connectors.steps.auditCommands')} />
+        {/* A flex list item loses its number: the column goes inside it. */}
+        <li>
+          <div className="flex flex-col gap-1.5">
+            <span>{t('connectors.steps.audit')}</span>
+            <CodeBlock
+              text={AUDIT_COMMANDS}
+              label={t('connectors.steps.auditCommands')}
+              className="bg-code! text-caption!"
+            />
+          </div>
         </li>
         <li>{t('connectors.steps.wait')}</li>
       </ol>
@@ -93,7 +112,13 @@ function SetupSteps() {
   );
 }
 
-function AddConnectorForm({ onAdded }: { onAdded: (added: ConnectorSummary) => void }) {
+function AddConnectorForm({
+  onAdded,
+  onCancel,
+}: {
+  onAdded: (added: ConnectorSummary) => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const create = useCreateConnector();
   const flight = useSingleFlight();
@@ -165,11 +190,11 @@ function AddConnectorForm({ onAdded }: { onAdded: (added: ConnectorSummary) => v
     autoCapitalize: 'none',
     autoComplete: 'off',
     maxLength: 36,
-    className: 'max-w-md',
   } as const;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
+      <SetupSteps />
       <TextField
         label={t('connectors.add.name')}
         hint={t('connectors.add.nameHint')}
@@ -179,7 +204,6 @@ function AddConnectorForm({ onAdded }: { onAdded: (added: ConnectorSummary) => v
         spellCheck={false}
         autoCapitalize="none"
         autoComplete="off"
-        className="max-w-md"
         aria-invalid={invalid === 'name' || undefined}
       />
       <TextField
@@ -204,7 +228,6 @@ function AddConnectorForm({ onAdded }: { onAdded: (added: ConnectorSummary) => v
         onChange={(event) => setClientSecret(event.target.value)}
         autoComplete="new-password"
         spellCheck={false}
-        className="max-w-md"
         aria-invalid={invalid === 'clientSecret' || undefined}
       />
       <fieldset className="flex flex-col gap-2">
@@ -228,7 +251,6 @@ function AddConnectorForm({ onAdded }: { onAdded: (added: ConnectorSummary) => v
         rows={3}
         spellCheck={false}
         autoCapitalize="none"
-        className="max-w-md"
         aria-invalid={invalid === 'domains' || undefined}
       />
       <SelectField
@@ -239,19 +261,21 @@ function AddConnectorForm({ onAdded }: { onAdded: (added: ConnectorSummary) => v
           value: String(seconds),
           label: t(`connectors.add.pollChoices.${seconds}`),
         }))}
-        className="max-w-xs"
       />
       {invalid === null ? null : (
         <p role="alert" className="font-semibold text-danger">
           {t(`connectors.add.invalid.${invalid}`)}
         </p>
       )}
-      <div>
-        <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
-          {flight.busy ? t('connectors.add.adding') : t('connectors.add.submit')}
-        </Button>
-      </div>
       {create.error ? <ErrorState error={create.error} /> : null}
+      <DrawerFooter>
+        <div className="flex justify-between gap-2">
+          <Button onClick={onCancel}>{t('connectors.cancel')}</Button>
+          <Button type="submit" variant="primary" loading={flight.busy}>
+            {flight.busy ? t('connectors.add.adding') : t('connectors.add.submit')}
+          </Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }

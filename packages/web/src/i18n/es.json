@@ -871,7 +871,6 @@
     "title": "Conectores",
     "description": "Fuentes que Ámbar lee por su cuenta, como el registro de auditoría de Microsoft 365: inicios de sesión, cambios de administración y reglas de buzón, sin que nadie exporte un archivo.",
     "experimental": "Experimental",
-    "listTitle": "Conectores",
     "loading": "Cargando conectores…",
     "empty": "Aún no hay conectores",
     "emptyHint": "Agrega uno abajo. Empieza a leer en menos de un minuto.",
@@ -1006,8 +1005,10 @@
         "clientSecret": "Pega el secreto de cliente: caracteres imprimibles sin espacios.",
         "contentTypes": "Elige al menos una cosa para leer.",
         "domains": "Escribe al menos un dominio, como example.org, y como máximo 50."
-      }
-    }
+      },
+      "eyebrow": "Conector nuevo"
+    },
+    "addAction": "Agregar un conector"
   },
   "timeline": {
     "fromIp": "desde {{ip}}",

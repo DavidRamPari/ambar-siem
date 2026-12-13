@@ -128,7 +128,7 @@ export function Drawer({ title, onClose, children, eyebrow, head, narrow = false
  */
 export function DrawerFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-[18px] mt-auto -mb-4 border-t border-line bg-raised px-[18px] pt-3 pb-3.5">
+    <div className="sticky -bottom-4 z-10 -mx-[18px] mt-auto -mb-4 border-t border-line bg-raised px-[18px] pt-3 pb-3.5">
       {children}
     </div>
   );

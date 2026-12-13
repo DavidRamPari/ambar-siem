@@ -59,7 +59,14 @@ async function connector(name: string): Promise<HTMLElement> {
   return screen.findByRole('article', { name });
 }
 
+/** Opens the add-connector panel from the page's main action, and returns it. */
+async function openAdd(user: ReturnType<typeof userEvent.setup>, action = 'Add a connector') {
+  await user.click(await screen.findByRole('button', { name: action }));
+  return screen.findByRole('dialog');
+}
+
 async function fillForm(user: ReturnType<typeof userEvent.setup>) {
+  await openAdd(user);
   await user.type(await screen.findByLabelText('Name'), 'm365-lima');
   await user.type(screen.getByLabelText('Directory (tenant) ID'), TENANT);
   await user.type(screen.getByLabelText('Application (client) ID'), CLIENT);
@@ -103,6 +110,7 @@ describe('connectors page', () => {
   });
 
   it('is in Spanish too', async () => {
+    const user = userEvent.setup();
     renderApp({ path: '/connectors', language: 'es' });
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Conectores' }),
@@ -110,10 +118,10 @@ describe('connectors page', () => {
     const failing = await connector('m365-sucursal');
     expect(within(failing).getByText('Con fallas')).toBeInTheDocument();
     expect(within(failing).getByText('Las últimas 6 ejecuciones fallaron')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Agregar un conector de Microsoft 365' }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('Id. de directorio (inquilino)')).toBeInTheDocument();
+    const dialog = await openAdd(user, 'Agregar un conector');
+    expect(dialog).toHaveAccessibleName('Agregar un conector de Microsoft 365');
+    expect(within(dialog).getByText('Conector nuevo')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Id. de directorio (inquilino)')).toBeInTheDocument();
   });
 
   it('adds a connector: the secret is sent once, cleared at once and never shown', async () => {
@@ -170,6 +178,7 @@ describe('connectors page', () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', /^\/api\/connectors$/);
     renderApp({ path: '/connectors', language: 'en' });
+    await openAdd(user);
     await user.type(await screen.findByLabelText('Name'), change.name ?? 'm365-x');
     await user.type(screen.getByLabelText('Directory (tenant) ID'), change.tenant ?? TENANT);
     await user.type(screen.getByLabelText('Application (client) ID'), CLIENT);
@@ -332,6 +341,7 @@ describe('connectors page', () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', /^\/api\/connectors$/);
     renderApp({ path: '/connectors', language: 'en' });
+    await openAdd(user);
     const name = await screen.findByLabelText('Name');
     name.focus();
     await user.keyboard('m365-keys');
@@ -355,6 +365,9 @@ describe('connectors page', () => {
     await user.keyboard('example.org');
     await user.tab();
     await user.tab();
+    // The panel's foot: Cancel, then the main action.
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.tab();
     expect(screen.getByRole('button', { name: 'Add connector' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Connector m365-keys added')).toBeInTheDocument();
@@ -377,9 +390,7 @@ describe('connectors page', () => {
     const card = await connector('m365-andes');
     expect(within(card).getByText('Cannot run on this server')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Test m365-andes' })).toBeDisabled();
-    expect(
-      screen.queryByRole('heading', { name: 'Add a Microsoft 365 connector' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add a connector' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Client secret')).not.toBeInTheDocument();
   });
 });

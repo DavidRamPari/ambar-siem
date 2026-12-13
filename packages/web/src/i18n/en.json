@@ -871,7 +871,6 @@
     "title": "Connectors",
     "description": "Sources Ámbar reads by itself, such as the audit log of Microsoft 365: sign-ins, administrator changes and mailbox rules, without anyone exporting a file.",
     "experimental": "Experimental",
-    "listTitle": "Connectors",
     "loading": "Loading connectors…",
     "empty": "No connectors yet",
     "emptyHint": "Add one below. It starts reading within a minute.",
@@ -1006,8 +1005,10 @@
         "clientSecret": "Paste the client secret: printable characters without spaces.",
         "contentTypes": "Choose at least one thing to read.",
         "domains": "List at least one domain, such as example.org, and at most 50."
-      }
-    }
+      },
+      "eyebrow": "New connector"
+    },
+    "addAction": "Add a connector"
   },
   "timeline": {
     "fromIp": "from {{ip}}",
