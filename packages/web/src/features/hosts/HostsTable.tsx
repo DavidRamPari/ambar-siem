@@ -7,36 +7,61 @@
  * both render as text.
  */
 import { MAX_HOST_NOTE_LENGTH, type HostStatus, type HostSummary } from '@centinela/shared';
+import { clsx } from 'clsx';
 import { Pencil } from 'lucide-react';
+import { usePhone } from '../../lib/media';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { DataTable, TableSkeleton, type Column } from '../../components/ui/DataTable';
 import { DescriptionList } from '../../components/ui/DescriptionList';
-import { Drawer } from '../../components/ui/Drawer';
+import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
 import { SelectField, TextArea } from '../../components/ui/Fields';
 import { ErrorState } from '../../components/ui/States';
-import { StatusLine, type StatusTone } from '../../components/ui/StatusLine';
 import { Truncate } from '../../components/ui/Truncate';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { LIMIT_OPTIONS, isOffered, limitValue } from './form';
 import { useUpdateHost } from './hooks';
 
-const TONES: Readonly<Record<HostStatus, StatusTone>> = {
-  ok: 'ok',
-  silent: 'warn',
-  waiting: 'pending',
-};
-
+/**
+ * A host's state as direction D draws it: a dot and the state's name, never the colour
+ * alone. Sending is a teal dot, silent a red one with red text, waiting a hollow ring.
+ */
 export function HostStatusLine({ status }: { status: HostStatus }) {
   const { t } = useTranslation();
-  return <StatusLine tone={TONES[status]}>{t(`hosts.status.${status}`)}</StatusLine>;
+  return (
+    <span
+      data-status={status}
+      className={clsx(
+        'inline-flex items-center gap-2 font-bold',
+        status === 'silent' ? 'text-danger' : status === 'waiting' ? 'text-muted' : 'text-fg',
+      )}
+    >
+      <HostDot status={status} />
+      {t(`hosts.status.${status}`)}
+    </span>
+  );
+}
+
+function HostDot({ status }: { status: HostStatus }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={clsx(
+        'size-[9px] shrink-0 rounded-full',
+        status === 'ok' && 'bg-ok',
+        status === 'silent' && 'bg-danger',
+        status === 'waiting' && 'border-2 border-faint',
+      )}
+    />
+  );
 }
 
 export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const phone = usePhone();
   const [editing, setEditing] = useState<HostSummary | null>(null);
 
   const limitText = (seconds: number | null) => {
@@ -74,25 +99,37 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
     { term: t('hosts.columns.rejected'), value: format.number(host.linesRejected) },
   ];
 
-  // Columns hide by the room the table has (its container, in rem of 14 px): the widths
-  // were measured with the longer Spanish texts, so the last column, the button, is never
-  // cut off. What a narrow table hides is in the drawer.
+  const rejectedText = (host: HostSummary) => (
+    <span
+      className={clsx(
+        'font-mono text-small',
+        host.linesRejected > 0 ? 'font-bold text-warn' : 'text-muted',
+      )}
+    >
+      {format.number(host.linesRejected)}
+    </span>
+  );
+
+  // Direction D's order: the state first, then the host, what it sends, its events and when
+  // it was last heard from. Columns hide by the room the table has (its container, in rem
+  // of 14 px): the widths were measured with the longer Spanish texts, so the last column,
+  // the button, is never cut off. What a narrow table hides is in the drawer.
   const columns: Array<Column<HostSummary>> = [
-    {
-      id: 'name',
-      header: t('hosts.columns.name'),
-      // Wide enough for a usual name on one line; a very long one wraps inside its cell.
-      cell: (host) => (
-        <span className="block max-w-[18rem] min-w-[8rem] font-semibold [overflow-wrap:anywhere]">
-          {host.name}
-        </span>
-      ),
-    },
     {
       id: 'status',
       header: t('hosts.columns.status'),
       cell: (host) => <HostStatusLine status={host.status} />,
       className: 'min-w-[7rem]',
+    },
+    {
+      id: 'name',
+      header: t('hosts.columns.name'),
+      // Wide enough for a usual name on one line; a very long one wraps inside its cell.
+      cell: (host) => (
+        <span className="block max-w-[18rem] min-w-[8rem] font-mono text-small font-bold text-fg [overflow-wrap:anywhere]">
+          {host.name}
+        </span>
+      ),
     },
     {
       id: 'sources',
@@ -101,28 +138,39 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
       className: 'hidden @4xl:table-cell',
     },
     {
+      id: 'events',
+      header: t('hosts.columns.events'),
+      className: 'text-right whitespace-nowrap',
+      cell: (host) => (
+        <span className="font-mono text-small">{format.number(host.eventsLast24h)}</span>
+      ),
+    },
+    {
       id: 'lastSignal',
       header: t('hosts.columns.lastSignal'),
-      cell: (host) => lastSignal(host),
+      cell: (host) => (
+        <span
+          className={clsx(
+            'font-mono text-small',
+            host.status === 'silent' ? 'font-bold text-danger' : 'text-muted',
+          )}
+        >
+          {lastSignal(host)}
+        </span>
+      ),
       className: 'whitespace-nowrap',
+    },
+    {
+      id: 'rejected',
+      header: t('hosts.columns.rejected'),
+      className: 'hidden @[65rem]:table-cell text-center',
+      cell: rejectedText,
     },
     {
       id: 'lag',
       header: t('hosts.columns.lag'),
       cell: (host) => lagText(host),
       className: 'hidden @[70rem]:table-cell whitespace-nowrap',
-    },
-    {
-      id: 'events',
-      header: t('hosts.columns.events'),
-      className: 'text-right tabular-nums',
-      cell: (host) => format.number(host.eventsLast24h),
-    },
-    {
-      id: 'rejected',
-      header: t('hosts.columns.rejected'),
-      className: 'hidden @[65rem]:table-cell text-right tabular-nums',
-      cell: (host) => format.number(host.linesRejected),
     },
     {
       id: 'limit',
@@ -160,19 +208,31 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
   ];
 
   return (
-    <div className="flex flex-col gap-3">
-      {hosts === undefined ? (
-        <TableSkeleton label={t('hosts.loading')} columns={columns} rows={6} />
-      ) : (
-        <DataTable
-          caption={t('hosts.table')}
-          columns={columns}
-          rows={hosts}
-          getRowId={(host) => host.name}
-          rowLabel={(host) => `${host.name}, ${t(`hosts.status.${host.status}`)}`}
-          onOpen={setEditing}
-        />
-      )}
+    <div className="flex flex-col gap-2.5">
+      {phone && hosts !== undefined ? (
+        <p className="text-small text-muted">{t('hosts.cardLegend')}</p>
+      ) : null}
+      {/* A raised panel on a desktop; the sticky headers take its fill. */}
+      <div
+        className={clsx(
+          !phone && 'rounded-panel border border-line bg-raised pt-1 [&_th]:bg-raised',
+          '[&_tr:last-child>td]:border-b-0',
+        )}
+      >
+        {hosts === undefined ? (
+          <TableSkeleton label={t('hosts.loading')} columns={columns} rows={6} />
+        ) : (
+          <DataTable
+            caption={t('hosts.table')}
+            columns={columns}
+            rows={hosts}
+            getRowId={(host) => host.name}
+            rowLabel={(host) => `${host.name}, ${t(`hosts.status.${host.status}`)}`}
+            onOpen={setEditing}
+            renderCard={(host) => <HostCard host={host} lastSignal={lastSignal(host)} />}
+          />
+        )}
+      </div>
       <p className="max-w-prose text-small text-muted">
         {t('hosts.lagHint')} {t('hosts.rejectedHint')}
       </p>
@@ -180,6 +240,44 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
         <EditHostDrawer host={editing} facts={facts(editing)} onClose={() => setEditing(null)} />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * A host on a phone: its dot and name, its state and when it was last heard from, what it
+ * sends and its events of the last 24 hours. Phrasing content only: the card is a button.
+ */
+function HostCard({ host, lastSignal }: { host: HostSummary; lastSignal: ReactNode }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (
+    <span className="flex flex-col gap-2">
+      <span className="flex items-start justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <HostDot status={host.status} />
+          <span className="min-w-0 font-mono font-bold text-fg [overflow-wrap:anywhere]">
+            {host.name}
+          </span>
+        </span>
+        <span
+          className={clsx(
+            'shrink-0 text-right',
+            host.status === 'silent' ? 'font-bold text-danger' : 'text-muted',
+          )}
+        >
+          {t(`hosts.status.${host.status}`)}
+          {host.lastSeenAt ? <>, {lastSignal}</> : null}
+        </span>
+      </span>
+      <span className="flex items-baseline justify-between gap-3 text-small">
+        <span className="min-w-0 text-muted">
+          {host.sources.length === 0
+            ? t('hosts.noSources')
+            : host.sources.map((source) => t(`sources.${source}`)).join(', ')}
+        </span>
+        <span className="shrink-0 font-mono text-fg">{format.number(host.eventsLast24h)}</span>
+      </span>
+    </span>
   );
 }
 
@@ -232,9 +330,14 @@ function EditHostDrawer({
   }
 
   return (
-    <Drawer title={t('hosts.changeHost', { host: host.name })} onClose={onClose}>
-      <DescriptionList items={facts} className="mb-6 border-b border-line pb-6" />
-      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <Drawer
+      narrow
+      eyebrow={t('hosts.title')}
+      title={t('hosts.changeHost', { host: host.name })}
+      onClose={onClose}
+    >
+      <DescriptionList items={facts} className="mb-5 border-b border-line pb-5" />
+      <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
         <div className="flex flex-col gap-1.5">
           <SelectField
             label={t('hosts.limitLabel')}
@@ -242,7 +345,6 @@ function EditHostDrawer({
             onChange={(event) => setLimit(event.target.value)}
             options={options}
             aria-describedby={limitHintId}
-            className="max-w-sm"
           />
           <p id={limitHintId} className="text-small text-muted">
             {t('hosts.limitHint')}
@@ -255,15 +357,15 @@ function EditHostDrawer({
           maxLength={MAX_HOST_NOTE_LENGTH}
           rows={4}
         />
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" loading={flight.busy}>
-            {flight.busy ? t('hosts.saving') : t('hosts.save')}
-          </Button>
-          <Button variant="quiet" onClick={onClose}>
-            {t('hosts.cancel')}
-          </Button>
-        </div>
         {update.isError ? <ErrorState error={update.error} /> : null}
+        <DrawerFooter>
+          <div className="flex justify-between gap-2">
+            <Button onClick={onClose}>{t('hosts.cancel')}</Button>
+            <Button type="submit" variant="primary" loading={flight.busy}>
+              {flight.busy ? t('hosts.saving') : t('hosts.save')}
+            </Button>
+          </div>
+        </DrawerFooter>
       </form>
     </Drawer>
   );

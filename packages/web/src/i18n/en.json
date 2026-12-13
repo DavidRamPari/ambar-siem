@@ -101,7 +101,10 @@
       "confirmRevokeLabel": "Confirm revoking \"{{label}}\"",
       "cancel": "Cancel",
       "emptyHint": "Create one for each server or script that sends logs, so you can revoke each on its own.",
-      "loading": "Loading tokens…"
+      "loading": "Loading tokens…",
+      "createTitle": "Create an ingest token",
+      "lastUsedOn": "Last used:",
+      "revoked": "Revoked"
     },
     "audit": {
       "title": "Audit log",
@@ -756,7 +759,8 @@
       "when": "When",
       "file": "File",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "counts": "{{accepted}} accepted, {{rejected}} rejected"
     }
   },
   "hosts": {
@@ -765,7 +769,7 @@
     "table": "Hosts, by name",
     "loading": "Loading hosts…",
     "empty": "No hosts yet",
-    "emptyHint": "Add a host below. It shows up here as soon as Ámbar hears from it.",
+    "emptyHint": "Add one with “Add a host”. It shows up here as soon as Ámbar hears from it.",
     "columns": {
       "name": "Host",
       "status": "Status",
@@ -837,17 +841,21 @@
       "serverUrlHint": "Use https: the configuration carries the host’s token. Plain http works only when Fluent Bit runs on this same machine (localhost).",
       "serverUrlInvalid": "Use an https address with no user, password, query or fragment; plain http only for localhost.",
       "submit": "Create the token and the configuration",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "stepOf": "Step {{step}} of {{total}}",
+      "stepsLabel": "Steps",
+      "steps": {
+        "describe": "System, sources and name",
+        "install": "Install and verify"
+      }
     },
     "ready": {
       "title": "{{host}} is ready to send",
-      "warning": "The configuration holds the host’s token, and Ámbar shows it only now: download it or copy it before you leave this page. You can revoke the token in Security.",
+      "warning": "The configuration holds the host’s token, and Ámbar shows it only now: download it or copy it before you close this panel. You can revoke the token in Security.",
       "config": "Fluent Bit configuration for {{host}}",
       "download": "Download fluent-bit.yaml",
       "copy": "Copy the configuration",
       "done": "Done",
-      "stepsTitle": "Set it up on {{host}}",
-      "install": "Install Fluent Bit from its official page. Ámbar never downloads or runs an installer for you.",
       "installLink": "Fluent Bit installation page",
       "verifyLinux": "Install it from the package repository for your distribution, and before trusting the repository check that its signing key has the fingerprint the page shows.",
       "verifyWindows": "Download the installer, then compare what Get-FileHash prints for it with the SHA256 the page lists for that file.",
@@ -856,15 +864,25 @@
       "check": "Check the file, then run Fluent Bit with it:",
       "runLinux": "Run it as root, or point the service its package installs to this file.",
       "runWindows": "Run it as an administrator or as a service: reading the Security log needs it.",
-      "arrive": "The host shows up in the table above when its first events arrive.",
-      "arriveRefused": "If the table counts refused lines for it and no events, the machine uses another name in its logs. Add it again under that name, and revoke this token in Security."
-    }
+      "arrive": "The host shows up in the list of hosts when its first events arrive.",
+      "arriveRefused": "If the table counts refused lines for it and no events, the machine uses another name in its logs. Add it again under that name, and revoke this token in Security.",
+      "scoped": "Token created for this host only.",
+      "installTitle": "Install Fluent Bit from its official page",
+      "installNote": "Ámbar never downloads or runs an installer for you.",
+      "saveTitle": "Save the configuration"
+    },
+    "counts": {
+      "label": "Hosts by state",
+      "ok": "Sending",
+      "silent": "Silent for longer than allowed",
+      "waiting": "Waiting for their first event"
+    },
+    "cardLegend": "Host, what it sends and its events in 24 h"
   },
   "connectors": {
     "title": "Connectors",
     "description": "Sources Ámbar reads by itself, such as the audit log of Microsoft 365: sign-ins, administrator changes and mailbox rules, without anyone exporting a file.",
     "experimental": "Experimental",
-    "listTitle": "Connectors",
     "loading": "Loading connectors…",
     "empty": "No connectors yet",
     "emptyHint": "Add one below. It starts reading within a minute.",
@@ -999,8 +1017,10 @@
         "clientSecret": "Paste the client secret: printable characters without spaces.",
         "contentTypes": "Choose at least one thing to read.",
         "domains": "List at least one domain, such as example.org, and at most 50."
-      }
-    }
+      },
+      "eyebrow": "New connector"
+    },
+    "addAction": "Add a connector"
   },
   "timeline": {
     "fromIp": "from {{ip}}",

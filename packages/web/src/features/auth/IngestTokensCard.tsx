@@ -2,6 +2,9 @@
  * Ingest tokens: create one (its secret is shown once, with a copy button), list them and
  * revoke them. Revoking asks for a second click instead of a browser dialog. A token may
  * be limited to some sources and hosts (S11); left empty, it may send anything.
+ *
+ * Direction D (S50): the form opens in a side panel from the page's "Create token"; the
+ * new secret is shown once in the tokens' panel, where it stays until dismissed.
  */
 import {
   MAX_TOKEN_LABEL_LENGTH,
@@ -12,58 +15,92 @@ import {
   type SourceType,
 } from '@centinela/shared';
 import { KeyRound, Plus } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { CopyTextButton } from '../../components/ui/CopyButton';
-import { Section } from '../../components/ui/Section';
 import { CodeBlock } from '../../components/ui/CodeBlock';
 import { DataTable, TableSkeleton, type Column } from '../../components/ui/DataTable';
+import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
+import { Panel } from '../../components/ui/Panel';
 import { Checkbox, TextField } from '../../components/ui/Fields';
 import { EmptyState, ErrorState, RefreshFailed } from '../../components/ui/States';
 import { useFormat } from '../../lib/format';
+import { usePhone } from '../../lib/media';
 import { useSingleFlight } from '../../lib/single-flight';
 import { useCreateToken, useRevokeToken, useTokens } from './hooks';
 
-export function IngestTokensCard() {
+export function IngestTokensCard({
+  creating,
+  onCloseCreate,
+}: {
+  creating: boolean;
+  onCloseCreate: () => void;
+}) {
   const { t } = useTranslation();
   const tokens = useTokens();
   const [created, setCreated] = useState<IngestTokenCreated | null>(null);
 
   return (
-    <Section framed title={t('auth.tokens.title')} description={t('auth.tokens.description')}>
-      <CreateTokenForm onCreated={setCreated} />
-      {created ? <NewSecret created={created} onDismiss={() => setCreated(null)} /> : null}
-      <div>
-        {tokens.data === undefined ? (
-          tokens.isError ? (
-            <ErrorState error={tokens.error} onRetry={() => tokens.refetch()} />
-          ) : (
-            <TokensTable tokens={undefined} />
-          )
-        ) : (
-          <>
-            {tokens.isRefetchError ? (
-              <RefreshFailed error={tokens.error} onRetry={() => tokens.refetch()} />
-            ) : null}
-            {tokens.data.items.length === 0 ? (
-              <EmptyState
-                compact
-                icon={KeyRound}
-                title={t('auth.tokens.empty')}
-                description={t('auth.tokens.emptyHint')}
-              />
+    <Panel title={t('auth.tokens.title')}>
+      <div className="flex flex-col gap-4">
+        <p className="-mt-1 text-small text-muted">{t('auth.tokens.description')}</p>
+        {created ? <NewSecret created={created} onDismiss={() => setCreated(null)} /> : null}
+        <div className="-mx-4 -mb-4 max-sm:mx-0 max-sm:mb-0 [&_th]:bg-raised [&_tr:last-child>td]:border-b-0">
+          {tokens.data === undefined ? (
+            tokens.isError ? (
+              <ErrorState error={tokens.error} onRetry={() => tokens.refetch()} />
             ) : (
-              <TokensTable tokens={tokens.data.items} />
-            )}
-          </>
-        )}
+              <TokensTable tokens={undefined} />
+            )
+          ) : (
+            <>
+              {tokens.isRefetchError ? (
+                <RefreshFailed error={tokens.error} onRetry={() => tokens.refetch()} />
+              ) : null}
+              {tokens.data.items.length === 0 ? (
+                <div className="px-4 pb-4">
+                  <EmptyState
+                    compact
+                    icon={KeyRound}
+                    title={t('auth.tokens.empty')}
+                    description={t('auth.tokens.emptyHint')}
+                  />
+                </div>
+              ) : (
+                <TokensTable tokens={tokens.data.items} />
+              )}
+            </>
+          )}
+        </div>
       </div>
-    </Section>
+      {creating ? (
+        <Drawer
+          narrow
+          eyebrow={t('auth.tokens.title')}
+          title={t('auth.tokens.createTitle')}
+          onClose={onCloseCreate}
+        >
+          <CreateTokenForm
+            onCancel={onCloseCreate}
+            onCreated={(result) => {
+              setCreated(result);
+              onCloseCreate();
+            }}
+          />
+        </Drawer>
+      ) : null}
+    </Panel>
   );
 }
 
-function CreateTokenForm({ onCreated }: { onCreated: (created: IngestTokenCreated) => void }) {
+function CreateTokenForm({
+  onCreated,
+  onCancel,
+}: {
+  onCreated: (created: IngestTokenCreated) => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const create = useCreateToken();
   const flight = useSingleFlight();
@@ -105,14 +142,13 @@ function CreateTokenForm({ onCreated }: { onCreated: (created: IngestTokenCreate
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-2" noValidate>
       <TextField
         label={t('auth.tokens.label')}
         value={label}
         onChange={(event) => setLabel(event.target.value)}
         maxLength={MAX_TOKEN_LABEL_LENGTH}
         spellCheck={false}
-        className="max-w-xl"
         aria-describedby={hintId}
         aria-invalid={invalid === 'label' || undefined}
       />
@@ -121,7 +157,7 @@ function CreateTokenForm({ onCreated }: { onCreated: (created: IngestTokenCreate
       </p>
       <fieldset className="mt-2 flex flex-col gap-2" aria-describedby={sourcesHintId}>
         <legend className="mb-1 font-semibold text-fg">{t('auth.tokens.sources')}</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
           {SOURCE_TYPES.map((source) => (
             <Checkbox
               key={source}
@@ -141,7 +177,7 @@ function CreateTokenForm({ onCreated }: { onCreated: (created: IngestTokenCreate
         onChange={(event) => setHosts(event.target.value)}
         spellCheck={false}
         autoCapitalize="none"
-        className="mt-2 max-w-xl"
+        className="mt-2"
         aria-describedby={hostsHintId}
         aria-invalid={invalid === 'hosts' || undefined}
       />
@@ -153,27 +189,38 @@ function CreateTokenForm({ onCreated }: { onCreated: (created: IngestTokenCreate
           {invalid === 'label' ? t('auth.tokens.labelInvalid') : t('auth.tokens.hostsInvalid')}
         </p>
       )}
-      <div className="mt-1">
-        <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
-          {flight.busy ? t('auth.tokens.creating') : t('auth.tokens.create')}
-        </Button>
-      </div>
       {create.isError ? <ErrorState error={create.error} /> : null}
+      <DrawerFooter>
+        <div className="flex justify-between gap-2">
+          <Button onClick={onCancel}>{t('auth.tokens.cancel')}</Button>
+          <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
+            {flight.busy ? t('auth.tokens.creating') : t('auth.tokens.create')}
+          </Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }
 
 function NewSecret({ created, onDismiss }: { created: IngestTokenCreated; onDismiss: () => void }) {
   const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  // The form that made it closed with its panel: focus comes to the secret.
+  useEffect(() => box.current?.focus(), []);
 
   return (
-    <div role="status" className="flex flex-col gap-3 border-l-2 border-accent-edge py-1 pl-4">
+    <div
+      ref={box}
+      tabIndex={-1}
+      role="status"
+      className="flex flex-col gap-3 rounded-control border border-accent-edge bg-selected px-3.5 py-3"
+    >
       <p className="flex items-center gap-2 font-semibold text-fg">
         <KeyRound aria-hidden="true" strokeWidth={1.75} className="size-5 text-accent-text" />
         {t('auth.tokens.createdTitle', { label: created.token.label })}
       </p>
       <p className="text-muted">{t('auth.tokens.createdWarning')}</p>
-      <CodeBlock text={created.secret} label={t('auth.tokens.secret')} />
+      <CodeBlock text={created.secret} label={t('auth.tokens.secret')} className="bg-code!" />
       <div className="flex gap-2">
         <CopyTextButton
           size="sm"
@@ -189,16 +236,48 @@ function NewSecret({ created, onDismiss }: { created: IngestTokenCreated; onDism
   );
 }
 
+/** Active is a teal dot and the word; revoked steps back to muted text. */
+function TokenStatus({ token }: { token: IngestToken }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return token.revokedAt ? (
+    <span className="text-muted" title={format.dateTime(token.revokedAt)}>
+      {t('auth.tokens.revokedOn', { date: format.shortDateTime(token.revokedAt) })}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-2 text-fg">
+      <span aria-hidden="true" className="size-[9px] shrink-0 rounded-full bg-ok" />
+      {t('auth.tokens.active')}
+    </span>
+  );
+}
+
 /** The tokens, or (while they load) the same table with placeholder rows. */
 function TokensTable({ tokens }: { tokens: IngestToken[] | undefined }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const phone = usePhone();
+  const lastUsed = (token: IngestToken) =>
+    token.lastUsedAt ? (
+      <time dateTime={token.lastUsedAt} title={format.dateTime(token.lastUsedAt)}>
+        {format.shortDateTime(token.lastUsedAt)}
+      </time>
+    ) : (
+      <span className="text-muted">{t('auth.tokens.never')}</span>
+    );
   const columns: Array<Column<IngestToken>> = [
-    { id: 'label', header: t('auth.tokens.label'), cell: (token) => token.label },
+    {
+      id: 'label',
+      header: t('auth.tokens.label'),
+      cell: (token) => (
+        <span className="block min-w-[10rem] font-bold break-words text-fg">{token.label}</span>
+      ),
+    },
     {
       id: 'prefix',
       header: t('auth.tokens.prefix'),
-      cell: (token) => <span className="font-mono text-small">{token.prefix}…</span>,
+      cell: (token) => <span className="font-mono text-small text-muted">{token.prefix}…</span>,
+      className: 'whitespace-nowrap',
     },
     {
       id: 'scope',
@@ -220,34 +299,29 @@ function TokensTable({ tokens }: { tokens: IngestToken[] | undefined }) {
     {
       id: 'created',
       header: t('auth.tokens.createdAt'),
-      cell: (token) => <time dateTime={token.createdAt}>{format.dateTime(token.createdAt)}</time>,
+      cell: (token) => (
+        <time dateTime={token.createdAt} title={format.dateTime(token.createdAt)}>
+          {format.shortDateTime(token.createdAt)}
+        </time>
+      ),
+      className: 'hidden @4xl:table-cell whitespace-nowrap',
     },
     {
       id: 'used',
       header: t('auth.tokens.lastUsed'),
-      cell: (token) =>
-        token.lastUsedAt ? (
-          <time dateTime={token.lastUsedAt}>{format.dateTime(token.lastUsedAt)}</time>
-        ) : (
-          <span className="text-muted">{t('auth.tokens.never')}</span>
-        ),
+      cell: lastUsed,
+      className: 'hidden @3xl:table-cell whitespace-nowrap',
     },
     {
       id: 'status',
       header: t('auth.tokens.status'),
-      cell: (token) =>
-        token.revokedAt ? (
-          <span className="text-muted">
-            {t('auth.tokens.revokedOn', { date: format.dateTime(token.revokedAt) })}
-          </span>
-        ) : (
-          <span className="text-fg">{t('auth.tokens.active')}</span>
-        ),
+      cell: (token) => <TokenStatus token={token} />,
     },
     {
       id: 'actions',
       header: <span className="sr-only">{t('auth.tokens.actions')}</span>,
       cell: (token) => (token.revokedAt ? null : <RevokeButton token={token} />),
+      className: 'w-px whitespace-nowrap text-right',
     },
   ];
   if (tokens === undefined) {
@@ -260,6 +334,28 @@ function TokensTable({ tokens }: { tokens: IngestToken[] | undefined }) {
       rows={tokens}
       getRowId={(token) => token.id}
       rowLabel={(token) => token.label}
+      className={
+        phone
+          ? 'gap-0! divide-y divide-line [&>li>div]:rounded-none [&>li>div]:border-0 [&>li>div]:bg-transparent [&>li>div]:px-0'
+          : undefined
+      }
+      renderCard={(token) => (
+        <span className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-bold break-words text-fg">{token.label}</span>
+            <span className="text-small text-muted">
+              {t('auth.tokens.lastUsedOn')} {lastUsed(token)}
+            </span>
+          </span>
+          {token.revokedAt ? (
+            <span className="shrink-0 text-small text-muted">{t('auth.tokens.revoked')}</span>
+          ) : (
+            <span className="shrink-0">
+              <RevokeButton token={token} />
+            </span>
+          )}
+        </span>
+      )}
     />
   );
 }
@@ -271,7 +367,7 @@ function RevokeButton({ token }: { token: IngestToken }) {
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
     return (
-      <Button size="sm" variant="danger" onClick={() => setConfirming(true)}>
+      <Button size="sm" onClick={() => setConfirming(true)}>
         {t('auth.tokens.revoke')}
       </Button>
     );

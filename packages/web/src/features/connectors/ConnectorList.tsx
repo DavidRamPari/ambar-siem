@@ -16,12 +16,11 @@ import {
   type ConnectorTestResult,
   type UnreadableConnector,
 } from '@centinela/shared';
-import { FlaskConical, KeyRound, Power, Trash2 } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { Trash2 } from 'lucide-react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../components/ui/Badges';
 import { Button } from '../../components/ui/Button';
-import { DescriptionList } from '../../components/ui/DescriptionList';
 import { TextField } from '../../components/ui/Fields';
 import { ErrorState } from '../../components/ui/States';
 import { StatusLine } from '../../components/ui/StatusLine';
@@ -166,6 +165,47 @@ function ConfirmRemove({
 
 type Panel = 'none' | 'secret' | 'remove';
 
+/** The connector's facts: the term on the left and its value, two columns on a phone too. */
+function Facts({ items }: { items: ReadonlyArray<{ term: string; value: ReactNode }> }) {
+  return (
+    <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(11rem,max-content)_minmax(0,1fr)]">
+      {items.map((item) => (
+        <div key={item.term} className="contents">
+          <dt className="text-muted">{item.term}</dt>
+          <dd className="min-w-0 break-words text-fg">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const CARD = 'flex flex-col gap-4 rounded-panel border border-line bg-raised px-4 py-4';
+
+/** The connector's name and kind on the left, its state on the right. */
+function CardHead({
+  id,
+  name,
+  kind,
+  status,
+}: {
+  id: string;
+  name: string;
+  kind: ReactNode;
+  status: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 id={id} className="break-all font-mono text-lead font-bold text-fg">
+          {name}
+        </h2>
+        {kind}
+      </div>
+      <span className="font-bold">{status}</span>
+    </div>
+  );
+}
+
 function ConnectorCard({
   connector,
   available,
@@ -243,69 +283,13 @@ function ConnectorCard({
   ];
 
   return (
-    <article
-      aria-labelledby={headingId}
-      className="flex flex-col gap-4 border-t border-line pt-5 first:border-t-0 first:pt-0"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 id={headingId} className="break-all text-lead font-semibold text-fg">
-            {name}
-          </h3>
-          <Badge>{t(`connectors.kinds.${connector.kind}`)}</Badge>
-          <ConnectorStatusLine status={connector.status} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            icon={FlaskConical}
-            loading={test.isPending}
-            disabled={!available}
-            aria-label={t('connectors.actions.testName', { name })}
-            onClick={() => test.mutate(connector.id)}
-          >
-            {t('connectors.actions.test')}
-          </Button>
-          <Button
-            size="sm"
-            icon={Power}
-            loading={flight.busy}
-            aria-label={t(
-              connector.enabled
-                ? 'connectors.actions.turnOffName'
-                : 'connectors.actions.turnOnName',
-              { name },
-            )}
-            onClick={() =>
-              flight.run(() =>
-                update.mutateAsync({ id: connector.id, body: { enabled: !connector.enabled } }),
-              )
-            }
-          >
-            {t(connector.enabled ? 'connectors.actions.turnOff' : 'connectors.actions.turnOn')}
-          </Button>
-          <Button
-            size="sm"
-            icon={KeyRound}
-            disabled={!available}
-            aria-label={t('connectors.actions.secretName', { name })}
-            aria-expanded={panel === 'secret'}
-            onClick={() => setPanel(panel === 'secret' ? 'none' : 'secret')}
-          >
-            {t('connectors.actions.secret')}
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            icon={Trash2}
-            aria-label={t('connectors.actions.removeName', { name })}
-            aria-expanded={panel === 'remove'}
-            onClick={() => setPanel(panel === 'remove' ? 'none' : 'remove')}
-          >
-            {t('connectors.actions.remove')}
-          </Button>
-        </div>
-      </div>
+    <article aria-labelledby={headingId} className={CARD}>
+      <CardHead
+        id={headingId}
+        name={name}
+        kind={<Badge>{t(`connectors.kinds.${connector.kind}`)}</Badge>}
+        status={<ConnectorStatusLine status={connector.status} />}
+      />
       {connector.lastError ? (
         <ErrorExplained
           error={connector.lastError}
@@ -315,13 +299,58 @@ function ConnectorCard({
       {test.data ? <TestResultView result={test.data} /> : null}
       {test.error ? <ErrorState error={test.error} /> : null}
       {update.error ? <ErrorState error={update.error} /> : null}
+      <Facts items={facts} />
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <Button
+          size="sm"
+          loading={test.isPending}
+          disabled={!available}
+          aria-label={t('connectors.actions.testName', { name })}
+          onClick={() => test.mutate(connector.id)}
+        >
+          {t('connectors.actions.test')}
+        </Button>
+        <Button
+          size="sm"
+          loading={flight.busy}
+          aria-label={t(
+            connector.enabled ? 'connectors.actions.turnOffName' : 'connectors.actions.turnOnName',
+            { name },
+          )}
+          onClick={() =>
+            flight.run(() =>
+              update.mutateAsync({ id: connector.id, body: { enabled: !connector.enabled } }),
+            )
+          }
+        >
+          {t(connector.enabled ? 'connectors.actions.turnOff' : 'connectors.actions.turnOn')}
+        </Button>
+        <Button
+          size="sm"
+          disabled={!available}
+          aria-label={t('connectors.actions.secretName', { name })}
+          aria-expanded={panel === 'secret'}
+          onClick={() => setPanel(panel === 'secret' ? 'none' : 'secret')}
+        >
+          {t('connectors.actions.secret')}
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          className="ml-auto"
+          aria-label={t('connectors.actions.removeName', { name })}
+          aria-expanded={panel === 'remove'}
+          onClick={() => setPanel(panel === 'remove' ? 'none' : 'remove')}
+        >
+          {t('connectors.actions.remove')}
+        </Button>
+      </div>
       {panel === 'secret' ? (
         <ReplaceSecret connector={connector} onDone={() => setPanel('none')} />
       ) : null}
       {panel === 'remove' ? (
         <ConfirmRemove connector={connector} onDone={() => setPanel('none')} />
       ) : null}
-      <DescriptionList items={facts} />
     </article>
   );
 }
@@ -335,22 +364,19 @@ function UnreadableCard({ connector }: { connector: UnreadableConnector }) {
   // The kind as stored: a name this version has a word for, or the stored text itself.
   const kind = connectorKindSchema.safeParse(connector.kind);
   return (
-    <article
-      aria-labelledby={headingId}
-      className="flex flex-col gap-4 border-t border-line pt-5 first:border-t-0 first:pt-0"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 id={headingId} className="break-all text-lead font-semibold text-fg">
-            {name}
-          </h3>
-          <Badge>{kind.success ? t(`connectors.kinds.${kind.data}`) : connector.kind}</Badge>
-          <StatusLine tone="warn">{t('connectors.unreadable.status')}</StatusLine>
-        </div>
+    <article aria-labelledby={headingId} className={CARD}>
+      <CardHead
+        id={headingId}
+        name={name}
+        kind={<Badge>{kind.success ? t(`connectors.kinds.${kind.data}`) : connector.kind}</Badge>}
+        status={<StatusLine tone="warn">{t('connectors.unreadable.status')}</StatusLine>}
+      />
+      <p className="max-w-prose text-fg">{t('connectors.unreadable.explain')}</p>
+      <div className="flex border-t border-line pt-3">
         <Button
           size="sm"
           variant="danger"
-          icon={Trash2}
+          className="ml-auto"
           aria-label={t('connectors.actions.removeName', { name })}
           aria-expanded={removing}
           onClick={() => setRemoving(!removing)}
@@ -358,7 +384,6 @@ function UnreadableCard({ connector }: { connector: UnreadableConnector }) {
           {t('connectors.actions.remove')}
         </Button>
       </div>
-      <p className="max-w-prose text-fg">{t('connectors.unreadable.explain')}</p>
       {removing ? <ConfirmRemove connector={connector} onDone={() => setRemoving(false)} /> : null}
     </article>
   );
@@ -374,7 +399,7 @@ export function ConnectorList({
   available: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {connectors.map((connector) => (
         <ConnectorCard key={connector.id} connector={connector} available={available} />
       ))}

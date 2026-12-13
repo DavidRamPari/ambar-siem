@@ -1,17 +1,13 @@
-import {
-  SOURCE_TYPES,
-  uploadQuerySchema,
-  type IngestSummary,
-  type SourceType,
-} from '@centinela/shared';
+import { SOURCE_TYPES, uploadQuerySchema, type SourceType } from '@centinela/shared';
 import { FileText, Upload } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUploadLog } from '../api/hooks';
 import { Button } from '../components/ui/Button';
 import { CopyTextButton } from '../components/ui/CopyButton';
-import { Section } from '../components/ui/Section';
 import { CodeBlock } from '../components/ui/CodeBlock';
+import { DataTable, type Column } from '../components/ui/DataTable';
+import { Panel } from '../components/ui/Panel';
 import { SelectField, TextField, labelClass } from '../components/ui/Fields';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ErrorState } from '../components/ui/States';
@@ -40,25 +36,41 @@ const DEFAULT_HOST: Readonly<Record<SourceType, string>> = {
   m365_audit: 'm365-andes',
 };
 
+/**
+ * Ingest, direction D (S50): the upload and the curl example side by side, the result of
+ * the last upload under them, and this browser's last uploads.
+ */
 export default function IngestPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('pages.ingest.title'));
   const [history, setHistory] = useState<UploadRecord[]>(readUploadHistory);
+  const [last, setLast] = useState<UploadRecord | null>(null);
   return (
     <section>
       <PageHeader title={t('pages.ingest.title')} description={t('pages.ingest.description')} />
-      <div className="grid grid-cols-1 gap-x-12 gap-y-12 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <UploadCard
-          onUploaded={(record) => setHistory((current) => addUploadRecord(current, record))}
+          onStart={() => setLast(null)}
+          onUploaded={(record) => {
+            setLast(record);
+            setHistory((current) => addUploadRecord(current, record));
+          }}
         />
         <CurlCard />
+        {last ? <SummaryView record={last} /> : null}
         <HistoryCard history={history} />
       </div>
     </section>
   );
 }
 
-function UploadCard({ onUploaded }: { onUploaded: (record: UploadRecord) => void }) {
+function UploadCard({
+  onStart,
+  onUploaded,
+}: {
+  onStart: () => void;
+  onUploaded: (record: UploadRecord) => void;
+}) {
   const { t } = useTranslation();
   const upload = useUploadLog();
   // Busy from the first click: reading the file comes before the request starts.
@@ -69,13 +81,12 @@ function UploadCard({ onUploaded }: { onUploaded: (record: UploadRecord) => void
   const [host, setHost] = useState(DEFAULT_HOST.linux_auth);
   const [tz, setTz] = useState('UTC');
   const [formError, setFormError] = useState<string | null>(null);
-  const [result, setResult] = useState<IngestSummary | null>(null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (flight.busy) return;
     setFormError(null);
-    setResult(null);
+    onStart();
     if (!file) {
       setFormError(t('ingest.errors.noFile'));
       return;
@@ -103,7 +114,6 @@ function UploadCard({ onUploaded }: { onUploaded: (record: UploadRecord) => void
         { query: params, text },
         {
           onSuccess: (summary) => {
-            setResult(summary);
             onUploaded({
               at: new Date().toISOString(),
               fileName: file.name.slice(0, 255),
@@ -118,8 +128,9 @@ function UploadCard({ onUploaded }: { onUploaded: (record: UploadRecord) => void
   }
 
   return (
-    <Section framed title={t('ingest.upload.title')} description={t('ingest.upload.description')}>
-      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <Panel title={t('ingest.upload.title')}>
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <p className="-mt-1 text-small text-muted">{t('ingest.upload.description')}</p>
         <div className="flex flex-col gap-1.5">
           <span className={labelClass} aria-hidden="true">
             {t('ingest.upload.file')}
@@ -151,7 +162,7 @@ function UploadCard({ onUploaded }: { onUploaded: (record: UploadRecord) => void
             {t('ingest.upload.limit')}
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <SelectField
             label={t('ingest.upload.source')}
             value={source}
@@ -191,19 +202,30 @@ function UploadCard({ onUploaded }: { onUploaded: (record: UploadRecord) => void
           </p>
         ) : null}
         {upload.isError ? <ErrorState error={upload.error} /> : null}
-        {result ? <SummaryView summary={result} /> : null}
       </form>
-    </Section>
+    </Panel>
   );
 }
 
-function SummaryView({ summary }: { summary: IngestSummary }) {
+/** The last upload's counts and its first rejected lines (the server's words, as text). */
+function SummaryView({ record }: { record: UploadRecord }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const { summary } = record;
+  const headingId = useId();
   return (
-    <div role="status" className="flex flex-col gap-2 border-t border-line pt-4">
-      <p className="font-semibold text-fg">{t('ingest.result.title')}</p>
-      <ul className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+    <section
+      role="status"
+      aria-labelledby={headingId}
+      className="flex min-w-0 flex-col gap-3 rounded-panel border border-line bg-raised px-4 py-4 xl:col-span-2"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id={headingId} className="text-lead font-bold text-fg">
+          {t('ingest.result.title')}
+        </h2>
+        <span className="min-w-0 truncate font-mono text-small text-muted">{record.fileName}</span>
+      </div>
+      <ul className="flex flex-wrap gap-x-8 gap-y-1">
         <li>{t('ingest.result.accepted', { value: format.number(summary.accepted) })}</li>
         <li>{t('ingest.result.rejected', { value: format.number(summary.rejected) })}</li>
         <li>
@@ -214,9 +236,9 @@ function SummaryView({ summary }: { summary: IngestSummary }) {
         <li>{t('ingest.result.duration', { value: format.durationMs(summary.durationMs) })}</li>
       </ul>
       {summary.rejections.length > 0 ? (
-        <div>
-          <p className="text-small font-semibold text-fg">{t('ingest.result.rejections')}</p>
-          <ul className="font-mono text-small">
+        <div className="flex flex-col gap-1.5">
+          <p className="text-small font-bold text-fg">{t('ingest.result.rejections')}</p>
+          <ul className="rounded-control border border-line bg-code px-3 py-2 font-mono text-small break-all text-fg">
             {summary.rejections.map((rejection) => (
               <li key={rejection.line}>
                 {t('ingest.result.line', { line: format.number(rejection.line) })}:{' '}
@@ -226,7 +248,7 @@ function SummaryView({ summary }: { summary: IngestSummary }) {
           </ul>
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -240,70 +262,111 @@ function CurlCard() {
     '  --data-binary @/var/log/auth.log',
   ].join('\n');
 
+  // Not a labelled region: the example itself carries the panel's title as its name.
   return (
-    <Section
-      title={t('ingest.curl.title')}
-      description={t('ingest.curl.description')}
-      actions={<CopyTextButton size="sm" value={command} label={t('ingest.curl.copy')} />}
-    >
-      <CodeBlock text={command} label={t('ingest.curl.title')} />
-      <p className="text-muted">{t('ingest.curl.ndjson')}</p>
-    </Section>
+    <section className="flex min-w-0 flex-col gap-3 rounded-panel border border-line bg-raised px-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-lead font-bold text-fg">{t('ingest.curl.title')}</h2>
+        <CopyTextButton size="sm" value={command} label={t('ingest.curl.copy')} />
+      </div>
+      <p className="text-small text-muted">{t('ingest.curl.description')}</p>
+      <CodeBlock text={command} label={t('ingest.curl.title')} className="bg-code! text-caption!" />
+      <p className="text-small text-muted">{t('ingest.curl.ndjson')}</p>
+    </section>
   );
 }
 
+/** This browser's last uploads: a table, or cards on a phone. */
 function HistoryCard({ history }: { history: UploadRecord[] }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const columns: Array<Column<UploadRecord>> = [
+    {
+      id: 'when',
+      header: t('ingest.history.when'),
+      cell: (record) => (
+        <time dateTime={record.at} className="whitespace-nowrap text-muted">
+          {format.dateTime(record.at)}
+        </time>
+      ),
+    },
+    {
+      id: 'file',
+      header: t('ingest.history.file'),
+      cell: (record) => (
+        <span className="block max-w-[14rem] truncate font-mono text-small">{record.fileName}</span>
+      ),
+    },
+    {
+      id: 'source',
+      header: t('ingest.upload.source'),
+      cell: (record) => t(`sources.${record.source}`),
+      className: 'hidden @2xl:table-cell',
+    },
+    {
+      id: 'host',
+      header: t('ingest.upload.host'),
+      cell: (record) => <span className="font-mono text-small">{record.host}</span>,
+      className: 'hidden @xl:table-cell',
+    },
+    {
+      id: 'accepted',
+      header: t('ingest.history.accepted'),
+      cell: (record) => (
+        <span className="font-mono text-small">{format.number(record.summary.accepted)}</span>
+      ),
+      className: 'text-right',
+    },
+    {
+      id: 'rejected',
+      header: t('ingest.history.rejected'),
+      cell: (record) => (
+        <span className="font-mono text-small">{format.number(record.summary.rejected)}</span>
+      ),
+      className: 'text-right',
+    },
+  ];
   return (
-    <Section title={t('ingest.history.title')} className="xl:col-span-2" divider>
+    // On a phone the uploads are cards, so the panel steps back to a titled list.
+    <Panel
+      title={t('ingest.history.title')}
+      className="max-sm:border-0 max-sm:bg-transparent max-sm:p-0 xl:col-span-2"
+    >
       {history.length === 0 ? (
         <p className="text-muted">{t('ingest.history.empty')}</p>
       ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left">
-            <caption className="sr-only">{t('ingest.history.title')}</caption>
-            <thead className="border-b border-line-strong text-small text-muted">
-              <tr>
-                <th scope="col" className="py-2 pr-4 font-semibold">
-                  {t('ingest.history.when')}
-                </th>
-                <th scope="col" className="py-2 pr-4 font-semibold">
-                  {t('ingest.history.file')}
-                </th>
-                <th scope="col" className="py-2 pr-4 font-semibold">
-                  {t('ingest.upload.source')}
-                </th>
-                <th scope="col" className="py-2 pr-4 font-semibold">
-                  {t('ingest.upload.host')}
-                </th>
-                <th scope="col" className="py-2 pr-4 text-right font-semibold">
-                  {t('ingest.history.accepted')}
-                </th>
-                <th scope="col" className="py-2 text-right font-semibold">
-                  {t('ingest.history.rejected')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((record) => (
-                <tr key={`${record.at}-${record.fileName}`} className="border-b border-line">
-                  <td className="py-2 pr-4 text-muted">
-                    <time dateTime={record.at}>{format.dateTime(record.at)}</time>
-                  </td>
-                  <td className="max-w-[14rem] truncate py-2 pr-4 font-mono text-small">
-                    {record.fileName}
-                  </td>
-                  <td className="py-2 pr-4">{t(`sources.${record.source}`)}</td>
-                  <td className="py-2 pr-4">{record.host}</td>
-                  <td className="py-2 pr-4 text-right">{format.number(record.summary.accepted)}</td>
-                  <td className="py-2 text-right">{format.number(record.summary.rejected)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="sm:-mx-4 sm:-mb-4 [&_th]:bg-raised [&_tr:last-child>td]:border-b-0">
+          <DataTable
+            caption={t('ingest.history.title')}
+            columns={columns}
+            rows={history}
+            getRowId={(record) => `${record.at}-${record.fileName}`}
+            rowLabel={(record) => record.fileName}
+            renderCard={(record) => <HistoryRow record={record} />}
+          />
         </div>
       )}
-    </Section>
+    </Panel>
+  );
+}
+
+function HistoryRow({ record }: { record: UploadRecord }): ReactNode {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (
+    <span className="flex flex-col gap-1">
+      <span className="font-mono font-bold break-all text-fg">{record.fileName}</span>
+      <span className="text-small text-muted">
+        <time dateTime={record.at}>{format.dateTime(record.at)}</time>
+        {' · '}
+        {t('ingest.history.counts', {
+          accepted: format.number(record.summary.accepted),
+          rejected: format.number(record.summary.rejected),
+        })}
+      </span>
+      <span className="text-small text-muted">
+        {t(`sources.${record.source}`)} · <span className="font-mono">{record.host}</span>
+      </span>
+    </span>
   );
 }

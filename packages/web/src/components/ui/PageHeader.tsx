@@ -7,16 +7,25 @@ interface PageHeaderProps {
   /** Small context above the title: a breadcrumb link, badges. */
   eyebrow?: ReactNode;
   actions?: ReactNode;
+  /** Beside the title, outside the heading (a badge such as "Experimental"). */
+  titleAside?: ReactNode;
 }
 
-export function PageHeader({ title, description, eyebrow, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, eyebrow, actions, titleAside }: PageHeaderProps) {
   return (
     // Direction D: the title at 24 px, one sentence under it, and the page's main action or
     // its time controls at the top right.
     <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-3xl">
         {eyebrow ? <div className="mb-2">{eyebrow}</div> : null}
-        <h1 className="text-title font-bold text-balance break-words text-fg">{title}</h1>
+        {titleAside ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-title font-bold text-balance break-words text-fg">{title}</h1>
+            {titleAside}
+          </div>
+        ) : (
+          <h1 className="text-title font-bold text-balance break-words text-fg">{title}</h1>
+        )}
         {description ? <p className="mt-1 text-muted">{description}</p> : null}
       </div>
       {actions ? (
