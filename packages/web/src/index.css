@@ -1,12 +1,12 @@
 @import 'tailwindcss';
 
 /*
- * Centinela design tokens (docs/decisions/S7b.md, revised in S7b-16). Black is the base,
- * like an arcade screen, and neutral greys carry the structure: lines, frames, raised
- * surfaces and text. Colour only marks what means something, in small areas: yellow is
- * what the analyst acts on or where they are (primary actions, selection, focus), red is
- * danger, a calm blue is links and information, and the severity scale runs red, orange,
- * amber, muted blue and grey. Components use the semantic utilities below (`bg-accent`,
+ * Ámbar design tokens (docs/DESIGN.md §4, direction D; S50 replaced S7b's palette). Night
+ * blue is the dark base and a cool grey the light one; a blue-grey ramp carries the
+ * structure: lines, frames, raised surfaces and text. Colour only marks what means
+ * something, in small areas: amber is what the analyst acts on or where they are (primary
+ * actions, selection, focus, alerts in charts), red is danger, a calm blue is links and
+ * information, and the severity scale runs red, orange, yellow, blue and grey. Components use the semantic utilities below (`bg-accent`,
  * `text-muted`, `border-line`, `bg-sev-high`…), never raw colours, so both themes come
  * from one place.
  *
@@ -61,152 +61,148 @@
     U+A720-A7FF;
 }
 
-/* Light theme ("paper"). */
+/* Light theme (DESIGN.md §4): cool grey page, white panels, deep amber where amber must
+ * be read on white. */
 :root {
-  --c-bg: #ffffff;
-  --c-raised: #f7f7f7;
-  --c-hover: #f0f0f0;
-  --c-pressed: #e6e6e6;
-  --c-selected: #fbf1cf;
-  --c-line: #e5e5e5;
-  --c-line-strong: #8c8c8c;
-  --c-line-hover: #5c5c5c;
-  --c-frame: #d4d4d4;
-  --c-frame-fill: #fafafa;
-  --c-fg: #1a1a1a;
-  --c-muted: #595959;
-  --c-faint: #6e6e6e;
-  --c-link: #2f5d8f;
-  --c-info: #2f5d8f;
-  --c-accent: #f2c230;
-  --c-accent-hover: #f5cf5c;
-  --c-accent-pressed: #dbad22;
-  --c-accent-edge: #8a6a00;
-  --c-accent-fg: #000000;
-  --c-accent-text: #7a5c00;
-  --c-focus: #7a5c00;
-  --c-danger: #c0392f;
-  --c-danger-fill: #c0392f;
+  --c-bg: #f2f4f7;
+  --c-raised: #ffffff;
+  --c-hover: #f6f8fa;
+  --c-pressed: #e9edf2;
+  --c-selected: #fff3dd;
+  --c-line: #e3e7ed;
+  --c-line-strong: #7b8696;
+  --c-line-hover: #56616f;
+  --c-frame: #d5dbe3;
+  --c-frame-fill: #ffffff;
+  --c-fg: #121820;
+  --c-muted: #4c5866;
+  --c-faint: #5f6b79;
+  --c-rail-faint: #56616f;
+  --c-link: #1f5fbf;
+  --c-info: #1f5fbf;
+  --c-accent: #f0a83f;
+  --c-accent-hover: #f4ba63;
+  --c-accent-pressed: #e39a31;
+  --c-accent-edge: #b8701a;
+  --c-accent-fg: #121820;
+  --c-accent-text: #8a5206;
+  --c-focus: #8a5206;
+  --c-danger: #cf2f3d;
+  --c-danger-fill: #cf2f3d;
   --c-danger-fg: #ffffff;
-  --c-ok: #2e7d6e;
-  --c-warn: #8f6410;
-  --c-disabled: #ededed;
-  --c-disabled-fg: #5e5e5e;
-  /* Loading placeholders pulse between two greys a step apart (S7b-17). */
-  --c-skeleton: #ececec;
-  --c-skeleton-hi: #f4f4f4;
-  /* A live alert that just arrived: a calm blue tint that fades out (S7b-17). */
-  --c-arrive: #e8eff8;
-
-  --c-sev-critical: #c0392f;
-  --c-sev-high: #b45a1c;
-  --c-sev-medium: #8f6410;
-  --c-sev-low: #3f6a9a;
-  --c-sev-informational: #6e6e6e;
-  --c-sev-off: #dcdcdc;
-  --c-frightened: #e3ebf5;
-  --c-frightened-fg: #23466e;
-
-  --c-chart-events: #6e6e6e;
-  --c-chart-alerts: #a8761a;
-
+  --c-ok: #1c7a5e;
+  --c-warn: #7d6109;
+  --c-disabled: #e9edf2;
+  --c-disabled-fg: #56616f;
+  --c-skeleton: #e6eaf0;
+  --c-skeleton-hi: #eef1f5;
+  --c-arrive: #e8f0fb;
+  --c-code: #f3f5f8;
+  --c-chip: #f6f8fa;
+  --c-sev-critical: #cf2f3d;
+  --c-sev-high: #cb5a13;
+  --c-sev-medium: #9c7a0c;
+  --c-sev-low: #2563c9;
+  --c-sev-informational: #5f6b79;
+  --c-sev-off: #dce1e8;
+  --c-acked: #e9edf2;
+  --c-acked-fg: #2b3543;
+  --c-chart-events: #5f6b79;
+  --c-chart-events-fill: #e6eaf0;
+  --c-chart-alerts: #b8701a;
   --c-heat-a-0: #ffffff;
-  --c-heat-a-0-fg: #595959;
-  --c-heat-a-1: #faf5ea;
-  --c-heat-a-1-fg: #4a3a12;
-  --c-heat-a-2: #f2e6c9;
-  --c-heat-a-2-fg: #3d2f0e;
-  --c-heat-a-3: #e3cf9e;
-  --c-heat-a-3-fg: #3d2f0e;
-  --c-heat-a-4: #c7a25a;
-  --c-heat-a-4-fg: #1a1a1a;
+  --c-heat-a-0-fg: #4c5866;
+  --c-heat-a-1: #fef6ec;
+  --c-heat-a-1-fg: #0f1318;
+  --c-heat-a-2: #fcecd5;
+  --c-heat-a-2-fg: #0f1318;
+  --c-heat-a-3: #f9dcb2;
+  --c-heat-a-3-fg: #0f1318;
+  --c-heat-a-4: #f5c47c;
+  --c-heat-a-4-fg: #0f1318;
   --c-heat-c-0: #ffffff;
-  --c-heat-c-0-fg: #595959;
-  --c-heat-c-1: #f2f5f9;
-  --c-heat-c-1-fg: #23466e;
-  --c-heat-c-2: #dfe7f1;
-  --c-heat-c-2-fg: #23466e;
-  --c-heat-c-3: #c3d2e6;
-  --c-heat-c-3-fg: #1d3a5c;
-  --c-heat-c-4: #8fabd0;
-  --c-heat-c-4-fg: #0f2236;
-
-  /* The brand (docs/decisions/S49.md, BRAND_COLORS in brand/svg.ts): on light backgrounds
-   * the tower and the letters are ebony and the light and the accent deep amber, since the
-   * amber of the dark theme is too pale on white. */
+  --c-heat-c-0-fg: #4c5866;
+  --c-heat-c-1: #f0f5fc;
+  --c-heat-c-1-fg: #0f1318;
+  --c-heat-c-2: #dde8f7;
+  --c-heat-c-2-fg: #0f1318;
+  --c-heat-c-3: #bfd3f0;
+  --c-heat-c-3-fg: #0f1318;
+  --c-heat-c-4: #8fb4e3;
+  --c-heat-c-4-fg: #0f1318;
   --c-brand-ink: #17130f;
   --c-brand-light: #b8701a;
 }
 
-/* Dark theme ("arcade"), the default and the design target. Neutral greys carry the
- * structure; colour is kept for small areas that mean something (S7b-16). */
+/* Dark theme, night blue (DESIGN.md §4, S49-06): not pure black, so small light text
+ * smears less and the colours stay apart. */
 .dark {
-  --c-bg: #000000;
-  --c-raised: #111111;
-  --c-hover: #171717;
-  --c-pressed: #222222;
-  --c-selected: #1d1806;
-  --c-line: #262626;
-  --c-line-strong: #6b6b6b;
-  --c-line-hover: #9a9a9a;
-  --c-frame: #333333;
-  --c-frame-fill: #0a0a0a;
-  --c-fg: #e6e4df;
-  --c-muted: #a1a1a1;
-  --c-faint: #8a8a8a;
-  --c-link: #8fb0d9;
-  --c-info: #8fb0d9;
-  --c-accent: #f2c94c;
-  --c-accent-hover: #f6d572;
-  --c-accent-pressed: #dcb43a;
-  --c-accent-edge: #f2c94c;
-  --c-accent-fg: #000000;
-  --c-accent-text: #f2c94c;
-  --c-focus: #f2c94c;
-  --c-danger: #e5534b;
-  --c-danger-fill: #e5534b;
-  --c-danger-fg: #000000;
-  --c-ok: #5aa89a;
-  --c-warn: #bf8a2e;
-  --c-disabled: #1c1c1c;
-  --c-disabled-fg: #8a8a8a;
-  --c-skeleton: #161616;
-  --c-skeleton-hi: #1f1f1f;
-  --c-arrive: #101a27;
-
-  --c-sev-critical: #e5534b;
-  --c-sev-high: #e07b39;
-  --c-sev-medium: #bf8a2e;
-  --c-sev-low: #7d9cc4;
-  --c-sev-informational: #8a8a8a;
-  --c-sev-off: #2e2e2e;
-  --c-frightened: #1e2b3d;
-  --c-frightened-fg: #b7c9e2;
-
-  --c-chart-events: #a1a1a1;
-  --c-chart-alerts: #bf8a2e;
-
-  --c-heat-a-0: #000000;
-  --c-heat-a-0-fg: #a1a1a1;
-  --c-heat-a-1: #1a1610;
-  --c-heat-a-1-fg: #e0d6c2;
-  --c-heat-a-2: #2b2316;
-  --c-heat-a-2-fg: #ebdfc6;
-  --c-heat-a-3: #4a3a1e;
-  --c-heat-a-3-fg: #f2e6cc;
-  --c-heat-a-4: #7d5e27;
-  --c-heat-a-4-fg: #f7ecd6;
-  --c-heat-c-0: #000000;
-  --c-heat-c-0-fg: #a1a1a1;
-  --c-heat-c-1: #12171e;
-  --c-heat-c-1-fg: #c9d7ea;
-  --c-heat-c-2: #1b2533;
-  --c-heat-c-2-fg: #dbe5f2;
-  --c-heat-c-3: #2a3c55;
-  --c-heat-c-3-fg: #e6eef8;
-  --c-heat-c-4: #45618a;
-  --c-heat-c-4-fg: #eef3fa;
-
+  --c-bg: #0a0e13;
+  --c-raised: #121821;
+  --c-hover: #18202b;
+  --c-pressed: #202a37;
+  --c-selected: #241c0e;
+  --c-line: #1f2732;
+  --c-line-strong: #6a778a;
+  --c-line-hover: #8d99ab;
+  --c-frame: #2b3543;
+  --c-frame-fill: #121821;
+  --c-fg: #e9e7e2;
+  --c-muted: #a6acb6;
+  --c-faint: #8d949f;
+  --c-rail-faint: #8d949f;
+  --c-link: #8fb4e3;
+  --c-info: #8fb4e3;
+  --c-accent: #f0a83f;
+  --c-accent-hover: #f4ba63;
+  --c-accent-pressed: #d9932f;
+  --c-accent-edge: #f0a83f;
+  --c-accent-fg: #0a0e13;
+  --c-accent-text: #f0a83f;
+  --c-focus: #f0a83f;
+  --c-danger: #f2545e;
+  --c-danger-fill: #f2545e;
+  --c-danger-fg: #0a0e13;
+  --c-ok: #5db3a2;
+  --c-warn: #d9c24c;
+  --c-disabled: #18202b;
+  --c-disabled-fg: #8d949f;
+  --c-skeleton: #151c26;
+  --c-skeleton-hi: #1c2531;
+  --c-arrive: #13203a;
+  --c-code: #080b0f;
+  --c-chip: #18202b;
+  --c-sev-critical: #f2545e;
+  --c-sev-high: #ef7b3b;
+  --c-sev-medium: #d9c24c;
+  --c-sev-low: #6e9fe0;
+  --c-sev-informational: #8d949f;
+  --c-sev-off: #26303d;
+  --c-acked: #202a37;
+  --c-acked-fg: #e9e7e2;
+  --c-chart-events: #a6acb6;
+  --c-chart-events-fill: #18202b;
+  --c-chart-alerts: #f0a83f;
+  --c-heat-a-0: #121821;
+  --c-heat-a-0-fg: #a6acb6;
+  --c-heat-a-1: #282624;
+  --c-heat-a-1-fg: #e9e7e2;
+  --c-heat-a-2: #433828;
+  --c-heat-a-2-fg: #e9e7e2;
+  --c-heat-a-3: #6b522d;
+  --c-heat-a-3-fg: #e9e7e2;
+  --c-heat-a-4: #a97a35;
+  --c-heat-a-4-fg: #0f1318;
+  --c-heat-c-0: #121821;
+  --c-heat-c-0-fg: #a6acb6;
+  --c-heat-c-1: #182335;
+  --c-heat-c-1-fg: #e9e7e2;
+  --c-heat-c-2: #203350;
+  --c-heat-c-2-fg: #e9e7e2;
+  --c-heat-c-3: #2c4a75;
+  --c-heat-c-3-fg: #e9e7e2;
+  --c-heat-c-4: #6e9fe0;
+  --c-heat-c-4-fg: #0a0e13;
   --c-brand-ink: #f4eedf;
   --c-brand-light: #f0a83f;
 }
@@ -227,11 +223,11 @@
   --text-body--line-height: 1.429rem;
   --text-lead: 1.143rem;
   --text-lead--line-height: 1.714rem;
-  --text-title: 1.571rem;
-  --text-title--line-height: 2rem;
+  --text-title: 1.714rem;
+  --text-title--line-height: 2.143rem;
 
   --radius-frame: 14px;
-  --radius-panel: 8px;
+  --radius-panel: 10px;
   --radius-control: 6px;
   --radius-badge: 4px;
 
@@ -248,6 +244,7 @@
   --color-fg: var(--c-fg);
   --color-muted: var(--c-muted);
   --color-faint: var(--c-faint);
+  --color-rail-faint: var(--c-rail-faint);
   --color-link: var(--c-link);
   --color-info: var(--c-info);
   --color-accent: var(--c-accent);
@@ -267,16 +264,19 @@
   --color-skeleton: var(--c-skeleton);
   --color-skeleton-hi: var(--c-skeleton-hi);
   --color-arrive: var(--c-arrive);
-
+  --color-code: var(--c-code);
+  --color-chip: var(--c-chip);
   --color-sev-critical: var(--c-sev-critical);
   --color-sev-high: var(--c-sev-high);
   --color-sev-medium: var(--c-sev-medium);
   --color-sev-low: var(--c-sev-low);
   --color-sev-informational: var(--c-sev-informational);
   --color-sev-off: var(--c-sev-off);
-  --color-frightened: var(--c-frightened);
-  --color-frightened-fg: var(--c-frightened-fg);
-
+  --color-acked: var(--c-acked);
+  --color-acked-fg: var(--c-acked-fg);
+  --color-chart-events: var(--c-chart-events);
+  --color-chart-events-fill: var(--c-chart-events-fill);
+  --color-chart-alerts: var(--c-chart-alerts);
   --color-heat-a-0: var(--c-heat-a-0);
   --color-heat-a-0-fg: var(--c-heat-a-0-fg);
   --color-heat-a-1: var(--c-heat-a-1);
@@ -297,6 +297,8 @@
   --color-heat-c-3-fg: var(--c-heat-c-3-fg);
   --color-heat-c-4: var(--c-heat-c-4);
   --color-heat-c-4-fg: var(--c-heat-c-4-fg);
+  --color-brand-ink: var(--c-brand-ink);
+  --color-brand-light: var(--c-brand-light);
 }
 
 @layer base {
@@ -319,7 +321,7 @@
     color: var(--c-accent-fg);
   }
 
-  /* One focus style everywhere: a yellow ring with a gap, so it shows on any fill. */
+  /* One focus style everywhere: an amber ring with a gap, so it shows on any fill. */
   :focus-visible {
     outline: 2px solid var(--c-focus);
     outline-offset: 2px;
@@ -337,7 +339,7 @@
 }
 
 /* The one framed area per page, the one that answers the page's question (S7b-04): a quiet
- * grey outline with the rounded corners of the arcade maze, on a barely raised fill. */
+ * outline with 14 px corners, on the panels' fill. */
 @utility answer-frame {
   border: 1px solid var(--c-frame);
   border-radius: var(--radius-frame);

@@ -91,6 +91,33 @@ describe('app shell', () => {
     expect(initialTheme()).toBe('dark');
   });
 
+  it('follows the system theme until someone chooses one (S50-03)', () => {
+    const original = window.matchMedia;
+    const prefer = (light: boolean) => {
+      window.matchMedia = ((query: string) => ({
+        matches: light && query === '(prefers-color-scheme: light)',
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        dispatchEvent: () => false,
+      })) as typeof window.matchMedia;
+    };
+    try {
+      prefer(true);
+      expect(initialTheme()).toBe('light');
+      prefer(false);
+      expect(initialTheme()).toBe('dark');
+      prefer(true);
+      window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+      expect(initialTheme()).toBe('dark');
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it('shows a not-found page for unknown paths', () => {
     renderApp({ path: '/nope', language: 'en' });
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();

@@ -75,7 +75,7 @@ export function StatusBadge({ status }: { status: AlertStatus }) {
     return (
       <span
         data-status={status}
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-badge bg-frightened px-2 py-0.5 text-small font-semibold text-frightened-fg"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-badge bg-acked px-2 py-0.5 text-small font-semibold text-acked-fg"
       >
         <Eye aria-hidden="true" strokeWidth={2} className="size-3.5 shrink-0" />
         {label}
