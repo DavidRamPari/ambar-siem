@@ -316,7 +316,7 @@
       "description": "Every log line Ámbar received, normalized. Search by time, source, host, user, IP or text."
     },
     "attack": {
-      "title": "ATT&CK matrix",
+      "title": "ATT&CK",
       "description": "Which attacker techniques showed up, and which ones your rules cover."
     },
     "rules": {
@@ -636,7 +636,9 @@
     "emptyAlerts": "No alerts in this period",
     "emptyAlertsHint": "Pick a longer period, or color cells by rule coverage to see which techniques Ámbar can detect.",
     "none": "No techniques",
-    "loading": "Loading the ATT&CK matrix…"
+    "loading": "Loading the ATT&CK matrix…",
+    "openAlerts": "Select a technique to see its alerts.",
+    "openRules": "Select a technique to see the rules that cover it."
   },
   "rules": {
     "filters": {
@@ -646,7 +648,10 @@
       "level": "Level",
       "origin": "Origin",
       "supported": "Support",
-      "enabled": "State"
+      "enabled": "State",
+      "chip": "{{label}}: {{value}}",
+      "all": "all",
+      "techniquePlaceholder": "ATT&CK technique, e.g. T1110"
     },
     "table": {
       "caption": "Detection rules",
@@ -688,10 +693,8 @@
     "loading": "Loading rules…"
   },
   "ruleDetail": {
-    "back": "All rules",
     "notFound": "Rule not found",
     "source": "YAML source",
-    "metadata": "Metadata",
     "state": "State",
     "buildingBlock": "Building block: it feeds correlation rules and raises no alerts of its own.",
     "enable": "Enable rule",
@@ -706,7 +709,8 @@
     "stateDisabled": "Disabled: Ámbar skips it until you enable it again.",
     "stateUnsupported": "The engine cannot run this rule: {{reason}}",
     "dates": "{{date}}, modified {{modified}}",
-    "loading": "Loading the rule…"
+    "loading": "Loading the rule…",
+    "theRule": "The rule"
   },
   "ingest": {
     "upload": {

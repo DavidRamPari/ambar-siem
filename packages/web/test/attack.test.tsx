@@ -4,6 +4,21 @@ import { describe, expect, it } from 'vitest';
 import { HEAT_CLASSES, heatLevel } from '../src/features/attack/heat';
 import { currentSearch, renderApp } from './render';
 
+/** A phone-sized window: the matrix becomes a list by tactic below 640 px. */
+function phoneWindow(): () => void {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query === '(max-width: 639.98px)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+  // jsdom has no matchMedia of its own.
+  return () => Reflect.deleteProperty(window, 'matchMedia');
+}
+
 function cell(id: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(`[data-technique="${id}"]`);
   if (!element) throw new Error(`no cell ${id}`);
@@ -71,6 +86,37 @@ describe('ATT&CK matrix', () => {
         (element) => within(element).queryByText('0 rules') !== null,
       ),
     ).toBe(true);
+  });
+});
+
+describe('ATT&CK on a phone', () => {
+  it('lists the techniques under each tactic, with the same counts and links', async () => {
+    const restore = phoneWindow();
+    try {
+      const user = userEvent.setup();
+      const { router } = renderApp({ path: '/attack?range=7d', language: 'en' });
+      const heading = await screen.findByRole('heading', { name: 'Credential Access' });
+      expect(screen.getByTestId('attack-list')).toBeInTheDocument();
+      // No scrolling matrix: a list of sections, one per tactic.
+      expect(screen.queryByRole('region', { name: /ATT&CK matrix/ })).toBeNull();
+      expect(document.querySelector('[aria-label="ATT&CK matrix, scrollable"]')).toBeNull();
+      const section = heading.closest('section') as HTMLElement;
+      expect(within(section).getByText(/of \d+ techniques with alerts/)).toBeInTheDocument();
+      const rows = within(section).getAllByRole('listitem');
+      expect(rows.length).toBeGreaterThan(0);
+      const row = cell('T1110.003');
+      expect(section).toContainElement(row);
+      expect(row).toHaveTextContent('Password Spraying');
+      expect(row).toHaveTextContent(/[1-9]\d* alerts?/);
+      expect(row).toHaveAttribute('href', '/alerts?range=7d&technique=T1110.003');
+
+      await user.click(screen.getByRole('button', { name: 'Rule coverage' }));
+      expect(currentSearch(router).get('view')).toBe('coverage');
+      expect(cell('T1190')).toHaveTextContent(/[1-9]\d* rules?/);
+      expect(cell('T1190')).toHaveAttribute('href', '/rules?technique=T1190');
+    } finally {
+      restore();
+    }
   });
 });
 

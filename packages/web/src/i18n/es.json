@@ -316,7 +316,7 @@
       "description": "Cada línea de log que recibió Ámbar, normalizada. Busca por tiempo, origen, host, usuario, IP o texto."
     },
     "attack": {
-      "title": "Matriz ATT&CK",
+      "title": "ATT&CK",
       "description": "Qué técnicas de ataque aparecieron y cuáles cubren tus reglas."
     },
     "rules": {
@@ -636,7 +636,9 @@
     "emptyAlerts": "No hay alertas en este periodo",
     "emptyAlertsHint": "Elige un periodo más largo o colorea las celdas por cobertura de reglas para ver qué técnicas puede detectar Ámbar.",
     "none": "Sin técnicas",
-    "loading": "Cargando la matriz ATT&CK…"
+    "loading": "Cargando la matriz ATT&CK…",
+    "openAlerts": "Toca una técnica para ver sus alertas.",
+    "openRules": "Toca una técnica para ver las reglas que la cubren."
   },
   "rules": {
     "filters": {
@@ -646,7 +648,10 @@
       "level": "Nivel",
       "origin": "Origen",
       "supported": "Soporte",
-      "enabled": "Estado"
+      "enabled": "Estado",
+      "chip": "{{label}}: {{value}}",
+      "all": "todos",
+      "techniquePlaceholder": "Técnica ATT&CK, p. ej. T1110"
     },
     "table": {
       "caption": "Reglas de detección",
@@ -688,10 +693,8 @@
     "loading": "Cargando reglas…"
   },
   "ruleDetail": {
-    "back": "Todas las reglas",
     "notFound": "Regla no encontrada",
     "source": "Código YAML",
-    "metadata": "Metadatos",
     "state": "Estado",
     "buildingBlock": "Bloque de construcción: alimenta reglas de correlación y no genera alertas propias.",
     "enable": "Habilitar regla",
@@ -706,7 +709,8 @@
     "stateDisabled": "Deshabilitada: Ámbar la omite hasta que la vuelvas a habilitar.",
     "stateUnsupported": "El motor no puede ejecutar esta regla: {{reason}}",
     "dates": "{{date}}, modificada el {{modified}}",
-    "loading": "Cargando la regla…"
+    "loading": "Cargando la regla…",
+    "theRule": "La regla"
   },
   "ingest": {
     "upload": {

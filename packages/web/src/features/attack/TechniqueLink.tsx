@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { TechniqueChip } from '../../components/ui/Badges';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { useAttackIndex } from '../../lib/attack';
 import { techniqueUrl } from '../../lib/links';
@@ -20,6 +21,21 @@ export function TechniqueLink({ id }: { id: string }) {
   );
 }
 
+/**
+ * The rule page's form (direction D): the name links to attack.mitre.org and the id
+ * follows in a chip.
+ */
+function TechniqueNameChip({ id }: { id: string }) {
+  const index = useAttackIndex();
+  const info = index.data?.technique(id);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <ExternalLink href={info?.url ?? techniqueUrl(id)}>{info?.name ?? id}</ExternalLink>
+      {info ? <TechniqueChip id={id} /> : null}
+    </span>
+  );
+}
+
 /** Tactic shortnames as their official names. */
 export function TacticNames({ tactics }: { tactics: readonly string[] }) {
   const index = useAttackIndex();
@@ -30,9 +46,12 @@ export function TacticNames({ tactics }: { tactics: readonly string[] }) {
 export function TechniqueList({
   techniques,
   tactics,
+  chips = false,
 }: {
   techniques: readonly string[];
   tactics: readonly string[];
+  /** Show each id in a chip after the linked name, with the tactics in small text. */
+  chips?: boolean;
 }) {
   const { t } = useTranslation();
   const index = useAttackIndex();
@@ -53,12 +72,12 @@ export function TechniqueList({
       <ul className="flex flex-col gap-1">
         {techniques.map((technique) => (
           <li key={technique}>
-            <TechniqueLink id={technique} />
+            {chips ? <TechniqueNameChip id={technique} /> : <TechniqueLink id={technique} />}
           </li>
         ))}
       </ul>
       {tactics.length > 0 ? (
-        <p className="text-muted">
+        <p className={chips ? 'text-small text-muted' : 'text-muted'}>
           {t('alertDetail.tactics')}: <TacticNames tactics={tactics} />
         </p>
       ) : null}

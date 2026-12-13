@@ -56,7 +56,7 @@ const cases: PageCase[] = [
   {
     name: 'attack',
     path: () => '/attack',
-    heading: 'ATT&CK matrix',
+    heading: 'ATT&CK',
     ready: () => screen.findByRole('heading', { name: 'Credential Access' }),
   },
   {
