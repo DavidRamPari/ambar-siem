@@ -12,6 +12,7 @@ import { Lockup } from '../../components/brand/Wordmark';
 import { Button } from '../../components/ui/Button';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { TextField } from '../../components/ui/Fields';
+import { PasswordField } from '../../components/ui/PasswordField';
 import { LanguageToggle } from '../../components/ui/LanguageToggle';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
@@ -73,6 +74,8 @@ export default function LoginPage() {
             ) : (
               <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
                 <TextField
+                  id="username"
+                  name="username"
                   label={t('auth.login.username')}
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
@@ -83,9 +86,10 @@ export default function LoginPage() {
                   aria-invalid={(missing && username === '') || undefined}
                   required
                 />
-                <TextField
+                <PasswordField
+                  id="password"
+                  name="password"
                   label={t('auth.login.password')}
-                  type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete="current-password"
