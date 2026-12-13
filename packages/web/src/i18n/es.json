@@ -757,7 +757,7 @@
     "table": "Hosts, por nombre",
     "loading": "Cargando hosts…",
     "empty": "Aún no hay hosts",
-    "emptyHint": "Agrega un host abajo. Aparece aquí en cuanto Ámbar recibe algo de él.",
+    "emptyHint": "Agrega uno con «Agregar un host». Aparece aquí en cuanto Ámbar recibe algo de él.",
     "columns": {
       "name": "Host",
       "status": "Estado",
@@ -829,17 +829,21 @@
       "serverUrlHint": "Usa https: la configuración lleva el token del host. http simple solo funciona cuando Fluent Bit corre en esta misma máquina (localhost).",
       "serverUrlInvalid": "Usa una dirección https sin usuario, contraseña, consulta ni fragmento; http simple solo para localhost.",
       "submit": "Crear el token y la configuración",
-      "creating": "Creando…"
+      "creating": "Creando…",
+      "stepOf": "Paso {{step}} de {{total}}",
+      "stepsLabel": "Pasos",
+      "steps": {
+        "describe": "Sistema, fuentes y nombre",
+        "install": "Instalar y comprobar"
+      }
     },
     "ready": {
       "title": "{{host}} está listo para enviar",
-      "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de salir de esta página. Puedes revocar el token en Seguridad.",
+      "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de cerrar este panel. Puedes revocar el token en Seguridad.",
       "config": "Configuración de Fluent Bit para {{host}}",
       "download": "Descargar fluent-bit.yaml",
       "copy": "Copiar la configuración",
       "done": "Listo",
-      "stepsTitle": "Instálalo en {{host}}",
-      "install": "Instala Fluent Bit desde su página oficial. Ámbar nunca descarga ni ejecuta un instalador por ti.",
       "installLink": "Página de instalación de Fluent Bit",
       "verifyLinux": "Instálalo desde el repositorio de paquetes de tu distribución y, antes de confiar en el repositorio, revisa que su llave de firma tenga la huella que muestra la página.",
       "verifyWindows": "Descarga el instalador y compara lo que imprime Get-FileHash con el SHA256 que la página indica para ese archivo.",
@@ -848,9 +852,20 @@
       "check": "Revisa el archivo y luego ejecuta Fluent Bit con él:",
       "runLinux": "Ejecútalo como root, o apunta a este archivo el servicio que instala su paquete.",
       "runWindows": "Ejecútalo como administrador o como servicio: leer el registro de seguridad lo necesita.",
-      "arrive": "El host aparece en la tabla de arriba cuando llegan sus primeros eventos.",
-      "arriveRefused": "Si la tabla cuenta líneas rechazadas y ningún evento, la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y revoca este token en Seguridad."
-    }
+      "arrive": "El host aparece en la lista de hosts cuando llegan sus primeros eventos.",
+      "arriveRefused": "Si la tabla cuenta líneas rechazadas y ningún evento, la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y revoca este token en Seguridad.",
+      "scoped": "Token creado solo para este host.",
+      "installTitle": "Instala Fluent Bit desde su página oficial",
+      "installNote": "Ámbar nunca descarga ni ejecuta un instalador por ti.",
+      "saveTitle": "Guarda la configuración"
+    },
+    "counts": {
+      "label": "Hosts por estado",
+      "ok": "Enviando",
+      "silent": "Sin señal más de lo permitido",
+      "waiting": "Esperando su primer evento"
+    },
+    "cardLegend": "Host, qué envía y sus eventos en 24 h"
   },
   "connectors": {
     "title": "Conectores",
