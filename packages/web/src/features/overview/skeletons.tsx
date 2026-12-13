@@ -6,19 +6,6 @@ import { clsx } from 'clsx';
 import { Skeleton, SkeletonText } from '../../components/ui/Skeleton';
 import { lineWidth } from '../../components/ui/skeleton-widths';
 
-/** A total with its label and trend sentence (`TrendStat`). */
-export function TrendStatSkeleton({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col gap-0.5" aria-hidden="true">
-      <p className="text-muted">{label}</p>
-      <p className="flex h-9 items-center">
-        <Skeleton className="h-6 w-24 rounded-badge" />
-      </p>
-      <SkeletonText className="w-3/5" />
-    </div>
-  );
-}
-
 /** Bar heights for the chart placeholder: a calm, made-up shape, the same on every render. */
 const BARS = [
   'h-1/5',

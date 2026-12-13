@@ -54,8 +54,8 @@ export function SeverityBadge({ level, size = 'md' }: { level: Level; size?: 'md
 }
 
 /**
- * Alert status. New is bright and bold; acknowledged takes a calm "frightened" blue (the
- * one arcade touch, S7b-05); closed steps back.
+ * Alert status. New is a chip with an amber dot, bold; acknowledged a neutral chip with an
+ * eye (DESIGN.md §6 replaced S7b-05's blue); closed steps back.
  */
 export function StatusBadge({ status }: { status: AlertStatus }) {
   const { t } = useTranslation();
@@ -64,9 +64,9 @@ export function StatusBadge({ status }: { status: AlertStatus }) {
     return (
       <span
         data-status={status}
-        className="inline-flex items-center gap-1.5 whitespace-nowrap text-small font-semibold text-fg"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-badge bg-chip px-1.5 py-0.5 text-small font-bold text-fg"
       >
-        <span aria-hidden="true" className="size-2 rounded-full bg-fg" />
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-edge" />
         {label}
       </span>
     );
@@ -102,6 +102,20 @@ export function Badge({ children, className }: { children: ReactNode; className?
       )}
     >
       {children}
+    </span>
+  );
+}
+
+/** An ATT&CK technique id, in the monospaced chip of direction D. */
+export function TechniqueChip({ id, className }: { id: string; className?: string }) {
+  return (
+    <span
+      className={clsx(
+        'inline-flex items-center rounded-badge border border-line bg-chip px-1.5 font-mono text-caption leading-5 whitespace-nowrap text-fg',
+        className,
+      )}
+    >
+      {id}
     </span>
   );
 }

@@ -158,7 +158,8 @@
       "reconnecting": "Reconnecting live updates…"
     },
     "newAlert": "New alert",
-    "openAlert": "Open alert"
+    "openAlert": "Open alert",
+    "pill": "Live"
   },
   "toasts": {
     "region": "Notifications",
@@ -353,16 +354,43 @@
       "clearDescription": "Every alert in this period has been looked at. New ones show up here as soon as Ámbar raises them."
     },
     "activity": "Activity",
-    "activityHint": "Events received and alerts raised over time.",
     "trend": {
       "up": "{{percent}}% more than {{period}}",
       "down": "{{percent}}% fewer than {{period}}",
       "same": "The same as {{period}}",
       "none": "Nothing to compare with in {{period}}"
     },
-    "sources": "Top sources and rules",
-    "sourcesHint": "Alerts by level, the source IPs and users with the most events, and the rules with the most alerts.",
-    "loading": "Loading the overview…"
+    "loading": "Loading the overview…",
+    "bucket": {
+      "5m": "Every 5 minutes",
+      "1h": "By hour",
+      "1d": "By day"
+    },
+    "eventsPer": {
+      "5m": "Events every 5 minutes",
+      "1h": "Events by hour",
+      "1d": "Events by day"
+    },
+    "alertsPer": {
+      "5m": "Alerts every 5 minutes",
+      "1h": "Alerts by hour",
+      "1d": "Alerts by day"
+    },
+    "levelsTotal_one": "{{count}} {{range}}",
+    "levelsTotal_other": "{{count}} {{range}}",
+    "statusTotals": {
+      "new": "New",
+      "acknowledged": "Acknowledged",
+      "closed": "Closed"
+    },
+    "sourcesPanel": "Sources",
+    "seeHosts_one": "See the host",
+    "seeHosts_other": "See the {{count}} hosts",
+    "noHosts": "No host sends events yet.",
+    "addHost": "Add a host",
+    "noSources": "No source yet",
+    "silentSince": "No data since {{time}}",
+    "eventsSeen": "events in 24 h, last {{time}}"
   },
   "alerts": {
     "filters": {

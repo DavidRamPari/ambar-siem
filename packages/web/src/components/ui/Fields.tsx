@@ -1,9 +1,9 @@
 /**
- * Form controls sharing one system: 35 px tall, blue control border, yellow focus ring, red
- * error state. Labels are full-size text, not small grey captions.
+ * Form controls sharing one system: 35 px tall, blue-grey control border, amber focus ring,
+ * red error state. Labels are full-size text, not small grey captions.
  */
 import { clsx } from 'clsx';
-import { Check, ChevronDown, Minus } from 'lucide-react';
+import { Check, ChevronDown, Minus, type LucideIcon } from 'lucide-react';
 import {
   useId,
   type InputHTMLAttributes,
@@ -79,20 +79,39 @@ export function TextArea({ label, hint, className, id, ...props }: TextAreaProps
 interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   options: ReadonlyArray<{ value: string; label: string }>;
+  /** Keep the label for assistive technology only (a toolbar control). */
+  hideLabel?: boolean;
+  /** An icon inside the control, before the value. */
+  icon?: LucideIcon;
 }
 
-export function SelectField({ label, options, className, id, ...props }: SelectFieldProps) {
+export function SelectField({
+  label,
+  options,
+  className,
+  id,
+  hideLabel = false,
+  icon: Icon,
+  ...props
+}: SelectFieldProps) {
   const generated = useId();
   const selectId = id ?? generated;
   return (
     <div className={clsx('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={selectId} className={labelClass}>
+      <label htmlFor={selectId} className={hideLabel ? 'sr-only' : labelClass}>
         {label}
       </label>
       <div className="relative">
+        {Icon ? (
+          <Icon
+            aria-hidden="true"
+            strokeWidth={1.8}
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+          />
+        ) : null}
         <select
           id={selectId}
-          className={clsx(controlClass, 'h-10 cursor-pointer appearance-none pr-9')}
+          className={clsx(controlClass, 'h-10 cursor-pointer appearance-none pr-9', Icon && 'pl-9')}
           {...props}
         >
           {options.map((option) => (

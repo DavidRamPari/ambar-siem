@@ -11,13 +11,17 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, eyebrow, actions }: PageHeaderProps) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    // Direction D: the title at 24 px, one sentence under it, and the page's main action or
+    // its time controls at the top right.
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-3xl">
         {eyebrow ? <div className="mb-2">{eyebrow}</div> : null}
-        <h1 className="text-title font-semibold text-balance break-words text-fg">{title}</h1>
-        {description ? <p className="mt-1.5 text-lead text-muted">{description}</p> : null}
+        <h1 className="text-title font-bold text-balance break-words text-fg">{title}</h1>
+        {description ? <p className="mt-1 text-muted">{description}</p> : null}
       </div>
-      {actions}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2 sm:pt-1.5">{actions}</div>
+      ) : null}
     </header>
   );
 }
