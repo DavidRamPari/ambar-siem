@@ -316,7 +316,7 @@
       "description": "Cada línea de log que recibió Ámbar, normalizada. Busca por tiempo, origen, host, usuario, IP o texto."
     },
     "attack": {
-      "title": "Matriz ATT&CK",
+      "title": "ATT&CK",
       "description": "Qué técnicas de ataque aparecieron y cuáles cubren tus reglas."
     },
     "rules": {
@@ -632,7 +632,9 @@
     "emptyAlerts": "No hay alertas en este periodo",
     "emptyAlertsHint": "Elige un periodo más largo o colorea las celdas por cobertura de reglas para ver qué técnicas puede detectar Ámbar.",
     "none": "Sin técnicas",
-    "loading": "Cargando la matriz ATT&CK…"
+    "loading": "Cargando la matriz ATT&CK…",
+    "openAlerts": "Toca una técnica para ver sus alertas.",
+    "openRules": "Toca una técnica para ver las reglas que la cubren."
   },
   "rules": {
     "filters": {

@@ -44,8 +44,8 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
   {
     name: 'ATT&CK',
     path: () => '/attack',
-    en: () => 'ATT&CK matrix · Ámbar',
-    es: () => 'Matriz ATT&CK · Ámbar',
+    en: () => 'ATT&CK · Ámbar',
+    es: () => 'ATT&CK · Ámbar',
   },
   {
     name: 'rules',

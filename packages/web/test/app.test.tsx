@@ -12,7 +12,7 @@ const pages: Array<{ link: string | RegExp; heading: string; path: string }> = [
   // Alerts carries the count of new alerts: "Alerts 5 new".
   { link: /^Alerts(, \d+ new)?$/, heading: 'Alerts', path: '/alerts' },
   { link: 'Events', heading: 'Events', path: '/events' },
-  { link: 'ATT&CK', heading: 'ATT&CK matrix', path: '/attack' },
+  { link: 'ATT&CK', heading: 'ATT&CK', path: '/attack' },
   { link: 'Rules', heading: 'Rules', path: '/rules' },
   { link: 'Ingest', heading: 'Ingest', path: '/ingest' },
   { link: 'Hosts', heading: 'Hosts', path: '/hosts' },

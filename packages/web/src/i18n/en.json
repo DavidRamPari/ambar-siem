@@ -316,7 +316,7 @@
       "description": "Every log line Ámbar received, normalized. Search by time, source, host, user, IP or text."
     },
     "attack": {
-      "title": "ATT&CK matrix",
+      "title": "ATT&CK",
       "description": "Which attacker techniques showed up, and which ones your rules cover."
     },
     "rules": {
@@ -632,7 +632,9 @@
     "emptyAlerts": "No alerts in this period",
     "emptyAlertsHint": "Pick a longer period, or color cells by rule coverage to see which techniques Ámbar can detect.",
     "none": "No techniques",
-    "loading": "Loading the ATT&CK matrix…"
+    "loading": "Loading the ATT&CK matrix…",
+    "openAlerts": "Select a technique to see its alerts.",
+    "openRules": "Select a technique to see the rules that cover it."
   },
   "rules": {
     "filters": {
