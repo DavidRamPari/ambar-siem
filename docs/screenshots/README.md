@@ -1,6 +1,6 @@
 # Screenshots
 
-Taken by session S7b from `npm run demo` data (seed 42), in the production build (`vite preview`, strict Content Security Policy), English unless the name says otherwise. PNGs are reduced to 256 colours. Session S8 retook the two alert pages (they now show the copy buttons added after S7b's set) and recorded the demo GIF, both from the Docker stack on `http://localhost:8080` (nginx serving the production build) with the same data.
+Taken by session S7b from `npm run demo` data (seed 42), in the production build (`vite preview`, strict Content Security Policy), English unless the name says otherwise. PNGs are reduced to 256 colours. Session S8 retook the two alert pages (they now show the copy buttons added after S7b's set) and recorded the demo GIF, both from the Docker stack on `http://localhost:8080` (nginx serving the production build) with the same data. Session S49 retook every PNG with the Ámbar name and logo, the same way: the same pages, sizes, themes and languages, `npm run demo -- --reset` data (seed 42) and the production build in `vite preview`. The demo GIF is still S8's, from before the brand.
 
 | File | What it shows |
 | --- | --- |
@@ -16,4 +16,4 @@ Taken by session S7b from `npm run demo` data (seed 42), in the production build
 | `overview-es.png`, `alert-with-playbook-es.png` | The same pages in Spanish |
 | `before-after/*.png` | The Overview, the alert with its playbook, the events list, the ATT&CK matrix and the sign-in page before (S7) and after (S7b, with the revised colours of S7b-16) the redesign |
 
-The brand files (mark, lockups, favicon) are in `packages/web/public/brand/`; the brand sheet is in `docs/decisions/S7b.md`.
+The brand files (mark, lockups, icon, favicon) are in `packages/web/public/brand/`; the brand is described in `docs/decisions/S49.md`, which replaced the sheet in `docs/decisions/S7b.md`.
