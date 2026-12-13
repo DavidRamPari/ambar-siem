@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { ExternalLink } from '../../components/ui/ExternalLink';
-import { Section } from '../../components/ui/Section';
+import { Panel } from '../../components/ui/Panel';
 import { AGPL_URL, DRL_URL } from '../../lib/links';
 
 /** License with its link; DRL 1.1 requires showing the author and a link to the rule. */
@@ -17,12 +17,24 @@ export function LicenseValue({ license }: { license: License | null }) {
   return <span className="text-muted">{t('common.none')}</span>;
 }
 
-/** The rule behind an alert, with the attribution DRL 1.1 requires (CLAUDE.md). */
+/**
+ * The rule behind an alert, with the attribution DRL 1.1 requires (CLAUDE.md): its author,
+ * the link to the rule (at the top right, as in direction D) and the license.
+ */
 export function RulePanel({ alert, rule }: { alert: Alert; rule: RuleMeta | null }) {
   const { t } = useTranslation();
   return (
-    <Section title={t('alertDetail.rule.title')} divider>
-      {rule === null ? <p className="text-muted">{t('alertDetail.rule.missing')}</p> : null}
+    <Panel
+      title={t('alertDetail.rule.title')}
+      aside={
+        alert.ruleUrl ? (
+          <ExternalLink href={alert.ruleUrl}>{t('rules.viewSource')}</ExternalLink>
+        ) : (
+          <span>{t('rules.noLink')}</span>
+        )
+      }
+    >
+      {rule === null ? <p className="mb-3 text-muted">{t('alertDetail.rule.missing')}</p> : null}
       <DescriptionList
         items={[
           {
@@ -30,29 +42,20 @@ export function RulePanel({ alert, rule }: { alert: Alert; rule: RuleMeta | null
             value: (
               <Link
                 to={`/rules/${alert.ruleId}`}
-                className="text-link underline decoration-line-strong underline-offset-3 hover:decoration-link"
+                className="text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
               >
                 {alert.ruleTitle}
               </Link>
             ),
           },
-          { term: t('rules.fields.type'), value: t(`ruleTypes.${alert.ruleType}`) },
           { term: t('rules.fields.author'), value: alert.author ?? t('common.none') },
-          {
-            term: t('rules.fields.link'),
-            value: alert.ruleUrl ? (
-              <ExternalLink href={alert.ruleUrl}>{t('rules.viewSource')}</ExternalLink>
-            ) : (
-              <span className="text-muted">{t('rules.noLink')}</span>
-            ),
-          },
           { term: t('rules.fields.license'), value: <LicenseValue license={alert.license} /> },
           ...(rule && rule.falsepositives.length > 0
             ? [
                 {
                   term: t('rules.fields.falsepositives'),
                   value: (
-                    <ul className="flex list-disc flex-col gap-1 pl-4 marker:text-muted">
+                    <ul className="flex flex-col gap-1">
                       {rule.falsepositives.map((fp) => (
                         <li key={fp}>{fp}</li>
                       ))}
@@ -63,6 +66,6 @@ export function RulePanel({ alert, rule }: { alert: Alert; rule: RuleMeta | null
             : []),
         ]}
       />
-    </Section>
+    </Panel>
   );
 }

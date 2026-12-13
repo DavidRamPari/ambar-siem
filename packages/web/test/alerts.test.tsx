@@ -206,7 +206,7 @@ describe('alerts list', () => {
       `/alerts/${rows[1]?.getAttribute('data-row-id') ?? ''}`,
     );
     expect(
-      await screen.findByRole('heading', { name: 'Timeline of related events' }),
+      await screen.findByRole('heading', { name: 'Events that triggered it' }),
     ).toBeInTheDocument();
   });
 });
@@ -219,10 +219,14 @@ describe('alert detail', () => {
     // The panel changes with each status (its buttons come and go), so look it up each time.
     const triagePanel = async () =>
       within(
-        (await screen.findByRole('heading', { name: 'Triage' })).closest('section') as HTMLElement,
+        (await screen.findByRole('heading', { name: 'What to do next' })).closest(
+          'section',
+        ) as HTMLElement,
       );
     let triage = await triagePanel();
 
+    expect(triage.getByRole('list', { name: 'Where the alert stands' })).toBeInTheDocument();
+    expect(triage.getByText('New')).toHaveAttribute('aria-current', 'step');
     await user.click(triage.getByRole('button', { name: 'Acknowledge' }));
     await waitFor(() => expect(alert.status).toBe('acknowledged'));
     expect(await screen.findByText('Alert updated')).toBeInTheDocument();
@@ -249,7 +253,7 @@ describe('alert detail', () => {
     const alert = alertByTitle('SQL Injection Strings In URI');
     renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
     const panel = within(
-      (await screen.findByRole('heading', { name: 'Rule' })).closest('section') as HTMLElement,
+      (await screen.findByRole('heading', { name: 'The rule' })).closest('section') as HTMLElement,
     );
     expect(panel.getByText(alert.author ?? 'missing author')).toBeInTheDocument();
     expect(panel.getByRole('link', { name: /View the rule on SigmaHQ/ })).toHaveAttribute(
@@ -266,11 +270,13 @@ describe('alert detail', () => {
     renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
     // The official name appears once the ATT&CK data chunk has loaded.
     const link = (await screen.findByText('Password Spraying')).closest('a');
-    expect(link).toHaveTextContent('Password Spraying T1110.003');
+    expect(link).toHaveTextContent('Password Spraying');
+    // The id sits beside the name, in its monospaced chip.
+    expect(link?.parentElement).toHaveTextContent('T1110.003');
     expect(link).toHaveAttribute('href', 'https://attack.mitre.org/techniques/T1110/003');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     const timeline = (
-      await screen.findByRole('heading', { name: 'Timeline of related events' })
+      await screen.findByRole('heading', { name: 'Events that triggered it' })
     ).closest('section') as HTMLElement;
     // Every linked event is reachable: expand the folded groups, then count the events.
     const user = userEvent.setup();
@@ -281,6 +287,64 @@ describe('alert detail', () => {
       mockDb().alertEvents.get(alert.id)?.length ?? -1,
     );
     expect(screen.getByRole('heading', { name: 'Playbook' })).toBeInTheDocument();
+  });
+
+  it('puts "Acknowledge" at the top right too, as the same action with the typed note', async () => {
+    const user = userEvent.setup();
+    const alert = alertByTitle('Cross Site Scripting Strings');
+    renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+    const heading = await screen.findByRole('heading', { level: 1, name: alert.ruleTitle });
+    const header = heading.closest('header') as HTMLElement;
+    expect(within(header).getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent(
+      `Alerts${alert.host ?? ''}`,
+    );
+    await user.type(screen.getByLabelText('Note'), 'Seen by the WAF');
+    await user.click(within(header).getByRole('button', { name: 'Acknowledge' }));
+    await waitFor(() => expect(alert.status).toBe('acknowledged'));
+    expect(alert.note).toBe('Seen by the WAF');
+    await waitFor(() =>
+      expect(within(header).queryByRole('button', { name: 'Acknowledge' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('says "None" for a fact the alert does not have', async () => {
+    const alert = mockDb().alerts.find(
+      (a) => a.entities.users.length === 0 && a.ruleType !== 'system',
+    );
+    if (!alert) throw new Error('fixture missing');
+    renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
+    const frame = (await screen.findByRole('heading', { name: 'Qué pasó' })).closest(
+      'section',
+    ) as HTMLElement;
+    const term = within(frame).getByText('Usuarios');
+    expect(term.nextElementSibling).toHaveTextContent('Ninguno');
+  });
+
+  it('keeps the triage buttons at the bottom of a phone, and none in the header', async () => {
+    const restore = phoneWindow();
+    try {
+      const user = userEvent.setup();
+      const alert = alertByTitle('Cross Site Scripting Strings');
+      renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+      const heading = await screen.findByRole('heading', { level: 1, name: alert.ruleTitle });
+      const header = heading.closest('header') as HTMLElement;
+      expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+      expect(within(header).getByRole('link', { name: 'Alerts' })).toHaveAttribute(
+        'href',
+        '/alerts',
+      );
+      const buttons = screen.getAllByRole('button', { name: 'Acknowledge' });
+      expect(buttons).toHaveLength(1);
+      const bar = buttons[0]?.closest('.fixed');
+      expect(bar).not.toBeNull();
+      expect(
+        within(bar as HTMLElement).getByRole('button', { name: 'Close alert' }),
+      ).toBeDisabled();
+      await user.click(buttons[0] as HTMLElement);
+      await waitFor(() => expect(alert.status).toBe('acknowledged'));
+    } finally {
+      restore();
+    }
   });
 
   it('shows a not-found state for an unknown alert', async () => {

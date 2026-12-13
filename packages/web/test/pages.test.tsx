@@ -39,7 +39,7 @@ const cases: PageCase[] = [
     name: 'alert detail',
     path: () => `/alerts/${mockDb().alerts[0]?.id ?? ''}`,
     heading: /./,
-    ready: () => screen.findByRole('heading', { name: 'Timeline of related events' }),
+    ready: () => screen.findByRole('heading', { name: 'Events that triggered it' }),
   },
   {
     name: 'events',

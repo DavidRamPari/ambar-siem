@@ -1,5 +1,6 @@
 import type { PlaybookResponse, RuleMeta } from '@centinela/shared';
 import { BookOpen, Sparkles } from 'lucide-react';
+import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DescriptionList } from '../../../components/ui/DescriptionList';
@@ -23,20 +24,29 @@ import { usePlaybook } from './use-playbook';
 export function PlaybookPanel({
   ruleId,
   origin,
+  headingLevel = 'h3',
+  className,
 }: {
   ruleId: string;
   /** Who wrote the rule; picks the explanation when there is no playbook. */
   origin?: RuleMeta['origin'];
+  /** The panel's heading level; its parts take the next one. */
+  headingLevel?: 'h2' | 'h3';
+  className?: string;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const query = usePlaybook(ruleId, isLanguage(language) ? language : 'en');
+  const Heading = headingLevel;
 
   return (
-    <section aria-labelledby="playbook-title" className="flex flex-col gap-4">
-      <h3 id="playbook-title" className="text-lead font-semibold text-fg">
+    <section
+      aria-labelledby="playbook-title"
+      className={clsx('flex min-w-0 flex-col gap-4', className)}
+    >
+      <Heading id="playbook-title" className="text-lead font-bold text-fg">
         {t('playbook.title')}
-      </h3>
+      </Heading>
       {query.isPending ? (
         <PlaybookSkeleton />
       ) : query.isError ? (
@@ -55,7 +65,7 @@ export function PlaybookPanel({
           />
         </div>
       ) : (
-        <PlaybookContent data={query.data} />
+        <PlaybookContent data={query.data} partHeading={headingLevel === 'h2' ? 'h3' : 'h4'} />
       )}
     </section>
   );
@@ -77,10 +87,18 @@ function PlaybookSkeleton() {
   );
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+function Part({
+  title,
+  heading: Heading,
+  children,
+}: {
+  title: string;
+  heading: 'h3' | 'h4';
+  children: ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-1.5">
-      <h4 className="font-semibold text-fg">{title}</h4>
+      <Heading className="font-bold text-fg">{title}</Heading>
       {children}
     </section>
   );
@@ -103,7 +121,7 @@ function Steps({ items, ordered }: { items: readonly string[]; ordered: boolean 
         <li key={index} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-1">
           <span
             aria-hidden="true"
-            className="grid size-6 place-items-center rounded-badge border border-line-strong text-small font-semibold text-fg"
+            className="grid size-[22px] place-items-center rounded-full border border-line-strong text-caption font-bold text-fg"
           >
             {index + 1}
           </span>
@@ -114,43 +132,45 @@ function Steps({ items, ordered }: { items: readonly string[]; ordered: boolean 
   );
 }
 
-function PlaybookContent({ data }: { data: PlaybookResponse }) {
+function PlaybookContent({
+  data,
+  partHeading,
+}: {
+  data: PlaybookResponse;
+  partHeading: 'h3' | 'h4';
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   const { playbook, rule, generated } = data;
   return (
-    <div className="flex flex-col gap-6" lang={data.lang}>
-      <div
+    <div className="flex flex-col gap-5" lang={data.lang}>
+      {/* Two sentences, the first in bold (DESIGN.md voice): what made it, what to do. */}
+      <p
         role="note"
-        className="flex items-start gap-3 rounded-control border border-line-strong px-4 py-3"
+        className="flex items-start gap-2.5 rounded-control border border-line bg-hover px-3 py-2.5 text-small text-fg"
       >
-        <Sparkles
-          aria-hidden="true"
-          strokeWidth={1.75}
-          className="mt-0.5 size-5 shrink-0 text-fg"
-        />
-        <div>
-          <p className="font-semibold text-fg">{t('playbook.aiLabel')}</p>
-          <p className="text-muted">{t('playbook.aiHint')}</p>
-        </div>
-      </div>
-      <p className="text-lead text-fg">{playbook.summary}</p>
-      <Part title={t('playbook.sections.triageSteps')}>
+        <Sparkles aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-4 shrink-0" />
+        <span>
+          <strong className="font-bold">{t('playbook.aiLabel')}</strong> {t('playbook.aiHint')}
+        </span>
+      </p>
+      <p className="text-fg">{playbook.summary}</p>
+      <Part heading={partHeading} title={t('playbook.sections.triageSteps')}>
         <Steps items={playbook.triageSteps} ordered />
       </Part>
-      <Part title={t('playbook.sections.responseSteps')}>
+      <Part heading={partHeading} title={t('playbook.sections.responseSteps')}>
         <Steps items={playbook.responseSteps} ordered />
       </Part>
-      <Part title={t('playbook.sections.falsePositives')}>
+      <Part heading={partHeading} title={t('playbook.sections.falsePositives')}>
         <Steps items={playbook.falsePositives} ordered={false} />
       </Part>
-      <Part title={t('playbook.sections.whatItDetects')}>
+      <Part heading={partHeading} title={t('playbook.sections.whatItDetects')}>
         <p>{playbook.whatItDetects}</p>
       </Part>
-      <Part title={t('playbook.sections.whyItMatters')}>
+      <Part heading={partHeading} title={t('playbook.sections.whyItMatters')}>
         <p>{playbook.whyItMatters}</p>
       </Part>
-      <Part title={t('playbook.sections.severityRationale')}>
+      <Part heading={partHeading} title={t('playbook.sections.severityRationale')}>
         <p>{playbook.severityRationale}</p>
       </Part>
       <div className="border-t border-line pt-4 text-small">
