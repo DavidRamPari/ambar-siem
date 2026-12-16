@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Centinela",
+    "name": "Ámbar",
     "skipToContent": "Saltar al contenido",
     "mainNavigation": "Navegación principal",
     "openMenu": "Abrir el menú",
@@ -34,7 +34,8 @@
       "busy": "El inicio de sesión está ocupado. Vuelve a intentarlo en un momento.",
       "pitch": "Detección para Linux, servidores web y Windows, mapeada a MITRE ATT&CK.",
       "hint": "Usa la cuenta de analista configurada para este servidor.",
-      "footer": "Centinela es de código abierto. Las reglas de detección de SigmaHQ se usan bajo la Detection Rule License 1.1.",
+      "footer": "Ámbar es de código abierto, bajo la GNU Affero General Public License 3.0. Las reglas de detección de SigmaHQ se usan bajo la Detection Rule License 1.1.",
+      "source": "Ver el código fuente",
       "missing": "Escribe tu usuario y tu contraseña."
     },
     "password": {
@@ -173,7 +174,7 @@
     "errors": {
       "offline": {
         "title": "No se puede contactar con el servidor",
-        "action": "Comprueba tu conexión o que el servidor de Centinela esté en marcha y vuelve a intentarlo."
+        "action": "Comprueba tu conexión o que el servidor de Ámbar esté en marcha y vuelve a intentarlo."
       },
       "server": {
         "title": "El servidor tuvo un problema",
@@ -283,12 +284,12 @@
   },
   "origins": {
     "sigmahq": "SigmaHQ",
-    "centinela": "Centinela"
+    "centinela": "Ámbar"
   },
   "ruleTypes": {
     "sigma": "Regla Sigma",
     "correlation": "Regla de correlación",
-    "system": "Monitor de Centinela"
+    "system": "Monitor de Ámbar"
   },
   "pages": {
     "overview": {
@@ -301,7 +302,7 @@
     },
     "events": {
       "title": "Eventos",
-      "description": "Cada línea de log que recibió Centinela, normalizada. Busca por tiempo, origen, host, usuario, IP o texto."
+      "description": "Cada línea de log que recibió Ámbar, normalizada. Busca por tiempo, origen, host, usuario, IP o texto."
     },
     "attack": {
       "title": "Matriz ATT&CK",
@@ -309,11 +310,11 @@
     },
     "rules": {
       "title": "Reglas",
-      "description": "Las reglas Sigma y de correlación que ejecuta Centinela, de dónde vienen y si están activas."
+      "description": "Las reglas Sigma y de correlación que ejecuta Ámbar, de dónde vienen y si están activas."
     },
     "ingest": {
       "title": "Ingesta",
-      "description": "Envía logs a Centinela: sube un archivo o envía líneas desde tus servidores."
+      "description": "Envía logs a Ámbar: sube un archivo o envía líneas desde tus servidores."
     },
     "notFound": {
       "title": "Página no encontrada",
@@ -339,7 +340,7 @@
       "acknowledged": "Reconocidas, en curso",
       "startHere": "Empieza por estas",
       "clearTitle": "No hay alertas nuevas",
-      "clearDescription": "Todas las alertas de este periodo ya se revisaron. Las nuevas aparecen aquí apenas Centinela las genera."
+      "clearDescription": "Todas las alertas de este periodo ya se revisaron. Las nuevas aparecen aquí apenas Ámbar las genera."
     },
     "activity": "Actividad",
     "activityHint": "Eventos recibidos y alertas generadas en el tiempo.",
@@ -435,7 +436,7 @@
     "loading": "Cargando la alerta…",
     "monitor": {
       "title": "Monitor",
-      "missing": "Este monitor ya no forma parte de Centinela; la atribución de abajo se guardó con la alerta.",
+      "missing": "Este monitor ya no forma parte de Ámbar; la atribución de abajo se guardó con la alerta.",
       "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
       "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal."
@@ -483,7 +484,7 @@
     "empty": {
       "title": "Esta regla no tiene guía de respuesta",
       "sigmahq": "El paquete de contenido no tiene guía para esta regla de SigmaHQ. La descripción, las referencias y los falsos positivos de la regla explican qué busca.",
-      "centinelaTitle": "Las guías para las reglas propias de Centinela están en camino",
+      "centinelaTitle": "Las guías para las reglas propias de Ámbar están en camino",
       "centinela": "Llegan en una próxima versión. Mientras tanto, las secciones Qué pasó y Regla de esta página explican qué busca la regla y sus falsos positivos habituales."
     },
     "loading": "Cargando la guía de respuesta…"
@@ -554,7 +555,7 @@
     "rulesCount_one": "{{value}} regla",
     "rulesCount_other": "{{value}} reglas",
     "emptyAlerts": "No hay alertas en este periodo",
-    "emptyAlertsHint": "Elige un periodo más largo o colorea las celdas por cobertura de reglas para ver qué técnicas puede detectar Centinela.",
+    "emptyAlertsHint": "Elige un periodo más largo o colorea las celdas por cobertura de reglas para ver qué técnicas puede detectar Ámbar.",
     "none": "Sin técnicas",
     "loading": "Cargando la matriz ATT&CK…"
   },
@@ -594,14 +595,15 @@
     },
     "license": {
       "drl": "Detection Rule License (DRL) 1.1",
-      "mit": "MIT"
+      "mit": "MIT",
+      "agpl": "GNU Affero General Public License 3.0"
     },
     "supported": "Soportada",
     "unsupported": "No soportada",
     "enabled": "Habilitada",
     "disabled": "Deshabilitada",
     "viewSource": "Ver la regla en SigmaHQ",
-    "noLink": "Regla de Centinela (en este repositorio)",
+    "noLink": "Regla de Ámbar (en este repositorio)",
     "empty": "Ninguna regla coincide con estos filtros.",
     "emptyHint": "Quita un filtro o busca algo más corto.",
     "loading": "Cargando reglas…"
@@ -620,9 +622,9 @@
     "updateFailed": "No se pudo actualizar la regla.",
     "viewAlerts": "Ver las alertas de esta regla",
     "whatItDetects": "Qué detecta",
-    "sourceHint": "La regla tal como Centinela la carga desde el repositorio.",
-    "stateEnabled": "Habilitada: Centinela evalúa con ella cada evento que llega.",
-    "stateDisabled": "Deshabilitada: Centinela la omite hasta que la vuelvas a habilitar.",
+    "sourceHint": "La regla tal como Ámbar la carga desde el repositorio.",
+    "stateEnabled": "Habilitada: Ámbar evalúa con ella cada evento que llega.",
+    "stateDisabled": "Deshabilitada: Ámbar la omite hasta que la vuelvas a habilitar.",
     "stateUnsupported": "El motor no puede ejecutar esta regla: {{reason}}",
     "dates": "{{date}}, modificada el {{modified}}",
     "loading": "Cargando la regla…"
@@ -676,11 +678,11 @@
   },
   "hosts": {
     "title": "Hosts",
-    "description": "Cada máquina que envía eventos: qué envía, cuándo Centinela supo de ella por última vez y si dejó de enviar.",
+    "description": "Cada máquina que envía eventos: qué envía, cuándo Ámbar supo de ella por última vez y si dejó de enviar.",
     "table": "Hosts, por nombre",
     "loading": "Cargando hosts…",
     "empty": "Aún no hay hosts",
-    "emptyHint": "Agrega un host abajo. Aparece aquí en cuanto Centinela recibe algo de él.",
+    "emptyHint": "Agrega un host abajo. Aparece aquí en cuanto Ámbar recibe algo de él.",
     "columns": {
       "name": "Host",
       "status": "Estado",
@@ -701,8 +703,8 @@
     "never": "Nunca",
     "noSources": "Nada todavía",
     "noLimit": "Sin límite",
-    "lagHint": "El retraso es cuánto llegan atrasados sus eventos: cuándo Centinela recibió el último, menos la hora que dice el evento.",
-    "rejectedHint": "Rechazadas cuenta las líneas rechazadas desde que Centinela supo de él por primera vez: líneas que no pudo leer, o de otro nombre de host que el que su token permite.",
+    "lagHint": "El retraso es cuánto llegan atrasados sus eventos: cuándo Ámbar recibió el último, menos la hora que dice el evento.",
+    "rejectedHint": "Rechazadas cuenta las líneas rechazadas desde que Ámbar supo de él por primera vez: líneas que no pudo leer, o de otro nombre de host que el que su token permite.",
     "change": "Cambiar",
     "changeHost": "Cambiar {{host}}",
     "limitLabel": "Alertar cuando no envía nada durante",
@@ -724,7 +726,7 @@
     "saved": "Guardado",
     "add": {
       "title": "Agregar un host",
-      "description": "Elige su sistema y qué recolectar. Centinela crea un token solo para este host y estas fuentes, y una configuración de Fluent Bit que las envía.",
+      "description": "Elige su sistema y qué recolectar. Ámbar crea un token solo para este host y estas fuentes, y una configuración de Fluent Bit que las envía.",
       "name": "Nombre del host",
       "nameHints": {
         "linux": "Exactamente como la máquina se nombra en sus logs. El token del host envía solo con este nombre, así que las líneas con otro nombre se rechazan.",
@@ -748,7 +750,7 @@
         "security": "Registro de seguridad",
         "sysmon": "Sysmon (se instala aparte)"
       },
-      "serverUrl": "Dirección de Centinela, tal como este host la alcanza",
+      "serverUrl": "Dirección de Ámbar, tal como este host la alcanza",
       "serverUrlHint": "Usa https: la configuración lleva el token del host. http simple solo funciona cuando Fluent Bit corre en esta misma máquina (localhost).",
       "serverUrlInvalid": "Usa una dirección https sin usuario, contraseña, consulta ni fragmento; http simple solo para localhost.",
       "submit": "Crear el token y la configuración",
@@ -756,13 +758,13 @@
     },
     "ready": {
       "title": "{{host}} está listo para enviar",
-      "warning": "La configuración lleva el token del host y Centinela la muestra solo ahora: descárgala o cópiala antes de salir de esta página. Puedes revocar el token en Seguridad.",
+      "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de salir de esta página. Puedes revocar el token en Seguridad.",
       "config": "Configuración de Fluent Bit para {{host}}",
       "download": "Descargar fluent-bit.yaml",
       "copy": "Copiar la configuración",
       "done": "Listo",
       "stepsTitle": "Instálalo en {{host}}",
-      "install": "Instala Fluent Bit desde su página oficial. Centinela nunca descarga ni ejecuta un instalador por ti.",
+      "install": "Instala Fluent Bit desde su página oficial. Ámbar nunca descarga ni ejecuta un instalador por ti.",
       "installLink": "Página de instalación de Fluent Bit",
       "verifyLinux": "Instálalo desde el repositorio de paquetes de tu distribución y, antes de confiar en el repositorio, revisa que su llave de firma tenga la huella que muestra la página.",
       "verifyWindows": "Descarga el instalador y compara lo que imprime Get-FileHash con el SHA256 que la página indica para ese archivo.",
@@ -777,7 +779,7 @@
   },
   "connectors": {
     "title": "Conectores",
-    "description": "Fuentes que Centinela lee por su cuenta, como el registro de auditoría de Microsoft 365: inicios de sesión, cambios de administración y reglas de buzón, sin que nadie exporte un archivo.",
+    "description": "Fuentes que Ámbar lee por su cuenta, como el registro de auditoría de Microsoft 365: inicios de sesión, cambios de administración y reglas de buzón, sin que nadie exporte un archivo.",
     "experimental": "Experimental",
     "listTitle": "Conectores",
     "loading": "Cargando conectores…",
@@ -820,26 +822,26 @@
       "application": "Inquilino y aplicación",
       "applicationValue": "Inquilino {{tenant}} · aplicación {{client}}"
     },
-    "lost_one": "{{count}} contenido que Microsoft ya no tenía o que Centinela no pudo leer",
-    "lost_other": "{{count}} contenidos que Microsoft ya no tenía o que Centinela no pudo leer",
+    "lost_one": "{{count}} contenido que Microsoft ya no tenía o que Ámbar no pudo leer",
+    "lost_other": "{{count}} contenidos que Microsoft ya no tenía o que Ámbar no pudo leer",
     "lastError_one": "La última ejecución falló",
     "lastError_other": "Las últimas {{count}} ejecuciones fallaron",
     "errors": {
       "auth_failed": "Microsoft rechazó las credenciales de la aplicación. Revisa el Id. de inquilino, el Id. de aplicación y el secreto de cliente, que puede haber vencido, y luego reemplaza el secreto.",
       "forbidden": "Microsoft negó el acceso al registro de auditoría. La aplicación necesita el permiso ActivityFeed.Read de Office 365 Management APIs, con consentimiento del administrador.",
-      "throttled": "Microsoft le pidió a Centinela que vaya más despacio. Espera lo que le piden y sigue.",
-      "unavailable": "No se pudo contactar a Microsoft o falló. Centinela vuelve a intentar y espera más cada vez, hasta una hora.",
-      "invalid_response": "Microsoft respondió algo que Centinela no espera, así que no se usó.",
+      "throttled": "Microsoft le pidió a Ámbar que vaya más despacio. Espera lo que le piden y sigue.",
+      "unavailable": "No se pudo contactar a Microsoft o falló. Ámbar vuelve a intentar y espera más cada vez, hasta una hora.",
+      "invalid_response": "Microsoft respondió algo que Ámbar no espera, así que no se usó.",
       "subscription": "Falta la suscripción al registro de auditoría o está desactivada. Verifica que la auditoría esté activada en la organización.",
       "credentials_unreadable": "El secreto guardado no se puede leer con la CONNECTOR_SECRET_KEY de este servidor, que debe haber cambiado. Reemplaza el secreto.",
       "missing_key": "Los conectores están apagados en este servidor: CONNECTOR_SECRET_KEY no está configurada.",
-      "storage": "Centinela no pudo guardar los registros. Vuelve a intentar; el log del servidor dice por qué.",
+      "storage": "Ámbar no pudo guardar los registros. Vuelve a intentar; el log del servidor dice por qué.",
       "internal": "Algo inesperado falló. El log del servidor tiene los detalles."
     },
     "test": {
       "ok": "Microsoft aceptó las credenciales.",
       "subscriptions": "Suscripciones activas: {{list}}.",
-      "noSubscriptions": "Todavía no hay ninguna suscripción activa: Centinela las inicia en su próxima ejecución.",
+      "noSubscriptions": "Todavía no hay ninguna suscripción activa: Ámbar las inicia en su próxima ejecución.",
       "failed": "La prueba falló"
     },
     "actions": {
@@ -861,12 +863,12 @@
       "save": "Guardar secreto"
     },
     "remove": {
-      "confirm": "¿Eliminar {{name}}? Centinela deja de leerlo; los eventos que guardó se quedan.",
+      "confirm": "¿Eliminar {{name}}? Ámbar deja de leerlo; los eventos que guardó se quedan.",
       "yes": "Eliminar {{name}}"
     },
     "unreadable": {
       "status": "No se puede leer",
-      "explain": "Esta versión de Centinela no puede leer lo que hay guardado de este conector, así que no se ejecuta. Puede haberlo escrito otra versión. Elimínalo y agrégalo de nuevo; los eventos que guardó se quedan."
+      "explain": "Esta versión de Ámbar no puede leer lo que hay guardado de este conector, así que no se ejecuta. Puede haberlo escrito otra versión. Elimínalo y agrégalo de nuevo; los eventos que guardó se quedan."
     },
     "keyMissing": {
       "title": "Los conectores están apagados en este servidor",
@@ -876,7 +878,7 @@
     },
     "steps": {
       "title": "Antes de agregarlo, en Microsoft 365",
-      "register": "En el centro de administración de Microsoft Entra, registra una aplicación para Centinela y anota su Id. de directorio (inquilino) y su Id. de aplicación (cliente).",
+      "register": "En el centro de administración de Microsoft Entra, registra una aplicación para Ámbar y anota su Id. de directorio (inquilino) y su Id. de aplicación (cliente).",
       "permission": "Dale el permiso de aplicación ActivityFeed.Read de Office 365 Management APIs y concede el consentimiento del administrador. Lee el registro de auditoría y nada más.",
       "secret": "Crea un secreto de cliente para ella y pega su valor abajo. Los secretos vencen: reemplázalo aquí antes de que venza.",
       "audit": "Verifica que la auditoría esté activada. Los planes Business de Microsoft 365 empiezan con ella desactivada: ejecuta el primer comando en Exchange Online PowerShell y luego el segundo, que debe decir True. Puede tardar una hora en empezar.",
@@ -885,7 +887,7 @@
     },
     "add": {
       "title": "Agregar un conector de Microsoft 365",
-      "description": "Centinela lee el registro de auditoría unificado mediante la Office 365 Management Activity API, con la aplicación que registres.",
+      "description": "Ámbar lee el registro de auditoría unificado mediante la Office 365 Management Activity API, con la aplicación que registres.",
       "name": "Nombre",
       "nameHint": "Letras minúsculas, dígitos, puntos, guiones bajos y guiones. Nombra los eventos del conector y no se puede cambiar.",
       "tenantId": "Id. de directorio (inquilino)",

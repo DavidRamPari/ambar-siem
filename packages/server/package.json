@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Centinela API server, ingestion pipeline and detection engine.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {

@@ -1,28 +1,33 @@
-# Centinela
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packages/web/public/brand/ambar-lockup-on-dark.svg">
+    <img alt="Ámbar" src="packages/web/public/brand/ambar-lockup-on-light.svg" width="260">
+  </picture>
+</h1>
 
 **English** | [Español](README.es.md)
 
-Centinela is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from network devices such as FortiGate firewalls and, as an experiment, Microsoft 365's audit log, detects attacks with 2,579 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with three commands.
+Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from network devices such as FortiGate firewalls and, as an experiment, Microsoft 365's audit log, detects attacks with 2,579 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with three commands.
 
 ![The Overview: new alerts by severity and the ones to start with](docs/screenshots/overview.png)
 
 ![Demo: the Overview, the critical alert with its timeline and Spanish playbook, the ATT&CK matrix, and a live alert arriving](docs/screenshots/demo.gif)
 
-<sub>Recorded from the real app with the demo data (41 s). More screenshots in [docs/screenshots](docs/screenshots).</sub>
+<sub>Recorded from the real app with the demo data (41 s), before the dashboard took the Ámbar name and logo. More screenshots in [docs/screenshots](docs/screenshots).</sub>
 
 ## What it is, and what it is not
 
-Centinela is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents, no clustering and no per-analyst accounts, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests.
+Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents, no clustering and no per-analyst accounts, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests. The project was called Centinela until December 2026, and the code still uses that name inside: the repository, the packages, the settings and the database.
 
 ## Highlights
 
-**A Sigma engine written from scratch.** It compiles all 2,552 vendored SigmaHQ rules and Centinela's 27 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and Sigma correlations (`event_count`, `value_count`, `temporal`, `temporal_ordered`, chaining). It lacks the `expand` modifier, aggregation conditions, `near` and range or absence conditions in correlations, and reports any rule that uses them as unsupported. Rule regexes run on RE2, in linear time. With a literal index and a prefilter it evaluates **85,255 events/s** on a Linux/web mix and **5,956 events/s** on Windows process creation, where each event meets 1,193 rules (one thread, 4-vCPU Intel Xeon @ 2.10 GHz cloud VM, Node.js 22.22.0). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
+**A Sigma engine written from scratch.** It compiles all 2,552 vendored SigmaHQ rules and Ámbar's 27 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and Sigma correlations (`event_count`, `value_count`, `temporal`, `temporal_ordered`, chaining). It lacks the `expand` modifier, aggregation conditions, `near` and range or absence conditions in correlations, and reports any rule that uses them as unsupported. Rule regexes run on RE2, in linear time. With a literal index and a prefilter it evaluates **85,255 events/s** on a Linux/web mix and **5,956 events/s** on Windows process creation, where each event meets 1,193 rules (one thread, 4-vCPU Intel Xeon @ 2.10 GHz cloud VM, Node.js 22.22.0). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
 
 **Detection quality measured against ground truth.** A seeded generator writes three days of logs for a fictional company with 24 labeled attack scenarios (brute force, password spraying, SQL injection, Log4Shell probes, a webshell, encoded PowerShell, LOLBins, credential dumping and more). The end-to-end test and `npm run demo` detect **24/24 scenarios**, and background traffic raises **no high or critical alert**. SigmaHQ's own regression samples: **459 of 471 events match, 438 of 441 files pass**, also through the full pipeline. How it is measured: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
-**A bilingual content pack.** Every vendored SigmaHQ rule except 136 Linux rules, and every Centinela rule except the seven for Microsoft 365, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert with an "AI-generated — review before use" label. The playbooks come with test events that the engine validates: **9,434 of 9,435 fixtures pass (99.9%)** for 2,416 SigmaHQ rules ([report](docs/content-pack-report.md)) and **52 of 52** for Centinela's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
+**A bilingual content pack.** Every vendored SigmaHQ rule except 136 Linux rules, and every Ámbar rule except the seven for Microsoft 365, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert with an "AI-generated — review before use" label. The playbooks come with test events that the engine validates: **9,434 of 9,435 fixtures pass (99.9%)** for 2,416 SigmaHQ rules ([report](docs/content-pack-report.md)) and **52 of 52** for Ámbar's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
 
-**Security by design.** Log lines are written by the people Centinela watches, so the [threat model](docs/THREAT_MODEL.md) treats every field as hostile:
+**Security by design.** Log lines are written by the people Ámbar watches, so the [threat model](docs/THREAT_MODEL.md) treats every field as hostile:
 
 - _Hostile log content_ is rendered as text only (`dangerouslySetInnerHTML` is banned by a lint rule), under a strict Content Security Policy, and stored with parameterized SQL only.
 - _ReDoS:_ rule regexes run on RE2 against values cut to 8,192 characters, parser regexes are anchored without nested quantifiers, and no regex is ever built from log content.
@@ -34,9 +39,9 @@ The operator's guide is [docs/SECURITY.md](docs/SECURITY.md).
 
 **Engineering practice.** TypeScript in strict mode with zod at every boundary; 2,596 tests in 156 files (Vitest, Supertest against a real PostgreSQL, React Testing Library); CI on every pull request (lint, typecheck, migrations, tests, build); and a decision record for every session ([docs/decisions](docs/decisions)).
 
-**A public dataset.** The same generator covered every rule folder of SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` and `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) holds bilingual playbooks for **3,784 of 3,804 rules**; Centinela's engine checked their test events wherever it supports the rule, and **14,660 of 14,661 fixtures pass (99.9%)**. The one that fails exposed a SigmaHQ rule that no event can match; SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
+**A public dataset.** The same generator covered every rule folder of SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` and `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) holds bilingual playbooks for **3,784 of 3,804 rules**; Ámbar's engine checked their test events wherever it supports the rule, and **14,660 of 14,661 fixtures pass (99.9%)**. The one that fails exposed a SigmaHQ rule that no event can match; SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
 
-**Never-matching rules, found and fixed upstream.** That failing fixture led to `npm run rules:lint`, a static check for Sigma conditions that can never match: an exact `Image` that is not a full path, a `startswith` that no path can begin with, a path with the other operating system's separator, an `OriginalFileName` with a folder in it, and more ([how it works](docs/DETECTION.md#rule-lint)). SigmaHQ merged this project's fixes for six rules ([#6546](https://github.com/SigmaHQ/sigma/pull/6546), [#6567](https://github.com/SigmaHQ/sigma/pull/6567)), fixes for three more are under review ([#6577](https://github.com/SigmaHQ/sigma/pull/6577)), and the checks are proposed as a validator for SigmaHQ's CI ([pySigma-validators-sigmaHQ#86](https://github.com/SigmaHQ/pySigma-validators-sigmaHQ/issues/86)). On SigmaHQ's master branch, every finding is a condition that cannot match. In Centinela's vendored rules the lint finds 22 such rules: 19 are already fixed upstream, the fixes for two more are under review and the last one is a filter SigmaHQ added on purpose; a [baseline](rules/lint-baseline.json) records them, and `npm test` fails on any new finding.
+**Never-matching rules, found and fixed upstream.** That failing fixture led to `npm run rules:lint`, a static check for Sigma conditions that can never match: an exact `Image` that is not a full path, a `startswith` that no path can begin with, a path with the other operating system's separator, an `OriginalFileName` with a folder in it, and more ([how it works](docs/DETECTION.md#rule-lint)). SigmaHQ merged this project's fixes for six rules ([#6546](https://github.com/SigmaHQ/sigma/pull/6546), [#6567](https://github.com/SigmaHQ/sigma/pull/6567)), fixes for three more are under review ([#6577](https://github.com/SigmaHQ/sigma/pull/6577)), and the checks are proposed as a validator for SigmaHQ's CI ([pySigma-validators-sigmaHQ#86](https://github.com/SigmaHQ/pySigma-validators-sigmaHQ/issues/86)). On SigmaHQ's master branch, every finding is a condition that cannot match. In Ámbar's vendored rules the lint finds 22 such rules: 19 are already fixed upstream, the fixes for two more are under review and the last one is a filter SigmaHQ added on purpose; a [baseline](rules/lint-baseline.json) records them, and `npm test` fails on any new finding.
 
 ## From a log line to an alert on screen
 
@@ -194,7 +199,7 @@ Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first
 | `packages/web` | React dashboard (English and Spanish) |
 | `packages/loggen` | seeded demo data generator with ground truth |
 | `packages/collector` | syslog collector, its own process: TLS, TCP and UDP listeners, a spool on disk, forwarding to the ingest API ([example configuration](packages/collector/collector.example.yml)) |
-| `rules/` | vendored SigmaHQ rules (`sigma/`), Centinela's rules (`centinela/`, `correlation/`) |
+| `rules/` | vendored SigmaHQ rules (`sigma/`), Ámbar's own rules (`centinela/`, `correlation/`) |
 | `content/` | bilingual playbooks and test fixtures per rule ([content/README.md](content/README.md)) |
 | `data/mitre-attack/` | compact MITRE ATT&CK reference data |
 | `docs/` | [architecture](docs/ARCHITECTURE.md), [detection](docs/DETECTION.md), [threat model](docs/THREAT_MODEL.md), [security guide](docs/SECURITY.md), [build plan](docs/PLAN.md), [decisions](docs/DECISIONS.md) |
@@ -225,8 +230,8 @@ Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first
 
 ## Contributing
 
-Bug reports, parsers, rules and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, parsers, rules and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are accepted under a [contributor agreement](CLA.md): you keep the copyright of your work, and what is merged stays open source.
 
 ## License
 
-Code: [MIT](LICENSE). Vendored Sigma rules: [DRL 1.1](rules/sigma/LICENSE.Detection.Rules.md). Third-party material is listed in [NOTICE](NOTICE).
+Code: [GNU AGPL 3.0](LICENSE) (AGPL-3.0-only); earlier commits were published under the MIT License. Ámbar's own rules and their playbooks: MIT. Vendored Sigma rules: [DRL 1.1](rules/sigma/LICENSE.Detection.Rules.md). Third-party material is listed in [NOTICE](NOTICE). The name Ámbar and its logo are not covered by these licenses: see [TRADEMARKS.md](TRADEMARKS.md).

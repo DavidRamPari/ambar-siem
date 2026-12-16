@@ -1,6 +1,6 @@
 /**
- * Link previews (S7b-18): what LinkedIn, messaging apps, search engines and a CV's link
- * show for the demo. The dashboard is a single-page app, so every URL serves the same
+ * Link previews (S7b-18, renamed in S49): what LinkedIn, messaging apps, search engines and
+ * a CV's link show for the demo. The dashboard is a single-page app, so every URL serves the same
  * index.html and unfurls as the same card.
  *
  * Open Graph and Twitter cards need absolute URLs, so they are written only when the build
@@ -9,17 +9,17 @@
  */
 import { z } from 'zod';
 
-export const PRODUCT_NAME = 'Centinela';
+export const PRODUCT_NAME = 'Ámbar';
 
 /** The preview image in `public/`: the real dashboard, dark theme, demo data. */
 export const PREVIEW_IMAGE = { path: '/link-preview.png', width: 1200, height: 630 } as const;
 
 export const LINK_PREVIEW = {
-  title: 'Centinela · Open-source SIEM',
+  title: 'Ámbar · Open-source SIEM',
   description:
-    'Lightweight open-source SIEM: Linux auth and web server logs, Sigma and correlation rules, and alerts mapped to MITRE ATT&CK, in English and Spanish.',
+    'Open-source SIEM for Linux, Windows, web servers, network devices and Microsoft 365: Sigma rules, alerts mapped to MITRE ATT&CK, in English and Spanish.',
   imageAlt:
-    'The Centinela dashboard in its dark theme: new alerts to start with, the most severe first, and activity over time.',
+    'The Ámbar dashboard in its dark theme: new alerts to start with, the most severe first, and activity over time.',
 } as const;
 
 const publicUrlSchema = z.string().transform((value, ctx) => {

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Centinela",
+    "name": "Ámbar",
     "skipToContent": "Skip to content",
     "mainNavigation": "Main navigation",
     "openMenu": "Open the menu",
@@ -34,7 +34,8 @@
       "busy": "Sign-in is busy. Try again in a moment.",
       "pitch": "Detection for Linux, web servers and Windows, mapped to MITRE ATT&CK.",
       "hint": "Use the analyst account set up for this server.",
-      "footer": "Centinela is open source. Detection rules from SigmaHQ are used under the Detection Rule License 1.1.",
+      "footer": "Ámbar is open source, under the GNU Affero General Public License 3.0. Detection rules from SigmaHQ are used under the Detection Rule License 1.1.",
+      "source": "See the source code",
       "missing": "Enter your user name and password."
     },
     "password": {
@@ -173,7 +174,7 @@
     "errors": {
       "offline": {
         "title": "Can't reach the server",
-        "action": "Check your connection, or that the Centinela server is running, then try again."
+        "action": "Check your connection, or that the Ámbar server is running, then try again."
       },
       "server": {
         "title": "The server ran into a problem",
@@ -283,12 +284,12 @@
   },
   "origins": {
     "sigmahq": "SigmaHQ",
-    "centinela": "Centinela"
+    "centinela": "Ámbar"
   },
   "ruleTypes": {
     "sigma": "Sigma rule",
     "correlation": "Correlation rule",
-    "system": "Centinela monitor"
+    "system": "Ámbar monitor"
   },
   "pages": {
     "overview": {
@@ -301,7 +302,7 @@
     },
     "events": {
       "title": "Events",
-      "description": "Every log line Centinela received, normalized. Search by time, source, host, user, IP or text."
+      "description": "Every log line Ámbar received, normalized. Search by time, source, host, user, IP or text."
     },
     "attack": {
       "title": "ATT&CK matrix",
@@ -309,11 +310,11 @@
     },
     "rules": {
       "title": "Rules",
-      "description": "The Sigma and correlation rules Centinela runs, where they come from and whether they are on."
+      "description": "The Sigma and correlation rules Ámbar runs, where they come from and whether they are on."
     },
     "ingest": {
       "title": "Ingest",
-      "description": "Send logs to Centinela: upload a file, or post lines from your servers."
+      "description": "Send logs to Ámbar: upload a file, or post lines from your servers."
     },
     "notFound": {
       "title": "Page not found",
@@ -339,7 +340,7 @@
       "acknowledged": "Acknowledged, in progress",
       "startHere": "Start with these",
       "clearTitle": "No new alerts",
-      "clearDescription": "Every alert in this period has been looked at. New ones show up here as soon as Centinela raises them."
+      "clearDescription": "Every alert in this period has been looked at. New ones show up here as soon as Ámbar raises them."
     },
     "activity": "Activity",
     "activityHint": "Events received and alerts raised over time.",
@@ -435,7 +436,7 @@
     "loading": "Loading the alert…",
     "monitor": {
       "title": "Monitor",
-      "missing": "This monitor is no longer part of Centinela; the attribution below was stored with the alert.",
+      "missing": "This monitor is no longer part of Ámbar; the attribution below was stored with the alert.",
       "noEvents": "A monitor raised this alert because something stopped happening, so there are no events to show.",
       "hostsLink": "Open the hosts page",
       "hostsHint": "Check the host there, or give it no limit if its silence is expected."
@@ -483,7 +484,7 @@
     "empty": {
       "title": "No playbook for this rule",
       "sigmahq": "The content pack has no playbook for this SigmaHQ rule. The rule's description, references and false positives explain what it looks for.",
-      "centinelaTitle": "Playbooks for Centinela's own rules are on the way",
+      "centinelaTitle": "Playbooks for Ámbar's own rules are on the way",
       "centinela": "They arrive in a later release. Until then, What happened and Rule on this page explain what the rule looks for and its usual false positives."
     },
     "loading": "Loading the playbook…"
@@ -554,7 +555,7 @@
     "rulesCount_one": "{{value}} rule",
     "rulesCount_other": "{{value}} rules",
     "emptyAlerts": "No alerts in this period",
-    "emptyAlertsHint": "Pick a longer period, or color cells by rule coverage to see which techniques Centinela can detect.",
+    "emptyAlertsHint": "Pick a longer period, or color cells by rule coverage to see which techniques Ámbar can detect.",
     "none": "No techniques",
     "loading": "Loading the ATT&CK matrix…"
   },
@@ -594,14 +595,15 @@
     },
     "license": {
       "drl": "Detection Rule License (DRL) 1.1",
-      "mit": "MIT"
+      "mit": "MIT",
+      "agpl": "GNU Affero General Public License 3.0"
     },
     "supported": "Supported",
     "unsupported": "Unsupported",
     "enabled": "Enabled",
     "disabled": "Disabled",
     "viewSource": "View the rule on SigmaHQ",
-    "noLink": "Centinela rule (in this repository)",
+    "noLink": "Ámbar rule (in this repository)",
     "empty": "No rule matches these filters.",
     "emptyHint": "Clear a filter, or search for something shorter.",
     "loading": "Loading rules…"
@@ -620,9 +622,9 @@
     "updateFailed": "The rule could not be updated.",
     "viewAlerts": "View alerts from this rule",
     "whatItDetects": "What it detects",
-    "sourceHint": "The rule exactly as Centinela loads it from the repository.",
-    "stateEnabled": "Enabled: Centinela checks every incoming event against it.",
-    "stateDisabled": "Disabled: Centinela skips it until you enable it again.",
+    "sourceHint": "The rule exactly as Ámbar loads it from the repository.",
+    "stateEnabled": "Enabled: Ámbar checks every incoming event against it.",
+    "stateDisabled": "Disabled: Ámbar skips it until you enable it again.",
     "stateUnsupported": "The engine cannot run this rule: {{reason}}",
     "dates": "{{date}}, modified {{modified}}",
     "loading": "Loading the rule…"
@@ -676,11 +678,11 @@
   },
   "hosts": {
     "title": "Hosts",
-    "description": "Every machine that sends events: what it sends, when Centinela last heard from it, and whether it went quiet.",
+    "description": "Every machine that sends events: what it sends, when Ámbar last heard from it, and whether it went quiet.",
     "table": "Hosts, by name",
     "loading": "Loading hosts…",
     "empty": "No hosts yet",
-    "emptyHint": "Add a host below. It shows up here as soon as Centinela hears from it.",
+    "emptyHint": "Add a host below. It shows up here as soon as Ámbar hears from it.",
     "columns": {
       "name": "Host",
       "status": "Status",
@@ -701,8 +703,8 @@
     "never": "Never",
     "noSources": "Nothing yet",
     "noLimit": "No limit",
-    "lagHint": "Lag is how far behind its events arrive: when Centinela received the last one, minus the time the event says.",
-    "rejectedHint": "Refused counts the lines refused since Centinela first heard from it: lines it could not read, or for another host name than the one its token allows.",
+    "lagHint": "Lag is how far behind its events arrive: when Ámbar received the last one, minus the time the event says.",
+    "rejectedHint": "Refused counts the lines refused since Ámbar first heard from it: lines it could not read, or for another host name than the one its token allows.",
     "change": "Change",
     "changeHost": "Change {{host}}",
     "limitLabel": "Alert when it sends nothing for",
@@ -724,7 +726,7 @@
     "saved": "Saved",
     "add": {
       "title": "Add a host",
-      "description": "Choose its system and what to collect. Centinela creates a token for this host and these sources only, and a Fluent Bit configuration that sends them.",
+      "description": "Choose its system and what to collect. Ámbar creates a token for this host and these sources only, and a Fluent Bit configuration that sends them.",
       "name": "Host name",
       "nameHints": {
         "linux": "Exactly as the machine names itself in its logs. The host’s token sends for this name only, so lines under another name are refused.",
@@ -748,7 +750,7 @@
         "security": "Security log",
         "sysmon": "Sysmon (installed separately)"
       },
-      "serverUrl": "Centinela's address, as this host reaches it",
+      "serverUrl": "Ámbar's address, as this host reaches it",
       "serverUrlHint": "Use https: the configuration carries the host’s token. Plain http works only when Fluent Bit runs on this same machine (localhost).",
       "serverUrlInvalid": "Use an https address with no user, password, query or fragment; plain http only for localhost.",
       "submit": "Create the token and the configuration",
@@ -756,13 +758,13 @@
     },
     "ready": {
       "title": "{{host}} is ready to send",
-      "warning": "The configuration holds the host’s token, and Centinela shows it only now: download it or copy it before you leave this page. You can revoke the token in Security.",
+      "warning": "The configuration holds the host’s token, and Ámbar shows it only now: download it or copy it before you leave this page. You can revoke the token in Security.",
       "config": "Fluent Bit configuration for {{host}}",
       "download": "Download fluent-bit.yaml",
       "copy": "Copy the configuration",
       "done": "Done",
       "stepsTitle": "Set it up on {{host}}",
-      "install": "Install Fluent Bit from its official page. Centinela never downloads or runs an installer for you.",
+      "install": "Install Fluent Bit from its official page. Ámbar never downloads or runs an installer for you.",
       "installLink": "Fluent Bit installation page",
       "verifyLinux": "Install it from the package repository for your distribution, and before trusting the repository check that its signing key has the fingerprint the page shows.",
       "verifyWindows": "Download the installer, then compare what Get-FileHash prints for it with the SHA256 the page lists for that file.",
@@ -777,7 +779,7 @@
   },
   "connectors": {
     "title": "Connectors",
-    "description": "Sources Centinela reads by itself, such as the audit log of Microsoft 365: sign-ins, administrator changes and mailbox rules, without anyone exporting a file.",
+    "description": "Sources Ámbar reads by itself, such as the audit log of Microsoft 365: sign-ins, administrator changes and mailbox rules, without anyone exporting a file.",
     "experimental": "Experimental",
     "listTitle": "Connectors",
     "loading": "Loading connectors…",
@@ -820,26 +822,26 @@
       "application": "Tenant and application",
       "applicationValue": "Tenant {{tenant}} · application {{client}}"
     },
-    "lost_one": "{{count}} piece of content Microsoft no longer had or Centinela could not read",
-    "lost_other": "{{count}} pieces of content Microsoft no longer had or Centinela could not read",
+    "lost_one": "{{count}} piece of content Microsoft no longer had or Ámbar could not read",
+    "lost_other": "{{count}} pieces of content Microsoft no longer had or Ámbar could not read",
     "lastError_one": "The last run failed",
     "lastError_other": "The last {{count}} runs failed",
     "errors": {
       "auth_failed": "Microsoft refused the application's credentials. Check the tenant ID, the application ID and the client secret, which may have expired, then replace the secret.",
       "forbidden": "Microsoft refused access to the audit log. The application needs the ActivityFeed.Read permission of the Office 365 Management APIs, with admin consent.",
-      "throttled": "Microsoft asked Centinela to slow down. It waits as long as asked and goes on.",
-      "unavailable": "Microsoft could not be reached or failed. Centinela tries again, waiting longer each time, up to an hour.",
-      "invalid_response": "Microsoft answered something Centinela does not expect, so it was not used.",
+      "throttled": "Microsoft asked Ámbar to slow down. It waits as long as asked and goes on.",
+      "unavailable": "Microsoft could not be reached or failed. Ámbar tries again, waiting longer each time, up to an hour.",
+      "invalid_response": "Microsoft answered something Ámbar does not expect, so it was not used.",
       "subscription": "The audit log subscription is missing or turned off. Check that auditing is on for the organization.",
       "credentials_unreadable": "The stored secret cannot be read with this server's CONNECTOR_SECRET_KEY, which must have changed. Replace the secret.",
       "missing_key": "Connectors are off on this server: CONNECTOR_SECRET_KEY is not set.",
-      "storage": "Centinela could not store the records. It tries again; the server log says why.",
+      "storage": "Ámbar could not store the records. It tries again; the server log says why.",
       "internal": "Something unexpected failed. The server log has the details."
     },
     "test": {
       "ok": "Microsoft accepted the credentials.",
       "subscriptions": "Subscriptions on: {{list}}.",
-      "noSubscriptions": "No subscription is on yet: Centinela starts them on its next run.",
+      "noSubscriptions": "No subscription is on yet: Ámbar starts them on its next run.",
       "failed": "The test failed"
     },
     "actions": {
@@ -861,12 +863,12 @@
       "save": "Save secret"
     },
     "remove": {
-      "confirm": "Remove {{name}}? Centinela stops reading it; the events it stored stay.",
+      "confirm": "Remove {{name}}? Ámbar stops reading it; the events it stored stay.",
       "yes": "Remove {{name}}"
     },
     "unreadable": {
       "status": "Cannot be read",
-      "explain": "This version of Centinela cannot read what is stored for this connector, so it does not run. Another version may have written it. Remove it and add it again; the events it stored stay."
+      "explain": "This version of Ámbar cannot read what is stored for this connector, so it does not run. Another version may have written it. Remove it and add it again; the events it stored stay."
     },
     "keyMissing": {
       "title": "Connectors are off on this server",
@@ -876,7 +878,7 @@
     },
     "steps": {
       "title": "Before you add it, in Microsoft 365",
-      "register": "In the Microsoft Entra admin center, register an application for Centinela and note its directory (tenant) ID and its application (client) ID.",
+      "register": "In the Microsoft Entra admin center, register an application for Ámbar and note its directory (tenant) ID and its application (client) ID.",
       "permission": "Give it the application permission ActivityFeed.Read of the Office 365 Management APIs, and grant admin consent. It reads the audit log and nothing else.",
       "secret": "Create a client secret for it and paste its value below. Secrets expire: replace it here before it does.",
       "audit": "Make sure auditing is on. Microsoft 365 Business plans start with it off: run the first command in Exchange Online PowerShell, then the second, which must say True. It can take an hour to start.",
@@ -885,7 +887,7 @@
     },
     "add": {
       "title": "Add a Microsoft 365 connector",
-      "description": "Centinela reads the unified audit log through the Office 365 Management Activity API, with the application you register.",
+      "description": "Ámbar reads the unified audit log through the Office 365 Management Activity API, with the application you register.",
       "name": "Name",
       "nameHint": "Lower-case letters, digits, dots, underscores and hyphens. It names the connector's events and cannot change.",
       "tenantId": "Directory (tenant) ID",

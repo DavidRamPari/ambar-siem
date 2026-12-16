@@ -59,9 +59,9 @@ describe('centinela-host-silent: candidates', () => {
         level: 'medium',
         techniques: ['T1685'],
         tactics: ['defense-impairment'],
-        author: 'Centinela',
+        author: 'Ámbar',
         url: null,
-        license: 'MIT',
+        license: 'AGPL-3.0-only',
       },
       dedupKey: 'centinela-host-silent|web-01',
       groupKey: 'web-01',
@@ -321,8 +321,8 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
     expect(detail.alert).toMatchObject({
       ruleType: 'system',
       ruleTitle: 'A host stopped sending events',
-      author: 'Centinela',
-      license: 'MIT',
+      author: 'Ámbar',
+      license: 'AGPL-3.0-only',
       ruleUrl: null,
     });
     const list = await request(app)

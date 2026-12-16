@@ -10,6 +10,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { Lockup } from '../../components/brand/Wordmark';
 import { Button } from '../../components/ui/Button';
+import { ExternalLink } from '../../components/ui/ExternalLink';
 import { TextField } from '../../components/ui/Fields';
 import { PasswordField } from '../../components/ui/PasswordField';
 import { LanguageToggle } from '../../components/ui/LanguageToggle';
@@ -19,6 +20,7 @@ import { useLogin, useSession } from './hooks';
 import { useSingleFlight } from '../../lib/single-flight';
 import { safeNextPath } from './next-path';
 import { useDocumentTitle } from '../../lib/document-title';
+import { SOURCE_URL } from '../../lib/links';
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -115,7 +117,12 @@ export default function LoginPage() {
               </form>
             )}
           </section>
-          <p className="text-small text-muted">{t('auth.login.footer')}</p>
+          {/* AGPL-3.0 section 13: whoever runs a modified version offers its users the source;
+              this link is where a fork points to its own (docs/decisions/S49.md). */}
+          <p className="text-small text-muted">
+            {t('auth.login.footer')}{' '}
+            <ExternalLink href={SOURCE_URL}>{t('auth.login.source')}</ExternalLink>
+          </p>
         </div>
       </main>
     </div>

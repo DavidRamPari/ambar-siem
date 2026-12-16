@@ -530,3 +530,44 @@ Fix what you find on the same branch, each fix with its regression test, record 
 - A throttled or failing API backs off and shows its error; it never stops the rest of the pipeline.
 
 **Not in S17.** Google Workspace, which follows as S17b on the same framework when a pilot uses it; AWS; writing anything back to Microsoft 365. This session needs a tenant where David is an administrator to record real pages. Without one it builds against the documented format and the connector stays marked experimental.
+
+---
+
+## Between phases 1 and 2 — the dashboard's design
+
+Two sessions replace the look of 0.1 before phase 2 builds its first new screen ([roadmap](ROADMAP.md#between-phases-1-and-2--the-dashboards-design)). A screen changes how it looks and how it is ordered, not what it does.
+
+## S49 — The design contract and the brand
+
+**Depends on.** S17. Ran during the seven days that close phase 1.
+
+**Owns.** `docs/DESIGN.md`, `docs/design/`, `docs/decisions/S49.md`, this section; the brand in `packages/web` (`src/components/brand/**`, `public/brand/`, the icons in `public/`, `scripts/brand-assets.ts`, the brand variables of `src/index.css`, the product's name in the i18n files, `link-preview/`); at David's request, the READMEs' header and license lines, `docs/screenshots/`, `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `CLA.md` and `TRADEMARKS.md`.
+
+**Goal.** The contract S50 builds from: who looks at each screen and to decide what, the principles with their sources, the brand, both themes measured, and a direction David chose from mock-ups.
+
+**Build.**
+
+1. The contract, `docs/DESIGN.md`, with the mock-ups of the chosen direction in `docs/design/`.
+2. The brand: whether the name can be told apart from other security products, the mark, the wordmark, the colours, the type and the voice.
+3. At David's request: the brand in the dashboard and on GitHub, and the code's license (decisions S49-07 to S49-15).
+
+**Acceptance.**
+
+- David chose a direction from mock-ups in at least two directions (D, on 12 December 2026).
+- Every colour pair in use is measured against WCAG 2.2 AA in both themes.
+- The contract names each decision of S7b it replaces.
+- The brand files are generated from the components' geometry, and the tests compare them.
+
+## S50 — The design system in code
+
+**Depends on.** S49.
+
+**Owns.** `packages/web/src/**` and `packages/web/test/**`, `docs/screenshots/`, `docs/decisions/S50.md`.
+
+**Goal.** Every existing screen on the design of `docs/DESIGN.md`, in both themes, both languages and at phone width.
+
+**Build.** The tokens of DESIGN.md §4 in `src/index.css` and the contrast test; the components; every screen moved to them, with the menu in three groups, the side panel of Alerts and the phone layout if David confirms them (DESIGN.md §8).
+
+**Acceptance.** Each screen photographed before and after, at desktop and phone widths; automated accessibility checks on every page; someone who has not seen the new design triages an alert, investigates it and adds a host, and what slowed them down is recorded; no gate drops.
+
+**Not in S50.** New features.
