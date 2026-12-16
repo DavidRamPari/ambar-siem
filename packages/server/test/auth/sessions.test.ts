@@ -1,5 +1,9 @@
+import argon2 from 'argon2';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sessionStoreFor } from '../../src/auth/index.js';
 import { createSessionStore, isSessionToken } from '../../src/auth/sessions.js';
+import { loadConfig } from '../../src/config.js';
+import { TEST_PASSWORD_HASH, TEST_USERNAME } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 describe('session store', () => {
@@ -26,6 +30,41 @@ describe('session store', () => {
       'SELECT user_agent FROM admin_sessions',
     );
     expect(rows[0]?.user_agent).toHaveLength(512);
+  });
+
+  it('ends every session when the admin password changes', async () => {
+    // Regression: the store used to be keyed with SESSION_SECRET alone, so a session stolen
+    // before a password change kept working until its maximum age.
+    const configWith = (passwordHash: string) =>
+      loadConfig({
+        NODE_ENV: 'test',
+        LOG_LEVEL: 'silent',
+        ADMIN_USERNAME: TEST_USERNAME,
+        ADMIN_PASSWORD_HASH: passwordHash,
+      });
+    const before = configWith(TEST_PASSWORD_HASH);
+    const { token } = await sessionStoreFor(before, db.pool).create({
+      username: TEST_USERNAME,
+      ip: null,
+      userAgent: null,
+    });
+    expect(await sessionStoreFor(before, db.pool).find(token)).toMatchObject({
+      username: TEST_USERNAME,
+    });
+
+    const newHash = await argon2.hash('a-new-password-for-centinela', {
+      type: argon2.argon2id,
+      memoryCost: 1024,
+      timeCost: 1,
+      parallelism: 1,
+    });
+    const after = configWith(newHash);
+    expect(after.sessionSecret).toBe(before.sessionSecret);
+    expect(await sessionStoreFor(after, db.pool).find(token)).toBeUndefined();
+    // The same password hash keeps the session (a restart alone signs nobody out).
+    expect(
+      await sessionStoreFor(configWith(TEST_PASSWORD_HASH), db.pool).find(token),
+    ).toBeDefined();
   });
 
   it('deletes sessions and purges expired and idle ones', async () => {
