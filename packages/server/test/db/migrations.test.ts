@@ -1,4 +1,5 @@
-import { runner } from 'node-pg-migrate';
+import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -333,8 +334,34 @@ describe('migrations 006 (S14) and 007 (S17)', () => {
       schema: db.schema,
       checkOrder: true,
       singleTransaction: true,
+      // node-pg-migrate takes one advisory lock per database, not per schema, and every
+      // database test file migrates its own schema while this one runs. Wait for the lock,
+      // as runMigrations does: the default fails when another file holds it.
+      advisoryLockMode: 'wait',
       log: () => undefined,
     });
+
+  it('waits when another migration holds the lock of the database', async () => {
+    const other = new pg.Client({ connectionString: db.databaseUrl });
+    await other.connect();
+    try {
+      await other.query('SELECT pg_advisory_lock($1)', [PG_MIGRATE_LOCK_ID]);
+      const down = migrate('down').then(
+        (ran) => ({ ran: ran.map((m) => m.name) }),
+        (error: unknown) => ({ error }),
+      );
+      const waiting = new Promise<'waiting'>((resolve) => {
+        setTimeout(() => resolve('waiting'), 200);
+      });
+      expect(await Promise.race([down, waiting])).toBe('waiting');
+      await other.query('SELECT pg_advisory_unlock($1)', [PG_MIGRATE_LOCK_ID]);
+      expect(await down).toEqual({ ran: ['008_connector-records'] });
+    } finally {
+      // Ending the session releases the lock if the test stopped before it did.
+      await other.end();
+    }
+    expect((await migrate('up')).map((m) => m.name)).toEqual(['008_connector-records']);
+  });
 
   it('goes down, removing hosts and system alerts, and up again', async () => {
     await db.pool.query(`INSERT INTO hosts (name) VALUES ('web-01')`);
