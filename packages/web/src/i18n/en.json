@@ -38,6 +38,15 @@
       "source": "See the source code",
       "missing": "Enter your user name and password."
     },
+    "password": {
+      "show": "Show",
+      "hide": "Hide",
+      "showLabel": "Show password",
+      "hideLabel": "Hide password",
+      "shown": "Your password is visible.",
+      "hidden": "Your password is hidden.",
+      "capsLock": "Caps Lock is on."
+    },
     "session": {
       "signedInAs": "Signed in as",
       "signOut": "Sign out",

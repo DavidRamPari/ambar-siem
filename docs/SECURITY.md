@@ -42,7 +42,7 @@ Every variable is documented in [`.env.example`](../.env.example) and ARCHITECTU
 ## Authentication and sessions
 
 - One admin account. The password is checked with argon2id (`ADMIN_PASSWORD_HASH`); the user name is compared in constant time, and the password is always checked, so a wrong user name takes as long as a wrong password.
-- Signing in creates a server-side session in PostgreSQL (`admin_sessions`). The cookie carries a random 256-bit token; the table stores only HMAC-SHA256(`SESSION_SECRET`, token), so a database dump yields no usable cookies. Changing `SESSION_SECRET` signs everyone out.
+- Signing in creates a server-side session in PostgreSQL (`admin_sessions`). The cookie carries a random 256-bit token; the table stores only an HMAC-SHA256 of the token, keyed with `SESSION_SECRET` and the admin's password hash, so a database dump yields no usable cookies. Changing `SESSION_SECRET` or the admin password (`ADMIN_PASSWORD_HASH`) signs everyone out, so a session stolen before a password change stops working at once.
 - A session ends after `SESSION_IDLE_MINUTES` (120) without requests or after `SESSION_MAX_HOURS` (12), whichever comes first. The dashboard checks its session every minute without extending it, and goes to the sign-in page when it has ended.
 - Signing in issues a new token and deletes the session the browser held before. Signing out deletes the session, clears both cookies and closes the session's live alert streams; a stream also ends when its session reaches its absolute expiry.
 - Cookies: see below.

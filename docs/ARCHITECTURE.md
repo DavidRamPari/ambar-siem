@@ -1277,7 +1277,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `TRUST_PROXY` | `false` | set when behind a reverse proxy (rate limiting, lockout and audit by client IP): a hop count (1–32) or a comma-separated list of proxy addresses, subnets or `loopback`/`linklocal`/`uniquelocal`; `true` is refused (S6) |
 | `ADMIN_USERNAME` | `admin` | S6; required in production |
 | `ADMIN_PASSWORD_HASH` | argon2id hash of `centinela-dev` | S6; required in production (`npm run hash-password`), argon2id with m ≥ 19456 and t ≥ 2, never the development password |
-| `SESSION_SECRET` | `dev-session-secret-change-me` | S6; keys session ids and CSRF tokens; required, at least 32 characters, in production |
+| `SESSION_SECRET` | `dev-session-secret-change-me` | S6; keys session ids (together with `ADMIN_PASSWORD_HASH`, so a new password ends every session) and CSRF tokens; required, at least 32 characters, in production |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | `120`, `12` | S6; idle and absolute session lifetime (at most 168 hours) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; per-IP sign-in lockout |
 | `RATE_LIMIT_INGEST_PER_MINUTE`, `RATE_LIMIT_UPLOAD_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE` | `120`, `30`, `30` | S1's constants, moved to configuration in S6. Ingest is per token since S11; uploads and `/api/auth/*` per client IP, and the auth budget also limits ingest requests without a valid token, per client IP (§9) |

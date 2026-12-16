@@ -1,9 +1,10 @@
 /**
  * Server-side sessions in PostgreSQL (`admin_sessions`).
  *
- * The cookie carries a random 256-bit token. The table stores only HMAC-SHA256(SESSION_SECRET,
- * token), so neither a database dump nor a SQL injection elsewhere yields usable cookies,
- * and rows cannot be forged without the secret. A session ends after `idleMs` without
+ * The cookie carries a random 256-bit token. The table stores only HMAC-SHA256 of the token,
+ * keyed with SESSION_SECRET and the admin's password hash (`sessionKeyFor`), so neither a
+ * database dump nor a SQL injection elsewhere yields usable cookies, rows cannot be forged
+ * without the secret, and changing the password ends every session. A session ends after `idleMs` without
  * requests or at `expiresAt`, whichever comes first; sign-out deletes the row.
  */
 import { createHmac, randomBytes } from 'node:crypto';
@@ -50,6 +51,18 @@ export interface SessionStoreOptions {
 
 export function isSessionToken(value: string): boolean {
   return TOKEN_PATTERN.test(value);
+}
+
+/**
+ * The key the session store hashes tokens with: SESSION_SECRET bound to the admin's password
+ * hash. A new ADMIN_PASSWORD_HASH (the password was changed) therefore ends every session, as
+ * a new SESSION_SECRET does; otherwise a stolen session would outlive the password change
+ * until its maximum age. Old rows no longer match any cookie and are purged when they expire.
+ */
+export function sessionKeyFor(sessionSecret: string, passwordHash: string): string {
+  return createHmac('sha256', sessionSecret)
+    .update(`session-key:${passwordHash}`, 'utf8')
+    .digest('base64url');
 }
 
 interface SessionRow {

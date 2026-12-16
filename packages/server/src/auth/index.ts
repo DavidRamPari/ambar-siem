@@ -11,7 +11,7 @@ import { authOf, createSessionGuard, type SessionGuard } from './guard.js';
 import { createIngestTokenVerifier, type IngestCredential } from './ingest-tokens.js';
 import { createLoginLockout } from './lockout.js';
 import { createAuthRouter } from './router.js';
-import { createSessionStore, type SessionStore } from './sessions.js';
+import { createSessionStore, sessionKeyFor, type SessionStore } from './sessions.js';
 import { createSessionStreams, type SessionStreams } from './streams.js';
 
 export interface Auth extends SessionGuard {
@@ -33,7 +33,7 @@ export interface Auth extends SessionGuard {
 export function sessionStoreFor(config: Config, pool: Pool): SessionStore {
   return createSessionStore({
     pool,
-    secret: config.sessionSecret,
+    secret: sessionKeyFor(config.sessionSecret, config.admin.passwordHash),
     idleMs: config.session.idleMs,
     maxAgeMs: config.session.maxAgeMs,
   });

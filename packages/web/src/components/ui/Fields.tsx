@@ -11,8 +11,10 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 
+// Below 640 px the text in a field is 16 px: iOS Safari zooms in on a field whose text is
+// smaller, and the page then has to be zoomed back out by hand.
 export const controlClass =
-  'w-full rounded-control border border-line-strong bg-bg px-3 text-body text-fg placeholder:text-faint hover:border-line-hover focus-visible:border-focus disabled:cursor-not-allowed disabled:border-dashed disabled:text-disabled-fg aria-invalid:border-danger';
+  'w-full rounded-control border border-line-strong bg-bg px-3 text-body text-fg placeholder:text-faint hover:border-line-hover focus-visible:border-focus disabled:cursor-not-allowed disabled:border-dashed disabled:text-disabled-fg aria-invalid:border-danger max-sm:text-[16px]';
 
 export const labelClass = 'text-small font-semibold text-fg';
 

@@ -38,6 +38,15 @@
       "source": "Ver el código fuente",
       "missing": "Escribe tu usuario y tu contraseña."
     },
+    "password": {
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "showLabel": "Mostrar contraseña",
+      "hideLabel": "Ocultar contraseña",
+      "shown": "Tu contraseña está visible.",
+      "hidden": "Tu contraseña está oculta.",
+      "capsLock": "Bloq Mayús está activado."
+    },
     "session": {
       "signedInAs": "Sesión iniciada como",
       "signOut": "Cerrar sesión",
