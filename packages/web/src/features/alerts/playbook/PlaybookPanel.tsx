@@ -169,7 +169,6 @@ function PlaybookContent({ data }: { data: PlaybookResponse }) {
             {
               term: t('playbook.attribution.generated'),
               value: t('playbook.attribution.generatedValue', {
-                model: generated.model,
                 date: format.dateTime(generated.at),
               }),
             },
