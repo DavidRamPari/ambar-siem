@@ -5,8 +5,10 @@ import { v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FIELDS_VERSION } from '../../src/db/event-fields.js';
 import {
+  COPY_CHUNK_SIZE,
+  copyRow,
+  copyValue,
   createEventStore,
-  INSERT_CHUNK_SIZE,
   SMALL_GROUP,
   splitGroup,
 } from '../../src/db/events-write.js';
@@ -87,17 +89,62 @@ describe('PostgreSQL event store', () => {
     expect(rows[0]).toEqual({ user_name: null, src_ip: null, src_port: null });
   });
 
-  it('writes 2,500 events in three round trips (at most 1,000 per statement)', async () => {
+  it('writes 2,500 events in three statements (at most 1,000 in each)', async () => {
     const pool = db.pool;
-    const spy = vi.spyOn(pool, 'query');
+    const spy = vi.spyOn(pg.Client.prototype, 'query');
     const events = Array.from({ length: 2500 }, (_, i) => event(i, { host: 'bulk-host' }));
     await createEventStore(pool).insertMany(events);
-    expect(spy).toHaveBeenCalledTimes(Math.ceil(2500 / INSERT_CHUNK_SIZE));
+    expect(spy).toHaveBeenCalledTimes(Math.ceil(2500 / COPY_CHUNK_SIZE));
     spy.mockRestore();
     const { rows } = await pool.query<{ count: string }>(
       "SELECT count(*) FROM events WHERE host = 'bulk-host'",
     );
     expect(Number(rows[0]?.count)).toBe(2500);
+  });
+
+  it('stores any text as it is, whatever it means to COPY', async () => {
+    const texts = [
+      ...[
+        '\\N',
+        '\\.',
+        '\\',
+        '\\\\N',
+        'a\tb',
+        'a\nb',
+        '\r\n',
+        '\\t',
+        '\\x41',
+        '\\101',
+        '\b\f\v',
+        '\u0001',
+      ],
+      ...['{a,"b"}', "'; DROP TABLE events; --", '\u2028', 'ñandú 中文 😀', ' ', '\\\n\\.\n'],
+    ];
+    const events = texts.map((text, i) =>
+      event(i, {
+        host: `copy-${i}`,
+        user: text,
+        message: text,
+        fields: { text, [text]: i, nested: JSON.stringify({ text }) },
+      }),
+    );
+    expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
+    const { rows } = await db.pool.query<Record<string, unknown>>(
+      `SELECT user_name, message, fields FROM events WHERE host LIKE 'copy-%' ORDER BY ts`,
+    );
+    expect(rows).toEqual(
+      events.map(({ user, message, fields }) => ({ user_name: user, message, fields })),
+    );
+  });
+
+  it('writes a row for each event: a tab between its values and one line', () => {
+    expect([null, undefined, 0, 1.5, '', 'a\\b\tc\nd\re'].map(copyValue)).toEqual([
+      ...['\\N', '\\N', '0', '1.5', '', 'a\\\\b\\tc\\nd\\re'],
+    ]);
+    const row = copyRow(event(1, { message: 'one\ntwo\tthree' }), null);
+    expect(row.split('\t')).toHaveLength(16);
+    expect(row.indexOf('\n')).toBe(row.length - 1);
+    expect(row.endsWith('\t\\N\n')).toBe(true);
   });
 
   it('does nothing for an empty batch and needs no pool for it', async () => {
@@ -129,8 +176,12 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
   const tooLong = () => randomBytes(3000).toString('base64url');
   /** Every statement a client of this process sent since the last test. */
   let querySpy: { mock: { calls: unknown[][] }; mockClear(): unknown; mockRestore(): unknown };
-  const statements = () => querySpy.mock.calls.map((call) => String(call[0]));
-  const inserts = () => statements().filter((text) => text.includes('INSERT INTO events')).length;
+  // A `COPY` is sent as a stream that has its text.
+  const statements = () =>
+    querySpy.mock.calls.map(([sent]) =>
+      typeof sent === 'string' ? sent : (sent as { text: string }).text,
+    );
+  const copies = () => statements().filter((text) => text.startsWith('COPY events')).length;
 
   beforeAll(async () => {
     db = await createTestDatabase();
@@ -199,7 +250,7 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
   it('stays on one statement per chunk when nothing is refused', async () => {
     const events = Array.from({ length: 1000 }, (_, i) => event(i, { host: 'fast-path' }));
     expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
-    expect(inserts()).toBe(1);
+    expect(copies()).toBe(1);
     expect(statements()).not.toContain('BEGIN');
   });
 
@@ -212,7 +263,7 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
     expect((await stored('one-in-1000')).length).toBe(999);
     // The chunk, then a refused group and its stored sibling at each of seven halvings,
     // then the last group one event at a time: 23 statements.
-    expect(inserts()).toBeLessThanOrEqual(1 + 2 * 7 + SMALL_GROUP);
+    expect(copies()).toBeLessThanOrEqual(1 + 2 * 7 + SMALL_GROUP);
   });
 
   it('spends little more than one statement on each event when every one is refused', async () => {
@@ -225,7 +276,7 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
     expect(refused?.map((r) => r.id)).toEqual(events.map((e) => e.id));
     expect(await stored('all-refused')).toEqual([]);
     // 1,255: the chunk, 254 groups down to eight events, and each event once.
-    expect(inserts()).toBeLessThanOrEqual(1300);
+    expect(copies()).toBeLessThanOrEqual(1300);
     expect(performance.now() - started).toBeLessThan(15_000);
   }, 30_000);
 
@@ -240,8 +291,8 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
     );
     expect((await stored('every-eighth')).length).toBe(875);
     // The chunk, its 254 groups and each event once at most: 1,255 for any chunk.
-    expect(inserts()).toBeLessThanOrEqual(1255);
-    expect(inserts()).toBeGreaterThan(1000);
+    expect(copies()).toBeLessThanOrEqual(1255);
+    expect(copies()).toBeGreaterThan(1000);
   }, 30_000);
 
   it('stores nothing when another error follows a refused event, and throws it', async () => {
@@ -297,7 +348,7 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
     await expect(createEventStore(db.pool).insertMany(events)).rejects.toMatchObject({
       code: '53100',
     });
-    expect(inserts()).toBe(1);
+    expect(copies()).toBe(1);
     expect(await stored('full-disk')).toEqual([]);
   });
 

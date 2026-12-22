@@ -1,7 +1,8 @@
 /**
- * Fields stored once each (S19b, ARCHITECTURE §8.6). What matters is that an event reads
- * back as it was parsed, whatever its fields hold: checked on every kind of log in the
- * repository, through PostgreSQL, and on events made of values chosen to confuse the rules.
+ * Fields stored once each (S19b) under the codes of their names (S20b, ARCHITECTURE §8.6).
+ * What matters is that an event reads back as it was parsed, whatever its fields hold:
+ * checked on every kind of log in the repository, through PostgreSQL, and on events made of
+ * values chosen to confuse the rules.
  */
 import {
   SOURCE_TYPES,
@@ -10,7 +11,7 @@ import {
   type SourceType,
 } from '@centinela/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FIELDS_VERSION, packFields, RULES, unpackFields } from '../../src/db/event-fields.js';
+import { NAMES, packFields, RULES, storedName, unpackFields } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -18,9 +19,9 @@ import { confusingEvents, corpus } from './event-corpus.js';
 
 /** What comes back of an event's fields after the trip through JSON the database makes. */
 function roundTrip(event: NormalizedEvent): Record<string, FieldValue> {
-  const { fields, absent } = packFields(event);
+  const { fields, absent, version } = packFields(event);
   const stored = JSON.parse(JSON.stringify(fields)) as Record<string, FieldValue>;
-  return unpackFields(event.source, event, stored, FIELDS_VERSION, absent);
+  return unpackFields(event.source, event, stored, version, absent);
 }
 
 describe('the rules', () => {
@@ -28,11 +29,39 @@ describe('the rules', () => {
     for (const rules of Object.values(RULES)) {
       const names = rules[source].map(([name]) => name);
       expect(new Set(names).size).toBe(names.length);
-      // Names an event does not have are sent to the database apart by a space.
-      expect(names.filter((name) => /\s/.test(name))).toEqual([]);
+      // Names an event does not have go to the database as an array that needs no quotes.
+      expect(names.filter((name) => !/^[\w.-]+$/.test(name))).toEqual([]);
       const needed = rules[source].flatMap(([, , from, onlyWith]) => [from, onlyWith ?? '@']);
       expect(names.filter((name) => needed.includes(name))).toEqual([]);
     }
+  });
+});
+
+describe('the codes', () => {
+  it('are one for each name, the shortest for the names there are most of', () => {
+    expect(new Set(NAMES).size).toBe(NAMES.length);
+    expect(NAMES.map((name) => storedName(name, 2)?.length)).toEqual(
+      NAMES.map((_, place) => (place < 16 ? 2 : place < 256 ? 3 : 4)),
+    );
+    expect(storedName('cs-method', 1)).toBe('cs-method');
+    expect(storedName('a field of its own', 2)).toBe('a field of its own');
+  });
+
+  it('cover nearly every name of the logs there are', () => {
+    for (const [source, all] of corpus()) {
+      const names = all.flatMap((event) => Object.keys(packFields(event).fields));
+      const coded = names.filter((name) => name.startsWith('~')).length;
+      expect(coded / names.length, source).toBeGreaterThan(0.85);
+    }
+  });
+
+  it('are not confused with a name that looks like one', () => {
+    const [event] = corpus().get('nginx_access') ?? [];
+    if (!event) throw new Error('no events');
+    const odd = { ...event, fields: { ...event.fields, '~1': 'POST', '~': 'x' } };
+    expect(packFields(event).version).toBe(2);
+    expect(packFields(odd)).toMatchObject({ version: 1, fields: { '~1': 'POST', '~': 'x' } });
+    expect(roundTrip(odd)).toEqual(odd.fields);
   });
 });
 
@@ -103,7 +132,7 @@ describe('fields made to confuse the rules', () => {
 });
 
 describe('events already stored', () => {
-  /** As version 1 wrote them. If this fails, the change needs a version of its own. */
+  /** As version 1 wrote it. If this fails, the change needs a version of its own. */
   const STORED = {
     source: 'windows_event' as const,
     columns: {
@@ -131,9 +160,27 @@ describe('events already stored', () => {
     absent: ['winlog.channel'],
   };
 
-  it('are read with the rules they were stored with', () => {
+  /** The fields of the same event as version 2 writes them. */
+  const CODED = {
+    '~b': 3,
+    '~f': 'Microsoft-Windows-Sysmon/Operational',
+    '~10': 'Microsoft-Windows-Sysmon',
+    '~d': 'C:\\Program Files\\App\\app.exe',
+    '~c': '4242',
+    '~15': 'ANDES\\ana',
+    '~30': 'TCP',
+    '~31': 'true',
+    '~35': '51514',
+    '~38': '198.51.100.20',
+    '~3a': '443',
+  };
+
+  it.each([
+    [1, STORED.fields],
+    [2, CODED],
+  ])('with version %i are read with the rules they were stored with', (version, stored) => {
     const { source, columns, fields, absent } = STORED;
-    expect(unpackFields(source, columns, fields, 1, absent)).toEqual({
+    expect(unpackFields(source, columns, stored, version, absent)).toEqual({
       ...fields,
       'host.name': 'pc-07',
       'event.action': 'network_connection',
@@ -157,6 +204,6 @@ describe('events already stored', () => {
 
   it('of a version this one does not know are not guessed at', () => {
     const { source, columns, fields } = STORED;
-    expect(() => unpackFields(source, columns, fields, 2, null)).toThrow(/version 2/);
+    expect(() => unpackFields(source, columns, fields, 3, null)).toThrow(/version 3/);
   });
 });

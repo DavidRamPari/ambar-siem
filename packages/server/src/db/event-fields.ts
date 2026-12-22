@@ -1,5 +1,6 @@
 /**
- * What `events.fields` holds (S19b, ARCHITECTURE §8.6): each value of an event once.
+ * What `events.fields` holds (ARCHITECTURE §8.6): each value of an event once (S19b), and the
+ * names of its fields as codes (S20b).
  *
  * A parser gives an event the same value under several names, so that rules written for any
  * of them match: the address of a web request is `c-ip`, `source.ip` and `source.address`,
@@ -147,11 +148,84 @@ const VERSION_1: Rules = {
  * The rules each stored event was written with, by `events.fields_version`. An event is read
  * with the rules it was stored with, so the ones here never change: a better set is a new
  * version (`test/db/event-fields.test.ts` holds an event of each version as it was stored).
+ * Version 2 has the rules of the first, and the names it keeps are codes.
  */
-export const RULES = { 1: VERSION_1 } as const satisfies Readonly<Record<number, Rules>>;
+export const RULES = {
+  1: VERSION_1,
+  2: VERSION_1,
+} as const satisfies Readonly<Record<number, Rules>>;
 
 /** The version new events are stored with. */
-export const FIELDS_VERSION = 1;
+export const FIELDS_VERSION = 2;
+
+/**
+ * The names that version 2 stores as codes. Every event of a kind repeats the same ones: in a
+ * line of a web log they were half as long as their values, and in an event of Windows longer.
+ * The code of a name is its place here in base 16, after a `~`, so the names there are most of
+ * go first and none can move. Any other name is stored as it is. `named_fields`, in the
+ * database, reads the codes for whoever writes SQL by hand (migration 014).
+ */
+export const NAMES: readonly string[] = [
+  'process.name cs-method cs-uri-stem cs-uri-query cs-version sc-status sc-bytes cs-referer',
+  'cs-user-agent http.request.time process.pid EventID ProcessId Image CommandLine Channel',
+  'Provider_Name RuleName UtcTime ProcessGuid CurrentDirectory User user.domain user.id',
+  'LogonId LogonGuid Hashes ParentProcessId ParentProcessGuid ParentImage ParentCommandLine',
+  'ParentUser SubjectUserSid SubjectUserName SubjectDomainName SubjectLogonId FileVersion',
+  'Description Product Company OriginalFileName TerminalSessionId IntegrityLevel',
+  'TargetFilename CreationUtcTime EventType TargetObject Details Protocol Initiated',
+  'SourceIsIpv6 SourceIp SourceHostname SourcePort SourcePortName DestinationIsIpv6',
+  'DestinationIp DestinationHostname DestinationPort DestinationPortName network.direction',
+  'ImageLoaded Signed Signature SignatureStatus QueryName QueryStatus QueryResults',
+  'dns.question.name SourceProcessGUID SourceProcessGuid SourceProcessId SourceThreadId',
+  'SourceImage SourceUser TargetProcessGUID TargetProcessGuid TargetProcessId TargetImage',
+  'TargetUser GrantedAccess CallTrace NewThreadId StartAddress StartModule StartFunction',
+  'PipeName PreviousCreationUtcTime IsExecutable Archived Hash Contents Configuration',
+  'ConfigurationFileHash TargetUserSid TargetUserName TargetDomainName TargetLogonId',
+  'TargetLogonGuid TargetServerName TargetInfo TargetSid LogonType LogonProcessName',
+  'AuthenticationPackageName WorkstationName TransmittedServices LmPackageName KeyLength',
+  'IpAddress IpPort ProcessName ImpersonationLevel RestrictedAdminMode RemoteCredentialGuard',
+  'VirtualAccount ElevatedToken TargetOutboundUserName TargetOutboundDomainName',
+  'TargetLinkedLogonId PrivilegeList Status SubStatus FailureReason NewProcessId',
+  'NewProcessName TokenElevationType ParentProcessName MandatoryLabel ServiceName ServiceSid',
+  'ServiceFileName ServiceType ServiceStartType ServiceAccountName TicketOptions',
+  'TicketEncryptionType PreAuthType TaskName TaskContent ObjectServer ObjectType ObjectName',
+  'HandleId AccessMask AccessList AccessReason ShareName ShareLocalPath RelativeTargetName',
+  'MemberName MemberSid SamAccountName UserPrincipalName group.name group.domain group.id',
+  'process.executable process.command_line process.parent.command_line Path MessageNumber',
+  'MessageTotal ScriptBlockText ScriptBlockId log.syslog.priority log.syslog.facility.code',
+  'log.syslog.facility.name log.syslog.severity.code log.syslog.severity.name',
+  'log.syslog.version log.syslog.msgid log.syslog.structured_data journald.pid journald.uid',
+  'journald.gid journald.cursor journald.process.name journald.process.executable',
+  'journald.process.command_line systemd.unit systemd.transport session.service session.id',
+  'ssh.method ssh.invalid_user sudo.command sudo.target_user sudo.tty sudo.pwd source.ip',
+  'source.address c-ip destination.ip destination.port network.transport url.original',
+  'url.query_decoded date time devname devid logid type subtype level vd eventtime tz srcip',
+  'srcport srcintf srcintfrole dstip dstport dstintf dstintfrole sessionid proto action',
+  'policyid policytype service trandisp duration sentbyte rcvdbyte sentpkt rcvdpkt appcat',
+  'srccountry dstcountry msg user group ui status reason logdesc observer.vendor',
+  'observer.product CreationTime Id Operation OrganizationId organization.id RecordType',
+  'ResultStatus UserKey UserType Version Workload UserId event.provider event.code ObjectId',
+  'ClientIP ClientIPAddress ActorIpAddress AppId ClientAppId ApplicationId ExternalAccess',
+  'OrganizationName OriginatingServer TokenTenantId AzureActiveDirectoryEventType',
+  'ActorContextId InterSystemsId IntraSystemId SupportTicketId TargetContextId SessionId',
+  'AppPoolName CorrelationID RequestId ErrorNumber ResultStatusDetail UserAgent RequestType',
+  'MailboxGuid MailboxOwnerSid MailboxOwnerUPN LogonUserSid InternalLogonType',
+  'ClientInfoString user.target.name',
+]
+  .join(' ')
+  .split(' ');
+
+const MARK = '~';
+const codes: ReadonlyMap<string, string> = new Map(
+  NAMES.map((name, place) => [name, `${MARK}${place.toString(16)}`]),
+);
+const named: ReadonlyMap<string, string> = new Map([...codes].map(([name, code]) => [code, name]));
+
+/** The name a field has in what is stored; undefined when no event of the version has it. */
+export function storedName(name: string, version: number): string | undefined {
+  if (version === 1) return name;
+  return name.startsWith(MARK) ? undefined : (codes.get(name) ?? name);
+}
 
 /**
  * The only addresses that come back from the `inet` column written as they went in: an IPv4
@@ -209,17 +283,21 @@ function derive(rule: Rule, columns: Columns, fields: Fields): FieldValue | unde
 }
 
 export interface PackedFields {
-  /** The fields whose value no other gives. */
+  /** The fields whose value no other gives, by the names they are stored under. */
   fields: Record<string, FieldValue>;
   /** Names the rules would add and the event does not have; null when there are none. */
   absent: string[] | null;
+  version: keyof typeof RULES;
 }
 
-/** An event's fields as they are stored, by the rules of `FIELDS_VERSION`. */
+/** An event's fields as they are stored. */
 export function packFields(event: NormalizedEvent): PackedFields {
+  // One with a name that looks like a code is stored as before there were codes.
+  const names = Object.keys(event.fields);
+  const version = names.some((name) => name.startsWith(MARK)) ? 1 : FIELDS_VERSION;
   const repeated = new Set<string>();
   const absent: string[] = [];
-  for (const rule of RULES[FIELDS_VERSION][event.source]) {
+  for (const rule of RULES[version][event.source]) {
     const [name] = rule;
     const derived = derive(rule, event, event.fields);
     if (derived === undefined) continue;
@@ -227,8 +305,10 @@ export function packFields(event: NormalizedEvent): PackedFields {
     if (value === derived) repeated.add(name);
     else if (value === undefined) absent.push(name);
   }
-  const kept = Object.entries(event.fields).filter(([name]) => !repeated.has(name));
-  return { fields: Object.fromEntries(kept), absent: absent.length === 0 ? null : absent };
+  const kept = Object.entries(event.fields)
+    .filter(([name]) => !repeated.has(name))
+    .map(([name, value]) => [storedName(name, version) ?? name, value] as const);
+  return { fields: Object.fromEntries(kept), absent: absent.length === 0 ? null : absent, version };
 }
 
 /** The fields of a stored event as its parser made them. */
@@ -241,11 +321,17 @@ export function unpackFields(
 ): Record<string, FieldValue> {
   const rules = (RULES as Readonly<Record<number, Rules>>)[version];
   if (rules === undefined) throw new Error(`fields stored with version ${version}, unknown here`);
-  const fields = { ...stored };
+  const kept: Fields =
+    version === 1
+      ? stored
+      : Object.fromEntries(
+          Object.entries(stored).map(([name, value]) => [named.get(name) ?? name, value]),
+        );
+  const fields = { ...kept };
   for (const rule of rules[source]) {
     const [name] = rule;
-    if (Object.hasOwn(stored, name) || absent?.includes(name)) continue;
-    const derived = derive(rule, columns, stored);
+    if (Object.hasOwn(kept, name) || absent?.includes(name)) continue;
+    const derived = derive(rule, columns, kept);
     if (derived !== undefined) fields[name] = derived;
   }
   return fields;

@@ -1,9 +1,8 @@
 /**
- * PostgreSQL `EventStore` (ARCHITECTURE §2.3, §8). Events are written with one
- * `INSERT ... SELECT FROM unnest(...)` statement per chunk of at most 1,000 events: one
- * round trip per chunk, a fixed number of parameters (one array per column, plus the
- * stream that delivered the chunk) whatever the chunk size, and no SQL built from event
- * content.
+ * PostgreSQL `EventStore` (ARCHITECTURE §2.3, §8). Events are written with one `COPY` per
+ * chunk of at most 1,000 (S20b): the rows travel as text after the statement, so no SQL is
+ * built from event content, and PostgreSQL reads them without the arrays and the plan that
+ * an `INSERT` of as many needs.
  *
  * When PostgreSQL refuses the data of a chunk (a value an index cannot hold, text jsonb
  * does not take), the events it refuses are found and returned and the others are stored
@@ -14,62 +13,73 @@
  * lost connection, a deadlock, a full disk) rolls the transaction back and is thrown, so
  * a chunk is stored without its refused events or not at all.
  */
+import { pipeline } from 'node:stream/promises';
 import type { NormalizedEvent } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
+import { from as copyFrom } from 'pg-copy-streams';
 import { isTransientWriteError } from '../pipeline/orchestrator.js';
 import type { EventStore, RefusedEvent } from '../pipeline/types.js';
 import type { EventDays } from './event-days.js';
-import { FIELDS_VERSION, packFields } from './event-fields.js';
-import { withTransaction } from './sql.js';
+import { packFields } from './event-fields.js';
+import { withClient, withTransaction } from './sql.js';
 
-/** Events per INSERT statement (ARCHITECTURE §12: at most one round trip per 1,000). */
-export const INSERT_CHUNK_SIZE = 1000;
+/** Events per `COPY` (ARCHITECTURE §12: at most one statement per 1,000). */
+export const COPY_CHUNK_SIZE = 1000;
 
-const INSERT_EVENTS = `
-INSERT INTO events (
-  id, ts, ingested_at, source, host, category, action, outcome,
-  user_name, src_ip, src_port, message, fields, fields_absent, fields_version, stream_id
-)
-SELECT u.id, u.ts, u.ingested_at, u.source, u.host, u.category, u.action, u.outcome,
-  u.user_name, u.src_ip, u.src_port, u.message, u.fields, string_to_array(u.absent, ' '),
-  $15::smallint, $16::uuid
-FROM unnest(
-  $1::uuid[], $2::timestamptz[], $3::timestamptz[], $4::text[], $5::text[], $6::text[],
-  $7::text[], $8::text[], $9::text[], $10::inet[], $11::integer[], $12::text[], $13::jsonb[],
-  $14::text[]
-) AS u (
-  id, ts, ingested_at, source, host, category, action, outcome,
-  user_name, src_ip, src_port, message, fields, absent
-)`;
+const COPY_EVENTS = `COPY events (
+  id, ts, ingested_at, source, host, category, action, outcome, user_name, src_ip, src_port,
+  message, fields, fields_absent, fields_version, stream_id
+) FROM STDIN`;
 
-/** Column arrays for one chunk, in the order of the `unnest` parameters. */
-export function toColumns(events: readonly NormalizedEvent[]): unknown[][] {
-  const columns: unknown[][] = Array.from({ length: 14 }, () => new Array<unknown>(events.length));
-  events.forEach((e, i) => {
-    // Each value once (§8.6). `unnest` takes no lists of different lengths, so the names
-    // travel as one text; none has a space.
-    const { fields, absent } = packFields(e);
-    const values = [
-      e.id,
-      e.ts,
-      e.ingestedAt,
-      e.source,
-      e.host,
-      e.category,
-      e.action,
-      e.outcome,
-      e.user ?? null,
-      e.srcIp ?? null,
-      e.srcPort ?? null,
-      e.message,
-      JSON.stringify(fields),
-      absent === null ? null : absent.join(' '),
-    ];
-    values.forEach((value, column) => {
-      (columns[column] as unknown[])[i] = value;
-    });
-  });
-  return columns;
+/** What means something to `COPY` in its text format, and how it is written as itself. */
+const ESCAPED: Readonly<Record<string, string>> = {
+  '\\': '\\\\',
+  '\t': '\\t',
+  '\n': '\\n',
+  '\r': '\\r',
+};
+
+/** A value of a row in the text format; `\N` is null. */
+export function copyValue(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return '\\N';
+  if (typeof value === 'number') return String(value);
+  return value.replaceAll(/[\\\t\n\r]/g, (mark) => ESCAPED[mark] ?? mark);
+}
+
+/** The row of an event, in the order of `COPY_EVENTS`: a tab between values, a line each. */
+export function copyRow(event: NormalizedEvent, streamId: string | null): string {
+  // Each value once (§8.6). The names of `absent` are the rules' own, so an array of them
+  // needs no quotes.
+  const { fields, absent, version } = packFields(event);
+  const values = [
+    event.id,
+    event.ts,
+    event.ingestedAt,
+    event.source,
+    event.host,
+    event.category,
+    event.action,
+    event.outcome,
+    event.user,
+    event.srcIp,
+    event.srcPort,
+    event.message,
+    JSON.stringify(fields),
+    absent === null ? null : `{${absent.join(',')}}`,
+    version,
+    streamId,
+  ];
+  return `${values.map(copyValue).join('\t')}\n`;
+}
+
+/** Stores all of the events or, when it throws, none. */
+async function copyEvents(
+  client: PoolClient,
+  events: readonly NormalizedEvent[],
+  streamId: string | null,
+): Promise<void> {
+  const rows = events.map((event) => copyRow(event, streamId)).join('');
+  await pipeline([rows], client.query(copyFrom(COPY_EVENTS)));
 }
 
 /**
@@ -94,8 +104,8 @@ export function splitGroup<T>(group: readonly T[]): T[][] {
  * the caller rolls the whole transaction back.
  *
  * The work grows with the number of refused events, never with its square: one refused
- * event among 1,000 takes 23 inserts, and 1,000 refused events take 1,255, each a failed
- * statement that stores nothing (`test/db/events-write.test.ts`). The transaction covers
+ * event among 1,000 takes 23 statements, and 1,000 refused events take 1,255, each of which
+ * stores nothing (`test/db/events-write.test.ts`). The transaction covers
  * one chunk and holds no lock another insert waits for.
  */
 async function storeGroup(
@@ -106,7 +116,7 @@ async function storeGroup(
 ): Promise<void> {
   await client.query('SAVEPOINT events_group');
   try {
-    await client.query(INSERT_EVENTS, [...toColumns(group), FIELDS_VERSION, streamId]);
+    await copyEvents(client, group, streamId);
   } catch (err) {
     if (isTransientWriteError(err)) throw err;
     // `ROLLBACK TO` undoes the group and keeps the savepoint; `RELEASE` ends it.
@@ -130,8 +140,8 @@ export async function insertEventsInTransaction(
   streamId: string | null,
 ): Promise<RefusedEvent[]> {
   const refused: RefusedEvent[] = [];
-  for (let start = 0; start < events.length; start += INSERT_CHUNK_SIZE) {
-    await storeGroup(client, events.slice(start, start + INSERT_CHUNK_SIZE), streamId, refused);
+  for (let start = 0; start < events.length; start += COPY_CHUNK_SIZE) {
+    await storeGroup(client, events.slice(start, start + COPY_CHUNK_SIZE), streamId, refused);
   }
   return refused;
 }
@@ -145,11 +155,11 @@ export function createEventStore(pool?: Pool, days?: EventDays): EventStore {
       await days?.ensureFor(events);
       const streamId = meta?.streamId ?? null;
       const refused: RefusedEvent[] = [];
-      for (let start = 0; start < events.length; start += INSERT_CHUNK_SIZE) {
-        const chunk = events.slice(start, start + INSERT_CHUNK_SIZE);
+      for (let start = 0; start < events.length; start += COPY_CHUNK_SIZE) {
+        const chunk = events.slice(start, start + COPY_CHUNK_SIZE);
         try {
           // The fast path: one statement, which stores the chunk or nothing.
-          await pool.query(INSERT_EVENTS, [...toColumns(chunk), FIELDS_VERSION, streamId]);
+          await withClient(pool, (client) => copyEvents(client, chunk, streamId));
         } catch (err) {
           if (isTransientWriteError(err)) throw err;
           await withTransaction(pool, async (client) => {

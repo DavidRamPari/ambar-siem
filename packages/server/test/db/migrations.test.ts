@@ -1,8 +1,9 @@
-import type { FieldValue } from '@centinela/shared';
+import type { FieldValue, NormalizedEvent } from '@centinela/shared';
 import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { getEvent } from '../../src/db/events-read.js';
+import { NAMES, storedName } from '../../src/db/event-fields.js';
+import { getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -303,11 +304,8 @@ describe('migrations', () => {
       expect.arrayContaining([
         'events_pkey',
         'events_id_idx',
-        'events_source_ts_idx',
-        'events_host_lower_ts_idx',
         'events_src_ip_ts_idx',
         'events_user_ts_idx',
-        'events_action_ts_idx',
         'events_words',
         'alerts_last_seen_idx',
         'alerts_status_level_idx',
@@ -587,7 +585,7 @@ describe('migration 011 (S19b): each value once', () => {
     events.push(...confusingEvents(4000));
     expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
     const { rows: packed } = await db.pool.query<{ smaller: string }>(
-      `SELECT count(*) AS smaller FROM events WHERE fields_version = 1 AND NOT fields ? 'host.name'`,
+      `SELECT count(*) AS smaller FROM events WHERE fields_version > 0 AND NOT fields ? 'host.name'`,
     );
     expect(Number(packed[0]?.smaller)).toBeGreaterThan(events.length / 2);
 
@@ -722,5 +720,68 @@ describe('migration 012 (S20): what a search looks things up in', () => {
     const fields = { 'cs-user-agent': 'sqlmap' };
     expect(await words('line', fields, 'nginx_access')).toEqual(['access', 'line', 'nginx']);
     expect(await words('l '.repeat(4096), fields, 'nginx_access')).toContain('sqlmap');
+  });
+});
+
+describe('migration 014 (S20b): smaller events', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('knows in SQL the same codes as the server', async () => {
+    const named = Object.fromEntries(NAMES.map((name, place) => [name, place]));
+    const coded = Object.fromEntries(NAMES.map((name, i) => [storedName(name, 2) ?? '', i]));
+    const own = { 'a field of its own': null, '~': 'x' };
+    const { rows } = await db.pool.query(
+      `SELECT named_fields($1, 2::smallint) AS named, named_fields($1, 1::smallint) AS first,
+              named_fields($1, NULL) AS whole, named_fields('{}', 2::smallint) AS empty`,
+      [JSON.stringify({ ...coded, ...own })],
+    );
+    const same = { ...coded, ...own };
+    expect(rows).toEqual([{ named: { ...named, ...own }, first: same, whole: same, empty: {} }]);
+  });
+
+  it('goes down giving every event its names, and up again', async () => {
+    const events = [...corpus().values()].flat().filter((_, i) => i % 7 === 0);
+    // A list of events has none without a host, an action or the name of its user.
+    const named = ({ host, action, user }: NormalizedEvent) => host && action && user !== '';
+    events.push(...[...confusingEvents(2000)].filter(named));
+    await createEventStore(db.pool).insertMany(events);
+    const everything = { from: new Date(0), to: new Date('2030-01-01'), limit: events.length };
+    const stored = async () => (await listEvents(db.pool, everything)).items;
+    const before = await stored();
+    expect(before).toHaveLength(events.length);
+    const versions = async () =>
+      (
+        await db.pool.query<{ version: number; coded: number }>(
+          `SELECT fields_version AS version,
+                  count(*) FILTER (WHERE jsonb_path_exists(fields, '$.keyvalue() ? (@.key starts with "~")'))::int
+                    AS coded
+             FROM events GROUP BY 1 ORDER BY 1`,
+        )
+      ).rows;
+    const [odd, coded] = await versions();
+    expect([odd?.version, coded?.version]).toEqual([1, 2]);
+    expect(coded?.coded).toBeGreaterThan(events.length / 2);
+
+    await downPast(db, '014_smaller-events');
+    // The ones left have a name of their own that looks like a code.
+    expect(await versions()).toEqual([odd]);
+    expect(await stored()).toEqual(before);
+    const indexes = async () =>
+      (
+        await db.pool.query<{ name: string }>(
+          `SELECT indexname AS name FROM pg_indexes WHERE schemaname = $1 AND tablename = 'events'`,
+          [db.schema],
+        )
+      ).rows.map(({ name }) => name);
+    const gone = ['events_action_ts_idx', 'events_host_lower_ts_idx', 'events_source_ts_idx'];
+    expect(await indexes()).toEqual(expect.arrayContaining(gone));
+
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['014_smaller-events']);
+    expect((await indexes()).filter((name) => gone.includes(name))).toEqual([]);
+    expect(await stored()).toEqual(before);
   });
 });

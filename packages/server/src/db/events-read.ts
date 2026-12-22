@@ -19,7 +19,7 @@ import { encodeCursor, type KeysetPosition } from './cursor.js';
 import { DAY_MS } from './event-days.js';
 import { EVENT_COLUMNS, eventFromRow, type EventRow } from './rows.js';
 import type { Reader } from './search-reader.js';
-import { searchConditions, searchValueSql } from './search-sql.js';
+import { columnConditions, searchConditions, searchValueSql } from './search-sql.js';
 import { SqlParams, toCount, whereClause } from './sql.js';
 import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
 
@@ -49,12 +49,12 @@ export interface EventFilter extends EventConditions {
 
 function eventConditions(filter: EventConditions, params: SqlParams): string[] {
   const conditions = [`e.ts >= ${params.add(filter.from)}`, `e.ts <= ${params.add(filter.to)}`];
-  if (filter.source) conditions.push(`e.source = ${params.add(filter.source)}`);
-  if (filter.host) conditions.push(`lower(e.host) = lower(${params.add(filter.host)})`);
+  for (const name of ['source', 'host', 'action', 'outcome'] as const) {
+    const value = filter[name];
+    if (value) conditions.push(...columnConditions(name, value, params));
+  }
   if (filter.user) conditions.push(`e.user_name = ${params.add(filter.user)}`);
   if (filter.ip) conditions.push(`e.src_ip = ${params.add(filter.ip)}::inet`);
-  if (filter.action) conditions.push(`e.action = ${params.add(filter.action)}`);
-  if (filter.outcome) conditions.push(`e.outcome = ${params.add(filter.outcome)}`);
   if (filter.search) conditions.push(...searchConditions(filter.search, params));
   return conditions;
 }

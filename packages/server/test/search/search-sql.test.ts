@@ -9,6 +9,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../loggen/src/prng.js';
 import { originsOf } from '../../src/db/event-field-sql.js';
+import { storedName } from '../../src/db/event-fields.js';
 import { createEventStore } from '../../src/db/events-write.js';
 import { neededFor, searchConditions, WEB_NAMES, wordsOf } from '../../src/db/search-sql.js';
 import { SqlParams } from '../../src/db/sql.js';
@@ -51,7 +52,7 @@ const SHORT = [
 ];
 const NAMES = [
   ...['Image', 'CommandLine', 'ProcessId', 'LogonType', 'path', 'user', 'n', '"q"', "it's"],
-  ...['a\\', "\\'", 'a=1', 'a b', 'ñ', 'N'.repeat(200), 'M'.repeat(201)],
+  ...['a\\', "\\'", 'a=1', 'a b', 'ñ', 'N'.repeat(200), 'M'.repeat(201), '~d'],
 ];
 
 /** What a web log keeps in its line as it is (migration 012). */
@@ -195,6 +196,21 @@ describe('a search in SQL and in memory', () => {
     db = await createTestDatabase();
     events = manyEvents();
     expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
+    // A database that was updated has events of every version, and whole ones from before any.
+    await db.pool.query(
+      `UPDATE events SET fields = named_fields(fields, fields_version), fields_version = 1
+        WHERE fields_version = 2 AND right(id::text, 1) < '5'`,
+    );
+    const whole = events.filter(({ id }) => id.endsWith('f'));
+    await db.pool.query(
+      `UPDATE events e SET fields = w.fields, fields_version = NULL, fields_absent = NULL
+         FROM unnest($1::uuid[], $2::jsonb[]) AS w (id, fields) WHERE e.id = w.id`,
+      [whole.map(({ id }) => id), whole.map(({ fields }) => JSON.stringify(fields))],
+    );
+    const { rows } = await db.pool.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM events GROUP BY fields_version',
+    );
+    expect(rows.map(({ n }) => n > 100)).toEqual([true, true, true]);
   }, 60_000);
   afterAll(() => db.cleanup());
 
@@ -335,14 +351,24 @@ describe('neededFor', () => {
     if (!parsed.ok) throw new Error(parsed.error.code);
     return neededFor(parsed.search);
   };
-  const named = (...values: string[]) => ({ kind: 'named', values });
+  /** A value by each of these names and by its code. */
+  const named = (value: string, ...names: string[]) => ({
+    kind: 'named',
+    values: names.map((name) => `${name}=${value}`),
+  });
+  const code = (name: string) => storedName(name, 2) ?? '';
 
   it('goes by the name of the field where the words of the value are in half of the events', () => {
-    expect(needed('LogonType:10')).toEqual(named('LogonType=10'));
-    expect(needed('DestinationIp:10.0.0.5')).toEqual(named('DestinationIp=10.0.0.5'));
+    expect(needed('LogonType:10')).toEqual(named('10', 'LogonType', code('LogonType')));
+    expect(needed('DestinationIp:10.0.0.5')).toEqual(
+      named('10.0.0.5', 'DestinationIp', code('DestinationIp')),
+    );
     // Under each of the names it can be stored with.
-    expect(needed('destination.port:443')).toEqual(
-      named('destination.port=443', 'DestinationPort=443', 'dstport=443'),
+    const port = ['destination.port', 'DestinationPort', 'dstport'];
+    const asked = needed('destination.port:443');
+    expect(asked).toMatchObject({ kind: 'named' });
+    expect(new Set(asked?.kind === 'named' ? asked.values : [])).toEqual(
+      new Set(port.flatMap((name) => [`${name}=443`, `${code(name)}=443`])),
     );
     expect(needed('EventID:4625')).toEqual({
       kind: 'words',
@@ -357,7 +383,7 @@ describe('neededFor', () => {
   it('goes by the address an event comes from, or a field of its own called ip', () => {
     expect(needed('ip:10.0.0.5')).toEqual({
       kind: 'or',
-      parts: [{ kind: 'address', address: '10.0.0.5' }, named('ip=10.0.0.5')],
+      parts: [{ kind: 'address', address: '10.0.0.5' }, named('10.0.0.5', 'ip')],
     });
     // An IPv6 address can be written in many ways, and a log's own is as the log wrote it.
     expect(needed('ip:2001:db8::1')).toBeUndefined();
@@ -368,10 +394,14 @@ describe('originsOf', () => {
   it('says where the value of a name is when it is not stored under it', () => {
     expect(originsOf('CommandLine')).toEqual([]);
     expect(originsOf('host.name')).toEqual([
+      expect.objectContaining({ version: 2, from: '@host', derivation: 'same' }),
       expect.objectContaining({ version: 1, from: '@host', derivation: 'same' }),
     ]);
+    const windows = ['sysmon', 'windows_event', 'sysmon_linux', 'journald'];
     expect(originsOf('destination.port').map(({ from, sources }) => [from, sources])).toEqual([
-      ['DestinationPort', ['sysmon', 'windows_event', 'sysmon_linux', 'journald']],
+      [storedName('DestinationPort', 2), windows],
+      [storedName('dstport', 2), ['fortigate']],
+      ['DestinationPort', windows],
       ['dstport', ['fortigate']],
     ]);
   });
