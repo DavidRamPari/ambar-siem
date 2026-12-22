@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+[![CI](https://github.com/DavidRamPari/ambar-siem/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DavidRamPari/ambar-siem/actions/workflows/ci.yml) [![Versión](https://img.shields.io/github/v/release/DavidRamPari/ambar-siem?label=versi%C3%B3n&color=F0A83F)](https://github.com/DavidRamPari/ambar-siem/releases) [![Licencia: AGPL-3.0-only](https://img.shields.io/badge/licencia-AGPL--3.0--only-F0A83F)](LICENSE)
+
 [English](README.md) | **Español**
 
 Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de equipos de red como los firewalls FortiGate y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 2,579 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con tres comandos.
@@ -13,7 +15,7 @@
 
 ![Demostración: el Resumen, la alerta crítica con su línea de tiempo y su guía de respuesta en español, la matriz ATT&CK y una alerta que llega en vivo](docs/screenshots/demo.gif)
 
-<sub>Grabado en la aplicación real con los datos de demostración (41 s), antes de que el panel tomara el nombre y el logo de Ámbar. Más capturas en [docs/screenshots](docs/screenshots).</sub>
+<sub>Grabado en la aplicación real con los datos de demostración (41 s). Más capturas en [docs/screenshots](docs/screenshots).</sub>
 
 ## Qué es y qué no es
 
@@ -226,7 +228,7 @@ Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1
 
 - **MITRE ATT&CK®.** Tácticas y técnicas de [mitre/cti](https://github.com/mitre/cti) (matriz Enterprise modificada el 2026-07-31). © The MITRE Corporation. Esta obra se reproduce y distribuye con el permiso de The MITRE Corporation.
 - **Tipografías.** [Atkinson Hyperlegible Next y Atkinson Hyperlegible Mono](packages/web/src/assets/fonts) del Braille Institute, bajo la SIL Open Font License 1.1, alojadas en el propio servidor.
-- **Guías de respuesta.** Todas las guías de [`content/`](content) las escribió Claude, de Anthropic, a través de la API Message Batches con [`tools/content-pack`](tools/content-pack), y llevan la etiqueta "Generada con IA — revísala antes de usarla" en el panel y `"review": "unreviewed"` en su archivo hasta que una persona las revise.
+- **Guías de respuesta.** Todas las guías de [`content/`](content) se generaron con IA, con [`tools/content-pack`](tools/content-pack), y llevan la etiqueta "Generada con IA — revísala antes de usarla" en el panel y `"review": "unreviewed"` en su archivo hasta que una persona las revise.
 
 ## Contribuir
 
