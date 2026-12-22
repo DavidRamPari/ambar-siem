@@ -26,6 +26,7 @@ import {
   TENANT_ID,
   directoryChange,
   forwardingRule,
+  recordedRecords,
   roleGranted,
   signin,
 } from './m365-records.js';
@@ -245,6 +246,43 @@ describe('Microsoft 365 connector', () => {
       'Microsoft 365 sign-in after many failures for the account',
     ]);
     expect(new Set(alerts.map((a) => a.host))).toEqual(new Set(['m365-andes']));
+  });
+
+  it('stores what a trial tenant sent, and raises nothing on its ordinary use (S17-T01)', async () => {
+    clock = new Date('2026-12-15T18:00:00Z');
+    const records = recordedRecords();
+    const of = (workload: string) => records.filter((r) => r['Workload'] === workload);
+    fake.blobs = [
+      {
+        contentType: 'Audit.AzureActiveDirectory',
+        id: blobId(1),
+        created: new Date('2026-12-15T16:00:00Z'),
+        records: of('AzureActiveDirectory'),
+      },
+      {
+        contentType: 'Audit.Exchange',
+        id: blobId(2),
+        created: new Date('2026-12-15T17:00:00Z'),
+        records: of('Exchange'),
+      },
+    ];
+    const { connectors, pipeline } = process({
+      detector: createDetector({ rulesDir: join(repoRoot, 'rules') }),
+    });
+    await addConnector(connectors);
+    await connectors.runDue();
+    await pipeline.drain();
+    expect(await state()).toMatchObject({ failures: 0, lastError: null });
+    await expectEachOnce(records.length);
+    const { rows: users } = await db.pool.query<{ user_name: string | null }>(
+      `SELECT DISTINCT user_name FROM events WHERE action = 'm365_signin' ORDER BY user_name`,
+    );
+    expect(users.map((row) => row.user_name)).toEqual([
+      '00000000-0000-4000-8000-0000000000c1',
+      'ana@example.onmicrosoft.com',
+    ]);
+    const { rows: alerts } = await db.pool.query('SELECT rule_title FROM alerts');
+    expect(alerts).toEqual([]);
   });
 
   it('stores nothing twice when the next run lists the last hour again', async () => {

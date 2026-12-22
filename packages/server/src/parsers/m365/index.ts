@@ -7,7 +7,9 @@
  *   (`2015-06-29T20:03:19`); a record without a readable time is rejected.
  * - Host: the request's (for the connector, its name): a record names no machine.
  * - User: `UserId`, the user principal name of whoever acted, with A to Z lower-cased, so
- *   one account is one correlation group however its name was typed (S17-09).
+ *   one account is one correlation group however its name was typed (S17-09). A record that
+ *   says `Not Available` there names nobody: it takes the account's object id, from
+ *   `UserKey`, and without one it has no user (S17-T02).
  * - Address: `ClientIP`, else `ActorIpAddress` (Entra ID records), else `ClientIPAddress`
  *   (mailbox records); a port after an address is dropped.
  * - Fields: the record's own scalar properties under their own names, which is what
@@ -78,6 +80,25 @@ function foldAscii(text: string): string {
   return text.replace(/[A-Z]+/g, (run) => run.toLowerCase());
 }
 
+/** What Microsoft writes in `UserId` and `UserKey` when it does not name who acted. */
+const NOT_AVAILABLE = 'not available';
+const OBJECT_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const NIL_ID = '00000000-0000-0000-0000-000000000000';
+
+/**
+ * Who acted. The steps of a second factor come with `Not Available` as their `UserId`,
+ * whichever account they are of, and with the account's object id as their `UserKey`, the
+ * one its own sign-ins carry. Read as a name, `Not Available` would be one account that
+ * everybody shares, and ten people who miss a code would look like an attack on it.
+ */
+function actingUser(record: AuditRecord): string | undefined {
+  const userId = textOf(record.fields, 'UserId');
+  const name = userId === undefined ? NOT_AVAILABLE : foldAscii(userId);
+  if (name !== NOT_AVAILABLE) return name;
+  const key = foldAscii(textOf(record.fields, 'UserKey') ?? '');
+  return OBJECT_ID.test(key) && key !== NIL_ID ? key : undefined;
+}
+
 /** The record's fields as rules see them (see the module comment). */
 function recordFields(record: AuditRecord): Record<string, FieldValue> {
   const fields: Record<string, FieldValue> = {};
@@ -137,14 +158,13 @@ export function parseM365Audit(raw: string, ctx: IngestContext): ParseResult {
   if (ts === undefined) return reject('invalid timestamp');
 
   const kind = classifyOperation(record.operation);
-  const userId = textOf(record.fields, 'UserId');
-  const user = userId === undefined ? undefined : foldAscii(userId);
+  const user = actingUser(record);
   const outcome =
     kind.action === SIGNIN_ACTION
       ? signinOutcome({
           operation: record.operation,
           logonError: textOf(record.fields, 'LogonError'),
-          errorCode: textOf(record.fields, 'ErrorCode'),
+          errorNumbers: [textOf(record.fields, 'ErrorNumber'), textOf(record.fields, 'ErrorCode')],
         })
       : outcomeOfStatus(textOf(record.fields, 'ResultStatus'));
   const srcIp =
