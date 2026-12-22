@@ -23,6 +23,7 @@ import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
+import { createHuntHandlers, resetHuntsMock } from '../features/rules/hunt-mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from './respond';
@@ -81,6 +82,7 @@ export function createHandlers(getDb: () => MockDb) {
   return [
     ...createAuthHandlers(),
     ...createHostsHandlers(),
+    ...createHuntHandlers(getDb),
     ...createConnectorsHandlers(),
 
     http.get('/api/health', () =>
@@ -209,6 +211,7 @@ export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
   resetHostsMock();
+  resetHuntsMock();
   resetEventsMock();
   resetConnectorsMock();
 }

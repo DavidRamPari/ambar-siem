@@ -18,7 +18,7 @@ import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { fillBuckets, utcOffset } from '../../lib/time-range';
 import { displayUser } from '../alerts/entities';
-import { eventExcerpt } from '../events/gist';
+import { eventGist } from '../events/gist';
 import { TimeSeriesChart } from '../overview/TimeSeriesChart';
 import { useHunt, useStartHunt, useStopHunt } from './hunt';
 
@@ -224,7 +224,7 @@ function Match({ match: { t: at, events, event } }: { match: HuntMatch }) {
               ) : null}
             </span>
             {/* Log content is attacker-controlled: plain text, never markup. */}
-            <span className="truncate font-mono text-caption text-muted">{eventExcerpt(event)}</span>
+            <span className="truncate font-mono text-caption text-muted">{eventGist(event)}</span>
           </span>
           <Link
             to={`/events?event=${event.id}`}
