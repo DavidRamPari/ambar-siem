@@ -663,7 +663,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 **Build.**
 
 1. The language: text, fields, lists, wildcards, numbers and networks, joined by and, or and not. One reader for the server and the dashboard, whose mistakes say what is wrong and where.
-2. The indexes that answer it, for events stored before and after, and a limit on what a search takes of the database.
+2. The index that answers it, for events stored before and after, and a limit on what a search takes of the database.
 3. How many events a search finds and when, the most frequent values of their fields, a file in CSV or NDJSON, and searches kept by name.
 4. The Events page of the approved design: the box with its colours, the events over time, the fields with a way to keep or leave out each value, and the same from the detail of an event.
 

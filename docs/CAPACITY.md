@@ -7,7 +7,7 @@ What a month of events costs in disk, how fast Ámbar takes them in and how long
 | As it was (S18) | 1.66 GB | 52 GB | 0.50 s |
 | [Events by day](#events-by-day-s19) (S19) | 1.77 GB | 55 GB | 0.69 s |
 | [Each value once](#each-value-once-s19b) (S19b) | 1.19 GB | 37 GB | 0.51 s |
-| [Searching events](#searching-events-s20) (S20) | 1.32 GB | 41 GB | 0.61 s |
+| [Searching events](#searching-events-s20) (S20) | 1.23 GB | 38 GB | 0.46 s |
 
 The second column is worked out from the first. The rows are loads of the same thirty days on the same day, so the first differs a little from the tables of S18 below.
 
@@ -15,17 +15,17 @@ The second column is worked out from the first. The rows are loads of the same t
 
 ## In short
 
-- **Disk.** A million events take 1.32 GB, six tenths of it rows and four tenths indexes.
-- **Ingest.** Between 4,800 and 5,800 events per second with everything included, as fast with two million events stored as with none. Three quarters of that time go to storing them.
-- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 30 ms, the median of five runs. A part of a word, which no index helps, takes half a second for each day. The Overview and Hosts take longer because they count every event of their range: 0.61 s for 30 days of seven hosts.
+- **Disk.** A million events take 1.23 GB, two thirds of it rows and one third indexes.
+- **Ingest.** Between 5,800 and 8,400 events per second with everything included, as fast with two million events stored as with none. Seven tenths of that time go to storing them.
+- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs. A part of a word, which no index helps, takes half a second for each day. The Overview and Hosts take longer because they count every event of their range: 0.46 s for 30 days of seven hosts.
 - **The disk runs out long before the speed.** An organization of 35 hosts like the demo's writes about 345,000 events a day, four a second, and the server takes that whole day in under a minute.
 
 ## How much an organization writes
 
 | Hosts | Events a day | One day | 30 days | 90 days | One year |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 7 | 69,000 | 91 MB | 2.7 GB | 8.2 GB | 33 GB |
-| 35 | 345,000 | 460 MB | 14 GB | 41 GB | 170 GB |
+| 7 | 69,000 | 85 MB | 2.5 GB | 7.6 GB | 31 GB |
+| 35 | 345,000 | 420 MB | 13 GB | 38 GB | 155 GB |
 
 The sizes are worked out from what a million events take now. In the demo's company two of every seven hosts are busy web servers, and nine of every ten events are lines of their access logs, at 0.75 KB a row. A Windows event takes 1.9 to 2 KB. An organization with many workstations and few web servers writes fewer events, and larger ones.
 
@@ -306,38 +306,37 @@ Since migrations 012 and 013 an event is found by anything it says ([ARCHITECTUR
 
 | Asked for (median) | Before | Now |
 | --- | ---: | ---: |
-| Events, last 24 hours | 5.8 ms | 6.7 ms |
-| Events, a rare user, whole period | 4.3 ms | 4.9 ms |
-| Events, a common word (session), whole period | 13 ms | 28 ms |
-| Events, an uncommon word (deploy), whole period | 8.1 ms | 21 ms |
-| Events, a rare word (sekurlsa), whole period | 5.1 ms | 8.5 ms |
-| Events, a word that is nowhere, whole period | 3.3 ms | 5.0 ms |
-| Events, a field (`LogonType:7`), whole period | | 17 ms |
-| Events, a program (`process.name:certutil.exe`), whole period | | 11 ms |
-| Events, `failure not ip:10.0.0.0/8 not user:(root or admin)`, last 7 days | | 57 ms |
-| Events, part of a word (`*katz*`), last 24 hours | | 544 ms |
-| The six fields beside the events, last 24 hours | | 194 ms |
-| The six fields beside the events, last 30 days | | 242 ms |
-| Events over time, last 24 hours | | 10 ms |
-| Events over time, last 30 days | | 189 ms |
-| Events over time, `outcome:success`, last 30 days | | 834 ms |
-| Overview, last 30 days | 506 ms | 609 ms |
-| Hosts | 47 ms | 50 ms |
+| Events, last 24 hours | 5.8 ms | 4.0 ms |
+| Events, a rare user, whole period | 4.3 ms | 3.6 ms |
+| Events, a common word (session), whole period | 13 ms | 21 ms |
+| Events, an uncommon word (deploy), whole period | 8.1 ms | 14 ms |
+| Events, a rare word (sekurlsa), whole period | 5.1 ms | 5.8 ms |
+| Events, a word that is nowhere, whole period | 3.3 ms | 4.1 ms |
+| Events, a field (`LogonType:7`), whole period |  | 22 ms |
+| Events, a program (`process.name:certutil.exe`), whole period |  | 8.2 ms |
+| Events, `failure not ip:10.0.0.0/8 not user:(root or admin)`, last 7 days |  | 49 ms |
+| Events, part of a word (`*katz*`), last 24 hours |  | 484 ms |
+| The six fields beside the events, last 24 hours |  | 170 ms |
+| The six fields beside the events, last 30 days |  | 223 ms |
+| Events over time, last 24 hours |  | 9.9 ms |
+| Events over time, last 30 days |  | 149 ms |
+| Events over time, `outcome:success`, last 30 days |  | 645 ms |
+| Overview, last 30 days | 506 ms | 458 ms |
+| Hosts | 47 ms | 33 ms |
 
 - **The words are now of the whole event,** and before they were of its line, so the same word is looked for in more places.
 - **A search that no index helps reads its period,** half a second for each day of seven hosts. `*katz*` over the thirty days does not end in the 20 seconds that a search has, and the answer asks for a shorter period or one more word.
 - **The fields beside the events count the newest 100,000,** so they take the same over a month as over a day.
-- **PostgreSQL no longer compiles the plans of the server** (`jit = off`). It does so for the ones it expects to be long, and one over thirty days has a part for each. Counting the events of `host:web-01`, a million of them, took 4.9 seconds, of which it spent four compiling, and now takes 0.8.
+- **PostgreSQL no longer compiles the plans of the server** (`jit = off`). It does so for the ones it expects to be long, and one over thirty days has a part for each. Counting the events of `host:web-01`, a million of them, took 4.9 seconds, of which it spent four compiling, and now takes 0.5.
 
 | | Before | Now |
 | --- | ---: | ---: |
-| Ingest, everything included | 7,012 events/s | 5,116 events/s |
-| Ingest, storing only | 10,621 events/s | 6,805 events/s |
-| A million events | 1.19 GB | 1.32 GB |
-| The index over words, per million | 152 MB | 192 MB |
-| The index over fields, per million | | 96 MB |
+| Ingest, everything included | 9,181 events/s | 7,658 events/s |
+| Ingest, storing only | 14,006 events/s | 10,727 events/s |
+| A million events | 1.19 GB | 1.23 GB |
+| The index over words, per million | 152 MB | 193 MB |
 
-The two rows of ingest are the median of three loads of ten days each way, in turns. What costs is writing down 45 words for each event instead of 25. Over a database that already has events, building the two indexes took 200 seconds for the 2.07 million.
+The two rows of ingest are the median of three loads of ten days each way, in turns, and the machine was faster on that day than on the one of S18. What costs is writing down 45 words for each event instead of 25. Over a database that already has events, building the index took 97 seconds for the 2.07 million.
 
 ### Searching while events arrive
 
@@ -355,10 +354,10 @@ The last row is what S20 would do without its limit of four at the same moment (
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
-- **Disk.** Under 1 GB per million events, indexes included. It was 1.66 GB when this was written, 1.19 after S19b and is 1.32 since S20, whose indexes are new. S20b takes away the ones they leave without work.
+- **Disk.** Under 1 GB per million events, indexes included. It was 1.66 GB when this was written, 1.19 after S19b and is 1.23 since S20, whose index is new. S20b takes away the ones it leaves without work.
 - **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is already met with two million events.
 - **Retention.** A day removed in under a second while events keep arriving, and its disk given back. Met by S19.
-- **Ingest.** No slower than in S18, about 6,500 events per second. S20 does not meet it, with 5,100, and S20b has to.
+- **Ingest.** No slower than in S18. S20 does not meet it: side by side it takes in 17% fewer events a second than the version before it, and S20b has to give them back.
 
 ## What is not measured
 

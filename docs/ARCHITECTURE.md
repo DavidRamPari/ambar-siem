@@ -1212,11 +1212,14 @@ What a person types in the search box is what `q` takes in the API. `packages/sh
 **Two conditions, one exact and one for the index.** `search-sql.ts` writes what was asked, which is the only thing that decides, and beside it what an index can answer and every event that was asked for meets: the words it must have, or a field with its value. So an index makes a search fast and never makes it miss an event. A search that no index helps, like `*katz*` or `sc-bytes>5000`, reads the events of its period, the newest first.
 
 ```sql
-CREATE INDEX events_words  ON events USING gin (event_words(source, host, ..., message, fields));
-CREATE INDEX events_fields ON events USING gin (fields jsonb_path_ops);
+CREATE INDEX events_words ON events USING gin (event_words(source, host, ..., message, fields));
 ```
 
-`event_words` gives the words of everything an event says. Letters and digits are all that stays together in it, because PostgreSQL's own parser would keep `web-01`, `/a/b.php` and `a@b.c` in one piece and drop `<tags>`, and then a word that is there would not be found. The two replace `events_message_fts`, which only had the line.
+`event_words` gives the words of everything an event says, and it replaces `events_message_fts`, which only had the line.
+
+- **Letters and digits are all that stays together,** because PostgreSQL's own parser would keep `web-01`, `/a/b.php` and `a@b.c` in one piece and drop `<tags>`, and then a word that is there would not be found.
+- **A small number does not tell one event from another:** `10` is in half of them. So a value with no letter and no number of four digits, which is also how an address is written, is there a second time with the name of its field: `LogonType=10`, `DestinationIp=10.0.0.5`. The fields of a web log are left out of that, because their words serve.
+- **An event of ASCII alone is divided in words without the parser,** by replacing its marks with spaces, in half of the time. The two agree on every word but one that begins like a number with an exponent (`1e5abc`), and there a search asks for how it begins.
 
 - **What a search may take of the database** (`search-reader.ts`): 20 seconds for each statement (`422` past that, with what to do), four at the same moment and forty waiting (`503` with `Retry-After` past that), and nothing once whoever asked has left: closing the page or typing something else stops its statement. Storing events uses the same ten connections, and this leaves it six.
 - **PostgreSQL's JIT is off** for the server's connections. Compiling a plan with a part for each day of a month took four times as long as running it.
