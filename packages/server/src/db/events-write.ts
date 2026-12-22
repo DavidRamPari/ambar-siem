@@ -19,6 +19,7 @@ import type { Pool, PoolClient } from 'pg';
 import { isTransientWriteError } from '../pipeline/orchestrator.js';
 import type { EventStore, RefusedEvent } from '../pipeline/types.js';
 import type { EventDays } from './event-days.js';
+import { FIELDS_VERSION, packFields } from './event-fields.js';
 import { withTransaction } from './sql.js';
 
 /** Events per INSERT statement (ARCHITECTURE §12: at most one round trip per 1,000). */
@@ -27,17 +28,27 @@ export const INSERT_CHUNK_SIZE = 1000;
 const INSERT_EVENTS = `
 INSERT INTO events (
   id, ts, ingested_at, source, host, category, action, outcome,
-  user_name, src_ip, src_port, message, fields, stream_id
+  user_name, src_ip, src_port, message, fields, fields_absent, fields_version, stream_id
 )
-SELECT u.*, $14::uuid FROM unnest(
+SELECT u.id, u.ts, u.ingested_at, u.source, u.host, u.category, u.action, u.outcome,
+  u.user_name, u.src_ip, u.src_port, u.message, u.fields, string_to_array(u.absent, ' '),
+  $15::smallint, $16::uuid
+FROM unnest(
   $1::uuid[], $2::timestamptz[], $3::timestamptz[], $4::text[], $5::text[], $6::text[],
-  $7::text[], $8::text[], $9::text[], $10::inet[], $11::integer[], $12::text[], $13::jsonb[]
-) AS u`;
+  $7::text[], $8::text[], $9::text[], $10::inet[], $11::integer[], $12::text[], $13::jsonb[],
+  $14::text[]
+) AS u (
+  id, ts, ingested_at, source, host, category, action, outcome,
+  user_name, src_ip, src_port, message, fields, absent
+)`;
 
 /** Column arrays for one chunk, in the order of the `unnest` parameters. */
 export function toColumns(events: readonly NormalizedEvent[]): unknown[][] {
-  const columns: unknown[][] = Array.from({ length: 13 }, () => new Array<unknown>(events.length));
+  const columns: unknown[][] = Array.from({ length: 14 }, () => new Array<unknown>(events.length));
   events.forEach((e, i) => {
+    // Each value once (§8.6). `unnest` takes no lists of different lengths, so the names
+    // travel as one text; none has a space.
+    const { fields, absent } = packFields(e);
     const values = [
       e.id,
       e.ts,
@@ -51,7 +62,8 @@ export function toColumns(events: readonly NormalizedEvent[]): unknown[][] {
       e.srcIp ?? null,
       e.srcPort ?? null,
       e.message,
-      JSON.stringify(e.fields),
+      JSON.stringify(fields),
+      absent === null ? null : absent.join(' '),
     ];
     values.forEach((value, column) => {
       (columns[column] as unknown[])[i] = value;
@@ -94,7 +106,7 @@ async function storeGroup(
 ): Promise<void> {
   await client.query('SAVEPOINT events_group');
   try {
-    await client.query(INSERT_EVENTS, [...toColumns(group), streamId]);
+    await client.query(INSERT_EVENTS, [...toColumns(group), FIELDS_VERSION, streamId]);
   } catch (err) {
     if (isTransientWriteError(err)) throw err;
     // `ROLLBACK TO` undoes the group and keeps the savepoint; `RELEASE` ends it.
@@ -137,7 +149,7 @@ export function createEventStore(pool?: Pool, days?: EventDays): EventStore {
         const chunk = events.slice(start, start + INSERT_CHUNK_SIZE);
         try {
           // The fast path: one statement, which stores the chunk or nothing.
-          await pool.query(INSERT_EVENTS, [...toColumns(chunk), streamId]);
+          await pool.query(INSERT_EVENTS, [...toColumns(chunk), FIELDS_VERSION, streamId]);
         } catch (err) {
           if (isTransientWriteError(err)) throw err;
           await withTransaction(pool, async (client) => {

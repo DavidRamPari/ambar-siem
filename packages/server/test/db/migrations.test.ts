@@ -1,8 +1,12 @@
+import type { FieldValue } from '@centinela/shared';
 import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { getEvent } from '../../src/db/events-read.js';
+import { createEventStore } from '../../src/db/events-write.js';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { confusingEvents, corpus } from './event-corpus.js';
 
 describe('migrations', () => {
   let db: TestDatabase;
@@ -61,6 +65,8 @@ describe('migrations', () => {
       fields: 'jsonb',
       stream_id: 'uuid',
       tenant_id: 'uuid',
+      fields_version: 'smallint',
+      fields_absent: 'ARRAY',
     });
     expect(Object.keys(await columns('alerts')).sort()).toEqual(
       [
@@ -331,6 +337,7 @@ describe('migrations 006 (S14) and 007 (S17)', () => {
   beforeAll(async () => {
     db = await createTestDatabase();
     // These tests go up and down between 006 and 008; what came later goes down first.
+    expect((await migrate('down')).map((m) => m.name)).toEqual(['011_fields-once']);
     expect((await migrate('down')).map((m) => m.name)).toEqual(['010_events-by-day']);
     expect((await migrate('down')).map((m) => m.name)).toEqual(['009_event-host-index']);
   });
@@ -455,6 +462,21 @@ describe('migrations 006 (S14) and 007 (S17)', () => {
   });
 });
 
+/** One migration up or down. */
+const migrateOnce = (db: TestDatabase, direction: 'up' | 'down') =>
+  runner({
+    databaseUrl: db.databaseUrl,
+    dir: migrationsDir,
+    direction,
+    count: 1,
+    migrationsTable: MIGRATIONS_TABLE,
+    schema: db.schema,
+    checkOrder: true,
+    singleTransaction: true,
+    advisoryLockMode: 'wait',
+    log: () => undefined,
+  });
+
 describe('migration 010 (S19): events by day', () => {
   let db: TestDatabase;
   beforeAll(async () => {
@@ -462,19 +484,7 @@ describe('migration 010 (S19): events by day', () => {
   });
   afterAll(() => db.cleanup());
 
-  const migrate = (direction: 'up' | 'down') =>
-    runner({
-      databaseUrl: db.databaseUrl,
-      dir: migrationsDir,
-      direction,
-      count: 1,
-      migrationsTable: MIGRATIONS_TABLE,
-      schema: db.schema,
-      checkOrder: true,
-      singleTransaction: true,
-      advisoryLockMode: 'wait',
-      log: () => undefined,
-    });
+  const migrate = (direction: 'up' | 'down') => migrateOnce(db, direction);
 
   /** Every column of every event as the version before the migration knows them. */
   const everyEvent = async () =>
@@ -487,6 +497,7 @@ describe('migration 010 (S19): events by day', () => {
     ).rows.map((row) => row.event);
 
   it('puts every event of a database with data in its day, and going down brings it back', async () => {
+    expect((await migrate('down')).map((m) => m.name)).toEqual(['011_fields-once']);
     expect((await migrate('down')).map((m) => m.name)).toEqual(['010_events-by-day']);
     // Six hours apart over ten days up to tomorrow, and three that no day is made for.
     await db.pool.query(
@@ -554,5 +565,40 @@ describe('migration 010 (S19): events by day', () => {
       'events_ts_idx',
       'events_user_ts_idx',
     ]);
+  });
+});
+
+describe('migration 011 (S19b): each value once', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('goes down giving every event back the fields it was parsed with, and up again', async () => {
+    const events = [...corpus().values()].flat().filter((_, i) => i % 7 === 0);
+    events.push(...confusingEvents(4000));
+    expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
+    const { rows: packed } = await db.pool.query<{ smaller: string }>(
+      `SELECT count(*) AS smaller FROM events WHERE fields_version = 1 AND NOT fields ? 'host.name'`,
+    );
+    expect(Number(packed[0]?.smaller)).toBeGreaterThan(events.length / 2);
+
+    expect((await migrateOnce(db, 'down')).map((m) => m.name)).toEqual(['011_fields-once']);
+    const { rows } = await db.pool.query<{ id: string; fields: Record<string, FieldValue> }>(
+      'SELECT id, fields FROM events',
+    );
+    const stored = new Map(rows.map((row) => [row.id, row.fields]));
+    expect(stored.size).toBe(events.length);
+    for (const event of events) {
+      const back = stored.get(event.id) ?? {};
+      expect(Object.entries(back).sort()).toEqual(Object.entries(event.fields).sort());
+    }
+
+    // An event stored whole reads the same after going up: it has no version.
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['011_fields-once']);
+    const [whole] = events;
+    if (!whole) throw new Error('no events');
+    expect(await getEvent(db.pool, whole.id)).toEqual(whole);
   });
 });
