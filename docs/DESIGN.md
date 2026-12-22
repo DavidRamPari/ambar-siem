@@ -154,6 +154,8 @@ The mock-ups, with the demo data and the dashboard's Spanish texts (the command 
 | Sign-in, with Show password and the Caps Lock warning | [design/sign-in.png](design/sign-in.png) |
 | Six phone screens | [design/phone.png](design/phone.png) |
 
+The built screens were reviewed on 22 December ([S50b](decisions/S50b.md)) and left the mock-ups in these places: an alert and a rule are read in one column, with the guide inside it and the controls beside it, because real guides are three times as long as the mock-up's; times use the 24-hour clock; a new alert is a dot and a word, without a chip; and on a phone the filters wait under one button.
+
 ## 6. What it replaces from S7b
 
 | S7b decision | What happens |
