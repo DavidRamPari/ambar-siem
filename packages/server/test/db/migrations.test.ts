@@ -44,6 +44,7 @@ describe('migrations', () => {
       'ingest_tokens',
       'pgmigrations',
       'rule_state',
+      'saved_searches',
       'tenants',
     ]);
   });
@@ -307,7 +308,8 @@ describe('migrations', () => {
         'events_src_ip_ts_idx',
         'events_user_ts_idx',
         'events_action_ts_idx',
-        'events_message_fts',
+        'events_words',
+        'events_fields',
         'alerts_last_seen_idx',
         'alerts_status_level_idx',
         'alerts_rule_idx',
@@ -337,9 +339,7 @@ describe('migrations 006 (S14) and 007 (S17)', () => {
   beforeAll(async () => {
     db = await createTestDatabase();
     // These tests go up and down between 006 and 008; what came later goes down first.
-    expect((await migrate('down')).map((m) => m.name)).toEqual(['011_fields-once']);
-    expect((await migrate('down')).map((m) => m.name)).toEqual(['010_events-by-day']);
-    expect((await migrate('down')).map((m) => m.name)).toEqual(['009_event-host-index']);
+    await downPast(db, '009_event-host-index');
   });
   afterAll(() => db.cleanup());
 
@@ -477,6 +477,15 @@ const migrateOnce = (db: TestDatabase, direction: 'up' | 'down') =>
     log: () => undefined,
   });
 
+/** Goes down to before a migration, through whatever came after it. */
+async function downPast(db: TestDatabase, name: string): Promise<void> {
+  for (;;) {
+    const [gone] = await migrateOnce(db, 'down');
+    if (!gone) throw new Error(`${name} is not applied`);
+    if (gone.name === name) return;
+  }
+}
+
 describe('migration 010 (S19): events by day', () => {
   let db: TestDatabase;
   beforeAll(async () => {
@@ -497,8 +506,7 @@ describe('migration 010 (S19): events by day', () => {
     ).rows.map((row) => row.event);
 
   it('puts every event of a database with data in its day, and going down brings it back', async () => {
-    expect((await migrate('down')).map((m) => m.name)).toEqual(['011_fields-once']);
-    expect((await migrate('down')).map((m) => m.name)).toEqual(['010_events-by-day']);
+    await downPast(db, '010_events-by-day');
     // Six hours apart over ten days up to tomorrow, and three that no day is made for.
     await db.pool.query(
       `INSERT INTO events (id, ts, source, host, category, action, outcome, user_name, src_ip,
@@ -584,7 +592,7 @@ describe('migration 011 (S19b): each value once', () => {
     );
     expect(Number(packed[0]?.smaller)).toBeGreaterThan(events.length / 2);
 
-    expect((await migrateOnce(db, 'down')).map((m) => m.name)).toEqual(['011_fields-once']);
+    await downPast(db, '011_fields-once');
     const { rows } = await db.pool.query<{ id: string; fields: Record<string, FieldValue> }>(
       'SELECT id, fields FROM events',
     );
@@ -600,5 +608,83 @@ describe('migration 011 (S19b): each value once', () => {
     const [whole] = events;
     if (!whole) throw new Error('no events');
     expect(await getEvent(db.pool, whole.id)).toEqual(whole);
+  });
+});
+
+describe('migration 012 (S20): what a search looks things up in', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const indexes = async () =>
+    (
+      await db.pool.query<{ name: string }>(
+        `SELECT indexname AS name FROM pg_indexes
+          WHERE schemaname = $1 AND tablename = 'events' ORDER BY 1`,
+        [db.schema],
+      )
+    ).rows.map(({ name }) => name);
+
+  it('indexes the events that were stored before it, and gives the old index back', async () => {
+    const events = [...corpus().values()].flat().filter((_, i) => i % 11 === 0);
+    await downPast(db, '012_search-indexes');
+    expect(await indexes()).toContain('events_message_fts');
+    expect(await indexes()).not.toContain('events_words');
+    await createEventStore(db.pool).insertMany(events);
+
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['012_search-indexes']);
+    expect(await indexes()).toEqual(expect.arrayContaining(['events_words', 'events_fields']));
+    expect(await indexes()).not.toContain('events_message_fts');
+    const client = await db.pool.connect();
+    try {
+      // With no other way to read the table, what is found comes from the index.
+      await client.query('BEGIN');
+      await client.query('SET LOCAL enable_seqscan = off');
+      await client.query('SET LOCAL enable_indexscan = off');
+      const query = `SELECT count(*) AS n FROM events e
+        WHERE event_words(e.source, e.host, e.category, e.action, e.outcome, e.user_name,
+                          e.src_ip, e.src_port, e.message, e.fields) @@ to_tsquery('simple', $1)`;
+      const { rows: plan } = await client.query<Record<string, string>>(`EXPLAIN ${query}`, [
+        'failed',
+      ]);
+      expect(plan.map((row) => row['QUERY PLAN']).join('\n')).toMatch(
+        /Bitmap Index Scan on events_/,
+      );
+      const { rows } = await client.query<{ n: string }>(query, ['failed']);
+      const said = events.filter((e) => /(?<![a-z0-9])failed(?![a-z0-9])/i.test(e.message));
+      expect(said.length).toBeGreaterThan(0);
+      expect(Number(rows[0]?.n)).toBeGreaterThanOrEqual(said.length);
+      await client.query('ROLLBACK');
+    } finally {
+      client.release();
+    }
+  });
+
+  it('gives the words of an event, and none of the letters of an escape', async () => {
+    const words = async (
+      message: string,
+      fields: Record<string, FieldValue>,
+      source = 'syslog',
+    ) => {
+      const { rows } = await db.pool.query<{ words: string[] }>(
+        `SELECT tsvector_to_array(event_words($1, 'web-01', 'other', 'a', 'unknown', 'Ana',
+           '10.20.0.5', 22, $2, $3)) AS words`,
+        [source, message, JSON.stringify(fields)],
+      );
+      const own = ['01', '10', '20', '0', '5', '22', 'a', 'ana', 'other', 'unknown', 'web', source];
+      return (rows[0]?.words ?? []).filter((word) => !own.includes(word)).sort();
+    };
+    expect(await words('GET /a.b?x=<Tag>&c', { path: 'C:\\new\\t.exe', note: 'one\ntwo' })).toEqual(
+      ['b', 'c', 'exe', 'get', 'new', 'one', 't', 'tag', 'two', 'x'],
+    );
+    // A word longer than PostgreSQL keeps is there in pieces.
+    const long = await words('z'.repeat(5000), {});
+    expect(long).toEqual(['z'.repeat(200)]);
+    // The long values of a web log are read in its line, unless the line was cut.
+    const fields = { 'cs-user-agent': 'sqlmap' };
+    expect(await words('line', fields, 'nginx_access')).toEqual(['access', 'line', 'nginx']);
+    expect(await words('l '.repeat(4096), fields, 'nginx_access')).toContain('sqlmap');
   });
 });
