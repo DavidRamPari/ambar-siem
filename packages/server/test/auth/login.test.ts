@@ -282,18 +282,45 @@ describe('sign-in, session and sign-out', () => {
     expectProblem(await request(renamed).get('/api/auth/me').set('Cookie', session.cookie), 401);
   });
 
-  it('rate-limits every /api/auth request per client', async () => {
-    const { app: limited } = createTestApp({
-      pool: db.pool,
-      signedIn: false,
-      env: { RATE_LIMIT_AUTH_PER_MINUTE: '3' },
+  describe('rate limits per client', () => {
+    const limitedApp = () =>
+      createTestApp({
+        pool: db.pool,
+        signedIn: false,
+        // More failures than the limit allows, so the lockout does not answer first.
+        env: { RATE_LIMIT_AUTH_PER_MINUTE: '3', LOGIN_MAX_FAILURES: '20' },
+      }).app;
+    const guess = (target: typeof app, path = '/api/auth/login') =>
+      request(target).post(path).send({ username: 'a', password: 'b' });
+
+    it('refuses sign-ins past the limit, however the path is written', async () => {
+      const limited = limitedApp();
+      for (const path of ['/api/auth/login', '/api/auth/LOGIN', '/api/auth/login/']) {
+        expectProblem(await guess(limited, path), 401);
+      }
+      for (const path of ['/api/auth/login', '/api/auth/LOGIN', '/api/auth/login/']) {
+        const res = await guess(limited, path);
+        expectProblem(res, 429);
+        expect(res.headers['ratelimit-policy']).toBeDefined();
+      }
     });
-    for (let i = 0; i < 3; i += 1) await request(limited).get('/api/auth/me').expect(401);
-    const res = await request(limited)
-      .post('/api/auth/login')
-      .send({ username: 'a', password: 'b' });
-    expectProblem(res, 429);
-    expect(res.headers['ratelimit-policy']).toBeDefined();
+
+    it('goes on answering a signed-in analyst while someone guesses from the same address', async () => {
+      const limited = limitedApp();
+      const session = await signIn(limited);
+      for (let i = 0; i < 2; i += 1) expectProblem(await guess(limited), 401);
+      expectProblem(await guess(limited), 429);
+      await request(limited).get('/api/auth/me').set('Cookie', session.cookie).expect(200);
+    });
+
+    it('lets the dashboard be reloaded more often than one may sign in, up to a limit too', async () => {
+      const limited = limitedApp();
+      const session = await signIn(limited);
+      const check = () => request(limited).get('/api/auth/me').set('Cookie', session.cookie);
+      // Ten for each sign-in allowed; the sign-in was the first of them.
+      for (let i = 1; i < 30; i += 1) await check().expect(200);
+      expect(expectProblem(await check(), 429).detail).toContain('Too many session requests');
+    });
   });
 
   describe('live streams', () => {

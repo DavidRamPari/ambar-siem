@@ -1,7 +1,8 @@
 /**
  * `POST /api/auth/login`, `GET /api/auth/me` and `POST /api/auth/logout` (ARCHITECTURE §9).
  *
- * Every `/api/auth/*` request counts against a per-IP rate limit. Sign-in checks, in order:
+ * Every `/api/auth/*` request counts against a per-IP rate limit, and a sign-in against a
+ * tighter one of its own. Sign-in checks, in order:
  * lockout (refused before any password work) → body → password (argon2id, at most
  * `MAX_CONCURRENT_PASSWORD_CHECKS` at once) and user name (constant time). The password is
  * always checked, so a wrong user name takes as long as a wrong password.
@@ -37,6 +38,15 @@ import type { SessionStreams } from './streams.js';
 /** Each argon2id check holds 64 MiB for about 150 ms; more parallel checks wait for a retry. */
 export const MAX_CONCURRENT_PASSWORD_CHECKS = 4;
 const LOGIN_BODY_LIMIT = '4kb';
+/**
+ * Session checks allowed for each sign-in allowed. Every page load of the dashboard asks for
+ * its session, and all the analysts behind one office address or proxy share the budget:
+ * counted with the sign-ins (30 a minute), a few reloads answered "too many requests", and
+ * whoever guessed passwords from that address kept the signed-in analysts out as well. These
+ * requests guess nothing, since a session token has 256 random bits; they keep a limit
+ * because each one reads the database.
+ */
+const SESSION_CHECKS_PER_SIGN_IN = 10;
 
 export interface AuthRouterOptions {
   config: Config;
@@ -82,11 +92,18 @@ export function createAuthRouter({
   const router = Router();
   let checking = 0;
 
+  const signIns = config.rateLimits.auth;
+  // Mounted on the path instead of comparing `req.path`: Express also routes /auth/LOGIN and
+  // /auth/login/ to the sign-in, and a mounted limiter matches whatever the route does.
+  router.use(
+    '/auth/login',
+    createRateLimiter(signIns, 'Too many sign-in requests; slow down and retry later'),
+  );
   router.use(
     '/auth',
     createRateLimiter(
-      config.rateLimits.auth,
-      'Too many sign-in requests; slow down and retry later',
+      { ...signIns, limit: signIns.limit * SESSION_CHECKS_PER_SIGN_IN },
+      'Too many session requests; slow down and retry later',
     ),
   );
 
