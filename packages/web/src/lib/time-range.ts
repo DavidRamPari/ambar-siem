@@ -22,6 +22,13 @@ export type TimeRange =
   | { kind: 'preset'; preset: RangePreset }
   | { kind: 'custom'; from: string; to: string | undefined };
 
+/** The next period that is longer, for a search that found nothing; none past the longest. */
+export function widerPreset(range: TimeRange): RangePreset | undefined {
+  return range.kind === 'custom'
+    ? undefined
+    : RANGE_PRESETS[RANGE_PRESETS.indexOf(range.preset) + 1];
+}
+
 const presetSchema = z.enum(RANGE_PRESETS);
 const isoSchema = z.iso.datetime({ offset: true });
 
@@ -73,6 +80,18 @@ export function bucketFor(range: TimeRange, now = Date.now()): Bucket {
   return '1d';
 }
 
+/** Minutes the clock of this browser is ahead of UTC. */
+export const utcOffset = (now = Date.now()): number => 0 - new Date(now).getTimezoneOffset();
+
+/** What a chart asks for: its range, the width of its steps and whose clock they follow. */
+export function seriesQuery(range: TimeRange, now = Date.now()) {
+  return {
+    ...rangeQuery(range, now),
+    bucket: bucketFor(range, now),
+    utcOffset: utcOffset(now),
+  };
+}
+
 export const BUCKET_MS: Readonly<Record<Bucket, number>> = {
   '5m': 5 * 60 * 1000,
   '1h': HOUR,
@@ -87,16 +106,18 @@ export function fillBuckets(
   series: ReadonlyArray<{ t: string; count: number }>,
   from: string,
   to: string,
-  bucket: Bucket,
+  steps: { bucket: Bucket; utcOffset: number },
 ): Array<{ t: string; count: number }> {
-  const size = BUCKET_MS[bucket];
+  const size = BUCKET_MS[steps.bucket];
+  const ahead = steps.utcOffset * 60_000;
+  const stepOf = (iso: string) => Math.floor((Date.parse(iso) + ahead) / size) * size - ahead;
   const counts = new Map<number, number>();
   for (const point of series) {
-    const key = Math.floor(Date.parse(point.t) / size) * size;
+    const key = stepOf(point.t);
     counts.set(key, (counts.get(key) ?? 0) + point.count);
   }
-  const start = Math.floor(Date.parse(from) / size) * size;
-  const end = Math.floor(Date.parse(to) / size) * size;
+  const start = stepOf(from);
+  const end = stepOf(to);
   const filled: Array<{ t: string; count: number }> = [];
   // Guard against huge ranges: never more than 2,000 points.
   for (let t = start; t <= end && filled.length < 2000; t += size) {

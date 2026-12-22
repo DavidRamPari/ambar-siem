@@ -31,7 +31,7 @@ import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
 import { useMediaQuery, WIDE_QUERY } from '../lib/media';
 import { useParamUpdater } from '../lib/search-params';
-import { bucketFor, fillBuckets, rangeQuery, writeTimeRange } from '../lib/time-range';
+import { fillBuckets, seriesQuery, writeTimeRange } from '../lib/time-range';
 import { describeError } from '../lib/error-text';
 import { useFormat } from '../lib/format';
 import { useSingleFlight } from '../lib/single-flight';
@@ -385,14 +385,11 @@ export default function AlertsPage() {
 function AlertsByHour({ filters }: { filters: ReturnType<typeof readAlertFilters> }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const query = useMemo(
-    () => ({ ...rangeQuery(filters.range), bucket: bucketFor(filters.range) }),
-    [filters.range],
-  );
+  const query = useMemo(() => seriesQuery(filters.range), [filters.range]);
   const stats = useOverviewStats(query);
   if (stats.data === undefined) return null;
   const to = query.to ?? new Date().toISOString();
-  const series = fillBuckets(stats.data.alertsOverTime, query.from, to, query.bucket);
+  const series = fillBuckets(stats.data.alertsOverTime, query.from, to, query);
   return (
     <div className="mb-4 rounded-panel border border-line bg-raised px-3.5 pt-3 pb-1">
       <p className="flex items-baseline justify-between gap-3 text-small text-muted">

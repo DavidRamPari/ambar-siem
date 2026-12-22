@@ -7,6 +7,7 @@ import {
   fillBuckets,
   rangeQuery,
   readTimeRange,
+  seriesQuery,
   writeTimeRange,
 } from '../src/lib/time-range';
 
@@ -73,7 +74,7 @@ describe('time range', () => {
         [{ t: '2026-10-25T02:00:00.000Z', count: 3 }],
         '2026-10-25T00:30:00Z',
         '2026-10-25T03:10:00Z',
-        '1h',
+        { bucket: '1h', utcOffset: 0 },
       ),
     ).toEqual([
       { t: '2026-10-25T00:00:00.000Z', count: 0 },
@@ -81,6 +82,36 @@ describe('time range', () => {
       { t: '2026-10-25T02:00:00.000Z', count: 3 },
       { t: '2026-10-25T03:00:00.000Z', count: 0 },
     ]);
+  });
+
+  it('begins the days of a chart at the midnight of who reads it', () => {
+    // 10 p.m. of the 19th in Lima is already the 20th in UTC.
+    const lima = { bucket: '1d', utcOffset: -300 } as const;
+    expect(
+      fillBuckets(
+        [{ t: '2026-12-19T05:00:00.000Z', count: 7 }],
+        '2026-12-20T03:00:00Z',
+        '2026-12-21T04:59:59Z',
+        lima,
+      ),
+    ).toEqual([
+      { t: '2026-12-19T05:00:00.000Z', count: 7 },
+      { t: '2026-12-20T05:00:00.000Z', count: 0 },
+    ]);
+    // The hours of India begin at the half hour of UTC.
+    const india = { bucket: '1h', utcOffset: 330 } as const;
+    expect(
+      fillBuckets([], '2026-12-20T03:10:00Z', '2026-12-20T03:40:00Z', india).map(({ t }) => t),
+    ).toEqual(['2026-12-20T02:30:00.000Z', '2026-12-20T03:30:00.000Z']);
+  });
+
+  it('asks for a chart by the clock of the browser', () => {
+    const query = seriesQuery({ kind: 'preset', preset: '30d' }, NOW);
+    expect(query).toEqual({
+      from: '2026-09-25T12:34:00.000Z',
+      bucket: '1d',
+      utcOffset: 0 - new Date(NOW).getTimezoneOffset(),
+    });
   });
 });
 

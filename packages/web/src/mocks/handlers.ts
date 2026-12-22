@@ -8,7 +8,6 @@ import {
   alertPatchBodySchema,
   alertsQuerySchema,
   attackQuerySchema,
-  eventsQuerySchema,
   ingestQuerySchema,
   playbookQuerySchema,
   ruleIdParamsSchema,
@@ -18,67 +17,18 @@ import {
   uuidParamsSchema,
   type HealthResponse,
   type IngestSummary,
-  type Problem,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
-import type { z } from 'zod';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
+import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
-import {
-  alertDetail,
-  attackMatrix,
-  listAlerts,
-  listEvents,
-  listRules,
-  overviewStats,
-} from './queries';
+import { jsonBody, problem, queryObject, validationProblem } from './respond';
+import { alertDetail, attackMatrix, listAlerts, listRules, overviewStats } from './queries';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
-function problem(status: number, title: string, detail?: string, errors?: Problem['errors']) {
-  const body: Problem = {
-    type: 'about:blank',
-    title,
-    status,
-    ...(detail ? { detail } : {}),
-    ...(errors ? { errors } : {}),
-  };
-  return HttpResponse.json(body, {
-    status,
-    headers: { 'Content-Type': 'application/problem+json' },
-  });
-}
-
-function validationProblem(error: z.ZodError) {
-  return problem(
-    400,
-    'Bad Request',
-    'The request is invalid.',
-    error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
-  );
-}
-
-/** Query string as an object; repeated keys become arrays (as Express parses them). */
-function queryObject(request: Request): Record<string, string | string[]> {
-  const params = new URL(request.url).searchParams;
-  const out: Record<string, string | string[]> = {};
-  for (const key of new Set(params.keys())) {
-    const values = params.getAll(key);
-    out[key] = values.length > 1 ? values : (values[0] ?? '');
-  }
-  return out;
-}
-
-async function jsonBody(request: Request): Promise<unknown> {
-  try {
-    return (await request.json()) as unknown;
-  } catch {
-    return undefined;
-  }
-}
 
 /** Mock "parser": counts lines that look like the chosen source, rejects the rest. */
 export function mockIngest(source: string, text: string): IngestSummary {
@@ -137,18 +87,7 @@ export function createHandlers(getDb: () => MockDb) {
       HttpResponse.json<HealthResponse>({ status: 'ok', db: 'ok', version: '0.1.0-mock' }),
     ),
 
-    http.get('/api/events', ({ request }) => {
-      const query = eventsQuerySchema.safeParse(queryObject(request));
-      if (!query.success) return validationProblem(query.error);
-      return HttpResponse.json(listEvents(getDb(), query.data));
-    }),
-
-    http.get('/api/events/:id', ({ params }) => {
-      const parsed = uuidParamsSchema.safeParse(params);
-      if (!parsed.success) return validationProblem(parsed.error);
-      const event = getDb().events.find((e) => e.id === parsed.data.id);
-      return event ? HttpResponse.json(event) : problem(404, 'Not Found', 'No such event.');
-    }),
+    ...createEventsHandlers(getDb),
 
     http.get('/api/alerts', ({ request }) => {
       const query = alertsQuerySchema.safeParse(queryObject(request));
@@ -270,6 +209,7 @@ export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
   resetHostsMock();
+  resetEventsMock();
   resetConnectorsMock();
 }
 

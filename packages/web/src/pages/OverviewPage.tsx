@@ -19,11 +19,11 @@ import { BarListSkeleton, ChartSkeleton } from '../features/overview/skeletons';
 import { LivePill } from '../features/live/LiveIndicator';
 import { useParamUpdater } from '../lib/search-params';
 import {
-  bucketFor,
   fillBuckets,
   previousPeriod,
   rangeQuery,
   readTimeRange,
+  seriesQuery,
   writeTimeRange,
   type RangePreset,
   type TimeRange,
@@ -50,9 +50,9 @@ export default function OverviewPage() {
   const update = useParamUpdater();
   const search = params.toString();
   const range = useMemo(() => readTimeRange(new URLSearchParams(search)), [search]);
-  const query = useMemo(() => ({ ...rangeQuery(range), bucket: bucketFor(range) }), [range]);
+  const query = useMemo(() => seriesQuery(range), [range]);
   const previousQuery = useMemo(
-    () => ({ ...previousPeriod(query), bucket: query.bucket }),
+    () => ({ ...previousPeriod(query), bucket: query.bucket, utcOffset: query.utcOffset }),
     [query],
   );
   const stats = useOverviewStats(query);
@@ -104,8 +104,8 @@ export default function OverviewPage() {
 
   const data = stats.data;
   const to = query.to ?? new Date().toISOString();
-  const eventsSeries = fillBuckets(data.eventsOverTime, query.from, to, query.bucket);
-  const alertsSeries = fillBuckets(data.alertsOverTime, query.from, to, query.bucket);
+  const eventsSeries = fillBuckets(data.eventsOverTime, query.from, to, query);
+  const alertsSeries = fillBuckets(data.alertsOverTime, query.from, to, query);
   const previousTotals =
     previous.isPlaceholderData || previous.data === undefined
       ? undefined

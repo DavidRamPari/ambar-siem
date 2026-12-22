@@ -108,7 +108,7 @@
     },
     "audit": {
       "title": "Audit log",
-      "description": "Sign-ins, triage, rule, token and host changes and uploads, newest first.",
+      "description": "Sign-ins, triage, rule, token and host changes, uploads, downloads and saved searches, newest first.",
       "filter": "Action",
       "empty": "No entries",
       "at": "When",
@@ -133,7 +133,10 @@
         "connector_create": "Connector added",
         "connector_update": "Connector changed",
         "connector_delete": "Connector removed",
-        "events_expire": "Day of events removed"
+        "events_expire": "Day of events removed",
+        "events_export": "Events downloaded",
+        "search_save": "Search saved",
+        "search_delete": "Search deleted"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
@@ -207,6 +210,10 @@
       "notFound": {
         "title": "Not found",
         "action": "It may have been deleted, or the link is out of date. Go back to the list and open it from there."
+      },
+      "tooSlow": {
+        "title": "The search took too long",
+        "action": "Choose a shorter period, or add a word or a value to look for."
       },
       "rejected": {
         "title": "The server rejected the request",
@@ -322,7 +329,7 @@
     },
     "events": {
       "title": "Events",
-      "description": "Every log line Ámbar received, normalized. Search by time, source, host, user, IP or text."
+      "description": "Search everything that arrived. Press + or − beside a value to keep it or leave it out."
     },
     "attack": {
       "title": "ATT&CK",
@@ -383,6 +390,11 @@
     },
     "eventsTotal": "Events",
     "alertsTotal": "Alerts",
+    "eventsPer": {
+      "5m": "Events every 5 minutes",
+      "1h": "Events by hour",
+      "1d": "Events by day"
+    },
     "alertsPer": {
       "5m": "Alerts every 5 minutes",
       "1h": "Alerts by hour",
@@ -575,18 +587,82 @@
     "loading": "Loading the playbook…"
   },
   "events": {
-    "filters": {
+    "search": {
       "form": "Event search",
-      "source": "Source",
-      "outcome": "Outcome",
-      "host": "Host",
-      "user": "User",
-      "ip": "Source IP",
-      "action": "Action",
-      "q": "Text in the message",
-      "qPlaceholder": "Search the text of the messages",
-      "allSources": "All sources",
-      "allOutcomes": "All outcomes"
+      "label": "Search the events",
+      "placeholder": "Words, or a field and its value: user:root",
+      "clear": "Clear the search",
+      "help": "How to search",
+      "problemAt": "{{problem}} (character {{value}}).",
+      "problems": {
+        "too_long": "The search is too long",
+        "too_complex": "The search has too many parts",
+        "bad_character": "No log can hold this character",
+        "unclosed_quote": "This quote is never closed",
+        "unclosed_parenthesis": "This parenthesis is never closed",
+        "unexpected_parenthesis": "This parenthesis closes nothing",
+        "missing_term": "Something is missing here",
+        "missing_value": "The value goes right after the colon; text with a colon goes in quotes",
+        "missing_operator": "Write \"or\" between the values of a list"
+      },
+      "examples": {
+        "intro": "Words are found where they begin, so \"fail\" finds \"failed\", and capital letters do not matter. Choose an example to start from it.",
+        "use": "Use the example {{example}}",
+        "words": "Events that say both words, in any order",
+        "phrase": "The exact text",
+        "field": "A field with its value",
+        "list": "Any of several values, and an exclusion with a wildcard",
+        "network": "Every address of a network",
+        "number": "A number to compare with",
+        "present": "Events that have the field"
+      }
+    },
+    "mistake": {
+      "title": "This search has a mistake",
+      "description": "Correct it in the box above to see the events."
+    },
+    "found": {
+      "total_one": "event",
+      "total_other": "events",
+      "tooMany": "There are too many events to count in time. Choose a shorter period to see how many there are.",
+      "export": "Download these events as {{format}}",
+      "newest": "The file takes the newest {{value}}.",
+      "formats": {
+        "csv": "CSV",
+        "ndjson": "JSON"
+      }
+    },
+    "values": {
+      "title": "Fields",
+      "loading": "Loading the values of the fields…",
+      "keep": "Keep the events with {{field}} {{value}}",
+      "leaveOut": "Leave out the events with {{field}} {{value}}",
+      "different_one": "{{value}} value",
+      "different_other": "{{value}} values",
+      "nobody": "None of these events has it.",
+      "empty": "(empty)",
+      "more": "More values",
+      "less": "Fewer values",
+      "newest": "Counted in the newest {{value}} events.",
+      "tooMany": "There are too many events to count in time.",
+      "another": "Another field",
+      "add": "Add the field",
+      "remove": "Remove the field {{field}}"
+    },
+    "saved": {
+      "title": "Saved searches",
+      "save": "Save search",
+      "list": "Saved ({{value}})",
+      "name": "Name of the search",
+      "hint": "It keeps what to look for, not the period.",
+      "confirm": "Save",
+      "cancel": "Cancel",
+      "done": "Saved as “{{name}}”",
+      "taken": "There is already a saved search with that name.",
+      "full": "There are already {{value}} saved searches. Delete one first.",
+      "delete": "Delete “{{name}}”",
+      "confirmDelete": "Delete",
+      "notDeleted": "“{{name}}” could not be deleted"
     },
     "table": {
       "caption": "Events, newest first",
@@ -614,12 +690,13 @@
       "value": "Value",
       "fieldsHint": "The view that detection rules match against.",
       "loading": "Loading the event…",
-      "copy": "Copy",
+      "actions": "Search and copy",
       "copyField": "Copy the value of {{field}}"
     },
     "empty": {
       "title": "No events",
-      "description": "No event matches this search in this time range."
+      "description": "No event matches this search in this time range.",
+      "wider": "Search {{period}}"
     },
     "loading": "Loading events…"
   },

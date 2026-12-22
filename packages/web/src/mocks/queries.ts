@@ -6,12 +6,17 @@
 import {
   ALERT_STATUSES,
   LEVELS,
+  parseSearch,
   type Alert,
   type AlertDetailResponse,
   type AlertsQuery,
   type AttackQuery,
   type AttackResponse,
+  type EventHistogram,
+  type EventHistogramQuery,
   type EventsQuery,
+  type EventValues,
+  type EventValuesQuery,
   type NormalizedEvent,
   type Page,
   type RuleListItem,
@@ -19,6 +24,7 @@ import {
   type StatsOverviewQuery,
   type StatsOverviewResponse,
 } from '@centinela/shared';
+import { matchesSearch, valueOf } from './event-search';
 import type { MockDb } from './fixtures/build';
 import { mockMonitor } from './fixtures/monitors';
 
@@ -73,10 +79,11 @@ function keysetPage<T extends { id: string }>(
 
 const lower = (value: string) => value.toLowerCase();
 
-export function listEvents(db: MockDb, query: EventsQuery): Page<NormalizedEvent> {
+/** The events a query finds; the caller has checked that `q` has no mistake. */
+function eventsFound(db: MockDb, query: Omit<EventsQuery, 'cursor' | 'limit'>): NormalizedEvent[] {
   const range = resolveRange(query);
-  const q = query.q ? lower(query.q) : undefined;
-  const matches = db.events.filter(
+  const parsed = parseSearch(query.q ?? '');
+  return db.events.filter(
     (event) =>
       inRange(event.ts, range) &&
       (!query.source || event.source === query.source) &&
@@ -85,9 +92,42 @@ export function listEvents(db: MockDb, query: EventsQuery): Page<NormalizedEvent
       (!query.ip || event.srcIp === query.ip) &&
       (!query.action || event.action === query.action) &&
       (!query.outcome || event.outcome === query.outcome) &&
-      (!q || lower(event.message).includes(q)),
+      (!parsed.ok || matchesSearch(parsed.search, event)),
   );
-  return keysetPage(matches, (event) => event.ts, query.cursor, query.limit);
+}
+
+export function listEvents(db: MockDb, query: EventsQuery): Page<NormalizedEvent> {
+  return keysetPage(eventsFound(db, query), (event) => event.ts, query.cursor, query.limit);
+}
+
+export function eventValues(db: MockDb, query: EventValuesQuery): EventValues {
+  const events = eventsFound(db, query);
+  return {
+    events: events.length,
+    complete: true,
+    fields: query.fields.map((field) => {
+      const counts = new Map<string, number>();
+      for (const event of events) {
+        const value = valueOf(event, field);
+        if (value !== undefined) counts.set(value, (counts.get(value) ?? 0) + 1);
+      }
+      const values = [...counts].map(([value, n]) => ({ value, events: n }));
+      values.sort((a, b) => b.events - a.events || (a.value < b.value ? -1 : 1));
+      return {
+        field,
+        events: values.reduce((sum, value) => sum + value.events, 0),
+        different: values.length,
+        values: values.slice(0, query.limit),
+      };
+    }),
+  };
+}
+
+export function eventHistogram(db: MockDb, query: EventHistogramQuery): EventHistogram {
+  const events = eventsFound(db, query);
+  const times = events.map((event) => event.ts);
+  const overTime = series(times, resolveRange(query), query);
+  return { events: events.length, overTime };
 }
 
 function alertMatches(alert: Alert, query: Omit<AlertsQuery, 'limit' | 'cursor'>): boolean {
@@ -151,12 +191,18 @@ export function listRules(db: MockDb, query: RulesQuery): Page<RuleListItem> {
   return { items, nextCursor: end < matches.length ? encodeCursor(`o:${end}`) : null };
 }
 
-function series(times: readonly string[], range: { from: number; to: number }, size: number) {
+function series(
+  times: readonly string[],
+  range: { from: number; to: number },
+  steps: { bucket: keyof typeof BUCKET_MS; utcOffset: number },
+) {
+  const size = BUCKET_MS[steps.bucket];
+  const ahead = steps.utcOffset * 60_000;
   const counts = new Map<number, number>();
   for (const iso of times) {
     const t = Date.parse(iso);
     if (t < range.from || t > range.to) continue;
-    const bucket = Math.floor(t / size) * size;
+    const bucket = Math.floor((t + ahead) / size) * size - ahead;
     counts.set(bucket, (counts.get(bucket) ?? 0) + 1);
   }
   return [...counts.entries()]
@@ -184,7 +230,6 @@ export function overviewStats(db: MockDb, query: StatsOverviewQuery): StatsOverv
   const byStatus = Object.fromEntries(
     ALERT_STATUSES.map((status) => [status, alerts.filter((a) => a.status === status).length]),
   ) as StatsOverviewResponse['alerts']['byStatus'];
-  const size = BUCKET_MS[query.bucket];
   const rules = new Map(db.rules.map((rule) => [rule.id, rule]));
   return {
     events: events.length,
@@ -192,12 +237,12 @@ export function overviewStats(db: MockDb, query: StatsOverviewQuery): StatsOverv
     eventsOverTime: series(
       events.map((e) => e.ts),
       range,
-      size,
+      query,
     ),
     alertsOverTime: series(
       alerts.map((a) => a.lastSeen),
       range,
-      size,
+      query,
     ),
     topSourceIps: top(events.map((e) => e.srcIp)).map(([ip, count]) => ({ ip, count })),
     topUsers: top(events.map((e) => e.user)).map(([user, count]) => ({ user, count })),

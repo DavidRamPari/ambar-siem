@@ -60,7 +60,7 @@ describe('attacker-controlled strings render as text', () => {
   });
 
   it('in the SQL injection payload of an event', async () => {
-    const { container } = renderApp({ path: '/events?q=OR+1%3D1', language: 'en' });
+    const { container } = renderApp({ path: '/events?q=%22OR+1%3D1%22', language: 'en' });
     const table = await screen.findByRole('table', { name: /Events, newest first/ });
     expect(
       within(table).getByText((text) => text.includes(`id=1${HOSTILE.sqli}`)),
