@@ -33,7 +33,8 @@
     "bench": "npm run bench -w packages/server --",
     "content:validate": "npm run content:validate -w packages/server --",
     "captures:sanitize": "npm run captures:sanitize -w packages/server --",
-    "demo": "tsx --conditions=@centinela/source scripts/demo.ts"
+    "demo": "tsx --conditions=@centinela/source scripts/demo.ts",
+    "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
