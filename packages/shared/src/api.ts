@@ -16,8 +16,14 @@ import {
   resolutionSchema,
   techniqueIdSchema,
 } from './alerts.js';
-import { normalizedEventSchema, outcomeSchema, sourceTypeSchema } from './events.js';
+import {
+  normalizedEventSchema,
+  outcomeSchema,
+  sourceTypeSchema,
+  utcTimestampSchema,
+} from './events.js';
 import { ruleMetaSchema, ruleOriginSchema } from './rules.js';
+import { MAX_SEARCH_LENGTH } from './search.js';
 
 // ---------------------------------------------------------------------------
 // Building blocks
@@ -48,21 +54,21 @@ export const queryBooleanSchema = z.enum(['true', 'false']).transform((v) => v =
 /** Short free-form filter value from a query string. */
 const filterStringSchema = z.string().trim().min(1).max(256);
 
+/** The parts of a comma-separated list, or of a parameter that is there several times. */
+const listParamSchema = z.union([z.string(), z.array(z.string())]).transform((raw) =>
+  (Array.isArray(raw) ? raw : [raw])
+    .flatMap((part) => part.split(','))
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0),
+);
+
 /**
  * A comma-separated list (or repeated parameter) of enum values, e.g. `level=high,critical`.
  * Always yields a non-empty, de-duplicated array.
  */
 export function csvEnumSchema<const T extends readonly [string, ...string[]]>(values: T) {
-  const item = z.enum(values);
-  return z
-    .union([z.string(), z.array(z.string())])
-    .transform((raw) =>
-      (Array.isArray(raw) ? raw : [raw])
-        .flatMap((part) => part.split(','))
-        .map((part) => part.trim())
-        .filter((part) => part.length > 0),
-    )
-    .pipe(z.array(item).min(1))
+  return listParamSchema
+    .pipe(z.array(z.enum(values)).min(1))
     .transform((items) => [...new Set(items)]);
 }
 
@@ -80,6 +86,26 @@ function fromNotAfterTo(value: { from?: string | undefined; to?: string | undefi
   );
 }
 const fromNotAfterToMessage = { message: '`from` must not be after `to`', path: ['from'] };
+
+/** The width of a time series' steps. */
+export const BUCKETS = ['5m', '1h', '1d'] as const;
+export const bucketSchema = z.enum(BUCKETS);
+export type Bucket = z.infer<typeof bucketSchema>;
+
+/** What a time series is asked with. */
+const seriesParams = {
+  bucket: bucketSchema.default('1h'),
+  /** Minutes the reader's clock is ahead of UTC: a day of a chart begins at their midnight. */
+  utcOffset: z.coerce
+    .number()
+    .int()
+    .min(-12 * 60)
+    .max(14 * 60)
+    .default(0),
+};
+
+const countSchema = z.number().int().min(0);
+const timeBucketSchema = z.object({ t: z.iso.datetime(), count: countSchema });
 
 /** A page of a keyset-paginated list. */
 export function pageSchema<T extends z.ZodType>(item: T) {
@@ -186,24 +212,118 @@ export type IngestSummary = z.infer<typeof ingestSummarySchema>;
 // Events
 // ---------------------------------------------------------------------------
 
-export const eventsQuerySchema = timeRangeQuerySchema
-  .extend({
-    source: sourceTypeSchema.optional(),
-    host: filterStringSchema.optional(),
-    user: filterStringSchema.optional(),
-    ip: filterStringSchema.optional(),
-    action: filterStringSchema.optional(),
-    outcome: outcomeSchema.optional(),
-    /** Full-text search on `message`. */
-    q: filterStringSchema.optional(),
-    cursor: cursorSchema.optional(),
-    limit: limitSchema,
-  })
+/** What is asked of the events of a period, the same for a page, for counts and for a file. */
+const eventConditionsSchema = timeRangeQuerySchema.extend({
+  source: sourceTypeSchema.optional(),
+  host: filterStringSchema.optional(),
+  user: filterStringSchema.optional(),
+  ip: filterStringSchema.optional(),
+  action: filterStringSchema.optional(),
+  outcome: outcomeSchema.optional(),
+  /** A search in the language of `parseSearch` (ARCHITECTURE §8.7). */
+  q: z.string().max(MAX_SEARCH_LENGTH).optional(),
+});
+
+export const eventsQuerySchema = eventConditionsSchema
+  .extend({ cursor: cursorSchema.optional(), limit: limitSchema })
   .refine(fromNotAfterTo, fromNotAfterToMessage);
 export type EventsQuery = z.infer<typeof eventsQuerySchema>;
 
+export const EVENT_EXPORT_FORMATS = ['csv', 'ndjson'] as const;
+export type EventExportFormat = (typeof EVENT_EXPORT_FORMATS)[number];
+/** The most events a file takes: the newest ones. */
+export const MAX_EXPORTED_EVENTS = 100_000;
+
+export const eventExportQuerySchema = eventConditionsSchema
+  .extend({ format: z.enum(EVENT_EXPORT_FORMATS).default('csv') })
+  .refine(fromNotAfterTo, fromNotAfterToMessage);
+export type EventExportQuery = z.infer<typeof eventExportQuerySchema>;
+
+/** Fields whose values one request counts. */
+export const MAX_COUNTED_FIELDS = 12;
+/** Values of each field in one answer. */
+export const MAX_COUNTED_VALUES = 50;
+
+export const eventValuesQuerySchema = eventConditionsSchema
+  .extend({
+    /** Names as a search takes them, with commas between: `user,process.name,EventID`. */
+    fields: listParamSchema
+      .pipe(z.array(z.string().max(256)).min(1).max(MAX_COUNTED_FIELDS))
+      .transform((names) => [...new Set(names)]),
+    limit: z.coerce.number().int().min(1).max(MAX_COUNTED_VALUES).default(5),
+  })
+  .refine(fromNotAfterTo, fromNotAfterToMessage);
+export type EventValuesQuery = z.infer<typeof eventValuesQuerySchema>;
+
+const fieldValuesSchema = z.object({
+  field: z.string(),
+  /** Of the events that were counted, the ones that have the field. */
+  events: countSchema,
+  /** How many different values it has in them. */
+  different: countSchema,
+  /** The most frequent ones. One too long to be searched for is cut (`MAX_SEARCH_LENGTH`). */
+  values: z.array(z.object({ value: z.string(), events: countSchema })),
+});
+export type FieldValues = z.infer<typeof fieldValuesSchema>;
+
+export const eventValuesSchema = z.object({
+  /** The events that were counted. */
+  events: countSchema,
+  /** Whether those are all the events the search finds, or the newest of them. */
+  complete: z.boolean(),
+  fields: z.array(fieldValuesSchema),
+});
+export type EventValues = z.infer<typeof eventValuesSchema>;
+
+export const eventHistogramQuerySchema = eventConditionsSchema
+  .extend(seriesParams)
+  .refine(fromNotAfterTo, fromNotAfterToMessage);
+export type EventHistogramQuery = z.infer<typeof eventHistogramQuerySchema>;
+
+export const eventHistogramSchema = z.object({
+  /** The events the search finds. */
+  events: countSchema,
+  /** Only the times that have any. */
+  overTime: z.array(timeBucketSchema),
+});
+export type EventHistogram = z.infer<typeof eventHistogramSchema>;
+
 export const eventsPageSchema = pageSchema(normalizedEventSchema);
 export type EventsPage = z.infer<typeof eventsPageSchema>;
+
+// ---------------------------------------------------------------------------
+// Saved searches: /api/searches
+// ---------------------------------------------------------------------------
+
+/** The most searches kept, for everyone who uses the dashboard. */
+export const MAX_SAVED_SEARCHES = 200;
+export const MAX_SEARCH_NAME_LENGTH = 80;
+
+export const savedSearchBodySchema = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_SEARCH_NAME_LENGTH)
+    // Printable text only, like the label of a token.
+    .regex(/^[^\p{Cc}\p{Cf}]+$/u, 'must not contain control characters'),
+  /** In the language of `parseSearch`; what is kept is what to look for, not when. */
+  q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH),
+});
+export type SavedSearchBody = z.infer<typeof savedSearchBodySchema>;
+
+export const savedSearchSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  q: z.string(),
+  createdBy: z.string(),
+  createdAt: utcTimestampSchema,
+});
+export type SavedSearch = z.infer<typeof savedSearchSchema>;
+
+/** Every saved search, by name. */
+export const savedSearchListSchema = z.object({ items: z.array(savedSearchSchema) });
+export type SavedSearchList = z.infer<typeof savedSearchListSchema>;
 
 // ---------------------------------------------------------------------------
 // Alerts
@@ -326,17 +446,10 @@ export type RulePatchBody = z.infer<typeof rulePatchBodySchema>;
 // GET /api/stats/overview
 // ---------------------------------------------------------------------------
 
-export const BUCKETS = ['5m', '1h', '1d'] as const;
-export const bucketSchema = z.enum(BUCKETS);
-export type Bucket = z.infer<typeof bucketSchema>;
-
 export const statsOverviewQuerySchema = timeRangeQuerySchema
-  .extend({ bucket: bucketSchema.default('1h') })
+  .extend(seriesParams)
   .refine(fromNotAfterTo, fromNotAfterToMessage);
 export type StatsOverviewQuery = z.infer<typeof statsOverviewQuerySchema>;
-
-const countSchema = z.number().int().min(0);
-const timeBucketSchema = z.object({ t: z.iso.datetime(), count: countSchema });
 
 export const statsOverviewResponseSchema = z.object({
   events: countSchema,

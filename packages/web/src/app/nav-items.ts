@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useOverviewStats } from '../api/hooks';
-import { rangeQuery } from '../lib/time-range';
+import { seriesQuery } from '../lib/time-range';
 
 export type NavKey =
   | 'overview'
@@ -87,10 +87,7 @@ export function useNewAlertCount(): number | undefined {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const query = useMemo(
-    () => ({ ...rangeQuery({ kind: 'preset', preset: '24h' }, now), bucket: '1h' as const }),
-    [now],
-  );
+  const query = useMemo(() => seriesQuery({ kind: 'preset', preset: '24h' }, now), [now]);
   const stats = useOverviewStats(query);
   return stats.data?.alerts.byStatus.new;
 }

@@ -5,11 +5,17 @@
  * the result.
  */
 import { performance } from 'node:perf_hooks';
-import { DEFAULT_PAGE_LIMIT } from '@centinela/shared';
+import { DEFAULT_PAGE_LIMIT, parseSearch } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { alertCountsByTechnique, listAlerts } from '../db/alerts.js';
-import { eventsForAlert, listEvents, type EventFilter } from '../db/events-read.js';
+import {
+  eventHistogram,
+  eventsForAlert,
+  frequentValues,
+  listEvents,
+  type EventFilter,
+} from '../db/events-read.js';
 import { listHosts } from '../db/hosts.js';
 import { toCount } from '../db/sql.js';
 import { overviewStats } from '../db/stats.js';
@@ -200,6 +206,16 @@ function eventSearch(
   };
 }
 
+/** A search in the language people type it in. */
+function search(text: string): Partial<EventFilter> {
+  const parsed = parseSearch(text);
+  if (!parsed.ok) throw new Error(`${text}: ${parsed.error.code}`);
+  return { search: parsed.search };
+}
+
+/** The fields that the panel beside the events shows before anyone adds one. */
+const PANEL_FIELDS = ['host', 'user', 'ip', 'action', 'outcome', 'source'];
+
 /** What people ask of the dashboard, page by page. */
 export const SEARCHES: readonly Search[] = [
   eventSearch('events-24h', '', 1),
@@ -209,10 +225,47 @@ export const SEARCHES: readonly Search[] = [
   eventSearch('host-none-all', 'a host with no events', 'all', () => ({ host: 'retired-07' })),
   eventSearch('user-all', 'a rare user', 'all', ({ rareUser }) => ({ user: rareUser })),
   eventSearch('ip-all', 'a rare address', 'all', ({ rareIp }) => ({ ip: rareIp })),
-  eventSearch('text-common-all', 'a common word (session)', 'all', () => ({ q: 'session' })),
-  eventSearch('text-uncommon-all', 'an uncommon word (deploy)', 'all', () => ({ q: 'deploy' })),
-  eventSearch('text-rare-all', 'a rare word (sekurlsa)', 'all', () => ({ q: 'sekurlsa' })),
-  eventSearch('text-none-all', 'a word that is nowhere', 'all', () => ({ q: 'xqzwv' })),
+  eventSearch('text-common-all', 'a common word (session)', 'all', () => search('session')),
+  eventSearch('text-uncommon-all', 'an uncommon word (deploy)', 'all', () => search('deploy')),
+  eventSearch('text-rare-all', 'a rare word (sekurlsa)', 'all', () => search('sekurlsa')),
+  eventSearch('text-none-all', 'a word that is nowhere', 'all', () => search('xqzwv')),
+  eventSearch('field-all', 'a field (LogonType:7)', 'all', () => search('LogonType:7')),
+  eventSearch('program-all', 'a program (process.name:certutil.exe)', 'all', () =>
+    search('process.name:certutil.exe'),
+  ),
+  // The first is mostly what to leave out, and no index helps with the second.
+  eventSearch('several-7d', 'three conditions', 7, () =>
+    search('failure not ip:10.0.0.0/8 not user:(root or admin)'),
+  ),
+  eventSearch('part-24h', 'part of a word (*katz*)', 1, () => search('*katz*')),
+  ...([1, 30] as const).flatMap((days): Search[] => [
+    {
+      id: `values-${days}d`,
+      label: `Fields panel, ${RANGE_LABELS[days]}`,
+      run: (pool, context) =>
+        frequentValues(pool, PANEL_FIELDS, { from: from(context, days), to: context.now }, 5),
+    },
+    {
+      id: `over-time-${days}d`,
+      label: `Events over time, ${RANGE_LABELS[days]}`,
+      run: (pool, context) =>
+        eventHistogram(
+          pool,
+          { from: from(context, days), to: context.now },
+          { bucket: days === 30 ? '1d' : '1h', utcOffset: 0 },
+        ),
+    },
+  ]),
+  {
+    id: 'over-time-most-30d',
+    label: 'Events over time (outcome:success), last 30 days',
+    run: (pool, context) =>
+      eventHistogram(
+        pool,
+        { from: from(context, 30), to: context.now, ...search('outcome:success') },
+        { bucket: '1d', utcOffset: 0 },
+      ),
+  },
   ...([1, 7, 30] as const).map((days): Search => ({
     id: `overview-${days}d`,
     label: `Overview, ${RANGE_LABELS[days]}`,
@@ -220,7 +273,7 @@ export const SEARCHES: readonly Search[] = [
       overviewStats(
         pool,
         { from: from(context, days), to: context.now },
-        days === 30 ? '1d' : '1h',
+        { bucket: days === 30 ? '1d' : '1h', utcOffset: 0 },
       ),
   })),
   {

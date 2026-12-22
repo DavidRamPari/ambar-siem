@@ -26,7 +26,7 @@ interface Columns {
 }
 
 /** How a name's value comes from another's. */
-type Derivation =
+export type Derivation =
   /** The same value. */
   | 'same'
   /** A whole number, written as text. */
@@ -42,7 +42,7 @@ type Derivation =
  * A name, how it comes from another, and which: a field, or a column when it begins with
  * `@`. With a fourth, the rule only holds for events that have that field.
  */
-type Rule = readonly [name: string, derivation: Derivation, from: string, onlyWith?: string];
+export type Rule = readonly [name: string, derivation: Derivation, from: string, onlyWith?: string];
 
 /** Every event: `buildEvent` gives it these. */
 const EVERY: readonly Rule[] = [
@@ -128,7 +128,7 @@ const FORTIGATE: readonly Rule[] = [
   ['observer.serial_number', 'same', 'devid'],
 ];
 
-type Rules = Readonly<Record<SourceType, readonly Rule[]>>;
+export type Rules = Readonly<Record<SourceType, readonly Rule[]>>;
 
 const VERSION_1: Rules = {
   linux_auth: [...EVERY, ['source.address', 'same', '@srcIp']],

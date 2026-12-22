@@ -108,7 +108,7 @@
     },
     "audit": {
       "title": "Registro de auditoría",
-      "description": "Inicios de sesión, triage, cambios de reglas, tokens y hosts, y cargas, del más reciente al más antiguo.",
+      "description": "Inicios de sesión, triage, cambios de reglas, tokens y hosts, cargas, descargas y búsquedas guardadas, del más reciente al más antiguo.",
       "filter": "Acción",
       "empty": "Sin entradas",
       "at": "Cuándo",
@@ -133,7 +133,10 @@
         "connector_create": "Conector agregado",
         "connector_update": "Conector modificado",
         "connector_delete": "Conector eliminado",
-        "events_expire": "Día de eventos eliminado"
+        "events_expire": "Día de eventos eliminado",
+        "events_export": "Eventos descargados",
+        "search_save": "Búsqueda guardada",
+        "search_delete": "Búsqueda borrada"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -207,6 +210,10 @@
       "notFound": {
         "title": "No encontrado",
         "action": "Puede que se haya eliminado o que el enlace esté desactualizado. Vuelve a la lista y ábrelo desde allí."
+      },
+      "tooSlow": {
+        "title": "La búsqueda tardó demasiado",
+        "action": "Elige un periodo más corto, o agrega una palabra o un valor que buscar."
       },
       "rejected": {
         "title": "El servidor rechazó la solicitud",
@@ -322,7 +329,7 @@
     },
     "events": {
       "title": "Eventos",
-      "description": "Cada línea de log que recibió Ámbar, normalizada. Busca por tiempo, origen, host, usuario, IP o texto."
+      "description": "Busca en todo lo que llegó. Toca + o − junto a un valor para quedarte con él o dejarlo fuera."
     },
     "attack": {
       "title": "ATT&CK",
@@ -395,6 +402,11 @@
     },
     "eventsTotal": "Eventos",
     "alertsTotal": "Alertas",
+    "eventsPer": {
+      "5m": "Eventos cada 5 minutos",
+      "1h": "Eventos por hora",
+      "1d": "Eventos por día"
+    },
     "alertsPer": {
       "5m": "Alertas cada 5 minutos",
       "1h": "Alertas por hora",
@@ -587,18 +599,82 @@
     "loading": "Cargando la guía de respuesta…"
   },
   "events": {
-    "filters": {
+    "search": {
       "form": "Búsqueda de eventos",
-      "source": "Origen",
-      "outcome": "Resultado",
-      "host": "Host",
-      "user": "Usuario",
-      "ip": "IP de origen",
-      "action": "Acción",
-      "q": "Texto en el mensaje",
-      "qPlaceholder": "Busca en el texto de los mensajes",
-      "allSources": "Todos los orígenes",
-      "allOutcomes": "Todos los resultados"
+      "label": "Busca en los eventos",
+      "placeholder": "Palabras, o un campo y su valor: user:root",
+      "clear": "Borrar la búsqueda",
+      "help": "Cómo buscar",
+      "problemAt": "{{problem}} (carácter {{value}}).",
+      "problems": {
+        "too_long": "La búsqueda es demasiado larga",
+        "too_complex": "La búsqueda tiene demasiadas partes",
+        "bad_character": "Ningún registro puede tener este carácter",
+        "unclosed_quote": "Esta comilla nunca se cierra",
+        "unclosed_parenthesis": "Este paréntesis nunca se cierra",
+        "unexpected_parenthesis": "Este paréntesis no cierra nada",
+        "missing_term": "Aquí falta algo",
+        "missing_value": "El valor va justo después de los dos puntos; un texto con dos puntos va entre comillas",
+        "missing_operator": "Escribe «or» entre los valores de una lista"
+      },
+      "examples": {
+        "intro": "Las palabras se encuentran por su comienzo, así que «fail» encuentra «failed», y las mayúsculas no importan. Elige un ejemplo para empezar con él.",
+        "use": "Usar el ejemplo {{example}}",
+        "words": "Eventos que dicen las dos palabras, en cualquier orden",
+        "phrase": "El texto exacto",
+        "field": "Un campo con su valor",
+        "list": "Cualquiera de varios valores, y una exclusión con comodín",
+        "network": "Todas las direcciones de una red",
+        "number": "Un número con el que comparar",
+        "present": "Eventos que tienen el campo"
+      }
+    },
+    "mistake": {
+      "title": "Esta búsqueda tiene un error",
+      "description": "Corrígelo en la caja de arriba para ver los eventos."
+    },
+    "found": {
+      "total_one": "evento",
+      "total_other": "eventos",
+      "tooMany": "Hay demasiados eventos para contarlos a tiempo. Elige un periodo más corto para ver cuántos son.",
+      "export": "Descargar estos eventos en {{format}}",
+      "newest": "El archivo lleva los {{value}} más recientes.",
+      "formats": {
+        "csv": "CSV",
+        "ndjson": "JSON"
+      }
+    },
+    "values": {
+      "title": "Campos",
+      "loading": "Cargando los valores de los campos…",
+      "keep": "Quedarte con los eventos con {{field}} {{value}}",
+      "leaveOut": "Dejar fuera los eventos con {{field}} {{value}}",
+      "different_one": "{{value}} valor",
+      "different_other": "{{value}} valores",
+      "nobody": "Ninguno de estos eventos lo tiene.",
+      "empty": "(vacío)",
+      "more": "Más valores",
+      "less": "Menos valores",
+      "newest": "Contado en los {{value}} eventos más recientes.",
+      "tooMany": "Hay demasiados eventos para contarlos a tiempo.",
+      "another": "Otro campo",
+      "add": "Agregar el campo",
+      "remove": "Quitar el campo {{field}}"
+    },
+    "saved": {
+      "title": "Búsquedas guardadas",
+      "save": "Guardar búsqueda",
+      "list": "Guardadas ({{value}})",
+      "name": "Nombre de la búsqueda",
+      "hint": "Guarda lo que buscas, no el periodo.",
+      "confirm": "Guardar",
+      "cancel": "Cancelar",
+      "done": "Guardada como «{{name}}»",
+      "taken": "Ya hay una búsqueda guardada con ese nombre.",
+      "full": "Ya hay {{value}} búsquedas guardadas. Borra una primero.",
+      "delete": "Borrar «{{name}}»",
+      "confirmDelete": "Borrar",
+      "notDeleted": "No se pudo borrar «{{name}}»"
     },
     "table": {
       "caption": "Eventos, del más reciente al más antiguo",
@@ -626,12 +702,13 @@
       "value": "Valor",
       "fieldsHint": "La vista contra la que comparan las reglas de detección.",
       "loading": "Cargando el evento…",
-      "copy": "Copiar",
+      "actions": "Buscar y copiar",
       "copyField": "Copiar el valor de {{field}}"
     },
     "empty": {
       "title": "Sin eventos",
-      "description": "Ningún evento coincide con esta búsqueda en este periodo."
+      "description": "Ningún evento coincide con esta búsqueda en este periodo.",
+      "wider": "Buscar {{period}}"
     },
     "loading": "Cargando eventos…"
   },

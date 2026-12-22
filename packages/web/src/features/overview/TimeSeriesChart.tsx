@@ -50,8 +50,11 @@ export function TimeSeriesChart({
   hideTimes = false,
 }: TimeSeriesChartProps) {
   const format = useFormat();
+  // A day is told by its noon: when the clocks change, some days begin an hour before midnight.
+  const noon = (iso: string) => new Date(Date.parse(iso) + 12 * 60 * 60 * 1000).toISOString();
   const tick = (iso: string) =>
-    bucket === '1d' ? (format.shortDateTime(iso).split(',')[0] ?? iso) : format.time(iso);
+    bucket === '1d' ? (format.shortDateTime(noon(iso)).split(',')[0] ?? iso) : format.time(iso);
+  const whole = (iso: string) => (bucket === '1d' ? format.date(noon(iso)) : format.dateTime(iso));
   const points = data.map((point) => ({ ...point }));
   const ticks = countTicks(maxCount(data));
   const color = series === 'events' ? 'var(--c-chart-events)' : 'var(--c-chart-alerts)';
@@ -91,7 +94,7 @@ export function TimeSeriesChart({
       labelStyle={{ color: 'var(--c-muted)' }}
       itemStyle={{ color: 'var(--c-fg)' }}
       cursor={kind === 'bar' ? { fill: 'var(--c-hover)' } : { stroke: 'var(--c-line-strong)' }}
-      labelFormatter={(value) => (typeof value === 'string' ? format.dateTime(value) : '')}
+      labelFormatter={(value) => (typeof value === 'string' ? whole(value) : '')}
       formatter={(value) => [typeof value === 'number' ? format.number(value) : '', label]}
     />,
   ];
@@ -127,7 +130,7 @@ export function TimeSeriesChart({
           <tbody>
             {data.map((point) => (
               <tr key={point.t}>
-                <th scope="row">{format.dateTime(point.t)}</th>
+                <th scope="row">{whole(point.t)}</th>
                 <td>{format.number(point.count)}</td>
               </tr>
             ))}

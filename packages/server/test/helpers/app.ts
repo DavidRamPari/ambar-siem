@@ -6,6 +6,7 @@ import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createConnectors } from '../../src/connectors/index.js';
 import type { Fetch } from '../../src/connectors/http.js';
+import type { SearchLimits } from '../../src/db/search-reader.js';
 import type { AppDeps } from '../../src/deps.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createLogger } from '../../src/logger.js';
@@ -36,6 +37,8 @@ export interface TestAppOptions {
   connectorNow?: () => Date;
   /** Where the server logs, to read what it wrote; by default the configured level, stdout. */
   logStream?: DestinationStream;
+  /** What searches may take of the database (S20). */
+  searchLimits?: SearchLimits;
 }
 
 /** The default network of connectors in tests: none. */
@@ -79,6 +82,7 @@ export function createTestApp(options: TestAppOptions) {
       log: logger,
       ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
     }),
+    ...(options.searchLimits === undefined ? {} : { searchLimits: options.searchLimits }),
   };
   const app = createApp(deps);
   return { app: options.signedIn === false ? app : signedInApp(app, config, options.pool), deps };

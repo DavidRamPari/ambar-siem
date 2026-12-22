@@ -1,67 +1,58 @@
 /**
  * Numbers for `GET /api/stats/overview` (ARCHITECTURE §9). Events are counted by `ts`,
- * alerts by `last_seen` (as in the alerts list). Time series use `date_bin` aligned to
- * the Unix epoch and contain only non-empty buckets; the dashboard fills the gaps (S3-03).
+ * alerts by `last_seen` (as in the alerts list).
  */
 import {
   alertStatusSchema,
   levelSchema,
   type AlertStatus,
-  type Bucket,
   type Level,
   type StatsOverviewResponse,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
 import type { TimeRange } from './events-read.js';
-import { toCount } from './sql.js';
-
-export const BUCKET_INTERVALS: Readonly<Record<Bucket, string>> = {
-  '5m': '5 minutes',
-  '1h': '1 hour',
-  '1d': '1 day',
-};
+import { SqlParams, toCount } from './sql.js';
+import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
 
 /** Entries in each top-10 list. */
 export const TOP_LIMIT = 10;
 
-const EPOCH = "TIMESTAMPTZ '1970-01-01 00:00:00+00'";
-
-interface SeriesRow {
-  t: Date;
-  count: string;
+/** How many rows of a table each step of time has. */
+async function countOverTime(
+  pool: Pool,
+  table: { readonly name: string; readonly time: string },
+  { from, to }: TimeRange,
+  steps: Steps,
+) {
+  const params = new SqlParams();
+  const { rows } = await pool.query<SeriesRow>(
+    `SELECT ${stepOf(table.time, steps, params)} AS t, count(*) AS count FROM ${table.name}
+      WHERE ${table.time} >= ${params.add(from)} AND ${table.time} <= ${params.add(to)}
+      GROUP BY 1 ORDER BY 1`,
+    params.values,
+  );
+  return toSeries(rows);
 }
-
-const toSeries = (rows: SeriesRow[]) =>
-  rows.map((r) => ({ t: r.t.toISOString(), count: toCount(r.count) }));
 
 export async function overviewStats(
   pool: Pool,
   range: TimeRange,
-  bucket: Bucket,
+  steps: Steps,
 ): Promise<StatsOverviewResponse> {
   const { from, to } = range;
-  const interval = BUCKET_INTERVALS[bucket];
-  const [events, eventSeries, alertCounts, alertSeries, topIps, topUsers, topRules] =
+  const [events, eventsOverTime, alertCounts, alertsOverTime, topIps, topUsers, topRules] =
     await Promise.all([
       pool.query<{ count: string }>(
         'SELECT count(*) AS count FROM events WHERE ts >= $1 AND ts <= $2',
         [from, to],
       ),
-      pool.query<SeriesRow>(
-        `SELECT date_bin($3::interval, ts, ${EPOCH}) AS t, count(*) AS count
-           FROM events WHERE ts >= $1 AND ts <= $2 GROUP BY 1 ORDER BY 1`,
-        [from, to, interval],
-      ),
+      countOverTime(pool, { name: 'events', time: 'ts' }, range, steps),
       pool.query<{ level: string; status: string; count: string }>(
         `SELECT level, status, count(*) AS count
            FROM alerts WHERE last_seen >= $1 AND last_seen <= $2 GROUP BY level, status`,
         [from, to],
       ),
-      pool.query<SeriesRow>(
-        `SELECT date_bin($3::interval, last_seen, ${EPOCH}) AS t, count(*) AS count
-           FROM alerts WHERE last_seen >= $1 AND last_seen <= $2 GROUP BY 1 ORDER BY 1`,
-        [from, to, interval],
-      ),
+      countOverTime(pool, { name: 'alerts', time: 'last_seen' }, range, steps),
       pool.query<{ ip: string; count: string }>(
         `SELECT host(src_ip) AS ip, count(*) AS count
            FROM events WHERE ts >= $1 AND ts <= $2 AND src_ip IS NOT NULL
@@ -105,8 +96,8 @@ export async function overviewStats(
   return {
     events: toCount(events.rows[0]?.count),
     alerts: { total, byLevel, byStatus },
-    eventsOverTime: toSeries(eventSeries.rows),
-    alertsOverTime: toSeries(alertSeries.rows),
+    eventsOverTime,
+    alertsOverTime,
     topSourceIps: topIps.rows.map((r) => ({ ip: r.ip, count: toCount(r.count) })),
     topUsers: topUsers.rows.map((r) => ({ user: r.user_name, count: toCount(r.count) })),
     topRules: topRules.rows.map((r) => ({

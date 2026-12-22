@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import type { NormalizedEvent } from '@centinela/shared';
+import type { NormalizedEvent, SearchEditor } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { useEvent } from '../../api/hooks';
 import type { ReactNode } from 'react';
@@ -14,15 +14,29 @@ import { ErrorState } from '../../components/ui/States';
 import { useFormat } from '../../lib/format';
 import { OutcomeLabel } from './OutcomeLabel';
 import { displayUser } from '../alerts/entities';
+import { ValueButtons } from './ValueButtons';
 
-/** Event detail: normalized fields, the rule-matching field view and the raw message. */
-export function EventDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+/** The search on the page, which the values of the event can narrow. */
+interface Narrow {
+  editor: SearchEditor;
+  onSearch: (q: string) => void;
+}
+
+/**
+ * Event detail: normalized fields, the rule-matching field view and the raw message. Each
+ * value can be copied, kept in the search or left out of it.
+ */
+export function EventDrawer({
+  id,
+  onClose,
+  ...narrow
+}: Narrow & { id: string; onClose: () => void }) {
   const { t } = useTranslation();
   const event = useEvent(id);
   return (
     <Drawer title={t('events.drawer.title')} onClose={onClose}>
       {event.data !== undefined ? (
-        <EventDetail event={event.data} />
+        <EventDetail event={event.data} {...narrow} />
       ) : event.isError ? (
         <ErrorState error={event.error} onRetry={() => event.refetch()} />
       ) : (
@@ -32,8 +46,10 @@ export function EventDrawer({ id, onClose }: { id: string; onClose: () => void }
   );
 }
 
-function EventDetail({ event }: { event: NormalizedEvent }) {
+function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) {
   const { t } = useTranslation();
+  const buttons = (field: string, value: string | number | undefined) =>
+    value === undefined ? null : <ValueButtons field={field} value={value} {...narrow} />;
   const format = useFormat();
   const fields = Object.entries(event.fields).sort(([a], [b]) => a.localeCompare(b));
   return (
@@ -50,28 +66,60 @@ function EventDetail({ event }: { event: NormalizedEvent }) {
               term: t('events.drawer.ingestedAt'),
               value: <time dateTime={event.ingestedAt}>{format.dateTime(event.ingestedAt)}</time>,
             },
-            { term: t('events.table.source'), value: t(`sources.${event.source}`) },
+            {
+              term: t('events.table.source'),
+              value: (
+                <WithButtons buttons={buttons('source', event.source)}>
+                  {t(`sources.${event.source}`)}
+                </WithButtons>
+              ),
+            },
             {
               term: t('events.table.host'),
-              value: <Copyable value={event.host} />,
+              value: <Copyable value={event.host} buttons={buttons('host', event.host)} />,
             },
-            { term: t('events.drawer.category'), value: t(`categories.${event.category}`) },
+            {
+              term: t('events.drawer.category'),
+              value: (
+                <WithButtons buttons={buttons('category', event.category)}>
+                  {t(`categories.${event.category}`)}
+                </WithButtons>
+              ),
+            },
             {
               term: t('events.table.action'),
-              value: <span className="font-mono">{event.action}</span>,
+              value: (
+                <WithButtons buttons={buttons('action', event.action)}>
+                  <span className="font-mono">{event.action}</span>
+                </WithButtons>
+              ),
             },
-            { term: t('events.table.outcome'), value: <OutcomeLabel outcome={event.outcome} /> },
+            {
+              term: t('events.table.outcome'),
+              value: (
+                <WithButtons buttons={buttons('outcome', event.outcome)}>
+                  <OutcomeLabel outcome={event.outcome} />
+                </WithButtons>
+              ),
+            },
             {
               term: t('events.table.user'),
-              value: <Copyable value={displayUser(event)} />,
+              value: <Copyable value={displayUser(event)} buttons={buttons('user', event.user)} />,
             },
             {
               term: t('events.table.srcIp'),
-              value: <Copyable value={event.srcIp} feminine />,
+              value: <Copyable value={event.srcIp} feminine buttons={buttons('ip', event.srcIp)} />,
             },
             {
               term: t('events.drawer.srcPort'),
-              value: event.srcPort ?? <None />,
+              value:
+                event.srcPort === undefined ? (
+                  <None />
+                ) : (
+                  <WithButtons buttons={buttons('port', event.srcPort)}>
+                    {event.srcPort}
+                  </WithButtons>
+                ),
             },
             {
               term: t('events.drawer.logsources'),
@@ -115,7 +163,7 @@ function EventDetail({ event }: { event: NormalizedEvent }) {
                   {t('events.drawer.value')}
                 </th>
                 <th scope="col" className="py-2 pl-2">
-                  <span className="sr-only">{t('events.drawer.copy')}</span>
+                  <span className="sr-only">{t('events.drawer.actions')}</span>
                 </th>
               </tr>
             </thead>
@@ -133,10 +181,13 @@ function EventDetail({ event }: { event: NormalizedEvent }) {
                   </td>
                   <td className="py-0.5 pl-2 whitespace-nowrap">
                     {value === null ? null : (
-                      <CopyButton
-                        value={String(value)}
-                        label={t('events.drawer.copyField', { field: key })}
-                      />
+                      <span className="flex items-center justify-end gap-1">
+                        <ValueButtons field={key} value={value} {...narrow} />
+                        <CopyButton
+                          value={String(value)}
+                          label={t('events.drawer.copyField', { field: key })}
+                        />
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -157,11 +208,14 @@ function Copyable({
   value,
   mono = false,
   feminine = false,
+  buttons,
 }: {
   value: string | null | undefined;
   mono?: boolean;
   /** For "None" in Spanish: the name of the field is feminine. */
   feminine?: boolean;
+  /** What narrows the search by the value. */
+  buttons?: ReactNode;
 }) {
   if (value === null || value === undefined || value === '') return <None feminine={feminine} />;
   return (
@@ -169,7 +223,17 @@ function Copyable({
       <span className={mono ? 'break-all font-mono text-small' : 'break-all font-mono'}>
         {value}
       </span>
+      {buttons ? <span className="ml-1.5 inline-flex">{buttons}</span> : null}
       <CopyButton value={value} />
+    </span>
+  );
+}
+
+function WithButtons({ buttons, children }: { buttons: ReactNode; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-2">
+      {children}
+      {buttons}
     </span>
   );
 }

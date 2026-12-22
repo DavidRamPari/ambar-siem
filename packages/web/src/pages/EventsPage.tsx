@@ -1,57 +1,225 @@
-import type { NormalizedEvent } from '@centinela/shared';
-import { useMemo } from 'react';
+import { editSearch, parseSearch, type NormalizedEvent } from '@centinela/shared';
+import { clsx } from 'clsx';
+import { ListFilter } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { flattenPages, useEventsList } from '../api/hooks';
+import { Button } from '../components/ui/Button';
 import { DataTable, TableSkeleton, type Column } from '../components/ui/DataTable';
 import { LoadMore } from '../components/ui/LoadMore';
 import { None } from '../components/ui/None';
 import { PageHeader } from '../components/ui/PageHeader';
 import { EmptyState, ErrorState, RefreshFailed, Updating } from '../components/ui/States';
-import { EventDrawer } from '../features/events/EventDrawer';
-import { EventFilterBar } from '../features/events/EventFilterBar';
-import {
-  EVENT_TEXT_FILTERS,
-  eventQueryParams,
-  readEventFilters,
-} from '../features/events/event-filters';
-import { eventGist } from '../features/events/gist';
-import { OutcomeLabel } from '../features/events/OutcomeLabel';
-import { displayUser } from '../features/alerts/entities';
-import { Truncate } from '../components/ui/Truncate';
-import { useFormat } from '../lib/format';
-import { useParamUpdater } from '../lib/search-params';
-import { writeTimeRange } from '../lib/time-range';
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
+import { Truncate } from '../components/ui/Truncate';
+import { displayUser } from '../features/alerts/entities';
+import { EventDrawer } from '../features/events/EventDrawer';
+import { EventsFound } from '../features/events/EventsFound';
+import { FieldsPanel } from '../features/events/FieldsPanel';
+import { OutcomeLabel } from '../features/events/OutcomeLabel';
+import {
+  SavedSearchButtons,
+  SavedSearchPanel,
+  type SavedView,
+} from '../features/events/SavedSearches';
+import { SearchBox } from '../features/events/SearchBox';
+import {
+  eventConditions,
+  readEventSearch,
+  writeEventSearch,
+  type EventSearch,
+} from '../features/events/event-search';
+import { eventGist } from '../features/events/gist';
 import { useDocumentTitle } from '../lib/document-title';
+import { useFormat } from '../lib/format';
+import { useMediaQuery, WIDE_QUERY } from '../lib/media';
+import { useParamUpdater } from '../lib/search-params';
+import { widerPreset, writeTimeRange, type RangePreset } from '../lib/time-range';
 
 const eventIdSchema = z.uuid();
+const PAGE = 50;
+const FIELDS_ID = 'event-fields';
 
 /**
- * Events (direction D): the time range at the top right, the search in one toolbar, then
- * the table; a row opens the event in a drawer. On a phone the rows are cards. The last
- * column has the room that is left and says what each event says (`eventGist`): the raw
- * line begins with the time and the host, which two other columns already show.
+ * Events (direction D): the time range at the top right, the search with its language, how
+ * many events it finds and when, and under that the fields they have beside the events
+ * themselves; a row opens the event in a drawer. The URL holds the whole search, so a link
+ * or the back button brings it back.
  */
 export default function EventsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('pages.events.title'));
-  const format = useFormat();
   const [params] = useSearchParams();
   const update = useParamUpdater();
-  // The drawer is part of the URL too, so a link can open one event; it does not filter.
-  const listSearch = useMemo(() => {
+  // The drawer is part of the URL too, so a link can open one event; it does not search.
+  const written = useMemo(() => {
     const copy = new URLSearchParams(params);
     copy.delete('event');
     return copy.toString();
   }, [params]);
-  const filters = useMemo(() => readEventFilters(new URLSearchParams(listSearch)), [listSearch]);
-  const query = useMemo(() => eventQueryParams(filters), [filters]);
-  const list = useEventsList(query);
-  const events = flattenPages(list.data);
+  const search = useMemo(() => readEventSearch(new URLSearchParams(written)), [written]);
+  const [saved, setSaved] = useState<SavedView>();
+  const wide = useMediaQuery(WIDE_QUERY);
+  const [fieldsOpen, setFieldsOpen] = useState(false);
   const openId = eventIdSchema.safeParse(params.get('event'));
+  const onSearch = (q: string) => update((current) => writeEventSearch(current, q));
 
+  return (
+    <section>
+      <PageHeader
+        title={t('pages.events.title')}
+        description={t('pages.events.description')}
+        actions={
+          <TimeRangeSelect
+            compact
+            value={search.range}
+            onChange={(range) => update((current) => writeTimeRange(current, range))}
+          />
+        }
+      />
+      <SearchBox
+        q={search.q}
+        onSearch={onSearch}
+        actions={
+          <>
+            {wide ? null : (
+              <Button
+                icon={ListFilter}
+                aria-expanded={fieldsOpen}
+                aria-controls={fieldsOpen ? FIELDS_ID : undefined}
+                onClick={() => setFieldsOpen(!fieldsOpen)}
+              >
+                {t('events.values.title')}
+              </Button>
+            )}
+            <SavedSearchButtons q={search.q} view={saved} onView={setSaved} />
+          </>
+        }
+      >
+        <SavedSearchPanel q={search.q} view={saved} onView={setSaved} onSearch={onSearch} />
+      </SearchBox>
+      {parseSearch(search.q).ok ? (
+        <Results
+          search={search}
+          wide={wide}
+          fieldsOpen={fieldsOpen}
+          onSearch={onSearch}
+          onFields={(fields) => update({ fields })}
+          onOpen={(event) => update({ event: event.id })}
+          onPeriod={(preset) =>
+            update((current) => writeTimeRange(current, { kind: 'preset', preset }))
+          }
+        />
+      ) : (
+        <EmptyState
+          title={t('events.mistake.title')}
+          description={t('events.mistake.description')}
+        />
+      )}
+      {openId.success ? (
+        <EventDrawer
+          id={openId.data}
+          onClose={() => update({ event: undefined })}
+          editor={editSearch(search.q)}
+          onSearch={onSearch}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** What a search finds. */
+function Results({
+  search,
+  wide,
+  fieldsOpen,
+  onSearch,
+  onFields,
+  onOpen,
+  onPeriod,
+}: {
+  search: EventSearch;
+  /** There is room for the fields beside the events; without it they open over them. */
+  wide: boolean;
+  fieldsOpen: boolean;
+  onSearch: (q: string) => void;
+  onFields: (fields: string[]) => void;
+  onOpen: (event: NormalizedEvent) => void;
+  onPeriod: (preset: RangePreset) => void;
+}) {
+  const { t } = useTranslation();
+  // The same period for every request, so the numbers are of the events that are listed.
+  const conditions = useMemo(() => eventConditions(search), [search]);
+  const page = useMemo(() => ({ ...conditions, limit: PAGE }), [conditions]);
+  const list = useEventsList(page);
+  const events = flattenPages(list.data);
+  const names = useMemo(
+    () => [...new Set(events.flatMap((event) => Object.keys(event.fields)))].sort(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `events` is new on every render
+    [list.data],
+  );
+  // Nothing has no fields in common, so all the room is for what to do next.
+  const beside = wide && !(list.data !== undefined && events.length === 0);
+  const wider = widerPreset(search.range);
+  const panel = (
+    <FieldsPanel
+      q={search.q}
+      conditions={conditions}
+      added={search.fields}
+      names={names}
+      onSearch={onSearch}
+      onFields={onFields}
+    />
+  );
+  return (
+    <>
+      <EventsFound range={search.range} conditions={conditions} />
+      {!wide && fieldsOpen ? (
+        <div id={FIELDS_ID} className="mb-4 animate-expand-in">
+          {panel}
+        </div>
+      ) : null}
+      <div className={clsx(beside && 'grid grid-cols-[236px_minmax(0,1fr)] items-start gap-x-3.5')}>
+        {beside ? panel : null}
+        <EventList
+          list={list}
+          events={events}
+          onOpen={onOpen}
+          nothing={
+            <EmptyState
+              title={t('events.empty.title')}
+              description={t('events.empty.description')}
+              action={
+                wider === undefined ? null : (
+                  <Button onClick={() => onPeriod(wider)}>
+                    {t('events.empty.wider', { period: t(`timeRange.in.${wider}`) })}
+                  </Button>
+                )
+              }
+            />
+          }
+        />
+      </div>
+    </>
+  );
+}
+
+function EventList({
+  list,
+  events,
+  onOpen,
+  nothing,
+}: {
+  list: ReturnType<typeof useEventsList>;
+  events: NormalizedEvent[];
+  onOpen: (event: NormalizedEvent) => void;
+  /** What is said when there are none. */
+  nothing: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const format = useFormat();
   const columns: Array<Column<NormalizedEvent>> = [
     {
       id: 'time',
@@ -88,7 +256,8 @@ export default function EventsPage() {
       cell: (event) => (
         <Truncate text={event.action} mono className="max-w-[9rem] @4xl:max-w-[11rem]" />
       ),
-      className: '@4xl:w-44',
+      // The detail says most of what the name of the action does, and the fields count them.
+      className: 'hidden @6xl:table-cell w-44',
     },
     {
       id: 'outcome',
@@ -101,9 +270,9 @@ export default function EventsPage() {
       header: t('events.table.user'),
       cell: (event) => {
         const user = displayUser(event);
-        return user ? <Truncate text={user} mono className="max-w-[10rem]" /> : <None />;
+        return user ? <Truncate text={user} mono className="max-w-[9rem]" /> : <None />;
       },
-      className: 'hidden @5xl:table-cell w-40',
+      className: 'hidden @3xl:table-cell w-32',
     },
     {
       id: 'srcIp',
@@ -127,67 +296,43 @@ export default function EventsPage() {
     },
   ];
 
+  if (list.data === undefined) {
+    return list.isError ? (
+      <ErrorState error={list.error} onRetry={() => list.refetch()} />
+    ) : (
+      <TableSkeleton columns={columns} label={t('events.loading')} />
+    );
+  }
   return (
-    <section>
-      <PageHeader
-        title={t('pages.events.title')}
-        description={t('pages.events.description')}
-        actions={
-          <TimeRangeSelect
-            compact
-            value={filters.range}
-            onChange={(range) => update((current) => writeTimeRange(current, range))}
-          />
-        }
-      />
-      <EventFilterBar
-        key={EVENT_TEXT_FILTERS.map((key) => filters.text[key] ?? '').join('|')}
-        filters={filters}
-      />
-      {list.data === undefined ? (
-        list.isError ? (
-          <ErrorState error={list.error} onRetry={() => list.refetch()} />
-        ) : (
-          <TableSkeleton columns={columns} label={t('events.loading')} />
-        )
-      ) : (
-        <>
-          {list.isRefetchError ? (
-            <RefreshFailed error={list.error} onRetry={() => list.refetch()} />
-          ) : null}
-          <Updating active={list.isPlaceholderData}>
-            {events.length === 0 ? (
-              <EmptyState
-                title={t('events.empty.title')}
-                description={t('events.empty.description')}
-              />
-            ) : (
-              <>
-                <DataTable
-                  caption={t('events.table.caption')}
-                  columns={columns}
-                  rows={events}
-                  getRowId={(event) => event.id}
-                  rowLabel={(event) => `${event.host} ${event.action} ${format.dateTime(event.ts)}`}
-                  onOpen={(event) => update({ event: event.id })}
-                  renderCard={(event) => <EventCard event={event} />}
-                />
-                <LoadMore
-                  shown={events.length}
-                  hasMore={list.hasNextPage}
-                  loading={list.isFetchingNextPage}
-                  failed={list.isFetchNextPageError}
-                  onLoadMore={() => void list.fetchNextPage({ cancelRefetch: false })}
-                />
-              </>
-            )}
-          </Updating>
-        </>
-      )}
-      {openId.success ? (
-        <EventDrawer id={openId.data} onClose={() => update({ event: undefined })} />
+    <div className="min-w-0">
+      {list.isRefetchError ? (
+        <RefreshFailed error={list.error} onRetry={() => list.refetch()} />
       ) : null}
-    </section>
+      <Updating active={list.isPlaceholderData}>
+        {events.length === 0 ? (
+          nothing
+        ) : (
+          <>
+            <DataTable
+              caption={t('events.table.caption')}
+              columns={columns}
+              rows={events}
+              getRowId={(event) => event.id}
+              rowLabel={(event) => `${event.host} ${event.action} ${format.dateTime(event.ts)}`}
+              onOpen={onOpen}
+              renderCard={(event) => <EventCard event={event} />}
+            />
+            <LoadMore
+              shown={events.length}
+              hasMore={list.hasNextPage}
+              loading={list.isFetchingNextPage}
+              failed={list.isFetchNextPageError}
+              onLoadMore={() => void list.fetchNextPage({ cancelRefetch: false })}
+            />
+          </>
+        )}
+      </Updating>
+    </div>
   );
 }
 

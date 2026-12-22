@@ -19,6 +19,7 @@ import { createHealthRouter } from './health.js';
 import { createHostsRouter } from './hosts.js';
 import { createNotImplementedRouter } from './not-implemented.js';
 import { createRulesRouter } from './rules.js';
+import { createSearchesRouter } from './searches.js';
 import { createStatsRouter } from './stats.js';
 import { createStreamRouter } from './stream.js';
 
@@ -33,6 +34,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(auth.requireSession(), auth.requireCsrf);
   router.use(express.json({ limit: JSON_BODY_LIMIT }));
   router.use(createEventsRouter(deps));
+  router.use(createSearchesRouter(deps));
   router.use(createAlertsRouter(deps));
   router.use(createRulesRouter(deps));
   router.use(createPlaybookRouter(deps));

@@ -7,3 +7,4 @@ export * from './attack.js';
 export * from './playbook.js';
 export * from './hosts.js';
 export * from './connectors.js';
+export * from './search.js';

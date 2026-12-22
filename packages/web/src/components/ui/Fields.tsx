@@ -7,6 +7,7 @@ import { Check, ChevronDown, Minus, type LucideIcon } from 'lucide-react';
 import {
   useId,
   type InputHTMLAttributes,
+  type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
@@ -21,6 +22,7 @@ export const labelClass = 'text-small font-semibold text-fg';
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: string;
+  ref?: Ref<HTMLInputElement>;
 }
 
 export function TextField({ label, hint, className, id, ...props }: TextFieldProps) {
