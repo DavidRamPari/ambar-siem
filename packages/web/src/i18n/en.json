@@ -340,6 +340,18 @@
       "title": "Page not found",
       "description": "The page you are looking for does not exist.",
       "back": "Go to the overview"
+    },
+    "error": {
+      "broken": {
+        "title": "This page failed",
+        "description": "The rest of the dashboard still works. Load the page again and, if it fails again, give the message below to whoever runs Ámbar."
+      },
+      "missing": {
+        "title": "This page could not be loaded",
+        "description": "The server is not answering, or Ámbar is being updated. Wait a moment and load the page again."
+      },
+      "reload": "Load again",
+      "detail": "Error message"
     }
   },
   "overview": {
