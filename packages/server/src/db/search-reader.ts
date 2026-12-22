@@ -5,7 +5,7 @@
  * same connections, and has to find one.
  */
 import type { Pool, QueryResult, QueryResultRow } from 'pg';
-import { withTransaction } from './sql.js';
+import { isCancelled, queryUntil, withTransaction } from './sql.js';
 
 /** What a search is read through: the pool itself, or a turn with its limits. */
 export interface Reader {
@@ -66,10 +66,6 @@ function createTurns(atOnce: number, waiting: number): <T>(work: () => Promise<T
   };
 }
 
-/** `query_canceled`: a statement was stopped, by its deadline or because it was asked for. */
-const isCancelled = (err: unknown): boolean =>
-  err instanceof Error && 'code' in err && err.code === '57014';
-
 /** One statement with a deadline, stopped if `signal` says that nobody waits for it. */
 async function readWithin<R extends QueryResultRow>(
   pool: Pool,
@@ -86,23 +82,8 @@ async function readWithin<R extends QueryResultRow>(
         `SELECT pg_backend_pid() AS pid, set_config('statement_timeout', $1, true)`,
         [String(ms)],
       );
-      let stopping: Promise<unknown> | undefined;
-      const stop = () => {
-        stopping = pool
-          .query('SELECT pg_cancel_backend($1)', [rows[0]?.pid])
-          // Without a connection to ask with, the deadline stops it.
-          .catch(() => undefined);
-      };
       if (signal?.aborted) throw new SearchAbandoned();
-      signal?.addEventListener('abort', stop, { once: true });
-      try {
-        return await client.query<R>(text, values);
-      } finally {
-        signal?.removeEventListener('abort', stop);
-        // Until it is known to have arrived, the cancellation could reach the statement of
-        // whoever gets this connection next.
-        await stopping;
-      }
+      return queryUntil<R>(pool, { client, pid: rows[0]?.pid }, signal, text, values);
     });
   } catch (err) {
     if (signal?.aborted) throw new SearchAbandoned();
