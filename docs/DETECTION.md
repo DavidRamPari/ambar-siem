@@ -167,17 +167,19 @@ A Windows process-creation event is routed to 1,193 rules. Evaluating each one c
 - **Linux/web mix:** real auth.log and nginx lines through the parsers, mostly routine traffic plus brute force, scanning and SQL injection.
 - **Windows mix:** Sysmon process creation, nine routine processes for each SigmaHQ regression sample.
 
-Run on 2026-10-27 (session S8), on the cloud VM the build sessions use: 4 vCPUs (Intel Xeon @ 2.10 GHz), 15 GiB of memory, Node.js 22.22.0:
+Run on 2026-12-21 for version 0.2.0 (`npm run bench -- --events 200000`, the median of three runs), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.30 GHz), 7 GiB of memory and Node.js 22.23.5:
 
 ```text
-npm run bench: 1240 Sigma rules and 5 correlation rules compiled in 1.11 s (node v22.22.0)
-linux/web mix                100,000 events in 1.17 s = 85,255 events/s (20,658 alert candidates)
-windows process_creation mix 100,000 events in 16.79 s = 5,956 events/s (19,334 alert candidates)
+npm run bench: 2570 Sigma rules and 9 correlation rules compiled in 1.84 s (node v22.23.5)
+linux/web mix                200,000 events in 1.86 s = 107,653 events/s (41,329 alert candidates)
+windows process_creation mix 200,000 events in 34.89 s = 5,732 events/s (38,748 alert candidates)
 ```
+
+The other two runs gave 98,456 and 110,058 events per second on the Linux/web mix and 5,948 and 5,624 on the Windows mix. Against version 0.1.0 (1,240 Sigma rules and 5 correlation rules), measured on 2026-12-16 on two CPUs with three runs each, alternating between the two versions: the Windows mix went from 7,840, 7,508 and 8,115 events per second to 6,082, 6,532 and 6,662, about 18% slower with twice the rules, and the Linux/web mix from 104,254, 106,846 and 98,056 to 109,127, 117,546 and 103,828.
 
 On two CPUs, before and after S13 added 1,178 rules (`npm run bench -- --events 200000`, three runs each, alternating between the two versions): the Windows mix went from 8,561, 8,877 and 8,739 events per second to 7,370, 7,357 and 7,519, and the Linux/web mix from 111,703, 102,225 and 107,791 to 108,128, 125,608 and 121,185. Routing keeps the new rules away from these events, except one: SigmaHQ's keyword rule for Mimikatz, whose logsource is every Windows event, so the raw message of every Windows event is now searched for its 20 keywords. Without that rule the Windows mix runs as before. Compiling the rules takes about 1.5 s instead of 1 s. Doubling the rules also doubled the per-event memo of shared predicates, which the engine allocated for every event; that alone made every event, Linux and web ones included, about 15% slower, so the engine now clears one memo per event instead ([decisions/S13.md](decisions/S13.md), S13-15).
 
-The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 200,280 lines at 5,535, 5,847 and 6,727 events per second in three runs on the same VM (database on the same machine, natively or in Docker). Demo ingestion is bound by the database writes, not by detection.
+The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 203,605 lines at 8,611 events per second on the same VM, with the database on the same machine. Demo ingestion is bound by the database writes, not by detection.
 
 ## How detection quality is measured
 

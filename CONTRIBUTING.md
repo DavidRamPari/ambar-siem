@@ -27,8 +27,8 @@ These are small and self-contained. The first four are known gaps listed in the 
 You need Node 22 and Docker (for PostgreSQL).
 
 ```bash
-git clone https://github.com/DavidRamPari/centinela.git
-cd centinela
+git clone https://github.com/DavidRamPari/ambar-siem.git
+cd ambar-siem
 npm ci
 docker compose up -d --wait postgres
 npm run db:migrate

@@ -2,7 +2,7 @@
 
 Version 1.0, December 2026.
 
-This agreement is between you and David Ramos Parihuaman, who maintains Ámbar (the repository at https://github.com/DavidRamPari/centinela and its successors), and any person or organization to whom he later transfers the project (together, "the Maintainer"). You accept it for every contribution you send by writing, in your first pull request, the sentence that [CONTRIBUTING.md](CONTRIBUTING.md#license-and-the-contributor-agreement) gives.
+This agreement is between you and David Ramos Parihuaman, who maintains Ámbar (the repository at https://github.com/DavidRamPari/ambar-siem and its successors), and any person or organization to whom he later transfers the project (together, "the Maintainer"). You accept it for every contribution you send by writing, in your first pull request, the sentence that [CONTRIBUTING.md](CONTRIBUTING.md#license-and-the-contributor-agreement) gives.
 
 **In short:** you keep the copyright of your work. You give the Maintainer a permanent license to use it, including under other license terms, which lets the project offer commercial licenses next to the open-source one, and a patent license for it. In return, everything that is merged stays available to everyone under the project's open-source license.
 
