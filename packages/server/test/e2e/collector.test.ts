@@ -18,7 +18,7 @@ import { createCollector, validateConfig, type Collector } from '@centinela/coll
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import { createTestApp } from '../helpers/app.js';
-import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { createTestDatabase, FIELDS, type TestDatabase } from '../helpers/db.js';
 
 const HOST = 'bastion-01';
 const FIREWALL = 'fw-01';
@@ -166,7 +166,7 @@ describe('collector end to end', () => {
     expect(received).toEqual(expected);
 
     const { rows } = await syslogDb.pool.query<{ source: string; transport: string }>(
-      `SELECT source, fields->>'syslog.transport' AS transport FROM events LIMIT 1`,
+      `SELECT source, ${FIELDS}->>'syslog.transport' AS transport FROM events LIMIT 1`,
     );
     expect(rows[0]).toEqual({ source: 'syslog', transport: 'tcp' });
   });
@@ -192,8 +192,8 @@ describe('collector end to end', () => {
     socket.destroy();
     expect(collector.counters.sent).toBe(sent + 2);
     const { rows } = await syslogDb.pool.query<{ user_name: string }>(
-      `SELECT user_name FROM events WHERE fields->>'process.pid' IN ('4300', '4301')
-        ORDER BY fields->>'process.pid'`,
+      `SELECT user_name FROM events WHERE ${FIELDS}->>'process.pid' IN ('4300', '4301')
+        ORDER BY ${FIELDS}->>'process.pid'`,
     );
     expect(rows.map((row) => row.user_name)).toEqual([long.slice(0, 512), 'after']);
   });
@@ -215,8 +215,8 @@ describe('collector end to end', () => {
     socket.destroy();
     expect(collector.counters.sent).toBe(sent + 2);
     const { rows } = await syslogDb.pool.query<{ msgid: string }>(
-      `SELECT fields->>'log.syslog.msgid' AS msgid FROM events
-        WHERE fields->>'process.pid' IN ('4400', '4401') ORDER BY fields->>'process.pid'`,
+      `SELECT ${FIELDS}->>'log.syslog.msgid' AS msgid FROM events
+        WHERE ${FIELDS}->>'process.pid' IN ('4400', '4401') ORDER BY ${FIELDS}->>'process.pid'`,
     );
     expect(rows.map((row) => row.msgid)).toEqual([`x${'😀'.repeat(31)}`, 'after']);
   });
@@ -229,7 +229,7 @@ describe('collector end to end', () => {
     // again forever.
     await syslogDb.pool.query(
       `CREATE INDEX events_message_e2e_idx ON events (message)
-        WHERE fields->>'process.pid' = '4501'`,
+        WHERE ${FIELDS}->>'process.pid' = '4501'`,
     );
     try {
       const at = new Date(Date.now() - 60_000).toISOString();
@@ -257,8 +257,8 @@ describe('collector end to end', () => {
       expect(collector.counters.sent).toBe(sent + 4);
       expect(collector.spool.stats().messages).toBe(0);
       const { rows } = await syslogDb.pool.query<{ pid: string }>(
-        `SELECT fields->>'process.pid' AS pid FROM events
-          WHERE fields->>'process.pid' IN ('4500', '4501', '4502', '4503') ORDER BY 1`,
+        `SELECT ${FIELDS}->>'process.pid' AS pid FROM events
+          WHERE ${FIELDS}->>'process.pid' IN ('4500', '4501', '4502', '4503') ORDER BY 1`,
       );
       expect(rows.map((row) => row.pid)).toEqual(['4500', '4502', '4503']);
       expect(await rejectedLines(syslogDb)).toBe(rejectedBefore + 1);
@@ -294,8 +294,8 @@ describe('collector end to end', () => {
     expect(collector.counters.rejectedByServer).toBe(rejectedByServer + 2);
     expect(await rejectedLines(syslogDb)).toBe(rejectedBefore + 2);
     const { rows } = await syslogDb.pool.query<{ host: string; pid: string | null }>(
-      `SELECT host, fields->>'process.pid' AS pid FROM events
-        WHERE host = $1 OR fields->>'process.pid' IN ('4600', '4601', '4602', '4603')
+      `SELECT host, ${FIELDS}->>'process.pid' AS pid FROM events
+        WHERE host = $1 OR ${FIELDS}->>'process.pid' IN ('4600', '4601', '4602', '4603')
            OR message LIKE '%"hosts":["*"]%'
         ORDER BY pid NULLS LAST`,
       [FIREWALL],
