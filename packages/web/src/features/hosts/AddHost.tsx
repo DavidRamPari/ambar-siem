@@ -8,6 +8,7 @@
  * downloads or runs an installer.
  */
 import {
+  BUILT_IN_WINDOWS_CHANNELS,
   FLUENT_BIT_INSTALL_URL,
   SHIPPER_SOURCES,
   WINDOWS_CHANNELS,
@@ -70,7 +71,7 @@ function AddHostForm({
   const [name, setName] = useState('');
   const [system, setSystem] = useState<ShipperSystem>('linux');
   const [sources, setSources] = useState<SourceType[]>(['linux_auth']);
-  const [channels, setChannels] = useState<WindowsChannel[]>([...WINDOWS_CHANNELS]);
+  const [channels, setChannels] = useState<WindowsChannel[]>([...BUILT_IN_WINDOWS_CHANNELS]);
   const [serverUrl, setServerUrl] = useState(defaultServerUrl);
   const [invalid, setInvalid] = useState<Invalid | null>(null);
   const sourcesHintId = useId();
@@ -146,7 +147,7 @@ function AddHostForm({
           </p>
         </fieldset>
       ) : (
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col gap-2" aria-describedby={sourcesHintId}>
           <legend className="mb-1 font-semibold text-fg">{t('hosts.add.channels')}</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {WINDOWS_CHANNELS.map((channel) => (
@@ -158,6 +159,9 @@ function AddHostForm({
               />
             ))}
           </div>
+          <p id={sourcesHintId} className="max-w-prose text-small text-muted">
+            {t('hosts.add.channelsHint')}
+          </p>
         </fieldset>
       )}
       {/* The name comes after the system and what to collect: the command under it, and

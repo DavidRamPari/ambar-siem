@@ -748,8 +748,12 @@
       "channels": "Logs de Windows",
       "channelNames": {
         "security": "Registro de seguridad",
+        "system": "Registro del sistema",
+        "powershell": "PowerShell",
+        "defender": "Microsoft Defender",
         "sysmon": "Sysmon (se instala aparte)"
       },
+      "channelsHint": "Marca Sysmon solo donde esté instalado y desmarca Microsoft Defender donde lo hayan quitado: Fluent Bit no arranca si falta uno de estos logs. PowerShell guarda todos los scripts solo si activas el registro de bloques de script; sin él, solo los que le parecen sospechosos.",
       "serverUrl": "Dirección de Ámbar, tal como este host la alcanza",
       "serverUrlHint": "Usa https: la configuración lleva el token del host. http simple solo funciona cuando Fluent Bit corre en esta misma máquina (localhost).",
       "serverUrlInvalid": "Usa una dirección https sin usuario, contraseña, consulta ni fragmento; http simple solo para localhost.",

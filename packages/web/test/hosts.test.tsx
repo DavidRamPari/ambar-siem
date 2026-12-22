@@ -296,11 +296,22 @@ describe('hosts page', () => {
     expect(screen.getByRole('button', { name: 'Windows' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Windows' })).toHaveAttribute('aria-pressed', 'true');
-    // What to collect comes next (S14b-R03): past the Security log, then untick Sysmon.
+    // What to collect comes next (S14b-R03): the logs every Windows has are ticked, and
+    // Sysmon, installed separately, is not (S14c-02). Untick Defender, then tick Sysmon.
+    expect(screen.getByRole('group', { name: 'Windows logs' })).toHaveAccessibleDescription(
+      /Fluent Bit does not start if one of these logs is missing/,
+    );
+    for (const label of ['Security log', 'System log', 'PowerShell', 'Microsoft Defender']) {
+      await user.tab();
+      const box = screen.getByRole('checkbox', { name: label });
+      expect(box).toHaveFocus();
+      expect(box).toBeChecked();
+    }
+    await user.keyboard(' ');
     await user.tab();
-    expect(screen.getByRole('checkbox', { name: 'Security log' })).toHaveFocus();
-    await user.tab();
-    expect(screen.getByRole('checkbox', { name: 'Sysmon (installed separately)' })).toHaveFocus();
+    const sysmon = screen.getByRole('checkbox', { name: 'Sysmon (installed separately)' });
+    expect(sysmon).toHaveFocus();
+    expect(sysmon).not.toBeChecked();
     await user.keyboard(' ');
     // Then the name: the full one its events carry, and the form shows how to read it.
     await user.tab();
@@ -321,7 +332,7 @@ describe('hosts page', () => {
       name: 'ws-0190.corp.example',
       system: 'windows',
       sources: ['windows_event'],
-      channels: ['security'],
+      channels: ['security', 'system', 'powershell', 'sysmon'],
     });
     expect(screen.getByText(/compare what Get-FileHash prints/)).toBeInTheDocument();
   });

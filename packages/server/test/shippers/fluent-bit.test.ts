@@ -1,9 +1,10 @@
 /**
  * The Fluent Bit configuration (S14, ARCHITECTURE §2.5): one snapshot per combination of
- * system and sources, what the file must say for the ingest endpoint, and the hostile host
+ * Linux sources and for the Windows channels, what the file must say for the ingest endpoint, and the hostile host
  * names and server addresses that must never reach it.
  */
 import {
+  BUILT_IN_WINDOWS_CHANNELS,
   SHIPPER_SOURCES,
   WINDOWS_CHANNELS,
   sourcesWithSameEvents,
@@ -86,7 +87,13 @@ describe('Fluent Bit configuration: snapshots', () => {
   const linuxCases = subsets(SHIPPER_SOURCES.linux).filter(
     (sources) => sourcesWithSameEvents(sources) === undefined,
   );
-  const windowsCases = subsets(WINDOWS_CHANNELS);
+  // Each channel alone, the two the form had before S14c, the four it ticks now, and all.
+  const windowsCases: WindowsChannel[][] = [
+    ...WINDOWS_CHANNELS.map((channel) => [channel]),
+    ['security', 'sysmon'],
+    [...BUILT_IN_WINDOWS_CHANNELS],
+    [...WINDOWS_CHANNELS],
+  ];
 
   it.each(linuxCases.map((sources) => [sources.join('+'), sources] as const))(
     'linux with %s',
@@ -280,6 +287,19 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(file.pipeline.outputs[0]?.uri).toBe(
       '/api/ingest?source=windows_event&host=ws-0187&ack=stored',
     );
+  });
+
+  it('names each Windows channel as Windows does', () => {
+    const channelOf = (channel: WindowsChannel) =>
+      read(fluentBitConfig(windows([channel])).text).pipeline.inputs[0]?.channels;
+    expect(Object.fromEntries(WINDOWS_CHANNELS.map((c) => [c, channelOf(c)]))).toEqual({
+      security: 'Security',
+      system: 'System',
+      powershell: 'Microsoft-Windows-PowerShell/Operational',
+      // The space is part of the name; Fluent Bit splits the list at its commas only.
+      defender: 'Microsoft-Windows-Windows Defender/Operational',
+      sysmon: 'Microsoft-Windows-Sysmon/Operational',
+    });
   });
 
   it('keeps the path a reverse proxy puts in front of the API, and the port', () => {
