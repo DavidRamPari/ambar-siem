@@ -10,11 +10,13 @@ import {
   type Alert,
   type NormalizedEvent,
 } from '@centinela/shared';
+import { unpackFields } from './event-fields.js';
 import { logsourcesFor } from './logsources.js';
 
 /** Columns of `events` for `eventFromRow`; `e` is the table alias. */
 export const EVENT_COLUMNS = `e.id, e.ts, e.ingested_at, e.source, e.host, e.category, e.action,
-  e.outcome, e.user_name, host(e.src_ip) AS src_ip, e.src_port, e.message, e.fields`;
+  e.outcome, e.user_name, host(e.src_ip) AS src_ip, e.src_port, e.message, e.fields,
+  e.fields_version, e.fields_absent`;
 
 export interface EventRow {
   id: string;
@@ -30,13 +32,34 @@ export interface EventRow {
   src_port: number | null;
   message: string;
   fields: unknown;
+  /** How `fields` was stored (§8.6); null for an event stored whole, before migration 011. */
+  fields_version: number | null;
+  fields_absent: string[] | null;
 }
 
 const fieldsSchema = normalizedEventSchema.shape.fields;
 
 export function eventFromRow(row: EventRow): NormalizedEvent {
   const source = sourceTypeSchema.parse(row.source);
-  const fields = fieldsSchema.parse(row.fields);
+  const stored = fieldsSchema.parse(row.fields);
+  const fields =
+    row.fields_version === null
+      ? stored
+      : unpackFields(
+          source,
+          {
+            host: row.host,
+            action: row.action,
+            outcome: row.outcome,
+            category: row.category,
+            user: row.user_name ?? undefined,
+            srcIp: row.src_ip ?? undefined,
+            srcPort: row.src_port ?? undefined,
+          },
+          stored,
+          row.fields_version,
+          row.fields_absent,
+        );
   return normalizedEventSchema.parse({
     id: row.id,
     ts: row.ts.toISOString(),

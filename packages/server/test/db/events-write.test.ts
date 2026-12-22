@@ -3,6 +3,7 @@ import type { NormalizedEvent } from '@centinela/shared';
 import pg from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { FIELDS_VERSION } from '../../src/db/event-fields.js';
 import {
   createEventStore,
   INSERT_CHUNK_SIZE,
@@ -38,16 +39,17 @@ describe('PostgreSQL event store', () => {
   });
   afterAll(() => db.cleanup());
 
-  it('inserts events with every column and the fields as jsonb', async () => {
+  it('inserts events with every column, and as jsonb the fields that no column gives', async () => {
+    const own = { nested: 'a"b\\c', flag: true, none: null, n: 1.5 };
     const e = event(1, {
       srcIp: '2001:db8::1',
       message: 'it\'s "quoted" \\ and \' OR 1=1-- <script>',
-      fields: { 'event.action': 'ssh_login', nested: 'a"b\\c', flag: true, none: null, n: 1.5 },
+      fields: { 'event.action': 'ssh_login', ...own },
     });
     await createEventStore(db.pool).insertMany([e]);
     const { rows } = await db.pool.query<Record<string, unknown>>(
       `SELECT id, ts, ingested_at, source, host, category, action, outcome, user_name,
-              host(src_ip) AS src_ip, src_port, message, fields
+              host(src_ip) AS src_ip, src_port, message, fields, fields_version, fields_absent
          FROM events WHERE id = $1`,
       [e.id],
     );
@@ -65,7 +67,10 @@ describe('PostgreSQL event store', () => {
       src_ip: '2001:db8::1',
       src_port: e.srcPort,
       message: e.message,
-      fields: e.fields,
+      fields: own,
+      fields_version: FIELDS_VERSION,
+      // This event was made by hand: a parser gives every one of these.
+      fields_absent: ['host.name', 'event.outcome', 'event.category', 'user.name', 'source.port'],
     });
   });
 

@@ -628,3 +628,24 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S19.** What is stored of each event, the index review and loading with `COPY` (S19b); showing the retention in the dashboard, which waits for the new screens; a limit on what one sender can store in a day (S41).
+
+---
+
+## S19b — Each value once
+
+**Depends on.** S19.
+
+**Owns.** `packages/server/migrations/011_fields-once.sql`, `packages/server/src/db/event-fields.ts`, `packages/server/src/db/rows.ts` and `events-write.ts`; `docs/decisions/S19b.md`; §8.6 of the architecture.
+
+**Goal.** An event takes the disk of what it says, not of how many names it has for it, and nobody outside the database can tell.
+
+**Build.** A table of which name comes from which, applied when an event is stored and undone when it is read, that checks every event and stores whole what does not fit; a version for each event; a migration that adds the columns at once and, going down, writes the names back.
+
+**Acceptance.**
+
+- Every kind of log in the repository, and events made to confuse the rules, read back exactly as they were parsed, through PostgreSQL and after going down.
+- A million events take at least a quarter less disk than in S18, and ingest is no slower. The numbers are in `docs/CAPACITY.md`.
+- Parsers, rules, the API and the dashboard do not change.
+- No gate drops.
+
+**Not in S19b.** The indexes and `COPY` (S19b-04).

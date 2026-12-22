@@ -1172,6 +1172,23 @@ CREATE TABLE events_other PARTITION OF events DEFAULT;
 
 Going down from migration 010 copies every event back into one table, as going up divided them, and drops the days and the column of the organization from the tables of before migration 004.
 
+### 8.6 Each value once (S19b, migration 011)
+
+```sql
+ALTER TABLE events
+  ADD COLUMN fields_version smallint,  -- null: `fields` is whole, as every event stored before
+  ADD COLUMN fields_absent  text[];    -- names the rules would add and the event did not have
+```
+
+A parser gives an event the same value under several names, so that a rule finds it whichever one it asks for: the address of a web request is `c-ip`, `source.ip` and `source.address`, and the column `src_ip` besides. Until S19b all of them were stored, and `fields` was the largest part of a row. Now `packages/server/src/db/event-fields.ts` leaves out, when an event is stored, the names whose value comes from another, and puts them back when it is read. Parsers, rules, the API and the dashboard see every name, as before.
+
+- **The rules** are a table: a name, the field or column it comes from, and how (`same`, `text` and `number` for a whole number written either way, `lower`, and `base` for what follows the last slash). What the log itself said stays, and the names that were made from it go. There are 53, each for the sources where it holds.
+- **They cannot lose anything.** A name is left out only when its rule gives the very value it has. If a rule would add a name the event does not have, the name is written in `fields_absent`. An IPv6 address, which PostgreSQL may write in another way, is never taken from its column.
+- **They have a version,** and each event says which it was stored with. A version does not change once it is released: a better set of rules is another one, and the old one stays to read what was stored with it.
+- **SQL by hand** has to know which name is stored: `fields->>'Image'` finds a program and `fields->>'process.executable'` does not. For a value that is in a column, ask the column.
+
+Going down from migration 011 writes the names back into every event, with the same rules in SQL. An older version run without going down shows events with names missing, and would evaluate the ones it reads back after a restart without them.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
