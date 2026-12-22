@@ -1,0 +1,48 @@
+name: A detection or a log line is wrong
+description: A rule raised an alert it should not have, missed one, or Ámbar read a log line wrongly.
+labels: [bug]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - A rule raised an alert for normal activity
+        - A rule did not raise an alert it should have
+        - A log line was read wrongly or rejected
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: Its title or its id, if a rule is involved. Most rules come from SigmaHQ; the alert page says which.
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Where the log comes from, as the dashboard names it.
+      placeholder: Windows event log, Linux auth log, nginx
+    validations:
+      required: true
+  - type: textarea
+    id: event
+    attributes:
+      label: The event
+      description: The line or the event as it was sent. Replace names, addresses and anything that says who it is about, and keep the shape of each value.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you send it
+      options:
+        - label: The event has no personal data, passwords or tokens in it. This issue is public.
+          required: true

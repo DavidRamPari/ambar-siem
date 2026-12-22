@@ -1,0 +1,16 @@
+name: An idea
+description: Something Ámbar could do for you.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The problem, more than the solution. What do you do today instead?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: If you have a solution in mind. The roadmap (docs/ROADMAP.md) says what is already on the way.
