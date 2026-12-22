@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import type { Config } from './config.js';
 import type { Connectors } from './connectors/index.js';
 import type { SearchLimits } from './db/search-reader.js';
+import type { Hunts } from './hunts.js';
 import type { Logger } from './logger.js';
 import type { Pipeline } from './pipeline/orchestrator.js';
 import type { RuleCatalog } from './pipeline/rule-catalog.js';
@@ -15,6 +16,8 @@ export interface AppDeps {
   pipeline: Pipeline;
   /** Loaded rules and their persisted enable/disable flags (the pipeline's detector). */
   rules: RuleCatalog;
+  /** Rules over the stored events. */
+  hunts: Hunts;
   /** Live alert stream; also the pipeline's publisher. */
   hub: SseHub;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */

@@ -136,7 +136,9 @@
         "events_expire": "Day of events removed",
         "events_export": "Events downloaded",
         "search_save": "Search saved",
-        "search_delete": "Search deleted"
+        "search_delete": "Search deleted",
+        "hunt_start": "Rule looked for in the stored events",
+        "hunt_stop": "Search for a rule stopped"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
@@ -817,6 +819,46 @@
     "dates": "{{date}}, modified {{modified}}",
     "loading": "Loading the rule…",
     "theRule": "The rule"
+  },
+  "hunt": {
+    "title": "In the stored events",
+    "intro": "Looks for what this rule would have found in the events that are stored, also from before it was there or while it was disabled.",
+    "periods": {
+      "1": "Last 24 hours",
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days",
+      "400": "Everything stored"
+    },
+    "start": "Look for it",
+    "again": "Look again",
+    "stop": "Stop",
+    "busy": "Another rule is being looked for. Wait until it ends, or stop it on its page.",
+    "notStarted": "It could not start.",
+    "notStopped": "It could not be stopped.",
+    "running": "Looking at {{date}}…",
+    "stopped": "It was stopped on reaching {{date}}. Only what happened before is counted.",
+    "failed": "It failed on reaching {{date}}. Only what happened before is counted; try again.",
+    "none": "It would have found nothing between {{from}} and {{to}}.",
+    "matches_one": "match",
+    "matches_other": "matches",
+    "alerts_one": "That makes one alert.",
+    "alerts_other": "That makes {{value}} alerts.",
+    "feeds": "It raises no alerts of its own: other rules count them.",
+    "between": "The first one was at {{first}}, and the last one at {{last}}.",
+    "overTime": "Matches over time",
+    "every_one": "The match",
+    "every_other": "The {{count}} matches",
+    "newest_one": "The newest one",
+    "newest_other": "The {{count}} newest",
+    "showAll_one": "Show it",
+    "showAll_other": "Show the {{count}}",
+    "events_one": "one event",
+    "events_other": "{{count}} events",
+    "gone": "Its event is no longer stored.",
+    "open": "View event",
+    "asked_one": "Looked for by {{user}}, {{date}}. One event could match.",
+    "asked_other": "Looked for by {{user}}, {{date}}. {{events}} events could match."
   },
   "ingest": {
     "upload": {

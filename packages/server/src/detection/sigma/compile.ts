@@ -20,7 +20,15 @@ import { UnsupportedRuleError } from '../errors.js';
 import { MEMO_FALSE, MEMO_TRUE, MEMO_UNKNOWN, type EventView } from '../event-view.js';
 import { compileCondition, parseCondition, type ConditionNode } from './condition.js';
 import { LiteralIndex } from './literal-index.js';
-import { compileDetectionItem, splitDetectionKey, type Requirement } from './modifiers.js';
+import {
+  compileDetectionItem,
+  saidByAll,
+  saidByAny,
+  saidByItem,
+  splitDetectionKey,
+  type Requirement,
+  type Said,
+} from './modifiers.js';
 
 export type ViewPredicate = (view: EventView) => boolean;
 
@@ -247,4 +255,55 @@ export function compileDetection(
     explain: (view) =>
       identifiers.map((name) => ({ name, matched: selections.get(name)?.test(view) ?? false })),
   };
+}
+
+// ---- what the events of a rule say -----------------------------------------------------
+
+function saidByMap(map: Record<string, unknown>): Said | null {
+  return saidByAll(
+    Object.entries(map).map(([key, value]) => {
+      const { field, modifiers } = splitDetectionKey(key);
+      return saidByItem(field, modifiers, value);
+    }),
+  );
+}
+
+function saidBySelection(value: unknown): Said | null {
+  if (isPlainObject(value)) return saidByMap(value);
+  const list = Array.isArray(value) ? (value as unknown[]) : [value];
+  const keywords = list.filter(isScalar);
+  return saidByAny([
+    ...(keywords.length > 0 ? [saidByItem(null, [], keywords)] : []),
+    ...list.filter(isPlainObject).map(saidByMap),
+  ]);
+}
+
+function saidByCondition(
+  node: ConditionNode,
+  selection: (name: string) => Said | null,
+): Said | null {
+  switch (node.op) {
+    case 'ref':
+      return selection(node.name);
+    case 'not':
+      return null;
+    case 'and':
+      return saidByAll(node.args.map((arg) => saidByCondition(arg, selection)));
+    case 'or':
+      return saidByAny(node.args.map((arg) => saidByCondition(arg, selection)));
+  }
+}
+
+/**
+ * What every event that matches a detection says; null when nothing can be told. For a rule
+ * that compiles: this reads the same block and finds no fault in it.
+ */
+export function saidByDetection(detection: Record<string, unknown>): Said | null {
+  const identifiers = Object.keys(detection).filter((key) => key !== 'condition');
+  const selection = (name: string) => saidBySelection(detection[name]);
+  const { condition } = detection;
+  const texts = (Array.isArray(condition) ? condition : [condition]) as string[];
+  return saidByAny(
+    texts.map((text) => saidByCondition(parseCondition(text, identifiers), selection)),
+  );
 }

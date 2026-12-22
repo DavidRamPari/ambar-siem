@@ -137,6 +137,8 @@ export const AUDIT_ACTIONS = [
   'events.export',
   'search.save',
   'search.delete',
+  'hunt.start',
+  'hunt.stop',
 ] as const;
 export const auditActionSchema = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof auditActionSchema>;

@@ -802,6 +802,17 @@ Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `mo
 - Precompute lower-cased patterns at compile time; lower-case event values once per event (cache per field).
 - Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
 
+### 5.7 A rule over the stored events (S21)
+
+The page of a rule can look for it in what is stored: from before it was there, or while it was disabled. `packages/server/src/hunts.ts` runs it, one at a time.
+
+- **The engine is the live one** (`detection/hunt.ts`): another instance of it, with only the rule and, for a correlation, those it refers to. A disabled rule runs the same. A correlation is also given the events from before the period, as far back as its window reaches with those of the rules it chains on, and only the matches whose last event is inside the period count.
+- **PostgreSQL leaves out what cannot match** (`db/hunt-events.ts`). `saidByDetection` reads from the rule what an event has to say to match it, whatever the field: the values of each selection, all or any of them, joined as the condition joins them. A `not`, a regular expression, a comparison and an address range say nothing. The whole words of those values, and how the last one begins, are looked for in the index of §8.7, all in one question, together with the sources whose events the rule can read (`sourcesFor`). What comes back can be more than what matches and never less, and the engine decides.
+- **In order, a day at a time.** The events of a day come through a cursor, 200 at a time, in the order the pipeline gives them live (§6.2), and between two pages the server attends to the rest. Each day is a transaction of its own, so its table is free once it is read, and PostgreSQL has five minutes for it.
+- **What it leaves** is a row in `hunts` (migration 015), the last one of each rule: how far it got, how many events the rule was given, how many matched, how many alerts that would be if nobody closed any (§7), when the first and the last happened, the matches by hours, or by days past three days, with the midnight of whoever asked, and the newest 50 with the time and the id of their last event. While it runs, the row is written twice a second at most.
+- **It raises no alerts,** and touches neither the live windows nor the count of the rule.
+- **It ends.** Stopping it or closing the server cancels its query in PostgreSQL, and what it had found stays, as `stopped`. One that a server left `running` becomes `stopped` when the next one starts.
+
 ## 6. Correlation engine
 
 Format: the Sigma correlation rules specification (subset). Example:
@@ -1259,6 +1270,9 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, alerts }] }] }` |
 | `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
 | `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice } }`; `404` when the rule is unknown or has no playbook |
+| `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
+| `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
+| `POST /api/rules/:id/hunt/stop` | stop it, and keep what it found | — | `{ hunt }` |
 | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password }` | `SessionInfo` (`204` for logout) |
 | `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (newest 200, revoked included, never secrets) |
 | `POST /api/tokens` | create an ingest token (S6) | body `{ label, sources?, hosts? }` (scope, S11) | `201 { token: IngestToken, secret }` (secret shown once) |

@@ -20,6 +20,8 @@ export function formatDetails(details: AuditEntry['details']): string {
 export function targetLink(entry: AuditEntry): string | undefined {
   if (!entry.target) return undefined;
   if (entry.action === 'alert.triage') return `/alerts/${encodeURIComponent(entry.target)}`;
-  if (entry.action === 'rule.update') return `/rules/${encodeURIComponent(entry.target)}`;
+  if (['rule.update', 'hunt.start', 'hunt.stop'].includes(entry.action)) {
+    return `/rules/${encodeURIComponent(entry.target)}`;
+  }
   return undefined;
 }

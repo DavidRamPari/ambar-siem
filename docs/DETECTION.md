@@ -152,6 +152,10 @@ Measured on the development machine: a snapshot with 200 open groups is 0.16 MB 
 - **Triage:** `new` → `acknowledged` → `closed` (a resolution is required), and `closed` → `new` to reopen; every change is audited and published on the live stream.
 - Each alert carries its rule's ATT&CK techniques; tactics come from the ATT&CK data in `data/mitre-attack/`, not from the rule's tactic tags.
 
+## Over what is stored
+
+A rule can also be run over the events that are stored, from its page (S21). The engine is this same one with that rule alone and, for a correlation, the ones it refers to, so it gives the matches that it would have given live. `packages/server/test/detection/hunt.test.ts` holds it to that, over three days of the demo and an event of every kind of log; with `HUNTS=all` it goes through every rule there is. PostgreSQL leaves out the events that do not say what the rule needs, by the words in it ([ARCHITECTURE.md](ARCHITECTURE.md#57-a-rule-over-the-stored-events-s21) §5.7). It raises no alerts: it says how many there would have been.
+
 ## Performance
 
 A Windows process-creation event is routed to 1,193 rules. Evaluating each one costs about 1 ms per event, about 900 events per second (measured in S2 before the measures below). Three measures, all in `packages/server/src/detection/`:

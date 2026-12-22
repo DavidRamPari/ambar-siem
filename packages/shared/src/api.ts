@@ -92,16 +92,17 @@ export const BUCKETS = ['5m', '1h', '1d'] as const;
 export const bucketSchema = z.enum(BUCKETS);
 export type Bucket = z.infer<typeof bucketSchema>;
 
+/** Minutes the reader's clock is ahead of UTC: a day of a chart begins at their midnight. */
+export const utcOffsetSchema = z
+  .number()
+  .int()
+  .min(-12 * 60)
+  .max(14 * 60);
+
 /** What a time series is asked with. */
 const seriesParams = {
   bucket: bucketSchema.default('1h'),
-  /** Minutes the reader's clock is ahead of UTC: a day of a chart begins at their midnight. */
-  utcOffset: z.coerce
-    .number()
-    .int()
-    .min(-12 * 60)
-    .max(14 * 60)
-    .default(0),
+  utcOffset: z.coerce.number().pipe(utcOffsetSchema).default(0),
 };
 
 const countSchema = z.number().int().min(0);

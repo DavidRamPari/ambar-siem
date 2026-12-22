@@ -25,6 +25,7 @@ import { LicenseValue } from '../features/alerts/RulePanel';
 import { RuleSummary } from '../features/alerts/AlertSummary';
 import { PlaybookPanel } from '../features/alerts/playbook/PlaybookPanel';
 import { usePlaybook } from '../features/alerts/playbook/use-playbook';
+import { HistoryPanel } from '../features/rules/HistoryPanel';
 import { Maturity } from '../features/rules/Maturity';
 import { isLanguage } from '../i18n';
 import { TechniqueList } from '../features/attack/TechniqueList';
@@ -141,6 +142,7 @@ function RuleDetail({ id }: { id: string }) {
       <div className={COLUMNS}>
         <div className="flex min-w-0 flex-col gap-4">
           <WhatItDetects rule={rule} />
+          {rule.supported ? <HistoryPanel rule={rule} /> : null}
           <PlaybookPanel
             ruleId={rule.id}
             origin={rule.origin}

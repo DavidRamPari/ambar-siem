@@ -244,6 +244,66 @@ export function literalShape(
   return null;
 }
 
+/** The patterns a value stands for once its modifiers are applied, in the case it is written. */
+function variantsOf(
+  value: Exclude<RuleScalar, null>,
+  plan: ModifierPlan,
+  keyword: boolean,
+): PatternVariant[] {
+  let variants: PatternVariant[] = [
+    { tokens: parseSigmaString(String(value)), binary: false, cased: plan.cased },
+  ];
+  for (const transform of plan.transforms) {
+    variants = variants.flatMap((variant) => applyTransform(transform, variant));
+  }
+  return variants.map((variant) => ({
+    ...variant,
+    tokens: normalizeTokens(keyword ? wrapContains(variant.tokens) : variant.tokens),
+  }));
+}
+
+/**
+ * What an event says when a rule matches it (S21): somewhere in it, a value that looks like a
+ * pattern, or several. It is less than the rule asks, which also cares for the field and for
+ * what must not be there, so it is good for leaving events out and never for a match.
+ */
+export type Said =
+  | { readonly kind: 'like'; readonly pattern: readonly PatternToken[] }
+  | { readonly kind: 'and' | 'or'; readonly parts: readonly Said[] };
+
+/** All of the parts hold, so what is known of any of them holds; null when nothing is known. */
+export function saidByAll(parts: readonly (Said | null)[]): Said | null {
+  const known = parts.filter((part) => part !== null);
+  return known.length < 2 ? (known[0] ?? null) : { kind: 'and', parts: known };
+}
+
+/** One of the parts holds, so something is known only when it is of every one. */
+export function saidByAny(parts: readonly (Said | null)[]): Said | null {
+  const known = parts.filter((part) => part !== null);
+  if (known.length === 0 || known.length < parts.length) return null;
+  return known.length === 1 ? (known[0] ?? null) : { kind: 'or', parts: known };
+}
+
+/** What an event says when it passes a detection item; null when that cannot be told. */
+export function saidByItem(
+  field: string | null,
+  modifiers: readonly string[],
+  rawValue: unknown,
+): Said | null {
+  const plan = planModifiers(modifiers);
+  if (plan.type !== 'string') return null;
+  const parts = toValueList(rawValue).map((value) =>
+    value === null
+      ? null
+      : saidByAny(
+          variantsOf(value, plan, field === null).map(({ tokens, binary }): Said | null =>
+            binary ? null : { kind: 'like', pattern: tokens },
+          ),
+        ),
+  );
+  return plan.all ? saidByAll(parts) : saidByAny(parts);
+}
+
 function compileStringValue(
   value: RuleScalar,
   plan: ModifierPlan,
@@ -257,15 +317,8 @@ function compileStringValue(
     }
     return { ...result, isNull: true };
   }
-  let variants: PatternVariant[] = [
-    { tokens: parseSigmaString(String(value)), binary: false, cased: plan.cased },
-  ];
-  for (const transform of plan.transforms) {
-    variants = variants.flatMap((variant) => applyTransform(transform, variant));
-  }
-  for (const variant of variants) {
-    const tokens = normalizeTokens(keyword ? wrapContains(variant.tokens) : variant.tokens);
-    if (variant.cased) {
+  for (const { tokens, cased } of variantsOf(value, plan, keyword)) {
+    if (cased) {
       result.sensitive.push(compilePattern(tokens));
       continue;
     }

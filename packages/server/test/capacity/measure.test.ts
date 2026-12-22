@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { deliveries } from '@centinela/loggen';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadDeliveries, type Delivery, type LoadStep } from '../../src/capacity/load.js';
@@ -9,6 +10,8 @@ import {
   SEARCHES,
   timeSearch,
 } from '../../src/capacity/measure.js';
+import { loadRuleSet } from '../../src/detection/index.js';
+import { repoRoot } from '../../src/paths.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -154,12 +157,15 @@ describe('a loaded database', () => {
 
   it('times every search and says how each of its statements finds the rows', async () => {
     const now = new Date(START_MS + 25 * HOUR_MS);
-    const context = { now, start: new Date(START_MS), picks: await pickValues(db.pool, now) };
+    const rules = loadRuleSet(join(repoRoot, 'rules'));
+    const picks = await pickValues(db.pool, now);
+    const context = { now, start: new Date(START_MS), picks, rules };
     for (const search of SEARCHES) {
       const result = await timeSearch(db.pool, search, context, 2);
       expect(result.medianMs, search.id).toBeGreaterThan(0);
       expect(result.slowestMs, search.id).toBeGreaterThanOrEqual(result.medianMs);
-      const statements = search.id.startsWith('overview') ? 7 : 1;
+      // A rule reads through a cursor of its own, which is not one of the pool's statements.
+      const statements = { overview: 7, hunt: 0 }[search.id.split('-')[0] ?? ''] ?? 1;
       if (search.id !== 'alert-events')
         expect(result.statements, search.id).toHaveLength(statements);
       expect(result.statements.every((plan) => plan.scans.length > 0)).toBe(true);

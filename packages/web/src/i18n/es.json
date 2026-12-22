@@ -136,7 +136,9 @@
         "events_expire": "Día de eventos eliminado",
         "events_export": "Eventos descargados",
         "search_save": "Búsqueda guardada",
-        "search_delete": "Búsqueda borrada"
+        "search_delete": "Búsqueda borrada",
+        "hunt_start": "Regla buscada en los eventos guardados",
+        "hunt_stop": "Búsqueda de una regla detenida"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -817,6 +819,46 @@
     "dates": "{{date}}, modificada el {{modified}}",
     "loading": "Cargando la regla…",
     "theRule": "La regla"
+  },
+  "hunt": {
+    "title": "En los eventos guardados",
+    "intro": "Busca lo que esta regla habría encontrado en los eventos que están guardados, también de antes de que existiera o mientras estaba deshabilitada.",
+    "periods": {
+      "1": "Últimas 24 horas",
+      "7": "Últimos 7 días",
+      "30": "Últimos 30 días",
+      "90": "Últimos 90 días",
+      "400": "Todo lo guardado"
+    },
+    "start": "Buscar",
+    "again": "Buscar de nuevo",
+    "stop": "Detener",
+    "busy": "Se está buscando otra regla. Espera a que termine o detenla en su página.",
+    "notStarted": "No se pudo empezar.",
+    "notStopped": "No se pudo detener.",
+    "running": "Revisando el {{date}}…",
+    "stopped": "Se detuvo al llegar al {{date}}. Solo se cuenta lo que pasó antes.",
+    "failed": "Falló al llegar al {{date}}. Solo se cuenta lo que pasó antes; vuelve a intentarlo.",
+    "none": "No habría encontrado nada entre el {{from}} y el {{to}}.",
+    "matches_one": "coincidencia",
+    "matches_other": "coincidencias",
+    "alerts_one": "Eso da una alerta.",
+    "alerts_other": "Eso da {{value}} alertas.",
+    "feeds": "No genera alertas propias: otras reglas las cuentan.",
+    "between": "La primera fue el {{first}} y la última, el {{last}}.",
+    "overTime": "Coincidencias en el tiempo",
+    "every_one": "La coincidencia",
+    "every_other": "Las {{count}} coincidencias",
+    "newest_one": "La más reciente",
+    "newest_other": "Las {{count}} más recientes",
+    "showAll_one": "Verla",
+    "showAll_other": "Ver las {{count}}",
+    "events_one": "un evento",
+    "events_other": "{{count}} eventos",
+    "gone": "Su evento ya no está guardado.",
+    "open": "Ver evento",
+    "asked_one": "Búsqueda de {{user}}, {{date}}. Un evento podía coincidir.",
+    "asked_other": "Búsqueda de {{user}}, {{date}}. {{events}} eventos podían coincidir."
   },
   "ingest": {
     "upload": {

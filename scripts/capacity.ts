@@ -11,7 +11,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { deliveries } from '@centinela/loggen';
 import {
   CAPACITY_USAGE,
@@ -32,8 +32,10 @@ import {
 import { runMigrations } from '../packages/server/src/db/migrate.js';
 import { createPool, type Pool } from '../packages/server/src/db/pool.js';
 import { redactUrl } from '../packages/server/src/db/url.js';
+import { loadRuleSet } from '../packages/server/src/detection/index.js';
 import { loadDotEnv } from '../packages/server/src/env.js';
 import { createLogger } from '../packages/server/src/logger.js';
+import { repoRoot } from '../packages/server/src/paths.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -63,7 +65,8 @@ async function search(pool: Pool, runs: number, now: Date): Promise<SearchResult
   const { rows } = await pool.query<{ start: Date | null }>('SELECT min(ts) AS start FROM events');
   const start = rows[0]?.start;
   if (!start) throw new Error('the database holds no events to search');
-  const context = { now, start, picks: await pickValues(pool, now) };
+  const rules = loadRuleSet(join(repoRoot, 'rules'));
+  const context = { now, start, picks: await pickValues(pool, now), rules };
   const results: SearchResult[] = [];
   for (const item of SEARCHES) {
     const result = await timeSearch(pool, item, context, runs);
