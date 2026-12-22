@@ -3,8 +3,12 @@
  * shape Fluent Bit's `winevtlog` input gives each event, is sent the way the host's
  * generated configuration says, and raises the same alerts as the same events sent in
  * their nested shape. Linux: loggen's `bastion-01` auth log, wrapped as Fluent Bit's tail
- * records, raises the same alerts as the plain lines.
+ * records, raises the same alerts as the plain lines. The System, PowerShell and Microsoft
+ * Defender logs (S14c), which loggen does not write, send events in the same shape: two of
+ * SigmaHQ's recorded samples and a service installation.
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { generate, type GeneratedFile } from '@centinela/loggen';
 import { hostCreatedSchema, ingestSummarySchema } from '@centinela/shared';
@@ -50,9 +54,10 @@ function limaTime(systemTime: string): string {
 /**
  * The record Fluent Bit writes for a nested event (`pack.c`). `UserData` (event 1102) is
  * put under `EventData` by its children's names, until a recorded capture shows how
- * Fluent Bit names them; rules match 1102 by its provider and ID.
+ * Fluent Bit names them; rules match 1102 by its provider and ID. `computer` renames the
+ * machine of a recorded sample to the host that sends it.
  */
-function toFluentBit(line: string): string {
+function toFluentBit(line: string, computer?: string): string {
   const { System, EventData, UserData } = nestedSchema.parse(JSON.parse(line)).Event;
   const userData = Object.values(UserData ?? {}).find(
     (value): value is Record<string, unknown> => typeof value === 'object' && value !== null,
@@ -74,7 +79,7 @@ function toFluentBit(line: string): string {
     ProcessID: System.Execution?.['#attributes'].ProcessID ?? 0,
     ThreadID: System.Execution?.['#attributes'].ThreadID ?? 0,
     Channel: System.Channel,
-    Computer: System.Computer,
+    Computer: computer ?? System.Computer,
     UserID: 'NT AUTHORITY\\SYSTEM',
     Message: '',
     EventData: EventData ?? userData ?? {},
@@ -175,12 +180,80 @@ describe('Fluent Bit end to end', () => {
       );
       // One request per channel, as Fluent Bit flushes each channel's chunk on its own.
       for (const f of [security, sysmon]) {
-        const records = linesOf(f.content).map(toFluentBit);
+        const records = linesOf(f.content).map((line) => toFluentBit(line));
         expect(await host.send(records)).toMatchObject({ accepted: records.length, rejected: 0 });
       }
     });
     expect(nested.length).toBeGreaterThan(3);
     expect(fromFluentBit).toEqual(nested);
+  }, 60_000);
+
+  it('raises the rules of the System, PowerShell and Defender logs', async () => {
+    const sample = (path: string) =>
+      toFluentBit(
+        readFileSync(
+          fileURLToPath(
+            new URL(`../../../../rules/sigma/regression/windows/${path}`, import.meta.url),
+          ),
+          'utf8',
+        ),
+        'ws-0142',
+      );
+    // Event 7045 as the Service Control Manager writes it: PsExec's service.
+    const service = toFluentBit(
+      JSON.stringify({
+        Event: {
+          System: {
+            Provider: {
+              '#attributes': {
+                Name: 'Service Control Manager',
+                Guid: '{555908d1-a6d7-4695-8e1e-26931d2012f4}',
+              },
+            },
+            EventID: 7045,
+            Level: 4,
+            Keywords: '0x8080000000000000',
+            TimeCreated: { '#attributes': { SystemTime: '2026-08-12T17:40:00.0000000Z' } },
+            EventRecordID: 9120,
+            Channel: 'System',
+            Computer: 'ws-0142',
+          },
+          EventData: {
+            ServiceName: 'PSEXESVC',
+            ImagePath: '%SystemRoot%\\PSEXESVC.exe',
+            ServiceType: 'user mode service',
+            StartType: 'demand start',
+            AccountName: 'LocalSystem',
+          },
+        },
+      }),
+    );
+    const alerts = await alertsAfter(async (app) => {
+      const host = await addHost(
+        app,
+        {
+          name: 'ws-0142',
+          system: 'windows',
+          sources: ['windows_event'],
+          channels: ['system', 'powershell', 'defender'],
+          serverUrl: 'https://siem.example.org',
+        },
+        'windows_event',
+      );
+      const records = [
+        sample(
+          'powershell/powershell_script/posh_ps_capture_screenshots/d4a11f63-2390-411c-9adf-d791fd152830.json',
+        ),
+        sample('builtin/windefend/win_defender_threat/57b649ef-ff42-4fb0-8bf6-62da243a1708.json'),
+        service,
+      ];
+      expect(await host.send(records)).toMatchObject({ accepted: 3, rejected: 0 });
+    });
+    expect(alerts).toEqual([
+      'PsExec Service Installation ×1',
+      'Windows Defender Threat Detected ×1',
+      'Windows Screen Capture with CopyFromScreen ×1',
+    ]);
   }, 60_000);
 
   it('raises the same alerts from Fluent Bit tail records as from plain auth log lines', async () => {

@@ -5,6 +5,7 @@
  */
 import { gzipSync } from 'node:zlib';
 import {
+  WINDOWS_CHANNELS,
   hostCreatedSchema,
   hostListSchema,
   hostSummarySchema,
@@ -466,6 +467,29 @@ describe('hosts API', () => {
       expect(created.config.text).toContain(
         '"/centinela/api/ingest?source=windows_event&host=ws-0187&ack=stored"',
       );
+    });
+
+    it('adds a Windows host reading every channel offered', async () => {
+      const res = await request(app)
+        .post('/api/hosts')
+        .send({
+          name: 'ws-0187',
+          system: 'windows',
+          sources: ['windows_event'],
+          channels: [...WINDOWS_CHANNELS],
+          serverUrl: 'https://siem.example.org',
+        })
+        .expect(201);
+      const { text } = hostCreatedSchema.parse(res.body).config;
+      for (const channel of [
+        'Security',
+        'System',
+        'Microsoft-Windows-PowerShell/Operational',
+        'Microsoft-Windows-Windows Defender/Operational',
+        'Microsoft-Windows-Sysmon/Operational',
+      ]) {
+        expect(text).toContain(channel);
+      }
     });
 
     it.each([

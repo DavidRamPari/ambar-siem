@@ -5,8 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALERT_RULE_TYPES,
+  BUILT_IN_WINDOWS_CHANNELS,
   RULE_TYPES,
   SHIPPER_SOURCES,
+  WINDOWS_CHANNELS,
   alertSchema,
   fluentBitCommands,
   hostCreateBodySchema,
@@ -47,6 +49,24 @@ describe('host schemas', () => {
         serverUrl: 'https://siem.example.org',
       }).channels,
     ).toEqual(['security', 'sysmon']);
+  });
+
+  it('accept every Windows channel at once', () => {
+    expect(
+      hostCreateBodySchema.parse({
+        name: 'ws-0187',
+        system: 'windows',
+        sources: ['windows_event'],
+        channels: [...WINDOWS_CHANNELS],
+        serverUrl: 'https://siem.example.org',
+      }).channels,
+    ).toEqual(['security', 'system', 'powershell', 'defender', 'sysmon']);
+  });
+
+  it('know which channels a Windows has without installing anything: all but Sysmon', () => {
+    expect(WINDOWS_CHANNELS.filter((c) => !BUILT_IN_WINDOWS_CHANNELS.includes(c))).toEqual([
+      'sysmon',
+    ]);
   });
 
   it.each([

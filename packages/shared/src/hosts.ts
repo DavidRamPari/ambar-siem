@@ -110,10 +110,22 @@ export function sameEventsMessage(pair: readonly [SourceType, SourceType]): stri
   return `${pair[0]} and ${pair[1]} carry the same events: choose one`;
 }
 
-/** Windows channels Fluent Bit reads into `windows_event`. */
-export const WINDOWS_CHANNELS = ['security', 'sysmon'] as const;
+/** Windows channels Fluent Bit reads into `windows_event`, in the order the form offers them. */
+export const WINDOWS_CHANNELS = ['security', 'system', 'powershell', 'defender', 'sysmon'] as const;
 export const windowsChannelSchema = z.enum(WINDOWS_CHANNELS);
 export type WindowsChannel = z.infer<typeof windowsChannelSchema>;
+
+/**
+ * The channels a Windows has without installing anything. Fluent Bit does not start when a
+ * channel it was told to read is missing, so the form ticks these and leaves Sysmon, which
+ * is installed separately, to whoever has it (S14c-02).
+ */
+export const BUILT_IN_WINDOWS_CHANNELS: readonly WindowsChannel[] = [
+  'security',
+  'system',
+  'powershell',
+  'defender',
+];
 
 export const hostCreateBodySchema = z
   .object({
@@ -121,7 +133,7 @@ export const hostCreateBodySchema = z
     system: shipperSystemSchema,
     sources: z.array(sourceTypeSchema).min(1).max(SHIPPER_SOURCES.linux.length),
     /** For Windows: the channels to read. */
-    channels: z.array(windowsChannelSchema).max(2).optional(),
+    channels: z.array(windowsChannelSchema).max(WINDOWS_CHANNELS.length).optional(),
     /** Where Fluent Bit sends: Centinela's address as the host reaches it. */
     serverUrl: z.string().min(1).max(2048),
   })

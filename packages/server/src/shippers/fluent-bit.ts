@@ -10,8 +10,9 @@
  *   among its fields: Fluent Bit carries it as the record's time, so the output for the
  *   journal writes it under `date`, where the parser looks for it. A `grep` filter leaves
  *   out the entries Fluent Bit itself wrote (`JOURNAL_OWN_ENTRIES`).
- * - Windows: `winevtlog` of the Security and Sysmon channels, with the event data as a map
- *   of named fields (`event_data_as_map`), which the `windows_event` parser reads (§4.4).
+ * - Windows: `winevtlog` of the channels chosen (Security, System, PowerShell, Microsoft
+ *   Defender, Sysmon), with the event data as a map of named fields (`event_data_as_map`),
+ *   which the `windows_event` parser reads (§4.4).
  * - One `http` output per source, since a request carries one source: NDJSON with gzip,
  *   `ack=stored`, the host's token, TLS checking the certificate and the name it was
  *   issued for, unlimited retries (Fluent Bit waits out `429` and `503`), and a
@@ -144,8 +145,16 @@ const LINUX_PATHS: Readonly<Partial<Record<SourceType, string[]>>> = {
   apache_access: ['/var/log/apache2/access.log', '/var/log/httpd/access_log'],
 };
 
+/**
+ * The channel of each choice, as Windows names it. `powershell` is Windows PowerShell's:
+ * PowerShell 7 writes to `PowerShellCore/Operational`, which exists only where its event
+ * provider was registered, and one missing channel keeps Fluent Bit from starting.
+ */
 const WINDOWS_CHANNEL_NAMES: Readonly<Record<WindowsChannel, string>> = {
   security: 'Security',
+  system: 'System',
+  powershell: 'Microsoft-Windows-PowerShell/Operational',
+  defender: 'Microsoft-Windows-Windows Defender/Operational',
   sysmon: 'Microsoft-Windows-Sysmon/Operational',
 };
 
