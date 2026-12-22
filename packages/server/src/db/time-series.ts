@@ -25,6 +25,18 @@ export function stepOf(time: string, { bucket, utcOffset }: Steps, params: SqlPa
   return `date_bin(${params.add(INTERVALS[bucket])}::interval, ${time}, ${params.add(midnight)}::timestamptz)`;
 }
 
+const LENGTHS_MS: Readonly<Record<Bucket, number>> = {
+  '5m': 5 * 60_000,
+  '1h': 60 * 60_000,
+  '1d': 24 * 60 * 60_000,
+};
+
+/** The same for a time in epoch milliseconds that is not in the database. */
+export function stepOfTime(ms: number, { bucket, utcOffset }: Steps): number {
+  const ahead = utcOffset * 60_000;
+  return Math.floor((ms + ahead) / LENGTHS_MS[bucket]) * LENGTHS_MS[bucket] - ahead;
+}
+
 export interface SeriesRow {
   t: Date;
   count: string;

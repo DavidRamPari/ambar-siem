@@ -9,6 +9,7 @@ import { createEventDays } from './db/event-days.js';
 import { createPool } from './db/pool.js';
 import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
+import { createHunts } from './hunts.js';
 import { createLogger } from './logger.js';
 import { MONITOR_GRACE_MS, createMonitorRunner } from './monitors/index.js';
 import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
@@ -91,7 +92,10 @@ const connectors = createConnectors({
   log: logger,
   isProduction: config.isProduction,
 });
-const app = createApp({ config, logger, pool, pipeline, rules, hub, connectors });
+// Rules over the stored events (ARCHITECTURE §5.7), when somebody asks.
+const hunts = createHunts({ pool, ruleSet: () => detector.ruleSet, log: logger });
+hunts.recover().catch((err: unknown) => logger.warn({ err }, 'hunts left halfway not ended yet'));
+const app = createApp({ config, logger, pool, pipeline, rules, hunts, hub, connectors });
 
 // Compile the rules and load their persisted flags now rather than on the first request.
 rules.ready().then(
@@ -166,6 +170,7 @@ const shutdown = createShutdown({
   beforeClose: async () => {
     clearInterval(checkpointTimer);
     await connectors.stop();
+    await hunts.close();
     await monitors.stop();
     await retention.stop();
     pipeline.stop();

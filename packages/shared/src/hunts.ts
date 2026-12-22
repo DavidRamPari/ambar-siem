@@ -52,7 +52,7 @@ export const huntSchema = z.object({
   /** The events that could match, which were given to the rule. */
   events: count,
   matches: count,
-  /** The alerts they would be: those of the same host and entity are one. */
+  /** The alerts they would be if nobody closed any: one lasts until it is not seen for a while. */
   alerts: count,
   /** When the first match happened, and the last one. */
   firstMatch: utcTimestampSchema.nullable(),

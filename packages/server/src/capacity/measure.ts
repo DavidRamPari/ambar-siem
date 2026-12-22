@@ -5,7 +5,7 @@
  * the result.
  */
 import { performance } from 'node:perf_hooks';
-import { DEFAULT_PAGE_LIMIT, parseSearch } from '@centinela/shared';
+import { DEFAULT_PAGE_LIMIT, parseSearch, type NormalizedEvent } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { alertCountsByTechnique, listAlerts } from '../db/alerts.js';
@@ -17,8 +17,11 @@ import {
   type EventFilter,
 } from '../db/events-read.js';
 import { listHosts } from '../db/hosts.js';
+import { readWanted } from '../db/hunt-events.js';
 import { toCount } from '../db/sql.js';
 import { overviewStats } from '../db/stats.js';
+import { planHunt } from '../detection/hunt.js';
+import type { RuleSet } from '../detection/index.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -134,6 +137,7 @@ export interface SearchContext {
   /** The start of the data. */
   start: Date;
   picks: Picks;
+  rules: RuleSet;
 }
 
 export interface Search {
@@ -216,6 +220,28 @@ function search(text: string): Partial<EventFilter> {
 /** The fields that the panel beside the events shows before anyone adds one. */
 const PANEL_FIELDS = ['host', 'user', 'ip', 'action', 'outcome', 'source'];
 
+/** A rule over thirty days of what is stored (S21), by the file it is in. */
+function hunt(id: string, label: string, path: string): Search {
+  return {
+    id,
+    label: `A rule over what is stored, ${label}, ${RANGE_LABELS[30]}`,
+    async run(pool, context) {
+      const rule = context.rules.rules.find(({ meta }) => meta.path === path);
+      const plan = rule && planHunt(context.rules, rule.meta.id);
+      if (plan === undefined) throw new Error(`${path}: the engine cannot run it`);
+      const period = {
+        fromMs: from(context, 30).getTime() - plan.warmUpMs,
+        toMs: context.now.getTime(),
+      };
+      const evaluate = (events: readonly NormalizedEvent[]) => {
+        for (const event of events) plan.engine.process(event);
+      };
+      const { signal } = new AbortController();
+      await readWanted(pool, plan.wanted, period, signal, evaluate, () => Promise.resolve());
+    },
+  };
+}
+
 /** What people ask of the dashboard, page by page. */
 export const SEARCHES: readonly Search[] = [
   eventSearch('events-24h', '', 1),
@@ -295,6 +321,17 @@ export const SEARCHES: readonly Search[] = [
       picks.alertId === null ? [] : eventsForAlert(pool, picks.alertId, 100),
   },
   { id: 'hosts', label: 'Hosts', run: (pool, { now }) => listHosts(pool, now) },
+  hunt(
+    'hunt-program-30d',
+    'one program',
+    'rules/sigma/windows/process_creation/proc_creation_win_certutil_download.yml',
+  ),
+  hunt(
+    'hunt-web-30d',
+    'web requests',
+    'rules/sigma/web/webserver_generic/web_sql_injection_in_access_logs.yml',
+  ),
+  hunt('hunt-correlation-30d', 'a correlation', 'rules/correlation/ssh_bruteforce.yml'),
 ];
 
 // ---- timing --------------------------------------------------------------------------

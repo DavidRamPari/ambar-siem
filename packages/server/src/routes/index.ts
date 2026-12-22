@@ -17,6 +17,7 @@ import { createConnectorsRouter } from './connectors.js';
 import { createEventsRouter } from './events.js';
 import { createHealthRouter } from './health.js';
 import { createHostsRouter } from './hosts.js';
+import { createHuntsRouter } from './hunts.js';
 import { createNotImplementedRouter } from './not-implemented.js';
 import { createRulesRouter } from './rules.js';
 import { createSearchesRouter } from './searches.js';
@@ -37,6 +38,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createSearchesRouter(deps));
   router.use(createAlertsRouter(deps));
   router.use(createRulesRouter(deps));
+  router.use(createHuntsRouter(deps));
   router.use(createPlaybookRouter(deps));
   router.use(createStatsRouter(deps));
   router.use(createAttackRouter(deps));

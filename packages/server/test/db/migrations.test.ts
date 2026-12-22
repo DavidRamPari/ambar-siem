@@ -2,10 +2,13 @@ import type { FieldValue, NormalizedEvent } from '@centinela/shared';
 import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { recordAudit } from '../../src/auth/audit.js';
 import { NAMES, storedName } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
+import { readHunt, writeNewHunt } from '../../src/db/hunts.js';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
+import { withTransaction } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
@@ -41,6 +44,7 @@ describe('migrations', () => {
       'events',
       'events_other',
       'hosts',
+      'hunts',
       'ingest_streams',
       'ingest_tokens',
       'pgmigrations',
@@ -783,5 +787,34 @@ describe('migration 014 (S20b): smaller events', () => {
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['014_smaller-events']);
     expect((await indexes()).filter((name) => gone.includes(name))).toEqual([]);
     expect(await stored()).toEqual(before);
+  });
+});
+
+describe('migration 015: hunts (S21)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('goes down with the hunts, but not with what the audit log says of them', async () => {
+    const tables = async () =>
+      (
+        await db.pool.query<{ hunts: string | null; said: number }>(
+          `SELECT to_regclass('hunts') AS hunts, count(*)::int AS said
+             FROM audit_log WHERE action = 'hunt.start'`,
+        )
+      ).rows[0];
+    await withTransaction(db.pool, async (client) => {
+      const period = { from: new Date(0), to: new Date(1) };
+      const steps = { bucket: '1h', utcOffset: 0 } as const;
+      await writeNewHunt(client, { ruleId: 'r', ...period, steps, startedBy: 'ana' });
+      await recordAudit(client, { actor: 'ana', action: 'hunt.start', target: 'r' });
+    });
+    await downPast(db, '015_hunts');
+    expect(await tables()).toEqual({ hunts: null, said: 1 });
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['015_hunts']);
+    expect(await tables()).toEqual({ hunts: 'hunts', said: 1 });
+    expect(await readHunt(db.pool, 'r')).toBeNull();
   });
 });

@@ -3,7 +3,12 @@
  * while the server takes in and evaluates new ones. How far it is and what it has found are
  * written down as it goes, so whoever closes the page of the rule finds them when they return.
  */
-import { MAX_HUNT_FOUND, type NormalizedEvent, type RuleMeta } from '@centinela/shared';
+import {
+  ALERT_SUPPRESSION_WINDOW_MS,
+  MAX_HUNT_FOUND,
+  type NormalizedEvent,
+  type RuleMeta,
+} from '@centinela/shared';
 import type { Pool } from 'pg';
 import { recordAudit } from './auth/audit.js';
 import { readWanted } from './db/hunt-events.js';
@@ -23,8 +28,6 @@ import type { AlertCandidate } from './pipeline/types.js';
 
 /** Between one note of how far a hunt is and the next. */
 const NOTE_INTERVAL_MS = 500;
-/** Past this many different alerts, one more is not told from the ones before. */
-const MAX_TOLD_ALERTS = 100_000;
 
 /** Matches are counted by hours up to a period this long, and by days past it. */
 const BY_HOURS_MS = 3 * 24 * 60 * 60 * 1000;
@@ -64,7 +67,9 @@ class Findings {
   private matches = 0;
   private first: string | null = null;
   private last: string | null = null;
-  private readonly alerts = new Set<string>();
+  private alerts = 0;
+  /** When the last alert of each deduplication key was last seen. */
+  private readonly lastSeen = new Map<string, number>();
   private readonly counted = new Map<number, number>();
   private readonly found: StoredMatch[] = [];
 
@@ -80,11 +85,26 @@ class Findings {
     this.matches += 1;
     this.first ??= event.ts;
     this.last = event.ts;
-    if (this.alerts.size < MAX_TOLD_ALERTS) this.alerts.add(match.dedupKey);
+    this.countAlert(match);
     const step = stepOfTime(Date.parse(event.ts), this.steps);
     this.counted.set(step, (this.counted.get(step) ?? 0) + 1);
     this.found.push({ t: event.ts, eventId: event.id, events: match.eventIds.length });
     if (this.found.length > MAX_HUNT_FOUND) this.found.shift();
+  }
+
+  /** A match is part of the last alert like it or, when that one is over, a new one (§7). */
+  private countAlert({ dedupKey, firstSeen, lastSeen }: AlertCandidate): void {
+    const last = this.lastSeen.get(dedupKey) ?? -Infinity;
+    if (Date.parse(firstSeen) - last > ALERT_SUPPRESSION_WINDOW_MS) this.alerts += 1;
+    this.lastSeen.set(dedupKey, Math.max(last, Date.parse(lastSeen)));
+  }
+
+  /** Everything before `doneTo` is looked at; no match can begin before `earliestMs` now. */
+  reach(doneTo: Date, earliestMs: number): void {
+    this.doneTo = doneTo;
+    for (const [key, last] of this.lastSeen) {
+      if (earliestMs - last > ALERT_SUPPRESSION_WINDOW_MS) this.lastSeen.delete(key);
+    }
   }
 
   now(): HuntProgress {
@@ -92,7 +112,7 @@ class Findings {
       doneTo: this.doneTo,
       events: this.events,
       matches: this.matches,
-      alerts: this.alerts.size,
+      alerts: this.alerts,
       firstMatch: this.first,
       lastMatch: this.last,
       counted: this.counted,
@@ -140,7 +160,8 @@ export function createHunts({ pool, ruleSet, log }: HuntsOptions): Hunts {
       }
     };
     const onDay = async (doneMs: number): Promise<void> => {
-      findings.doneTo = new Date(Math.min(Math.max(doneMs, from.getTime()), to.getTime()));
+      const doneTo = new Date(Math.min(Math.max(doneMs, from.getTime()), to.getTime()));
+      findings.reach(doneTo, doneMs - plan.warmUpMs);
       if (performance.now() - noted < NOTE_INTERVAL_MS) return;
       noted = performance.now();
       await writeHunt(pool, ruleId, findings.now(), 'running');
