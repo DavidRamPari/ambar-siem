@@ -62,7 +62,7 @@ export interface HuntsOptions {
 
 /** What a hunt has found, with the means to add to it. */
 class Findings {
-  doneTo: Date;
+  private doneMs: number;
   events = 0;
   private matches = 0;
   private first: string | null = null;
@@ -74,10 +74,10 @@ class Findings {
   private readonly found: StoredMatch[] = [];
 
   constructor(
-    from: Date,
+    private readonly period: { readonly from: Date; readonly to: Date },
     private readonly steps: Steps,
   ) {
-    this.doneTo = from;
+    this.doneMs = period.from.getTime();
   }
 
   /** A match, and the event that completed it. */
@@ -99,17 +99,21 @@ class Findings {
     this.lastSeen.set(dedupKey, Math.max(last, Date.parse(lastSeen)));
   }
 
-  /** Everything before `doneTo` is looked at; no match can begin before `earliestMs` now. */
-  reach(doneTo: Date, earliestMs: number): void {
-    this.doneTo = doneTo;
+  /** Everything before this time is looked at. */
+  reach(ms: number): void {
+    this.doneMs = Math.min(Math.max(ms, this.doneMs), this.period.to.getTime());
+  }
+
+  /** No match can begin before this time any more, so the alerts that ended before are over. */
+  forget(ms: number): void {
     for (const [key, last] of this.lastSeen) {
-      if (earliestMs - last > ALERT_SUPPRESSION_WINDOW_MS) this.lastSeen.delete(key);
+      if (ms - last > ALERT_SUPPRESSION_WINDOW_MS) this.lastSeen.delete(key);
     }
   }
 
   now(): HuntProgress {
     return {
-      doneTo: this.doneTo,
+      doneTo: new Date(this.doneMs),
       events: this.events,
       matches: this.matches,
       alerts: this.alerts,
@@ -146,25 +150,29 @@ export function createHunts({ pool, ruleSet, log }: HuntsOptions): Hunts {
   async function run(request: HuntRequest, plan: HuntPlan, signal: AbortSignal): Promise<void> {
     const { ruleId, from, to } = request;
     const started = performance.now();
-    const findings = new Findings(from, stepsOf(request));
+    const findings = new Findings(request, stepsOf(request));
     let noted = started;
 
-    const onEvents = (events: readonly NormalizedEvent[]): void => {
-      findings.events += events.length;
-      for (const event of events) {
-        const matches = plan.engine.process(event).filter(({ rule }) => rule.id === ruleId);
-        // Before the period there are only the events that a correlation begins to count from.
-        if (Date.parse(event.ts) >= from.getTime()) {
-          for (const match of matches) findings.add(match, event);
-        }
-      }
-    };
-    const onDay = async (doneMs: number): Promise<void> => {
-      const doneTo = new Date(Math.min(Math.max(doneMs, from.getTime()), to.getTime()));
-      findings.reach(doneTo, doneMs - plan.warmUpMs);
+    const note = async (): Promise<void> => {
       if (performance.now() - noted < NOTE_INTERVAL_MS) return;
       noted = performance.now();
       await writeHunt(pool, ruleId, findings.now(), 'running');
+    };
+    const onEvents = async (events: readonly NormalizedEvent[]): Promise<void> => {
+      findings.events += events.length;
+      for (const event of events) {
+        const ms = Date.parse(event.ts);
+        const matches = plan.engine.process(event).filter(({ rule }) => rule.id === ruleId);
+        // Before the period there are only the events that a correlation begins to count from.
+        if (ms >= from.getTime()) for (const match of matches) findings.add(match, event);
+        findings.reach(ms);
+      }
+      await note();
+    };
+    const onDay = async (endMs: number): Promise<void> => {
+      findings.reach(endMs);
+      findings.forget(endMs - plan.warmUpMs);
+      await note();
     };
 
     let state: 'done' | 'stopped' | 'failed' = 'done';
@@ -195,9 +203,10 @@ export function createHunts({ pool, ruleSet, log }: HuntsOptions): Hunts {
   return {
     async start(asked) {
       const rule = ruleSet().rule(asked.ruleId)?.meta;
-      const plan = planHunt(ruleSet(), asked.ruleId);
-      if (rule === undefined || plan === undefined) return 'unknown';
+      if (!rule?.supported) return 'unknown';
       if (running !== undefined || starting) return 'busy';
+      const plan = planHunt(ruleSet(), rule.id);
+      if (plan === undefined) return 'unknown';
       const request = { ...asked, ruleId: rule.id };
       starting = true;
       try {

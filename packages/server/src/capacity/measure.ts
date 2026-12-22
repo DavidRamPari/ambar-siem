@@ -237,7 +237,7 @@ function hunt(id: string, label: string, path: string): Search {
         for (const event of events) plan.engine.process(event);
       };
       const { signal } = new AbortController();
-      await readWanted(pool, plan.wanted, period, signal, evaluate, () => Promise.resolve());
+      await readWanted(pool, plan.wanted, period, signal, evaluate, () => undefined);
     },
   };
 }

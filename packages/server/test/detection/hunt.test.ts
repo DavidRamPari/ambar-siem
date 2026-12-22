@@ -91,7 +91,7 @@ describe('a rule over the stored events', () => {
           }
         }
       },
-      () => Promise.resolve(),
+      () => undefined,
     );
     return { matches, given };
   }

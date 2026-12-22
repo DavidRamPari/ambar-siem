@@ -284,6 +284,25 @@ describe('one hunt at a time', () => {
     expect(log.error).not.toHaveBeenCalled();
   });
 
+  it('counts up to where it stopped, also in the middle of a day', async () => {
+    const events = Array.from({ length: 6000 }, (_, n) =>
+      signIn(1 + n / 6, `203.0.113.${n % 250}`),
+    );
+    await store(events);
+    // Each time a little later, until it had found something.
+    for (let [wait, matches] = [20, 0]; matches === 0; wait *= 1.5) {
+      await hunts.start(ask(FAILED));
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      await hunts.stop(FAILED);
+      const hunt = await ended(FAILED);
+      // Whenever that was: every event before it is a match, and none after it.
+      const before = events.filter(({ ts }) => ts <= hunt.doneTo);
+      const lastMatch = before.at(-1)?.ts ?? null;
+      expect(hunt).toMatchObject({ matches: before.length, lastMatch });
+      matches = hunt.matches;
+    }
+  });
+
   it('stops with the server, and what another server left running is ended', async () => {
     const release = await holdEvents();
     try {

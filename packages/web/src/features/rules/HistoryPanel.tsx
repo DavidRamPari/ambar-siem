@@ -105,7 +105,7 @@ export function HistoryPanel({ rule }: { rule: RuleMeta }) {
 function Answer({ hunt, rule }: { hunt: Hunt; rule: RuleMeta }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const reached = format.date(hunt.doneTo);
+  const reached = format.dateTime(hunt.doneTo);
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
       {hunt.state === 'running' ? <Progress hunt={hunt} /> : null}

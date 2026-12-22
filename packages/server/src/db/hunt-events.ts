@@ -23,8 +23,8 @@ export interface HuntedPeriod {
 }
 
 /**
- * Hands over the events of the period that `wanted` lets in, oldest first. `onDay` is told
- * when a day is over, up to when the period is done. Each day is read on its own, so the
+ * Hands over the events of the period that `wanted` lets in, oldest first and some at a time.
+ * `onDay` is told when a day is over, and when it ended. Each day is read on its own, so the
  * table of one is not held while another is looked at. Rejects when `signal` is aborted.
  */
 export async function readWanted(
@@ -32,8 +32,8 @@ export async function readWanted(
   wanted: readonly Wanted[],
   { fromMs, toMs }: HuntedPeriod,
   signal: AbortSignal,
-  onEvents: (events: NormalizedEvent[]) => void,
-  onDay: (doneMs: number) => Promise<void>,
+  onEvents: (events: NormalizedEvent[]) => Promise<void> | void,
+  onDay: (endMs: number) => Promise<void> | void,
 ): Promise<void> {
   for (let day = startOfDay(fromMs); day <= toMs; day += DAY_MS) {
     signal.throwIfAborted();
@@ -59,7 +59,7 @@ export async function readWanted(
       for (;;) {
         signal.throwIfAborted();
         const page = await queryUntil<EventRow>(pool, backend, signal, `FETCH ${PAGE} FROM wanted`);
-        if (page.rows.length > 0) onEvents(page.rows.map(eventFromRow));
+        if (page.rows.length > 0) await onEvents(page.rows.map(eventFromRow));
         if (page.rows.length < PAGE) return;
       }
     });
