@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../loggen/src/prng.js';
 import { originsOf } from '../../src/db/event-field-sql.js';
 import { createEventStore } from '../../src/db/events-write.js';
-import { searchConditions, WEB_NAMES, wordsOf } from '../../src/db/search-sql.js';
+import { neededFor, searchConditions, WEB_NAMES, wordsOf } from '../../src/db/search-sql.js';
 import { SqlParams } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from '../db/event-corpus.js';
@@ -326,6 +326,41 @@ describe('wordsOf', () => {
     expect(words('caf«x')).toEqual(['caf…']);
     expect(words('«hola')).toEqual([]);
     expect(words('straße')).toEqual(['stra…']);
+  });
+});
+
+describe('neededFor', () => {
+  const needed = (text: string) => {
+    const parsed = parseSearch(text);
+    if (!parsed.ok) throw new Error(parsed.error.code);
+    return neededFor(parsed.search);
+  };
+  const named = (...values: string[]) => ({ kind: 'named', values });
+
+  it('goes by the name of the field where the words of the value are in half of the events', () => {
+    expect(needed('LogonType:10')).toEqual(named('LogonType=10'));
+    expect(needed('DestinationIp:10.0.0.5')).toEqual(named('DestinationIp=10.0.0.5'));
+    // Under each of the names it can be stored with.
+    expect(needed('destination.port:443')).toEqual(
+      named('destination.port=443', 'DestinationPort=443', 'dstport=443'),
+    );
+    expect(needed('EventID:4625')).toEqual({
+      kind: 'words',
+      words: [{ text: '4625', whole: true }],
+    });
+    expect(needed('sc-status:404')).toEqual({
+      kind: 'words',
+      words: [{ text: '404', whole: true }],
+    });
+  });
+
+  it('goes by the address an event comes from, or a field of its own called ip', () => {
+    expect(needed('ip:10.0.0.5')).toEqual({
+      kind: 'or',
+      parts: [{ kind: 'address', address: '10.0.0.5' }, named('ip=10.0.0.5')],
+    });
+    // An IPv6 address can be written in many ways, and a log's own is as the log wrote it.
+    expect(needed('ip:2001:db8::1')).toBeUndefined();
   });
 });
 

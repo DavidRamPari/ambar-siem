@@ -267,6 +267,8 @@ export type Needed =
   | { readonly kind: 'words'; readonly words: readonly IndexWord[] }
   /** It has one of these, each a field with its value: `LogonType=10`. */
   | { readonly kind: 'named'; readonly values: readonly string[] }
+  /** It comes from this address. The table has an index of them. */
+  | { readonly kind: 'address'; readonly address: string }
   | { readonly kind: 'and' | 'or'; readonly parts: readonly Needed[] };
 
 const neededWords = (words: readonly IndexWord[]): Needed | undefined =>
@@ -288,9 +290,15 @@ export const WEB_NAMES: ReadonlySet<string> = new Set(
   ].flatMap((names) => names.split(' ')),
 );
 
+/** The one value that passes a test: a text, or an address, which IPv4 writes in one way. */
+function onlyValue(test: FieldTest): string | undefined {
+  if (test.kind !== 'network') return plainText(test);
+  return test.bits === 32 && !test.address.includes(':') ? test.address : undefined;
+}
+
 /** A field with its value, under each of the names it can be stored with. */
 function neededField(name: string, test: FieldTest): Needed | undefined {
-  const text = plainText(test);
+  const text = onlyValue(test);
   if (text === undefined || !NAMED_VALUE.test(text)) return undefined;
   const origins = originsOf(name);
   if (origins.some(({ from, derivation }) => from.startsWith('@') || derivation === 'base')) {
@@ -301,6 +309,16 @@ function neededField(name: string, test: FieldTest): Needed | undefined {
     !WEB_NAMES.has(stored) && Buffer.byteLength(stored) <= LONGEST_NAME;
   if (!names.every(isThere)) return undefined;
   return { kind: 'named', values: names.map((stored) => `${stored}=${text}`) };
+}
+
+/** What an index tells about a name and its value better than by the words of the value. */
+function neededByField(name: string, test: FieldTest): Needed | undefined {
+  const asField = neededField(name, test);
+  if (!Object.hasOwn(COLUMNS, name)) return asField;
+  const address = name === 'ip' && test.kind === 'network' ? onlyValue(test) : undefined;
+  if (address === undefined || asField === undefined) return undefined;
+  // The column, or a field of the log's own with the same name.
+  return { kind: 'or', parts: [{ kind: 'address', address }, asField] };
 }
 
 /** What every event that a search finds has; undefined when no index can tell. */
@@ -315,11 +333,7 @@ export function neededFor(search: Search): Needed | undefined {
         wordsOf(search.pattern, { start: typeof search.pattern[0] !== 'string', end: true }),
       );
     case 'field':
-      return (
-        (Object.hasOwn(COLUMNS, search.field)
-          ? undefined
-          : neededField(search.field, search.test)) ?? neededWords(wordsOfTest(search.test))
-      );
+      return neededByField(search.field, search.test) ?? neededWords(wordsOfTest(search.test));
     case 'and':
     case 'or': {
       const parts = search.parts.flatMap((part) => neededFor(part) ?? []);
@@ -338,6 +352,8 @@ function neededSql(needed: Needed, params: SqlParams): string {
       const words = needed.words.map(({ text, whole }) => `'${text}'${whole ? '' : ':*'}`);
       return `${EVENT_WORDS} @@ to_tsquery('simple', ${params.add(words.join(' & '))})`;
     }
+    case 'address':
+      return `e.src_ip = ${params.add(needed.address)}::inet`;
     case 'named': {
       // Taken as they are and not as text to divide in words. A quote or a backslash inside
       // the quotes is written twice.
