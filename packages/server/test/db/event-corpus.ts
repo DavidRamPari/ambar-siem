@@ -162,6 +162,9 @@ const NAMES = [
   '',
   '@',
   'other',
+  // What a code looks like (S20b).
+  '~',
+  '~1',
 ];
 
 /** Events of every source whose fields take the names and the values above at random. */

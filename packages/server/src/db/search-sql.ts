@@ -9,7 +9,7 @@
  * events of its period.
  */
 import type { Comparison, FieldTest, Pattern, Search } from '@centinela/shared';
-import { fieldValueSql, originsOf } from './event-field-sql.js';
+import { fieldValueSql, originsOf, storedNames } from './event-field-sql.js';
 import type { SqlParams } from './sql.js';
 
 /** The expression of the `events_words` index: every word an event says (migration 012). */
@@ -201,11 +201,9 @@ const plainText = (test: FieldTest): string | undefined =>
 function columnPasses(name: string, test: FieldTest, params: SqlParams): string {
   const text = plainText(test);
   if (text !== undefined && ['source', 'category', 'action', 'outcome'].includes(name)) {
-    // Ámbar's own words, which its parsers write in lower case, as the index holds them.
+    // Ámbar's own words, which its parsers write in lower case. PostgreSQL knows how
+    // frequent each one is.
     return `${COLUMNS[name]} = ${params.add(text.toLowerCase())}`;
-  }
-  if (text !== undefined && name === 'host') {
-    return `lower(e.host) = lower(${params.add(text)})`;
   }
   if (test.kind === 'network' && name === 'ip') {
     return `e.src_ip <<= ${params.add(`${test.address}/${test.bits}`)}::inet`;
@@ -231,6 +229,23 @@ function fieldPasses(name: string, test: FieldTest, params: SqlParams): string {
   if (!Object.hasOwn(COLUMNS, name)) return inFields;
   // A log can have a field of its own with the name of a column: FortiGate's `action`.
   return `(${columnPasses(name, test, params)} OR ${inFields})`;
+}
+
+/**
+ * The conditions of a filter on a column alone, `/api/events?host=web-01`: what it asks and
+ * what the index of words can answer about it.
+ */
+export function columnConditions(
+  name: 'source' | 'host' | 'action' | 'outcome',
+  value: string,
+  params: SqlParams,
+): string[] {
+  const test: FieldTest = { kind: 'like', pattern: [value] };
+  const needed = neededWords(wordsOfTest(test));
+  // What it knows of the column it would multiply by what it knows of the words, as if one
+  // did not follow from the other, and expect too few.
+  const exact = unknowable(columnPasses(name, test, params));
+  return needed === undefined ? [exact] : [neededSql(needed, params), exact];
 }
 
 // ---- a search --------------------------------------------------------------------------
@@ -289,6 +304,7 @@ export const WEB_NAMES: ReadonlySet<string> = new Set(
     'cs-user-agent http.request.time url.original url.query_decoded c-ip source.ip source.address',
   ].flatMap((names) => names.split(' ')),
 );
+const WEB_STORED: ReadonlySet<string> = new Set([...WEB_NAMES].flatMap(storedNames));
 
 /** The one value that passes a test: a text, or an address, which IPv4 writes in one way. */
 function onlyValue(test: FieldTest): string | undefined {
@@ -304,9 +320,9 @@ function neededField(name: string, test: FieldTest): Needed | undefined {
   if (origins.some(({ from, derivation }) => from.startsWith('@') || derivation === 'base')) {
     return undefined;
   }
-  const names = [...new Set([name, ...origins.map(({ from }) => from)])];
+  const names = [...new Set([...storedNames(name), ...origins.map(({ from }) => from)])];
   const isThere = (stored: string) =>
-    !WEB_NAMES.has(stored) && Buffer.byteLength(stored) <= LONGEST_NAME;
+    !WEB_STORED.has(stored) && Buffer.byteLength(stored) <= LONGEST_NAME;
   if (!names.every(isThere)) return undefined;
   return { kind: 'named', values: names.map((stored) => `${stored}=${text}`) };
 }

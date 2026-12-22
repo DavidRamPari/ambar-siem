@@ -6,10 +6,10 @@
  * An event whose day has no table goes to `events_other`: one older than any day kept, and
  * one an alert holds after its day left, which stays as long as the alert does.
  */
-import type { Pool, PoolClient } from 'pg';
+import pg, { type Pool, type PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
 import { firstIdOf } from '../pipeline/event-ids.js';
-import { toCount, withTransaction } from './sql.js';
+import { queryUntil, toCount, withClient, withTransaction } from './sql.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,6 +41,10 @@ export const dayName = (startMs: number): string => new Date(startMs).toISOStrin
 export const dayTable = (startMs: number): string =>
   `events_${dayName(startMs).replaceAll('-', '')}`;
 
+/** The first millisecond of `20261222`. */
+const dayStart = (digits: string): number =>
+  Date.parse(`${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}T00:00:00Z`);
+
 /** PostgreSQL gave up waiting for a lock (`lock_timeout`). */
 export function isLockTimeout(err: unknown): boolean {
   return err instanceof Error && 'code' in err && err.code === '55P03';
@@ -70,10 +74,7 @@ export async function readEventDays(db: Pool | PoolClient): Promise<EventDay[]> 
       WHERE i.inhparent = 'events'::regclass AND c.relname ~ '^events_[0-9]{8}$'
       ORDER BY 1`,
   );
-  return rows.map(({ day, bytes }) => ({
-    startMs: Date.parse(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}T00:00:00Z`),
-    bytes: toCount(bytes),
-  }));
+  return rows.map(({ day, bytes }) => ({ startMs: dayStart(day), bytes: toCount(bytes) }));
 }
 
 async function hasDay(client: PoolClient, startMs: number): Promise<boolean> {
@@ -180,6 +181,100 @@ export function createEventDays(pool: Pool, options: EventDaysOptions = {}): Eve
       }
     },
   };
+}
+
+// ---- days that ended -------------------------------------------------------------------
+
+/**
+ * How long after a day ends its indexes are rebuilt. Events that were late have arrived by
+ * then, and those that come later are stored all the same.
+ */
+export const SETTLED_MS = 2 * 60 * 60 * 1000;
+/** Rebuilt again when it has this many times the events it had: a file of old logs, uploaded. */
+const GROWN = 1.2;
+/** The longest a rebuild may take. Making the next days and removing the old ones wait for it. */
+const REBUILD_LIMIT_MS = 60 * 60 * 1000;
+
+/** What the comment of a day's table says once its indexes are rebuilt. */
+const rebuiltComment = (events: number) => `indexes rebuilt when it had ${events} events`;
+const REBUILT = /^indexes rebuilt when it had (\d+) events$/;
+
+/**
+ * The days that ended and whose indexes were filled event by event, newest first. An index
+ * that grows leaves its pages half full, and the ones over words and fields more so; built
+ * at once from all the events of a day they take a third less.
+ */
+export async function daysToRebuild(pool: Pool, now: Date): Promise<number[]> {
+  const { rows } = await pool.query<{ day: string; events: number; comment: string | null }>(
+    `SELECT substr(c.relname, 8) AS day, c.reltuples::float8 AS events,
+            obj_description(c.oid, 'pg_class') AS comment
+       FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+      WHERE i.inhparent = 'events'::regclass AND c.relname ~ '^events_[0-9]{8}$'
+        AND pg_relation_size(c.oid) > 0
+      ORDER BY 1 DESC`,
+  );
+  return rows.flatMap(({ day, events, comment }) => {
+    const startMs = dayStart(day);
+    if (startMs + DAY_MS + SETTLED_MS > now.getTime()) return [];
+    const before = REBUILT.exec(comment ?? '')?.[1];
+    return before !== undefined && events <= Number(before) * GROWN ? [] : [startMs];
+  });
+}
+
+export interface RebuiltDay {
+  day: string;
+  /** What its indexes took before and take now. */
+  before: number;
+  after: number;
+}
+
+/**
+ * Rebuild the indexes of a day while it is read and written; null when it is gone. If it is
+ * stopped halfway, by `signal` or with the server, PostgreSQL is left with an index that
+ * serves nothing, which the next attempt removes.
+ */
+export async function rebuildEventDay(
+  pool: Pool,
+  startMs: number,
+  signal?: AbortSignal,
+): Promise<RebuiltDay | null> {
+  const table = dayTable(startMs);
+  const found = await changeDays(pool, async (client) => {
+    if (!(await hasDay(client, startMs))) return false;
+    const { rows } = await client.query<{ name: string }>(
+      `SELECT c.relname AS name FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+        WHERE i.indrelid = $1::regclass AND NOT i.indisvalid`,
+      [table],
+    );
+    for (const { name } of rows) await client.query(`DROP INDEX ${pg.escapeIdentifier(name)}`);
+    return true;
+  });
+  if (!found) return null;
+  return withClient(pool, async (client) => {
+    const state = async () => {
+      const { rows } = await client.query<{ pid: number; bytes: string; events: number }>(
+        `SELECT pg_backend_pid() AS pid, pg_indexes_size(oid) AS bytes, reltuples::float8 AS events
+           FROM pg_class WHERE oid = $1::regclass`,
+        [table],
+      );
+      return { pid: rows[0]?.pid, bytes: toCount(rows[0]?.bytes), events: rows[0]?.events ?? 0 };
+    };
+    const before = await state();
+    // Outside a transaction, and so is its limit: it builds each index beside the one in use
+    // and then puts it in its place, and waits for whoever was reading the other.
+    await client.query(`SET statement_timeout = ${REBUILD_LIMIT_MS}`);
+    try {
+      const process = { client, pid: before.pid };
+      await queryUntil(pool, process, signal, `REINDEX TABLE CONCURRENTLY ${table}`);
+    } finally {
+      await client.query('RESET statement_timeout');
+    }
+    const after = await state();
+    await client.query(
+      `COMMENT ON TABLE ${table} IS '${rebuiltComment(Math.max(0, after.events))}'`,
+    );
+    return { day: dayName(startMs), before: before.bytes, after: after.bytes };
+  });
 }
 
 // ---- retention -------------------------------------------------------------------------

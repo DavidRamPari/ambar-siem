@@ -2,7 +2,7 @@
  * Small helpers for hand-written, parameterized SQL (D-002). Values always travel as
  * parameters; only fixed SQL fragments written in this folder are concatenated.
  */
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 
 /** Collects positional parameters: `params.add(value)` returns its placeholder (`$n`). */
 export class SqlParams {
@@ -23,32 +23,76 @@ export function whereClause(conditions: readonly string[]): string {
 const ignoreClientError = (): void => undefined;
 
 /**
- * Run `fn` inside a transaction on one client; roll back and rethrow on error.
+ * Run `fn` on one client of the pool.
  *
  * A client checked out of the pool has no listener for its `error` event, which pg emits
  * when the connection is lost, and Node ends the process on an `error` event nobody
  * listens for: PostgreSQL restarting in the middle of a transaction took the server down
  * with it (S16-R12). The helper listens for as long as it holds the client. Nothing is
- * hidden by that: the statement in progress, or the next one, rejects, the transaction
- * died with its connection, and the pool discards a client it can no longer query.
+ * hidden by that: the statement in progress, or the next one, rejects, a transaction died
+ * with its connection, and the pool discards a client it can no longer query.
  */
-export async function withTransaction<T>(
+export async function withClient<T>(
   pool: Pool,
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
   const client = await pool.connect();
   client.on('error', ignoreClientError);
   try {
-    await client.query('BEGIN');
-    const result = await fn(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    await client.query('ROLLBACK').catch(() => undefined);
-    throw err;
+    return await fn(client);
   } finally {
     client.off('error', ignoreClientError);
     client.release();
+  }
+}
+
+/** Run `fn` inside a transaction on one client; roll back and rethrow on error. */
+export function withTransaction<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withClient(pool, async (client) => {
+    try {
+      await client.query('BEGIN');
+      const result = await fn(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    }
+  });
+}
+
+/** PostgreSQL stopped a statement: its time ran out or somebody asked for it. */
+export const isCancelled = (err: unknown): boolean =>
+  err instanceof Error && 'code' in err && err.code === '57014';
+
+/**
+ * Run a statement on `client`, whose process in PostgreSQL is `pid`, and stop it there when
+ * `signal` is aborted. It rejects then as any other that is stopped (`isCancelled`), and with
+ * the reason of `signal` when it was aborted before.
+ */
+export async function queryUntil<R extends QueryResultRow>(
+  pool: Pool,
+  { client, pid }: { client: PoolClient; pid: number | undefined },
+  signal: AbortSignal | undefined,
+  text: string,
+  values?: unknown[],
+): Promise<QueryResult<R>> {
+  signal?.throwIfAborted();
+  let stopping: Promise<unknown> | undefined;
+  const stop = () => {
+    stopping = pool
+      .query('SELECT pg_cancel_backend($1)', [pid])
+      // Without a connection to ask with, the statement ends by itself or by its deadline.
+      .catch(() => undefined);
+  };
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    return await client.query<R>(text, values);
+  } finally {
+    signal?.removeEventListener('abort', stop);
+    // Until it is known to have arrived, the cancellation could reach the statement of
+    // whoever gets this connection next.
+    await stopping;
   }
 }
 

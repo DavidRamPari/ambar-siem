@@ -19,7 +19,7 @@ import { createEventDays } from '../../src/db/event-days.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createPipeline, type Detector, type Pipeline } from '../../src/pipeline/index.js';
 import { repoRoot } from '../../src/paths.js';
-import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { createTestDatabase, FIELDS, type TestDatabase } from '../helpers/db.js';
 import { ACCESS_TOKEN, CLIENT_SECRET, FakeM365, blobId, type Blob } from './fake-m365.js';
 import {
   CLIENT_ID,
@@ -183,7 +183,7 @@ describe('Microsoft 365 connector', () => {
   /** How many times each record id was stored. */
   async function storedCounts(): Promise<Map<string, number>> {
     const { rows } = await db.pool.query<{ id: string; count: string }>(
-      `SELECT fields->>'Id' AS id, count(*) AS count FROM events
+      `SELECT ${FIELDS}->>'Id' AS id, count(*) AS count FROM events
         WHERE source = 'm365_audit' GROUP BY 1`,
     );
     return new Map(rows.map((row) => [row.id, Number(row.count)]));
@@ -705,7 +705,7 @@ describe('Microsoft 365 connector', () => {
     expect(counts.get('deep-1')).toBe(2);
     expect(counts.size).toBe(4 + 1 + 1);
     const { rows } = await db.pool.query<{ deep: string | null; action: string }>(
-      `SELECT fields->>'Deep' AS deep, action FROM events WHERE fields->>'Id' = 'deep-1'`,
+      `SELECT ${FIELDS}->>'Deep' AS deep, action FROM events WHERE ${FIELDS}->>'Id' = 'deep-1'`,
     );
     // The part no parser reads is gone; the record is the sign-in it says it is.
     expect(rows).toEqual([

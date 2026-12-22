@@ -65,3 +65,6 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     },
   };
 }
+
+/** The fields of an event with their names, for a test that asks in SQL (ARCHITECTURE §8.6). */
+export const FIELDS = 'named_fields(fields, fields_version)';

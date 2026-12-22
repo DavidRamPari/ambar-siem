@@ -9,7 +9,7 @@ import { ingestSummarySchema, ingestTokenCreatedSchema } from '@centinela/shared
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp } from '../helpers/app.js';
-import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { createTestDatabase, FIELDS, type TestDatabase } from '../helpers/db.js';
 import {
   journalEntry,
   processCreate,
@@ -49,7 +49,7 @@ describe('a scoped token and the host a Sysmon or journal event names (S15 revie
 
   async function images(host: string): Promise<string[]> {
     const { rows } = await db.pool.query<{ image: string }>(
-      `SELECT fields->>'Image' AS image FROM events WHERE host = $1 AND fields ? 'Image' ORDER BY 1`,
+      `SELECT ${FIELDS}->>'Image' AS image FROM events WHERE host = $1 AND ${FIELDS} ? 'Image' ORDER BY 1`,
       [host],
     );
     return rows.map((row) => row.image);
@@ -114,7 +114,7 @@ describe('a scoped token and the host a Sysmon or journal event names (S15 revie
     expect(ingestSummarySchema.parse(res.body)).toMatchObject({ accepted: 1, rejected: 0 });
     expect(await images('app-01')).not.toContain('/usr/bin/forged');
     const { rows } = await db.pool.query<{ category: string; action: string; uid: string }>(
-      `SELECT category, action, fields->>'journald.uid' AS uid FROM events
+      `SELECT category, action, ${FIELDS}->>'journald.uid' AS uid FROM events
         WHERE host = 'app-01' AND message LIKE '%/usr/bin/forged%'`,
     );
     expect(rows).toEqual([{ category: 'other', action: 'other', uid: '1001' }]);

@@ -1,7 +1,8 @@
 /**
  * Keeps the days `events` is divided into while the server runs (S19, ARCHITECTURE §8.5):
- * makes the tables of the next days before they begin and removes the days past the
- * retention. It reads the wall clock and is outside the detection engine.
+ * makes the tables of the next days before they begin, rebuilds the indexes of the ones that
+ * ended (S20b) and removes the days past the retention. It reads the wall clock and is
+ * outside the detection engine.
  *
  * A removed day does not come back, so two things go slowly. Nothing is removed before the
  * first interval has passed since the start, and the log says at the start which days would
@@ -13,10 +14,12 @@ import type { Pool } from 'pg';
 import {
   dayName,
   DAYS_AHEAD,
+  daysToRebuild,
   ensureEventDays,
   isLockTimeout,
   planRemovals,
   readEventDays,
+  rebuildEventDay,
   removeEventDay,
   removeOldStrays,
   SETTLED_DAYS,
@@ -29,15 +32,15 @@ import type { Logger } from './logger.js';
 /** Between two runs, and between the start and the first one. */
 export const RETENTION_INTERVAL_MS = 10 * 60_000;
 
-/** What a search locks of each day it reads: its table and its eight indexes. */
-const LOCKS_PER_DAY = 9;
+/** What a search locks of each day it reads: its table and its five indexes. */
+const LOCKS_PER_DAY = 6;
 
 export interface RetentionRunner {
   /** Make the days that are missing and remove those that are due; returns the days removed. */
   runOnce(): Promise<RemovedDay[]>;
   /** Make today's table, say what the policy will remove, and run every interval. */
   start(): void;
-  /** No more runs; settles once the one in progress has finished with its day. */
+  /** No more runs. It waits for a day being removed, and gives up one being rebuilt. */
   stop(): Promise<void>;
 }
 
@@ -85,7 +88,7 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<RemovedDay[]> | undefined;
   let starting: Promise<void> | undefined;
-  let stopped = false;
+  const stopping = new AbortController();
   /** The days that always stay took more than the limit in the last run. */
   let overLimit = false;
   /** The last run left the whole history alone, and the log says so already. */
@@ -105,13 +108,23 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
     return { due, waits };
   }
 
+  async function rebuild(startMs: number): Promise<void> {
+    try {
+      const rebuilt = await rebuildEventDay(pool, startMs, stopping.signal);
+      if (rebuilt) log.info(rebuilt, 'the indexes of a day that ended were rebuilt');
+    } catch (err) {
+      // The next start does it.
+      if (!stopping.signal.aborted) throw err;
+    }
+  }
+
   async function run(): Promise<RemovedDay[]> {
     const at = now();
     await ensureEventDays(pool, at);
     const removed: RemovedDay[] = [];
     const { due, waits } = await plan(at);
     for (const removal of due) {
-      if (stopped) return removed;
+      if (stopping.signal.aborted) return removed;
       const day = await removeEventDay(pool, removal, at);
       if (day === null) continue;
       removed.push(day);
@@ -131,6 +144,9 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
       }
       overLimit = bytes > policy.maxBytes;
     }
+    // One in each run, so an installation with months of events does not work for hours.
+    const [ended] = stopping.signal.aborted ? [] : await daysToRebuild(pool, at);
+    if (ended !== undefined) await rebuild(ended);
     return removed;
   }
 
@@ -180,7 +196,7 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
       timer.unref();
     },
     async stop() {
-      stopped = true;
+      stopping.abort();
       clearInterval(timer);
       await starting;
       await running?.catch(() => undefined);

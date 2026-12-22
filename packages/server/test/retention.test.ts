@@ -173,6 +173,46 @@ describe('the retention runner', () => {
   }, 30_000);
 });
 
+describe('the days that ended', () => {
+  it('have their indexes rebuilt, one in each run', async () => {
+    await fill(3, 0);
+    const task = make({});
+    for (let i = 0; i < 4; i += 1) await task.runOnce();
+    expect(said('indexes of a day').map(({ fields }) => (fields as { day: string }).day)).toEqual([
+      '2026-12-21',
+      '2026-12-20',
+      '2026-12-19',
+    ]);
+  });
+
+  it('do not hold the server when it stops', async () => {
+    await fill(1, 0);
+    const reader = await db.pool.connect();
+    try {
+      await reader.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+      await reader.query(`SELECT count(*) FROM ${dayTable(MIDNIGHT - DAY_MS)}`);
+      const task = make({});
+      const running = task.runOnce();
+      // It has begun: there is an index beside the one in use.
+      await vi.waitFor(async () => {
+        const { rowCount } = await db.pool.query('SELECT 1 FROM pg_index WHERE NOT indisvalid');
+        expect(rowCount).toBeGreaterThan(0);
+      });
+      const asked = performance.now();
+      await task.stop();
+      expect(performance.now() - asked).toBeLessThan(2000);
+      expect(await running).toEqual([]);
+    } finally {
+      await reader.query('ROLLBACK');
+      reader.release();
+    }
+    expect(said('failed')).toEqual([]);
+    // The next start does it.
+    await make({}).runOnce();
+    expect(said('indexes of a day')).toHaveLength(1);
+  }, 30_000);
+});
+
 describe("PostgreSQL's lock table", () => {
   it('is enough for a few days and has to grow for a year of them', async () => {
     const { rows } = await db.pool.query<{ slots: number }>(
@@ -181,8 +221,8 @@ describe("PostgreSQL's lock table", () => {
                current_setting('max_prepared_transactions')::int) AS slots`,
     );
     const slots = rows[0]?.slots ?? 0;
-    // Ten tables' worth of locks for every connection of the pool.
-    const fits = Math.floor(slots / (db.pool.options.max * 9)) - 1;
+    // Six locks a day, for its table and its indexes, and for every connection of the pool.
+    const fits = Math.floor(slots / (db.pool.options.max * 6)) - 1;
     expect(await locksToRaise(db.pool, fits)).toBeNull();
     const raise = await locksToRaise(db.pool, fits * 3);
     expect(raise).toBeGreaterThan(rows[0]?.slots ? 64 : 0);

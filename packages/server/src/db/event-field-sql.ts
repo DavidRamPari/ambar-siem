@@ -5,7 +5,7 @@
  * `Image`. The search gives for every event what `unpackFields` gives in memory.
  */
 import { SOURCE_TYPES, type SourceType } from '@centinela/shared';
-import { RULES, type Derivation, type Rule, type Rules } from './event-fields.js';
+import { RULES, storedName, type Derivation, type Rule, type Rules } from './event-fields.js';
 import type { SqlParams } from './sql.js';
 
 /** How a name comes from another in an event of one of these sources, stored with a version. */
@@ -13,15 +13,28 @@ export interface FieldOrigin {
   readonly version: number;
   readonly sources: readonly SourceType[];
   readonly derivation: Derivation;
-  /** A field, or a column when it begins with `@`. */
+  /** A field, by the name it is stored under, or a column when it begins with `@`. */
   readonly from: string;
+  /** Also a stored name. */
   readonly onlyWith: string | undefined;
 }
 
-const versions = Object.entries(RULES).map(([version, rules]): readonly [number, Rules] => [
-  Number(version),
-  rules,
-]);
+/** The versions there are, the newest first: it is the one most events have. */
+const versions = Object.entries(RULES)
+  .map(([version, rules]): readonly [number, Rules] => [Number(version), rules])
+  .reverse();
+
+/** The names a field is stored under, by version, where it is not its own. */
+const otherNames = (name: string) =>
+  versions
+    .map(([version]) => ({ version, stored: storedName(name, version) }))
+    .filter(({ stored }) => stored !== name);
+
+/** Every name a field can be stored under. */
+export const storedNames = (name: string): string[] => [
+  name,
+  ...otherNames(name).flatMap(({ stored }) => stored ?? []),
+];
 
 /** Every way `name` can be left out of what is stored. */
 export function originsOf(name: string): FieldOrigin[] {
@@ -37,7 +50,14 @@ export function originsOf(name: string): FieldOrigin[] {
     }
     return [...bySame.values()].map(({ rule, sources }) => {
       const [, derivation, from, onlyWith] = rule;
-      return { version, sources, derivation, from, onlyWith };
+      const stored = (field: string) => storedName(field, version) ?? field;
+      return {
+        version,
+        sources,
+        derivation,
+        from: stored(from),
+        onlyWith: onlyWith === undefined ? undefined : stored(onlyWith),
+      };
     });
   });
 }
@@ -87,7 +107,13 @@ function derived({ derivation, from }: FieldOrigin): string {
 export function fieldValueSql(name: string, params: SqlParams): string {
   const asked = `${params.add(name)}::text`;
   const origins = originsOf(name);
-  if (origins.length === 0) return `(e.fields->>${asked})`;
+  const others = otherNames(name).map(
+    ({ version, stored }) =>
+      `WHEN ${version} THEN ${stored === undefined ? 'NULL' : literal(stored)}`,
+  );
+  const key =
+    others.length === 0 ? asked : `(CASE e.fields_version ${others.join(' ')} ELSE ${asked} END)`;
+  if (origins.length === 0) return `(e.fields->>${key})`;
   const cases = origins.map((origin) => {
     const conditions = [`e.fields_version = ${origin.version}`];
     if (origin.sources.length < SOURCE_TYPES.length) {
@@ -96,7 +122,7 @@ export function fieldValueSql(name: string, params: SqlParams): string {
     if (origin.onlyWith !== undefined) conditions.push(`e.fields ? ${literal(origin.onlyWith)}`);
     return `WHEN ${conditions.join(' AND ')} THEN ${derived(origin)}`;
   });
-  return `(CASE WHEN e.fields ? ${asked} THEN e.fields->>${asked}
+  return `(CASE WHEN e.fields ? ${key} THEN e.fields->>${key}
     WHEN ${asked} = ANY (e.fields_absent) THEN NULL
     ${cases.join('\n    ')} END)`;
 }

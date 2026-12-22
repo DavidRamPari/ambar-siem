@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import { BUSY_RETRY_AFTER_SECONDS } from '../../src/ingest/router.js';
 import { createTestApp } from '../helpers/app.js';
-import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { createTestDatabase, FIELDS, type TestDatabase } from '../helpers/db.js';
 
 const AUTH = `Bearer ${DEV_INGEST_TOKEN}`;
 
@@ -244,7 +244,7 @@ describe('ingest v2', () => {
         .expect(200);
       expect(ingestSummarySchema.parse(res.body)).toMatchObject({ accepted: 1, rejected: 0 });
       const { rows } = await db.pool.query<{ fields: Record<string, unknown> }>(
-        `SELECT fields FROM events WHERE host = 'ws-0142' AND source = 'sysmon'`,
+        `SELECT ${FIELDS} AS fields FROM events WHERE host = 'ws-0142' AND source = 'sysmon'`,
       );
       expect(rows[0]?.fields).toMatchObject({ Image: event.Image, CommandLine: 'whoami /all' });
     });

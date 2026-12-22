@@ -679,3 +679,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S20.** The indexes that this one leaves without work, and with them the target on disk (S20b); running a rule over the history (S21); searching alerts with the same language.
 
+---
+
+## S20b — Smaller events
+
+**Depends on.** S20, which decides what the indexes have to answer.
+
+**Owns.** `packages/server/migrations/014_smaller-events.sql`; `events-write.ts`, `event-fields.ts`, `event-field-sql.ts` and the part of `event-days.ts` about the days that ended, in `packages/server/src/db/`; `docs/decisions/S20b.md`; §8.5 to §8.7 of the architecture.
+
+**Goal.** A million events take less than 1 GB with their indexes, and what S20 took from the speed of storing them is given back as far as it can be.
+
+**Build.**
+
+1. The names of the fields as codes: a new version of what is stored, with the events there are left as they are, and a way to read the names for whoever writes SQL by hand.
+2. Nothing indexed twice: the source, the host and the action of an event are words already.
+3. Events stored with `COPY`, which refuses the same ones as before and for the same reasons.
+4. The indexes of a day rebuilt once it has ended, while it is read and written.
+
+**Acceptance.**
+
+- Every kind of log reads back as it was parsed, with events of every version in the same database, and after going down and up.
+- A search finds the same events as in memory, whatever version they are stored with.
+- Under 1 GB per million events once their day has ended, indexes included. No search is slower than in S20 by more than it can afford, and events go in faster than in S20. Not as fast as before it, which was the target: S20b-05 says why that stays.
+- Stopping the server stops a rebuild at once, and what that leaves halfway is removed the next time.
+- No gate drops.
+
+**Not in S20b.** The values of a web log stored as places in its line, which would take a quarter more off and has to be paid in each search (S20b-06).

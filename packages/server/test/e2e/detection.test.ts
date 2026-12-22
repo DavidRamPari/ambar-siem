@@ -121,7 +121,8 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
 
     const { rows } = await db.pool.query<{ id: string; rule_title: string; messages: string[] }>(
       `SELECT a.id, a.rule_title,
-              array_agg(COALESCE(e.fields->>'journald.cursor', e.message)) AS messages
+              array_agg(COALESCE(named_fields(e.fields, e.fields_version)->>'journald.cursor',
+                                 e.message)) AS messages
          FROM alerts a
          JOIN alert_events ae ON ae.alert_id = a.id
          JOIN events e ON e.id = ae.event_id

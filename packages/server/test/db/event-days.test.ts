@@ -8,12 +8,14 @@ import {
   createEventDays,
   DAY_MS,
   dayName,
+  daysToRebuild,
   dayTable,
   ensureEventDays,
   EVENT_DAYS_LOCK_KEY,
   isLockTimeout,
   planRemovals,
   readEventDays,
+  rebuildEventDay,
   removeEventDay,
   removeOldStrays,
   type EventDay,
@@ -21,6 +23,7 @@ import {
 } from '../../src/db/event-days.js';
 import { eventsForAlert, getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
+import { mulberry32 } from '../../../loggen/src/prng.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 const NOON = Date.parse('2026-12-22T12:00:00Z');
@@ -96,7 +99,7 @@ describe('the days of events', () => {
       `SELECT (SELECT count(*) FROM pg_index WHERE indrelid = 'events'::regclass) AS whole,
               (SELECT count(*) FROM pg_index WHERE indrelid = 'events_20261222'::regclass) AS day`,
     );
-    expect(rows[0]).toEqual({ whole: '8', day: '8' });
+    expect(rows[0]).toEqual({ whole: '5', day: '5' });
   });
 
   it('are made once when several processes ask at the same time', async () => {
@@ -410,6 +413,100 @@ describe('removing a day', () => {
     const { rows } = await db.pool.query<{ n: string }>('SELECT count(*) AS n FROM events');
     expect(Number(rows[0]?.n)).toBe(stored);
   });
+});
+
+describe('rebuilding the indexes of a day', () => {
+  const store = () => createEventStore(db.pool, createEventDays(db.pool, { now: () => NOON }));
+  /** As many events of a day, each with words of its own, stored a few at a time. */
+  async function fill(startMs: number, count: number): Promise<void> {
+    const random = mulberry32(count);
+    const word = () => random().toString(36).slice(2, 10);
+    for (let n = 0; n < count; n += 500) {
+      await store().insertMany(
+        Array.from({ length: 500 }, (_, i) =>
+          event(startMs + n + i, { message: `GET /${word()}/${word()} by ${word()}` }),
+        ),
+      );
+    }
+  }
+  const due = async (now = NOW) => (await daysToRebuild(db.pool, now)).map(dayName);
+  const indexes = async (startMs: number) =>
+    (
+      await db.pool.query<{ name: string; valid: boolean }>(
+        `SELECT c.relname AS name, i.indisvalid AS valid FROM pg_index i
+           JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = $1::regclass ORDER BY 1`,
+        [dayTable(startMs)],
+      )
+    ).rows;
+
+  it('is for the days that ended two hours ago, once, the newest first', async () => {
+    await store().insertMany([2, 1, 0].map((n) => event(daysAgo(n) + 1000)));
+    await createEventDay(db.pool, daysAgo(3));
+    expect(await due()).toEqual(['2026-12-21', '2026-12-20']);
+    expect(await due(new Date(MIDNIGHT + 2 * 60 * 60 * 1000 - 1))).toEqual(['2026-12-20']);
+    expect(await rebuildEventDay(db.pool, daysAgo(1))).toMatchObject({ day: '2026-12-21' });
+    expect(await due()).toEqual(['2026-12-20']);
+    expect(await rebuildEventDay(db.pool, daysAgo(9))).toBeNull();
+  });
+
+  it('leaves them smaller, and what a search finds is the same', async () => {
+    await fill(daysAgo(1), 5000);
+    const range = { from: new Date(daysAgo(1)), to: new Date(daysAgo(0)), limit: 5001 };
+    const before = await listEvents(db.pool, range);
+    const names = await indexes(daysAgo(1));
+    const rebuilt = await rebuildEventDay(db.pool, daysAgo(1));
+    expect(rebuilt?.after).toBeLessThan((rebuilt?.before ?? 0) * 0.9);
+    expect(await indexes(daysAgo(1))).toEqual(names);
+    expect(names.every(({ valid }) => valid)).toBe(true);
+    expect(await listEvents(db.pool, range)).toEqual(before);
+    // The parts still belong to the indexes of `events`, so one more day does not lose them.
+    const { rows } = await db.pool.query<{ parts: string }>(
+      `SELECT count(*) AS parts FROM pg_inherits i JOIN pg_index x ON x.indexrelid = i.inhrelid
+        WHERE x.indrelid = $1::regclass`,
+      [dayTable(daysAgo(1))],
+    );
+    expect(Number(rows[0]?.parts)).toBe(names.length);
+  });
+
+  it('is done again for a day that grew a fifth since', async () => {
+    await fill(daysAgo(5), 5000);
+    await rebuildEventDay(db.pool, daysAgo(5));
+    await fill(daysAgo(5) + 60_000, 500);
+    await db.pool.query(`ANALYZE ${dayTable(daysAgo(5))}`);
+    expect(await due()).toEqual([]);
+    await fill(daysAgo(5) + 120_000, 1000);
+    await db.pool.query(`ANALYZE ${dayTable(daysAgo(5))}`);
+    expect(await due()).toEqual(['2026-12-17']);
+  });
+
+  it('can be stopped, and the next time removes what was left halfway', async () => {
+    await fill(daysAgo(1), 500);
+    const names = await indexes(daysAgo(1));
+    const reader = await db.pool.connect();
+    try {
+      // Whoever reads the day with the old indexes makes it wait before it takes them away.
+      await reader.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+      await reader.query(`SELECT count(*) FROM ${dayTable(daysAgo(1))}`);
+      const stopping = new AbortController();
+      const rebuilding = rebuildEventDay(db.pool, daysAgo(1), stopping.signal);
+      const outcome = expect(rebuilding).rejects.toThrow(/cancel/);
+      while ((await indexes(daysAgo(1))).length === names.length) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      stopping.abort();
+      await outcome;
+    } finally {
+      await reader.query('ROLLBACK');
+      reader.release();
+    }
+    expect((await indexes(daysAgo(1))).some(({ valid }) => !valid)).toBe(true);
+    expect(await due()).toEqual(['2026-12-21']);
+    await rebuildEventDay(db.pool, daysAgo(1));
+    expect(await indexes(daysAgo(1))).toEqual(names);
+    // The connection goes back to the pool as it was.
+    const { rows } = await db.pool.query('SHOW statement_timeout');
+    expect(rows).toEqual([{ statement_timeout: '0' }]);
+  }, 30_000);
 });
 
 describe('events without a day', () => {
