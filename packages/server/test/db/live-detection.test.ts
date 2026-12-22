@@ -354,12 +354,13 @@ describe('a restart of the pipeline against PostgreSQL', () => {
     stream: { kind: 'token', tokenId: null },
     ack,
   });
-  const server = () =>
+  const server = (clock?: string) =>
     createPipeline({
       pool: db.pool,
       detector: createDetector({ rulesDir: RULES_DIR }),
       checkpoint: true,
       reorder: { idleMs: Number.POSITIVE_INFINITY },
+      ...(clock === undefined ? {} : { now: () => new Date(clock) }),
     });
   const alerts = async () => {
     const { rows } = await db.pool.query<{ rule_title: string; count: number; links: string }>(
@@ -466,6 +467,26 @@ describe('a restart of the pipeline against PostgreSQL', () => {
       `${BRUTE_FORCE} x1 (10 events)`,
     ]);
     second.stop();
+  });
+
+  it('a clock set back between two runs hides nothing from the third (S12-R09)', async () => {
+    const first = server('2026-10-25T11:01:00Z');
+    await first.ingest(failures(0, 3), shipper());
+    first.stop();
+    await first.checkpoint();
+
+    // The machine starts again with its clock twenty seconds behind, stores four more
+    // events and is cut off before it saves its state.
+    const second = server('2026-10-25T11:00:40Z');
+    expect(await second.restore()).toMatchObject({ restored: true, clockBehindMs: 20_000 });
+    await second.ingest(failures(3, 7), shipper());
+    second.stop();
+
+    const third = server('2026-10-25T11:00:50Z');
+    expect(await third.restore()).toMatchObject({ restored: true, replayed: 4 });
+    await third.ingest(failures(7, 10), shipper());
+    expect(await alerts()).toEqual([`${BRUTE_FORCE} x1 (10 events)`]);
+    third.stop();
   });
 
   it('the saved row carries the version and a position that is a stored event', async () => {

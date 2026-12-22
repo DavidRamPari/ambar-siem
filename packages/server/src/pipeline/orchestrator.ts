@@ -10,14 +10,14 @@
  * Every operation that touches the detector or the buffer (ingest calls, idle release,
  * drain, checkpoint, restore) runs on one queue, one at a time.
  *
- * The wall clock appears in three places and never in a rule: `ingestedAt` (record
+ * The wall clock appears in three places and never in a rule: `ingestedAt` and the ids (record
  * keeping), the receive time that bounds timestamps from the future, and the idle timer
  * that decides when to stop waiting for older events.
  */
 import { performance } from 'node:perf_hooks';
 import type { Alert, NormalizedEvent } from '@centinela/shared';
-import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
+import { createEventIds, type EventIds } from './event-ids.js';
 import { ReorderBuffer, type Buffered } from './reorder.js';
 import type {
   AlertCandidate,
@@ -184,6 +184,11 @@ export interface RestoreSummary {
   replayed: number;
   /** Why a saved state was ignored, if it was. */
   ignored?: string;
+  /**
+   * How far the newest stored event is ahead of this clock, when it is: the clock was set
+   * back, or had been ahead. New ids follow that event's all the same, up to a day.
+   */
+  clockBehindMs?: number;
 }
 
 export interface PipelineStats {
@@ -248,8 +253,9 @@ const defaultTimers: Timers = {
 
 export interface OrchestratorOptions {
   batchSize?: number;
-  /** Wall clock for `ingestedAt` (record keeping only; detection uses event time). */
+  /** Wall clock for `ingestedAt` and ids (record keeping only; detection uses event time). */
   now?: () => Date;
+  /** Ids for events; by default UUIDv7 that go on after those already stored (§8.5). */
   newId?: () => string;
   /**
    * Awaited before every run, before any line is read (for example, loading persisted rule
@@ -324,7 +330,9 @@ export function createOrchestrator(
 ): Pipeline {
   const batchSize = options.batchSize ?? BATCH_SIZE;
   const now = options.now ?? (() => new Date());
-  const newId = options.newId ?? (() => uuidv7());
+  const ids: EventIds = options.newId
+    ? { next: options.newId, startAfter: () => 0 }
+    : createEventIds(() => now().getTime());
   const timers = options.timers ?? defaultTimers;
   const idleMs = options.reorder?.idleMs ?? DEFAULT_REORDER_IDLE_MS;
   const maxFutureSkewMs = options.maxFutureSkewMs ?? DEFAULT_MAX_FUTURE_SKEW_MS;
@@ -532,7 +540,7 @@ export function createOrchestrator(
         rejected.push({ line: lineNumber, reason: FUTURE_TIMESTAMP_REASON });
         continue;
       }
-      const event: NormalizedEvent = { ...result.event, id: newId(), ingestedAt };
+      const event: NormalizedEvent = { ...result.event, id: ids.next(), ingestedAt };
       // An event cannot have happened after it was received: detection never runs on a
       // time ahead of the server's clock, whatever the log line claims.
       const item = { event, time: Math.min(eventTime, receivedAt), call: state.call };
@@ -732,6 +740,11 @@ export function createOrchestrator(
       replayed: 0,
     };
     if (!checkpoints || !eventReader) return summary;
+    // The position below means "every event with a greater id", so the ids of this run have
+    // to follow those of the last one, also when the clock was set back in between (S12-R09).
+    const newest = await eventReader.newestId();
+    const behind = newest === null ? 0 : ids.startAfter(newest);
+    if (behind > 0) summary.clockBehindMs = behind;
     // Stored events are evaluated below. Whoever asked for the restore (a checkpoint on
     // the timer can be the first), the detector needs its persisted rule flags by then.
     await options.prepare?.();
@@ -741,7 +754,7 @@ export function createOrchestrator(
       // First start on this database: everything already stored was evaluated by whoever
       // stored it. Mark the place, so a crash before the first timed checkpoint only
       // repeats what arrives from now on.
-      position = await eventReader.newestId();
+      position = newest;
       dirty = true;
       await saveCheckpoint();
       return summary;

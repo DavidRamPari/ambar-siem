@@ -5,7 +5,7 @@
  * Uploads and the command line are not the host sending, so their streams are left out:
  * an old file uploaded today must not make a silent machine look alive. Events of the last
  * 24 hours are counted by arrival, through the event id: ids are UUIDv7 and follow the
- * server's clock, so the primary key finds them without reading the rest of the table.
+ * server's clock, so an index finds them without reading the rest of the table.
  */
 import {
   DEFAULT_SILENT_AFTER_SECONDS,
@@ -16,6 +16,7 @@ import {
   type SourceType,
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
+import { firstIdOf } from '../pipeline/event-ids.js';
 import { toCount } from './sql.js';
 
 type Queryable = Pool | PoolClient;
@@ -23,12 +24,6 @@ type Queryable = Pool | PoolClient;
 /** The page lists at most this many hosts, by name. */
 export const MAX_LISTED_HOSTS = 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The smallest UUIDv7 of a millisecond: every id created from then on sorts after it. */
-export function uuidv7LowerBound(ms: number): string {
-  const hex = Math.max(0, Math.floor(ms)).toString(16).padStart(12, '0').slice(-12);
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-7000-8000-000000000000`;
-}
 
 interface HostRow {
   name: string;
@@ -135,10 +130,7 @@ interface HostQuery {
 async function queryHosts(db: Queryable, now: Date, query: HostQuery): Promise<HostSummary[]> {
   const params: unknown[] = [DEFAULT_TENANT_ID, query.name, query.limit];
   const { rows } = query.counts
-    ? await db.query<HostRow>(HOSTS_WITH_COUNTS, [
-        ...params,
-        uuidv7LowerBound(now.getTime() - DAY_MS),
-      ])
+    ? await db.query<HostRow>(HOSTS_WITH_COUNTS, [...params, firstIdOf(now.getTime() - DAY_MS)])
     : await db.query<HostRow>(HOSTS_WITHOUT_COUNTS, params);
   return rows.map((row) => summary(row, now));
 }
