@@ -7,7 +7,7 @@
  */
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { withTransaction } from '../../src/db/sql.js';
+import { isCancelled, queryUntil, withClient, withTransaction } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 describe('withTransaction when its connection is lost (S16-R12)', () => {
@@ -116,5 +116,44 @@ describe('withTransaction when its connection is lost (S16-R12)', () => {
     const client = await db.pool.connect();
     expect(client.listenerCount('error')).toBe(0);
     client.release();
+  });
+});
+
+describe('a statement that can be stopped', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  /** Runs `text` on a connection and then asks it which one it is. */
+  const run = (text: string, signal: AbortSignal) =>
+    withClient(db.pool, async (client) => {
+      const { rows } = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      const pid = rows[0]?.pid;
+      const settled = await Promise.allSettled([
+        queryUntil(db.pool, { client, pid }, signal, text),
+      ]);
+      // Whoever has the connection next is not stopped in its place.
+      const next = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      expect(next.rows[0]?.pid).toBe(pid);
+      return settled[0];
+    });
+
+  it('stops in PostgreSQL, and leaves the connection as it was', async () => {
+    const stopping = new AbortController();
+    const asked = performance.now();
+    setTimeout(() => stopping.abort(), 50);
+    const settled = await run('SELECT pg_sleep(30)', stopping.signal);
+    expect(settled.status === 'rejected' && isCancelled(settled.reason)).toBe(true);
+    expect(performance.now() - asked).toBeLessThan(5000);
+  });
+
+  it('does not begin when it was stopped before', async () => {
+    const reason = new Error('nobody waits for it');
+    const settled = await run('CREATE TABLE begun ()', AbortSignal.abort(reason));
+    expect(settled).toEqual({ status: 'rejected', reason });
+    const { rows } = await db.pool.query(`SELECT to_regclass('begun') AS begun`);
+    expect(rows).toEqual([{ begun: null }]);
   });
 });

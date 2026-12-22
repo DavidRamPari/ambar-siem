@@ -82,7 +82,6 @@ async function readWithin<R extends QueryResultRow>(
         `SELECT pg_backend_pid() AS pid, set_config('statement_timeout', $1, true)`,
         [String(ms)],
       );
-      if (signal?.aborted) throw new SearchAbandoned();
       return queryUntil<R>(pool, { client, pid: rows[0]?.pid }, signal, text, values);
     });
   } catch (err) {

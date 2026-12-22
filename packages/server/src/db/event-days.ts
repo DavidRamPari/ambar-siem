@@ -264,7 +264,6 @@ export async function rebuildEventDay(
     // and then puts it in its place, and waits for whoever was reading the other.
     await client.query(`SET statement_timeout = ${REBUILD_LIMIT_MS}`);
     try {
-      signal?.throwIfAborted();
       const process = { client, pid: before.pid };
       await queryUntil(pool, process, signal, `REINDEX TABLE CONCURRENTLY ${table}`);
     } finally {

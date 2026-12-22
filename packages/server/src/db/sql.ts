@@ -67,7 +67,8 @@ export const isCancelled = (err: unknown): boolean =>
 
 /**
  * Run a statement on `client`, whose process in PostgreSQL is `pid`, and stop it there when
- * `signal` is aborted. It rejects then as any other that is stopped (`isCancelled`).
+ * `signal` is aborted. It rejects then as any other that is stopped (`isCancelled`), and with
+ * the reason of `signal` when it was aborted before.
  */
 export async function queryUntil<R extends QueryResultRow>(
   pool: Pool,
@@ -76,6 +77,7 @@ export async function queryUntil<R extends QueryResultRow>(
   text: string,
   values?: unknown[],
 ): Promise<QueryResult<R>> {
+  signal?.throwIfAborted();
   let stopping: Promise<unknown> | undefined;
   const stop = () => {
     stopping = pool
