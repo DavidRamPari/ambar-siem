@@ -309,7 +309,6 @@ describe('migrations', () => {
         'events_user_ts_idx',
         'events_action_ts_idx',
         'events_words',
-        'events_fields',
         'alerts_last_seen_idx',
         'alerts_status_level_idx',
         'alerts_rule_idx',
@@ -635,7 +634,7 @@ describe('migration 012 (S20): what a search looks things up in', () => {
     await createEventStore(db.pool).insertMany(events);
 
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['012_search-indexes']);
-    expect(await indexes()).toEqual(expect.arrayContaining(['events_words', 'events_fields']));
+    expect(await indexes()).toContain('events_words');
     expect(await indexes()).not.toContain('events_message_fts');
     const client = await db.pool.connect();
     try {
@@ -680,8 +679,24 @@ describe('migration 012 (S20): what a search looks things up in', () => {
       ['b', 'c', 'exe', 'get', 'new', 'one', 't', 'tag', 'two', 'x'],
     );
     // A word longer than PostgreSQL keeps is there in pieces.
-    const long = await words('z'.repeat(5000), {});
-    expect(long).toEqual(['z'.repeat(200)]);
+    expect(await words('z'.repeat(5000), {})).toEqual(['z'.repeat(200)]);
+    // A value with no letter and no long number is there with its name too.
+    const short = { LogonType: 7, "it's": '10.0.0.9', Empty: '', EventID: 4625, Image: 'a.7' };
+    expect(await words('line', short)).toEqual([
+      '4625',
+      '7',
+      '9',
+      'Empty=',
+      'LogonType=7',
+      "it's=10.0.0.9",
+      'line',
+    ]);
+    const longest = { ['n'.repeat(200)]: `7${' '.repeat(44)}`, ['n'.repeat(201)]: '7' };
+    expect(await words('line', { ...longest, m: `7${' '.repeat(45)}` })).toEqual([
+      '7',
+      'line',
+      `${'n'.repeat(200)}=7${' '.repeat(44)}`,
+    ]);
     // The long values of a web log are read in its line, unless the line was cut.
     const fields = { 'cs-user-agent': 'sqlmap' };
     expect(await words('line', fields, 'nginx_access')).toEqual(['access', 'line', 'nginx']);

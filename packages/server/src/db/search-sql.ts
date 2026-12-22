@@ -262,31 +262,33 @@ function exactly(search: Search, params: SqlParams): string {
 export type Needed =
   /** The event has all of these words. */
   | { readonly kind: 'words'; readonly words: readonly IndexWord[] }
-  /** It has one of these fields with its value, compared as JSON does. */
-  | { readonly kind: 'fields'; readonly ways: readonly Readonly<Record<string, string | number>>[] }
+  /** It has one of these, each a field with its value: `LogonType=10`. */
+  | { readonly kind: 'named'; readonly values: readonly string[] }
   | { readonly kind: 'and' | 'or'; readonly parts: readonly Needed[] };
 
 const neededWords = (words: readonly IndexWord[]): Needed | undefined =>
   words.length === 0 ? undefined : { kind: 'words', words };
 
 /**
- * A field with its value. JSON tells `10` from `"10"` and one case from the other, so this
- * serves for values without letters, in each of the ways and names they can be stored under.
+ * A value that the index has with the name of its field, because its words alone are in half
+ * of the events: up to 45 characters, with no letter and no number of four digits (migration
+ * 012). Only of ASCII is it sure that PostgreSQL agrees on what a letter is.
  */
+const NAMED_VALUE = /^(?!.*\d{4})[ -@[-`{-~]{0,45}$/;
+/** The longest name, in bytes, that is there with its value. */
+const LONGEST_NAME = 200;
+
+/** A field with its value, under each of the names it can be stored with. */
 function neededField(name: string, test: FieldTest): Needed | undefined {
   const text = plainText(test);
-  if (text === undefined || /[^ -@[-`{-~]/.test(text)) return undefined;
+  if (text === undefined || !NAMED_VALUE.test(text)) return undefined;
   const origins = originsOf(name);
   if (origins.some(({ from, derivation }) => from.startsWith('@') || derivation === 'base')) {
     return undefined;
   }
-  const values: (string | number)[] = [text];
-  if (/^-?\d+(?:\.\d+)?$/.test(text) && Number.isFinite(Number(text))) values.push(Number(text));
-  const names = new Set([name, ...origins.map(({ from }) => from)]);
-  return {
-    kind: 'fields',
-    ways: [...names].flatMap((stored) => values.map((value) => ({ [stored]: value }))),
-  };
+  const names = [...new Set([name, ...origins.map(({ from }) => from)])];
+  if (names.some((stored) => Buffer.byteLength(stored) > LONGEST_NAME)) return undefined;
+  return { kind: 'named', values: names.map((stored) => `${stored}=${text}`) };
 }
 
 /** What every event that a search finds has; undefined when no index can tell. */
@@ -324,11 +326,11 @@ function neededSql(needed: Needed, params: SqlParams): string {
       const words = needed.words.map(({ text, whole }) => `'${text}'${whole ? '' : ':*'}`);
       return `${EVENT_WORDS} @@ to_tsquery('simple', ${params.add(words.join(' & '))})`;
     }
-    case 'fields': {
-      const ways = needed.ways.map(
-        (way) => `e.fields @> ${params.add(JSON.stringify(way))}::jsonb`,
-      );
-      return `(${ways.join(' OR ')})`;
+    case 'named': {
+      // Taken as they are and not as text to divide in words. A quote or a backslash inside
+      // the quotes is written twice.
+      const values = needed.values.map((value) => `'${value.replaceAll(/['\\]/g, '$&$&')}'`);
+      return `${EVENT_WORDS} @@ ${params.add(values.join(' | '))}::tsquery`;
     }
     case 'and':
     case 'or': {

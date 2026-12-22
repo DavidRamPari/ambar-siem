@@ -43,14 +43,26 @@ const HARD = [
 const hard = (most: number) =>
   Array.from({ length: 1 + Math.floor(random() * most) }, () => pick(HARD)).join('');
 
+/** Values that are in the index with their name, almost, and names that are hard to write. */
+const SHORT = [
+  ...['7', '10', '443', '999', '1000', '4625', '-1', '0.5', '10.0.0.5', '10.0.0.0/8', '::1'],
+  ...['-', '', ' ', "'", "\\'", '\\', '""', '7 | 8', ':*', '=', '٣', '１０', '1'.repeat(45)],
+  ...['1 '.repeat(22), '1 '.repeat(23), '\n7', '7\u0007'],
+];
+const NAMES = [
+  ...['Image', 'CommandLine', 'ProcessId', 'LogonType', 'path', 'user', 'n', '"q"', "it's"],
+  ...['a\\', "\\'", 'a=1', 'a b', 'ñ', 'N'.repeat(200), 'M'.repeat(201)],
+];
+
 /** What a web log keeps in its line as it is (migration 012). */
 const LONG = ['cs-user-agent', 'cs-referer', 'cs-uri-stem', 'cs-uri-query', 'url.original'];
 
 function hardEvent(): NormalizedEvent {
   const fields: Record<string, FieldValue> = {};
   for (let i = Math.floor(random() * 6); i > 0; i -= 1) {
-    fields[pick(['Image', 'CommandLine', 'ProcessId', 'path', 'user', 'n', '"q"', ...LONG])] =
-      chance(0.8) ? hard(6) : pick([0, 10, 1.5, -1, true, null, 1e5]);
+    fields[pick([...NAMES, ...LONG])] = chance(0.6)
+      ? hard(6)
+      : pick<FieldValue>([...SHORT, 0, 7, 10, 1.5, -1, 1e5, true, null]);
   }
   return {
     id: uuidv7(),
@@ -68,6 +80,16 @@ function hardEvent(): NormalizedEvent {
     message: hard(12),
     fields,
   };
+}
+
+/** Whether a line has a text on its own, as a web log does, and not inside a word. */
+function hasApart(line: string, text: string): boolean {
+  if (text === '') return true;
+  for (let at = line.indexOf(text); at !== -1; at = line.indexOf(text, at + 1)) {
+    const around = `${line[at - 1] ?? ' '}${line[at + text.length] ?? ' '}`;
+    if (/^[ "?]{2}$/.test(around)) return true;
+  }
+  return false;
 }
 
 /**
@@ -90,7 +112,7 @@ function manyEvents(): NormalizedEvent[] {
       Object.entries(event.fields).filter(([n, v]) => !LONG.includes(n) || typeof v === 'string'),
     );
     const long = LONG.map((name) => fields[name]).filter((value) => typeof value === 'string');
-    if (long.every((value) => event.message.includes(value))) return { ...event, fields };
+    if (long.every((value) => hasApart(event.message, value))) return { ...event, fields };
     return { ...event, fields, message: [event.message, ...long].join(' ').slice(0, 8192) };
   });
 }
@@ -239,6 +261,8 @@ describe('a search in SQL and in memory', () => {
     ['sc-status>999999999999999.999999 port<-999999999999999 port:>=0'],
     ['ip:0.0.0.0/0 not DestinationIp:::/0 x:255.255.255.255/32 y:::ffff:1.2.3.4/128'],
     ['"":a or __proto__:* or constructor:x or "a b\'c":*'],
+    [`"it's":10 or "a\\":10 or "\\'":"'" or "a|b & c":":*" or "":""`],
+    [`"${'N'.repeat(500)}":10 or "\u{1F600}":7`],
   ])('answers a hostile text like any other: %s', async (text) => {
     const parsed = parseSearch(text);
     if (!parsed.ok) throw new Error(parsed.error.code);
