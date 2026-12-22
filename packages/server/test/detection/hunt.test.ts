@@ -5,7 +5,7 @@
  * then rules run over them one by one. `HUNTS=all` runs every rule there is.
  */
 import { join } from 'node:path';
-import type { NormalizedEvent, SourceType } from '@centinela/shared';
+import { SOURCE_TYPES, type NormalizedEvent, type SourceType } from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FILE_SOURCES, generate } from '../../../loggen/src/index.js';
@@ -130,10 +130,17 @@ describe('a rule over the stored events', () => {
   });
 
   it('never leaves out a source that has events for the rule', () => {
-    for (const event of events) {
-      for (const { meta, logsource } of ruleSet.router.route(event.logsources)) {
-        expect(sourcesFor(logsource), meta.path).toContain(event.source);
-      }
-    }
+    // Events of one source and the same logsources reach the same rules: one of each is enough.
+    const kinds = new Map(
+      events.map((event) => [JSON.stringify([event.source, event.logsources]), event]),
+    );
+    expect(new Set([...kinds.values()].map(({ source }) => source))).toEqual(new Set(SOURCE_TYPES));
+    const leftOut = [...kinds.values()].flatMap(({ source, logsources }) =>
+      ruleSet.router
+        .route(logsources)
+        .filter(({ logsource }) => !sourcesFor(logsource).includes(source))
+        .map(({ meta }) => `${meta.path}: ${source}`),
+    );
+    expect(leftOut).toEqual([]);
   });
 });
