@@ -571,3 +571,32 @@ Two sessions replace the look of 0.1 before phase 2 builds its first new screen 
 **Acceptance.** Each screen photographed before and after, at desktop and phone widths; automated accessibility checks on every page; someone who has not seen the new design triages an alert, investigates it and adds a host, and what slowed them down is recorded; no gate drops.
 
 **Not in S50.** New features.
+
+---
+
+## Phase 2 — storage and search at scale (version 0.3)
+
+What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03). S18 runs first and alone, because its numbers decide what the contract of the other sessions has to say. S19 writes that contract into the architecture before its own code.
+
+## S18 — Capacity measurements
+
+**Depends on.** S17. It touches nothing of the dashboard, so it can run while S50 is reviewed.
+
+**Owns.** `packages/loggen/src/scale.ts`, `packages/server/src/capacity/`, `scripts/capacity.ts`, `docs/CAPACITY.md`, `docs/decisions/S18.md`, this part of the plan.
+
+**Goal.** Know what a month of events costs and how long each thing the dashboard asks for takes, before anything about storage changes, and set the target of the phase from that.
+
+**Build.**
+
+1. A generator at scale: any number of days for one to ten sites, every line new, handed over in the order shippers would deliver them.
+2. `npm run capacity`: loads it through the real pipeline into a database of its own, and measures ingest as the table grows, the disk of each part of `events`, and the time of each search, with how PostgreSQL finds its rows.
+3. `docs/CAPACITY.md`: the numbers and the machine they came from, what they say about each session of the phase, and the target.
+
+**Acceptance.**
+
+- From an empty database, `npm run capacity` prints the tables of `docs/CAPACITY.md`. It refuses the database in `DATABASE_URL` and any that already holds events.
+- The same options load the same events.
+- Every number in `docs/CAPACITY.md` says which data and which machine it comes from.
+- No gate drops.
+
+**Not in S18.** Changing how events are stored. What the measurements show to be wrong is written down for S19, except an index that no query could use, which is replaced here.
