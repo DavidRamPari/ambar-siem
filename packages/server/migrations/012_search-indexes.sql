@@ -1,8 +1,8 @@
 -- Migration 012: what a search looks things up in (S20, docs/ARCHITECTURE.md §8.7).
 --
 -- events_words holds the words of everything an event says: its line, its host, user and
--- address, what kind of event it is and the value of each field. A value that is a number of
--- up to three digits, or an address, is a word that half of the events have, so it is there
+-- address, what kind of event it is and the value of each field. The words of a value that is
+-- a number of up to three digits, or an address, are in half of the events, so it is there
 -- too with the name of its field: LogonType=10. It finds what the search language asks for,
 -- and takes the place of the index that only had the words of the line.
 --
@@ -19,13 +19,14 @@ CREATE FUNCTION event_words(source text, host text, category text, action text, 
                             fields jsonb)
 RETURNS tsvector LANGUAGE plpgsql IMMUTABLE PARALLEL SAFE COST 2000 AS $$
 DECLARE
+  web boolean := source IN ('nginx_access', 'apache_access');
   said text;
   named text[];
 BEGIN
   -- The long values of a web log are in its line as they are, so they are not read twice,
   -- unless the line was cut (at 8,192 characters) and does not hold them all.
   said := jsonb_path_query_array(
-    CASE WHEN source IN ('nginx_access', 'apache_access') AND octet_length(message) < 8192
+    CASE WHEN web AND octet_length(message) < 8192
       THEN fields - '{cs-user-agent,cs-referer,cs-uri-stem,cs-uri-query,url.original}'::text[]
       ELSE fields END, '$.*')::text;
   IF position('\' IN said) > 0 THEN
@@ -42,9 +43,25 @@ BEGIN
     -- PostgreSQL leaves out a word of more than 2,046 bytes. In pieces, its beginning is found.
     said := regexp_replace(said, '([[:alnum:]]{200})(?=[[:alnum:]])', '\1 ', 'g');
   END IF;
-  -- search-sql.ts counts on these being here: the values with no letter and no longer number.
-  SELECT array_agg(f.key || '=' || f.value) INTO named FROM jsonb_each_text(fields) AS f
-   WHERE length(f.value) <= 45 AND f.value !~ '[[:alpha:]]|[0-9]{4}' AND octet_length(f.key) <= 200;
+  -- The values with no letter and no longer number, by the name of their field. Those of a web
+  -- log are found by their words, and search-sql.ts knows these names.
+  IF NOT web OR fields - '{process.name,cs-method,cs-uri-stem,cs-uri-query,cs-version,sc-status,
+        sc-bytes,cs-referer,cs-user-agent,http.request.time,url.original,url.query_decoded,c-ip,
+        source.ip,source.address}'::text[] <> '{}' THEN
+    SELECT array_agg(f.key || '=' || f.value) INTO named FROM jsonb_each_text(fields) AS f
+     WHERE length(f.value) <= 45 AND f.value !~ '[[:alpha:]]|[0-9]{4}'
+       AND octet_length(f.key) <= 200;
+  END IF;
+  IF said !~ '[^ -~]' THEN
+    -- Only ASCII: the words are what is left between its marks. The parser would take twice as
+    -- long to say the same, but for 1e5abc, which it parts after the number.
+    said := replace(replace(replace(replace(replace(replace(replace(replace(replace(
+            replace(replace(replace(replace(replace(replace(replace(replace(replace(said,
+              '"', ' '), '''', ' '), '(', ' '), ')', ' '), '[', ' '), ']', ' '), '{', ' '),
+              '}', ' '), ',', ' '), ';', ' '), '>', ' '), '|', ' '), '\', ' '), '!', ' '),
+              '*', ' '), '$', ' '), '^', ' '), '`', ' ');
+    RETURN array_to_tsvector(array_remove(string_to_array(lower(said), ' '), '') || named);
+  END IF;
   RETURN to_tsvector('pg_catalog.simple', said) || coalesce(array_to_tsvector(named), '');
 END
 $$;

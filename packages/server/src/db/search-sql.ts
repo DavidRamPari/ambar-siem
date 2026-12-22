@@ -26,7 +26,10 @@ export interface IndexWord {
 
 /** Longer runs are stored in pieces of this size (migration 012). */
 const LONGEST_WORD = 200;
-/** What PostgreSQL's parser reads as a number, and parts from the letters after it: `1e5abc`. */
+/**
+ * What PostgreSQL's parser reads as a number and parts from the letters after it: `1e5abc`. In
+ * an event of ASCII alone it is one word (migration 012), so the number is how it begins.
+ */
 const SCIENTIFIC = /^\d+e\d+(?=\D)/i;
 
 /**
@@ -67,9 +70,9 @@ export function wordsOf(
       if (sure === '') continue;
       const ends = run.index + run[0].length < piece.length || closes;
       const text = sure.slice(0, LONGEST_WORD);
-      const number = SCIENTIFIC.exec(text)?.[0] ?? '';
-      if (number !== '') add(number, true);
-      add(text.slice(number.length), ends && text.length === run[0].length);
+      const number = SCIENTIFIC.exec(text)?.[0];
+      if (number !== undefined) add(number, false);
+      else add(text, ends && text.length === run[0].length);
     }
   });
   return [...words.values()];
@@ -277,6 +280,13 @@ const neededWords = (words: readonly IndexWord[]): Needed | undefined =>
 const NAMED_VALUE = /^(?!.*\d{4})[ -@[-`{-~]{0,45}$/;
 /** The longest name, in bytes, that is there with its value. */
 const LONGEST_NAME = 200;
+/** The names a web log has. Their values are not there with them: their words serve. */
+export const WEB_NAMES: ReadonlySet<string> = new Set(
+  [
+    'process.name cs-method cs-uri-stem cs-uri-query cs-version sc-status sc-bytes cs-referer',
+    'cs-user-agent http.request.time url.original url.query_decoded c-ip source.ip source.address',
+  ].flatMap((names) => names.split(' ')),
+);
 
 /** A field with its value, under each of the names it can be stored with. */
 function neededField(name: string, test: FieldTest): Needed | undefined {
@@ -287,7 +297,9 @@ function neededField(name: string, test: FieldTest): Needed | undefined {
     return undefined;
   }
   const names = [...new Set([name, ...origins.map(({ from }) => from)])];
-  if (names.some((stored) => Buffer.byteLength(stored) > LONGEST_NAME)) return undefined;
+  const isThere = (stored: string) =>
+    !WEB_NAMES.has(stored) && Buffer.byteLength(stored) <= LONGEST_NAME;
+  if (!names.every(isThere)) return undefined;
   return { kind: 'named', values: names.map((stored) => `${stored}=${text}`) };
 }
 

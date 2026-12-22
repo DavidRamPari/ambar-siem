@@ -697,6 +697,27 @@ describe('migration 012 (S20): what a search looks things up in', () => {
       'line',
       `${'n'.repeat(200)}=7${' '.repeat(44)}`,
     ]);
+    // Not in a web log, unless it has a field that web logs do not have.
+    const web = { 'cs-uri-stem': '/', 'sc-status': 404 };
+    expect(await words('GET / 404', web, 'nginx_access')).toEqual([
+      '404',
+      'access',
+      'get',
+      'nginx',
+    ]);
+    expect(await words('GET / 404', { ...web, x: 7 }, 'nginx_access')).toEqual([
+      '404',
+      '7',
+      'access',
+      'cs-uri-stem=/',
+      'get',
+      'nginx',
+      'sc-status=404',
+      'x=7',
+    ]);
+    // The parser parts a number with an e from its letters; ASCII is not given to it.
+    expect(await words('1e5abc', {})).toEqual(['1e5abc']);
+    expect(await words('1e5abc ñ', {})).toEqual(['1e5', 'abc', 'ñ']);
     // The long values of a web log are read in its line, unless the line was cut.
     const fields = { 'cs-user-agent': 'sqlmap' };
     expect(await words('line', fields, 'nginx_access')).toEqual(['access', 'line', 'nginx']);

@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../loggen/src/prng.js';
 import { originsOf } from '../../src/db/event-field-sql.js';
 import { createEventStore } from '../../src/db/events-write.js';
-import { searchConditions, wordsOf } from '../../src/db/search-sql.js';
+import { searchConditions, WEB_NAMES, wordsOf } from '../../src/db/search-sql.js';
 import { SqlParams } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from '../db/event-corpus.js';
@@ -235,6 +235,22 @@ describe('a search in SQL and in memory', () => {
     expect(indexed / asked).toBeGreaterThan(0.4);
   });
 
+  it('finds a short value of every field of a web log, by its words', async () => {
+    const web = [...WEB_NAMES].map((name) => ({
+      ...hardEvent(),
+      source: 'nginx_access' as const,
+      message: '"7"',
+      fields: { [name]: '7' },
+    }));
+    expect(await createEventStore(db.pool).insertMany(web)).toBeUndefined();
+    for (const event of web) {
+      const [name] = Object.keys(event.fields);
+      const parsed = parseSearch(`"${name}":7`);
+      if (!parsed.ok) throw new Error(parsed.error.code);
+      expect((await inDatabase(parsed.search)).found, name).toContain(event.id);
+    }
+  });
+
   it('can count on the words of Ámbar being in lower case, in every log there is', () => {
     for (const event of [...corpus().values()].flat()) {
       const own = [event.source, event.category, event.action, event.outcome].join(' ');
@@ -299,8 +315,8 @@ describe('wordsOf', () => {
     expect(words('"root"', { start: true, end: true })).toEqual([]);
   });
 
-  it('parts a number with an e as PostgreSQL does, and cuts what is too long', () => {
-    expect(words('12e34abc')).toEqual(['12e34', 'abc']);
+  it('takes a number with an e for how the word begins, and cuts what is too long', () => {
+    expect(words('12e34abc')).toEqual(['12e34…']);
     expect(words('12e34')).toEqual(['12e34']);
     expect(words(`${'a'.repeat(300)}`)).toEqual([`${'a'.repeat(200)}…`]);
   });
