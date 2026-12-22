@@ -5,6 +5,7 @@ import { ConfigError, DEV_ADMIN_PASSWORD, loadConfig, type Config } from './conf
 import { createConnectors } from './connectors/index.js';
 import { loadContentPack } from './content/pack.js';
 import { createPgAlertSink } from './db/alert-sink.js';
+import { createEventDays } from './db/event-days.js';
 import { createPool } from './db/pool.js';
 import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
@@ -13,6 +14,7 @@ import { MONITOR_GRACE_MS, createMonitorRunner } from './monitors/index.js';
 import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
 import { createRuleCatalog } from './pipeline/rule-catalog.js';
 import { createSseHub } from './realtime/hub.js';
+import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
 import { version } from './version.js';
 
@@ -25,6 +27,9 @@ function readConfig(): Config {
     process.exit(1);
   }
 }
+
+/** Less than this is a clock being adjusted, not one that is wrong. */
+const CLOCK_BEHIND_WARNING_MS = 60_000;
 
 const config = readConfig();
 const logger = createLogger(config);
@@ -47,6 +52,12 @@ const pool = createPool(config.databaseUrl, logger);
 const detector = createDetector({ rulesDir: config.rulesDir });
 const rules = createRuleCatalog({ engine: detector, pool });
 const hub = createSseHub({ logger });
+// The tables of the days events belong to (ARCHITECTURE §8.5), for whoever stores events.
+const eventDays = createEventDays(pool, {
+  retentionDays: config.retention.days,
+  onError: (err, day) =>
+    logger.warn({ err, day }, 'could not make the table of a day; its events are stored apart'),
+});
 const pipeline = createPipeline({
   pool,
   detector,
@@ -59,6 +70,7 @@ const pipeline = createPipeline({
     maxEvents: config.detection.reorderMaxEvents,
   },
   maxFutureSkewMs: config.detection.maxFutureSkewMs,
+  eventDays,
   onBackgroundError: (err, work) => logger.error({ err, work }, BACKGROUND_WORK_FAILED[work]),
   // The alerts are held and written with the next write (S12-R08); dropped ones are lost.
   onAlertWriteError: ({ error, held, dropped }) =>
@@ -74,6 +86,7 @@ const pipeline = createPipeline({
 const connectors = createConnectors({
   pool,
   pipeline,
+  eventDays,
   secretKey: config.connectors.secretKey,
   log: logger,
   isProduction: config.isProduction,
@@ -89,7 +102,15 @@ rules.ready().then(
 // Correlation windows and buffered events of the last run (ARCHITECTURE §6.3). `ingest`
 // waits for this, so a request that arrives first is not evaluated against empty state.
 pipeline.restore().then(
-  (summary) => logger.info(summary, 'detector state restored'),
+  (summary) => {
+    logger.info(summary, 'detector state restored');
+    if ((summary.clockBehindMs ?? 0) > CLOCK_BEHIND_WARNING_MS) {
+      logger.warn(
+        { behindSeconds: Math.round((summary.clockBehindMs ?? 0) / 1000) },
+        "this machine's clock is behind the newest stored event; check that it is synchronized",
+      );
+    }
+  },
   (err: unknown) => logger.warn({ err }, 'detector state not restored yet; retrying on first use'),
 );
 const checkpointTimer = setInterval(() => {
@@ -118,6 +139,12 @@ logger.info(
 );
 await connectors.start();
 
+// The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
+// past the retention, never in the first ten minutes.
+const retention = createRetentionRunner({ pool, policy: config.retention, log: logger });
+retention.start();
+logger.info(config.retention, 'retention of events');
+
 // Content-pack playbooks (optional): read once now, served from memory.
 const content = loadContentPack(config.contentDir);
 logger.info({ playbooks: content.size, skipped: content.errors.length }, 'content pack loaded');
@@ -140,6 +167,7 @@ const shutdown = createShutdown({
     clearInterval(checkpointTimer);
     await connectors.stop();
     await monitors.stop();
+    await retention.stop();
     pipeline.stop();
     if (await pipeline.checkpoint()) logger.info('detector state saved');
   },

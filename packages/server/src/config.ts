@@ -70,6 +70,10 @@ const optionalString = z
   .optional()
   .transform((v) => (v === undefined || v.trim() === '' ? undefined : v));
 
+/** A whole number in `[min, max]`, or undefined when it is not set. */
+const optionalIntVar = (min: number, max: number) =>
+  optionalString.pipe(z.coerce.number<string | undefined>().int().min(min).max(max).optional());
+
 /** A whole number in `[min, max]` with a default. */
 const intVar = (min: number, max: number, fallback: number) =>
   optionalString.pipe(
@@ -147,6 +151,8 @@ const envSchema = z
     REORDER_MAX_EVENTS: intVar(1_000, 5_000_000, 100_000),
     MAX_FUTURE_SKEW_SECONDS: intVar(0, 604_800, 86_400),
     DETECTOR_CHECKPOINT_SECONDS: intVar(1, 3_600, 15),
+    EVENT_RETENTION_DAYS: optionalIntVar(1, 3_650),
+    EVENT_RETENTION_GB: optionalIntVar(1, 1_000_000),
     CONNECTOR_SECRET_KEY: optionalString.pipe(
       z
         .string()
@@ -289,6 +295,11 @@ export interface Config {
     checkpointMs: number;
   };
   /**
+   * Which days of events are removed (ARCHITECTURE §8.5): those that ended more than `days`
+   * ago, and the oldest while all of them take more than `maxBytes`. Null: no such limit.
+   */
+  retention: { days: number | null; maxBytes: number | null };
+  /**
    * Connectors (S17): the key that encrypts their credentials, or null when
    * `CONNECTOR_SECRET_KEY` is unset. Without it no connector runs and none can be added;
    * the server says so when it starts.
@@ -360,6 +371,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       reorderMaxEvents: parsed.REORDER_MAX_EVENTS,
       maxFutureSkewMs: parsed.MAX_FUTURE_SKEW_SECONDS * 1000,
       checkpointMs: parsed.DETECTOR_CHECKPOINT_SECONDS * 1000,
+    },
+    retention: {
+      days: parsed.EVENT_RETENTION_DAYS ?? null,
+      maxBytes: parsed.EVENT_RETENTION_GB === undefined ? null : parsed.EVENT_RETENTION_GB * 1e9,
     },
     connectors: {
       secretKey:
