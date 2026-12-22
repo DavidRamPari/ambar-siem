@@ -22,7 +22,9 @@ describe('attacker-controlled strings render as text', () => {
     expect(within(dialog).getAllByText(`q=${HOSTILE.script}`).length).toBeGreaterThan(0);
     expect(within(dialog).getAllByText(HOSTILE.img).length).toBeGreaterThan(0);
     const table = await screen.findByRole('table', { name: /Events, newest first/ });
-    expect(within(table).getByText(event.message)).toBeInTheDocument();
+    // The table shows the useful part of the line, which holds the same script.
+    const row = table.querySelector<HTMLElement>(`[data-row-id="${event.id}"]`);
+    expect(row).toHaveTextContent(`200 GET /search?q=${HOSTILE.script}`);
     expectNoInjectedElements(container);
   });
 
@@ -53,7 +55,8 @@ describe('attacker-controlled strings render as text', () => {
     expect(await within(dialog).findByText('Length: 8,192 characters')).toBeInTheDocument();
     const raw = within(dialog).getByLabelText('Raw message');
     expect(raw.textContent).toHaveLength(8192);
-    expect(raw.className).toContain('break-all');
+    // A line with no spaces still breaks inside the box.
+    expect(raw).toHaveClass('whitespace-pre-wrap', '[overflow-wrap:anywhere]');
   });
 
   it('in the SQL injection payload of an event', async () => {

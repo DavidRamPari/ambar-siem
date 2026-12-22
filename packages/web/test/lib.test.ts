@@ -100,6 +100,37 @@ describe('formatting', () => {
     expect(createFormatters('en-US').dateTime(iso)).toMatch(/Oct/);
     expect(createFormatters('es-419').dateTime(iso)).toMatch(/oct/);
   });
+
+  it('writes the time as the logs do, on the 24-hour clock, in both languages (S50b-01)', () => {
+    // Local times: 00:05 and 15:09 wherever the test runs.
+    const midnight = new Date(2026, 9, 25, 0, 5, 7).toISOString();
+    const afternoon = new Date(2026, 9, 25, 15, 9, 7).toISOString();
+    for (const locale of ['en-US', 'es-419']) {
+      const format = createFormatters(locale);
+      expect(format.time(midnight)).toBe('00:05');
+      expect(format.timeWithSeconds(afternoon)).toBe('15:09:07');
+      for (const text of [
+        format.dateTime(afternoon),
+        format.shortDateTime(afternoon),
+        format.eventTime(afternoon),
+      ]) {
+        expect(text).toContain('15:09');
+        expect(text).not.toMatch(/[ap]\.?\s?m/i);
+      }
+    }
+  });
+
+  it("writes a rule's day as that day in every time zone, and leaves other text alone", () => {
+    expect(createFormatters('en-US').day('2022-11-18')).toBe('Nov 18, 2022');
+    expect(createFormatters('es-419').day('2022-11-18')).toBe('18 nov 2022');
+    expect(createFormatters('es-419').day('2022/11/18')).toBe('2022/11/18');
+  });
+
+  it('writes a span with the units of the language', () => {
+    expect(createFormatters('en-US').span(109_000)).toBe('1m 49s');
+    expect(createFormatters('es-419').span(109_000)).toBe('1 min 49 s');
+    expect(createFormatters('es-419').span(3 * 86_400_000)).toMatch(/^3 d/);
+  });
 });
 
 describe('URL filters and links', () => {

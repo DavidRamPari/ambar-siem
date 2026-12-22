@@ -1,62 +1,45 @@
-import { MAX_NOTE_LENGTH, RESOLUTIONS, type Alert, type Resolution } from '@centinela/shared';
+import {
+  ALERT_STATUSES,
+  MAX_NOTE_LENGTH,
+  RESOLUTIONS,
+  type Alert,
+  type Resolution,
+} from '@centinela/shared';
+import { clsx } from 'clsx';
 import { CheckCheck, CircleAlert, LoaderCircle, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useUpdateAlert } from '../../api/hooks';
 import { Button } from '../../components/ui/Button';
 import { SelectField, TextArea } from '../../components/ui/Fields';
-import { useToasts } from '../../components/ui/toast-context';
-import { describeError } from '../../lib/error-text';
-import { useSingleFlight } from '../../lib/single-flight';
+import { Panel } from '../../components/ui/Panel';
+import { usePhone } from '../../lib/media';
+import type { Triage } from './use-triage';
+
+/** "Acknowledge" for a new alert; nothing otherwise. */
+export function AcknowledgeButton({ triage, className }: { triage: Triage; className?: string }) {
+  const { t } = useTranslation();
+  if (triage.alert.status !== 'new') return null;
+  return (
+    <Button
+      variant="primary"
+      className={className}
+      icon={CheckCheck}
+      disabled={triage.busy}
+      onClick={() => triage.change({ status: 'acknowledged' })}
+    >
+      {t('triage.acknowledge')}
+    </Button>
+  );
+}
 
 /**
- * Lifecycle actions (ARCHITECTURE §7): acknowledge, close with a resolution, reopen. A
- * sentence first says where the alert stands and what the next step is.
- *
- * A change shows at once (S7b-17): the page switches to the new status while the request
- * runs, the actions wait, and if the server refuses, the alert goes back to its previous
- * status and the panel says why, keeping the note that was typed.
+ * "What to do next" (direction D): where the alert stands as three steps, a sentence with
+ * the next step, the note, the resolution and the buttons. On a phone the buttons stay
+ * fixed at the bottom of the screen, above the bottom bar (DTelAlerta).
  */
-export function TriagePanel({ alert }: { alert: Alert }) {
+export function TriagePanel({ triage }: { triage: Triage }) {
   const { t } = useTranslation();
-  const { push } = useToasts();
-  const update = useUpdateAlert(alert.id);
-  const flight = useSingleFlight();
-  const [resolution, setResolution] = useState<Resolution | ''>('');
-  const [note, setNote] = useState(alert.note ?? '');
-  // A note saved by the server (this panel or someone else) replaces the draft.
-  const [savedNote, setSavedNote] = useState(alert.note);
-  const [failure, setFailure] = useState<string | null>(null);
-  if (savedNote !== alert.note) {
-    setSavedNote(alert.note);
-    setNote(alert.note ?? '');
-  }
-  const noteValue = note.trim() === '' ? null : note;
-
-  function change(
-    body: { status: 'new' | 'acknowledged' } | { status: 'closed'; resolution: Resolution },
-  ) {
-    const previous = alert.status;
-    setFailure(null);
-    flight.run(() =>
-      update.mutateAsync(
-        { ...body, note: noteValue },
-        {
-          onSuccess: () => {
-            if (body.status === 'closed') setResolution('');
-            push({ title: t('triage.updated') });
-          },
-          onError: (error) =>
-            setFailure(
-              t('triage.rolledBack', {
-                status: t(`statuses.${previous}`),
-                action: describeError(t, error).action,
-              }),
-            ),
-        },
-      ),
-    );
-  }
+  const phone = usePhone();
+  const { alert, busy, failure } = triage;
 
   const guidance =
     alert.status === 'new'
@@ -68,14 +51,10 @@ export function TriagePanel({ alert }: { alert: Alert }) {
           });
 
   return (
-    <section aria-labelledby="triage-title" aria-busy={flight.busy || undefined}>
-      <div className="flex flex-col gap-4">
-        <div>
-          <h3 id="triage-title" className="text-lead font-semibold text-fg">
-            {t('triage.title')}
-          </h3>
-          <p className="mt-0.5 text-muted">{guidance}</p>
-        </div>
+    <Panel title={t('alertDetail.next')}>
+      <div aria-busy={busy || undefined} className="flex flex-col gap-4">
+        <StatusSteps alert={alert} />
+        <p className="text-fg">{guidance}</p>
         {failure ? (
           <div role="alert" className="flex items-start gap-2 border-l-2 border-danger py-1 pl-3">
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger" />
@@ -91,57 +70,35 @@ export function TriagePanel({ alert }: { alert: Alert }) {
           hint={t('triage.noteHint')}
           rows={2}
           maxLength={MAX_NOTE_LENGTH}
-          value={note}
-          readOnly={flight.busy}
-          onChange={(event) => setNote(event.target.value)}
+          value={triage.note}
+          readOnly={busy}
+          onChange={(event) => triage.setNote(event.target.value)}
         />
-        {alert.status === 'closed' ? (
-          <Button
-            className="w-fit"
-            icon={RotateCcw}
-            disabled={flight.busy}
-            onClick={() => change({ status: 'new' })}
-          >
-            {t('triage.reopen')}
-          </Button>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {alert.status === 'new' ? (
-              <Button
-                variant="primary"
-                className="w-fit"
-                icon={CheckCheck}
-                disabled={flight.busy}
-                onClick={() => change({ status: 'acknowledged' })}
-              >
-                {t('triage.acknowledge')}
-              </Button>
-            ) : null}
-            <div className="flex flex-wrap items-end gap-2">
-              <SelectField
-                label={t('triage.resolution')}
-                className="min-w-[12rem] flex-1"
-                value={resolution}
-                onChange={(event) => setResolution(event.target.value as Resolution | '')}
-                options={[
-                  { value: '', label: t('triage.chooseResolution') },
-                  ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutions.${value}`) })),
-                ]}
-              />
-              <Button
-                disabled={resolution === '' || flight.busy}
-                onClick={() => {
-                  if (resolution !== '') change({ status: 'closed', resolution });
-                }}
-              >
-                {t('triage.close')}
-              </Button>
-            </div>
+        {alert.status === 'closed' ? null : (
+          <SelectField
+            label={t('triage.resolution')}
+            value={triage.resolution}
+            onChange={(event) => triage.setResolution(event.target.value as Resolution | '')}
+            options={[
+              { value: '', label: t('triage.chooseResolution') },
+              ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutions.${value}`) })),
+            ]}
+          />
+        )}
+        {phone ? (
+          // Fixed at the foot of a phone, in the place of the bottom bar (see Layout).
+          <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+            <TriageActions triage={triage} tall />
           </div>
+        ) : (
+          <TriageActions triage={triage} />
         )}
         {/* The new status is already on the page; this line says it is still being saved. */}
-        <p role="status" className="flex min-h-[1lh] items-center gap-2 text-small text-muted">
-          {flight.busy ? (
+        <p
+          role="status"
+          className="-mt-2 flex min-h-[1lh] items-center gap-2 text-small text-muted empty:-mt-4 empty:min-h-0"
+        >
+          {busy ? (
             <>
               <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
               {t('triage.saving')}
@@ -149,6 +106,62 @@ export function TriagePanel({ alert }: { alert: Alert }) {
           ) : null}
         </p>
       </div>
-    </section>
+    </Panel>
+  );
+}
+
+function TriageActions({ triage, tall = false }: { triage: Triage; tall?: boolean }) {
+  const { t } = useTranslation();
+  const { alert, busy, resolution } = triage;
+  const height = tall ? 'h-12' : undefined;
+  if (alert.status === 'closed') {
+    return (
+      <Button
+        className={clsx('w-full', height)}
+        icon={RotateCcw}
+        disabled={busy}
+        onClick={() => triage.change({ status: 'new' })}
+      >
+        {t('triage.reopen')}
+      </Button>
+    );
+  }
+  return (
+    <div className="flex gap-2">
+      <AcknowledgeButton triage={triage} className={clsx('flex-1', height)} />
+      <Button
+        className={clsx(alert.status === 'new' ? 'shrink-0' : 'flex-1', height)}
+        disabled={resolution === '' || busy}
+        onClick={() => {
+          if (resolution !== '') triage.change({ status: 'closed', resolution });
+        }}
+      >
+        {t('triage.close')}
+      </Button>
+    </div>
+  );
+}
+
+/** New, acknowledged, closed: the current step in amber, as text too (never colour alone). */
+function StatusSteps({ alert }: { alert: Alert }) {
+  const { t } = useTranslation();
+  return (
+    <ol aria-label={t('triage.steps')} className="grid grid-cols-3 gap-1.5">
+      {ALERT_STATUSES.map((status) => {
+        const current = status === alert.status;
+        return (
+          <li
+            key={status}
+            aria-current={current ? 'step' : undefined}
+            className={clsx(
+              'border-t-[3px] pt-1.5 text-small',
+              current ? 'border-accent-edge font-bold text-fg' : 'border-line text-muted',
+            )}
+          >
+            {t(`statuses.${status}`)}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

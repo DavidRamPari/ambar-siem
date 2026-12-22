@@ -1,6 +1,8 @@
 /**
  * Locale-aware formatting for the selected UI language: Latin American Spanish (`es-419`)
  * or US English. Dates are shown in the browser's time zone; `<time dateTime>` keeps UTC.
+ * Times use the 24-hour clock in both languages (S50b-01): it is how the logs next to them
+ * write theirs, and every time of a column takes the same room.
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +12,10 @@ export function localeFor(language: string | undefined): string {
 }
 
 export interface Formatters {
+  /** The day alone, e.g. "Oct 27, 2026". */
+  date(iso: string): string;
+  /** A calendar day written `YYYY-MM-DD`, which is the same day in every time zone. */
+  day(isoDate: string): string;
   locale: string;
   dateTime(iso: string): string;
   time(iso: string): string;
@@ -17,42 +23,57 @@ export interface Formatters {
   /** Month, day and time with seconds, for log events. */
   eventTime(iso: string): string;
   number(value: number): string;
-  /** Time of day with seconds, e.g. "3:18:00 AM". */
+  /** Time of day with seconds, e.g. "03:18:00". */
   timeWithSeconds(iso: string): string;
   /** "12 minutes ago", relative to `now`. */
   relative(iso: string, now?: number): string;
-  /** A span of time in words, e.g. "2 min 24 s". */
+  /** A span of time, e.g. "2m 24s", or "2 min 24 s" in Spanish. */
   span(ms: number): string;
   bytes(value: number): string;
   durationMs(value: number): string;
 }
 
 export function createFormatters(locale: string): Formatters {
-  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium' });
+  const hourCycle = 'h23';
+  const dateTime = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+    hourCycle,
+  });
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const shortDateTime = new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle,
   });
-  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle });
   const eventTime = new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    hourCycle,
   });
   const timeWithSeconds = new Intl.DateTimeFormat(locale, {
-    hour: 'numeric',
+    hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    hourCycle,
   });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'long' });
+  // The narrow units ("49s"), with the space Spanish puts between a number and its unit; the
+  // short ones would write three days as "3 dd." in Spanish.
+  const unitGap = locale.startsWith('es') ? ' ' : '';
   const unit = (value: number, name: 'hour' | 'minute' | 'second' | 'day') =>
-    new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'narrow' }).format(
-      value,
-    );
+    new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'narrow' })
+      .formatToParts(value)
+      .filter((part) => part.type !== 'literal')
+      .map((part) => part.value)
+      .join(unitGap);
   const number = new Intl.NumberFormat(locale);
   const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const units = ['B', 'kB', 'MB', 'GB'] as const;
@@ -60,6 +81,12 @@ export function createFormatters(locale: string): Formatters {
 
   return {
     locale,
+    date: (iso) => date.format(new Date(iso)),
+    day: (isoDate) => {
+      const time = Date.parse(`${isoDate}T00:00:00Z`);
+      // A rule's date is its author's text: one that is not a date is shown as written.
+      return Number.isNaN(time) ? isoDate : day.format(time);
+    },
     dateTime: (iso) => dateTime.format(new Date(iso)),
     time: (iso) => time.format(new Date(iso)),
     shortDateTime: (iso) => shortDateTime.format(new Date(iso)),

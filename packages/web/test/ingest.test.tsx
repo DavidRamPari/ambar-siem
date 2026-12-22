@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { UPLOAD_HISTORY_KEY } from '../src/features/ingest/upload-history';
 import { renderApp } from './render';
 import { server } from './setup';
+import { phoneWindow } from './viewport';
 
 const AUTH_LOG = [
   '2026-10-25T14:03:12.123456-05:00 bastion-01 sshd[1234]: Failed password for root from 203.0.113.45 port 51234 ssh2',
@@ -72,6 +73,41 @@ describe('ingest page', () => {
     await user.click(screen.getByRole('button', { name: 'Upload' }));
     expect(await screen.findByText(/The host may contain letters/)).toBeInTheDocument();
     expect(requests).toBe(0);
+  });
+
+  it('shows the last uploads as cards on a phone, the file name as text (S50)', async () => {
+    window.localStorage.setItem(
+      UPLOAD_HISTORY_KEY,
+      JSON.stringify([
+        {
+          at: '2026-12-12T15:14:00.000Z',
+          fileName: '<img src=x onerror=alert(1)>.log',
+          source: 'linux_auth',
+          host: 'bastion-01',
+          summary: {
+            accepted: 1204,
+            rejected: 3,
+            rejections: [],
+            alertsCreated: 2,
+            alertsUpdated: 0,
+            durationMs: 1800,
+          },
+        },
+      ]),
+    );
+    const restore = phoneWindow();
+    try {
+      const { container } = renderApp({ path: '/ingest', language: 'es' });
+      const list = await screen.findByRole('list', { name: 'Últimas subidas (este navegador)' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const card = within(list).getByRole('listitem');
+      expect(within(card).getByText('<img src=x onerror=alert(1)>.log')).toBeInTheDocument();
+      expect(card).toHaveTextContent('1,204 aceptadas, 3 rechazadas');
+      expect(card).toHaveTextContent('auth.log de Linux, bastion-01');
+      expect(container.querySelector('img')).toBeNull();
+    } finally {
+      restore();
+    }
   });
 
   it('ignores a corrupted upload history in localStorage', async () => {

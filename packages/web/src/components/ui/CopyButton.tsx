@@ -7,7 +7,7 @@
  * the page nor moves it. `CopyTextButton` swaps its own label in place the same way.
  */
 import { clsx } from 'clsx';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy, X, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCopy, type CopyState } from '../../lib/use-copy';
 import { Button, type ButtonProps } from './Button';
@@ -100,20 +100,28 @@ export function CopyTextButton({
     copied: t('common.copied'),
     failed: t('common.copyFailed'),
   };
+  const icons: Record<CopyState, LucideIcon> = { idle: Copy, copied: Check, failed: X };
   return (
     <span className="inline-flex">
-      <Button
-        {...props}
-        aria-label={label}
-        icon={state === 'copied' ? Check : state === 'failed' ? X : Copy}
-        onClick={() => void copy(value)}
-      >
-        <span aria-hidden="true" className="inline-grid">
-          {(Object.keys(labels) as CopyState[]).map((key) => (
-            <span key={key} className={clsx(STACK, key !== state && 'invisible')}>
-              {labels[key]}
-            </span>
-          ))}
+      <Button {...props} aria-label={label} onClick={() => void copy(value)}>
+        {/* Each label carries its icon, so a short one stays centred in the width of the longest. */}
+        <span aria-hidden="true" className="inline-grid justify-items-center">
+          {(Object.keys(labels) as CopyState[]).map((key) => {
+            const Icon = icons[key];
+            return (
+              <span
+                key={key}
+                className={clsx(
+                  STACK,
+                  'inline-flex items-center gap-2',
+                  key !== state && 'invisible',
+                )}
+              >
+                <Icon strokeWidth={1.75} className="size-4 shrink-0" />
+                {labels[key]}
+              </span>
+            );
+          })}
         </span>
       </Button>
       <span role="status" className="sr-only">

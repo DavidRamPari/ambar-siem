@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 
 interface PageHeaderProps {
@@ -7,17 +8,38 @@ interface PageHeaderProps {
   /** Small context above the title: a breadcrumb link, badges. */
   eyebrow?: ReactNode;
   actions?: ReactNode;
+  /** Beside the title, outside the heading (a badge such as "Experimental"). */
+  titleAside?: ReactNode;
 }
 
-export function PageHeader({ title, description, eyebrow, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, eyebrow, actions, titleAside }: PageHeaderProps) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    // Direction D: the title at 24 px, one sentence under it, and the page's main action or
+    // its time controls at the top right.
+    <header className="mb-4 flex sm:mb-6 flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-3xl">
         {eyebrow ? <div className="mb-2">{eyebrow}</div> : null}
-        <h1 className="text-title font-semibold text-balance break-words text-fg">{title}</h1>
-        {description ? <p className="mt-1.5 text-lead text-muted">{description}</p> : null}
+        {titleAside ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-title font-bold text-balance break-words text-fg">{title}</h1>
+            {titleAside}
+          </div>
+        ) : (
+          <h1 className="text-title font-bold text-balance break-words text-fg">{title}</h1>
+        )}
+        {description ? (
+          // The sentence that introduces a page waits for a wider screen: on a phone it took two
+          // lines above everything else. Facts (an alert's level and status) always show.
+          <p
+            className={clsx('mt-1 text-muted', typeof description === 'string' && 'max-sm:hidden')}
+          >
+            {description}
+          </p>
+        ) : null}
       </div>
-      {actions}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2 sm:pt-1.5">{actions}</div>
+      ) : null}
     </header>
   );
 }

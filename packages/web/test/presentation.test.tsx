@@ -17,7 +17,7 @@ import { Lockup } from '../src/components/brand/Wordmark';
 import { displayUser, primaryEntity, userDomains } from '../src/features/alerts/entities';
 import { groupTimeline, whatKey } from '../src/features/alerts/timeline/group';
 import { Timeline } from '../src/features/alerts/timeline/Timeline';
-import { yAxisWidth } from '../src/features/overview/axis';
+import { chartYWidth, countTicks, yAxisWidth } from '../src/features/overview/axis';
 import { byUrgency } from '../src/features/overview/urgency';
 import { createI18n } from '../src/i18n';
 import { levelWeight } from '../src/lib/levels';
@@ -203,6 +203,31 @@ describe('overview helpers', () => {
     expect(trend(93, 100)).toEqual({ kind: 'down', percent: 7, difference: 7 });
     expect(trend(5, 5)).toEqual({ kind: 'same' });
     expect(trend(5, 0)).toEqual({ kind: 'none' });
+  });
+
+  it('marks the y axis at zero, half and a round top at or above the highest count', () => {
+    expect(countTicks(0)).toEqual([0, 1]);
+    expect(countTicks(1)).toEqual([0, 1]);
+    expect(countTicks(2)).toEqual([0, 1, 2]);
+    expect(countTicks(3)).toEqual([0, 2, 4]);
+    expect(countTicks(13)).toEqual([0, 8, 16]);
+    expect(countTicks(4518)).toEqual([0, 2500, 5000]);
+    for (let max = 2; max < 5000; max += 7) {
+      const [zero = -1, half = 0, top = 0] = countTicks(max);
+      expect(zero).toBe(0);
+      expect(Number.isInteger(half), String(max)).toBe(true);
+      expect(top, String(max)).toBe(half * 2);
+      expect(top, String(max)).toBeGreaterThanOrEqual(max);
+      // Never so tall that the bars look small.
+      expect(top, String(max)).toBeLessThanOrEqual(max * 2);
+    }
+  });
+
+  it('gives a chart the y axis its own marks need', () => {
+    const number = (value: number) => value.toLocaleString('en-US');
+    const point = (count: number) => [{ count }];
+    expect(chartYWidth(point(4518), number)).toBe(yAxisWidth(['5,000']));
+    expect(chartYWidth([], number)).toBe(yAxisWidth(['1']));
   });
 
   it('sizes the y axis for its longest label', () => {

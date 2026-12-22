@@ -7,11 +7,12 @@ import { THEME_STORAGE_KEY, initialTheme } from '../src/lib/theme';
 import { renderApp } from './render';
 import { server } from './setup';
 
-const pages = [
+const pages: Array<{ link: string | RegExp; heading: string; path: string }> = [
   { link: 'Overview', heading: 'Overview', path: '/' },
-  { link: 'Alerts', heading: 'Alerts', path: '/alerts' },
+  // Alerts carries the count of new alerts: "Alerts 5 new".
+  { link: /^Alerts(, \d+ new)?$/, heading: 'Alerts', path: '/alerts' },
   { link: 'Events', heading: 'Events', path: '/events' },
-  { link: 'ATT&CK', heading: 'ATT&CK matrix', path: '/attack' },
+  { link: 'ATT&CK', heading: 'ATT&CK', path: '/attack' },
   { link: 'Rules', heading: 'Rules', path: '/rules' },
   { link: 'Ingest', heading: 'Ingest', path: '/ingest' },
   { link: 'Hosts', heading: 'Hosts', path: '/hosts' },
@@ -36,16 +37,59 @@ describe('app shell', () => {
     }
   });
 
+  it('groups the menu by task and counts the new alerts of the last 24 hours (S50-01)', async () => {
+    renderApp({ language: 'en' });
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    const groups = within(nav).getAllByRole('list');
+    expect(
+      groups.map(
+        (list) =>
+          list.getAttribute('aria-labelledby') &&
+          within(list)
+            .getAllByRole('link')
+            .map((l) => l.textContent?.replace(/\d+.*$/, '')),
+      ),
+    ).toEqual([
+      ['Overview', 'Alerts'],
+      ['Events', 'ATT&CK', 'Rules'],
+      ['Hosts', 'Connectors', 'Ingest', 'Security'],
+    ]);
+    for (const name of ['Watch', 'Investigate', 'Configure']) {
+      expect(within(nav).getByRole('heading', { name })).toBeInTheDocument();
+    }
+    const alerts = await within(nav).findByRole('link', { name: /^Alerts, \d+ new$/ });
+    expect(alerts).toBeInTheDocument();
+  });
+
+  it('offers Overview, Alerts, Events and More in the bottom bar, and the rest on More', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp({ language: 'en' });
+    const bar = screen.getByRole('navigation', { name: 'Bottom navigation' });
+    const names = within(bar)
+      .getAllByRole('link')
+      .map((link) => link.textContent?.replace(/\d*, \d+ new/, '').replace(/^\d+/, ''));
+    expect(names).toEqual(['Overview', 'Alerts', 'Events', 'More']);
+    await user.click(within(bar).getByRole('link', { name: 'More' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'More' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/more');
+    const main = screen.getByRole('main');
+    for (const name of ['ATT&CK', 'Rules', 'Hosts', 'Connectors', 'Ingest', 'Security']) {
+      expect(within(main).getByRole('link', { name })).toBeInTheDocument();
+    }
+    expect(within(main).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(within(main).getByRole('group', { name: 'Theme' })).toBeInTheDocument();
+  });
+
   it('switches to Spanish, persists the choice and keeps navigation working', async () => {
     const user = userEvent.setup();
     renderApp({ path: '/alerts', language: 'en' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Alerts' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Español' }));
+    await user.click(screen.getByRole('button', { name: /Español/ }));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Alertas' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Español' })).toHaveAttribute('lang', 'es');
+    expect(screen.getByRole('button', { name: /Español/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Español/ })).toHaveAttribute('lang', 'es');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('es');
     expect(document.documentElement.lang).toBe('es');
 
@@ -53,7 +97,7 @@ describe('app shell', () => {
     await user.click(within(nav).getByRole('link', { name: 'Reglas' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Reglas' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'English' }));
+    await user.click(screen.getByRole('button', { name: /English/ }));
     expect(screen.getByRole('heading', { level: 1, name: 'Rules' })).toBeInTheDocument();
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
   });
@@ -68,7 +112,7 @@ describe('app shell', () => {
     const user = userEvent.setup();
     renderApp({ path: '/alerts', language: 'en' });
     expect((await screen.findAllByText(/^[A-Z][a-z]{2} \d{1,2}, /)).length).toBeGreaterThan(0);
-    await user.click(screen.getByRole('button', { name: 'Español' }));
+    await user.click(screen.getByRole('button', { name: /Español/ }));
     expect((await screen.findAllByText(/^\d{1,2} [a-z]{3}/)).length).toBeGreaterThan(0);
     expect(screen.getByRole('columnheader', { name: 'Última vez' })).toBeInTheDocument();
   });
@@ -89,6 +133,30 @@ describe('app shell', () => {
     expect(document.documentElement).toHaveClass('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
     expect(initialTheme()).toBe('dark');
+  });
+
+  it('follows the system theme until someone chooses one (S50-03)', () => {
+    const prefer = (light: boolean) => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: (query: string) => ({
+          matches: light && query === '(prefers-color-scheme: light)',
+          media: query,
+        }),
+      });
+    };
+    try {
+      prefer(true);
+      expect(initialTheme()).toBe('light');
+      prefer(false);
+      expect(initialTheme()).toBe('dark');
+      prefer(true);
+      window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+      expect(initialTheme()).toBe('dark');
+    } finally {
+      // jsdom has no matchMedia of its own.
+      Reflect.deleteProperty(window, 'matchMedia');
+    }
   });
 
   it('shows a not-found page for unknown paths', () => {

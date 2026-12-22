@@ -12,6 +12,7 @@
  */
 import { clsx } from 'clsx';
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { usePhone } from '../../lib/media';
 import { LoadingRegion, SkeletonText } from './Skeleton';
 import { lineWidth } from './skeleton-widths';
 
@@ -38,6 +39,19 @@ interface DataTableProps<T> {
   isRowSelected?: (row: T) => boolean;
   /** A row that just arrived (a live alert): tinted for a moment, then the tint fades. */
   isRowFresh?: (row: T) => boolean;
+  /**
+   * On a phone (below 640 px) the rows become cards with this content (DESIGN.md §5). The
+   * card opens the row like a click on it does; keep controls such as checkboxes out of it,
+   * and use phrasing content (spans), since the card is a button.
+   */
+  renderCard?: (row: T) => ReactNode;
+  /**
+   * A click (or Space) chooses the row instead of opening it, for a list with a side panel;
+   * Enter still opens it.
+   */
+  onChoose?: (row: T) => void;
+  /** The row shown in the side panel. */
+  isRowCurrent?: (row: T) => boolean;
 }
 
 const INTERACTIVE = 'a, button, input, select, textarea, label';
@@ -52,7 +66,11 @@ export function DataTable<T>({
   rowLabel,
   isRowSelected,
   isRowFresh,
+  renderCard,
+  onChoose,
+  isRowCurrent,
 }: DataTableProps<T>) {
+  const phone = usePhone();
   const [active, setActive] = useState(0);
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));
@@ -82,6 +100,12 @@ export function DataTable<T>({
         event.preventDefault();
         focusRow(rows.length - 1);
         break;
+      case ' ':
+        if (onChoose) {
+          event.preventDefault();
+          onChoose(row);
+        }
+        break;
       case 'Enter':
         if (onOpen) {
           event.preventDefault();
@@ -95,9 +119,40 @@ export function DataTable<T>({
 
   function onClick(event: MouseEvent<HTMLTableRowElement>, index: number, row: T) {
     setActive(index);
-    if (!onOpen) return;
     if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return;
-    onOpen(row);
+    if (onChoose) onChoose(row);
+    else onOpen?.(row);
+  }
+
+  if (phone && renderCard) {
+    return (
+      <ul aria-label={caption} className={clsx('flex flex-col gap-2', className)}>
+        {rows.map((row) => {
+          const selected = isRowSelected?.(row) ?? false;
+          const fresh = !selected && (isRowFresh?.(row) ?? false);
+          const cardClass = clsx(
+            'block w-full rounded-panel border bg-raised px-3.5 py-3 text-left transition-colors duration-150 ease-out',
+            selected ? 'border-accent-edge bg-selected' : 'border-line',
+            fresh && 'bg-arrive',
+          );
+          return (
+            <li key={getRowId(row)} data-row-id={getRowId(row)} data-fresh={fresh || undefined}>
+              {onOpen ? (
+                <button
+                  type="button"
+                  onClick={() => onOpen(row)}
+                  className={clsx(cardClass, 'hover:bg-hover active:bg-pressed')}
+                >
+                  {renderCard(row)}
+                </button>
+              ) : (
+                <div className={cardClass}>{renderCard(row)}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
   }
 
   return (
@@ -109,10 +164,12 @@ export function DataTable<T>({
         <TableHead columns={columns} />
         <tbody>
           {rows.map((row, index) => {
-            const selected = isRowSelected?.(row) ?? false;
+            const current = isRowCurrent?.(row) ?? false;
+            const selected = current || (isRowSelected?.(row) ?? false);
             const fresh = !selected && (isRowFresh?.(row) ?? false);
             return (
               <tr
+                aria-current={current || undefined}
                 key={getRowId(row)}
                 ref={(element) => {
                   rowRefs.current[index] = element;
@@ -128,8 +185,10 @@ export function DataTable<T>({
                 className={clsx(
                   // Hover, press and the tint of a fresh row change in 150 ms, ease-out: the
                   // tint fades when the row stops being fresh.
-                  'group align-top transition-[background-color,box-shadow] duration-150 ease-out focus-visible:outline-offset-[-2px]',
-                  onOpen && 'cursor-pointer hover:bg-hover active:bg-pressed',
+                  // The first lines of a row share a baseline, in whichever typeface each is set:
+                  // hosts and addresses are monospaced and a little smaller than the rest.
+                  'group align-baseline transition-[background-color,box-shadow] duration-150 ease-out focus-visible:outline-offset-[-2px]',
+                  (onOpen || onChoose) && 'cursor-pointer hover:bg-hover active:bg-pressed',
                   selected &&
                     'bg-selected shadow-[inset_3px_0_0_var(--c-accent)] hover:bg-selected',
                   fresh && 'bg-arrive shadow-[inset_3px_0_0_var(--c-info)]',
@@ -164,7 +223,7 @@ function TableHead<T>({ columns }: { columns: ReadonlyArray<Column<T>> }) {
             key={column.id}
             scope="col"
             className={clsx(
-              'sticky top-0 z-10 border-b border-line-strong bg-bg px-3 py-2.5 align-bottom text-small font-semibold whitespace-nowrap text-muted',
+              'sticky top-0 z-10 border-b border-line-strong bg-bg px-3 py-2.5 align-middle text-small font-semibold whitespace-nowrap text-muted',
               column.className,
               column.headerClassName,
             )}
@@ -200,7 +259,7 @@ export function TableSkeleton<T>({
         <TableHead columns={columns} />
         <tbody>
           {Array.from({ length: rows }, (_, index) => (
-            <tr key={index} className="align-top">
+            <tr key={index} className="align-baseline">
               {columns.map((column, columnIndex) => (
                 <td key={column.id} className={clsx(CELL, column.className)}>
                   {column.skeleton ? (

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { mockDb } from '../src/mocks/handlers';
 import { currentSearch, renderApp } from './render';
 import { server } from './setup';
+import { phoneWindow } from './viewport';
 
 async function eventRows() {
   const table = await screen.findByRole('table', { name: /Events, newest first/ });
@@ -49,6 +50,9 @@ describe('events page', () => {
     await eventRows();
     await user.selectOptions(screen.getByLabelText('Outcome'), 'failure');
     expect(currentSearch(router).get('outcome')).toBe('failure');
+    // Host, user, IP and action wait under "More filters".
+    expect(screen.queryByLabelText('Source IP')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
     await user.type(screen.getByLabelText('Source IP'), '203.0.113.45');
     await user.type(screen.getByLabelText('Text in the message'), 'Failed password');
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -108,6 +112,58 @@ describe('events page', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Event detail' });
     expect(await within(dialog).findByText(event?.message ?? 'missing')).toBeInTheDocument();
     expect(within(dialog).getByText('sudo.command')).toBeInTheDocument();
+  });
+
+  it('opens "More filters" by itself when one of them is set', async () => {
+    renderApp({ path: '/events?ip=203.0.113.45', language: 'en' });
+    await eventRows();
+    expect(screen.getByRole('button', { name: 'More filters (1)' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByLabelText('Source IP')).toHaveValue('203.0.113.45');
+    expect(screen.getByLabelText('Text in the message')).toHaveValue('');
+  });
+
+  it('shows the events as cards on a phone, each opening its drawer', async () => {
+    const restore = phoneWindow();
+    try {
+      const user = userEvent.setup();
+      const { router } = renderApp({ path: '/events', language: 'en' });
+      const list = await screen.findByRole('list', { name: /Events, newest first/ });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const cards = within(list).getAllByRole('button');
+      expect(cards).toHaveLength(50);
+      const first = cards[0] as HTMLElement;
+      const id = first.closest('li')?.getAttribute('data-row-id') ?? '';
+      const event = mockDb().events.find((e) => e.id === id);
+      expect(first).toHaveTextContent(event?.host ?? 'missing');
+      await user.click(first);
+      expect(await screen.findByRole('dialog', { name: 'Event detail' })).toBeInTheDocument();
+      expect(currentSearch(router).get('event')).toBe(id);
+    } finally {
+      restore();
+    }
+  });
+
+  it('folds source and outcome with the other filters on a phone', async () => {
+    const restore = phoneWindow();
+    try {
+      const user = userEvent.setup();
+      const { router } = renderApp({ path: '/events?user=root', language: 'en' });
+      await screen.findByRole('list', { name: /Events, newest first/ });
+      expect(screen.queryByLabelText('Outcome')).not.toBeInTheDocument();
+      // Set by a link, yet closed: on a phone the button says how many there are.
+      const button = screen.getByRole('button', { name: 'Filters (1)' });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      await user.click(button);
+      expect(screen.getByLabelText('User')).toHaveValue('root');
+      await user.selectOptions(screen.getByLabelText('Outcome'), 'failure');
+      expect(currentSearch(router).get('outcome')).toBe('failure');
+      expect(screen.getByRole('button', { name: 'Filters (2)' })).toBeInTheDocument();
+    } finally {
+      restore();
+    }
   });
 
   it('shows an error state when the API fails, with a retry', async () => {

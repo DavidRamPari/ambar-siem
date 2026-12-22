@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { eventExcerpt } from '../../events/gist';
 import { OutcomeIcon } from '../../events/OutcomeLabel';
 import { useFormat } from '../../../lib/format';
 import { displayUser } from '../entities';
@@ -56,8 +57,12 @@ export function Timeline({ events }: { events: readonly NormalizedEvent[] }) {
 function Row({ time, children }: { time: string; children: React.ReactNode }) {
   const format = useFormat();
   return (
-    <li className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 border-b border-line py-3 last:border-b-0 sm:grid-cols-[7.5rem_minmax(0,1fr)]">
-      <time dateTime={time} title={format.dateTime(time)} className="pt-px text-muted">
+    <li className="grid grid-cols-1 gap-x-3 gap-y-1 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+      <time
+        dateTime={time}
+        title={format.dateTime(time)}
+        className="pt-px font-mono text-small whitespace-nowrap text-muted"
+      >
         {format.timeWithSeconds(time)}
       </time>
       <div className="flex min-w-0 flex-col gap-1.5">{children}</div>
@@ -71,7 +76,7 @@ function SingleEvent({ event }: { event: NormalizedEvent }) {
   return (
     <Row time={event.ts}>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="inline-flex items-start gap-2 font-semibold text-fg">
+        <span className="inline-flex items-start gap-2 font-bold text-fg">
           <OutcomeIcon outcome={event.outcome} className="mt-0.5" />
           {describe([event])}
         </span>
@@ -79,7 +84,10 @@ function SingleEvent({ event }: { event: NormalizedEvent }) {
           {t('alertDetail.timeline.open')}
         </Link>
       </p>
-      <p className="line-clamp-2 font-mono text-small break-all text-muted">{event.message}</p>
+      {/* Log content is attacker-controlled: plain text, never markup. */}
+      <p className={rawBox}>
+        <span className={rawLine}>{eventExcerpt(event)}</span>
+      </p>
     </Row>
   );
 }
@@ -95,7 +103,7 @@ function GroupedEvents({ group }: { group: TimelineGroup }) {
   return (
     <Row time={group.first}>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="inline-flex items-start gap-2 font-semibold text-fg">
+        <span className="inline-flex items-start gap-2 font-bold text-fg">
           <OutcomeIcon outcome={first.outcome} className="mt-0.5" />
           <span>
             {describe(group.events)}{' '}
@@ -139,8 +147,8 @@ function GroupedEvents({ group }: { group: TimelineGroup }) {
                   {t('alertDetail.timeline.open')}
                 </Link>
               </span>
-              <span className="line-clamp-2 font-mono text-small break-all text-muted">
-                {event.message}
+              <span className={rawBox}>
+                <span className={rawLine}>{eventExcerpt(event)}</span>
               </span>
             </li>
           ))}
@@ -149,6 +157,10 @@ function GroupedEvents({ group }: { group: TimelineGroup }) {
     </Row>
   );
 }
+
+/** A log line, or what matters of a longer event, in the code box of direction D. */
+const rawBox = 'block rounded-control border border-line bg-code px-3 py-2';
+const rawLine = 'line-clamp-3 font-mono text-caption [overflow-wrap:anywhere] text-fg';
 
 const eventLink =
   'text-link underline decoration-transparent underline-offset-3 hover:decoration-link';

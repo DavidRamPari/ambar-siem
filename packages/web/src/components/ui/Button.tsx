@@ -62,10 +62,19 @@ export function Button({
       )}
       {...props}
     >
-      {loading ? (
-        <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin" />
-      ) : Icon ? (
-        <Icon aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
+      {loading || Icon ? (
+        // The empty character gives the icon a line of text around it, so a button in a table
+        // row sits on the same baseline as the cells beside it, not on the icon's foot.
+        <span
+          aria-hidden="true"
+          className="inline-flex shrink-0 items-center before:w-0 before:content-['\200b']"
+        >
+          {loading ? (
+            <LoaderCircle className="size-4 animate-spin" />
+          ) : Icon ? (
+            <Icon strokeWidth={1.75} className="size-4" />
+          ) : null}
+        </span>
       ) : null}
       {children}
     </button>

@@ -26,3 +26,13 @@ describe('scroll containers', () => {
     expect(offending).toEqual([]);
   });
 });
+
+describe('hidden tables', () => {
+  it('are hidden by a box around them, since a table ignores the height of sr-only', () => {
+    // The 24 rows of a chart's table left 200 px of blank page under the overview (S50b-03).
+    const offending = Object.entries(sources)
+      .filter(([, text]) => /<table[^>]*\bsr-only\b/.test(text))
+      .map(([file]) => file);
+    expect(offending).toEqual([]);
+  });
+});

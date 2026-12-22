@@ -1,9 +1,9 @@
 /**
- * Form controls sharing one system: 35 px tall, blue control border, yellow focus ring, red
- * error state. Labels are full-size text, not small grey captions.
+ * Form controls sharing one system: 35 px tall, blue-grey control border, amber focus ring,
+ * red error state. Labels are full-size text, not small grey captions.
  */
 import { clsx } from 'clsx';
-import { Check, ChevronDown, Minus } from 'lucide-react';
+import { Check, ChevronDown, Minus, type LucideIcon } from 'lucide-react';
 import {
   useId,
   type InputHTMLAttributes,
@@ -79,20 +79,39 @@ export function TextArea({ label, hint, className, id, ...props }: TextAreaProps
 interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   options: ReadonlyArray<{ value: string; label: string }>;
+  /** Keep the label for assistive technology only (a toolbar control). */
+  hideLabel?: boolean;
+  /** An icon inside the control, before the value. */
+  icon?: LucideIcon;
 }
 
-export function SelectField({ label, options, className, id, ...props }: SelectFieldProps) {
+export function SelectField({
+  label,
+  options,
+  className,
+  id,
+  hideLabel = false,
+  icon: Icon,
+  ...props
+}: SelectFieldProps) {
   const generated = useId();
   const selectId = id ?? generated;
   return (
     <div className={clsx('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={selectId} className={labelClass}>
+      <label htmlFor={selectId} className={hideLabel ? 'sr-only' : labelClass}>
         {label}
       </label>
       <div className="relative">
+        {Icon ? (
+          <Icon
+            aria-hidden="true"
+            strokeWidth={1.8}
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+          />
+        ) : null}
         <select
           id={selectId}
-          className={clsx(controlClass, 'h-10 cursor-pointer appearance-none pr-9')}
+          className={clsx(controlClass, 'h-10 cursor-pointer appearance-none pr-9', Icon && 'pl-9')}
           {...props}
         >
           {options.map((option) => (
@@ -155,18 +174,28 @@ interface ToggleChipsProps<T extends string> {
   options: ReadonlyArray<{ value: T; label: string }>;
   selected: readonly T[];
   onChange: (next: T[]) => void;
+  /** The label at the left of the chips, in a toolbar. */
+  inlineLabel?: boolean;
 }
 
-/** Multi-select as a group of toggle buttons (`aria-pressed`); pressed chips are yellow. */
+/**
+ * Multi-select as a group of toggle buttons (`aria-pressed`); pressed chips take the
+ * selected fill with an amber edge and a check (direction D).
+ */
 export function ToggleChips<T extends string>({
   label,
   options,
   selected,
   onChange,
+  inlineLabel = false,
 }: ToggleChipsProps<T>) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className={labelClass} aria-hidden="true">
+    <div className={clsx('flex gap-1.5', inlineLabel ? 'flex-row items-center gap-2' : 'flex-col')}>
+      <span
+        className={inlineLabel ? 'text-small text-muted' : labelClass}
+        aria-hidden="true"
+        data-chips-label=""
+      >
         {label}
       </span>
       <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
@@ -189,7 +218,7 @@ export function ToggleChips<T extends string>({
               className={clsx(
                 'inline-flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-small font-semibold transition-colors duration-100 active:translate-y-px',
                 pressed
-                  ? 'border-accent-edge bg-accent text-accent-fg hover:bg-accent-hover'
+                  ? 'border-accent-edge bg-selected text-fg hover:bg-hover'
                   : 'border-line-strong text-fg hover:border-line-hover hover:bg-hover active:bg-pressed',
               )}
             >
@@ -207,13 +236,22 @@ interface SegmentedProps<T extends string> {
   label: string;
   /** Show the label above the control (default) or only to assistive technology. */
   showLabel?: boolean;
-  options: ReadonlyArray<{ value: T; label: string; lang?: string; title?: string }>;
+  options: ReadonlyArray<{
+    value: T;
+    label: string;
+    lang?: string;
+    title?: string;
+    /** The full name after a short visible label: "EN", then "English" for assistive technology. */
+    ariaLabel?: string;
+  }>;
   value: T;
   onChange: (value: T) => void;
   className?: string;
+  /** Smaller buttons, for the side bar's foot. */
+  compact?: boolean;
 }
 
-/** One choice out of a few, as pressed buttons; the selected one is yellow. */
+/** One choice out of a few, as pressed buttons; the selected one has an amber edge. */
 export function Segmented<T extends string>({
   label,
   showLabel = true,
@@ -221,6 +259,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   className,
+  compact = false,
 }: SegmentedProps<T>) {
   return (
     <div className={clsx('flex flex-col gap-1.5', className)}>
@@ -245,13 +284,17 @@ export function Segmented<T extends string>({
               aria-pressed={pressed}
               onClick={() => onChange(option.value)}
               className={clsx(
-                'h-8 rounded-badge px-3 text-small font-semibold transition-colors duration-100',
+                'rounded-badge text-small font-semibold transition-colors duration-100',
+                compact ? 'h-7 px-2.5' : 'h-8 px-3',
                 pressed
                   ? 'bg-selected text-fg ring-1 ring-accent-edge ring-inset'
                   : 'text-muted hover:bg-hover hover:text-fg active:bg-pressed',
               )}
             >
               {option.label}
+              {/* The full name follows the short label, so the accessible name contains the
+                  visible text (WCAG 2.5.3). */}
+              {option.ariaLabel ? <span className="sr-only"> {option.ariaLabel}</span> : null}
             </button>
           );
         })}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LETTERS, WORDMARK, layout, topOf } from './corridor';
 import { lockupGeometry } from './lockup';
 import { TOWER } from './mark-paths';
+import { TowerLight } from './TowerLight';
 
 const PAD = 0.1;
 
@@ -55,24 +56,37 @@ export function Wordmark({ height = 20, className }: { height?: number; classNam
  * The primary lockup: the tower with its light, then the word, in one drawing so the tower's
  * top meets the tip of the accent and its base the baseline. The product name is text.
  */
-export function Lockup({ size = 'md', className }: { size?: 'md' | 'lg'; className?: string }) {
+const LOCKUP_HEIGHT = { md: 26, rail: 30, lg: 54, xl: 64 } as const;
+
+export function Lockup({
+  size = 'md',
+  lit = false,
+  className,
+}: {
+  /** 26 px; 30 px in the side bar and 64 px on the sign-in page (DESIGN.md §5, S50-05). */
+  size?: keyof typeof LOCKUP_HEIGHT;
+  /** The tower's light is on: a live alert just arrived. */
+  lit?: boolean;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const geometry = lockupGeometry();
-  const height = size === 'lg' ? 54 : 26;
+  const height = LOCKUP_HEIGHT[size];
   return (
     <span className={clsx('inline-flex items-center', className)}>
       <svg
         height={height}
         width={(height * (geometry.width + 2 * PAD)) / (geometry.height + 2 * PAD)}
         viewBox={`${-PAD} ${geometry.top - PAD} ${geometry.width + 2 * PAD} ${geometry.height + 2 * PAD}`}
-        className="shrink-0"
+        // The glow reaches past the drawing's box.
+        className="shrink-0 overflow-visible"
         aria-hidden="true"
         focusable="false"
       >
         <g
           transform={`translate(${geometry.towerX} ${geometry.towerY}) scale(${geometry.towerScale})`}
         >
-          <path d={TOWER.light} fill="var(--c-brand-light)" />
+          <TowerLight lit={lit} fill="var(--c-brand-light)" />
           <path d={TOWER.ink} fill="var(--c-brand-ink)" />
         </g>
         <g transform={`translate(${geometry.wordX} 0)`}>

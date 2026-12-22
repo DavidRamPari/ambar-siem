@@ -23,7 +23,7 @@ function centinelaAlert() {
   return alert;
 }
 
-async function playbookCard(title: string): Promise<HTMLElement> {
+async function sectionOf(title: string): Promise<HTMLElement> {
   return (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement;
 }
 
@@ -31,14 +31,17 @@ describe('PlaybookPanel', () => {
   it('shows the playbook of the alert rule with the AI label and the DRL attribution', async () => {
     const alert = sigmaAlert();
     renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
-    const card = await playbookCard('Playbook');
+    const card = await sectionOf('Playbook');
     const note = await within(card).findByRole('note');
-    expect(note).toHaveTextContent('AI-generated — review before use');
+    expect(note).toHaveTextContent('Generated with AI. Review it before you use it.');
+    // Its summary opens the page, in "What happened", and is not said twice (S50b-05).
+    const summary = `The rule "${alert.ruleTitle}" matched. Confirm whether the activity was expected.`;
+    const happened = await sectionOf('What happened');
+    expect(within(happened).getByText(summary)).toBeInTheDocument();
     expect(
-      within(card).getByText(
-        `The rule "${alert.ruleTitle}" matched. Confirm whether the activity was expected.`,
-      ),
+      within(happened).getByText('Summary written with AI from the rule.'),
     ).toBeInTheDocument();
+    expect(within(card).queryByText(summary)).not.toBeInTheDocument();
     for (const heading of [
       'What it detects',
       'Why it matters',
@@ -63,25 +66,29 @@ describe('PlaybookPanel', () => {
   it('shows the Spanish playbook in Spanish and follows the language toggle', async () => {
     const alert = sigmaAlert();
     const { i18n } = renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
-    const card = await playbookCard('Guía de respuesta');
+    const card = await sectionOf('Guía de respuesta');
     expect(await within(card).findByRole('note')).toHaveTextContent(
-      'Generada con IA — revísala antes de usarla',
+      'Generada con IA. Revísala antes de usarla.',
     );
     expect(
       within(card).getByRole('heading', { name: 'Pasos de clasificación' }),
     ).toBeInTheDocument();
-    expect(within(card).getByText(/Confirma si la actividad era esperada/)).toBeInTheDocument();
+    const happened = await sectionOf('Qué pasó');
+    expect(within(happened).getByText(/Confirma si la actividad era esperada/)).toBeInTheDocument();
     await i18n.changeLanguage('en');
     expect(
-      await within(await playbookCard('Playbook')).findByText(
+      await within(await sectionOf('What happened')).findByText(
         /Confirm whether the activity was expected/,
       ),
+    ).toBeInTheDocument();
+    expect(
+      within(await sectionOf('Playbook')).getByRole('heading', { name: 'Triage steps' }),
     ).toBeInTheDocument();
   });
 
   it('shows an empty state for rules without a playbook', async () => {
     renderApp({ path: `/alerts/${centinelaAlert().id}`, language: 'en' });
-    const card = await playbookCard('Playbook');
+    const card = await sectionOf('Playbook');
     // Centinela's own rules: playbooks come later, and the panel says so calmly.
     expect(
       await within(card).findByText("Playbooks for Ámbar's own rules are on the way"),
@@ -95,6 +102,15 @@ describe('PlaybookPanel', () => {
     expect(screen.getByText(/El paquete de contenido no tiene guía/)).toBeInTheDocument();
   });
 
+  it('says what the rule looks for when there is no playbook to say what happened', async () => {
+    const alert = centinelaAlert();
+    renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+    const happened = await sectionOf('What happened');
+    const description = mockDb().rules.find((rule) => rule.id === alert.ruleId)?.description;
+    expect(await within(happened).findByText(description ?? 'missing')).toBeInTheDocument();
+    expect(within(happened).queryByText(/written with AI/)).not.toBeInTheDocument();
+  });
+
   it('renders playbook text as text, never as HTML', async () => {
     const { container } = renderApp({ path: `/alerts/${sigmaAlert().id}`, language: 'en' });
     expect(await screen.findByText(MOCK_HOSTILE_STEP)).toBeInTheDocument();
@@ -104,7 +120,7 @@ describe('PlaybookPanel', () => {
   it('shows an error with a retry button when the playbook cannot be loaded', async () => {
     server.use(http.get('/api/rules/:id/playbook', () => new Response('boom', { status: 500 })));
     renderApp({ path: `/alerts/${sigmaAlert().id}`, language: 'en' });
-    const card = await playbookCard('Playbook');
+    const card = await sectionOf('Playbook');
     const error = await within(card).findByRole('alert');
     expect(error).toHaveTextContent('500');
 

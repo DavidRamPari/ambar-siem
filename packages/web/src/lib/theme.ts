@@ -1,6 +1,7 @@
 /**
- * Dark (default) and light themes. The `dark` class on <html> switches the CSS tokens in
- * index.css; the choice is persisted in localStorage when available.
+ * Dark (night blue) and light themes. The `dark` class on <html> switches the CSS tokens in
+ * index.css; the choice is persisted in localStorage when available. Until someone chooses,
+ * the dashboard follows the operating system's preference (S50-03, DESIGN.md §8).
  */
 import { useSyncExternalStore } from 'react';
 import { readStorage, writeStorage } from './storage';
@@ -13,9 +14,15 @@ export function isTheme(value: unknown): value is Theme {
   return typeof value === 'string' && (THEMES as readonly string[]).includes(value);
 }
 
+/** The system's preference; dark when the browser cannot tell. */
+export function systemTheme(): Theme {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark';
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
 export function initialTheme(): Theme {
   const stored = readStorage(THEME_STORAGE_KEY);
-  return isTheme(stored) ? stored : 'dark';
+  return isTheme(stored) ? stored : systemTheme();
 }
 
 const listeners = new Set<() => void>();
