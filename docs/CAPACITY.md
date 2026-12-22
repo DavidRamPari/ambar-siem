@@ -398,6 +398,33 @@ The first three had an index of their own and now go by the words.
 
 It gives back a quarter of what S20 took. The rest is what the words cost, and it stays ([S20b-05](decisions/S20b.md#s20b-05--events-go-in-an-eighth-slower-than-before-the-search-and-it-stays-so-2026-12-22-s20b)).
 
+## A rule over the stored events (S21)
+
+The page of a rule can look for it in what is stored ([ARCHITECTURE.md](ARCHITECTURE.md#57-a-rule-over-the-stored-events-s21) §5.7, [decisions/S21.md](decisions/S21.md)). Each of the 2,579 rules that the engine can run went over the thirty days, 2.07 million events:
+
+| | Events given to the rule | Takes at most |
+| --- | ---: | ---: |
+| Half of the rules | 0 | 24 ms |
+| Nine of every ten | 1,300 | 0.33 s |
+| 99 of every 100 | 27,000 | 3.5 s |
+| The slowest | 1,830,000 | 64 s |
+
+| Rule | Events given to it | Matches | Takes |
+| --- | ---: | ---: | ---: |
+| `proc_creation_win_certutil_download`, one program | 90 | 30 | 44 ms |
+| `ssh_bruteforce`, a correlation | 11,098 | 1,020 | 0.30 s |
+| `web_sql_injection_in_access_logs`, web requests | 1,825,755 | 420 | 61 s |
+
+PostgreSQL leaves out what cannot match by the words that the rule needs. The third is one of the five that take about a minute: one of its texts, `SELECTCHAR(`, can be the end of a longer word, so no index helps and every web request is read.
+
+A day of events arrived on top of the thirty while a rule ran again and again in the same process, twice each:
+
+| | Events/s | The longest that the server made anything wait |
+| --- | ---: | ---: |
+| No rule | 7,880 and 9,150 | 0.30 s |
+| `web_sql_injection_in_access_logs` | 5,560 and 6,100 | 0.29 s |
+| `ssh_bruteforce` | 6,330 and 6,930 | 0.24 s |
+
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.

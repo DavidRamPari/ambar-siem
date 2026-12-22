@@ -705,3 +705,32 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S20b.** The values of a web log stored as places in its line, which would take a quarter more off and has to be paid in each search (S20b-06).
+
+---
+
+## S21 — A rule over the stored events
+
+**Depends on.** S20 and S20b, for the index that finds the events; S50 for the page.
+
+**Owns.** `packages/shared/src/hunts.ts`; `packages/server/migrations/015_hunts.sql`; `hunts.ts`, `detection/hunt.ts`, `db/hunts.ts`, `db/hunt-events.ts` and `routes/hunts.ts` in `packages/server/src/`; `HistoryPanel.tsx`, `hunt.ts` and `hunt-mocks.ts` in `packages/web/src/features/rules/`; `docs/decisions/S21.md`; §5.7 of the architecture.
+
+**Goal.** Whoever adds a rule, or turns one on, sees what it would have found in the events that are stored, and nothing else changes because of it.
+
+**Build.**
+
+1. An engine for one rule, with the ones it refers to, that knows nothing of the live one.
+2. What a rule needs an event to say, read from the rule, so that PostgreSQL leaves out what cannot match.
+3. The events of a period in order, a day at a time, without stopping the server's other work.
+4. A hunt that is followed, stopped and found later: its progress and its answer in the database, one at a time, in the audit log.
+5. A panel in the page of the rule: the period, how far it is, how many matches and alerts, when, and the newest events.
+
+**Acceptance.**
+
+- A rule gives the same matches live and over history, with the same events: every rule the engine can run, over days of the demo and an event of every kind of log.
+- Nine of every ten rules look at a month in less than half a second, and events keep being stored and evaluated meanwhile. The numbers are in `docs/CAPACITY.md`.
+- Stopping it, or closing the server, ends its query in the database too.
+- No alert, live window or count of a rule changes.
+- Every text in English and Spanish; the panel works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S21.** Alerts made from what it finds, a rule written in the dashboard, and running by itself when a rule is added (S21-03 and S21-06).
