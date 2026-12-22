@@ -8,6 +8,7 @@ import { performance } from 'node:perf_hooks';
 import type { SourceType } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import { createEventDays } from '../db/event-days.js';
 import { createEventStore } from '../db/events-write.js';
 import { createDetector } from '../detection/index.js';
 import { repoRoot } from '../paths.js';
@@ -50,8 +51,11 @@ export async function loadDeliveries(
   deliveries: Iterable<Delivery>,
   { startMs, rulesDir = join(repoRoot, 'rules'), onProgress }: LoadOptions,
 ): Promise<LoadStep[]> {
+  // The clock is the delivery's: events get the ids and the arrival times they would have
+  // had on the day, and the ids grow with the table, as they do in a running server.
+  let arrivalMs = startMs;
   let storeMs = 0;
-  const store = createEventStore(pool);
+  const store = createEventStore(pool, createEventDays(pool, { now: () => arrivalMs }));
   const timedStore: EventStore = {
     async insertMany(events, meta) {
       const started = performance.now();
@@ -62,9 +66,6 @@ export async function loadDeliveries(
       }
     },
   };
-  // The clock is the delivery's: events get the ids and the arrival times they would have
-  // had on the day, and the ids grow with the table, as they do in a running server.
-  let arrivalMs = startMs;
   const engine = createDetector({ rulesDir });
   const pipeline = createPipeline({
     pool,

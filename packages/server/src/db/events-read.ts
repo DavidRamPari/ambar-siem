@@ -6,6 +6,7 @@
 import type { NormalizedEvent, Outcome, Page, SourceType } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { encodeCursor, type KeysetPosition } from './cursor.js';
+import { DAY_MS } from './event-days.js';
 import { EVENT_COLUMNS, eventFromRow, type EventRow } from './rows.js';
 import { SqlParams, whereClause } from './sql.js';
 
@@ -93,19 +94,40 @@ export async function getEvent(pool: Pool, id: string): Promise<NormalizedEvent 
   return row === undefined ? undefined : eventFromRow(row);
 }
 
+/**
+ * How far from an alert's first and last times its events are looked for. None happened
+ * before the first, and one can be dated after the last by as much as the pipeline accepts,
+ * a week at most (`MAX_FUTURE_SKEW_SECONDS`). A day more on each side costs nothing.
+ */
+const BEFORE_ALERT_MS = DAY_MS;
+const AFTER_ALERT_MS = 8 * DAY_MS;
+
 /** Events linked to an alert, oldest first (the alert timeline). */
 export async function eventsForAlert(
   pool: Pool,
   alertId: string,
   limit: number,
 ): Promise<NormalizedEvent[]> {
+  const { rows: links } = await pool.query<{ event_id: string; first_seen: Date; last_seen: Date }>(
+    `SELECT ae.event_id, a.first_seen, a.last_seen
+       FROM alert_events ae JOIN alerts a ON a.id = ae.alert_id
+      WHERE ae.alert_id = $1`,
+    [alertId],
+  );
+  const [alert] = links;
+  if (alert === undefined) return [];
+  // An id does not say its event's day. With the times PostgreSQL reads a few days, not all.
   const { rows } = await pool.query<EventRow>(
-    `SELECT ${EVENT_COLUMNS}
-       FROM alert_events ae JOIN events e ON e.id = ae.event_id
-      WHERE ae.alert_id = $1
+    `SELECT ${EVENT_COLUMNS} FROM events e
+      WHERE e.id = ANY($1::uuid[]) AND e.ts >= $2 AND e.ts <= $3
       ORDER BY e.ts, e.id
-      LIMIT $2`,
-    [alertId, limit],
+      LIMIT $4`,
+    [
+      links.map((link) => link.event_id),
+      new Date(alert.first_seen.getTime() - BEFORE_ALERT_MS),
+      new Date(alert.last_seen.getTime() + AFTER_ALERT_MS),
+      limit,
+    ],
   );
   return rows.map(eventFromRow);
 }

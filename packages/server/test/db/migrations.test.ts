@@ -34,6 +34,7 @@ describe('migrations', () => {
       'connectors',
       'detector_checkpoints',
       'events',
+      'events_other',
       'hosts',
       'ingest_streams',
       'ingest_tokens',
@@ -59,6 +60,7 @@ describe('migrations', () => {
       message: 'text',
       fields: 'jsonb',
       stream_id: 'uuid',
+      tenant_id: 'uuid',
     });
     expect(Object.keys(await columns('alerts')).sort()).toEqual(
       [
@@ -84,13 +86,19 @@ describe('migrations', () => {
         'license',
         'created_at',
         'updated_at',
+        'tenant_id',
       ].sort(),
     );
-    expect(await columns('alert_events')).toEqual({ alert_id: 'uuid', event_id: 'uuid' });
+    expect(await columns('alert_events')).toEqual({
+      alert_id: 'uuid',
+      event_id: 'uuid',
+      tenant_id: 'uuid',
+    });
     expect(await columns('rule_state')).toEqual({
       rule_id: 'text',
       enabled: 'boolean',
       updated_at: 'timestamp with time zone',
+      tenant_id: 'uuid',
     });
   });
 
@@ -286,7 +294,8 @@ describe('migrations', () => {
     const names = rows.map((r) => r.indexname);
     expect(names).toEqual(
       expect.arrayContaining([
-        'events_ts_idx',
+        'events_pkey',
+        'events_id_idx',
         'events_source_ts_idx',
         'events_host_lower_ts_idx',
         'events_src_ip_ts_idx',
@@ -322,7 +331,8 @@ describe('migrations 006 (S14) and 007 (S17)', () => {
   beforeAll(async () => {
     db = await createTestDatabase();
     // These tests go up and down between 006 and 008; what came later goes down first.
-    await migrate('down');
+    expect((await migrate('down')).map((m) => m.name)).toEqual(['010_events-by-day']);
+    expect((await migrate('down')).map((m) => m.name)).toEqual(['009_event-host-index']);
   });
   afterAll(() => db.cleanup());
 
@@ -442,5 +452,107 @@ describe('migrations 006 (S14) and 007 (S17)', () => {
     expect((await migrate('up')).map((m) => m.name)).toEqual(['007_connectors']);
     expect((await migrate('up')).map((m) => m.name)).toEqual(['008_connector-records']);
     expect((await db.pool.query('SELECT 1 FROM connectors')).rowCount).toBe(0);
+  });
+});
+
+describe('migration 010 (S19): events by day', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const migrate = (direction: 'up' | 'down') =>
+    runner({
+      databaseUrl: db.databaseUrl,
+      dir: migrationsDir,
+      direction,
+      count: 1,
+      migrationsTable: MIGRATIONS_TABLE,
+      schema: db.schema,
+      checkOrder: true,
+      singleTransaction: true,
+      advisoryLockMode: 'wait',
+      log: () => undefined,
+    });
+
+  /** Every column of every event as the version before the migration knows them. */
+  const everyEvent = async () =>
+    (
+      await db.pool.query<{ event: string }>(
+        `SELECT concat_ws('|', id, ts, ingested_at, source, host, category, action, outcome,
+                          user_name, src_ip, src_port, message, fields, stream_id) AS event
+           FROM events ORDER BY 1`,
+      )
+    ).rows.map((row) => row.event);
+
+  it('puts every event of a database with data in its day, and going down brings it back', async () => {
+    expect((await migrate('down')).map((m) => m.name)).toEqual(['010_events-by-day']);
+    // Six hours apart over ten days up to tomorrow, and three that no day is made for.
+    await db.pool.query(
+      `INSERT INTO events (id, ts, source, host, category, action, outcome, user_name, src_ip,
+                           src_port, message, fields, stream_id)
+       SELECT gen_random_uuid(), ts, 'linux_auth', 'bastion-01', 'authentication', 'ssh_login',
+              'failure', 'deploy', '203.0.113.77'::inet, 41448, 'Failed password ' || n,
+              jsonb_build_object('n', n, 'process.name', 'sshd'), gen_random_uuid()
+         FROM generate_series(0, 39) AS n,
+              LATERAL (SELECT date_trunc('day', now(), 'UTC') + interval '42 hours'
+                              - n * interval '6 hours' AS ts) AS t
+       UNION ALL
+       SELECT gen_random_uuid(), ts, 'nginx_access', 'web-01', 'web', 'http_request', 'success',
+              NULL, NULL, NULL, 'GET /', '{}'::jsonb, NULL
+         FROM unnest(ARRAY['0001-01-01T00:00:00Z', '2019-03-01T10:00:00Z']::timestamptz[]
+                     || (now() + interval '6 days')) AS ts`,
+    );
+    await db.pool.query(`INSERT INTO rule_state (rule_id, enabled) VALUES ('r-1', false)`);
+    await db.pool.query(
+      `INSERT INTO audit_log (id, at, actor, action, target)
+       VALUES ('01930f6e-8a4b-7c2d-9e1f-0000000000e1', now(), 'analyst', 'rule.update', 'r-1')`,
+    );
+    const before = await everyEvent();
+    expect(before).toHaveLength(43);
+
+    expect((await migrate('up')).map((m) => m.name)).toEqual(['010_events-by-day']);
+    expect(await everyEvent()).toEqual(before);
+    const { rows: tables } = await db.pool.query<{ name: string; n: number; belong: boolean }>(
+      `SELECT c.relname AS name, count(*)::int AS n,
+              bool_and(c.relname = 'events_other'
+                       OR c.relname = 'events_' || to_char(e.ts AT TIME ZONE 'UTC', 'YYYYMMDD')) AS belong
+         FROM events e JOIN pg_class c ON c.oid = e.tableoid GROUP BY 1 ORDER BY 1`,
+    );
+    expect(tables).toHaveLength(11);
+    expect(tables.every((table) => table.belong)).toBe(true);
+    expect(tables.at(-1)).toEqual({ name: 'events_other', n: 3, belong: true });
+    expect(tables.slice(1, -1).every((table) => table.n === 4)).toBe(true);
+    const { rows: tenants } = await db.pool.query<{ tenants: string }>(
+      `SELECT count(DISTINCT tenant_id) AS tenants FROM (
+         SELECT tenant_id FROM events UNION ALL SELECT tenant_id FROM rule_state
+         UNION ALL SELECT tenant_id FROM audit_log) AS t`,
+    );
+    expect(tenants[0]?.tenants).toBe('1');
+
+    expect((await migrate('down')).map((m) => m.name)).toEqual(['010_events-by-day']);
+    expect(await everyEvent()).toEqual(before);
+    const { rows: rest } = await db.pool.query<{ enabled: boolean; actions: string }>(
+      `SELECT enabled, (SELECT count(*) FROM audit_log) AS actions FROM rule_state`,
+    );
+    expect(rest).toEqual([{ enabled: false, actions: '1' }]);
+    // Nothing of the days is left behind, and the indexes of 009 are back.
+    const { rows: names } = await db.pool.query<{ name: string }>(
+      `SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = $1 AND c.relname LIKE 'events%' ORDER BY 1`,
+      [db.schema],
+    );
+    expect(names.map((row) => row.name)).toEqual([
+      'events',
+      'events_action_ts_idx',
+      'events_host_lower_ts_idx',
+      'events_message_fts',
+      'events_pkey',
+      'events_source_ts_idx',
+      'events_src_ip_ts_idx',
+      'events_ts_idx',
+      'events_user_ts_idx',
+    ]);
   });
 });

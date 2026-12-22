@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import type { Pool } from 'pg';
 import { createPgAlertSink } from '../db/alert-sink.js';
 import { createCheckpointStore } from '../db/checkpoint.js';
+import { createEventDays, type EventDays } from '../db/event-days.js';
 import { createEventReader } from '../db/events-recovery.js';
 import { createEventStore } from '../db/events-write.js';
 import { createStreamRegistry } from '../db/streams.js';
@@ -58,6 +59,11 @@ export interface PipelineOptions extends Partial<PipelineComponents>, Orchestrat
    * Default false: only one process, the server, owns the saved state.
    */
   checkpoint?: boolean;
+  /**
+   * Makes the tables of the days the default event store writes to (§8.5). By default any
+   * day of the last year gets one; pass the server's, which knows the retention.
+   */
+  eventDays?: EventDays;
 }
 
 export function createPipeline(options: PipelineOptions = {}): Pipeline {
@@ -73,7 +79,9 @@ export function createPipeline(options: PipelineOptions = {}): Pipeline {
   }
   const components: PipelineComponents = {
     parsers: options.parsers ?? createParserRegistry(),
-    eventStore: options.eventStore ?? createEventStore(pool),
+    eventStore:
+      options.eventStore ??
+      createEventStore(pool, options.eventDays ?? (pool && createEventDays(pool))),
     detector,
     alertSink: options.alertSink ?? (pool ? createPgAlertSink(pool) : createMemoryAlertSink()),
     publisher: options.publisher ?? noopPublisher,

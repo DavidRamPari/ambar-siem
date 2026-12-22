@@ -119,7 +119,8 @@
         "host_update": "Host changed",
         "connector_create": "Connector added",
         "connector_update": "Connector changed",
-        "connector_delete": "Connector removed"
+        "connector_delete": "Connector removed",
+        "events_expire": "Day of events removed"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"

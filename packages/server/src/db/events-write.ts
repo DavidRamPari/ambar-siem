@@ -18,6 +18,7 @@ import type { NormalizedEvent } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { isTransientWriteError } from '../pipeline/orchestrator.js';
 import type { EventStore, RefusedEvent } from '../pipeline/types.js';
+import type { EventDays } from './event-days.js';
 import { withTransaction } from './sql.js';
 
 /** Events per INSERT statement (ARCHITECTURE §12: at most one round trip per 1,000). */
@@ -123,11 +124,13 @@ export async function insertEventsInTransaction(
   return refused;
 }
 
-export function createEventStore(pool?: Pool): EventStore {
+/** `days` makes the tables of the days the events belong to, before they are stored (§8.5). */
+export function createEventStore(pool?: Pool, days?: EventDays): EventStore {
   return {
     async insertMany(events, meta) {
       if (events.length === 0) return;
       if (!pool) throw new Error('event store: no database pool configured');
+      await days?.ensureFor(events);
       const streamId = meta?.streamId ?? null;
       const refused: RefusedEvent[] = [];
       for (let start = 0; start < events.length; start += INSERT_CHUNK_SIZE) {

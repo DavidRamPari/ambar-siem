@@ -119,7 +119,8 @@
         "host_update": "Host modificado",
         "connector_create": "Conector agregado",
         "connector_update": "Conector modificado",
-        "connector_delete": "Conector eliminado"
+        "connector_delete": "Conector eliminado",
+        "events_expire": "Día de eventos eliminado"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"

@@ -1,0 +1,283 @@
+/**
+ * The days `events` is divided into (S19, ARCHITECTURE §8.5): one table for each UTC day of
+ * `ts`, the time of the event, named `events_YYYYMMDD`. A search reads only the days of its
+ * range, and a day leaves whole, which gives its disk back at once.
+ *
+ * An event whose day has no table goes to `events_other`: one older than any day kept, and
+ * one an alert holds after its day left, which stays as long as the alert does.
+ */
+import type { Pool, PoolClient } from 'pg';
+import { recordAudit } from '../auth/audit.js';
+import { firstIdOf } from '../pipeline/event-ids.js';
+import { toCount, withTransaction } from './sql.js';
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Days that have their table before they begin, so nothing waits for it at midnight and the
+ * events of a clock that runs ahead find theirs.
+ */
+export const DAYS_AHEAD = 2;
+
+/** How old a day may be and still get a table, when events are kept for as long as there is disk. */
+export const DEFAULT_DAYS_BACK = 366;
+
+/**
+ * How long a change to the days waits for the searches and writes in progress before it
+ * gives up until the next time. New ones wait behind it meanwhile.
+ */
+const LOCK_TIMEOUT_MS = 3000;
+
+/** Key of the advisory lock that makes processes change the days one at a time. */
+export const EVENT_DAYS_LOCK_KEY = 0x6576656e74646179n; // "eventday" in ASCII
+
+export const startOfDay = (ms: number): number => Math.floor(ms / DAY_MS) * DAY_MS;
+/** `2026-12-22`. */
+export const dayName = (startMs: number): string => new Date(startMs).toISOString().slice(0, 10);
+/** `events_20261222`: digits after a fixed prefix, so SQL needs no quoting for it. */
+export const dayTable = (startMs: number): string =>
+  `events_${dayName(startMs).replaceAll('-', '')}`;
+
+/** PostgreSQL gave up waiting for a lock (`lock_timeout`). */
+export function isLockTimeout(err: unknown): boolean {
+  return err instanceof Error && 'code' in err && err.code === '55P03';
+}
+
+/** Run `fn` in a transaction, as the only process that is changing the days. */
+function changeDays<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withTransaction(pool, async (client) => {
+    await client.query(`SET LOCAL lock_timeout = ${LOCK_TIMEOUT_MS}`);
+    await client.query('SELECT pg_advisory_xact_lock($1)', [EVENT_DAYS_LOCK_KEY.toString()]);
+    return fn(client);
+  });
+}
+
+export interface EventDay {
+  /** Its first millisecond. */
+  startMs: number;
+  /** The disk its events and their indexes take. */
+  bytes: number;
+}
+
+/** The days that have a table, oldest first. */
+export async function readEventDays(db: Pool | PoolClient): Promise<EventDay[]> {
+  const { rows } = await db.query<{ day: string; bytes: string }>(
+    `SELECT substr(c.relname, 8) AS day, pg_total_relation_size(c.oid) AS bytes
+       FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+      WHERE i.inhparent = 'events'::regclass AND c.relname ~ '^events_[0-9]{8}$'
+      ORDER BY 1`,
+  );
+  return rows.map(({ day, bytes }) => ({
+    startMs: Date.parse(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}T00:00:00Z`),
+    bytes: toCount(bytes),
+  }));
+}
+
+async function hasDay(client: PoolClient, startMs: number): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+      WHERE i.inhparent = 'events'::regclass AND c.relname = $1`,
+    [dayTable(startMs)],
+  );
+  return rowCount === 1;
+}
+
+/**
+ * Make the table of the day that begins at `startMs`; false when it is there already.
+ * Events of that day that were stored without one move into it.
+ */
+export function createEventDay(pool: Pool, startMs: number): Promise<boolean> {
+  const table = dayTable(startMs);
+  const from = new Date(startMs).toISOString();
+  const to = new Date(startMs + DAY_MS).toISOString();
+  return changeDays(pool, async (client) => {
+    if (await hasDay(client, startMs)) return false;
+    // Taken before looking for events to move, so none of that day can arrive in between.
+    await client.query('LOCK TABLE events_other IN ACCESS EXCLUSIVE MODE');
+    await client.query(`CREATE TABLE ${table} (LIKE events INCLUDING DEFAULTS)`);
+    await client.query(
+      `WITH moved AS (DELETE FROM events_other WHERE ts >= $1 AND ts < $2 RETURNING *)
+       INSERT INTO ${table} SELECT * FROM moved`,
+      [from, to],
+    );
+    // This statement takes no parameters; both dates come from `toISOString`.
+    await client.query(
+      `ALTER TABLE events ATTACH PARTITION ${table} FOR VALUES FROM ('${from}') TO ('${to}')`,
+    );
+    return true;
+  });
+}
+
+/** Make the tables of today and the next days, if they lack one; returns the days made. */
+export async function ensureEventDays(
+  pool: Pool,
+  now: Date,
+  ahead: number = DAYS_AHEAD,
+): Promise<string[]> {
+  const made = new Set((await readEventDays(pool)).map((day) => day.startMs));
+  const today = startOfDay(now.getTime());
+  const created: string[] = [];
+  for (let i = 0; i <= ahead; i += 1) {
+    const startMs = today + i * DAY_MS;
+    if (!made.has(startMs) && (await createEventDay(pool, startMs))) created.push(dayName(startMs));
+  }
+  return created;
+}
+
+// ---- days of the events that arrive ----------------------------------------------------
+
+/** After a day could not be made, events of days without a table wait this long to try again. */
+const RETRY_MS = 60_000;
+
+export interface EventDaysOptions {
+  /** `EVENT_RETENTION_DAYS`: an older day gets no table, since it would leave at once. */
+  retentionDays?: number | null | undefined;
+  now?: (() => number) | undefined;
+  /** A day could not be made. Its events are stored all the same, in `events_other`. */
+  onError?: ((err: unknown, day: string) => void) | undefined;
+}
+
+export interface EventDays {
+  /**
+   * Make the tables that the days of these events lack, before the events are stored: the
+   * logs a new host had kept, an old file uploaded. Never fails: an event does not depend
+   * on its day having a table.
+   */
+  ensureFor(events: readonly { ts: string }[]): Promise<void>;
+}
+
+/** The days of the events a process stores. It remembers them, so the usual batch asks nothing. */
+export function createEventDays(pool: Pool, options: EventDaysOptions = {}): EventDays {
+  const now = options.now ?? Date.now;
+  const daysBack = options.retentionDays ?? DEFAULT_DAYS_BACK;
+  const known = new Set<string>();
+  let retryAt = -Infinity;
+  return {
+    async ensureFor(events) {
+      const clock = now();
+      const missing = new Set<string>();
+      for (const { ts } of events) {
+        const day = ts.slice(0, 10);
+        if (!known.has(day)) missing.add(day);
+      }
+      if (missing.size === 0 || clock < retryAt) return;
+      const oldest = startOfDay(clock - daysBack * DAY_MS);
+      const newest = startOfDay(clock) + DAYS_AHEAD * DAY_MS;
+      for (const day of missing) {
+        const startMs = Date.parse(`${day}T00:00:00Z`);
+        if (!(startMs >= oldest && startMs <= newest)) continue;
+        try {
+          await createEventDay(pool, startMs);
+          known.add(day);
+        } catch (err) {
+          retryAt = clock + RETRY_MS;
+          options.onError?.(err, day);
+          return;
+        }
+      }
+    },
+  };
+}
+
+// ---- retention -------------------------------------------------------------------------
+
+export interface RetentionPolicy {
+  /** How many days an event is kept after its day ends; null keeps them all. */
+  days: number | null;
+  /** The most disk the days may take before the oldest ones leave; null for no limit. */
+  maxBytes: number | null;
+}
+
+export type RemovalReason = 'age' | 'size';
+
+export interface Removal {
+  day: EventDay;
+  reason: RemovalReason;
+}
+
+/**
+ * The days a policy removes, oldest first: those that ended more than `policy.days` ago,
+ * and then as many of the oldest as `policy.maxBytes` asks for. Yesterday and what follows
+ * always stay, whatever they take: the detector may still read them back after a restart.
+ */
+export function daysToRemove(
+  days: readonly EventDay[],
+  policy: RetentionPolicy,
+  now: Date,
+): Removal[] {
+  const yesterday = startOfDay(now.getTime()) - DAY_MS;
+  let left = days.reduce((sum, day) => sum + day.bytes, 0);
+  const removals: Removal[] = [];
+  for (const day of days) {
+    if (day.startMs >= yesterday) break;
+    const past =
+      policy.days !== null && day.startMs + DAY_MS <= now.getTime() - policy.days * DAY_MS;
+    if (!past && (policy.maxBytes === null || left <= policy.maxBytes)) break;
+    removals.push({ day, reason: past ? 'age' : 'size' });
+    left -= day.bytes;
+  }
+  return removals;
+}
+
+export interface RemovedDay {
+  /** `2026-09-23`. */
+  day: string;
+  reason: RemovalReason;
+  /** Events that left, and events that stay because an alert holds them. */
+  events: number;
+  kept: number;
+  /** The disk the day took. */
+  bytes: number;
+}
+
+/**
+ * Remove a day, keeping the events an alert holds, and say so in the audit log, all in one
+ * transaction; null when another process removed it first.
+ */
+export function removeEventDay(
+  pool: Pool,
+  { day: { startMs, bytes }, reason }: Removal,
+  now: Date,
+): Promise<RemovedDay | null> {
+  const table = dayTable(startMs);
+  return changeDays(pool, async (client) => {
+    if (!(await hasDay(client, startMs))) return null;
+    const { rows } = await client.query<{ events: string }>(
+      `SELECT count(*) AS events FROM ${table}`,
+    );
+    // From here until the end, whatever reads or writes events waits.
+    await client.query(`ALTER TABLE events DETACH PARTITION ${table}`);
+    const { rowCount } = await client.query(
+      `INSERT INTO events SELECT * FROM ${table}
+        WHERE id IN (SELECT event_id FROM alert_events)`,
+    );
+    await client.query(`DROP TABLE ${table}`);
+    const kept = rowCount ?? 0;
+    const events = toCount(rows[0]?.events) - kept;
+    const day = dayName(startMs);
+    await recordAudit(
+      client,
+      {
+        actor: null,
+        action: 'events.expire',
+        target: day,
+        details: { reason, events, kept, bytes },
+      },
+      now,
+    );
+    return { day, reason, events, kept, bytes };
+  });
+}
+
+/**
+ * Delete from `events_other` what no alert holds and arrived more than `days` ago. The id
+ * says when: an event from last year uploaded today is kept as long as one from today.
+ */
+export async function removeOldStrays(pool: Pool, days: number, now: Date): Promise<number> {
+  const { rowCount } = await pool.query(
+    `DELETE FROM events_other e
+      WHERE e.id < $1 AND NOT EXISTS (SELECT 1 FROM alert_events ae WHERE ae.event_id = e.id)`,
+    [firstIdOf(now.getTime() - days * DAY_MS)],
+  );
+  return rowCount ?? 0;
+}
