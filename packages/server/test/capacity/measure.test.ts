@@ -136,7 +136,7 @@ describe('a loaded database', () => {
   it('measures the days, each index and each source', async () => {
     const storage = await measureStorage(db.pool);
     expect(storage.events).toBe(steps.reduce((sum, step) => sum + step.events, 0));
-    expect(storage.indexes.map((index) => index.name)).toContain('events_message_fts');
+    expect(storage.indexes.map((index) => index.name)).toContain('events_words');
     expect(storage.sources.map((source) => source.source).sort()).toEqual([
       'journald',
       'linux_auth',
