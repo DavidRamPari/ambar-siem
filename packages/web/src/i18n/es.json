@@ -340,6 +340,18 @@
       "title": "Página no encontrada",
       "description": "La página que buscas no existe.",
       "back": "Ir al resumen"
+    },
+    "error": {
+      "broken": {
+        "title": "Esta página falló",
+        "description": "El resto del panel sigue funcionando. Vuelve a cargarla y, si falla otra vez, pásale el mensaje de abajo a quien administra Ámbar."
+      },
+      "missing": {
+        "title": "Esta página no se pudo cargar",
+        "description": "El servidor no responde, o Ámbar se está actualizando. Espera un momento y vuelve a cargarla."
+      },
+      "reload": "Volver a cargar",
+      "detail": "Mensaje del error"
     }
   },
   "overview": {

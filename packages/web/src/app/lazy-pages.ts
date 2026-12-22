@@ -1,16 +1,19 @@
-import { lazy } from 'react';
+import { lazy, type ComponentType } from 'react';
+import { loadPage } from './page-files';
+
+const page = (load: () => Promise<{ default: ComponentType }>) => lazy(() => loadPage(load));
 
 // Every page is its own chunk (PLAN S3: no chunk above 500 kB).
-export const OverviewPage = lazy(() => import('../pages/OverviewPage'));
-export const AlertsPage = lazy(() => import('../pages/AlertsPage'));
-export const AlertDetailPage = lazy(() => import('../pages/AlertDetailPage'));
-export const EventsPage = lazy(() => import('../pages/EventsPage'));
-export const AttackPage = lazy(() => import('../pages/AttackPage'));
-export const RulesPage = lazy(() => import('../pages/RulesPage'));
-export const RuleDetailPage = lazy(() => import('../pages/RuleDetailPage'));
-export const IngestPage = lazy(() => import('../pages/IngestPage'));
-export const HostsPage = lazy(() => import('../features/hosts/HostsPage'));
-export const ConnectorsPage = lazy(() => import('../features/connectors/ConnectorsPage'));
-export const LoginPage = lazy(() => import('../features/auth/LoginPage'));
-export const SecurityPage = lazy(() => import('../features/auth/SecurityPage'));
-export const MorePage = lazy(() => import('./MorePage'));
+export const OverviewPage = page(() => import('../pages/OverviewPage'));
+export const AlertsPage = page(() => import('../pages/AlertsPage'));
+export const AlertDetailPage = page(() => import('../pages/AlertDetailPage'));
+export const EventsPage = page(() => import('../pages/EventsPage'));
+export const AttackPage = page(() => import('../pages/AttackPage'));
+export const RulesPage = page(() => import('../pages/RulesPage'));
+export const RuleDetailPage = page(() => import('../pages/RuleDetailPage'));
+export const IngestPage = page(() => import('../pages/IngestPage'));
+export const HostsPage = page(() => import('../features/hosts/HostsPage'));
+export const ConnectorsPage = page(() => import('../features/connectors/ConnectorsPage'));
+export const LoginPage = page(() => import('../features/auth/LoginPage'));
+export const SecurityPage = page(() => import('../features/auth/SecurityPage'));
+export const MorePage = page(() => import('./MorePage'));

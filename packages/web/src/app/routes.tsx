@@ -19,10 +19,19 @@ import {
   RulesPage,
   SecurityPage,
 } from './lazy-pages';
+import { PageError } from './PageError';
+
+/** For what has no frame around it: the sign-in page, and the frame itself. */
+const withoutFrame = (
+  <main className="mx-auto w-full max-w-3xl px-5 py-12">
+    <PageError />
+  </main>
+);
 
 /**
  * Route table shared by the browser router and the memory router used in tests. The sign-in
- * page is public; every other page is behind the session gate (S6).
+ * page is public; every other page is behind the session gate (S6). A page that breaks is
+ * replaced by `PageError` and the frame around it stays.
  */
 export const routes: RouteObject[] = [
   {
@@ -32,6 +41,7 @@ export const routes: RouteObject[] = [
         <LoginPage />
       </Suspense>
     ),
+    errorElement: withoutFrame,
   },
   {
     path: '/',
@@ -40,20 +50,26 @@ export const routes: RouteObject[] = [
         <Layout />
       </RequireAuth>
     ),
+    errorElement: withoutFrame,
     children: [
-      { index: true, element: <OverviewPage /> },
-      { path: 'alerts', element: <AlertsPage /> },
-      { path: 'alerts/:id', element: <AlertDetailPage /> },
-      { path: 'events', element: <EventsPage /> },
-      { path: 'attack', element: <AttackPage /> },
-      { path: 'rules', element: <RulesPage /> },
-      { path: 'rules/:id', element: <RuleDetailPage /> },
-      { path: 'ingest', element: <IngestPage /> },
-      { path: 'hosts', element: <HostsPage /> },
-      { path: 'connectors', element: <ConnectorsPage /> },
-      { path: 'security', element: <SecurityPage /> },
-      { path: 'more', element: <MorePage /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        errorElement: <PageError />,
+        children: [
+          { index: true, element: <OverviewPage /> },
+          { path: 'alerts', element: <AlertsPage /> },
+          { path: 'alerts/:id', element: <AlertDetailPage /> },
+          { path: 'events', element: <EventsPage /> },
+          { path: 'attack', element: <AttackPage /> },
+          { path: 'rules', element: <RulesPage /> },
+          { path: 'rules/:id', element: <RuleDetailPage /> },
+          { path: 'ingest', element: <IngestPage /> },
+          { path: 'hosts', element: <HostsPage /> },
+          { path: 'connectors', element: <ConnectorsPage /> },
+          { path: 'security', element: <SecurityPage /> },
+          { path: 'more', element: <MorePage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ];
