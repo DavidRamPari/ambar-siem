@@ -132,6 +132,26 @@ describe('the retention runner', () => {
     ]);
   });
 
+  it('erases nothing when its clock jumps past the retention of everything, and says why', async () => {
+    await fill(2402, 2400);
+    const stray = uuidv7({ msecs: MIDNIGHT - 2401 * DAY_MS });
+    await db.pool.query(
+      `INSERT INTO events (id, ts, source, host, category, action, outcome, message)
+       VALUES ($1, '2019-03-01T10:00:00Z', 'nginx_access', 'old-file', 'web', 'http_request', 'success', 'm')`,
+      [stray],
+    );
+    const task = make({ days: 90 });
+    expect(await task.runOnce()).toEqual([]);
+    expect(await task.runOnce()).toEqual([]);
+    expect(said('its clock is wrong')).toHaveLength(1);
+    expect(said('its clock is wrong')[0]).toMatchObject({
+      level: 'warn',
+      fields: { days: 3, from: '2020-05-25', to: '2020-05-27', runsForDays: 3 },
+    });
+    const { rows } = await db.pool.query<{ n: string }>('SELECT count(*) AS n FROM events');
+    expect(rows[0]?.n).toBe('4');
+  });
+
   it('runs every interval, and a failure waits for the next one', async () => {
     await fill(4, 0);
     const other = await db.pool.connect();

@@ -3,20 +3,24 @@
  * makes the tables of the next days before they begin and removes the days past the
  * retention. It reads the wall clock and is outside the detection engine.
  *
- * Nothing is removed before the first interval has passed since the start. The log says at
- * the start which days would go, so whoever wrote 9 where 90 was meant can stop the server
- * in time: a removed day does not come back.
+ * A removed day does not come back, so two things go slowly. Nothing is removed before the
+ * first interval has passed since the start, and the log says at the start which days would
+ * go: whoever wrote 9 where 90 was meant can stop the server in time. And when all the
+ * history is past the retention at once, because the server was stopped for that long or its
+ * clock jumped, it stays until the server has had some days in a row.
  */
 import type { Pool } from 'pg';
 import {
   dayName,
-  daysToRemove,
   DAYS_AHEAD,
   ensureEventDays,
   isLockTimeout,
+  planRemovals,
   readEventDays,
   removeEventDay,
   removeOldStrays,
+  SETTLED_DAYS,
+  type Removal,
   type RemovedDay,
   type RetentionPolicy,
 } from './db/event-days.js';
@@ -62,6 +66,18 @@ export async function locksToRaise(pool: Pool, days: number): Promise<number | n
   return needed <= settings.per_transaction ? null : 2 ** Math.ceil(Math.log2(needed));
 }
 
+/** Removals for the log: how many days, the first and the last, and their disk. */
+function span(removals: readonly Removal[]) {
+  const name = (removal: Removal | undefined) =>
+    removal === undefined ? null : dayName(removal.day.startMs);
+  return {
+    days: removals.length,
+    from: name(removals[0]),
+    to: name(removals.at(-1)),
+    bytes: removals.reduce((sum, { day }) => sum + day.bytes, 0),
+  };
+}
+
 export function createRetentionRunner(options: RetentionOptions): RetentionRunner {
   const { pool, policy, log } = options;
   const now = options.now ?? (() => new Date());
@@ -72,19 +88,36 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
   let stopped = false;
   /** The days that always stay took more than the limit in the last run. */
   let overLimit = false;
+  /** The last run left the whole history alone, and the log says so already. */
+  let waiting = false;
+
+  /** What there is to remove, and a warning the first time the history has to wait. */
+  async function plan(at: Date): Promise<{ due: Removal[]; waits: boolean }> {
+    const { due, waiting: left } = planRemovals(await readEventDays(pool), policy, at);
+    const waits = left.length > 0;
+    if (waits && !waiting) {
+      log.warn(
+        { ...span(left), runsForDays: SETTLED_DAYS },
+        'every day before today is past the retention: the server was stopped for longer, or its clock is wrong; they stay until it has run for some days in a row',
+      );
+    }
+    waiting = waits;
+    return { due, waits };
+  }
 
   async function run(): Promise<RemovedDay[]> {
     const at = now();
     await ensureEventDays(pool, at);
     const removed: RemovedDay[] = [];
-    for (const removal of daysToRemove(await readEventDays(pool), policy, at)) {
+    const { due, waits } = await plan(at);
+    for (const removal of due) {
       if (stopped) return removed;
       const day = await removeEventDay(pool, removal, at);
       if (day === null) continue;
       removed.push(day);
       log.info(day, 'a day of events was removed');
     }
-    if (policy.days !== null) {
+    if (policy.days !== null && !waits) {
       const events = await removeOldStrays(pool, policy.days, at);
       if (events > 0) log.info({ events }, 'events past the retention were removed');
     }
@@ -118,23 +151,15 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
   async function begin(): Promise<void> {
     const at = now();
     await ensureEventDays(pool, at);
-    const days = await readEventDays(pool);
-    const due = daysToRemove(days, policy, at).map((removal) => removal.day);
-    const [oldest] = due;
-    const newest = due.at(-1);
-    if (oldest !== undefined && newest !== undefined) {
+    const { due } = await plan(at);
+    if (due.length > 0) {
       log.warn(
-        {
-          days: due.length,
-          from: dayName(oldest.startMs),
-          to: dayName(newest.startMs),
-          bytes: due.reduce((sum, day) => sum + day.bytes, 0),
-          minutes: Math.round(intervalMs / 60_000),
-        },
+        { ...span(due), minutes: Math.round(intervalMs / 60_000) },
         'days of events past the retention will be removed; stop the server to keep them',
       );
     }
-    const kept = Math.max(days.length, policy.days === null ? 0 : policy.days + 1 + DAYS_AHEAD);
+    const { length: days } = await readEventDays(pool);
+    const kept = Math.max(days, policy.days === null ? 0 : policy.days + 1 + DAYS_AHEAD);
     const locks = await locksToRaise(pool, kept);
     if (locks !== null) {
       log.warn(

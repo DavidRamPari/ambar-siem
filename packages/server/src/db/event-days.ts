@@ -19,8 +19,11 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export const DAYS_AHEAD = 2;
 
-/** How old a day may be and still get a table, when events are kept for as long as there is disk. */
-export const DEFAULT_DAYS_BACK = 366;
+/**
+ * How old a day may be and still get a table for the events that arrive: the month of logs a
+ * new host may have kept. It also bounds the tables a sender that invents dates can make.
+ */
+export const MAX_BACKLOG_DAYS = 35;
 
 /**
  * How long a change to the days waits for the searches and writes in progress before it
@@ -130,7 +133,7 @@ export async function ensureEventDays(
 const RETRY_MS = 60_000;
 
 export interface EventDaysOptions {
-  /** `EVENT_RETENTION_DAYS`: an older day gets no table, since it would leave at once. */
+  /** `EVENT_RETENTION_DAYS`: an older day gets no table either, since it would leave at once. */
   retentionDays?: number | null | undefined;
   now?: (() => number) | undefined;
   /** A day could not be made. Its events are stored all the same, in `events_other`. */
@@ -149,7 +152,7 @@ export interface EventDays {
 /** The days of the events a process stores. It remembers them, so the usual batch asks nothing. */
 export function createEventDays(pool: Pool, options: EventDaysOptions = {}): EventDays {
   const now = options.now ?? Date.now;
-  const daysBack = options.retentionDays ?? DEFAULT_DAYS_BACK;
+  const daysBack = Math.min(options.retentionDays ?? MAX_BACKLOG_DAYS, MAX_BACKLOG_DAYS);
   const known = new Set<string>();
   let retryAt = -Infinity;
   return {
@@ -196,15 +199,11 @@ export interface Removal {
 }
 
 /**
- * The days a policy removes, oldest first: those that ended more than `policy.days` ago,
- * and then as many of the oldest as `policy.maxBytes` asks for. Yesterday and what follows
- * always stay, whatever they take: the detector may still read them back after a restart.
+ * The days that ended more than `policy.days` ago, and then as many of the oldest as
+ * `policy.maxBytes` asks for. Yesterday and what follows always stay, whatever they take:
+ * the detector may still read them back after a restart.
  */
-export function daysToRemove(
-  days: readonly EventDay[],
-  policy: RetentionPolicy,
-  now: Date,
-): Removal[] {
+function pastPolicy(days: readonly EventDay[], policy: RetentionPolicy, now: Date): Removal[] {
   const yesterday = startOfDay(now.getTime()) - DAY_MS;
   let left = days.reduce((sum, day) => sum + day.bytes, 0);
   const removals: Removal[] = [];
@@ -217,6 +216,47 @@ export function daysToRemove(
     left -= day.bytes;
   }
   return removals;
+}
+
+/** The first of the days in a row, each with its table, that lead to today. */
+function startOfRun(days: readonly EventDay[], now: Date): number {
+  const starts = new Set(days.map((day) => day.startMs));
+  let first = startOfDay(now.getTime());
+  while (starts.has(first - DAY_MS)) first -= DAY_MS;
+  return first;
+}
+
+/** How many days in a row the server must have had before it removes everything older. */
+export const SETTLED_DAYS = 3;
+
+export interface RemovalPlan {
+  /** The days to remove, oldest first. */
+  due: Removal[];
+  /**
+   * Days past their age that are left alone for now. They are all there is from before a
+   * gap that ended less than `SETTLED_DAYS` ago: either the server was stopped for longer
+   * than the retention, or its clock jumped, and a wrong clock must not erase the history.
+   */
+  waiting: Removal[];
+}
+
+/** What a policy removes from these days. */
+export function planRemovals(
+  days: readonly EventDay[],
+  policy: RetentionPolicy,
+  now: Date,
+): RemovalPlan {
+  const removals = pastPolicy(days, policy, now);
+  const run = startOfRun(days, now);
+  const leaving = new Set(removals.map(({ day }) => day.startMs));
+  const before = days.filter((day) => day.startMs < run);
+  const leavesNothing = before.length > 0 && before.every((day) => leaving.has(day.startMs));
+  if (!leavesNothing || now.getTime() - run >= SETTLED_DAYS * DAY_MS) {
+    return { due: removals, waiting: [] };
+  }
+  // The disk does not depend on the clock: what is over the limit still leaves.
+  const due = pastPolicy(days, { ...policy, days: null }, now);
+  return { due, waiting: removals.slice(due.length) };
 }
 
 export interface RemovedDay {

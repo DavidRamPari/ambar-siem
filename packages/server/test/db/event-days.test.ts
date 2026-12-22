@@ -9,10 +9,10 @@ import {
   DAY_MS,
   dayName,
   dayTable,
-  daysToRemove,
   ensureEventDays,
   EVENT_DAYS_LOCK_KEY,
   isLockTimeout,
+  planRemovals,
   readEventDays,
   removeEventDay,
   removeOldStrays,
@@ -218,10 +218,18 @@ describe('the days of events', () => {
 
 describe('the days a policy removes', () => {
   const day = (n: number, bytes = 10): EventDay => ({ startMs: daysAgo(n), bytes });
-  const removed = (days: EventDay[], policy: Partial<RetentionPolicy>, now = NOW) =>
-    daysToRemove(days, { days: null, maxBytes: null, ...policy }, now).map(
-      ({ day: { startMs }, reason }) => `${dayName(startMs)} ${reason}`,
-    );
+  const plan = (days: EventDay[], policy: Partial<RetentionPolicy>, now = NOW) => {
+    const { due, waiting } = planRemovals(days, { days: null, maxBytes: null, ...policy }, now);
+    const names = (removals: typeof due) =>
+      removals.map(({ day: { startMs }, reason }) => `${dayName(startMs)} ${reason}`);
+    return { due: names(due), waiting: names(waiting) };
+  };
+  /** What leaves at once; nothing waits in these. */
+  const removed = (...args: Parameters<typeof plan>) => {
+    const { due, waiting } = plan(...args);
+    expect(waiting).toEqual([]);
+    return due;
+  };
 
   it('are none without a policy', () => {
     expect(removed([day(400), day(1), day(0)], {})).toEqual([]);
@@ -261,6 +269,35 @@ describe('the days a policy removes', () => {
       '2026-12-14 age',
       '2026-12-19 size',
     ]);
+  });
+});
+
+describe('a history that is past the retention all at once', () => {
+  const day = (n: number, bytes = 10): EventDay => ({ startMs: daysAgo(n), bytes });
+  const plan = (days: EventDay[], policy: Partial<RetentionPolicy>, now = NOW) => {
+    const { due, waiting } = planRemovals(days, { days: null, maxBytes: null, ...policy }, now);
+    return { due: due.length, waiting: waiting.length };
+  };
+  // Three days of ten years ago, by a clock that jumped: today and the days made ahead.
+  const old = [day(3652), day(3651), day(3650)];
+  const jumped = [...old, day(0), day(-1), day(-2)];
+
+  it('waits until the server has had three days in a row', () => {
+    expect(plan(jumped, { days: 90 })).toEqual({ due: 0, waiting: 3 });
+    const later = [...jumped, day(-3), day(-4), day(-5)];
+    expect(plan(later, { days: 90 }, new Date(daysAgo(-3) - 1))).toEqual({ due: 0, waiting: 3 });
+    expect(plan(later, { days: 90 }, new Date(daysAgo(-3)))).toEqual({ due: 3, waiting: 0 });
+  });
+
+  it('does not wait when part of it stays, or when there was no gap', () => {
+    // Stopped for a week, with the retention between the days it had.
+    expect(plan([day(12), day(11), day(9), day(0)], { days: 10 })).toEqual({ due: 2, waiting: 0 });
+    const everyDay = Array.from({ length: 40 }, (_, i) => day(39 - i));
+    expect(plan(everyDay, { days: 5 })).toEqual({ due: 34, waiting: 0 });
+  });
+
+  it('still gives way to the disk, which no clock changes', () => {
+    expect(plan(jumped, { days: 90, maxBytes: 45 })).toEqual({ due: 2, waiting: 1 });
   });
 });
 
