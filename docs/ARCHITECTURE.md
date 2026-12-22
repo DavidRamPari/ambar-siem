@@ -1168,7 +1168,7 @@ CREATE TABLE events_other PARTITION OF events DEFAULT;
 - **An alert keeps its events.** Removing a day moves the events an alert holds to `events_other`, where they stay as long as the alert does. The rest goes with the table, whose disk is given back at once.
 - **It is written down.** Each day removed is a row in the audit log, in the same transaction: action `events.expire`, no actor, the day as target, and how many events left, how many stay, the disk and the reason (`age` or `size`).
 - **Ids only grow.** An id begins with the millisecond it was made, so ids say when an event arrived, which `ts` does not: the counts of §8.3, the detector's position (§6.3) and the retention of `events_other` read it. When the server starts, new ids go on after the newest one stored, also if its clock was set back meanwhile (S12-R09). They do not follow one more than a day ahead of the clock, which comes from a clock that was wrong; the log then says how far behind the clock is.
-- **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, nine a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past two months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so at the start with the value to set; `docker-compose.yml` sets 512, enough for a year.
+- **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, ten a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past two months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so at the start with the value to set; `docker-compose.yml` sets 512, enough for a year.
 
 Going down from migration 010 copies every event back into one table, as going up divided them, and drops the days and the column of the organization from the tables of before migration 004.
 
@@ -1189,6 +1189,40 @@ A parser gives an event the same value under several names, so that a rule finds
 
 Going down from migration 011 writes the names back into every event, with the same rules in SQL. An older version run without going down shows events with names missing, and would evaluate the ones it reads back after a restart without them.
 
+### 8.7 Searching events (S20, migrations 012 and 013)
+
+What a person types in the search box is what `q` takes in the API. `packages/shared/src/search.ts` reads it into a tree, on the server and also in the dashboard, which colours the box with it and points at a mistake before asking.
+
+| Written | Finds |
+| --- | --- |
+| `failed root` | events that say both, in any place: the line, the host, the user, the address, the port or the value of a field. Text is found from where a word begins: `fail` finds `failed`, and `ailed` does not |
+| `"authentication failure"` | text with spaces, as it is; two quotes together are one |
+| `*katz*`, `web-0?` | `*` is any text, also none, and `?` is one character |
+| `user:root`, `"Logon Type":10` | the value is exactly that one; case does not count |
+| `user:(root or admin)`, `host:web-*` | a list, and a value that looks like something |
+| `sc-status>=500` | compared as a number: `<`, `<=`, `>`, `>=` |
+| `ip:10.20.0.0/16` | an address of a network, also in a field: `DestinationIp:10.20.0.0/16` |
+| `user:*`, `not user:*` | the event has that field, or does not |
+| `a b`, `a or b`, `not a`, `(a or b) c` | `not` goes first, then what is side by side (or joined by `and`), then `or` |
+
+- **Names.** `host`, `user`, `ip`, `port`, `action`, `outcome`, `category`, `source` and `message` are the columns, and any other name is a field with the name an event shows. When a log has a field of its own called like a column, as FortiGate's `action`, either of the two serves. A name that is not stored because another one gives it (§8.6) is found all the same: `event-field-sql.ts` makes the SQL from the same table of rules.
+- **Logs are full of colons and parentheses,** so what is not clearly a field is text. `http://203.0.113.9/a`, `C:\Windows`, `10:22:33`, `fe80::1` and `pam_unix(sshd:auth)` need no quotes.
+- **Its limits** are 1,000 characters, 64 words and values, and 32 parentheses inside one another. A mistake is a `400` that says what is wrong and in which character.
+
+**Two conditions, one exact and one for the index.** `search-sql.ts` writes what was asked, which is the only thing that decides, and beside it what an index can answer and every event that was asked for meets: the words it must have, or a field with its value. So an index makes a search fast and never makes it miss an event. A search that no index helps, like `*katz*` or `sc-bytes>5000`, reads the events of its period, the newest first.
+
+```sql
+CREATE INDEX events_words  ON events USING gin (event_words(source, host, ..., message, fields));
+CREATE INDEX events_fields ON events USING gin (fields jsonb_path_ops);
+```
+
+`event_words` gives the words of everything an event says. Letters and digits are all that stays together in it, because PostgreSQL's own parser would keep `web-01`, `/a/b.php` and `a@b.c` in one piece and drop `<tags>`, and then a word that is there would not be found. The two replace `events_message_fts`, which only had the line.
+
+- **What a search may take of the database** (`search-reader.ts`): 20 seconds for each statement (`422` past that, with what to do), four at the same moment and forty waiting (`503` with `Retry-After` past that), and nothing once whoever asked has left: closing the page or typing something else stops its statement. Storing events uses the same ten connections, and this leaves it six.
+- **The values of a field** (`GET /api/events/values`) are counted in the 100,000 newest events that a search finds, and the answer says when those are not all.
+- **A file** (`GET /api/events/export`) takes the 100,000 newest and its name says when there were more. It is written as it is read. In CSV a cell that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, a tab or a line break first) gets an apostrophe in front; NDJSON has every field of each event, as it is. Taking one is a row in the audit log, with the search and how many events left.
+- **Saved searches** (`saved_searches`, 200 at most) belong to everyone who uses the dashboard and hold what to look for, not when. Saving and removing one are rows in the audit log.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1198,8 +1232,14 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/health` | liveness and database check | — | `{ status, db, version }` |
 | `POST /api/ingest` | ingest lines from agents and scripts | query `source`, `host`, `tz`, `ack` (`evaluated`, the default, or `stored`; §6.2); body `text/plain` lines or `application/x-ndjson`, optionally `Content-Encoding: gzip`; `Authorization: Bearer <token>`. `403` outside the token's scope, or when the token already delivers for 1,000 source and host pairs (§8.1); `429` and `503` with `Retry-After` (below) | `IngestSummary` |
 | `POST /api/ingest/upload` | file upload from the dashboard | query `source`, `host`, `tz`; body `text/plain` (≤ 5 MB). No token: requires the dashboard session and the CSRF header (S6), in every environment. Always answers with final counts | `IngestSummary` |
-| `GET /api/events` | search events | `from`, `to`, `source`, `host`, `user`, `ip`, `action`, `outcome`, `q` (full text), `cursor`, `limit` | page of `NormalizedEvent` |
+| `GET /api/events` | search events | `from`, `to`, `q` (the search language, §8.7), `source`, `host`, `user`, `ip`, `action`, `outcome`, `cursor`, `limit` | page of `NormalizedEvent` |
+| `GET /api/events/histogram` | how many events a search finds, and when (S20) | the conditions of `/api/events`; `bucket`, `utcOffset` | `{ events, overTime: [{ t, count }] }`, only the times that have any |
+| `GET /api/events/values` | the most frequent values of some fields among the events found (S20) | the same conditions; `fields` (1 to 12 names, with commas between), `limit` (5 by default, 50 at most) | `{ events, complete, fields: [{ field, events, different, values: [{ value, events }] }] }` |
+| `GET /api/events/export` | the events found, as a file (S20) | the same conditions; `format` (`csv`, the default, or `ndjson`) | the file, newest first, 100,000 events at most |
 | `GET /api/events/:id` | one event | — | `NormalizedEvent` |
+| `GET /api/searches` | saved searches (S20) | — | `{ items: SavedSearch[] }`, by name |
+| `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
+| `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
 | `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `cursor`, `limit` | page of `Alert` |
 | `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[] }` (first 100 events; `rule` or `monitor` null, §7.1) |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
@@ -1207,7 +1247,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `cursor`, `limit` | page of `RuleMeta & { matches: number }` |
 | `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string }` (YAML text) |
 | `PATCH /api/rules/:id` | enable or disable | body `{ enabled }` | `RuleMeta` |
-| `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
+| `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
 | `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, alerts }] }] }` |
 | `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
 | `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice } }`; `404` when the rule is unknown or has no playbook |

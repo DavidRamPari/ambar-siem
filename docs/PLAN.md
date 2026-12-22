@@ -649,3 +649,33 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S19b.** The indexes and `COPY` (S19b-04).
+
+---
+
+## S20 — Searching events
+
+**Depends on.** S19b, and S50 for the screen.
+
+**Owns.** `packages/shared/src/search.ts`; `packages/server/migrations/012_search-indexes.sql` and `013_saved-searches.sql`; `search-sql.ts`, `search-reader.ts`, `event-field-sql.ts`, `event-export.ts`, `saved-searches.ts`, `time-series.ts` and `events-read.ts` in `packages/server/src/db/`; `events.ts` and `searches.ts` in `packages/server/src/routes/`; `packages/web/src/features/events/` and the Events page; `docs/decisions/S20.md`; §8.7 of the architecture.
+
+**Goal.** An analyst finds any event by anything it says, without learning a language first, narrows what was found by clicking on it, and takes it away.
+
+**Build.**
+
+1. The language: text, fields, lists, wildcards, numbers and networks, joined by and, or and not. One reader for the server and the dashboard, whose mistakes say what is wrong and where.
+2. The indexes that answer it, for events stored before and after, and a limit on what a search takes of the database.
+3. How many events a search finds and when, the most frequent values of their fields, a file in CSV or NDJSON, and searches kept by name.
+4. The Events page of the approved design: the box with its colours, the events over time, the fields with a way to keep or leave out each value, and the same from the detail of an event.
+
+**Acceptance.**
+
+- A search in SQL finds the same events as the same search made in memory, for every kind of log in the repository and thousands of searches made at random. No index can hide an event.
+- What is typed only travels in parameters, and nothing typed gives a `500`.
+- A search stops when it takes too long or nobody waits for it, and events keep being stored while others search.
+- A value that a log chose cannot run in a spreadsheet, and each file taken is in the audit log.
+- The searches of S18 stay far from the second the phase allows, and the numbers are in `docs/CAPACITY.md`.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S20.** The indexes that this one leaves without work, and with them the target on disk (S20b); running a rule over the history (S21); searching alerts with the same language.
+

@@ -7,7 +7,7 @@ Taken by session S7b from `npm run demo` data (seed 42), in the production build
 | `demo.gif` | 42 s at 1280 px, 10 frames per second, recorded from the real app: the Overview, the critical alert "Successful SSH login after a brute force" with its folded events and its playbook in Spanish, the ATT&CK matrix for the last 7 days, and a live brute force followed by a successful login sent to `POST /api/ingest`, arriving as two alerts with their notifications while the light of the tower turns on |
 | `overview.png` | Overview at 1440 px, dark theme: the "Needs your attention" frame and the alerts to start with, then the activity, levels and sources panels |
 | `alerts.png` | Alerts list, last 24 hours, 1440 px |
-| `events.png` | Events list, last 24 hours, 1440 px |
+| `events.png` | Events (S20): what failed in the last 24 hours outside the web servers, with the search, when it happened and the values of its fields, 1440 px |
 | `alert-with-playbook.png` | An alert from the demo with what happened, what to do next and its playbook, 1440 px |
 | `attack.png` | ATT&CK matrix, techniques with alerts in the last 24 hours, 1440 px |
 | `sign-in.png` | Sign-in page, 1440 px |
