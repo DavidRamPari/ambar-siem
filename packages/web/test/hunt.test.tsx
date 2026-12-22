@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { huntRefreshMs } from '../src/features/rules/hunt';
 import { mockHunts, newHunt, reach } from '../src/features/rules/hunt-mocks';
 import { HOSTILE } from '../src/mocks/fixtures/build';
 import { mockDb } from '../src/mocks/handlers';
@@ -46,6 +47,14 @@ const open = (rule: RuleMeta, language: 'en' | 'es' = 'en') =>
   renderApp({ path: `/rules/${rule.id}`, language });
 
 describe('a rule over the stored events', () => {
+  it('is looked at less often the longer it takes', () => {
+    const now = Date.parse('2026-12-22T12:00:00Z');
+    const after = (seconds: number) =>
+      huntRefreshMs(new Date(now - seconds * 1000).toISOString(), now);
+    // The last one is a server whose clock is ahead.
+    expect([1, 10, 60, 3600, -30].map(after)).toEqual([1000, 1000, 6000, 10_000, 1000]);
+  });
+
   it('is looked for, says how far it is, and shows what it found', async () => {
     const user = userEvent.setup();
     const rule = ruleWith((count) => count > 5);

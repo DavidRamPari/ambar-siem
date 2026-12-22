@@ -7,16 +7,21 @@ const path = (ruleId: string) => `/rules/${encodeURIComponent(ruleId)}/hunt`;
 
 export const huntKey = (ruleId: string) => ['hunt', ruleId.toLowerCase()] as const;
 
-/** How often a hunt that is running is looked at. */
-export const HUNT_REFRESH_MS = 1000;
+/**
+ * How long to wait before looking again at a hunt that runs: a second, and longer the longer it
+ * takes. Each look brings the events it found, and one over a year can take half an hour.
+ */
+export function huntRefreshMs(startedAt: string, now = Date.now()): number {
+  return Math.min(10_000, Math.max(1000, (now - Date.parse(startedAt)) / 10));
+}
 
 /** The last hunt of a rule, followed while it runs. */
 export function useHunt(ruleId: string) {
   return useQuery({
     queryKey: huntKey(ruleId),
     queryFn: ({ signal }) => apiRequest(path(ruleId), huntResponseSchema, { signal }),
-    refetchInterval: ({ state }) =>
-      state.data?.hunt?.state === 'running' ? HUNT_REFRESH_MS : false,
+    refetchInterval: ({ state: { data } }) =>
+      data?.hunt?.state === 'running' ? huntRefreshMs(data.hunt.startedAt) : false,
   });
 }
 
