@@ -1,21 +1,35 @@
 /**
  * Event queries for `GET /api/events` and `GET /api/events/:id` (ARCHITECTURE §9):
- * filters on the indexed columns, full-text search on `message`, keyset pagination
- * newest first by `(ts, id)`.
+ * filters on the indexed columns, the search language (§8.7), keyset pagination newest
+ * first by `(ts, id)`.
  */
-import type { NormalizedEvent, Outcome, Page, SourceType } from '@centinela/shared';
+import {
+  MAX_SEARCH_LENGTH,
+  type EventHistogram,
+  type EventValues,
+  type FieldValues,
+  type NormalizedEvent,
+  type Outcome,
+  type Page,
+  type Search,
+  type SourceType,
+} from '@centinela/shared';
 import type { Pool } from 'pg';
 import { encodeCursor, type KeysetPosition } from './cursor.js';
 import { DAY_MS } from './event-days.js';
 import { EVENT_COLUMNS, eventFromRow, type EventRow } from './rows.js';
-import { SqlParams, whereClause } from './sql.js';
+import type { Reader } from './search-reader.js';
+import { searchConditions, searchValueSql } from './search-sql.js';
+import { SqlParams, toCount, whereClause } from './sql.js';
+import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
 
 export interface TimeRange {
   from: Date;
   to: Date;
 }
 
-export interface EventFilter extends TimeRange {
+/** What is asked of the events of a period. */
+export interface EventConditions extends TimeRange {
   source?: SourceType | undefined;
   /** Case-insensitive. */
   host?: string | undefined;
@@ -24,30 +38,16 @@ export interface EventFilter extends TimeRange {
   ip?: string | undefined;
   action?: string | undefined;
   outcome?: Outcome | undefined;
-  /** Free text: every word must start a token of `message` (see `prefixTsQuery`). */
-  q?: string | undefined;
+  /** What was asked for in the search language, already parsed. */
+  search?: Search | undefined;
+}
+
+export interface EventFilter extends EventConditions {
   after?: KeysetPosition | undefined;
   limit: number;
 }
 
-/**
- * A `to_tsquery` text in which every whitespace-separated word of `text` is a quoted
- * prefix term (`'word':*`) and the terms are AND-ed. Quoting makes every operator
- * character literal; quotes and backslashes are escaped as the tsquery syntax requires.
- * Prefix terms let `sqlmap` find the token `sqlmap/1.8` and `nikto` find `nikto/2.5.0`.
- */
-export function prefixTsQuery(text: string): string {
-  return text
-    .split(/\s+/)
-    .filter((word) => word.length > 0)
-    .map((word) => `'${word.replaceAll('\\', '\\\\').replaceAll("'", "''")}':*`)
-    .join(' & ');
-}
-
-/** `to_tsvector('simple', message)` is the expression of the `events_message_fts` index. */
-const MESSAGE_TSVECTOR = "to_tsvector('simple', e.message)";
-
-function eventConditions(filter: EventFilter, params: SqlParams): string[] {
+function eventConditions(filter: EventConditions, params: SqlParams): string[] {
   const conditions = [`e.ts >= ${params.add(filter.from)}`, `e.ts <= ${params.add(filter.to)}`];
   if (filter.source) conditions.push(`e.source = ${params.add(filter.source)}`);
   if (filter.host) conditions.push(`lower(e.host) = lower(${params.add(filter.host)})`);
@@ -55,15 +55,11 @@ function eventConditions(filter: EventFilter, params: SqlParams): string[] {
   if (filter.ip) conditions.push(`e.src_ip = ${params.add(filter.ip)}::inet`);
   if (filter.action) conditions.push(`e.action = ${params.add(filter.action)}`);
   if (filter.outcome) conditions.push(`e.outcome = ${params.add(filter.outcome)}`);
-  if (filter.q) {
-    conditions.push(
-      `${MESSAGE_TSVECTOR} @@ to_tsquery('simple', ${params.add(prefixTsQuery(filter.q))})`,
-    );
-  }
+  if (filter.search) conditions.push(...searchConditions(filter.search, params));
   return conditions;
 }
 
-export async function listEvents(pool: Pool, filter: EventFilter): Promise<Page<NormalizedEvent>> {
+export async function listEvents(db: Reader, filter: EventFilter): Promise<Page<NormalizedEvent>> {
   const params = new SqlParams();
   const conditions = eventConditions(filter, params);
   if (filter.after) {
@@ -72,7 +68,7 @@ export async function listEvents(pool: Pool, filter: EventFilter): Promise<Page<
     );
   }
   // One extra row tells whether another page exists.
-  const { rows } = await pool.query<EventRow>(
+  const { rows } = await db.query<EventRow>(
     `SELECT ${EVENT_COLUMNS} FROM events e ${whereClause(conditions)}
       ORDER BY e.ts DESC, e.id DESC LIMIT ${params.add(filter.limit + 1)}`,
     params.values,
@@ -83,6 +79,99 @@ export async function listEvents(pool: Pool, filter: EventFilter): Promise<Page<
     items,
     nextCursor: rows.length > filter.limit && last ? encodeCursor(last) : null,
   };
+}
+
+/** The most events that are counted to say how frequent a value is: the newest ones. */
+export const MAX_COUNTED_EVENTS = 100_000;
+
+/** The most frequent values of some fields among the events that a search finds. */
+export async function frequentValues(
+  db: Reader,
+  fields: readonly string[],
+  filter: EventConditions,
+  limit: number,
+  most: number = MAX_COUNTED_EVENTS,
+): Promise<EventValues> {
+  const params = new SqlParams();
+  const values = fields.map((field, n) => `${searchValueSql(field, params)} AS v${n}`);
+  const each = fields.map((_, n) => `(${n}, found.v${n})`);
+  const { rows } = await db.query<{
+    field: number;
+    value: string | null;
+    events: string;
+    different: string;
+    with_field: string | null;
+    looked_at: string;
+  }>(
+    `WITH found AS (
+       SELECT ${values.join(', ')} FROM events e ${whereClause(eventConditions(filter, params))}
+        ORDER BY e.ts DESC, e.id DESC LIMIT ${params.add(most + 1)}
+     ), counted AS (
+       SELECT f.field, f.value, count(*) AS events
+         FROM found CROSS JOIN LATERAL (VALUES ${each.join(', ')}) AS f(field, value)
+        GROUP BY f.field, f.value
+     ), placed AS (
+       SELECT field, value, events,
+              count(value) OVER one AS different,
+              sum(events) FILTER (WHERE value IS NOT NULL) OVER one AS with_field,
+              sum(events) OVER one AS looked_at,
+              row_number() OVER (PARTITION BY field
+                                 ORDER BY value IS NULL, events DESC, value COLLATE "C") AS place
+         FROM counted WINDOW one AS (PARTITION BY field)
+     )
+     SELECT field, left(value, ${MAX_SEARCH_LENGTH + 1}) AS value, events, different, with_field,
+            looked_at
+       FROM placed WHERE place <= ${params.add(limit)} ORDER BY field, place`,
+    params.values,
+  );
+  const lookedAt = toCount(rows[0]?.looked_at);
+  return {
+    events: Math.min(lookedAt, most),
+    complete: lookedAt <= most,
+    fields: fields.map((field, n): FieldValues => {
+      const own = rows.filter((row) => row.field === n);
+      return {
+        field,
+        events: Math.min(toCount(own[0]?.with_field), most),
+        different: toCount(own[0]?.different),
+        values: own.flatMap((row) =>
+          row.value === null ? [] : [{ value: row.value, events: toCount(row.events) }],
+        ),
+      };
+    }),
+  };
+}
+
+/** How many events a search finds, and when they were. */
+export async function eventHistogram(
+  db: Reader,
+  filter: EventConditions,
+  steps: Steps,
+): Promise<EventHistogram> {
+  const params = new SqlParams();
+  const { rows } = await db.query<SeriesRow>(
+    `SELECT ${stepOf('e.ts', steps, params)} AS t, count(*) AS count
+       FROM events e ${whereClause(eventConditions(filter, params))} GROUP BY 1 ORDER BY 1`,
+    params.values,
+  );
+  const overTime = toSeries(rows);
+  return { events: overTime.reduce((sum, { count }) => sum + count, 0), overTime };
+}
+
+/** How many events a search finds, counting `most` at most. */
+export async function countEvents(
+  db: Reader,
+  filter: EventConditions,
+  most: number,
+): Promise<number> {
+  const params = new SqlParams();
+  const { rows } = await db.query<{ n: string }>(
+    `SELECT count(*) AS n FROM (
+       SELECT FROM events e ${whereClause(eventConditions(filter, params))}
+        LIMIT ${params.add(most)}) AS found`,
+    params.values,
+  );
+  return toCount(rows[0]?.n);
 }
 
 export async function getEvent(pool: Pool, id: string): Promise<NormalizedEvent | undefined> {

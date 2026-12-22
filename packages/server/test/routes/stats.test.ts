@@ -76,6 +76,21 @@ describe('GET /api/stats/overview', () => {
     expect(body.eventsOverTime.map((b) => b.t)).toEqual(starts);
   });
 
+  it('begins the days at the midnight of who reads them', async () => {
+    // In Lima, five hours behind, 03:05 and 03:20 are still the night of the day before.
+    const body = await stats(`${RANGE}&bucket=1d&utcOffset=-300`);
+    expect(body.eventsOverTime).toEqual([{ t: '2026-10-20T05:00:00.000Z', count: 4 }]);
+    const later = await stats(`${RANGE}&bucket=1d&utcOffset=-244`);
+    expect(later.eventsOverTime).toEqual([
+      { t: '2026-10-20T04:04:00.000Z', count: 2 },
+      { t: '2026-10-21T04:04:00.000Z', count: 2 },
+    ]);
+    expect(later.alertsOverTime).toEqual([
+      { t: '2026-10-20T04:04:00.000Z', count: 1 },
+      { t: '2026-10-21T04:04:00.000Z', count: 2 },
+    ]);
+  });
+
   it('lists the top source IPs, users and rules', async () => {
     const body = await stats(RANGE);
     expect(body.topSourceIps).toEqual([
@@ -101,6 +116,7 @@ describe('GET /api/stats/overview', () => {
 
   it.each([
     ['an unknown bucket', 'bucket=2h'],
+    ['a clock no place has', 'utcOffset=900'],
     ['`from` after `to`', `from=${DAY}T10:00:00Z&to=${DAY}T09:00:00Z`],
     ['an invalid date', 'from=yesterday'],
   ])('answers 400 for %s', async (_name, query) => {

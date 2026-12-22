@@ -10,7 +10,7 @@ export function createStatsRouter({ pool }: Pick<AppDeps, 'pool'>): Router {
   const router = Router();
   router.get('/stats/overview', async (req, res) => {
     const query = validate(statsOverviewQuerySchema, req.query, 'query');
-    res.json(await overviewStats(pool, resolveTimeRange(query), query.bucket));
+    res.json(await overviewStats(pool, resolveTimeRange(query), query));
   });
   return router;
 }

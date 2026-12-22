@@ -1,7 +1,6 @@
 import type { RuleMeta } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { decodeCursor, encodeCursor } from '../../src/db/cursor.js';
-import { prefixTsQuery } from '../../src/db/events-read.js';
 import { ruleIdsByName } from '../../src/db/ground-truth.js';
 import { logsourcesFor } from '../../src/db/logsources.js';
 import { resolveTimeRange } from '../../src/routes/query.js';
@@ -22,19 +21,6 @@ describe('keyset cursors', () => {
     ['an extra separator', '2026-10-21T03:12:00.123Z|01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f|x'],
   ])('rejects %s', (_name, text) => {
     expect(decodeCursor(Buffer.from(text).toString('base64url'))).toBeUndefined();
-  });
-});
-
-describe('prefixTsQuery', () => {
-  it.each([
-    ['sqlmap', "'sqlmap':*"],
-    ['  Failed   password ', "'Failed':* & 'password':*"],
-    ["it's", "'it''s':*"],
-    ['a\\b', "'a\\\\b':*"],
-    ["'); DROP TABLE events;--", "''');':* & 'DROP':* & 'TABLE':* & 'events;--':*"],
-    ['', ''],
-  ])('quotes every word of %j as a prefix term', (text, expected) => {
-    expect(prefixTsQuery(text)).toBe(expected);
   });
 });
 

@@ -1,0 +1,75 @@
+/**
+ * Events as a file (S20, ARCHITECTURE §9): CSV for a spreadsheet, or one JSON object per
+ * line, with every field, for another program. They are read page by page and written as
+ * they come, so a large file never sits in memory.
+ */
+import {
+  MAX_EXPORTED_EVENTS,
+  type EventExportFormat,
+  type NormalizedEvent,
+} from '@centinela/shared';
+import type { KeysetPosition } from './cursor.js';
+import { listEvents, type EventConditions } from './events-read.js';
+import type { Reader } from './search-reader.js';
+
+const PAGE = 1000;
+
+export const EXPORT_TYPES: Readonly<Record<EventExportFormat, string>> = {
+  csv: 'text/csv; charset=utf-8',
+  ndjson: 'application/x-ndjson; charset=utf-8',
+};
+
+const CSV_COLUMNS: readonly (readonly [
+  name: string,
+  of: (event: NormalizedEvent) => string | number | undefined,
+])[] = [
+  ['time', (event) => event.ts],
+  ['host', (event) => event.host],
+  ['source', (event) => event.source],
+  ['category', (event) => event.category],
+  ['action', (event) => event.action],
+  ['outcome', (event) => event.outcome],
+  ['user', (event) => event.user],
+  ['source_ip', (event) => event.srcIp],
+  ['source_port', (event) => event.srcPort],
+  ['message', (event) => event.message],
+];
+
+/**
+ * A cell of a CSV file. A spreadsheet runs a cell that begins with one of these as a
+ * formula, and whoever writes a log chooses what it says, so it gets an apostrophe in
+ * front, which a spreadsheet reads as "this is text" (OWASP, CSV injection).
+ */
+export function csvCell(value: string | number | undefined): string {
+  if (value === undefined) return '';
+  if (typeof value === 'number') return String(value);
+  const text = /^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/** The mark that makes Excel read a file as UTF-8, and the names of the columns. */
+const CSV_HEAD = `\ufeff${CSV_COLUMNS.map(([name]) => name).join(',')}\r\n`;
+
+const csvLine = (event: NormalizedEvent): string =>
+  `${CSV_COLUMNS.map(([, of]) => csvCell(of(event))).join(',')}\r\n`;
+const jsonLine = (event: NormalizedEvent): string => `${JSON.stringify(event)}\n`;
+
+/** The file, in pieces, newest event first. */
+export async function* exportEvents(
+  db: Reader,
+  conditions: EventConditions,
+  format: EventExportFormat,
+  most: number = MAX_EXPORTED_EVENTS,
+): AsyncGenerator<string> {
+  const line = format === 'csv' ? csvLine : jsonLine;
+  if (format === 'csv') yield CSV_HEAD;
+  let after: KeysetPosition | undefined;
+  for (let left = most; left > 0;) {
+    const page = await listEvents(db, { ...conditions, after, limit: Math.min(PAGE, left) });
+    if (page.items.length > 0) yield page.items.map(line).join('');
+    left -= page.items.length;
+    const last = page.items[page.items.length - 1];
+    if (page.nextCursor === null || last === undefined) return;
+    after = { ts: last.ts, id: last.id };
+  }
+}

@@ -1,5 +1,11 @@
 /** Helpers shared by the list endpoints, applied after the shared zod schemas. */
-import { ipAddressSchema } from '@centinela/shared';
+import {
+  ipAddressSchema,
+  parseSearch,
+  SEARCH_ERRORS,
+  type Search,
+  type SearchError,
+} from '@centinela/shared';
 import { decodeCursor, type KeysetPosition } from '../db/cursor.js';
 import type { TimeRange } from '../db/events-read.js';
 import { HttpError } from '../http/problem.js';
@@ -31,6 +37,18 @@ export function parseCursor(cursor: string | undefined): KeysetPosition | undefi
   const position = decodeCursor(cursor);
   if (!position) throw invalidQuery('cursor', 'invalid cursor');
   return position;
+}
+
+/** What is wrong with a search, and where. */
+export const searchProblem = ({ code, position }: SearchError): string =>
+  `${SEARCH_ERRORS[code]} (character ${position + 1})`;
+
+/** `q`, parsed, or a `400` that says what is wrong with it and where. */
+export function checkSearch(q: string | undefined): Search | undefined {
+  if (q === undefined) return undefined;
+  const parsed = parseSearch(q);
+  if (parsed.ok) return parsed.search;
+  throw invalidQuery('q', searchProblem(parsed.error));
 }
 
 /** `ip` filters must be IP addresses (they are compared with `inet` values). */
