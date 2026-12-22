@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NormalizedEvent } from '@centinela/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { readPlan, recordStatements } from '../../src/capacity/measure.js';
+import { readDayParts, readPlan, recordStatements } from '../../src/capacity/measure.js';
 import { listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -45,7 +45,7 @@ describe('searching events by host', () => {
       `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${statement?.text ?? ''}`,
       statement?.values,
     );
-    return { page, plan: readPlan(rows[0]?.['QUERY PLAN']) };
+    return { page, plan: readPlan(rows[0]?.['QUERY PLAN'], await readDayParts(db.pool)) };
   }
 
   it('finds the one event of a machine that stopped sending, whatever the case', async () => {

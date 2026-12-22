@@ -1,6 +1,6 @@
 # Capacity
 
-What a month of events costs in disk, how fast Ámbar takes them in and how long the dashboard waits for an answer. Measured on 2026-12-22 on the code of version 0.2.0 plus migration 009 (S18).
+What a month of events costs in disk, how fast Ámbar takes them in and how long the dashboard waits for an answer. Measured on 2026-12-22 on the code of version 0.2.0 plus migration 009 (S18). What changed when events were divided by day is in [its own section](#events-by-day-s19).
 
 `npm run capacity` makes the numbers. It generates days of the demo company's logs, every line new, sends them through the whole pipeline (parse, store, detect, write alerts) into an empty database, and then asks for what the dashboard asks for, through the same functions as the API. Why it works that way is in [decisions/S18.md](decisions/S18.md).
 
@@ -171,6 +171,8 @@ PostgreSQL's own compression does not help here, because it only begins with row
 
 The partitions tried were ranges of `id`, not of `ts`. Ids are UUIDv7 and follow the time of arrival, so a range of ids is a day of arrivals, the primary key can stay as it is, and looking up one event goes straight to its partition. On a copy of ten days, the first page of the last 24 hours took 0.2 ms, and so did a search for a host with no events. Planning a search took 1 to 5 ms more. That has to be measured again with 90 partitions.
 
+(S19 did, and found that ranges of `ts` serve the searches much better: [below](#events-by-day-s19).)
+
 ### Writing: the text index costs the most
 
 60,000 events through the server's own insert, the median of three runs:
@@ -201,12 +203,57 @@ Counts kept by hour, host, source, action and outcome are 24,228 rows (2.6 MB) f
 
 Nothing measured so far asks for one.
 
+## Events by day (S19)
+
+Since migration 010 `events` is one table for each day, divided by the time of the event ([ARCHITECTURE.md](ARCHITECTURE.md#85-events-by-day-s19-migration-010) §8.5, [decisions/S19.md](decisions/S19.md)). The same thirty days of seven hosts were loaded again, before and after, on the same machine and the same morning. The third column is those 2.07 million events spread over ninety days, a third of them in each.
+
+| Asked for (median) | One table, 30 days | By day, 30 days | By day, 90 days |
+| --- | ---: | ---: | ---: |
+| Events, last 24 hours | 6.5 ms | 8.8 ms | 6.0 ms |
+| Events, failed, last 7 days | 10 ms | 13 ms | 12 ms |
+| Events, a quiet host, last 24 hours | 4.0 ms | 5.6 ms | 4.2 ms |
+| Events, a host with no events, whole period | 0.5 ms | 3.2 ms | 9.6 ms |
+| Events, a rare user, whole period | 2.3 ms | 4.4 ms | 9.8 ms |
+| Events, a rare address, whole period | 1.0 ms | 3.7 ms | 11 ms |
+| Events, a common word (session), whole period | 15 ms | 22 ms | 23 ms |
+| Events, an uncommon word (deploy), whole period | 11 ms | 16 ms | 19 ms |
+| Events, a rare word (sekurlsa), whole period | 2.8 ms | 8.5 ms | 14 ms |
+| Events, a word that is nowhere, whole period | 0.5 ms | 5.4 ms | 11 ms |
+| Overview, last 24 hours | 90 ms | 30 ms | 9.9 ms |
+| Overview, last 7 days | 195 ms | 169 ms | 65 ms |
+| Overview, last 30 days | 504 ms | 691 ms | 293 ms |
+| Events of one alert | 3.8 ms | 7.7 ms | 5.8 ms |
+| Hosts | 87 ms | 71 ms | 22 ms |
+
+- **A list reads only the days it needs.** The last 24 hours, or a word that is common, come from one or two tables however many there are.
+- **What has to look everywhere pays for each day,** about a tenth of a millisecond: a word that is nowhere, 0.5 ms in one table and 11 ms in ninety days.
+- **The Overview** is three times faster for a day and somewhat slower for thirty, because the counts of each day have to be put together. With 90 days its numbers are of a third of the events.
+- **A search with no range takes 875 locks** with 90 days, nine a day. PostgreSQL's lock table holds 6,400 by default for everyone.
+
+| | One table | By day |
+| --- | ---: | ---: |
+| Ingest, everything included | 6,504 events/s | 6,539 events/s |
+| Ingest, storing only | 9,145 events/s | 9,317 events/s |
+| A million events, thirty days | 1.66 GB | 1.77 GB |
+| `events_message_fts`, per million | 71 MB | 158 MB |
+
+The disk grows by the index over the text: each day has its own, with the common words again in each. With a third of the events a day it takes 274 MB per million. That is for S19b, with the rest of what a row takes.
+
+| Removing a day | Time |
+| --- | ---: |
+| 69,000 events and 115 MB, with 408 events kept for their alerts | 0.14 to 0.18 s |
+| The longest wait to store 50 events meanwhile (40 ms before) | 125 ms |
+| The longest wait to search 24 hours meanwhile (30 ms before) | 120 ms |
+| Making the table of a new day | 29 ms |
+
+Migrating the 2.07 million events took 140 seconds up and 106 down, with a checksum over every column of every event the same at the three points.
+
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
-- **Disk.** Under 1 GB per million events, indexes included. It is 1.66 GB today.
+- **Disk.** Under 1 GB per million events, indexes included. It was 1.66 GB when this was written.
 - **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is already met with two million events.
-- **Retention.** A day removed in under a second while events keep arriving, and its disk given back.
+- **Retention.** A day removed in under a second while events keep arriving, and its disk given back. Met by S19.
 - **Ingest.** No slower than today.
 
 ## What is not measured
@@ -223,4 +270,4 @@ docker compose exec postgres createdb -U centinela capacity
 npm run capacity -- --database-url postgres://centinela:centinela@localhost:5432/capacity --days 30
 ```
 
-Thirty days of one site take about six minutes to load and need 5 GB free. `--sites 5` gives the 35 hosts. `--reuse` measures the same events again without loading any, for example after changing an index. The database is only for this: drop it afterwards.
+Thirty days of one site take about six minutes to load and need 5 GB free. A database from before migration 010 can be measured with `--reuse` after it migrates. `--sites 5` gives the 35 hosts. `--reuse` measures the same events again without loading any, for example after changing an index. The database is only for this: drop it afterwards.

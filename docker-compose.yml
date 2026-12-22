@@ -8,6 +8,8 @@ name: centinela
 services:
   postgres:
     image: postgres:16
+    # Room in the lock table for searches over a year of days (docs/ARCHITECTURE.md §8.5).
+    command: ['postgres', '-c', 'max_locks_per_transaction=512']
     environment:
       POSTGRES_USER: centinela
       POSTGRES_PASSWORD: centinela
@@ -40,6 +42,9 @@ services:
       # Empty means connectors are off (S17): the key that encrypts their credentials,
       # `openssl rand -base64 32`, set in `.env` or in the environment.
       CONNECTOR_SECRET_KEY: ${CONNECTOR_SECRET_KEY:-}
+      # Empty means events are never removed (S19, see .env.example).
+      EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-}
+      EVENT_RETENTION_GB: ${EVENT_RETENTION_GB:-}
     # Apply pending migrations, then start the API.
     command:
       [

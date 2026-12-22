@@ -133,6 +133,7 @@ export const AUDIT_ACTIONS = [
   'connector.create',
   'connector.update',
   'connector.delete',
+  'events.expire',
 ] as const;
 export const auditActionSchema = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof auditActionSchema>;

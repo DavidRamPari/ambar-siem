@@ -10,6 +10,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { ConfigError, loadConfig } from '../config.js';
+import { createEventDays } from '../db/event-days.js';
 import { createPool } from '../db/pool.js';
 import { loadDotEnv } from '../env.js';
 import { createLogger } from '../logger.js';
@@ -47,17 +48,20 @@ async function main(argv: string[]): Promise<number> {
   const config = loadConfig();
   const logger = createLogger({ ...config, logLevel: 'warn' });
   const pool = args.parseOnly ? undefined : createPool(config.databaseUrl, logger);
-  const pipeline = args.parseOnly
-    ? createPipeline({ eventStore: nullStore, detector: nullDetector })
-    : createPipeline({
-        pool,
-        rulesDir: config.rulesDir,
-        // Held alerts are written by `drain()` or make it fail; dropped ones are reported here.
-        onAlertWriteError: ({ error, held, dropped }) =>
-          logger.error({ err: error, held, dropped }, 'writing alerts failed'),
-        // Failures that do not fail the run, such as the stream's counters (S16-R15).
-        onBackgroundError: (err, work) => logger.error({ err, work }, BACKGROUND_WORK_FAILED[work]),
-      });
+  const pipeline =
+    pool === undefined
+      ? createPipeline({ eventStore: nullStore, detector: nullDetector })
+      : createPipeline({
+          pool,
+          rulesDir: config.rulesDir,
+          eventDays: createEventDays(pool, { retentionDays: config.retention.days }),
+          // Held alerts are written by `drain()` or make it fail; dropped ones are reported here.
+          onAlertWriteError: ({ error, held, dropped }) =>
+            logger.error({ err: error, held, dropped }, 'writing alerts failed'),
+          // Failures that do not fail the run, such as the stream's counters (S16-R15).
+          onBackgroundError: (err, work) =>
+            logger.error({ err, work }, BACKGROUND_WORK_FAILED[work]),
+        });
 
   try {
     const lines = readLines(createReadStream(file), maxLineLength(args.source));

@@ -15,6 +15,7 @@ import {
   getConnector,
   insertConnector,
 } from '../../src/connectors/store.js';
+import { createEventDays } from '../../src/db/event-days.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createPipeline, type Detector, type Pipeline } from '../../src/pipeline/index.js';
 import { repoRoot } from '../../src/paths.js';
@@ -137,11 +138,17 @@ describe('Microsoft 365 connector', () => {
 
   /** A server process: its own pipeline and connector service on the same database. */
   function process(options: { detector?: Detector; wrap?: (p: Pipeline) => Pipeline } = {}) {
-    const pipeline = createPipeline({ pool: db.pool, detector: options.detector ?? noDetection });
+    const eventDays = createEventDays(db.pool, { now: () => clock.getTime() });
+    const pipeline = createPipeline({
+      pool: db.pool,
+      detector: options.detector ?? noDetection,
+      eventDays,
+    });
     pipelines.push(pipeline);
     const connectors = createConnectors({
       pool: db.pool,
       pipeline: options.wrap ? options.wrap(pipeline) : pipeline,
+      eventDays,
       secretKey: KEY,
       fetch: fake.fetch,
       now: () => clock,
@@ -202,6 +209,9 @@ describe('Microsoft 365 connector', () => {
     await connectors.runDue();
     await pipeline.drain();
     await expectEachOnce();
+    // Each in the table of its day, made before the chunk's transaction (S19).
+    const { rows: apart } = await db.pool.query('SELECT 1 FROM events_other');
+    expect(apart).toEqual([]);
 
     const connector = await state();
     expect(connector).toMatchObject({ failures: 0, lastError: null });

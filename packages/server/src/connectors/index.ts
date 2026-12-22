@@ -27,6 +27,7 @@ import {
   type M365Credentials,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
+import type { EventDays } from '../db/event-days.js';
 import { insertEventsInTransaction } from '../db/events-write.js';
 import { withTransaction } from '../db/sql.js';
 import type { Pipeline } from '../pipeline/orchestrator.js';
@@ -192,6 +193,8 @@ export class TestInProgressError extends Error {
 export interface ConnectorsOptions {
   pool: Pool;
   pipeline: Pipeline;
+  /** Makes the tables of the days a connector's events belong to (ARCHITECTURE §8.5). */
+  eventDays?: EventDays;
   secretKey: Buffer | null;
   /** The network; tests pass recorded pages and never reach Microsoft. */
   fetch?: Fetch;
@@ -288,6 +291,8 @@ export function createConnectors(options: ConnectorsOptions): Connectors {
       async insertMany(events, meta) {
         if (stored) throw new Error('a connector chunk spans more than one pipeline batch');
         stored = true;
+        // Outside the transaction, which holds what making a table waits for.
+        await options.eventDays?.ensureFor(events);
         return withTransaction(pool, async (client) => {
           const refused = await insertEventsInTransaction(client, events, meta?.streamId ?? null);
           // The position first: it says so when the connector is gone.

@@ -18,6 +18,7 @@ const step = (events: number, seconds: number): LoadStep => ({
 
 const plan = (overrides: Partial<StatementPlan> = {}): StatementPlan => ({
   scans: ['Index Scan events_ts_idx'],
+  days: 0,
   discarded: 0,
   pages: 12,
   ms: 1,
@@ -81,6 +82,10 @@ describe('describePlan', () => {
   it('tells how the slowest statement finds its rows and what it reads in vain', () => {
     expect(describePlan([plan(), plan({ ms: 9, discarded: 41_220, pages: 5_000 })])).toBe(
       'Index Scan `events_ts_idx`, 41,220 rows read and discarded, 5,000 pages',
+    );
+    expect(describePlan([plan({ days: 1 })])).toBe('Index Scan `events_ts_idx`, 1 day, 12 pages');
+    expect(describePlan([plan({ days: 31 })])).toBe(
+      'Index Scan `events_ts_idx`, 31 days, 12 pages',
     );
     expect(describePlan([])).toBe('');
   });

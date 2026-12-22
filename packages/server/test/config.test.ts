@@ -322,6 +322,39 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('retention of events (S19)', () => {
+    it('is off until someone asks for it', () => {
+      expect(loadConfig({}).retention).toEqual({ days: null, maxBytes: null });
+      expect(loadConfig({ EVENT_RETENTION_DAYS: '', EVENT_RETENTION_GB: ' ' }).retention).toEqual({
+        days: null,
+        maxBytes: null,
+      });
+    });
+
+    it('reads whole days and gigabytes', () => {
+      expect(
+        loadConfig({ EVENT_RETENTION_DAYS: '90', EVENT_RETENTION_GB: '200' }).retention,
+      ).toEqual({ days: 90, maxBytes: 200e9 });
+    });
+
+    it.each(['0', '-1', '2.5', '3651', 'ninety', '90 days'])('refuses %s days', (value) => {
+      expect(() => loadConfig({ EVENT_RETENTION_DAYS: value })).toThrow(/EVENT_RETENTION_DAYS/);
+    });
+
+    it('reaches the server Docker Compose starts, with a lock table for a year of days', () => {
+      const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
+        services: {
+          server: { environment: Record<string, string> };
+          postgres: { command: string[] };
+        };
+      };
+      const handed = compose.services.server.environment;
+      expect(handed['EVENT_RETENTION_DAYS']).toBe('${EVENT_RETENTION_DAYS:-}');
+      expect(handed['EVENT_RETENTION_GB']).toBe('${EVENT_RETENTION_GB:-}');
+      expect(compose.services.postgres.command).toContain('max_locks_per_transaction=512');
+    });
+  });
+
   it('never includes secret values in error messages', () => {
     const secret = 'short-but-secret';
     try {

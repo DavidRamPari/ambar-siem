@@ -19,7 +19,7 @@ export async function saveRuleState(
 ): Promise<void> {
   await pool.query(
     `INSERT INTO rule_state (rule_id, enabled, updated_at) VALUES ($1, $2, $3)
-     ON CONFLICT (rule_id) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at`,
+     ON CONFLICT (tenant_id, rule_id) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at`,
     [ruleId, enabled, now],
   );
 }

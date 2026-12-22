@@ -97,12 +97,12 @@ describe('a batch with an event the database refuses (S16-R09)', () => {
       `SELECT accepted, rejected FROM ingest_streams WHERE host = 'sender-01'`,
     );
     expect(rows).toEqual([{ accepted: '2', rejected: '1' }]);
-    // The server hears what PostgreSQL said, with the index that refused the event.
+    // The server hears what PostgreSQL said, with the index of that day that refused it.
     expect(failures.at(-1)).toMatchObject({
       error: { code: '54000' },
       refused: [{ line: 2, reason: REFUSED }],
     });
-    expect(String((failures.at(-1)?.error as Error).message)).toContain('events_message_test_idx');
+    expect(String((failures.at(-1)?.error as Error).message)).toMatch(/events_\d{8}_message_idx/);
   });
 
   it('does the same for the envelopes a collector sends with ack=stored', async () => {

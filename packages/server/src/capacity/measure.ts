@@ -35,7 +35,7 @@ export interface SourceSize {
 export interface Storage {
   events: number;
   alerts: number;
-  /** The table's rows. */
+  /** The rows of every day. */
   tableBytes: number;
   /** Values PostgreSQL keeps outside the rows because they are long, compressed. */
   toastBytes: number;
@@ -54,16 +54,18 @@ export async function measureStorage(pool: Pool): Promise<Storage> {
     toast_bytes: string;
     total_bytes: string;
   }>(
-    `SELECT pg_relation_size(c.oid) AS table_bytes,
-            coalesce(pg_total_relation_size(nullif(c.reltoastrelid, 0)), 0) AS toast_bytes,
-            pg_total_relation_size(c.oid) AS total_bytes
-       FROM pg_class c WHERE c.oid = 'events'::regclass`,
+    `SELECT sum(pg_relation_size(c.oid)) AS table_bytes,
+            sum(coalesce(pg_total_relation_size(nullif(c.reltoastrelid, 0)), 0)) AS toast_bytes,
+            sum(pg_total_relation_size(c.oid)) AS total_bytes
+       FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+      WHERE i.inhparent = 'events'::regclass`,
   );
   const { rows: indexes } = await pool.query<{ name: string; bytes: string }>(
-    `SELECT c.relname AS name, pg_relation_size(c.oid) AS bytes
+    `SELECT c.relname AS name, sum(pg_relation_size(h.inhrelid)) AS bytes
        FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+            JOIN pg_inherits h ON h.inhparent = c.oid
       WHERE i.indrelid = 'events'::regclass
-      ORDER BY 2 DESC, 1`,
+      GROUP BY 1 ORDER BY 2 DESC, 1`,
   );
   const { rows: counts } = await pool.query<{ source: string; events: string }>(
     'SELECT source, count(*) AS events FROM events GROUP BY source ORDER BY 2 DESC, 1',
@@ -246,8 +248,10 @@ export const SEARCHES: readonly Search[] = [
 
 /** One statement of a search and how PostgreSQL found its rows. */
 export interface StatementPlan {
-  /** The scans, innermost first: `Index Scan events_ts_idx`, `Seq Scan events`. */
+  /** The scans, innermost first: `Index Scan events_pkey`, `Seq Scan events`. */
   scans: string[];
+  /** How many of the tables `events` is divided into were read. */
+  days: number;
   /** Rows read and thrown away because a condition no index covers did not hold. */
   discarded: number;
   /** 8 kB pages read, from PostgreSQL's memory or from outside it. */
@@ -314,17 +318,39 @@ const explainSchema = z
   .array(z.object({ Plan: planNodeSchema, 'Execution Time': z.number() }))
   .min(1);
 
-/** The scans of a plan and the rows they threw away, from the inside out. */
-export function readPlan(json: unknown): StatementPlan {
+/** The table or index each table of a day, and each index of one, is a part of. */
+export type DayParts = ReadonlyMap<string, string>;
+
+/** `events_20261222` and `events_20261222_pkey` to `events` and `events_pkey`. */
+export async function readDayParts(pool: Pool): Promise<DayParts> {
+  const { rows } = await pool.query<{ part: string; whole: string }>(
+    `SELECT c.relname AS part, p.relname AS whole
+       FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+            JOIN pg_class p ON p.oid = i.inhparent
+      WHERE i.inhparent = 'events'::regclass
+         OR i.inhparent IN (SELECT indexrelid FROM pg_index WHERE indrelid = 'events'::regclass)`,
+  );
+  return new Map(rows.map((row) => [row.part, row.whole]));
+}
+
+/**
+ * The scans of a plan and the rows they threw away, from the inside out. The same scan of
+ * several days counts once, and a day the plan holds but never had to read, not at all.
+ */
+export function readPlan(json: unknown, parts: DayParts = new Map()): StatementPlan {
   const [root] = explainSchema.parse(json);
   if (!root) throw new Error('EXPLAIN returned no plan');
   const scans: string[] = [];
+  const days = new Set<string>();
   let discarded = 0;
   const visit = (node: PlanNode) => {
+    if (node['Actual Loops'] === 0) return;
     for (const child of node.Plans ?? []) visit(child);
-    const target = node['Index Name'] ?? node['Relation Name'];
+    const relation = node['Relation Name'];
+    if (relation !== undefined && parts.has(relation)) days.add(relation);
+    const target = node['Index Name'] ?? relation;
     if (target === undefined) return;
-    const scan = `${node['Node Type']} ${target}`;
+    const scan = `${node['Node Type']} ${parts.get(target) ?? target}`;
     if (!scans.includes(scan)) scans.push(scan);
     const perLoop =
       (node['Rows Removed by Filter'] ?? 0) + (node['Rows Removed by Index Recheck'] ?? 0);
@@ -333,6 +359,7 @@ export function readPlan(json: unknown): StatementPlan {
   visit(root.Plan);
   return {
     scans,
+    days: days.size,
     discarded,
     pages: (root.Plan['Shared Hit Blocks'] ?? 0) + (root.Plan['Shared Read Blocks'] ?? 0),
     ms: root['Execution Time'],
@@ -362,13 +389,14 @@ export async function timeSearch(
   }
   const recorded = recordStatements(pool);
   await search.run(recorded.pool, context);
+  const parts = await readDayParts(pool);
   const statements: StatementPlan[] = [];
   for (const { text, values } of recorded.statements) {
     const { rows } = await pool.query<{ 'QUERY PLAN': unknown }>(
       `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${text}`,
       values,
     );
-    statements.push(readPlan(rows[0]?.['QUERY PLAN']));
+    statements.push(readPlan(rows[0]?.['QUERY PLAN'], parts));
   }
   return {
     id: search.id,

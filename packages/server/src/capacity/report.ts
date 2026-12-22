@@ -110,7 +110,7 @@ function sourceTable(storage: Storage): string {
   );
 }
 
-/** The slowest statement of a search, in words: `Index Scan events_ts_idx, 41,220 rows discarded`. */
+/** The slowest statement of a search, in words: `Index Scan events_pkey, 2 days, 45 pages`. */
 export function describePlan(statements: readonly StatementPlan[]): string {
   const [slowest] = [...statements].sort((a, b) => b.ms - a.ms);
   if (!slowest) return '';
@@ -118,9 +118,10 @@ export function describePlan(statements: readonly StatementPlan[]): string {
     const at = scan.lastIndexOf(' ');
     return `${scan.slice(0, at)} \`${scan.slice(at + 1)}\``;
   });
+  const days = slowest.days > 0 ? [`${slowest.days} ${slowest.days === 1 ? 'day' : 'days'}`] : [];
   const discarded =
     slowest.discarded > 0 ? [`${formatCount(slowest.discarded)} rows read and discarded`] : [];
-  return [...scans, ...discarded, `${formatCount(slowest.pages)} pages`].join(', ');
+  return [...scans, ...days, ...discarded, `${formatCount(slowest.pages)} pages`].join(', ');
 }
 
 function searchTable(searches: readonly SearchResult[]): string {

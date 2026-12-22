@@ -179,10 +179,10 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
     expect(await stored('one-refused')).toEqual([0, 1, 2, 4, 5, 6, 7, 8, 9]);
   });
 
-  it('refuses text jsonb does not take, and a second event with the id of the first', async () => {
+  it('refuses text jsonb does not take, and a second event with the id and time of the first', async () => {
     const half = event(1, { host: 'other-classes', fields: { n: 1, msgid: 'x\ud83d' } });
     const first = event(2, { host: 'other-classes' });
-    const again = event(3, { host: 'other-classes', id: first.id });
+    const again = event(2, { host: 'other-classes', id: first.id });
     const refused = await createEventStore(db.pool).insertMany([half, first, again]);
     expect(refused).toMatchObject([
       { id: half.id, error: { code: '22P02' } },

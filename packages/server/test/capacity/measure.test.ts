@@ -61,10 +61,40 @@ describe('readPlan', () => {
     ]);
     expect(plan).toEqual({
       scans: ['Seq Scan alerts', 'Index Scan events_ts_idx'],
+      days: 0,
       discarded: 70,
       pages: 120,
       ms: 12.5,
     });
+  });
+
+  it('puts the days of `events` together and leaves out those it never had to read', () => {
+    const day = (date: string, loops: number) => ({
+      'Node Type': 'Index Scan',
+      'Index Name': `events_${date}_pkey`,
+      'Relation Name': `events_${date}`,
+      'Rows Removed by Filter': 3,
+      'Actual Loops': loops,
+    });
+    const parts = new Map(
+      ['20261020', '20261021', '20261022'].flatMap((date) => [
+        [`events_${date}`, 'events'],
+        [`events_${date}_pkey`, 'events_pkey'],
+      ]),
+    );
+    const plan = readPlan(
+      [
+        {
+          'Execution Time': 1,
+          Plan: {
+            'Node Type': 'Append',
+            Plans: [day('20261022', 1), day('20261021', 1), day('20261020', 0)],
+          },
+        },
+      ],
+      parts,
+    );
+    expect(plan).toMatchObject({ scans: ['Index Scan events_pkey'], days: 2, discarded: 6 });
   });
 
   it('refuses what is not a plan', () => {
@@ -103,7 +133,7 @@ describe('a loaded database', () => {
     );
   });
 
-  it('measures the table, each index and each source', async () => {
+  it('measures the days, each index and each source', async () => {
     const storage = await measureStorage(db.pool);
     expect(storage.events).toBe(steps.reduce((sum, step) => sum + step.events, 0));
     expect(storage.indexes.map((index) => index.name)).toContain('events_message_fts');
