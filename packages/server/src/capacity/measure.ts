@@ -256,6 +256,16 @@ export const SEARCHES: readonly Search[] = [
         ),
     },
   ]),
+  {
+    id: 'over-time-most-30d',
+    label: 'Events over time (outcome:success), last 30 days',
+    run: (pool, context) =>
+      eventHistogram(
+        pool,
+        { from: from(context, 30), to: context.now, ...search('outcome:success') },
+        { bucket: '1d', utcOffset: 0 },
+      ),
+  },
   ...([1, 7, 30] as const).map((days): Search => ({
     id: `overview-${days}d`,
     label: `Overview, ${RANGE_LABELS[days]}`,

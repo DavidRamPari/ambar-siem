@@ -20,6 +20,9 @@ export function createPool(
     connectionTimeoutMillis: options.connectionTimeoutMillis ?? 5_000,
     idleTimeoutMillis: 30_000,
     application_name: 'centinela',
+    // PostgreSQL compiles the plans it expects to be long, and one over a month of events
+    // has a part for each day: compiling took four seconds, and then counting took one.
+    options: '-c jit=off',
   });
   pool.on('error', (err) => {
     logger.error({ err }, 'idle PostgreSQL client error');
