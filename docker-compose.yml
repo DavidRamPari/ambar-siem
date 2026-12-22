@@ -56,6 +56,7 @@ services:
       postgres:
         condition: service_healthy
     # The image's check every 5 s instead of 30 s, so `--wait` returns soon after start-up.
+    # Until the server answers once it may be migrating stored events, which takes minutes.
     healthcheck:
       test:
         [
@@ -66,7 +67,7 @@ services:
         ]
       interval: 5s
       timeout: 5s
-      start_period: 60s
+      start_period: 1h
       retries: 12
     ports:
       - '127.0.0.1:${SERVER_PORT:-3000}:3000'
