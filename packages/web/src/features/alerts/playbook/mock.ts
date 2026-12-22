@@ -33,7 +33,7 @@ const TEXT = {
   es: {
     summary: (title: string) =>
       `La regla "${title}" coincidió. Confirma si la actividad era esperada.`,
-    detects: (description: string) => description,
+    detects: () => 'Eventos que coinciden con las condiciones de la regla.',
     matters:
       'Una actividad inesperada de este tipo suele preceder a una escalada de privilegios o a persistencia.',
     triage: [

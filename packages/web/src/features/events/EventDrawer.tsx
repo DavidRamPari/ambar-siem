@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import type { NormalizedEvent } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { useEvent } from '../../api/hooks';
@@ -5,6 +6,7 @@ import type { ReactNode } from 'react';
 import { CodeBlock } from '../../components/ui/CodeBlock';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { DescriptionList } from '../../components/ui/DescriptionList';
+import { None } from '../../components/ui/None';
 import { Drawer } from '../../components/ui/Drawer';
 import { LoadingRegion, Skeleton, SkeletonText } from '../../components/ui/Skeleton';
 import { lineWidth } from '../../components/ui/skeleton-widths';
@@ -35,9 +37,9 @@ function EventDetail({ event }: { event: NormalizedEvent }) {
   const format = useFormat();
   const fields = Object.entries(event.fields).sort(([a], [b]) => a.localeCompare(b));
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-7">
       <section>
-        <h3 className="mb-3 font-semibold text-fg">{t('events.drawer.normalized')}</h3>
+        <h3 className={SECTION_TITLE}>{t('events.drawer.normalized')}</h3>
         <DescriptionList
           items={[
             {
@@ -65,11 +67,11 @@ function EventDetail({ event }: { event: NormalizedEvent }) {
             },
             {
               term: t('events.table.srcIp'),
-              value: <Copyable value={event.srcIp} />,
+              value: <Copyable value={event.srcIp} feminine />,
             },
             {
               term: t('events.drawer.srcPort'),
-              value: event.srcPort ?? t('common.none'),
+              value: event.srcPort ?? <None />,
             },
             {
               term: t('events.drawer.logsources'),
@@ -92,24 +94,24 @@ function EventDetail({ event }: { event: NormalizedEvent }) {
         />
       </section>
       <section>
-        <h3 className="mb-3 font-semibold text-fg">{t('events.drawer.raw')}</h3>
-        <CodeBlock text={event.message} label={t('events.drawer.raw')} />
+        <h3 className={SECTION_TITLE}>{t('events.drawer.raw')}</h3>
+        <CodeBlock text={event.message} label={t('events.drawer.raw')} className="bg-code" />
         <p className="mt-1.5 text-small text-muted">
           {t('events.drawer.length', { value: format.number(event.message.length) })}
         </p>
       </section>
       <section>
-        <h3 className="mb-1 font-semibold text-fg">{t('events.drawer.fields')}</h3>
+        <h3 className={clsx(SECTION_TITLE, 'mb-1')}>{t('events.drawer.fields')}</h3>
         <p className="mb-3 text-muted">{t('events.drawer.fieldsHint')}</p>
         <div className="relative overflow-x-auto">
           <table className="w-full text-left text-small">
             <caption className="sr-only">{t('events.drawer.fields')}</caption>
             <thead className="text-muted">
-              <tr className="border-b border-line-strong">
-                <th scope="col" className="py-2 pr-4 font-semibold">
+              <tr className="border-b border-line">
+                <th scope="col" className="py-2 pr-4 font-bold">
                   {t('events.drawer.field')}
                 </th>
-                <th scope="col" className="py-2 font-semibold">
+                <th scope="col" className="py-2 font-bold">
                   {t('events.drawer.value')}
                 </th>
                 <th scope="col" className="py-2 pl-2">
@@ -147,13 +149,26 @@ function EventDetail({ event }: { event: NormalizedEvent }) {
   );
 }
 
-/** A value with a copy button, or "—" when there is none. */
-function Copyable({ value, mono = false }: { value: string | null | undefined; mono?: boolean }) {
-  const { t } = useTranslation();
-  if (value === null || value === undefined || value === '') return <>{t('common.none')}</>;
+/** Section titles of direction D's panels: small, bold, secondary text. */
+const SECTION_TITLE = 'mb-3 text-small font-bold text-muted';
+
+/** A value with a copy button, or "None". */
+function Copyable({
+  value,
+  mono = false,
+  feminine = false,
+}: {
+  value: string | null | undefined;
+  mono?: boolean;
+  /** For "None" in Spanish: the name of the field is feminine. */
+  feminine?: boolean;
+}) {
+  if (value === null || value === undefined || value === '') return <None feminine={feminine} />;
   return (
     <span className="flex items-center gap-0.5">
-      <span className={mono ? 'break-all font-mono text-small' : 'break-all'}>{value}</span>
+      <span className={mono ? 'break-all font-mono text-small' : 'break-all font-mono'}>
+        {value}
+      </span>
       <CopyButton value={value} />
     </span>
   );
@@ -179,13 +194,13 @@ function EventSkeleton() {
     value: <SkeletonText className={lineWidth(index)} />,
   }));
   return (
-    <LoadingRegion label={t('events.drawer.loading')} className="flex flex-col gap-8">
+    <LoadingRegion label={t('events.drawer.loading')} className="flex flex-col gap-7">
       <section>
-        <h3 className="mb-3 font-semibold text-fg">{t('events.drawer.normalized')}</h3>
+        <h3 className={SECTION_TITLE}>{t('events.drawer.normalized')}</h3>
         <DescriptionList items={rows} />
       </section>
       <section>
-        <h3 className="mb-3 font-semibold text-fg">{t('events.drawer.raw')}</h3>
+        <h3 className={SECTION_TITLE}>{t('events.drawer.raw')}</h3>
         <Skeleton className="h-16 rounded-control" />
       </section>
     </LoadingRegion>

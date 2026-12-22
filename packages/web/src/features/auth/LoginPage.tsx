@@ -1,5 +1,6 @@
 /**
- * Sign-in page (outside the dashboard layout). After signing in the analyst returns to the
+ * Sign-in page (outside the dashboard layout), option C of direction D (S50-05): the logo
+ * centred and larger above the form, the form in a raised panel, Show password on the field. After signing in the analyst returns to the
  * page they asked for (`?next=`, restricted to dashboard paths).
  */
 import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH } from '@centinela/shared';
@@ -55,17 +56,20 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex flex-wrap justify-end gap-3 px-4 py-4 md:px-8">
-        <LanguageToggle showLabel={false} />
-        <ThemeToggle showLabel={false} />
+        <LanguageToggle showLabel={false} compact />
+        <ThemeToggle showLabel={false} compact />
       </header>
-      <main id="main" className="flex flex-1 justify-center px-4 pt-[6vh] pb-16">
-        <div className="flex w-full max-w-[26rem] flex-col gap-8">
-          <div className="flex flex-col gap-4">
-            <Lockup size="lg" />
-            <p className="text-lead text-muted">{t('auth.login.pitch')}</p>
+      <main id="main" className="flex flex-1 justify-center px-4 pt-[3vh] pb-16">
+        <div className="flex w-full max-w-[420px] flex-col gap-7">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <Lockup size="xl" />
+            <p className="max-w-[28rem] text-lead text-muted">{t('auth.login.pitch')}</p>
           </div>
-          <section aria-labelledby="sign-in-title" className="answer-frame px-6 py-7 sm:px-8">
-            <h1 id="sign-in-title" className="text-title font-semibold text-fg">
+          <section
+            aria-labelledby="sign-in-title"
+            className="rounded-frame border border-frame bg-raised px-5 py-6 sm:px-[30px] sm:py-7"
+          >
+            <h1 id="sign-in-title" className="text-title font-bold text-fg">
               {t('auth.login.title')}
             </h1>
             <p className="mt-1 mb-6 text-muted">{t('auth.login.hint')}</p>
@@ -101,7 +105,7 @@ export default function LoginPage() {
                   type="submit"
                   variant="primary"
                   icon={LogIn}
-                  className="mt-2 w-full"
+                  className="mt-1 h-11 w-full font-bold"
                   loading={flight.busy}
                 >
                   {flight.busy ? t('auth.login.signingIn') : t('auth.login.submit')}

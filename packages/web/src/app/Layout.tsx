@@ -1,59 +1,24 @@
 import { clsx } from 'clsx';
-import {
-  Activity,
-  Bell,
-  Cable,
-  FileUp,
-  Grid3x3,
-  KeyRound,
-  LayoutDashboard,
-  Menu,
-  ScrollText,
-  Server,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
-import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Search } from 'lucide-react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useMatch } from 'react-router';
 import { Lockup } from '../components/brand/Wordmark';
-import { HealthBadge } from '../components/ui/HealthBadge';
-import { LanguageToggle } from '../components/ui/LanguageToggle';
+import { Mark } from '../components/brand/Mark';
 import { LoadingState } from '../components/ui/States';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { ToastProvider } from '../components/ui/Toasts';
-import { SessionMenu } from '../features/auth/SessionMenu';
-import { LiveIndicator } from '../features/live/LiveIndicator';
+import { useFreshAlerts } from '../features/live/live-context';
 import { LiveUpdates } from '../features/live/LiveUpdates';
-
-type NavKey =
-  | 'overview'
-  | 'alerts'
-  | 'events'
-  | 'attack'
-  | 'rules'
-  | 'ingest'
-  | 'hosts'
-  | 'connectors'
-  | 'security';
-
-const NAV_ITEMS: ReadonlyArray<{ to: string; key: NavKey; icon: LucideIcon }> = [
-  { to: '/', key: 'overview', icon: LayoutDashboard },
-  { to: '/alerts', key: 'alerts', icon: Bell },
-  { to: '/events', key: 'events', icon: Activity },
-  { to: '/attack', key: 'attack', icon: Grid3x3 },
-  { to: '/rules', key: 'rules', icon: ScrollText },
-  { to: '/ingest', key: 'ingest', icon: FileUp },
-  { to: '/hosts', key: 'hosts', icon: Server },
-  { to: '/connectors', key: 'connectors', icon: Cable },
-  { to: '/security', key: 'security', icon: KeyRound },
-];
+import { usePhone } from '../lib/media';
+import { BOTTOM_ITEMS, MORE_ICON, useNewAlertCount, type NavItem } from './nav-items';
+import { CountPill, RailFoot, RailNav } from './navigation';
 
 /**
- * Two zones (docs/decisions/S7b.md): a rail with the brand, the navigation and, grouped at
- * its foot, the system status, display preferences and account; and the workspace. The
- * rail is set off by a grey line. Under 1024 px the rail becomes a sheet opened from a top bar.
- * Toasts and live updates live here, inside the router, so toasts can link to pages.
+ * Direction D's frame (DESIGN.md §5). From 1024 px: a 240 px side bar with the brand, the
+ * menu in three groups and, at its foot, the system status, preferences and account; then
+ * the workspace. Narrower: a top bar with the mark and a bottom bar with Overview, Alerts,
+ * Events and More (S50-01). Toasts and live updates live here, inside the router, so toasts
+ * can link to pages.
  */
 export function Layout() {
   return (
@@ -67,27 +32,15 @@ export function Layout() {
 
 function Shell() {
   const { t } = useTranslation();
-  const location = useLocation();
-  const [open, setOpen] = useState(false);
-  const [openedAt, setOpenedAt] = useState(location.key);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const railId = useId();
-
-  // Following a link closes the phone sheet (adjusting state during render).
-  if (open && openedAt !== location.key) setOpen(false);
-
-  useEffect(() => {
-    if (open) closeButton.current?.focus();
-  }, [open]);
-
-  function close() {
-    setOpen(false);
-    menuButton.current?.focus();
-  }
+  const newAlerts = useNewAlertCount();
+  const lit = useFreshAlerts().size > 0;
+  // On a phone the bottom of an alert belongs to its own actions, as in the mock-ups; the way
+  // back is at the top (S50b-09).
+  const phone = usePhone();
+  const actionsAtFoot = useMatch('/alerts/:id') !== null && phone;
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-accent focus:px-3 focus:py-2 focus:font-semibold focus:text-accent-fg"
@@ -95,131 +48,89 @@ function Shell() {
         {t('app.skipToContent')}
       </a>
 
-      <header className="flex h-14 border-b border-line items-center gap-3 px-3 lg:hidden">
-        <button
-          ref={menuButton}
-          type="button"
-          aria-expanded={open}
-          aria-controls={railId}
-          onClick={() => {
-            setOpenedAt(location.key);
-            setOpen(true);
-          }}
-          className="grid size-10 place-items-center rounded-control text-fg transition-colors duration-100 hover:bg-hover active:translate-y-px active:bg-pressed"
+      <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-bg px-3 lg:hidden">
+        <Link to="/" className="grid size-10 place-items-center rounded-control">
+          <Mark size={24} title={t('app.name')} lit={lit} />
+        </Link>
+        <Link
+          to="/events"
+          className="grid size-10 place-items-center rounded-control text-muted transition-colors duration-100 hover:bg-hover hover:text-fg"
         >
-          <Menu aria-hidden="true" strokeWidth={1.75} className="size-5" />
-          <span className="sr-only">{t('app.openMenu')}</span>
-        </button>
-        <Link to="/" className="rounded-control">
-          <Lockup />
+          <Search aria-hidden="true" strokeWidth={1.8} className="size-5" />
+          <span className="sr-only">{t('app.searchEvents')}</span>
         </Link>
       </header>
 
-      {open ? (
-        <div
-          className="fixed inset-0 z-30 bg-black/70 lg:hidden"
-          aria-hidden="true"
-          onClick={close}
-        />
-      ) : null}
-      {/* The wrapper runs the full page height, so the rail's edge line does too. */}
-      <div className="contents lg:block lg:border-r lg:border-line">
-        <aside
-          id={railId}
-          onKeyDown={(event) => {
-            if (open && event.key === 'Escape') close();
-          }}
-          className={clsx(
-            'flex-col bg-bg',
-            open
-              ? 'fixed inset-y-0 left-0 z-40 border-r border-line flex w-[min(18rem,85vw)] animate-sheet-in overflow-y-auto'
-              : 'hidden',
-            'lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-auto lg:animate-none lg:overflow-y-auto lg:border-r-0',
-          )}
-        >
-          <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-6">
-            <Link to="/" className="rounded-control">
-              <Lockup />
+      {/* The wrapper runs the full page height, so the side bar's edge line does too. */}
+      <div className="hidden lg:block lg:border-r lg:border-line">
+        <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto bg-bg">
+          <div className="px-5 pt-[22px] pb-5">
+            <Link to="/" className="inline-block rounded-control">
+              <Lockup size="rail" lit={lit} />
             </Link>
-            {open ? (
-              <button
-                ref={closeButton}
-                type="button"
-                onClick={close}
-                className="grid size-10 place-items-center rounded-control text-fg transition-colors duration-100 hover:bg-hover active:translate-y-px active:bg-pressed lg:hidden"
-                aria-label={t('app.closeMenu')}
-              >
-                <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-              </button>
-            ) : null}
           </div>
-          <nav aria-label={t('app.mainNavigation')} className="px-3">
-            <ul className="flex flex-col gap-0.5">
-              {NAV_ITEMS.map(({ to, key, icon: Icon }) => (
-                <li key={key}>
-                  <NavLink
-                    to={to}
-                    end={to === '/'}
-                    className={({ isActive }) =>
-                      clsx(
-                        'relative flex h-10 items-center gap-3 rounded-control px-3 transition-colors duration-100',
-                        isActive
-                          ? 'bg-hover font-semibold text-fg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
-                          : 'text-muted hover:bg-hover hover:text-fg active:bg-pressed',
-                      )
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <Icon
-                          aria-hidden="true"
-                          strokeWidth={1.75}
-                          className={clsx('size-[18px] shrink-0', isActive && 'text-accent-text')}
-                        />
-                        {t(`nav.${key}`)}
-                      </>
-                    )}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="mt-auto flex flex-col gap-5 border-t border-line px-5 pt-5 pb-6">
-            <RailGroup title={t('app.groups.system')}>
-              <LiveIndicator />
-              <HealthBadge />
-            </RailGroup>
-            <RailGroup title={t('app.groups.display')}>
-              <LanguageToggle showLabel={false} />
-              <ThemeToggle showLabel={false} />
-            </RailGroup>
-            <RailGroup title={t('app.groups.account')}>
-              <SessionMenu />
-            </RailGroup>
-          </div>
+          <RailNav newAlerts={newAlerts} />
+          <RailFoot className="mt-auto border-t border-line px-5 pt-3 pb-4" />
         </aside>
       </div>
 
-      <main id="main" className="min-w-0 px-4 pt-6 pb-16 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+      <main id="main" className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8">
         <div className="mx-auto max-w-[1480px]">
           <Suspense fallback={<LoadingState />}>
             <Outlet />
           </Suspense>
         </div>
       </main>
+
+      {actionsAtFoot ? null : <BottomBar newAlerts={newAlerts} />}
     </div>
   );
 }
 
-function RailGroup({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
+/** The phone's bottom bar: Overview, Alerts with its count, Events and More. */
+function BottomBar({ newAlerts }: { newAlerts: number | undefined }) {
+  const { t } = useTranslation();
+  const items: ReadonlyArray<NavItem & { label: string }> = [
+    ...BOTTOM_ITEMS.map((item) => ({ ...item, label: t(`nav.${item.key}`) })),
+    { to: '/more', key: 'overview', icon: MORE_ICON, label: t('nav.more') },
+  ];
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="text-small text-muted">
-        {title}
-      </h2>
-      {children}
-    </section>
+    <nav
+      aria-label={t('app.bottomNavigation')}
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden"
+    >
+      <ul className="grid grid-cols-4">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  clsx(
+                    'relative flex h-14 flex-col items-center justify-center gap-0.5 text-caption transition-colors duration-100',
+                    isActive
+                      ? 'font-bold text-fg before:absolute before:inset-x-6 before:top-0 before:h-[3px] before:rounded-b-sm before:bg-accent-edge'
+                      : 'text-muted hover:text-fg',
+                  )
+                }
+              >
+                <span className="relative">
+                  <Icon aria-hidden="true" strokeWidth={1.8} className="size-5" />
+                  {item.to === '/alerts' && newAlerts !== undefined && newAlerts > 0 ? (
+                    <CountPill
+                      count={newAlerts}
+                      className="absolute -top-2 left-3 px-[5px] text-[11px] leading-4"
+                    />
+                  ) : null}
+                </span>
+                {item.label}
+              </NavLink>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

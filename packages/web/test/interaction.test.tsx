@@ -120,7 +120,7 @@ describe('loading: skeletons first, then data', () => {
     renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
     expect(await screen.findByText('Loading the alert…')).toBeInTheDocument();
     expect(screen.getByText('What happened')).toBeInTheDocument();
-    expect(screen.getByText('Triage')).toBeInTheDocument();
+    expect(screen.getByText('What to do next')).toBeInTheDocument();
     pending.open();
     expect(
       await screen.findByRole('heading', { level: 1, name: alert.ruleTitle }),
@@ -237,7 +237,9 @@ describe('one submit at a time', () => {
     const alert = alertByTitle('Cross Site Scripting Strings');
     const patches = countRequests('PATCH', `/api/alerts/${alert.id}`);
     renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
-    const button = await screen.findByRole('button', { name: 'Acknowledge' });
+    // The header's "Acknowledge" and the panel's are one action; take the header's.
+    const [button] = await screen.findAllByRole('button', { name: 'Acknowledge' });
+    if (!button) throw new Error('no Acknowledge button');
     act(() => {
       button.click();
       button.click();
@@ -265,7 +267,10 @@ describe('optimistic triage', () => {
     expect(header.querySelector('[data-status]')).toHaveAttribute('data-status', 'new');
 
     await user.type(screen.getByLabelText('Note'), 'Checked the WAF logs');
-    await user.click(screen.getByRole('button', { name: 'Acknowledge' }));
+    const panel = (await screen.findByRole('heading', { name: 'What to do next' })).closest(
+      'section',
+    ) as HTMLElement;
+    await user.click(within(panel).getByRole('button', { name: 'Acknowledge' }));
     // At once, before the server answers.
     expect(header.querySelector('[data-status]')).toHaveAttribute('data-status', 'acknowledged');
     expect(screen.getByText('Saving…')).toBeInTheDocument();
@@ -276,7 +281,9 @@ describe('optimistic triage', () => {
     expect(message).toHaveTextContent('The alert could not be updated.');
     expect(message).toHaveTextContent('back to its previous status (New)');
     expect(header.querySelector('[data-status]')).toHaveAttribute('data-status', 'new');
-    expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeEnabled();
+    for (const button of screen.getAllByRole('button', { name: 'Acknowledge' })) {
+      expect(button).toBeEnabled();
+    }
     // The typed note survives the rollback; the server never changed.
     expect(screen.getByLabelText('Note')).toHaveValue('Checked the WAF logs');
     expect(alert.status).toBe('new');
@@ -320,12 +327,15 @@ describe('optimistic triage', () => {
 });
 
 describe('live highlight', () => {
-  it('tints a new live alert in the list for a moment, then fades it', async () => {
+  it('tints a new live alert and lights the tower for a moment, then fades both', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const live = createFakeLiveSource();
     renderApp({ path: '/alerts', language: 'en', liveSource: live.source });
     const table = await screen.findByRole('table', { name: /Alerts, newest first/ });
     act(() => live.open());
+    /** The mark of the side bar and the one of the phone's top bar. */
+    const lit = () => document.querySelectorAll('[data-lit]').length;
+    expect(lit()).toBe(0);
     const template = alertByTitle('SSH brute force followed by a successful login');
     const now = new Date().toISOString();
     const alert = {
@@ -344,10 +354,12 @@ describe('live highlight', () => {
 
     const row = await within(table).findByRole('row', { name: /Live alert to highlight/ });
     expect(row).toHaveAttribute('data-fresh', 'true');
+    expect(lit()).toBe(2);
     act(() => {
       vi.advanceTimersByTime(FRESH_ALERT_MS);
     });
     await waitFor(() => expect(row).not.toHaveAttribute('data-fresh'));
+    expect(lit()).toBe(0);
   });
 });
 

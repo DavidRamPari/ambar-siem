@@ -1,19 +1,22 @@
-import { LEVELS, isMonitorId, type Level } from '@centinela/shared';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useAlertsPage, useOverviewStats } from '../api/hooks';
-import { SeverityBadge } from '../components/ui/Badges';
 import { PageHeader } from '../components/ui/PageHeader';
-import { Section } from '../components/ui/Section';
+import { Panel } from '../components/ui/Panel';
 import { LoadingRegion } from '../components/ui/Skeleton';
 import { ErrorState, RefreshFailed, Updating } from '../components/ui/States';
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
 import { AttentionScoreboard, AttentionSkeleton } from '../features/overview/Attention';
-import { BarList } from '../features/overview/BarList';
-import { BarListSkeleton, ChartSkeleton, TrendStatSkeleton } from '../features/overview/skeletons';
-import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
-import { TrendStat } from '../features/overview/TrendStat';
+import {
+  ActivityPanel,
+  LevelsPanel,
+  PANELS_GRID,
+  SourcesPanel,
+  TopPanels,
+} from '../features/overview/Panels';
+import { BarListSkeleton, ChartSkeleton } from '../features/overview/skeletons';
+import { LivePill } from '../features/live/LiveIndicator';
 import { useParamUpdater } from '../lib/search-params';
 import {
   bucketFor,
@@ -30,14 +33,6 @@ import { useDocumentTitle } from '../lib/document-title';
 /** Page size for the new alerts behind the scoreboard; more shows as "200+". */
 const NEW_ALERTS_LIMIT = 200;
 
-const SEVERITY_BAR: Readonly<Record<Level, string>> = {
-  informational: 'bg-sev-informational',
-  low: 'bg-sev-low',
-  medium: 'bg-sev-medium',
-  high: 'bg-sev-high',
-  critical: 'bg-sev-critical',
-};
-
 /** Key of the range in phrases such as "in the last 24 hours". */
 function rangeKey(range: TimeRange): RangePreset | 'custom' {
   return range.kind === 'preset' ? range.preset : 'custom';
@@ -45,7 +40,8 @@ function rangeKey(range: TimeRange): RangePreset | 'custom' {
 
 /**
  * Overview: what needs my attention now? The scoreboard of new alerts and the ones to start
- * with come first; activity over time and where alerts come from follow.
+ * with come first; then three panels (direction D): activity by hour, alerts by level and
+ * the sources that send; then the most seen addresses, users and rules.
  */
 export default function OverviewPage() {
   const { t } = useTranslation();
@@ -77,10 +73,14 @@ export default function OverviewPage() {
       title={t('pages.overview.title')}
       description={t('pages.overview.description')}
       actions={
-        <TimeRangeSelect
-          value={range}
-          onChange={(next) => update((current) => writeTimeRange(current, next))}
-        />
+        <>
+          <LivePill />
+          <TimeRangeSelect
+            compact
+            value={range}
+            onChange={(next) => update((current) => writeTimeRange(current, next))}
+          />
+        </>
       }
     />
   );
@@ -106,6 +106,10 @@ export default function OverviewPage() {
   const to = query.to ?? new Date().toISOString();
   const eventsSeries = fillBuckets(data.eventsOverTime, query.from, to, query.bucket);
   const alertsSeries = fillBuckets(data.alertsOverTime, query.from, to, query.bucket);
+  const previousTotals =
+    previous.isPlaceholderData || previous.data === undefined
+      ? undefined
+      : { events: previous.data.events, alerts: previous.data.alerts.total };
 
   return (
     <section>
@@ -115,7 +119,7 @@ export default function OverviewPage() {
       ) : null}
       <Updating
         active={stats.isPlaceholderData || fresh.isPlaceholderData}
-        className="flex flex-col gap-12"
+        className="flex flex-col gap-4"
       >
         <AttentionScoreboard
           newAlerts={fresh.data.items}
@@ -125,176 +129,59 @@ export default function OverviewPage() {
           rangeLabel={inRange}
         />
 
-        <Section title={t('overview.activity')} description={t('overview.activityHint')}>
-          <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-4">
-              <TrendStat
-                label={t('overview.eventsOverTime')}
-                value={data.events}
-                previous={previous.isPlaceholderData ? undefined : previous.data?.events}
-                periodLabel={previousLabel}
-              />
-              <TimeSeriesChart
-                label={t('overview.eventsOverTime')}
-                data={eventsSeries}
-                bucket={query.bucket}
-                kind="area"
-                series="events"
-              />
-            </div>
-            <div className="flex min-w-0 flex-col gap-4">
-              <TrendStat
-                label={t('overview.alertsOverTime')}
-                value={data.alerts.total}
-                previous={previous.isPlaceholderData ? undefined : previous.data?.alerts.total}
-                periodLabel={previousLabel}
-              />
-              <TimeSeriesChart
-                label={t('overview.alertsOverTime')}
-                data={alertsSeries}
-                bucket={query.bucket}
-                kind="bar"
-                series="alerts"
-              />
-            </div>
-          </div>
-        </Section>
+        <div className={PANELS_GRID}>
+          <ActivityPanel
+            events={eventsSeries}
+            alerts={alertsSeries}
+            bucket={query.bucket}
+            totals={{ events: data.events, alerts: data.alerts.total }}
+            previous={previousTotals}
+            periodLabel={previousLabel}
+          />
+          <LevelsPanel
+            byLevel={data.alerts.byLevel}
+            byStatus={data.alerts.byStatus}
+            total={data.alerts.total}
+            rangeLabel={inRange}
+            levelHref={(level) => withRange('/alerts', { level })}
+            statusHref={(status) => withRange('/alerts', { status })}
+          />
+          <SourcesPanel />
+        </div>
 
-        <Section title={t('overview.sources')} description={t('overview.sourcesHint')}>
-          <div className={SOURCES_GRID}>
-            <Ranked title={t('overview.byLevel')}>
-              <BarList
-                empty={t('overview.none')}
-                items={[...LEVELS].reverse().map((level) => ({
-                  key: level,
-                  label: level,
-                  count: data.alerts.byLevel[level],
-                }))}
-                barClass={(key) => SEVERITY_BAR[LEVELS.find((level) => level === key) ?? 'low']}
-                renderLabel={(item) => (
-                  <Link
-                    to={withRange('/alerts', { level: item.key })}
-                    className="rounded-badge hover:underline hover:decoration-line-strong hover:underline-offset-3"
-                  >
-                    <SeverityBadge
-                      level={LEVELS.find((level) => level === item.key) ?? 'informational'}
-                    />
-                  </Link>
-                )}
-              />
-            </Ranked>
-            <Ranked title={t('overview.topIps')}>
-              <BarList
-                empty={t('overview.none')}
-                items={data.topSourceIps.map((row) => ({
-                  key: row.ip,
-                  label: row.ip,
-                  count: row.count,
-                }))}
-                renderLabel={(item) => (
-                  <Link to={withRange('/events', { ip: item.key })} className={linkClass}>
-                    {item.key}
-                  </Link>
-                )}
-              />
-            </Ranked>
-            <Ranked title={t('overview.topUsers')}>
-              <BarList
-                empty={t('overview.none')}
-                items={data.topUsers.map((row) => ({
-                  key: row.user,
-                  label: row.user,
-                  count: row.count,
-                }))}
-                renderLabel={(item) => (
-                  <Link to={withRange('/events', { user: item.key })} className={linkClass}>
-                    {item.key}
-                  </Link>
-                )}
-              />
-            </Ranked>
-            <Ranked title={t('overview.topRules')}>
-              <BarList
-                empty={t('overview.none')}
-                items={data.topRules.map((row) => ({
-                  key: row.ruleId,
-                  label: row.title,
-                  count: row.count,
-                }))}
-                renderLabel={(item) => (
-                  <Link
-                    // A monitor's alerts (S14) have no rule page: list them instead.
-                    to={
-                      isMonitorId(item.key)
-                        ? withRange('/alerts', { ruleId: item.key })
-                        : `/rules/${item.key}`
-                    }
-                    className={linkClass}
-                  >
-                    {item.label}
-                  </Link>
-                )}
-              />
-            </Ranked>
-          </div>
-        </Section>
+        <TopPanels
+          topSourceIps={data.topSourceIps}
+          topUsers={data.topUsers}
+          topRules={data.topRules}
+          withRange={withRange}
+        />
       </Updating>
     </section>
   );
 }
 
-const SOURCES_GRID =
-  'grid grid-cols-1 gap-y-10 md:grid-cols-2 md:gap-x-10 xl:grid-cols-4 xl:gap-x-0 xl:divide-x xl:divide-line';
-
-const linkClass =
-  'text-link underline decoration-transparent underline-offset-3 hover:decoration-link';
-
-function Ranked({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 xl:px-6 xl:first:pl-0 xl:last:pr-0">
-      <h3 className="mb-3 font-semibold text-fg">{title}</h3>
-      {children}
-    </div>
-  );
-}
-
 /**
- * The Overview before its first answer: the same sections, headings and labels, with
- * placeholders where the numbers, charts and lists go, so nothing moves when they arrive.
+ * The Overview before its first answer: the same frame and panels, with placeholders where
+ * the numbers, charts and lists go, so nothing moves when they arrive (S7b-17).
  */
 function OverviewSkeleton({ rangeLabel }: { rangeLabel: string }) {
   const { t } = useTranslation();
   return (
-    <LoadingRegion label={t('overview.loading')} className="flex flex-col gap-12">
+    <LoadingRegion label={t('overview.loading')} className="flex flex-col gap-4">
       <AttentionSkeleton rangeLabel={rangeLabel} />
-      <Section title={t('overview.activity')} description={t('overview.activityHint')}>
-        <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-4">
-            <TrendStatSkeleton label={t('overview.eventsOverTime')} />
+      <div className={PANELS_GRID}>
+        <Panel title={t('overview.activity')}>
+          <div className="flex flex-col gap-3">
             <ChartSkeleton kind="area" />
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
-            <TrendStatSkeleton label={t('overview.alertsOverTime')} />
-            <ChartSkeleton kind="bar" />
-          </div>
-        </div>
-      </Section>
-      <Section title={t('overview.sources')} description={t('overview.sourcesHint')}>
-        <div className={SOURCES_GRID}>
-          <Ranked title={t('overview.byLevel')}>
-            <BarListSkeleton rows={LEVELS.length} />
-          </Ranked>
-          <Ranked title={t('overview.topIps')}>
-            <BarListSkeleton />
-          </Ranked>
-          <Ranked title={t('overview.topUsers')}>
-            <BarListSkeleton />
-          </Ranked>
-          <Ranked title={t('overview.topRules')}>
-            <BarListSkeleton />
-          </Ranked>
-        </div>
-      </Section>
+        </Panel>
+        <Panel title={t('overview.byLevel')}>
+          <BarListSkeleton rows={5} />
+        </Panel>
+        <Panel title={t('overview.sourcesPanel')}>
+          <BarListSkeleton rows={4} />
+        </Panel>
+      </div>
     </LoadingRegion>
   );
 }

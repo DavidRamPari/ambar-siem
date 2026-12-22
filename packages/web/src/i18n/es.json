@@ -3,13 +3,17 @@
     "name": "Ámbar",
     "skipToContent": "Saltar al contenido",
     "mainNavigation": "Navegación principal",
-    "openMenu": "Abrir el menú",
-    "closeMenu": "Cerrar el menú",
     "groups": {
       "system": "Sistema",
       "display": "Preferencias",
       "account": "Cuenta"
-    }
+    },
+    "bottomNavigation": "Navegación inferior",
+    "searchEvents": "Buscar eventos",
+    "newCount_one": "{{count}} nueva",
+    "newCount_other": "{{count}} nuevas",
+    "silentHosts_one": "{{count}} host sin datos",
+    "silentHosts_other": "{{count}} hosts sin datos"
   },
   "nav": {
     "overview": "Resumen",
@@ -20,7 +24,13 @@
     "ingest": "Ingesta",
     "hosts": "Hosts",
     "connectors": "Conectores",
-    "security": "Seguridad"
+    "security": "Seguridad",
+    "groups": {
+      "watch": "Vigilar",
+      "investigate": "Investigar",
+      "configure": "Configurar"
+    },
+    "more": "Más"
   },
   "auth": {
     "login": {
@@ -69,7 +79,7 @@
       "hostsInvalid": "Cada host puede tener letras, dígitos, \".\", \"_\", \"-\" y \":\" (una dirección IPv6), y puede terminar en *; como máximo 100 hosts.",
       "scope": "Puede enviar",
       "anySource": "Cualquier fuente",
-      "anyHost": "cualquier host",
+      "anyHost": "Cualquier host",
       "create": "Crear token",
       "creating": "Creando…",
       "createdTitle": "Token \"{{label}}\" creado",
@@ -91,7 +101,10 @@
       "confirmRevokeLabel": "Confirmar la revocación de \"{{label}}\"",
       "cancel": "Cancelar",
       "emptyHint": "Crea uno por cada servidor o script que envía logs, para poder revocarlos por separado.",
-      "loading": "Cargando tokens…"
+      "loading": "Cargando tokens…",
+      "createTitle": "Crear un token de ingesta",
+      "lastUsedOn": "Último uso:",
+      "revoked": "Revocado"
     },
     "audit": {
       "title": "Registro de auditoría",
@@ -149,7 +162,8 @@
       "reconnecting": "Reconectando los datos en vivo…"
     },
     "newAlert": "Nueva alerta",
-    "openAlert": "Abrir alerta"
+    "openAlert": "Abrir alerta",
+    "pill": "En vivo"
   },
   "toasts": {
     "region": "Notificaciones",
@@ -162,6 +176,10 @@
     "retry": "Reintentar",
     "apply": "Aplicar",
     "reset": "Restablecer",
+    "filters": "Filtros",
+    "filtersActive": "Filtros ({{value}})",
+    "moreFilters": "Más filtros",
+    "moreFiltersActive": "Más filtros ({{value}})",
     "search": "Buscar",
     "all": "Todos",
     "close": "Cerrar",
@@ -169,7 +187,8 @@
     "shown": "Mostrando {{value}}",
     "endOfList": "Fin de la lista",
     "newTab": "(se abre en una pestaña nueva)",
-    "none": "—",
+    "none": "Ninguno",
+    "noneFeminine": "Ninguna",
     "more": "+{{value}} más",
     "breadcrumb": "Ruta de navegación",
     "errors": {
@@ -299,14 +318,14 @@
     },
     "alerts": {
       "title": "Alertas",
-      "description": "Todas las alertas, de la más reciente a la más antigua. Fíltralas, abre una para investigarla o reconoce varias a la vez."
+      "description": "La más reciente primero. Elige una para ver su resumen al lado."
     },
     "events": {
       "title": "Eventos",
       "description": "Cada línea de log que recibió Ámbar, normalizada. Busca por tiempo, origen, host, usuario, IP o texto."
     },
     "attack": {
-      "title": "Matriz ATT&CK",
+      "title": "ATT&CK",
       "description": "Qué técnicas de ataque aparecieron y cuáles cubren tus reglas."
     },
     "rules": {
@@ -339,21 +358,50 @@
       "critical": "Nuevas y críticas",
       "high": "Nuevas y altas",
       "acknowledged": "Reconocidas, en curso",
+      "short": {
+        "new": "Nuevas",
+        "critical": "Críticas",
+        "high": "Altas",
+        "acknowledged": "En curso"
+      },
       "startHere": "Empieza por estas",
       "clearTitle": "No hay alertas nuevas",
       "clearDescription": "Todas las alertas de este periodo ya se revisaron. Las nuevas aparecen aquí apenas Ámbar las genera."
     },
     "activity": "Actividad",
-    "activityHint": "Eventos recibidos y alertas generadas en el tiempo.",
     "trend": {
       "up": "{{percent}}% más que {{period}}",
       "down": "{{percent}}% menos que {{period}}",
       "same": "Igual que {{period}}",
       "none": "Sin datos para comparar en {{period}}"
     },
-    "sources": "Orígenes y reglas principales",
-    "sourcesHint": "Alertas por nivel, las IP de origen y los usuarios con más eventos, y las reglas con más alertas.",
-    "loading": "Cargando el resumen…"
+    "loading": "Cargando el resumen…",
+    "bucket": {
+      "5m": "Cada 5 minutos",
+      "1h": "Por hora",
+      "1d": "Por día"
+    },
+    "eventsTotal": "Eventos",
+    "alertsTotal": "Alertas",
+    "alertsPer": {
+      "5m": "Alertas cada 5 minutos",
+      "1h": "Alertas por hora",
+      "1d": "Alertas por día"
+    },
+    "levelsTotal_one": "{{count}} {{range}}",
+    "levelsTotal_other": "{{count}} {{range}}",
+    "statusTotals": {
+      "new": "Nuevas",
+      "acknowledged": "Reconocidas",
+      "closed": "Cerradas"
+    },
+    "sourcesPanel": "Fuentes",
+    "seeHosts_one": "Ver el host",
+    "seeHosts_other": "Ver los {{count}} hosts",
+    "noHosts": "Ningún host envía eventos todavía.",
+    "addHost": "Agregar un host",
+    "noSources": "Ninguna fuente todavía",
+    "silentSince": "Sin datos desde {{time}}"
   },
   "alerts": {
     "filters": {
@@ -375,8 +423,9 @@
       "status": "Estado",
       "host": "Host",
       "entities": "Entidades",
-      "count": "Cantidad",
-      "lastSeen": "Última vez"
+      "count": "Veces",
+      "lastSeen": "Última vez",
+      "technique": "Técnica"
     },
     "bulk": {
       "acknowledge": "Reconocer seleccionadas",
@@ -385,16 +434,50 @@
       "failed": "No se pudieron actualizar las alertas.",
       "nothingNew": "{{value}} seleccionadas, ninguna nueva",
       "rolledBack": "No se cambió nada: las alertas vuelven a su estado anterior. {{action}}",
-      "saving": "Guardando el cambio…"
+      "saving": "Guardando el cambio…",
+      "clear": "Quitar la selección"
     },
     "empty": {
       "title": "Sin alertas",
       "description": "Ninguna alerta coincide con estos filtros en este periodo."
     },
-    "loading": "Cargando alertas…"
+    "loading": "Cargando alertas…",
+    "byHour": {
+      "total_one": "alerta",
+      "total_other": "alertas"
+    },
+    "card": {
+      "times_one": "1 vez",
+      "times_other": "{{count}} veces"
+    },
+    "panel": {
+      "position": "Alerta {{position}} de {{total}}",
+      "previous": "Alerta anterior",
+      "next": "Alerta siguiente",
+      "close": "Cerrar el panel",
+      "whatHappened": "Qué pasó",
+      "noDescription": "La regla no tiene descripción.",
+      "host": "Host",
+      "user": "Usuario",
+      "when": "Cuándo",
+      "count": "Veces",
+      "attack": "ATT&CK",
+      "moreTechniques_one": "y {{count}} más",
+      "moreTechniques_other": "y {{count}} más",
+      "onThisHost": "En este host",
+      "noOthers": "Ninguna otra alerta en {{host}} en las 24 horas antes y después de esta.",
+      "others_one": "{{value}} alerta más",
+      "others_other": "{{value}} alertas más",
+      "othersOn": "en {{host}} en las 24 horas antes y después de esta.",
+      "seeThem": "Verlas",
+      "event": "Último evento",
+      "acknowledge": "Reconocer",
+      "open": "Abrir la alerta completa",
+      "failed": "No se pudo reconocer la alerta.",
+      "keys": "↑ ↓ para moverte entre alertas, Escape para cerrar el panel. En la lista, Enter abre la alerta."
+    }
   },
   "alertDetail": {
-    "back": "Todas las alertas",
     "notFound": "Alerta no encontrada",
     "resolution": "Resolución",
     "firstSeen": "Primera vez",
@@ -412,21 +495,20 @@
     "noTechniques": "La regla no está mapeada a ninguna técnica.",
     "tactics": "Tácticas",
     "timeline": {
-      "title": "Línea de tiempo de eventos relacionados",
+      "title": "Eventos que la dispararon",
       "empty": "No hay eventos vinculados a esta alerta.",
       "open": "Abrir evento",
-      "count_one": "{{count}} evento relacionado, del más antiguo al más reciente",
-      "count_other": "{{count}} eventos relacionados, del más antiguo al más reciente"
+      "count_one": "{{count}} evento",
+      "count_other": "{{count}} eventos, del más antiguo al más reciente"
     },
     "rule": {
-      "title": "Regla",
+      "title": "La regla",
       "missing": "Esta regla ya no está cargada; la atribución de abajo se guardó con la alerta."
     },
     "whatHappened": "Qué pasó",
     "next": "Qué hacer ahora",
     "hosts": "Host",
     "when": "Cuándo",
-    "matches": "Coincidencias",
     "matchesValue_one": "{{value}} vez",
     "matchesValue_other": "{{value}} veces",
     "technical": "Detalles técnicos",
@@ -441,10 +523,10 @@
       "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
       "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal."
-    }
+    },
+    "timesIn": "{{times}} en {{span}}"
   },
   "triage": {
-    "title": "Clasificación",
     "note": "Nota",
     "acknowledge": "Reconocer",
     "resolution": "Resolución",
@@ -460,12 +542,14 @@
     },
     "noteHint": "Opcional. Se guarda con tu siguiente acción.",
     "saving": "Guardando…",
-    "rolledBack": "El cambio no se guardó: la alerta vuelve a su estado anterior ({{status}}). {{action}}"
+    "rolledBack": "El cambio no se guardó: la alerta vuelve a su estado anterior ({{status}}). {{action}}",
+    "steps": "En qué punto está la alerta"
   },
   "playbook": {
     "title": "Guía de respuesta",
-    "aiLabel": "Generada con IA — revísala antes de usarla",
-    "aiHint": "Un modelo de lenguaje redactó esta guía a partir de la regla. Contrasta cada paso con tu entorno antes de actuar.",
+    "aiLabel": "Generada con IA.",
+    "aiHint": "Revísala antes de usarla.",
+    "summaryNote": "Resumen escrito con IA a partir de la regla.",
     "sections": {
       "whatItDetects": "Qué detecta",
       "whyItMatters": "Por qué importa",
@@ -499,7 +583,10 @@
       "user": "Usuario",
       "ip": "IP de origen",
       "action": "Acción",
-      "q": "Texto en el mensaje"
+      "q": "Texto en el mensaje",
+      "qPlaceholder": "Busca en el texto de los mensajes",
+      "allSources": "Todos los orígenes",
+      "allOutcomes": "Todos los resultados"
     },
     "table": {
       "caption": "Eventos, del más reciente al más antiguo",
@@ -510,7 +597,7 @@
       "outcome": "Resultado",
       "user": "Usuario",
       "srcIp": "IP de origen",
-      "message": "Mensaje"
+      "gist": "Detalle"
     },
     "drawer": {
       "title": "Detalle del evento",
@@ -558,7 +645,9 @@
     "emptyAlerts": "No hay alertas en este periodo",
     "emptyAlertsHint": "Elige un periodo más largo o colorea las celdas por cobertura de reglas para ver qué técnicas puede detectar Ámbar.",
     "none": "Sin técnicas",
-    "loading": "Cargando la matriz ATT&CK…"
+    "loading": "Cargando la matriz ATT&CK…",
+    "openAlerts": "Toca una técnica para ver sus alertas.",
+    "openRules": "Toca una técnica para ver las reglas que la cubren."
   },
   "rules": {
     "filters": {
@@ -568,20 +657,30 @@
       "level": "Nivel",
       "origin": "Origen",
       "supported": "Soporte",
-      "enabled": "Estado"
+      "enabled": "Estado",
+      "chip": "{{label}}: {{value}}",
+      "all": "todos",
+      "techniquePlaceholder": "Técnica ATT&CK, p. ej. T1110"
     },
     "table": {
       "caption": "Reglas de detección",
       "title": "Regla",
       "level": "Nivel",
       "techniques": "Técnicas",
-      "status": "Estado",
+      "status": "Madurez",
       "origin": "Origen",
-      "supported": "Soporte",
       "enabled": "Estado",
       "matches": "Alertas"
     },
+    "maturity": {
+      "stable": "Estable",
+      "test": "En prueba",
+      "experimental": "Experimental",
+      "deprecated": "Retirada",
+      "unsupported": "Sin soporte"
+    },
     "fields": {
+      "looksFor": "Qué busca",
       "id": "Id",
       "name": "Nombre",
       "type": "Tipo",
@@ -610,10 +709,9 @@
     "loading": "Cargando reglas…"
   },
   "ruleDetail": {
-    "back": "Todas las reglas",
+    "authorSays": "Según su autor",
     "notFound": "Regla no encontrada",
     "source": "Código YAML",
-    "metadata": "Metadatos",
     "state": "Estado",
     "buildingBlock": "Bloque de construcción: alimenta reglas de correlación y no genera alertas propias.",
     "enable": "Habilitar regla",
@@ -628,7 +726,8 @@
     "stateDisabled": "Deshabilitada: Ámbar la omite hasta que la vuelvas a habilitar.",
     "stateUnsupported": "El motor no puede ejecutar esta regla: {{reason}}",
     "dates": "{{date}}, modificada el {{modified}}",
-    "loading": "Cargando la regla…"
+    "loading": "Cargando la regla…",
+    "theRule": "La regla"
   },
   "ingest": {
     "upload": {
@@ -674,7 +773,8 @@
       "when": "Cuándo",
       "file": "Archivo",
       "accepted": "Aceptadas",
-      "rejected": "Rechazadas"
+      "rejected": "Rechazadas",
+      "counts": "{{accepted}} aceptadas, {{rejected}} rechazadas"
     }
   },
   "hosts": {
@@ -683,7 +783,7 @@
     "table": "Hosts, por nombre",
     "loading": "Cargando hosts…",
     "empty": "Aún no hay hosts",
-    "emptyHint": "Agrega un host abajo. Aparece aquí en cuanto Ámbar recibe algo de él.",
+    "emptyHint": "Agrega uno con «Agregar un host». Aparece aquí en cuanto Ámbar recibe algo de él.",
     "columns": {
       "name": "Host",
       "status": "Estado",
@@ -759,17 +859,21 @@
       "serverUrlHint": "Usa https: la configuración lleva el token del host. http simple solo funciona cuando Fluent Bit corre en esta misma máquina (localhost).",
       "serverUrlInvalid": "Usa una dirección https sin usuario, contraseña, consulta ni fragmento; http simple solo para localhost.",
       "submit": "Crear el token y la configuración",
-      "creating": "Creando…"
+      "creating": "Creando…",
+      "stepOf": "Paso {{step}} de {{total}}",
+      "stepsLabel": "Pasos",
+      "steps": {
+        "describe": "Sistema, fuentes y nombre",
+        "install": "Instalar y comprobar"
+      }
     },
     "ready": {
       "title": "{{host}} está listo para enviar",
-      "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de salir de esta página. Puedes revocar el token en Seguridad.",
+      "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de cerrar este panel. Puedes revocar el token en Seguridad.",
       "config": "Configuración de Fluent Bit para {{host}}",
       "download": "Descargar fluent-bit.yaml",
       "copy": "Copiar la configuración",
       "done": "Listo",
-      "stepsTitle": "Instálalo en {{host}}",
-      "install": "Instala Fluent Bit desde su página oficial. Ámbar nunca descarga ni ejecuta un instalador por ti.",
       "installLink": "Página de instalación de Fluent Bit",
       "verifyLinux": "Instálalo desde el repositorio de paquetes de tu distribución y, antes de confiar en el repositorio, revisa que su llave de firma tenga la huella que muestra la página.",
       "verifyWindows": "Descarga el instalador y compara lo que imprime Get-FileHash con el SHA256 que la página indica para ese archivo.",
@@ -778,19 +882,28 @@
       "check": "Revisa el archivo y luego ejecuta Fluent Bit con él:",
       "runLinux": "Ejecútalo como root, o apunta a este archivo el servicio que instala su paquete.",
       "runWindows": "Ejecútalo como administrador o como servicio: leer el registro de seguridad lo necesita.",
-      "arrive": "El host aparece en la tabla de arriba cuando llegan sus primeros eventos.",
-      "arriveRefused": "Si la tabla cuenta líneas rechazadas y ningún evento, la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y revoca este token en Seguridad."
+      "arrive": "El host aparece en la lista de hosts cuando llegan sus primeros eventos.",
+      "arriveRefused": "Si la tabla cuenta líneas rechazadas y ningún evento, la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y revoca este token en Seguridad.",
+      "scoped": "Token creado solo para este host.",
+      "installTitle": "Instala Fluent Bit desde su página oficial",
+      "installNote": "Ámbar nunca descarga ni ejecuta un instalador por ti.",
+      "saveTitle": "Guarda la configuración"
+    },
+    "eventsInDay": "{{value}} en 24 h",
+    "counts": {
+      "label": "Hosts por estado",
+      "ok": "Enviando",
+      "silent": "Sin señal más de lo permitido",
+      "waiting": "Esperando su primer evento"
     }
   },
   "connectors": {
     "title": "Conectores",
     "description": "Fuentes que Ámbar lee por su cuenta, como el registro de auditoría de Microsoft 365: inicios de sesión, cambios de administración y reglas de buzón, sin que nadie exporte un archivo.",
     "experimental": "Experimental",
-    "listTitle": "Conectores",
     "loading": "Cargando conectores…",
     "empty": "Aún no hay conectores",
     "emptyHint": "Agrega uno abajo. Empieza a leer en menos de un minuto.",
-    "emptyOff": "Configura CONNECTOR_SECRET_KEY en el servidor para agregar uno.",
     "never": "Nunca",
     "soon": "En menos de un minuto",
     "notYet": "Todavía no",
@@ -825,7 +938,7 @@
       "domains": "Dominios de la organización",
       "poll": "Lee cada",
       "application": "Inquilino y aplicación",
-      "applicationValue": "Inquilino {{tenant}} · aplicación {{client}}"
+      "applicationValue": "Inquilino {{tenant}}, aplicación {{client}}"
     },
     "lost_one": "{{count}} contenido que Microsoft ya no tenía o que Ámbar no pudo leer",
     "lost_other": "{{count}} contenidos que Microsoft ya no tenía o que Ámbar no pudo leer",
@@ -921,8 +1034,10 @@
         "clientSecret": "Pega el secreto de cliente: caracteres imprimibles sin espacios.",
         "contentTypes": "Elige al menos una cosa para leer.",
         "domains": "Escribe al menos un dominio, como example.org, y como máximo 50."
-      }
-    }
+      },
+      "eyebrow": "Conector nuevo"
+    },
+    "addAction": "Agregar un conector"
   },
   "timeline": {
     "fromIp": "desde {{ip}}",

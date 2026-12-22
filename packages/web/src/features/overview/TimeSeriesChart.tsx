@@ -1,15 +1,25 @@
 import type { Bucket } from '@centinela/shared';
+import { clsx } from 'clsx';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { useFormat } from '../../lib/format';
-import { yAxisWidth } from './axis';
+import { chartYWidth, countTicks, maxCount } from './axis';
 
 interface TimeSeriesChartProps {
   label: string;
   data: ReadonlyArray<{ t: string; count: number }>;
   bucket: Bucket;
   kind: 'area' | 'bar';
-  /** Series colour: events are neutral grey, alerts amber (docs/decisions/S7b.md, S7b-16). */
+  /** Series colour: events are neutral grey, alerts amber (DESIGN.md §5). */
   series: 'events' | 'alerts';
+  /** Height class of the plot; the panels of direction D use short charts. */
+  heightClass?: string;
+  /**
+   * Room for the y axis, when another chart above or below shares the time axis: both take
+   * the wider of the two, so an hour is at the same place in each.
+   */
+  yWidth?: number;
+  /** Leave the hours to the chart below. */
+  hideTimes?: boolean;
 }
 
 const axis = {
@@ -29,26 +39,48 @@ const tooltipStyle = {
  * Counts over time. The chart is decorative for screen readers; the same numbers are in a
  * visually hidden table (ARCHITECTURE §11: charts have text alternatives).
  */
-export function TimeSeriesChart({ label, data, bucket, kind, series }: TimeSeriesChartProps) {
+export function TimeSeriesChart({
+  label,
+  data,
+  bucket,
+  kind,
+  series,
+  heightClass = 'h-44',
+  yWidth,
+  hideTimes = false,
+}: TimeSeriesChartProps) {
   const format = useFormat();
   const tick = (iso: string) =>
     bucket === '1d' ? (format.shortDateTime(iso).split(',')[0] ?? iso) : format.time(iso);
   const points = data.map((point) => ({ ...point }));
-  const max = Math.max(0, ...data.map((point) => point.count));
+  const ticks = countTicks(maxCount(data));
   const color = series === 'events' ? 'var(--c-chart-events)' : 'var(--c-chart-alerts)';
   const common = {
     data: points,
     responsive: true,
+    // The chart is hidden from assistive technology (the table below carries the numbers),
+    // so it must not take keyboard focus either.
+    accessibilityLayer: false,
     style: { width: '100%', height: '100%' },
     margin: { top: 8, right: 4, bottom: 0, left: 0 },
   };
   const children = [
     <CartesianGrid key="grid" stroke="var(--c-line)" vertical={false} />,
-    <XAxis key="x" dataKey="t" tickFormatter={tick} minTickGap={28} {...axis} />,
+    <XAxis
+      key="x"
+      dataKey="t"
+      tickFormatter={hideTimes ? () => '' : tick}
+      height={hideTimes ? 6 : 30}
+      minTickGap={28}
+      {...axis}
+    />,
     <YAxis
       key="y"
       allowDecimals={false}
-      width={yAxisWidth([format.number(max), format.number(Math.ceil(max * 1.1))])}
+      ticks={ticks}
+      domain={[0, ticks.at(-1) ?? 1]}
+      interval={0}
+      width={yWidth ?? chartYWidth(data, (value) => format.number(value))}
       tickFormatter={(value: number) => format.number(value)}
       axisLine={false}
       {...axis}
@@ -64,8 +96,9 @@ export function TimeSeriesChart({ label, data, bucket, kind, series }: TimeSerie
     />,
   ];
   return (
-    <figure className="m-0">
-      <div className="h-44" aria-hidden="true">
+    <figure className="m-0 flex flex-1 flex-col">
+      {/* The drawing takes the box's size and never gives it one, so a box may grow (flex-1). */}
+      <div className={clsx('relative *:absolute! *:inset-0', heightClass)} aria-hidden="true">
         {kind === 'area' ? (
           <AreaChart {...common}>
             {children}
@@ -74,8 +107,8 @@ export function TimeSeriesChart({ label, data, bucket, kind, series }: TimeSerie
               dataKey="count"
               stroke={color}
               strokeWidth={2}
-              fill={color}
-              fillOpacity={0.12}
+              fill="var(--c-chart-events-fill)"
+              fillOpacity={1}
               isAnimationActive={false}
             />
           </AreaChart>
@@ -86,17 +119,21 @@ export function TimeSeriesChart({ label, data, bucket, kind, series }: TimeSerie
           </BarChart>
         )}
       </div>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <tbody>
-          {data.map((point) => (
-            <tr key={point.t}>
-              <th scope="row">{format.dateTime(point.t)}</th>
-              <td>{format.number(point.count)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* The box is hidden, not the table: a table ignores the one-pixel height of `sr-only`,
+          and its 24 rows left a blank screen under the page (S50b-03). */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <tbody>
+            {data.map((point) => (
+              <tr key={point.t}>
+                <th scope="row">{format.dateTime(point.t)}</th>
+                <td>{format.number(point.count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

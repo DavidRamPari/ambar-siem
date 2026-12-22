@@ -6,6 +6,9 @@
  * name and those sources and the Fluent Bit configuration that uses it, shown once, with
  * the steps to install Fluent Bit from its official page and verify it. Centinela never
  * downloads or runs an installer.
+ *
+ * Direction D (S50): an assistant in a side panel, opened from "Add a host" at the top
+ * right, in the two steps the flow has: describe the host, then install and verify.
  */
 import {
   BUILT_IN_WINDOWS_CHANNELS,
@@ -19,15 +22,16 @@ import {
   type SourceType,
   type WindowsChannel,
 } from '@centinela/shared';
-import { Download, Plus, Server } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { clsx } from 'clsx';
+import { Download, LockKeyhole, Plus } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { CodeBlock } from '../../components/ui/CodeBlock';
 import { CopyTextButton } from '../../components/ui/CopyButton';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { Checkbox, Segmented, TextField } from '../../components/ui/Fields';
-import { Section } from '../../components/ui/Section';
+import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
 import { ErrorState } from '../../components/ui/States';
 import { useSingleFlight } from '../../lib/single-flight';
 import { acceptableServerUrl, hostNameCommand, withSource } from './form';
@@ -40,29 +44,65 @@ function defaultServerUrl(): string {
   return typeof window === 'undefined' ? '' : window.location.origin;
 }
 
-export function AddHostSection() {
+const STEPS = ['describe', 'install'] as const;
+
+/** The assistant's steps, as a list with the current one marked (and the done one ticked). */
+function Steps({ current }: { current: 0 | 1 }) {
   const { t } = useTranslation();
-  const [created, setCreated] = useState<HostCreated | null>(null);
-  const [system, setSystem] = useState<ShipperSystem>('linux');
   return (
-    <Section title={t('hosts.add.title')} description={t('hosts.add.description')} divider>
+    <ol className="mt-2.5 grid grid-cols-2 gap-1.5" aria-label={t('hosts.add.stepsLabel')}>
+      {STEPS.map((step, index) => (
+        <li
+          key={step}
+          aria-current={index === current ? 'step' : undefined}
+          className={clsx(
+            'border-t-[3px] pt-1.5 text-caption',
+            index === current
+              ? 'border-accent font-bold text-fg'
+              : index < current
+                ? 'border-ok text-ok'
+                : 'border-line text-muted',
+          )}
+        >
+          {t(`hosts.add.steps.${step}`)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The add-host assistant: the form, then the one-time configuration and how to install it. */
+export function AddHostDrawer({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const [created, setCreated] = useState<{ result: HostCreated; system: ShipperSystem } | null>(
+    null,
+  );
+  const step = created ? 1 : 0;
+  return (
+    <Drawer
+      narrow
+      eyebrow={t('hosts.add.stepOf', { step: step + 1, total: STEPS.length })}
+      title={t('hosts.add.title')}
+      head={<Steps current={step} />}
+      onClose={onClose}
+    >
       {created ? (
-        <HostReady created={created} system={system} onDone={() => setCreated(null)} />
+        <HostReady created={created.result} system={created.system} onDone={onClose} />
       ) : (
         <AddHostForm
-          onCreated={(result, chosen) => {
-            setSystem(chosen);
-            setCreated(result);
-          }}
+          onCancel={onClose}
+          onCreated={(result, system) => setCreated({ result, system })}
         />
       )}
-    </Section>
+    </Drawer>
   );
 }
 
 function AddHostForm({
+  onCancel,
   onCreated,
 }: {
+  onCancel: () => void;
   onCreated: (created: HostCreated, system: ShipperSystem) => void;
 }) {
   const { t } = useTranslation();
@@ -117,7 +157,8 @@ function AddHostForm({
 
   const serverError = create.error;
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
+      <p className="text-small text-muted">{t('hosts.add.description')}</p>
       <Segmented
         label={t('hosts.add.system')}
         options={(['linux', 'windows'] as const).map((value) => ({
@@ -166,7 +207,7 @@ function AddHostForm({
       )}
       {/* The name comes after the system and what to collect: the command under it, and
           the name it prints, depend on both (S14b-R03). */}
-      <div className="flex max-w-xl flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         <TextField
           label={t('hosts.add.name')}
           hint={t(`hosts.add.nameHints.${system}`)}
@@ -179,7 +220,7 @@ function AddHostForm({
           aria-invalid={invalid === 'name' || undefined}
         />
         <p className="text-small text-muted">{t(`hosts.add.nameCommands.${system}`)}</p>
-        <CodeBlock text={hostNameCommand(system, sources)} />
+        <CodeBlock text={hostNameCommand(system, sources)} className="bg-code!" />
       </div>
       <TextField
         label={t('hosts.add.serverUrl')}
@@ -190,7 +231,6 @@ function AddHostForm({
         spellCheck={false}
         autoCapitalize="none"
         inputMode="url"
-        className="max-w-xl"
         aria-invalid={invalid === 'serverUrl' || undefined}
       />
       {invalid === null ? null : (
@@ -202,12 +242,15 @@ function AddHostForm({
               : t('hosts.add.sourcesInvalid')}
         </p>
       )}
-      <div>
-        <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
-          {flight.busy ? t('hosts.add.creating') : t('hosts.add.submit')}
-        </Button>
-      </div>
       {serverError ? <ErrorState error={serverError} /> : null}
+      <DrawerFooter>
+        <div className="flex justify-between gap-2">
+          <Button onClick={onCancel}>{t('hosts.cancel')}</Button>
+          <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
+            {flight.busy ? t('hosts.add.creating') : t('hosts.add.submit')}
+          </Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }
@@ -225,6 +268,32 @@ function download(filename: string, text: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** One step of the installation: its letter in a circle, a title and what to do. */
+function Step({
+  letter,
+  title,
+  children,
+}: {
+  letter: string;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <li className="grid grid-cols-[26px_minmax(0,1fr)] gap-2.5">
+      <span
+        aria-hidden="true"
+        className="grid size-[26px] place-items-center rounded-full border border-line-strong bg-hover text-small font-extrabold text-fg"
+      >
+        {letter}
+      </span>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h3 className="py-[3px] leading-5 font-bold text-fg">{title}</h3>
+        {children}
+      </div>
+    </li>
+  );
+}
+
 function HostReady({
   created,
   system,
@@ -237,68 +306,82 @@ function HostReady({
   const { t } = useTranslation();
   const host = created.host.name;
   const commands = fluentBitCommands(system);
+  const made = useRef<HTMLDivElement>(null);
+  // The form and its button are gone: focus moves to what replaced them.
+  useEffect(() => made.current?.focus(), []);
+  const sources = created.token.sources.map((source) => t(`sources.${source}`)).join(', ');
   return (
-    <div className="flex flex-col gap-6">
-      <div role="status" className="flex flex-col gap-3 border-l-2 border-accent-edge py-1 pl-4">
-        <p className="flex items-center gap-2 font-semibold text-fg">
-          <Server aria-hidden="true" strokeWidth={1.75} className="size-5 text-accent-text" />
-          {t('hosts.ready.title', { host })}
+    <div className="flex flex-1 flex-col gap-4">
+      <div
+        ref={made}
+        tabIndex={-1}
+        role="status"
+        className="flex flex-col gap-0.5 rounded-control border border-line bg-hover px-3 py-2.5 text-small"
+      >
+        <p className="font-bold text-fg">{t('hosts.ready.title', { host })}</p>
+        <p className="text-muted">
+          {t(`hosts.add.systems.${system}`)}
+          {sources ? `, ${sources}` : ''}. {t('hosts.ready.scoped')}
         </p>
-        <p className="max-w-prose text-muted">{t('hosts.ready.warning')}</p>
       </div>
-      <CodeBlock
-        text={created.config.text}
-        label={t('hosts.ready.config', { host })}
-        className="max-h-[24rem]"
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="primary"
-          icon={Download}
-          onClick={() => download(created.config.filename, created.config.text)}
-        >
-          {t('hosts.ready.download')}
-        </Button>
-        <CopyTextButton value={created.config.text} label={t('hosts.ready.copy')} />
-        <Button variant="quiet" onClick={onDone}>
-          {t('hosts.ready.done')}
-        </Button>
-      </div>
-      <section aria-labelledby="host-steps" className="flex flex-col gap-3">
-        <h3 id="host-steps" className="text-lead font-semibold text-fg">
-          {t('hosts.ready.stepsTitle', { host })}
-        </h3>
-        <ol className="flex max-w-prose list-decimal flex-col gap-4 pl-5 marker:text-muted">
-          <li className="flex flex-col gap-1.5">
-            <span>{t('hosts.ready.install')}</span>
+      <ol className="flex flex-col gap-4">
+        <Step letter="a" title={t('hosts.ready.installTitle')}>
+          <span className="text-small">
             <ExternalLink href={FLUENT_BIT_INSTALL_URL}>
               {t('hosts.ready.installLink')}
             </ExternalLink>
-            <span className="text-muted">
-              {system === 'windows' ? t('hosts.ready.verifyWindows') : t('hosts.ready.verifyLinux')}
-            </span>
-          </li>
-          <li className="flex flex-col gap-1.5">
-            <span>{t('hosts.ready.folder')}</span>
-            <CodeBlock text={commands.folder} />
-          </li>
-          <li className="flex flex-col gap-1.5">
-            <span>{t('hosts.ready.protect')}</span>
-            <CodeBlock text={commands.protect} />
-          </li>
-          <li className="flex flex-col gap-1.5">
-            <span>{t('hosts.ready.check')}</span>
-            <CodeBlock text={`${commands.check}\n${commands.run}`} />
-            <span className="text-muted">
-              {system === 'windows' ? t('hosts.ready.runWindows') : t('hosts.ready.runLinux')}
-            </span>
-          </li>
-          <li className="flex flex-col gap-1.5">
-            <span>{t('hosts.ready.arrive')}</span>
-            <span className="text-muted">{t('hosts.ready.arriveRefused')}</span>
-          </li>
-        </ol>
-      </section>
+          </span>
+          <p className="text-small text-muted">{t('hosts.ready.installNote')}</p>
+          <p className="text-small text-muted">
+            {system === 'windows' ? t('hosts.ready.verifyWindows') : t('hosts.ready.verifyLinux')}
+          </p>
+        </Step>
+        <Step letter="b" title={t('hosts.ready.saveTitle')}>
+          <CodeBlock
+            text={created.config.text}
+            label={t('hosts.ready.config', { host })}
+            className="max-h-[14rem] bg-code! text-caption!"
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              icon={Download}
+              onClick={() => download(created.config.filename, created.config.text)}
+            >
+              {t('hosts.ready.download')}
+            </Button>
+            <CopyTextButton size="sm" value={created.config.text} label={t('hosts.ready.copy')} />
+          </div>
+          <p className="flex items-start gap-1.5 text-small text-warn">
+            <LockKeyhole aria-hidden="true" strokeWidth={2} className="mt-0.5 size-3.5 shrink-0" />
+            {t('hosts.ready.warning')}
+          </p>
+        </Step>
+        <Step letter="c" title={t('hosts.ready.folder')}>
+          <CodeBlock text={commands.folder} className="bg-code! text-caption!" />
+        </Step>
+        <Step letter="d" title={t('hosts.ready.protect')}>
+          <CodeBlock text={commands.protect} className="bg-code! text-caption!" />
+        </Step>
+        <Step letter="e" title={t('hosts.ready.check')}>
+          <CodeBlock
+            text={`${commands.check}\n${commands.run}`}
+            className="bg-code! text-caption!"
+          />
+          <p className="text-small text-muted">
+            {system === 'windows' ? t('hosts.ready.runWindows') : t('hosts.ready.runLinux')}
+          </p>
+        </Step>
+      </ol>
+      <div className="flex flex-col gap-1 rounded-control border border-dashed border-line-strong px-3 py-2.5 text-small text-muted">
+        <p>{t('hosts.ready.arrive')}</p>
+        <p>{t('hosts.ready.arriveRefused')}</p>
+      </div>
+      <DrawerFooter>
+        <div className="flex justify-end">
+          <Button onClick={onDone}>{t('hosts.ready.done')}</Button>
+        </div>
+      </DrawerFooter>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { mockHosts } from '../src/features/hosts/mocks';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 import { server } from './setup';
+import { phoneWindow } from './viewport';
 
 /** Bodies of the requests sent to `path` with `method`. */
 function captureBodies(method: string, path: string) {
@@ -32,6 +33,12 @@ async function hostsTable() {
   return screen.findByRole('table', { name: 'Hosts, by name' });
 }
 
+/** Opens the add-host assistant from the page's main action, and returns it. */
+async function openAddHost(user: ReturnType<typeof userEvent.setup>, name = 'Add a host') {
+  await user.click(await screen.findByRole('button', { name }));
+  return screen.findByRole('dialog', { name });
+}
+
 function rowOf(table: HTMLElement, name: string): HTMLElement {
   const cell = within(table).getByText(name);
   const row = cell.closest('tr');
@@ -40,6 +47,42 @@ function rowOf(table: HTMLElement, name: string): HTMLElement {
 }
 
 describe('hosts page', () => {
+  it('counts the hosts in each state above the table (S50)', async () => {
+    renderApp({ path: '/hosts', language: 'en' });
+    const counts = await screen.findByRole('list', { name: 'Hosts by state' });
+    const items = within(counts).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      '4Sending',
+      '1Silent for longer than allowed',
+      '1Waiting for their first event',
+    ]);
+    // A silent host is a dot and the word, never the colour alone.
+    const table = await hostsTable();
+    expect(within(rowOf(table, 'db-02')).getByText('Silent')).toHaveAttribute(
+      'data-status',
+      'silent',
+    );
+  });
+
+  it('shows the hosts as cards on a phone, each opening its drawer (S50)', async () => {
+    const restore = phoneWindow();
+    try {
+      const user = userEvent.setup();
+      renderApp({ path: '/hosts', language: 'en' });
+      const list = await screen.findByRole('list', { name: 'Hosts, by name' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const card = within(list).getByRole('button', { name: /^db-02/ });
+      expect(card).toHaveTextContent(/^db-02Silent, .+Linux auth\.log0 in 24 h$/);
+      expect(within(list).getByRole('button', { name: /^new-host-01/ })).toHaveTextContent(
+        'Waiting for its first eventNothing yet0 in 24 h',
+      );
+      await user.click(card);
+      expect(await screen.findByRole('dialog', { name: 'Change db-02' })).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
   it('lists each host with its status, what it sends, its last signal and its limit', async () => {
     const { container } = renderApp({ path: '/hosts', language: 'en' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Hosts' })).toBeInTheDocument();
@@ -62,12 +105,14 @@ describe('hosts page', () => {
   });
 
   it('is in Spanish too', async () => {
+    const user = userEvent.setup();
     renderApp({ path: '/hosts', language: 'es' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Hosts' })).toBeInTheDocument();
     const table = await screen.findByRole('table', { name: 'Hosts, por nombre' });
     expect(within(rowOf(table, 'db-02')).getByText('Sin señal')).toBeInTheDocument();
     expect(within(rowOf(table, 'laptop-07')).getByText('Sin límite')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Agregar un host' })).toBeInTheDocument();
+    const dialog = await openAddHost(user, 'Agregar un host');
+    expect(within(dialog).getByText('Paso 1 de 2')).toBeInTheDocument();
     expect(
       screen.getByText(/Exactamente como la máquina se nombra en sus logs/),
     ).toBeInTheDocument();
@@ -113,6 +158,7 @@ describe('hosts page', () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', '/api/hosts');
     renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
     await user.type(await screen.findByLabelText('Host name'), 'web-03');
     // The token sends for this exact name, so the form says how to read it (S14-R08).
     expect(screen.getByLabelText('Host name')).toHaveAccessibleDescription(
@@ -145,15 +191,20 @@ describe('hosts page', () => {
     expect(screen.getByText(/the machine uses another name in its logs/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.queryByText('web-03 is ready to send')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Host name')).toHaveValue('');
+    // Focus returns to the button that opened the assistant; a new one starts empty.
+    expect(screen.getByRole('button', { name: 'Add a host' })).toHaveFocus();
     expect(within(await hostsTable()).getByText('web-03')).toBeInTheDocument();
+    await openAddHost(user);
+    expect(screen.getByLabelText('Host name')).toHaveValue('');
   });
 
   it('adds a Linux host that sends its journal: the journal or auth.log, never both', async () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', '/api/hosts');
     renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
     await user.type(await screen.findByLabelText('Host name'), 'app-01');
     const authLog = screen.getByRole('checkbox', { name: 'Linux auth.log' });
     const journal = screen.getByRole('checkbox', { name: 'journald (systemd journal)' });
@@ -194,7 +245,9 @@ describe('hosts page', () => {
   });
 
   it('says in Spanish why the journal and auth.log are one or the other', async () => {
+    const user = userEvent.setup();
     renderApp({ path: '/hosts', language: 'es' });
+    await openAddHost(user, 'Agregar un host');
     expect(
       await screen.findByRole('checkbox', { name: 'journald (diario de systemd)' }),
     ).toBeInTheDocument();
@@ -211,6 +264,7 @@ describe('hosts page', () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', '/api/hosts');
     renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
     await user.type(await screen.findByLabelText('Host name'), 'app-02');
     // Ticking one box clears another, which nothing announces: the sentence that says so
     // is the group's description, so a screen reader reads it on entering the group.
@@ -250,6 +304,7 @@ describe('hosts page', () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', '/api/hosts');
     renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
     const name = await screen.findByLabelText('Host name');
     const group = screen.getByRole('group', { name: 'What to collect' });
     // On the page the boxes come before the name, and so they do from the keyboard.
@@ -289,6 +344,7 @@ describe('hosts page', () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', '/api/hosts');
     renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
     await screen.findByLabelText('Host name');
     // Choose Windows first: how a machine names itself depends on its system.
     screen.getByRole('button', { name: 'Linux' }).focus();
@@ -346,6 +402,7 @@ describe('hosts page', () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', '/api/hosts');
     renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
     await user.type(await screen.findByLabelText('Host name'), hostName);
     if (serverUrl !== undefined) {
       const address = screen.getByLabelText(/Ámbar's address/);

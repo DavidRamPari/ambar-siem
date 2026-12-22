@@ -3,13 +3,17 @@
     "name": "Ámbar",
     "skipToContent": "Skip to content",
     "mainNavigation": "Main navigation",
-    "openMenu": "Open the menu",
-    "closeMenu": "Close the menu",
     "groups": {
       "system": "System",
       "display": "Preferences",
       "account": "Account"
-    }
+    },
+    "bottomNavigation": "Bottom navigation",
+    "searchEvents": "Search events",
+    "newCount_one": "{{count}} new",
+    "newCount_other": "{{count}} new",
+    "silentHosts_one": "{{count}} host without data",
+    "silentHosts_other": "{{count}} hosts without data"
   },
   "nav": {
     "overview": "Overview",
@@ -20,7 +24,13 @@
     "ingest": "Ingest",
     "hosts": "Hosts",
     "connectors": "Connectors",
-    "security": "Security"
+    "security": "Security",
+    "groups": {
+      "watch": "Watch",
+      "investigate": "Investigate",
+      "configure": "Configure"
+    },
+    "more": "More"
   },
   "auth": {
     "login": {
@@ -69,7 +79,7 @@
       "hostsInvalid": "Each host may hold letters, digits, \".\", \"_\", \"-\" and \":\" (an IPv6 address), and may end with *; at most 100 hosts.",
       "scope": "May send",
       "anySource": "Any source",
-      "anyHost": "any host",
+      "anyHost": "Any host",
       "create": "Create token",
       "creating": "Creating…",
       "createdTitle": "Token \"{{label}}\" created",
@@ -91,7 +101,10 @@
       "confirmRevokeLabel": "Confirm revoking \"{{label}}\"",
       "cancel": "Cancel",
       "emptyHint": "Create one for each server or script that sends logs, so you can revoke each on its own.",
-      "loading": "Loading tokens…"
+      "loading": "Loading tokens…",
+      "createTitle": "Create an ingest token",
+      "lastUsedOn": "Last used:",
+      "revoked": "Revoked"
     },
     "audit": {
       "title": "Audit log",
@@ -149,7 +162,8 @@
       "reconnecting": "Reconnecting live updates…"
     },
     "newAlert": "New alert",
-    "openAlert": "Open alert"
+    "openAlert": "Open alert",
+    "pill": "Live"
   },
   "toasts": {
     "region": "Notifications",
@@ -162,6 +176,10 @@
     "retry": "Try again",
     "apply": "Apply",
     "reset": "Reset",
+    "filters": "Filters",
+    "filtersActive": "Filters ({{value}})",
+    "moreFilters": "More filters",
+    "moreFiltersActive": "More filters ({{value}})",
     "search": "Search",
     "all": "All",
     "close": "Close",
@@ -169,7 +187,8 @@
     "shown": "Showing {{value}}",
     "endOfList": "End of the list",
     "newTab": "(opens in a new tab)",
-    "none": "—",
+    "none": "None",
+    "noneFeminine": "None",
     "more": "+{{value}} more",
     "breadcrumb": "Breadcrumb",
     "errors": {
@@ -299,14 +318,14 @@
     },
     "alerts": {
       "title": "Alerts",
-      "description": "Every alert, newest first. Filter them, open one to investigate it, or acknowledge several at once."
+      "description": "The most recent first. Choose one to see its summary beside the list."
     },
     "events": {
       "title": "Events",
       "description": "Every log line Ámbar received, normalized. Search by time, source, host, user, IP or text."
     },
     "attack": {
-      "title": "ATT&CK matrix",
+      "title": "ATT&CK",
       "description": "Which attacker techniques showed up, and which ones your rules cover."
     },
     "rules": {
@@ -339,21 +358,50 @@
       "critical": "New and critical",
       "high": "New and high",
       "acknowledged": "Acknowledged, in progress",
+      "short": {
+        "new": "New",
+        "critical": "Critical",
+        "high": "High",
+        "acknowledged": "In progress"
+      },
       "startHere": "Start with these",
       "clearTitle": "No new alerts",
       "clearDescription": "Every alert in this period has been looked at. New ones show up here as soon as Ámbar raises them."
     },
     "activity": "Activity",
-    "activityHint": "Events received and alerts raised over time.",
     "trend": {
       "up": "{{percent}}% more than {{period}}",
       "down": "{{percent}}% fewer than {{period}}",
       "same": "The same as {{period}}",
       "none": "Nothing to compare with in {{period}}"
     },
-    "sources": "Top sources and rules",
-    "sourcesHint": "Alerts by level, the source IPs and users with the most events, and the rules with the most alerts.",
-    "loading": "Loading the overview…"
+    "loading": "Loading the overview…",
+    "bucket": {
+      "5m": "Every 5 minutes",
+      "1h": "By hour",
+      "1d": "By day"
+    },
+    "eventsTotal": "Events",
+    "alertsTotal": "Alerts",
+    "alertsPer": {
+      "5m": "Alerts every 5 minutes",
+      "1h": "Alerts by hour",
+      "1d": "Alerts by day"
+    },
+    "levelsTotal_one": "{{count}} {{range}}",
+    "levelsTotal_other": "{{count}} {{range}}",
+    "statusTotals": {
+      "new": "New",
+      "acknowledged": "Acknowledged",
+      "closed": "Closed"
+    },
+    "sourcesPanel": "Sources",
+    "seeHosts_one": "See the host",
+    "seeHosts_other": "See the {{count}} hosts",
+    "noHosts": "No host sends events yet.",
+    "addHost": "Add a host",
+    "noSources": "No source yet",
+    "silentSince": "No data since {{time}}"
   },
   "alerts": {
     "filters": {
@@ -375,8 +423,9 @@
       "status": "Status",
       "host": "Host",
       "entities": "Entities",
-      "count": "Count",
-      "lastSeen": "Last seen"
+      "count": "Times",
+      "lastSeen": "Last seen",
+      "technique": "Technique"
     },
     "bulk": {
       "acknowledge": "Acknowledge selected",
@@ -385,16 +434,50 @@
       "failed": "The alerts could not be updated.",
       "nothingNew": "{{value}} selected, none of them new",
       "rolledBack": "Nothing was changed: the alerts are back to their previous status. {{action}}",
-      "saving": "Saving the change…"
+      "saving": "Saving the change…",
+      "clear": "Clear the selection"
     },
     "empty": {
       "title": "No alerts",
       "description": "No alert matches these filters in this time range."
     },
-    "loading": "Loading alerts…"
+    "loading": "Loading alerts…",
+    "byHour": {
+      "total_one": "alert",
+      "total_other": "alerts"
+    },
+    "card": {
+      "times_one": "once",
+      "times_other": "{{count}} times"
+    },
+    "panel": {
+      "position": "Alert {{position}} of {{total}}",
+      "previous": "Previous alert",
+      "next": "Next alert",
+      "close": "Close the panel",
+      "whatHappened": "What happened",
+      "noDescription": "The rule has no description.",
+      "host": "Host",
+      "user": "User",
+      "when": "When",
+      "count": "Times",
+      "attack": "ATT&CK",
+      "moreTechniques_one": "and {{count}} more",
+      "moreTechniques_other": "and {{count}} more",
+      "onThisHost": "On this host",
+      "noOthers": "No other alerts on {{host}} in the 24 hours before and after this one.",
+      "others_one": "{{value}} more alert",
+      "others_other": "{{value}} more alerts",
+      "othersOn": "on {{host}} in the 24 hours before and after this one.",
+      "seeThem": "See them",
+      "event": "Latest event",
+      "acknowledge": "Acknowledge",
+      "open": "Open the full alert",
+      "failed": "Could not acknowledge the alert.",
+      "keys": "↑ ↓ move between alerts, Escape closes the panel. In the list, Enter opens an alert."
+    }
   },
   "alertDetail": {
-    "back": "All alerts",
     "notFound": "Alert not found",
     "resolution": "Resolution",
     "firstSeen": "First seen",
@@ -412,21 +495,20 @@
     "noTechniques": "The rule is not mapped to any technique.",
     "tactics": "Tactics",
     "timeline": {
-      "title": "Timeline of related events",
+      "title": "Events that triggered it",
       "empty": "No events are linked to this alert.",
       "open": "Open event",
-      "count_one": "{{count}} related event, oldest first",
-      "count_other": "{{count}} related events, oldest first"
+      "count_one": "{{count}} event",
+      "count_other": "{{count}} events, oldest first"
     },
     "rule": {
-      "title": "Rule",
+      "title": "The rule",
       "missing": "This rule is no longer loaded; the attribution below was stored with the alert."
     },
     "whatHappened": "What happened",
     "next": "What to do next",
     "hosts": "Host",
     "when": "When",
-    "matches": "Times matched",
     "matchesValue_one": "{{value}} time",
     "matchesValue_other": "{{value}} times",
     "technical": "Technical details",
@@ -441,10 +523,10 @@
       "noEvents": "A monitor raised this alert because something stopped happening, so there are no events to show.",
       "hostsLink": "Open the hosts page",
       "hostsHint": "Check the host there, or give it no limit if its silence is expected."
-    }
+    },
+    "timesIn": "{{times}} in {{span}}"
   },
   "triage": {
-    "title": "Triage",
     "note": "Note",
     "acknowledge": "Acknowledge",
     "resolution": "Resolution",
@@ -460,12 +542,14 @@
     },
     "noteHint": "Optional. Saved with your next action.",
     "saving": "Saving…",
-    "rolledBack": "The change was not saved: the alert is back to its previous status ({{status}}). {{action}}"
+    "rolledBack": "The change was not saved: the alert is back to its previous status ({{status}}). {{action}}",
+    "steps": "Where the alert stands"
   },
   "playbook": {
     "title": "Playbook",
-    "aiLabel": "AI-generated — review before use",
-    "aiHint": "A language model wrote this guide from the rule. Check each step against your environment before you act on it.",
+    "aiLabel": "Generated with AI.",
+    "aiHint": "Review it before you use it.",
+    "summaryNote": "Summary written with AI from the rule.",
     "sections": {
       "whatItDetects": "What it detects",
       "whyItMatters": "Why it matters",
@@ -499,7 +583,10 @@
       "user": "User",
       "ip": "Source IP",
       "action": "Action",
-      "q": "Text in the message"
+      "q": "Text in the message",
+      "qPlaceholder": "Search the text of the messages",
+      "allSources": "All sources",
+      "allOutcomes": "All outcomes"
     },
     "table": {
       "caption": "Events, newest first",
@@ -510,7 +597,7 @@
       "outcome": "Outcome",
       "user": "User",
       "srcIp": "Source IP",
-      "message": "Message"
+      "gist": "Detail"
     },
     "drawer": {
       "title": "Event detail",
@@ -558,7 +645,9 @@
     "emptyAlerts": "No alerts in this period",
     "emptyAlertsHint": "Pick a longer period, or color cells by rule coverage to see which techniques Ámbar can detect.",
     "none": "No techniques",
-    "loading": "Loading the ATT&CK matrix…"
+    "loading": "Loading the ATT&CK matrix…",
+    "openAlerts": "Select a technique to see its alerts.",
+    "openRules": "Select a technique to see the rules that cover it."
   },
   "rules": {
     "filters": {
@@ -568,20 +657,30 @@
       "level": "Level",
       "origin": "Origin",
       "supported": "Support",
-      "enabled": "State"
+      "enabled": "State",
+      "chip": "{{label}}: {{value}}",
+      "all": "all",
+      "techniquePlaceholder": "ATT&CK technique, e.g. T1110"
     },
     "table": {
       "caption": "Detection rules",
       "title": "Rule",
       "level": "Level",
       "techniques": "Techniques",
-      "status": "Status",
+      "status": "Maturity",
       "origin": "Origin",
-      "supported": "Support",
       "enabled": "State",
       "matches": "Alerts"
     },
+    "maturity": {
+      "stable": "Stable",
+      "test": "In testing",
+      "experimental": "Experimental",
+      "deprecated": "Deprecated",
+      "unsupported": "Unsupported"
+    },
     "fields": {
+      "looksFor": "What it looks for",
       "id": "Id",
       "name": "Name",
       "type": "Type",
@@ -610,10 +709,9 @@
     "loading": "Loading rules…"
   },
   "ruleDetail": {
-    "back": "All rules",
+    "authorSays": "In its author's words",
     "notFound": "Rule not found",
     "source": "YAML source",
-    "metadata": "Metadata",
     "state": "State",
     "buildingBlock": "Building block: it feeds correlation rules and raises no alerts of its own.",
     "enable": "Enable rule",
@@ -628,7 +726,8 @@
     "stateDisabled": "Disabled: Ámbar skips it until you enable it again.",
     "stateUnsupported": "The engine cannot run this rule: {{reason}}",
     "dates": "{{date}}, modified {{modified}}",
-    "loading": "Loading the rule…"
+    "loading": "Loading the rule…",
+    "theRule": "The rule"
   },
   "ingest": {
     "upload": {
@@ -674,7 +773,8 @@
       "when": "When",
       "file": "File",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "counts": "{{accepted}} accepted, {{rejected}} rejected"
     }
   },
   "hosts": {
@@ -683,7 +783,7 @@
     "table": "Hosts, by name",
     "loading": "Loading hosts…",
     "empty": "No hosts yet",
-    "emptyHint": "Add a host below. It shows up here as soon as Ámbar hears from it.",
+    "emptyHint": "Add one with “Add a host”. It shows up here as soon as Ámbar hears from it.",
     "columns": {
       "name": "Host",
       "status": "Status",
@@ -759,17 +859,21 @@
       "serverUrlHint": "Use https: the configuration carries the host’s token. Plain http works only when Fluent Bit runs on this same machine (localhost).",
       "serverUrlInvalid": "Use an https address with no user, password, query or fragment; plain http only for localhost.",
       "submit": "Create the token and the configuration",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "stepOf": "Step {{step}} of {{total}}",
+      "stepsLabel": "Steps",
+      "steps": {
+        "describe": "System, sources and name",
+        "install": "Install and verify"
+      }
     },
     "ready": {
       "title": "{{host}} is ready to send",
-      "warning": "The configuration holds the host’s token, and Ámbar shows it only now: download it or copy it before you leave this page. You can revoke the token in Security.",
+      "warning": "The configuration holds the host’s token, and Ámbar shows it only now: download it or copy it before you close this panel. You can revoke the token in Security.",
       "config": "Fluent Bit configuration for {{host}}",
       "download": "Download fluent-bit.yaml",
       "copy": "Copy the configuration",
       "done": "Done",
-      "stepsTitle": "Set it up on {{host}}",
-      "install": "Install Fluent Bit from its official page. Ámbar never downloads or runs an installer for you.",
       "installLink": "Fluent Bit installation page",
       "verifyLinux": "Install it from the package repository for your distribution, and before trusting the repository check that its signing key has the fingerprint the page shows.",
       "verifyWindows": "Download the installer, then compare what Get-FileHash prints for it with the SHA256 the page lists for that file.",
@@ -778,19 +882,28 @@
       "check": "Check the file, then run Fluent Bit with it:",
       "runLinux": "Run it as root, or point the service its package installs to this file.",
       "runWindows": "Run it as an administrator or as a service: reading the Security log needs it.",
-      "arrive": "The host shows up in the table above when its first events arrive.",
-      "arriveRefused": "If the table counts refused lines for it and no events, the machine uses another name in its logs. Add it again under that name, and revoke this token in Security."
+      "arrive": "The host shows up in the list of hosts when its first events arrive.",
+      "arriveRefused": "If the table counts refused lines for it and no events, the machine uses another name in its logs. Add it again under that name, and revoke this token in Security.",
+      "scoped": "Token created for this host only.",
+      "installTitle": "Install Fluent Bit from its official page",
+      "installNote": "Ámbar never downloads or runs an installer for you.",
+      "saveTitle": "Save the configuration"
+    },
+    "eventsInDay": "{{value}} in 24 h",
+    "counts": {
+      "label": "Hosts by state",
+      "ok": "Sending",
+      "silent": "Silent for longer than allowed",
+      "waiting": "Waiting for their first event"
     }
   },
   "connectors": {
     "title": "Connectors",
     "description": "Sources Ámbar reads by itself, such as the audit log of Microsoft 365: sign-ins, administrator changes and mailbox rules, without anyone exporting a file.",
     "experimental": "Experimental",
-    "listTitle": "Connectors",
     "loading": "Loading connectors…",
     "empty": "No connectors yet",
     "emptyHint": "Add one below. It starts reading within a minute.",
-    "emptyOff": "Set CONNECTOR_SECRET_KEY on the server to add one.",
     "never": "Never",
     "soon": "Within a minute",
     "notYet": "Not yet",
@@ -825,7 +938,7 @@
       "domains": "Organization domains",
       "poll": "Reads every",
       "application": "Tenant and application",
-      "applicationValue": "Tenant {{tenant}} · application {{client}}"
+      "applicationValue": "Tenant {{tenant}}, application {{client}}"
     },
     "lost_one": "{{count}} piece of content Microsoft no longer had or Ámbar could not read",
     "lost_other": "{{count}} pieces of content Microsoft no longer had or Ámbar could not read",
@@ -921,8 +1034,10 @@
         "clientSecret": "Paste the client secret: printable characters without spaces.",
         "contentTypes": "Choose at least one thing to read.",
         "domains": "List at least one domain, such as example.org, and at most 50."
-      }
-    }
+      },
+      "eyebrow": "New connector"
+    },
+    "addAction": "Add a connector"
   },
   "timeline": {
     "fromIp": "from {{ip}}",

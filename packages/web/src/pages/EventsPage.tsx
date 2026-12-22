@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { flattenPages, useEventsList } from '../api/hooks';
 import { DataTable, TableSkeleton, type Column } from '../components/ui/DataTable';
 import { LoadMore } from '../components/ui/LoadMore';
+import { None } from '../components/ui/None';
 import { PageHeader } from '../components/ui/PageHeader';
 import { EmptyState, ErrorState, RefreshFailed, Updating } from '../components/ui/States';
 import { EventDrawer } from '../features/events/EventDrawer';
@@ -15,15 +16,24 @@ import {
   eventQueryParams,
   readEventFilters,
 } from '../features/events/event-filters';
+import { eventGist } from '../features/events/gist';
 import { OutcomeLabel } from '../features/events/OutcomeLabel';
 import { displayUser } from '../features/alerts/entities';
 import { Truncate } from '../components/ui/Truncate';
 import { useFormat } from '../lib/format';
 import { useParamUpdater } from '../lib/search-params';
+import { writeTimeRange } from '../lib/time-range';
+import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
 import { useDocumentTitle } from '../lib/document-title';
 
 const eventIdSchema = z.uuid();
 
+/**
+ * Events (direction D): the time range at the top right, the search in one toolbar, then
+ * the table; a row opens the event in a drawer. On a phone the rows are cards. The last
+ * column has the room that is left and says what each event says (`eventGist`): the raw
+ * line begins with the time and the host, which two other columns already show.
+ */
 export default function EventsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('pages.events.title'));
@@ -47,63 +57,89 @@ export default function EventsPage() {
       id: 'time',
       header: t('events.table.time'),
       cell: (event) => (
-        <time dateTime={event.ts} title={format.dateTime(event.ts)} className="whitespace-nowrap">
+        <time
+          dateTime={event.ts}
+          title={format.dateTime(event.ts)}
+          className="font-mono text-small whitespace-nowrap text-muted"
+        >
           {format.eventTime(event.ts)}
         </time>
       ),
-      className: 'w-40',
+      className: 'w-36',
     },
     {
       id: 'source',
       header: t('events.table.source'),
       cell: (event) => t(`sources.${event.source}`),
-      className: 'hidden @7xl:table-cell whitespace-nowrap w-40',
+      // The action tells most sources apart, so this waits for a very wide table.
+      className: 'hidden @min-[92rem]:table-cell whitespace-nowrap w-40',
     },
     {
       id: 'host',
       header: t('events.table.host'),
-      cell: (event) => <Truncate text={event.host} className="max-w-[9rem]" />,
-      className: 'w-36',
+      cell: (event) => (
+        <Truncate text={event.host} mono className="max-w-[7rem] text-fg @4xl:max-w-[9rem]" />
+      ),
+      className: '@4xl:w-36',
     },
     {
       id: 'action',
       header: t('events.table.action'),
-      cell: (event) => <Truncate text={event.action} mono className="max-w-[11rem]" />,
-      className: 'w-44',
+      cell: (event) => (
+        <Truncate text={event.action} mono className="max-w-[9rem] @4xl:max-w-[11rem]" />
+      ),
+      className: '@4xl:w-44',
     },
     {
       id: 'outcome',
       header: t('events.table.outcome'),
       cell: (event) => <OutcomeLabel outcome={event.outcome} />,
-      className: 'hidden @xl:table-cell w-32',
+      className: 'hidden @2xl:table-cell w-32',
     },
     {
       id: 'user',
       header: t('events.table.user'),
-      cell: (event) => (
-        <Truncate text={displayUser(event) ?? t('common.none')} className="max-w-[10rem]" />
-      ),
-      className: 'hidden @3xl:table-cell w-40',
+      cell: (event) => {
+        const user = displayUser(event);
+        return user ? <Truncate text={user} mono className="max-w-[10rem]" /> : <None />;
+      },
+      className: 'hidden @5xl:table-cell w-40',
     },
     {
       id: 'srcIp',
       header: t('events.table.srcIp'),
-      cell: (event) => <span className="whitespace-nowrap">{event.srcIp ?? t('common.none')}</span>,
-      className: 'hidden @2xl:table-cell w-36',
+      cell: (event) =>
+        event.srcIp ? (
+          <span className="font-mono text-small whitespace-nowrap">{event.srcIp}</span>
+        ) : (
+          <None feminine />
+        ),
+      className: 'hidden @4xl:table-cell w-36',
     },
     {
-      id: 'message',
-      header: t('events.table.message'),
-      cell: (event) => <Truncate text={event.message} mono />,
+      id: 'gist',
+      header: t('events.table.gist'),
+      cell: (event) => <Truncate text={eventGist(event)} mono className="text-fg" />,
       // The flexible column: it takes the room left and truncates instead of widening the
-      // table (a no-wrap cell would otherwise ask for its whole text as minimum width).
-      className: 'hidden @5xl:table-cell w-full max-w-0',
+      // table (a no-wrap cell would otherwise ask for its whole text as minimum width). It
+      // stays when the user and the address no longer fit: most lines name both.
+      className: 'hidden @xl:table-cell w-full max-w-0',
     },
   ];
 
   return (
     <section>
-      <PageHeader title={t('pages.events.title')} description={t('pages.events.description')} />
+      <PageHeader
+        title={t('pages.events.title')}
+        description={t('pages.events.description')}
+        actions={
+          <TimeRangeSelect
+            compact
+            value={filters.range}
+            onChange={(range) => update((current) => writeTimeRange(current, range))}
+          />
+        }
+      />
       <EventFilterBar
         key={EVENT_TEXT_FILTERS.map((key) => filters.text[key] ?? '').join('|')}
         filters={filters}
@@ -134,6 +170,7 @@ export default function EventsPage() {
                   getRowId={(event) => event.id}
                   rowLabel={(event) => `${event.host} ${event.action} ${format.dateTime(event.ts)}`}
                   onOpen={(event) => update({ event: event.id })}
+                  renderCard={(event) => <EventCard event={event} />}
                 />
                 <LoadMore
                   shown={events.length}
@@ -151,5 +188,26 @@ export default function EventsPage() {
         <EventDrawer id={openId.data} onClose={() => update({ event: undefined })} />
       ) : null}
     </section>
+  );
+}
+
+/** An event as a card on a phone (DFinalTelEventos): time and outcome, host and action, the gist. */
+function EventCard({ event }: { event: NormalizedEvent }) {
+  const format = useFormat();
+  return (
+    <span className="flex flex-col gap-1.5">
+      <span className="flex items-center justify-between gap-3">
+        <time dateTime={event.ts} className="font-mono text-small text-muted">
+          {format.eventTime(event.ts)}
+        </time>
+        <OutcomeLabel outcome={event.outcome} />
+      </span>
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span className="truncate font-mono font-bold text-fg">{event.host}</span>
+        <span className="truncate font-mono text-small text-muted">{event.action}</span>
+      </span>
+      {/* Log content is attacker-controlled: plain text, never markup. */}
+      <span className="block truncate font-mono text-caption text-fg">{eventGist(event)}</span>
+    </span>
   );
 }

@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,10 +14,12 @@ import { SelectField, TextField } from './Fields';
 interface TimeRangeSelectProps {
   value: TimeRange;
   onChange: (range: TimeRange) => void;
+  /** At the top right of a page (direction D): no visible label, a calendar icon. */
+  compact?: boolean;
 }
 
 /** Preset ranges plus a custom from/to range entered in local time. */
-export function TimeRangeSelect({ value, onChange }: TimeRangeSelectProps) {
+export function TimeRangeSelect({ value, onChange, compact = false }: TimeRangeSelectProps) {
   const { t } = useTranslation();
   const [custom, setCustom] = useState(value.kind === 'custom');
   const [from, setFrom] = useState(value.kind === 'custom' ? toLocalInput(value.from) : '');
@@ -31,6 +34,8 @@ export function TimeRangeSelect({ value, onChange }: TimeRangeSelectProps) {
     <div className="flex flex-wrap items-end gap-2">
       <SelectField
         label={t('timeRange.label')}
+        hideLabel={compact}
+        icon={compact ? CalendarDays : undefined}
         value={selected}
         onChange={(event) => {
           const next = event.target.value;
