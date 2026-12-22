@@ -1,0 +1,226 @@
+# Capacity
+
+What a month of events costs in disk, how fast Ámbar takes them in and how long the dashboard waits for an answer. Measured on 2026-12-22 on the code of version 0.2.0 plus migration 009 (S18).
+
+`npm run capacity` makes the numbers. It generates days of the demo company's logs, every line new, sends them through the whole pipeline (parse, store, detect, write alerts) into an empty database, and then asks for what the dashboard asks for, through the same functions as the API. Why it works that way is in [decisions/S18.md](decisions/S18.md).
+
+## In short
+
+- **Disk.** A million events take 1.66 GB. The rows are 80% of it and the indexes the rest. The largest part of a row is `fields`.
+- **Ingest.** About 6,500 events per second with everything included, as fast with two million events stored as with none. Seven tenths of that time go to storing them.
+- **Searches.** Every search of events takes under 25 ms, the median of five runs. (Until migration 009, one of them read the whole table: S18-04.) The Overview and Hosts take longer because they count every event of their range: 0.53 s for 30 days of seven hosts, and 0.36 s for a day of 35.
+- **The disk runs out long before the speed.** An organization of 35 hosts like the demo's writes about 345,000 events a day, four a second, and the server takes that whole day in under a minute.
+
+## How much an organization writes
+
+| Hosts | Events a day | One day | 30 days | 90 days | One year |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 69,000 | 115 MB | 3.4 GB | 10 GB | 42 GB |
+| 35 | 345,000 | 574 MB | 17 GB | 52 GB | 210 GB |
+
+The sizes are worked out from what a million events take. In the demo's company two of every seven hosts are busy web servers, and nine of every ten events are lines of their access logs, at 1.3 KB a row. A Windows event takes 1.9 to 2.1 KB. An organization with many workstations and few web servers writes fewer events, and larger ones.
+
+## Measurements
+
+### Thirty days of seven hosts
+
+- Machine: 2 CPU (Intel(R) Xeon(R) Processor @ 2.10GHz), 8 GiB of memory
+- Software: PostgreSQL 16.15, Node v22.23.5; shared_buffers 128MB, work_mem 4MB, effective_cache_size 4GB, random_page_cost 4
+- Data: 30 days of 1 site (seed 42), 2,072,273 events and 1,980 alerts
+
+#### Ingest
+
+| Events already stored | Events/s, everything | Events/s, storing only | Time storing |
+| --- | ---: | ---: | ---: |
+| 0 to 415,155 | 6,252 | 9,224 | 68% |
+| 415,155 to 898,054 | 6,313 | 8,798 | 72% |
+| 898,054 to 1,246,533 | 6,631 | 9,202 | 72% |
+| 1,246,533 to 1,724,536 | 6,645 | 9,216 | 72% |
+| 1,724,536 to 2,072,273 | 6,811 | 9,421 | 72% |
+
+#### Storage
+
+| Part of `events` | Size | Per million events | Share |
+| --- | ---: | ---: | ---: |
+| Rows | 2.73 GB | 1.32 GB | 79.2% |
+| Long values, compressed outside the rows | 28 MB | 14 MB | 0.8% |
+| `events_message_fts` | 148 MB | 71 MB | 4.3% |
+| `events_ts_idx` | 112 MB | 54 MB | 3.3% |
+| `events_pkey` | 84 MB | 40 MB | 2.4% |
+| `events_host_lower_ts_idx` | 79 MB | 38 MB | 2.3% |
+| `events_action_ts_idx` | 71 MB | 34 MB | 2.1% |
+| `events_source_ts_idx` | 69 MB | 33 MB | 2.0% |
+| `events_src_ip_ts_idx` | 66 MB | 32 MB | 1.9% |
+| `events_user_ts_idx` | 59 MB | 28 MB | 1.7% |
+| **Total** | 3.45 GB | 1.66 GB | 100.0% |
+
+| Source | Events | Row | `message` | `fields` |
+| --- | ---: | ---: | ---: | ---: |
+| `nginx_access` | 1,866,665 | 1,337 B | 240 B | 963 B |
+| `linux_auth` | 145,591 | 478 B | 115 B | 229 B |
+| `journald` | 33,260 | 1,682 B | 537 B | 1,007 B |
+| `sysmon` | 18,270 | 2,051 B | 924 B | 984 B |
+| `windows_event` | 8,487 | 1,869 B | 831 B | 884 B |
+
+#### Searches
+
+| Asked for | First run | Median | Slowest | How its slowest statement finds the rows |
+| --- | ---: | ---: | ---: | --- |
+| Events, last 24 hours | 9.8 ms | 5.0 ms | 10.0 ms | Index Scan `events_ts_idx`, 45 pages |
+| Events, failed, last 7 days | 14 ms | 12 ms | 14 ms | Index Scan `events_ts_idx`, 8,374 rows read and discarded, 5,886 pages |
+| Events, a quiet host, last 24 hours | 5.4 ms | 4.7 ms | 5.4 ms | Index Scan `events_host_lower_ts_idx`, 27 pages |
+| Events, a host with no events, whole period | 1.0 ms | 0.5 ms | 1.0 ms | Index Scan `events_host_lower_ts_idx`, 3 pages |
+| Events, a rare user, whole period | 2.5 ms | 2.3 ms | 2.5 ms | Index Scan `events_user_ts_idx`, 55 pages |
+| Events, a rare address, whole period | 3.3 ms | 1.1 ms | 3.3 ms | Index Scan `events_src_ip_ts_idx`, 7 pages |
+| Events, a common word (session), whole period | 15 ms | 14 ms | 16 ms | Index Scan `events_ts_idx`, 470 rows read and discarded, 394 pages |
+| Events, an uncommon word (deploy), whole period | 36 ms | 8.3 ms | 36 ms | Bitmap Index Scan `events_message_fts`, Bitmap Heap Scan `events`, 2,927 pages |
+| Events, a rare word (sekurlsa), whole period | 5.1 ms | 2.4 ms | 5.1 ms | Bitmap Index Scan `events_message_fts`, Bitmap Heap Scan `events`, 34 pages |
+| Events, a word that is nowhere, whole period | 0.6 ms | 0.6 ms | 0.6 ms | Bitmap Index Scan `events_message_fts`, Bitmap Heap Scan `events`, 4 pages |
+| Overview, last 24 hours | 126 ms | 69 ms | 126 ms | Index Only Scan `events_src_ip_ts_idx`, 9,026 pages |
+| Overview, last 7 days | 182 ms | 179 ms | 182 ms | Index Only Scan `events_src_ip_ts_idx`, 20,444 pages |
+| Overview, last 30 days | 677 ms | 531 ms | 677 ms | Index Only Scan `events_user_ts_idx`, 31,905 pages |
+| ATT&CK matrix, last 30 days | 4.1 ms | 2.1 ms | 4.1 ms | Seq Scan `alerts`, 150 pages |
+| Alerts, last 30 days | 2.7 ms | 1.7 ms | 2.7 ms | Index Scan `alerts_last_seen_idx`, 8 pages |
+| Events of one alert | 6.7 ms | 4.0 ms | 6.7 ms | Index Only Scan `alert_events_pkey`, Index Scan `events_pkey`, 403 pages |
+| Hosts | 100 ms | 85 ms | 100 ms | Bitmap Index Scan `hosts_pkey`, Bitmap Heap Scan `hosts`, Seq Scan `ingest_streams`, Index Scan `events_pkey`, 71,156 pages |
+
+### Six days of 35 hosts
+
+- Machine: 2 CPU (Intel(R) Xeon(R) Processor @ 2.10GHz), 8 GiB of memory
+- Software: PostgreSQL 16.15, Node v22.23.5; shared_buffers 128MB, work_mem 4MB, effective_cache_size 4GB, random_page_cost 4
+- Data: 6 days of 5 sites (seed 42), 2,071,587 events and 1,908 alerts
+
+#### Ingest
+
+| Events already stored | Events/s, everything | Events/s, storing only | Time storing |
+| --- | ---: | ---: | ---: |
+| 0 to 691,948 | 6,495 | 9,343 | 70% |
+| 691,948 to 1,039,208 | 6,517 | 8,896 | 73% |
+| 1,039,208 to 1,383,881 | 6,560 | 8,886 | 74% |
+| 1,383,881 to 1,722,376 | 6,447 | 8,709 | 74% |
+| 1,722,376 to 2,071,587 | 6,159 | 8,380 | 73% |
+
+#### Storage
+
+| Part of `events` | Size | Per million events | Share |
+| --- | ---: | ---: | ---: |
+| Rows | 2.73 GB | 1.32 GB | 80.8% |
+| Long values, compressed outside the rows | 28 MB | 14 MB | 0.8% |
+| `events_message_fts` | 145 MB | 70 MB | 4.3% |
+| `events_ts_idx` | 111 MB | 54 MB | 3.3% |
+| `events_pkey` | 84 MB | 41 MB | 2.5% |
+| `events_host_lower_ts_idx` | 79 MB | 38 MB | 2.3% |
+| `events_src_ip_ts_idx` | 63 MB | 30 MB | 1.9% |
+| `events_action_ts_idx` | 49 MB | 24 MB | 1.4% |
+| `events_source_ts_idx` | 47 MB | 23 MB | 1.4% |
+| `events_user_ts_idx` | 41 MB | 20 MB | 1.2% |
+| **Total** | 3.38 GB | 1.63 GB | 100.0% |
+
+| Source | Events | Row | `message` | `fields` |
+| --- | ---: | ---: | ---: | ---: |
+| `nginx_access` | 1,866,665 | 1,333 B | 239 B | 960 B |
+| `linux_auth` | 145,591 | 477 B | 115 B | 228 B |
+| `journald` | 33,249 | 1,685 B | 539 B | 1,007 B |
+| `sysmon` | 17,607 | 2,085 B | 947 B | 995 B |
+| `windows_event` | 8,475 | 1,862 B | 821 B | 889 B |
+
+#### Searches
+
+| Asked for | First run | Median | Slowest | How its slowest statement finds the rows |
+| --- | ---: | ---: | ---: | --- |
+| Events, last 24 hours | 9.8 ms | 9.4 ms | 9.8 ms | Index Scan `events_ts_idx`, 47 pages |
+| Events, failed, last 7 days | 42 ms | 23 ms | 42 ms | Index Scan `events_ts_idx`, 27,820 rows read and discarded, 23,834 pages |
+| Events, a quiet host, last 24 hours | 7.7 ms | 3.9 ms | 7.7 ms | Index Scan `events_host_lower_ts_idx`, 27 pages |
+| Events, a host with no events, whole period | 1.1 ms | 0.6 ms | 1.1 ms | Index Scan `events_host_lower_ts_idx`, 3 pages |
+| Events, a rare user, whole period | 3.5 ms | 3.5 ms | 6.2 ms | Index Scan `events_user_ts_idx`, 33 pages |
+| Events, a rare address, whole period | 1.5 ms | 1.1 ms | 1.5 ms | Index Scan `events_src_ip_ts_idx`, 7 pages |
+| Events, a common word (session), whole period | 20 ms | 16 ms | 20 ms | Index Scan `events_ts_idx`, 764 rows read and discarded, 731 pages |
+| Events, an uncommon word (deploy), whole period | 23 ms | 9.8 ms | 23 ms | Bitmap Index Scan `events_message_fts`, Bitmap Heap Scan `events`, 2,696 pages |
+| Events, a rare word (sekurlsa), whole period | 6.6 ms | 3.2 ms | 6.6 ms | Bitmap Index Scan `events_message_fts`, Bitmap Heap Scan `events`, 34 pages |
+| Events, a word that is nowhere, whole period | 0.8 ms | 0.6 ms | 0.8 ms | Bitmap Index Scan `events_message_fts`, Bitmap Heap Scan `events`, 4 pages |
+| Overview, last 24 hours | 268 ms | 184 ms | 268 ms | Index Only Scan `events_src_ip_ts_idx`, 16,514 pages |
+| Overview, last 7 days | 690 ms | 641 ms | 690 ms | Index Only Scan `events_user_ts_idx`, 55,442 pages |
+| Overview, last 30 days | 701 ms | 680 ms | 701 ms | Index Only Scan `events_user_ts_idx`, 55,446 pages |
+| ATT&CK matrix, last 30 days | 4.1 ms | 2.0 ms | 4.1 ms | Seq Scan `alerts`, 143 pages |
+| Alerts, last 30 days | 2.9 ms | 2.1 ms | 2.9 ms | Index Scan `alerts_last_seen_idx`, 11 pages |
+| Events of one alert | 8.7 ms | 4.3 ms | 8.7 ms | Index Only Scan `alert_events_pkey`, Index Scan `events_pkey`, 403 pages |
+| Hosts | 418 ms | 363 ms | 418 ms | Bitmap Index Scan `hosts_pkey`, Bitmap Heap Scan `hosts`, Seq Scan `ingest_streams`, Index Scan `events_pkey`, 356,038 pages |
+
+## What this says about the phase
+
+Each of these was tried on the thirty days above or on a copy of part of them. They are measurements, not a design: S19 and S20 decide.
+
+### Storage: `fields` says most things twice
+
+A web request is stored as its columns, as the line that arrived (240 bytes) and as `fields` (960 bytes). In there the address appears three times (`source.ip`, `source.address` and `c-ip`) and almost everything else twice, once under its ECS name and once under the name Sigma's web rules use. For the 150,000 most recent events, without indexes:
+
+| How `fields` is stored | Per event | A million events |
+| --- | ---: | ---: |
+| As it is | 1,408 B | 1.41 GB |
+| Each value once, and none that a column already holds | 825 B | 0.83 GB |
+| Not at all: read again from the line when it is needed | 392 B | 0.39 GB |
+
+PostgreSQL's own compression does not help here, because it only begins with rows over 2 KB. The second option still lets S20 search by any field. The third makes an event depend on the version of the parser that reads it, which detection over history (S21) would have to accept.
+
+### Retention: one partition a day
+
+| Removing one day, about 69,000 events | Time | Disk given back |
+| --- | ---: | --- |
+| `DELETE` and then `VACUUM` | 0.3 to 0.7 s, and then 1.7 s | None; the space is kept for new events |
+| Dropping the day's partition | 33 ms | All of it |
+
+The partitions tried were ranges of `id`, not of `ts`. Ids are UUIDv7 and follow the time of arrival, so a range of ids is a day of arrivals, the primary key can stay as it is, and looking up one event goes straight to its partition. On a copy of ten days, the first page of the last 24 hours took 0.2 ms, and so did a search for a host with no events. Planning a search took 1 to 5 ms more. That has to be measured again with 90 partitions.
+
+### Writing: the text index costs the most
+
+60,000 events through the server's own insert, the median of three runs:
+
+| The table | Events/s |
+| --- | ---: |
+| As it is | 9,284 |
+| Without the index over the text (`events_message_fts`) | 14,493 |
+| Without the five over source, host, action, user and address | 10,251 |
+| With the primary key and the time only | 16,697 |
+| With no index | 18,731 |
+| As it is, written with `COPY` | 13,670 |
+| With no index, written with `COPY` | 74,626 |
+
+`COPY` would store half again as many events per second with the same indexes. At four events a second it is the least urgent change of the phase, and it matters for loading a history or an archive (S22).
+
+### Counting: the Overview and Hosts
+
+The Overview goes four times over every event of its range (the total, the chart, the addresses and the users). Hosts reads each event of the last day one by one through the primary key, because it needs to know which delivery brought it.
+
+Counts kept by hour, host, source, action and outcome are 24,228 rows (2.6 MB) for the thirty days, and they give the total and the chart. Adding the user and the address makes 208,901 rows (19 MB), and the list of addresses goes from 255 ms to 157 ms. The lists gain less than the totals.
+
+### Text: the plan depends on a guess
+
+`session` is in one event of every 23, and a page of them is found going back in time. `sekurlsa` is in 30 events, and the index finds them. In between, PostgreSQL has to guess which way is shorter. For `deploy`, in one event of every 675, the same search on the same data took 0.9 s the first way and 11 ms the other, before and after its statistics were refreshed. S20 should not leave that to chance.
+
+### A second event store (S23)
+
+Nothing measured so far asks for one.
+
+## The target of the phase
+
+- **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
+- **Disk.** Under 1 GB per million events, indexes included. It is 1.66 GB today.
+- **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is already met with two million events.
+- **Retention.** A day removed in under a second while events keep arriving, and its disk given back.
+- **Ingest.** No slower than today.
+
+## What is not measured
+
+- **10 and 100 million events.** This machine has no room for them (S18-03). The command needs only `--days` and `--sites`.
+- **A slow disk.** Both databases fit in the machine's memory, so no number here has to wait for one. The first run of each search comes closest.
+- **People searching while events arrive,** and several of them at once.
+- **A real organization.** The lab's own installation can be measured with `--reuse` on a copy of its database.
+
+## Run it
+
+```bash
+docker compose exec postgres createdb -U centinela capacity
+npm run capacity -- --database-url postgres://centinela:centinela@localhost:5432/capacity --days 30
+```
+
+Thirty days of one site take about six minutes to load and need 5 GB free. `--sites 5` gives the 35 hosts. `--reuse` measures the same events again without loading any, for example after changing an index. The database is only for this: drop it afterwards.

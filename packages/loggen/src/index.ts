@@ -9,4 +9,12 @@ export {
   type GenerationResult,
 } from './generate.js';
 export * from './model.js';
+export {
+  atSite,
+  deliveries,
+  MAX_SCALE_DAYS,
+  MAX_SITES,
+  type Delivery,
+  type ScaleOptions,
+} from './scale.js';
 export { SCENARIOS } from './scenarios.js';

@@ -1018,6 +1018,8 @@ CREATE TABLE rule_state (
 );
 ```
 
+Migration `009` (S18) replaces `events_host_ts_idx` with `events_host_lower_ts_idx ON events (lower(host), ts DESC)`: the search compares hosts without regard to case, which an index on `host` cannot answer (S18-04).
+
 S6 adds `admin_sessions` (HMAC of the session token, user name, created, last seen, expiry, IP, user agent), `ingest_tokens` (SHA-256 of the secret, label, display prefix, created/last used/revoked timestamps and actors; migration 005 adds its scope, §8.2) and `audit_log` (time, actor, action, target, IP, `details` jsonb; `seq`, an identity column added by migration `003_audit-log-sequence.sql`, orders the rows) in migration `002_auth-sessions-tokens-audit.sql`. Integration tests create a throwaway schema per run and drop it afterwards.
 
 ### 8.1 Organizations, streams and the checkpoint (S12, migration 004)

@@ -288,7 +288,7 @@ describe('migrations', () => {
       expect.arrayContaining([
         'events_ts_idx',
         'events_source_ts_idx',
-        'events_host_ts_idx',
+        'events_host_lower_ts_idx',
         'events_src_ip_ts_idx',
         'events_user_ts_idx',
         'events_action_ts_idx',
@@ -321,6 +321,8 @@ describe('migrations 006 (S14) and 007 (S17)', () => {
   let db: TestDatabase;
   beforeAll(async () => {
     db = await createTestDatabase();
+    // These tests go up and down between 006 and 008; what came later goes down first.
+    await migrate('down');
   });
   afterAll(() => db.cleanup());
 

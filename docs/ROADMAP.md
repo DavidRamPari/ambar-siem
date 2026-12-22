@@ -78,7 +78,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 ## Phase 2 — storage and search at scale (0.3)
 
-**Goal.** Keep months of events from a real organization, search them in seconds, and delete or archive what is old. Measure first, change afterwards: a second storage engine enters only if the numbers ask for it.
+**Goal.** Keep months of events from a real organization, search them in seconds, and delete or archive what is old. Measure first, change afterwards: a second storage engine enters only if the numbers ask for it. The first measurements, and the target that comes from them, are in [CAPACITY.md](CAPACITY.md).
 
 | Session | Builds | Checked by |
 | --- | --- | --- |
