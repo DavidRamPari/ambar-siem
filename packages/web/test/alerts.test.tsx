@@ -144,6 +144,19 @@ describe('alert detail', () => {
     ).toHaveAttribute('href', 'https://github.com/SigmaHQ/Detection-Rule-License');
   });
 
+  it('says a playbook was generated with AI and not reviewed, without naming the model', async () => {
+    const alert = alertByTitle('SQL Injection Strings In URI');
+    renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+    const panel = (await screen.findByRole('heading', { name: 'Playbook' })).closest('section');
+    const playbook = within(panel as HTMLElement);
+    expect(await playbook.findByText('AI-generated — review before use')).toBeInTheDocument();
+    expect(playbook.getByText('Generated').nextElementSibling).toHaveTextContent(/^With AI, Oct 2/);
+    expect(playbook.getByText('Human review').nextElementSibling).toHaveTextContent(
+      'Not reviewed yet',
+    );
+    expect(panel).not.toHaveTextContent(/claude|opus/i);
+  });
+
   it('links techniques to attack.mitre.org and lists the related events', async () => {
     const alert = alertByTitle('SSH password spraying from a single source');
     renderApp({ path: `/alerts/${alert.id}`, language: 'en' });

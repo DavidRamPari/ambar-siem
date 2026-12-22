@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+[![CI](https://github.com/DavidRamPari/ambar-siem/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DavidRamPari/ambar-siem/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/DavidRamPari/ambar-siem?label=release&color=F0A83F)](https://github.com/DavidRamPari/ambar-siem/releases) [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-F0A83F)](LICENSE)
+
 **English** | [Español](README.es.md)
 
 Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from network devices such as FortiGate firewalls and, as an experiment, Microsoft 365's audit log, detects attacks with 2,579 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with three commands.
@@ -13,7 +15,7 @@
 
 ![Demo: the Overview, the critical alert with its timeline and Spanish playbook, the ATT&CK matrix, and a live alert arriving](docs/screenshots/demo.gif)
 
-<sub>Recorded from the real app with the demo data (41 s), before the dashboard took the Ámbar name and logo. More screenshots in [docs/screenshots](docs/screenshots).</sub>
+<sub>Recorded from the real app with the demo data (41 s). More screenshots in [docs/screenshots](docs/screenshots).</sub>
 
 ## What it is, and what it is not
 
@@ -226,7 +228,7 @@ Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first
 
 - **MITRE ATT&CK®.** Tactics and techniques from [mitre/cti](https://github.com/mitre/cti) (Enterprise matrix modified 2026-07-31). © The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.
 - **Fonts.** [Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono](packages/web/src/assets/fonts) by the Braille Institute, under the SIL Open Font License 1.1, self-hosted.
-- **Playbooks.** Every playbook in [`content/`](content) was written by Anthropic's Claude through the Message Batches API with [`tools/content-pack`](tools/content-pack) and is marked "AI-generated — review before use" in the dashboard and `"review": "unreviewed"` in its file until a person checks it.
+- **Playbooks.** Every playbook in [`content/`](content) was generated with AI, by [`tools/content-pack`](tools/content-pack), and is marked "AI-generated — review before use" in the dashboard and `"review": "unreviewed"` in its file until a person checks it.
 
 ## Contributing
 

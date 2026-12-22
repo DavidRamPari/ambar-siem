@@ -476,7 +476,7 @@
     "attribution": {
       "rule": "Based on the rule",
       "generated": "Generated",
-      "generatedValue": "{{model}}, {{date}}",
+      "generatedValue": "With AI, {{date}}",
       "review": "Human review",
       "unreviewed": "Not reviewed yet",
       "reviewStatus": "Status: {{status}}"
