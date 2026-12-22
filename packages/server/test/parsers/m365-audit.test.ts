@@ -65,7 +65,7 @@ describe('m365_audit parser', () => {
     expect(parserInputOf('m365_audit')).toBe('object');
   });
 
-  it('reads a failed sign-in: account, address, AADSTS code and reason', () => {
+  it('reads a failed sign-in: account, address, AADSTS error number and reason', () => {
     const event = parse(
       envelope(signin({ at: AT, user: 'Ana@Example.org', ip: '203.0.113.45', failed: true })),
     );
@@ -90,7 +90,7 @@ describe('m365_audit parser', () => {
       'organization.id': TENANT_ID,
       Operation: 'UserLoginFailed',
       UserId: 'Ana@Example.org',
-      ErrorCode: '50126',
+      ErrorNumber: '50126',
       LogonError: 'InvalidUserNameOrPassword',
       RequestType: 'Login:login',
       RecordType: 15,
@@ -103,11 +103,14 @@ describe('m365_audit parser', () => {
     const ok = signin({ at: AT, user: 'ana@example.org', ip: '198.51.100.7', failed: false });
     expect(parse(JSON.stringify(ok)).outcome).toBe('success');
     // "a value of Succeeded for ResultStatus indicates only that the HTTP operation was
-    // successful": the logon result is in LogonError and ErrorCode.
+    // successful": the logon result is in LogonError and in the AADSTS code, which the
+    // schema calls ErrorCode and a tenant's records ErrorNumber (S17-T03).
     const withReason = { ...ok, LogonError: 'UserAccountNotFound' };
     expect(parse(JSON.stringify(withReason)).outcome).toBe('failure');
-    expect(parse(JSON.stringify({ ...ok, ErrorCode: '50053' })).outcome).toBe('failure');
-    expect(parse(JSON.stringify({ ...ok, ErrorCode: 0 })).outcome).toBe('success');
+    for (const name of ['ErrorNumber', 'ErrorCode']) {
+      expect(parse(JSON.stringify({ ...ok, [name]: '50053' })).outcome, name).toBe('failure');
+      expect(parse(JSON.stringify({ ...ok, [name]: 0 })).outcome, name).toBe('success');
+    }
     expect(parse(JSON.stringify({ ...ok, Operation: 'UserLoginFailed' })).outcome).toBe('failure');
   });
 

@@ -1,16 +1,30 @@
 /**
- * Microsoft 365 audit records for tests (S17), built from the documented format: the
- * common, Entra ID, STS logon and Exchange admin schemas of Microsoft's "Office 365
- * Management Activity API schema" page and the records in its API reference's sample. No
- * tenant was available, so nothing here was recorded: every id, name and address is a
- * placeholder (documentation ranges for addresses, `example.org` for domains).
+ * Microsoft 365 audit records for tests (S17). The functions build them from the
+ * documented format: the common, Entra ID, STS logon and Exchange admin schemas of
+ * Microsoft's "Office 365 Management Activity API schema" page and the records in its API
+ * reference's sample. `recordedRecords` are ones a trial tenant sent (S17-T01), anonymized.
+ * Every id, name and address here is a placeholder (documentation ranges for addresses,
+ * `example.org` and `example.onmicrosoft.com` for domains).
  */
+import { readFileSync } from 'node:fs';
 
 export const TENANT_ID = '00000000-0000-4000-8000-00000000aaaa';
 export const CLIENT_ID = '00000000-0000-4000-8000-00000000bbbb';
 export const DOMAINS = ['example.org', 'example.onmicrosoft.com'];
 
 export type AuditRecordJson = Record<string, unknown>;
+
+/**
+ * The records of `m365-recorded.ndjson`, in the order they happened: what Microsoft sent
+ * about one account that signs in with a second factor, reads and sends mail, and about
+ * the tenant's own setup.
+ */
+export function recordedRecords(): AuditRecordJson[] {
+  return readFileSync(new URL('./m365-recorded.ndjson', import.meta.url), 'utf8')
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line) as AuditRecordJson);
+}
 
 let sequence = 0;
 
@@ -29,7 +43,7 @@ interface SigninInput {
   at: Date;
   user: string;
   ip: string;
-  /** `UserLoginFailed` with an AADSTS code and a reason, or `UserLoggedIn`. */
+  /** `UserLoginFailed` with an AADSTS error number and a reason, or `UserLoggedIn`. */
   failed: boolean;
   id?: string;
 }
@@ -62,7 +76,7 @@ export function signin(input: SigninInput): AuditRecordJson {
     Target: [{ ID: '00000000-0000-0000-c000-000000000000', Type: 0 }],
     TargetContextId: TENANT_ID,
     ApplicationId: '00000000-0000-4000-8000-0000000000a1',
-    ErrorCode: input.failed ? '50126' : '0',
+    ErrorNumber: input.failed ? '50126' : '0',
     ...(input.failed ? { LogonError: 'InvalidUserNameOrPassword' } : {}),
   };
 }

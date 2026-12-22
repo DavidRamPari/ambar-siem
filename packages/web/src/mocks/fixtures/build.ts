@@ -698,7 +698,7 @@ class EventFactory {
       Workload: 'AzureActiveDirectory',
       UserId: input.user,
       ActorIpAddress: input.ip,
-      ErrorCode: '50126',
+      ErrorNumber: '50126',
       LogonError: 'InvalidUserNameOrPassword',
     };
     return this.push(
