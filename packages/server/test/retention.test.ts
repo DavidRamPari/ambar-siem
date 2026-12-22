@@ -181,8 +181,8 @@ describe("PostgreSQL's lock table", () => {
                current_setting('max_prepared_transactions')::int) AS slots`,
     );
     const slots = rows[0]?.slots ?? 0;
-    // Ten locks a day, for its table and its indexes, and for every connection of the pool.
-    const fits = Math.floor(slots / (db.pool.options.max * 10)) - 1;
+    // Ten tables' worth of locks for every connection of the pool.
+    const fits = Math.floor(slots / (db.pool.options.max * 9)) - 1;
     expect(await locksToRaise(db.pool, fits)).toBeNull();
     const raise = await locksToRaise(db.pool, fits * 3);
     expect(raise).toBeGreaterThan(rows[0]?.slots ? 64 : 0);
