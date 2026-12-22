@@ -184,6 +184,23 @@ export async function getEvent(pool: Pool, id: string): Promise<NormalizedEvent 
 }
 
 /**
+ * These events, those that are still stored. An id does not say the day of its event, so
+ * each comes with its time and PostgreSQL goes straight to it.
+ */
+export async function eventsAt(
+  pool: Pool,
+  places: readonly { readonly t: string; readonly eventId: string }[],
+): Promise<NormalizedEvent[]> {
+  if (places.length === 0) return [];
+  const { rows } = await pool.query<EventRow>(
+    `SELECT ${EVENT_COLUMNS} FROM unnest($1::timestamptz[], $2::uuid[]) AS place (ts, id)
+       JOIN events e ON e.ts = place.ts AND e.id = place.id`,
+    [places.map(({ t }) => t), places.map(({ eventId }) => eventId)],
+  );
+  return rows.map(eventFromRow);
+}
+
+/**
  * How far from an alert's first and last times its events are looked for. None happened
  * before the first, and one can be dated after the last by as much as the pipeline accepts,
  * a week at most (`MAX_FUTURE_SKEW_SECONDS`). A day more on each side costs nothing.

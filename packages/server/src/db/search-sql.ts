@@ -9,7 +9,11 @@
  * events of its period.
  */
 import type { Comparison, FieldTest, Pattern, Search } from '@centinela/shared';
+import type { Wanted } from '../detection/hunt.js';
+import type { Said } from '../detection/sigma/modifiers.js';
+import type { PatternToken } from '../detection/sigma/pattern.js';
 import { fieldValueSql, originsOf, storedNames } from './event-field-sql.js';
+import { sourcesFor } from './logsources.js';
 import type { SqlParams } from './sql.js';
 
 /** The expression of the `events_words` index: every word an event says (migration 012). */
@@ -337,6 +341,17 @@ function neededByField(name: string, test: FieldTest): Needed | undefined {
   return { kind: 'or', parts: [{ kind: 'address', address }, asField] };
 }
 
+/** What is needed when all of the parts hold, or one of them, by what each one needs. */
+function neededTogether(
+  kind: 'and' | 'or',
+  parts: readonly (Needed | undefined)[],
+): Needed | undefined {
+  const known = parts.filter((part) => part !== undefined);
+  // In an `or`, a part that needs nothing lets any event in.
+  if (known.length === 0 || (kind === 'or' && known.length < parts.length)) return undefined;
+  return { kind, parts: known };
+}
+
 /** What every event that a search finds has; undefined when no index can tell. */
 export function neededFor(search: Search): Needed | undefined {
   switch (search.kind) {
@@ -351,37 +366,78 @@ export function neededFor(search: Search): Needed | undefined {
     case 'field':
       return neededByField(search.field, search.test) ?? neededWords(wordsOfTest(search.test));
     case 'and':
-    case 'or': {
-      const parts = search.parts.flatMap((part) => neededFor(part) ?? []);
-      // In an `or`, a part that needs nothing lets any event in.
-      if (parts.length === 0) return undefined;
-      if (search.kind === 'or' && parts.length < search.parts.length) return undefined;
-      return { kind: search.kind, parts };
-    }
+    case 'or':
+      return neededTogether(search.kind, search.parts.map(neededFor));
   }
 }
 
-function neededSql(needed: Needed, params: SqlParams): string {
-  switch (needed.kind) {
-    case 'words': {
-      // Letters and digits only, so there is nothing to escape inside the quotes.
-      const words = needed.words.map(({ text, whole }) => `'${text}'${whole ? '' : ':*'}`);
-      return `${EVENT_WORDS} @@ to_tsquery('simple', ${params.add(words.join(' & '))})`;
+/** The pattern of a rule as one of a search. A dash of any kind is never part of a word. */
+function patternOfRule(tokens: readonly PatternToken[]): Pattern {
+  const pieces: Pattern[number][] = [];
+  for (const token of tokens) {
+    const last = pieces[pieces.length - 1];
+    if (token.kind === 'any' || token.kind === 'one') {
+      pieces.push({ any: token.kind === 'any' ? 'many' : 'one' });
+      continue;
     }
-    case 'address':
-      return `e.src_ip = ${params.add(needed.address)}::inet`;
-    case 'named': {
-      // Taken as they are and not as text to divide in words. A quote or a backslash inside
-      // the quotes is written twice.
-      const values = needed.values.map((value) => `'${value.replaceAll(/['\\]/g, '$&$&')}'`);
-      return `${EVENT_WORDS} @@ ${params.add(values.join(' | '))}::tsquery`;
-    }
-    case 'and':
-    case 'or': {
-      const parts = needed.parts.map((part) => neededSql(part, params));
-      return `(${parts.join(needed.kind === 'and' ? ' AND ' : ' OR ')})`;
-    }
+    const text = token.kind === 'text' ? token.text : ' ';
+    if (typeof last === 'string') pieces[pieces.length - 1] = last + text;
+    else pieces.push(text);
   }
+  return pieces;
+}
+
+/** The words of what the events of a rule say (S21). */
+function neededBySaid(said: Said): Needed | undefined {
+  return said.kind === 'like'
+    ? neededWords(wordsOf(patternOfRule(said.pattern), { start: false, end: false }))
+    : neededTogether(said.kind, said.parts.map(neededBySaid));
+}
+
+/** The text of a `tsquery` for what needs nothing but words; undefined for anything else. */
+function wordsQuery(needed: Needed): string | undefined {
+  if (needed.kind === 'words') {
+    // Letters and digits only, so there is nothing to escape inside the quotes.
+    return needed.words.map(({ text, whole }) => `'${text}'${whole ? '' : ':*'}`).join(' & ');
+  }
+  if (needed.kind !== 'and' && needed.kind !== 'or') return undefined;
+  const parts = needed.parts.flatMap((part) => wordsQuery(part) ?? []);
+  if (parts.length < needed.parts.length) return undefined;
+  return parts.map((part) => `(${part})`).join(needed.kind === 'and' ? ' & ' : ' | ');
+}
+
+function neededSql(needed: Needed, params: SqlParams): string {
+  if (needed.kind === 'address') return `e.src_ip = ${params.add(needed.address)}::inet`;
+  if (needed.kind === 'named') {
+    // Taken as they are and not as text to divide in words. A quote or a backslash inside
+    // the quotes is written twice.
+    const values = needed.values.map((value) => `'${value.replaceAll(/['\\]/g, '$&$&')}'`);
+    return `${EVENT_WORDS} @@ ${params.add(values.join(' | '))}::tsquery`;
+  }
+  // All the words in one question. A rule can need thousands, and for each question that is put
+  // to an event, and not to the index, PostgreSQL takes the words out of it once more.
+  const words = wordsQuery(needed);
+  if (words !== undefined || needed.kind === 'words') {
+    return `${EVENT_WORDS} @@ to_tsquery('simple', ${params.add(words)})`;
+  }
+  const parts = needed.parts.map((part) => neededSql(part, params));
+  return `(${parts.join(needed.kind === 'and' ? ' AND ' : ' OR ')})`;
+}
+
+/**
+ * The events that can match a rule: those of its sources that say what it needs. An index
+ * finds them by the words of that or, when it has none, by those of the sources' names.
+ */
+export function wantedCondition({ logsource, said }: Wanted, params: SqlParams): string {
+  const sources = sourcesFor(logsource);
+  const words =
+    (said === null ? undefined : neededBySaid(said)) ??
+    neededTogether(
+      'or',
+      sources.map((name) => neededWords(wordsOf([name], { start: false, end: false }))),
+    );
+  const ofSources = `e.source = ANY (${params.add(sources)}::text[])`;
+  return `(${ofSources}${words === undefined ? '' : ` AND ${neededSql(words, params)}`})`;
 }
 
 /** The conditions of a search on `events e`, to join with `AND`. */
