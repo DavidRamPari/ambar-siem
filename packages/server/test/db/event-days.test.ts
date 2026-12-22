@@ -96,7 +96,7 @@ describe('the days of events', () => {
       `SELECT (SELECT count(*) FROM pg_index WHERE indrelid = 'events'::regclass) AS whole,
               (SELECT count(*) FROM pg_index WHERE indrelid = 'events_20261222'::regclass) AS day`,
     );
-    expect(rows[0]).toEqual({ whole: '8', day: '8' });
+    expect(rows[0]).toEqual({ whole: '9', day: '9' });
   });
 
   it('are made once when several processes ask at the same time', async () => {

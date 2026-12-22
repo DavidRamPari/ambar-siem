@@ -1,0 +1,346 @@
+/**
+ * The search language in SQL (S20, ARCHITECTURE §8.7). What a person types always travels in
+ * parameters; the text of the statement comes from this folder.
+ *
+ * A search becomes two conditions. The exact one is what was asked for. The other is what an
+ * index can answer: the words that an event must have, or the field with its value, and it
+ * holds for every event the exact one holds for. An event is never missed because of an
+ * index, and a search that no index can help with (`*katz*`, `sc-bytes>5000`) reads the
+ * events of its period.
+ */
+import type { Comparison, FieldTest, Pattern, Search } from '@centinela/shared';
+import { fieldValueSql, originsOf } from './event-field-sql.js';
+import type { SqlParams } from './sql.js';
+
+/** The expression of the `events_words` index: every word an event says (migration 012). */
+export const EVENT_WORDS = `event_words(e.source, e.host, e.category, e.action, e.outcome,
+      e.user_name, e.src_ip, e.src_port, e.message, e.fields)`;
+
+// ---- the words an index knows ----------------------------------------------------------
+
+/** A word of the index, or the beginning of one. */
+export interface IndexWord {
+  readonly text: string;
+  readonly whole: boolean;
+}
+
+/** Longer runs are stored in pieces of this size (migration 012). */
+const LONGEST_WORD = 200;
+/** What PostgreSQL's parser reads as a number, and parts from the letters after it: `1e5abc`. */
+const SCIENTIFIC = /^\d+e\d+(?=\D)/i;
+
+/**
+ * Whether PostgreSQL surely takes a character for part of a word, and gives its lower case
+ * back to it: ASCII letters and digits, and the letters of most languages.
+ */
+function isPlain(character: string): boolean {
+  if (/[A-Za-z0-9]/.test(character)) return true;
+  const lower = character.toLowerCase();
+  return (
+    /^\p{L}$/u.test(character) &&
+    character.length === 1 &&
+    character.toUpperCase().toLowerCase() === lower
+  );
+}
+
+/**
+ * The words that a text needs to have to look like the pattern. `loose.start` and
+ * `loose.end` say that the text may go on, without a space, before or after what the pattern
+ * says. A piece of a word at a loose end, or next to a wildcard, is good only for its beginning.
+ */
+export function wordsOf(
+  pattern: Pattern,
+  loose: { readonly start: boolean; readonly end: boolean },
+): IndexWord[] {
+  const words = new Map<string, IndexWord>();
+  const add = (text: string, whole: boolean) => words.set(`${whole} ${text}`, { text, whole });
+  pattern.forEach((piece, index) => {
+    if (typeof piece !== 'string') return;
+    const opens = index === 0 && !loose.start;
+    const closes = index === pattern.length - 1 && !loose.end;
+    // Anything beyond ASCII may be part of a word; `isPlain` says of which it is sure.
+    for (const run of piece.matchAll(/[A-Za-z0-9\u0080-\uffff]+/g)) {
+      if (run.index === 0 && !opens) continue;
+      const characters = Array.from(run[0]);
+      const unsure = characters.findIndex((character) => !isPlain(character));
+      const sure = unsure === -1 ? run[0] : characters.slice(0, unsure).join('');
+      if (sure === '') continue;
+      const ends = run.index + run[0].length < piece.length || closes;
+      const text = sure.slice(0, LONGEST_WORD);
+      const number = SCIENTIFIC.exec(text)?.[0] ?? '';
+      if (number !== '') add(number, true);
+      add(text.slice(number.length), ends && text.length === run[0].length);
+    }
+  });
+  return [...words.values()];
+}
+
+// ---- what a text looks like ------------------------------------------------------------
+
+/** A `LIKE` pattern: `%` and `_` are its wildcards, and a backslash makes them plain. */
+function likePattern(pattern: Pattern): string {
+  return pattern
+    .map((piece) =>
+      typeof piece === 'string'
+        ? piece.replaceAll(/[\\%_]/g, '\\$&')
+        : piece.any === 'many'
+          ? '%'
+          : '_',
+    )
+    .join('');
+}
+
+/**
+ * Where a word begins: at the start, or after what is not part of one. An accent written
+ * apart from its letter, as macOS does in the names of files, is part of the word for the
+ * index, and PostgreSQL's class of letters leaves it out.
+ */
+const WORD_START = String.raw`(?:^|[^[:alnum:]\u0300-\u036f])`;
+
+/** The pattern as a regular expression of PostgreSQL, from where a word begins. */
+function fromWordStart(pattern: Pattern): string {
+  const pieces = pattern.map((piece) =>
+    typeof piece === 'string'
+      ? // Before an ASCII mark a backslash takes any meaning from it.
+        piece.replaceAll(/[!-/:-@[-`{-~]/g, '\\$&')
+      : piece.any === 'many'
+        ? '.*'
+        : '.',
+  );
+  return WORD_START + pieces.join('');
+}
+
+/**
+ * Names of `fields` that say how Ámbar classified the event and not what the log said. A
+ * word is not looked for in them; `action:`, `category:` and `outcome:` are.
+ */
+const CLASSIFICATION = "'{event.action,event.category,event.outcome}'";
+
+/** Text anywhere an event says something: its line, who and where, and each value. */
+function saysText(pattern: Pattern, params: SqlParams): string {
+  const [first] = pattern;
+  const startsWord = typeof first === 'string' && /^[\p{L}\p{N}]/u.test(first);
+  const [operator, sought] = startsWord
+    ? ['~*', params.add(fromWordStart(pattern))]
+    : ['ILIKE', params.add(`%${likePattern(pattern)}%`)];
+  // One look at all the values together, for the longest word asked, spares most events the
+  // look at each. Letters and digits are written in JSON as they are.
+  const [longest] = pattern
+    .flatMap((piece) => (typeof piece === 'string' ? (piece.match(/[A-Za-z0-9]+/g) ?? []) : []))
+    .sort((a, b) => b.length - a.length);
+  const glance =
+    longest === undefined ? '' : `e.fields::text ILIKE ${params.add(`%${longest}%`)} AND `;
+  return `(e.message ${operator} ${sought} OR e.host ${operator} ${sought}
+      OR e.user_name ${operator} ${sought} OR host(e.src_ip) ${operator} ${sought}
+      OR e.src_port::text ${operator} ${sought}
+      OR (${glance}EXISTS (SELECT 1 FROM jsonb_each_text(e.fields) AS f
+        WHERE f.key <> ALL (${CLASSIFICATION}::text[]) AND f.value ${operator} ${sought})))`;
+}
+
+// ---- what a value looks like -----------------------------------------------------------
+
+const NUMBER = "'^-?[0-9]{1,15}([.][0-9]{1,6})?$'";
+const IPV4 = "'^(?:(?:0|[1-9][0-9]{0,2})[.]){3}(?:0|[1-9][0-9]{0,2})$'";
+const IPV6 = "'^[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*$'";
+
+/** The operator as it is in SQL; the four are the same there. */
+const comparisons: Readonly<Record<Comparison, string>> = {
+  '<': '<',
+  '<=': '<=',
+  '>': '>',
+  '>=': '>=',
+};
+
+/** Whether a value, given as text, passes a test. */
+function passes(value: string, test: FieldTest, params: SqlParams): string {
+  switch (test.kind) {
+    case 'present':
+      return `${value} IS NOT NULL`;
+    case 'like':
+      return `${value} ILIKE ${params.add(likePattern(test.pattern))}`;
+    case 'compare':
+      return `CASE WHEN ${value} ~ ${NUMBER}
+      THEN ${value}::numeric ${comparisons[test.op]} ${params.add(test.number)}::numeric END`;
+    case 'network': {
+      const written = test.address.includes(':') ? IPV6 : IPV4;
+      const network = params.add(`${test.address}/${test.bits}`);
+      return `CASE WHEN ${value} ~ ${written} AND pg_input_is_valid(${value}, 'inet')
+      THEN ${value}::inet <<= ${network}::inet END`;
+    }
+  }
+}
+
+/** The names the dashboard uses, which are columns of the table. */
+const COLUMNS: Readonly<Record<string, string>> = {
+  source: 'e.source',
+  host: 'e.host',
+  category: 'e.category',
+  action: 'e.action',
+  outcome: 'e.outcome',
+  user: 'e.user_name',
+  ip: 'host(e.src_ip)',
+  port: 'e.src_port::text',
+  message: 'e.message',
+};
+/** The value a name has in an event, as text: a column of the dashboard, or a field. */
+export function searchValueSql(name: string, params: SqlParams): string {
+  return Object.hasOwn(COLUMNS, name)
+    ? `(${COLUMNS[name] ?? ''})::text`
+    : fieldValueSql(name, params);
+}
+
+const plainText = (test: FieldTest): string | undefined =>
+  test.kind === 'like' && test.pattern.length <= 1 && typeof (test.pattern[0] ?? '') === 'string'
+    ? ((test.pattern[0] as string | undefined) ?? '')
+    : undefined;
+
+/** Whether a column passes a test, in the way its own index can answer when there is one. */
+function columnPasses(name: string, test: FieldTest, params: SqlParams): string {
+  const text = plainText(test);
+  if (text !== undefined && ['source', 'category', 'action', 'outcome'].includes(name)) {
+    // Ámbar's own words, which its parsers write in lower case, as the index holds them.
+    return `${COLUMNS[name]} = ${params.add(text.toLowerCase())}`;
+  }
+  if (text !== undefined && name === 'host') {
+    return `lower(e.host) = lower(${params.add(text)})`;
+  }
+  if (test.kind === 'network' && name === 'ip') {
+    return `e.src_ip <<= ${params.add(`${test.address}/${test.bits}`)}::inet`;
+  }
+  if (test.kind === 'compare' && name === 'port') {
+    return `e.src_port ${comparisons[test.op]} ${params.add(test.number)}::numeric`;
+  }
+  return passes(COLUMNS[name] ?? '', test, params);
+}
+
+/** The words that any value that passes the test has. */
+function wordsOfTest(test: FieldTest): IndexWord[] {
+  if (test.kind === 'like') return wordsOf(test.pattern, { start: false, end: false });
+  if (test.kind !== 'network' || test.address.includes(':')) return [];
+  // The octets of the network that are whole.
+  const octets = test.address.split('.').slice(0, Math.floor(test.bits / 8));
+  return [...new Set(octets)].map((text) => ({ text, whole: true }));
+}
+
+/** Whether a field, or a column of the dashboard, passes a test. */
+function fieldPasses(name: string, test: FieldTest, params: SqlParams): string {
+  const inFields = unknowable(passes(fieldValueSql(name, params), test, params));
+  if (!Object.hasOwn(COLUMNS, name)) return inFields;
+  // A log can have a field of its own with the name of a column: FortiGate's `action`.
+  return `(${columnPasses(name, test, params)} OR ${inFields})`;
+}
+
+// ---- a search --------------------------------------------------------------------------
+
+/**
+ * PostgreSQL has no statistics for most of these conditions and would take them for true
+ * once in two hundred events, so it would read a whole period where the first page is a few
+ * rows away. Of a `CASE` it supposes one in two.
+ */
+const unknowable = (condition: string): string => `CASE WHEN ${condition} THEN true ELSE false END`;
+
+/** True for the events that were asked for; false or null for the rest. */
+function exactly(search: Search, params: SqlParams): string {
+  switch (search.kind) {
+    case 'everything':
+      return 'true';
+    case 'text':
+      return unknowable(saysText(search.pattern, params));
+    case 'field':
+      return fieldPasses(search.field, search.test, params);
+    case 'not':
+      return `(${exactly(search.part, params)}) IS NOT TRUE`;
+    case 'and':
+    case 'or': {
+      const parts = search.parts.map((part) => exactly(part, params));
+      return `(${parts.join(search.kind === 'and' ? ' AND ' : ' OR ')})`;
+    }
+  }
+}
+
+/** What an index can answer about a search. */
+export type Needed =
+  /** The event has all of these words. */
+  | { readonly kind: 'words'; readonly words: readonly IndexWord[] }
+  /** It has one of these fields with its value, compared as JSON does. */
+  | { readonly kind: 'fields'; readonly ways: readonly Readonly<Record<string, string | number>>[] }
+  | { readonly kind: 'and' | 'or'; readonly parts: readonly Needed[] };
+
+const neededWords = (words: readonly IndexWord[]): Needed | undefined =>
+  words.length === 0 ? undefined : { kind: 'words', words };
+
+/**
+ * A field with its value. JSON tells `10` from `"10"` and one case from the other, so this
+ * serves for values without letters, in each of the ways and names they can be stored under.
+ */
+function neededField(name: string, test: FieldTest): Needed | undefined {
+  const text = plainText(test);
+  if (text === undefined || /[^ -@[-`{-~]/.test(text)) return undefined;
+  const origins = originsOf(name);
+  if (origins.some(({ from, derivation }) => from.startsWith('@') || derivation === 'base')) {
+    return undefined;
+  }
+  const values: (string | number)[] = [text];
+  if (/^-?\d+(?:\.\d+)?$/.test(text) && Number.isFinite(Number(text))) values.push(Number(text));
+  const names = new Set([name, ...origins.map(({ from }) => from)]);
+  return {
+    kind: 'fields',
+    ways: [...names].flatMap((stored) => values.map((value) => ({ [stored]: value }))),
+  };
+}
+
+/** What every event that a search finds has; undefined when no index can tell. */
+export function neededFor(search: Search): Needed | undefined {
+  switch (search.kind) {
+    case 'everything':
+    case 'not':
+      return undefined;
+    case 'text':
+      // Text is found where a word begins, unless it begins with a wildcard.
+      return neededWords(
+        wordsOf(search.pattern, { start: typeof search.pattern[0] !== 'string', end: true }),
+      );
+    case 'field':
+      return (
+        (Object.hasOwn(COLUMNS, search.field)
+          ? undefined
+          : neededField(search.field, search.test)) ?? neededWords(wordsOfTest(search.test))
+      );
+    case 'and':
+    case 'or': {
+      const parts = search.parts.flatMap((part) => neededFor(part) ?? []);
+      // In an `or`, a part that needs nothing lets any event in.
+      if (parts.length === 0) return undefined;
+      if (search.kind === 'or' && parts.length < search.parts.length) return undefined;
+      return { kind: search.kind, parts };
+    }
+  }
+}
+
+function neededSql(needed: Needed, params: SqlParams): string {
+  switch (needed.kind) {
+    case 'words': {
+      // Letters and digits only, so there is nothing to escape inside the quotes.
+      const words = needed.words.map(({ text, whole }) => `'${text}'${whole ? '' : ':*'}`);
+      return `${EVENT_WORDS} @@ to_tsquery('simple', ${params.add(words.join(' & '))})`;
+    }
+    case 'fields': {
+      const ways = needed.ways.map(
+        (way) => `e.fields @> ${params.add(JSON.stringify(way))}::jsonb`,
+      );
+      return `(${ways.join(' OR ')})`;
+    }
+    case 'and':
+    case 'or': {
+      const parts = needed.parts.map((part) => neededSql(part, params));
+      return `(${parts.join(needed.kind === 'and' ? ' AND ' : ' OR ')})`;
+    }
+  }
+}
+
+/** The conditions of a search on `events e`, to join with `AND`. */
+export function searchConditions(search: Search, params: SqlParams): string[] {
+  const needed = neededFor(search);
+  const exact = exactly(search, params);
+  return needed === undefined ? [exact] : [neededSql(needed, params), exact];
+}

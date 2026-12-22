@@ -29,8 +29,8 @@ import type { Logger } from './logger.js';
 /** Between two runs, and between the start and the first one. */
 export const RETENTION_INTERVAL_MS = 10 * 60_000;
 
-/** What a search locks of each day it reads: its table and its eight indexes. */
-const LOCKS_PER_DAY = 9;
+/** What a search locks of each day it reads: its table and its nine indexes. */
+const LOCKS_PER_DAY = 10;
 
 export interface RetentionRunner {
   /** Make the days that are missing and remove those that are due; returns the days removed. */
