@@ -83,7 +83,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 | Session | Builds | Checked by |
 | --- | --- | --- |
 | S18 | Measurements: a generator at scale (10 and 100 million events), ingest rate, disk per million events, time of typical searches. The target of the phase comes from here | A capacity table with measured numbers and the machine they came from |
-| S19 | Partitions by day, retention by policy, bulk loading, an index review, the organization column on the remaining tables, and a checkpoint position that does not follow the server's clock (S12-R09) | Ingest is faster than today's 6,000 events/s; dropping a day is immediate; the migration runs on a database with data and loses nothing |
+| S19 | Partitions by day, retention by policy, the organization column on the remaining tables, and a checkpoint position that does not follow the server's clock (S12-R09) | Dropping a day is immediate; the migration runs on a database with data and loses nothing; ingest is no slower and searches keep to the target |
+| S19b | What is stored of an event: each value once, the index review and bulk loading (S19-08) | Under 1 GB per million events; ingest is faster than today's 6,000 events/s; every event reads back exactly as it was parsed |
 | S20 | A search language (field and value, and, or, not, wildcards, time range), saved searches, export, and the most frequent values of a field | Every query becomes parameterized SQL; hostile input tested; times measured on the database of S18 |
 | S21 | Retro-hunt: run a Sigma rule over stored history | A rule gives the same matches live and over history |
 | S22 | Archive: old days move to compressed files and come back by range | Archiving and restoring a day returns exactly the same events |

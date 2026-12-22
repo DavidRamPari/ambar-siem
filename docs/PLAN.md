@@ -600,3 +600,31 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S18.** Changing how events are stored. What the measurements show to be wrong is written down for S19, except an index that no query could use, which is replaced here.
+
+---
+
+## S19 — Events by day
+
+**Depends on.** S18, whose numbers it answers to. It touches nothing of the dashboard but the name of one audit action, so it can run while S50 is reviewed.
+
+**Owns.** `packages/server/migrations/010_events-by-day.sql`, `packages/server/src/db/event-days.ts`, `packages/server/src/retention.ts`, `packages/server/src/pipeline/event-ids.ts`, and what reads or writes events in `packages/server/src/db/`; `docs/decisions/S19.md`; §8.5 of the architecture, which is written before the code.
+
+**Goal.** An installation keeps the days its owner chose and its disk stops growing, without anyone doing it by hand, and removing a day costs nothing to who is working.
+
+**Build.**
+
+1. `events` divided by the UTC day of `ts`, and a migration that divides what is already stored.
+2. The tables of the days: the next ones made ahead, those of old events when they arrive, and a place for what has none.
+3. Retention by days and by disk, off by default, that keeps the events of every alert and leaves each removal in the audit log.
+4. The organization on the tables that lack it (§8.1), and ids that go on after the stored ones when the clock is set back (S12-R09).
+
+**Acceptance.**
+
+- Going up and down over a database with data leaves every column of every event as it was, and the migration itself fails if one is missing.
+- A day is removed in under a second while events keep arriving, and none of those is lost.
+- The events of an alert are there after their day is removed.
+- With 90 days stored every search of S18 stays far from the second the phase allows, ingest is no slower, and the numbers are in `docs/CAPACITY.md`.
+- A test repeats the case of S12-R09 and the alert fires.
+- No gate drops.
+
+**Not in S19.** What is stored of each event, the index review and loading with `COPY` (S19b); showing the retention in the dashboard, which waits for the new screens; a limit on what one sender can store in a day (S41).

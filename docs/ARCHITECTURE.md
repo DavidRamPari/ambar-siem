@@ -922,7 +922,7 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 - The snapshot holds, per correlation rule with open windows, its groups with their matches and the watermark at which each last took one; the ids and detection times of the buffered events; the last released order key; and the newest detection time. A rule's state is keyed by its id and a fingerprint of its correlation block (type, rules, `group-by`, timespan, thresholds, field), so state saved for a rule that changed or disappeared is dropped and the rest is kept.
 - The snapshot is JSON, compressed, with a version. A snapshot of another version, or one that fails validation (its shape, a time no date can hold, a timestamp that is not a date), is not used: the detector starts clean and the position is kept.
 - The server writes the checkpoint when it shuts down cleanly (after the last request, before the pool closes) and every `DETECTOR_CHECKPOINT_SECONDS` while something changed. The command line and the demo keep their state for the length of a run and never write one.
-- On start (`Pipeline.restore`, which `ingest` waits for) the server restores the snapshot, reads the buffered events back by id, then reads every event stored after the checkpoint's position by a stream that is not the command line's, in id order, and hands them to the buffer. On its first start against a database it only marks the newest stored event as its position.
+- On start (`Pipeline.restore`, which `ingest` waits for) the server restores the snapshot, reads the buffered events back by id, then reads every event stored after the checkpoint's position by a stream that is not the command line's, in id order, and hands them to the buffer. On its first start against a database it only marks the newest stored event as its position. The position means every event with a greater id, so the ids of this run follow those already stored (§8.5).
 - A restore that fails because the database does (reading the checkpoint, the buffered events or the events after the position) fails as a whole. The checkpoint is left as it is, what the attempt had put into the buffer and the detector is forgotten, and the next call that needs the state (`ingest`, `checkpoint`) tries again. The persisted rule flags are loaded before the restore evaluates anything, whichever call starts it.
 - **Clean restart: exact.** The alerts of a run with a clean restart in the middle equal those of the same run without it.
 - **Crash: at least once.** Events evaluated after the last checkpoint are evaluated again from the restored state. No stored event stays unevaluated, and a match that already raised an alert folds into that alert instead of raising a second one, but the alert's `count` can include the repeated matches of at most one checkpoint interval.
@@ -1018,7 +1018,7 @@ CREATE TABLE rule_state (
 );
 ```
 
-Migration `009` (S18) replaces `events_host_ts_idx` with `events_host_lower_ts_idx ON events (lower(host), ts DESC)`: the search compares hosts without regard to case, which an index on `host` cannot answer (S18-04).
+Migration `010` (S19) divides `events` by day; how it is since then is in §8.5. Migration `009` (S18) replaces `events_host_ts_idx` with `events_host_lower_ts_idx ON events (lower(host), ts DESC)`: the search compares hosts without regard to case, which an index on `host` cannot answer (S18-04).
 
 S6 adds `admin_sessions` (HMAC of the session token, user name, created, last seen, expiry, IP, user agent), `ingest_tokens` (SHA-256 of the secret, label, display prefix, created/last used/revoked timestamps and actors; migration 005 adds its scope, §8.2) and `audit_log` (time, actor, action, target, IP, `details` jsonb; `seq`, an identity column added by migration `003_audit-log-sequence.sql`, orders the rows) in migration `002_auth-sessions-tokens-audit.sql`. Integration tests create a throwaway schema per run and drop it afterwards.
 
@@ -1062,7 +1062,7 @@ CREATE TABLE detector_checkpoints (
 );
 ```
 
-- **Organizations.** Centinela has one organization until S38. The column arrives early because adding it late means migrating every table and reviewing every query: every table created from migration 004 on has `tenant_id`, and its unique keys start with it. `packages/shared` exports the id of the default organization as `DEFAULT_TENANT_ID`. S19 adds the column to the tables that existed before (`events`, `alerts`, `alert_events`, `rule_state`, `ingest_tokens`, `audit_log`, `admin_sessions`) when it rebuilds `events` for partitioning. Until S38 no code path reads or writes another organization: `tenant_id` is a column, not yet a security boundary, and nothing may present it as one.
+- **Organizations.** Centinela has one organization until S38. The column arrives early because adding it late means migrating every table and reviewing every query: every table created from migration 004 on has `tenant_id`, and its unique keys start with it. `packages/shared` exports the id of the default organization as `DEFAULT_TENANT_ID`. Migration 010 (S19) added it to the tables that existed before (`events`, `alerts`, `alert_events`, `rule_state`, `ingest_tokens`, `audit_log`, `admin_sessions`); of their keys only that of `rule_state` had to change, since the others are ids or hashes. `events` has no foreign key for it, as it has none for its stream: a check on every event stored would say nothing its stream does not. Until S38 no code path reads or writes another organization: `tenant_id` is a column, not yet a security boundary, and nothing may present it as one.
 - **Streams.** A stream is one delivery path: who sent the events, for which source and host. A row is created on first use, and its counters and last signal are updated once per ingest call, after its events are stored; a failure there is logged and does not fail the call (S16-R15). `events.stream_id` answers "which credential delivered this event", which is what an analyst needs after a token is found compromised, and it tells the server's events from the command line's when a checkpoint is restored. `token_id` is null until S11 passes the token of a request to the pipeline.
 - `host` is a query parameter, so the holder of a token chooses how many rows it creates: a token may own at most 1,000 streams, and the request that would create one more is `403`. Since S11 the router passes the id of the stored token that authenticated the request, so the bound counts per token; `INGEST_TOKEN` has no row, its streams have a null `token_id` and share one bound.
 
@@ -1141,6 +1141,36 @@ CREATE INDEX connector_records_stored_at_idx ON connector_records (tenant_id, co
 `connector_records` holds the id of every record a connector stored, so that a record the feed repeats is stored once (§2.6). A row is written in the transaction that stores the record's event and the position, and a successful run removes the rows older than nine days: Microsoft keeps content for seven, and how long after a record it can repeat it is not documented, so a repeat later than that is stored again. The rows go with their connector; one removed and added again starts without them and reads the last day again.
 
 Going down from migration 008 drops `connector_records` and nothing else: a version from before it stores a record again when the feed repeats it. Going down from 007 drops `connectors`, with every sealed secret and every position, and leaves events, streams and the `connector.*` rows of `audit_log`, which an older version lists as stored actions (S14-R10). It does not leave events that version can read: the reader of stored events checks `source` against the sources it knows (`eventFromRow`), so in a version from before S17 a page of events that holds a Microsoft 365 event answers `400` whole, as does that event on its own (S17-R17; shown in this version with an event of a source it does not know), and the detector's reading of stored events when the server starts goes through the same reader. The same holds for every session that added a source, back to the version before it. The events are intact and are read again by a version that knows their source.
+
+### 8.5 Events by day (S19, migration 010)
+
+```sql
+CREATE TABLE events (
+  id uuid NOT NULL,
+  ts timestamptz NOT NULL,
+  -- ... the columns of §8, and stream_id (§8.1) ...
+  tenant_id uuid NOT NULL DEFAULT '00000000-0000-7000-8000-000000000001',
+  PRIMARY KEY (ts, id)
+) PARTITION BY RANGE (ts);
+CREATE INDEX events_id_idx ON events (id);
+-- the indexes of §8 by source, host, address, user, action and text; events_ts_idx is gone
+
+CREATE TABLE events_20261222 PARTITION OF events
+  FOR VALUES FROM ('2026-12-22T00:00:00Z') TO ('2026-12-23T00:00:00Z');
+CREATE TABLE events_other PARTITION OF events DEFAULT;
+```
+
+`events` is one table for each UTC day of `ts`, the time of the event. The rest of the server reads and writes `events` as before; only `packages/server/src/db/event-days.ts` knows the days.
+
+- **Searches read the days of their range,** the newest first, and stop when the page is full: the primary key gives each day in the order of the event list. So every query on `events` bounds `ts` when it can. One by id alone reads the index of every day, which is right for a single event and wrong for a list: the events of an alert are looked for between the alert's first and last times, with a margin (`eventsForAlert`).
+- **Which days have a table.** The server makes today's and the next two when it starts and every ten minutes. An event of another day makes its own before it is stored (`createEventDays`), if the day is not older than the retention, or a year when there is none: the logs a new host had kept, an old file someone uploads. Everything else goes to `events_other`: events older than that, or dated further ahead, and those of a day whose table could not be made because a long search held `events` for more than three seconds. They are found like any other, and move into their day if it gets a table later. Storing an event never depends on its day.
+- **Retention** (`packages/server/src/retention.ts`). Every ten minutes the server removes the days that ended more than `EVENT_RETENTION_DAYS` ago, and then the oldest while all of them take more than `EVENT_RETENTION_GB`. Without either, events are never removed. Yesterday and today always stay. What is in `events_other` leaves when it arrived longer ago than the days kept. Nothing is removed in the first ten minutes after a start, and the log says at the start which days would go: a removed day does not come back.
+- **An alert keeps its events.** Removing a day moves the events an alert holds to `events_other`, where they stay as long as the alert does. The rest goes with the table, whose disk is given back at once.
+- **It is written down.** Each day removed is a row in the audit log, in the same transaction: action `events.expire`, no actor, the day as target, and how many events left, how many stay, the disk and the reason (`age` or `size`).
+- **Ids only grow.** An id begins with the millisecond it was made, so ids say when an event arrived, which `ts` does not: the counts of §8.3, the detector's position (§6.3) and the retention of `events_other` read it. When the server starts, new ids go on after the newest one stored, also if its clock was set back meanwhile (S12-R09). They do not follow one more than a day ahead of the clock, which comes from a clock that was wrong; the log then says how far behind the clock is.
+- **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, nine a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past two months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so at the start with the value to set; `docker-compose.yml` sets 512, enough for a year.
+
+Going down from migration 010 copies every event back into one table, as going up divided them, and drops the days and the column of the organization from the tables of before migration 004.
 
 ## 9. HTTP API
 
@@ -1290,6 +1320,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `REORDER_MAX_EVENTS` | `100000` | S12; bound on buffered events (1,000 to 5,000,000) |
 | `MAX_FUTURE_SKEW_SECONDS` | `86400` | S12; events dated further ahead of the receive time are rejected. The same day of tolerance RFC 3164 timestamps already have (§4.1); at most a week |
 | `DETECTOR_CHECKPOINT_SECONDS` | `15` | S12; how often the detector's state is saved while it changes (§6.3) |
+| `EVENT_RETENTION_DAYS` | none | S19; how many days events are kept after their day ends (§8.5), 1 to 3,650. Unset, they are never removed for their age |
+| `EVENT_RETENTION_GB` | none | S19; the most disk the days of events may take before the oldest leave, in GB of 10⁹ bytes. Unset, no limit |
 | `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
 | `COLLECTOR_CONFIG` | `collector.yml` | collector (S16): its YAML file, also `--config <path>`. Its keys are explained in `packages/collector/collector.example.yml`, and those of a sender in §2.4 |
