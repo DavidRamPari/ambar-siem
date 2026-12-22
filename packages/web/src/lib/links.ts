@@ -20,4 +20,4 @@ export const DRL_URL = 'https://github.com/SigmaHQ/Detection-Rule-License';
 export const AGPL_URL = 'https://www.gnu.org/licenses/agpl-3.0.html';
 
 /** Where Ámbar's source code is published; AGPL-3.0 section 13 asks to offer it to users. */
-export const SOURCE_URL = 'https://github.com/DavidRamPari/centinela';
+export const SOURCE_URL = 'https://github.com/DavidRamPari/ambar-siem';

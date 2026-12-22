@@ -21,7 +21,7 @@
 
 ## Puntos destacados
 
-**Un motor Sigma escrito desde cero.** Compila las 2,552 reglas de SigmaHQ incluidas en el repositorio y las 27 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y las correlaciones Sigma (`event_count`, `value_count`, `temporal`, `temporal_ordered`, encadenamiento). No admite el modificador `expand`, las condiciones de agregación, `near` ni las condiciones de rango o ausencia en correlaciones, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en RE2, en tiempo lineal. Con un índice de literales y un prefiltro evalúa **85,255 eventos/s** en una mezcla de Linux y web y **5,956 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,193 reglas (un solo hilo, máquina virtual en la nube con 4 vCPU Intel Xeon a 2.10 GHz, Node.js 22.22.0). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
+**Un motor Sigma escrito desde cero.** Compila las 2,552 reglas de SigmaHQ incluidas en el repositorio y las 27 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y las correlaciones Sigma (`event_count`, `value_count`, `temporal`, `temporal_ordered`, encadenamiento). No admite el modificador `expand`, las condiciones de agregación, `near` ni las condiciones de rango o ausencia en correlaciones, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en RE2, en tiempo lineal. Con un índice de literales y un prefiltro evalúa **107,653 eventos/s** en una mezcla de Linux y web y **5,732 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,193 reglas (un solo hilo, máquina virtual en la nube con 4 vCPU Intel Xeon a 2.10 GHz, Node.js 22.22.0). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
 
 **Calidad de detección medida contra la verdad de referencia.** Un generador con semilla escribe tres días de logs de una empresa ficticia con 24 escenarios de ataque etiquetados (fuerza bruta, password spraying, inyección SQL, sondeos de Log4Shell, una webshell, PowerShell codificado, LOLBins, volcado de credenciales y más). La prueba de punta a punta y `npm run demo` detectan **24/24 escenarios**, y el tráfico de fondo no genera **ninguna alerta alta ni crítica**. Con las muestras de regresión de SigmaHQ: **459 de 471 eventos coinciden y pasan 438 de 441 archivos**, también a través del pipeline completo. Cómo se mide: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
@@ -37,7 +37,7 @@
 
 La guía para operadores es [docs/SECURITY.md](docs/SECURITY.md) (en inglés).
 
-**Prácticas de ingeniería.** TypeScript en modo estricto con zod en cada frontera; 2,596 pruebas en 156 archivos (Vitest, Supertest contra un PostgreSQL real, React Testing Library); CI en cada pull request (lint, typecheck, migraciones, pruebas, build); y un registro de decisiones por cada sesión ([docs/decisions](docs/decisions)).
+**Prácticas de ingeniería.** TypeScript en modo estricto con zod en cada frontera; 2,655 pruebas en 156 archivos (Vitest, Supertest contra un PostgreSQL real, React Testing Library); CI en cada pull request (lint, typecheck, migraciones, pruebas, build); y un registro de decisiones por cada sesión ([docs/decisions](docs/decisions)).
 
 **Un dataset público.** El mismo generador cubrió todas las carpetas de reglas de SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` y `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) reúne guías bilingües para **3,784 de 3,804 reglas**; el motor de Ámbar comprobó sus eventos de prueba en todas las reglas que soporta, y **pasan 14,660 de 14,661 casos (99.9 %)**. El que falla reveló una regla de SigmaHQ que ningún evento puede activar; SigmaHQ incorporó el arreglo ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
 
@@ -68,17 +68,17 @@ El mismo pipeline atiende a `npm run ingest` (archivos) y a la carga de archivos
 Necesitas Node.js 22 ([`.nvmrc`](.nvmrc)) y Docker con Compose v2: Docker Desktop en macOS o en Windows (ejecuta los comandos en una terminal de WSL 2 con la integración de WSL de Docker Desktop activada), o Docker Engine en Linux. Los puertos 5432, 3000 y 8080 deben estar libres en 127.0.0.1.
 
 ```bash
-git clone https://github.com/DavidRamPari/centinela.git && cd centinela
+git clone https://github.com/DavidRamPari/ambar-siem.git && cd ambar-siem
 npm ci                                 # instala los workspaces
 docker compose up -d --build --wait    # PostgreSQL, API y panel; termina cuando están sanos
 npm run demo                           # tres días de logs de demostración por el pipeline de detección
 ```
 
-`npm run demo` termina así (desde un clon nuevo, 2026-10-27):
+`npm run demo` termina así (desde un clon nuevo, 2026-12-21):
 
 ```text
-  total: 200280 events, 0 rejected, 37 alerts created, 2 updated in 34.3 s (5847 events/s)
-  alerts by level: critical 1, high 17, medium 16, low 3, informational 0
+  total: 203605 events, 0 rejected, 67 alerts created, 0 updated in 23.6 s (8611 events/s)
+  alerts by level: critical 3, high 28, medium 27, low 7, informational 2
 ...
 detected 24/24 scenarios
 
@@ -173,14 +173,14 @@ docker compose up -d --wait postgres
 npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run build
 ```
 
-`npm test` ejecuta 2,596 pruebas en 156 archivos de los cinco paquetes; cada prueba de base de datos crea un esquema desechable. Cubren cada tipo de mensaje de los parsers, cada modificador y construcción de la gramática, las ventanas de correlación en sus límites, cada endpoint de la API con su validación y paginación, la autenticación (bloqueo, CSRF, los dos modos de cookies, un `401` en cada ruta protegida), los 24 escenarios de punta a punta, las muestras de regresión de SigmaHQ, los casos del paquete de contenido y el panel (paridad de claves de i18n, cadenas hostiles mostradas como texto, navegación con teclado, contraste, la Content Security Policy). La CI ejecuta la misma secuencia en el runner de dos CPU de GitHub ([`ci.yml`](.github/workflows/ci.yml)).
+`npm test` ejecuta 2,655 pruebas en 156 archivos de los cinco paquetes; cada prueba de base de datos crea un esquema desechable. Cubren cada tipo de mensaje de los parsers, cada modificador y construcción de la gramática, las ventanas de correlación en sus límites, cada endpoint de la API con su validación y paginación, la autenticación (bloqueo, CSRF, los dos modos de cookies, un `401` en cada ruta protegida), los 24 escenarios de punta a punta, las muestras de regresión de SigmaHQ, los casos del paquete de contenido y el panel (paridad de claves de i18n, cadenas hostiles mostradas como texto, navegación con teclado, contraste, la Content Security Policy). La CI ejecuta la misma secuencia en el runner de dos CPU de GitHub ([`ci.yml`](.github/workflows/ci.yml)).
 
 ## Hoja de ruta y limitaciones conocidas
 
 Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 
 - **Sigma:** no se admiten `expand` ni modificadores desconocidos, las condiciones de agregación, `near` ni las condiciones `lt`/`lte`/`eq` en correlaciones ([DETECTION.md](docs/DETECTION.md#not-supported)).
-- **La ingesta de la demostración está limitada por la base de datos:** unos 6,000 eventos/s a través de PostgreSQL frente a 85,255 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
+- **La ingesta de la demostración está limitada por la base de datos:** unos 8,600 eventos/s a través de PostgreSQL frente a 107,653 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **El historial de cargas** de la página Ingesta se guarda en cada navegador, en el almacenamiento local ([S3](docs/decisions/S3.md)).
 - **Los contadores del Resumen** se detienen en "200+" alertas nuevas; un conteo exacto requiere cambiar la API ([S7b-15](docs/decisions/S7b.md)).
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).
