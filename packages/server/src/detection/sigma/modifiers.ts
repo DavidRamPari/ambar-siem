@@ -35,20 +35,16 @@ import {
   type StringMatcher,
 } from './pattern.js';
 import type { LiteralIndex, LiteralShape } from './literal-index.js';
+import { piecesOfPattern, piecesOfRegex, type Pieces } from './pieces.js';
 import { compileRegex, type CompiledRegex, type RegexFlags } from './regex.js';
+import { requireAll, requireAny, type Requirement } from './requirement.js';
 
 export type RuleScalar = string | number | boolean | null;
-
-/**
- * Literal ids (in the rule set's `LiteralIndex`) of which at least one must match for a
- * predicate to be true; null when no such set is known.
- */
-export type Requirement = ReadonlySet<number> | null;
 
 export interface DetectionItem {
   /** `null` for keyword items. */
   readonly field: string | null;
-  test(view: EventView): boolean;
+  readonly test: (view: EventView) => boolean;
   readonly requires: Requirement;
 }
 
@@ -216,6 +212,8 @@ interface StringValue {
   insensitive: StringMatcher[];
   /** Ids in the rule set's literal index (simple case-insensitive patterns). */
   literalIds: number[];
+  /** Literals of the index of which a value has one when it matches. */
+  requires: Requirement;
 }
 
 /** Where a detection item registers its simple patterns (see `literal-index.ts`). */
@@ -223,6 +221,13 @@ interface LiteralContext {
   index: LiteralIndex;
   slot: number;
   field: string | null;
+}
+
+/** The pieces of a pattern that the index does not decide, as literals of the index. */
+function requirementOf(pieces: Pieces, literals: LiteralContext | null): Requirement {
+  if (pieces === null || literals === null) return null;
+  const { index, slot, field } = literals;
+  return new Set(pieces.map((piece) => index.register(slot, field, 'contains', piece)));
 }
 
 /** `v`, `v*`, `*v` or `*v*` with a literal `v`; null for any other pattern. */
@@ -310,28 +315,39 @@ function compileStringValue(
   keyword: boolean,
   literals: LiteralContext | null,
 ): StringValue {
-  const result: StringValue = { isNull: false, sensitive: [], insensitive: [], literalIds: [] };
+  const result: StringValue = {
+    isNull: false,
+    sensitive: [],
+    insensitive: [],
+    literalIds: [],
+    requires: null,
+  };
   if (value === null) {
     if (plan.transforms.length > 0 || keyword) {
       throw new UnsupportedRuleError('detection:null-with-modifier');
     }
     return { ...result, isNull: true };
   }
+  const requirements: Requirement[] = [];
   for (const { tokens, cased } of variantsOf(value, plan, keyword)) {
     if (cased) {
       result.sensitive.push(compilePattern(tokens));
+      requirements.push(requirementOf(piecesOfPattern(tokens, true), literals));
       continue;
     }
     const lowered = lowerTokens(tokens);
     const simple = literals === null ? null : literalShape(lowered);
     if (literals !== null && simple !== null) {
       const { index, slot, field } = literals;
-      result.literalIds.push(index.register(slot, field, simple.shape, simple.literal));
+      const id = index.register(slot, field, simple.shape, simple.literal);
+      result.literalIds.push(id);
+      requirements.push(new Set([id]));
     } else {
       result.insensitive.push(compilePattern(lowered));
+      requirements.push(requirementOf(piecesOfPattern(lowered, false), literals));
     }
   }
-  return result;
+  return { ...result, requires: requireAny(requirements) };
 }
 
 type LiteralLookup = (view: EventView) => ReadonlySet<number>;
@@ -371,6 +387,7 @@ function stringTest(
       sensitive: values.flatMap((v) => v.sensitive),
       insensitive: values.flatMap((v) => v.insensitive),
       literalIds: values.flatMap((v) => v.literalIds),
+      requires: null,
     };
     return (view) => {
       const text = raw(view);
@@ -390,16 +407,6 @@ function stringTest(
     }
     return true;
   };
-}
-
-/** A string item can only be true when one of its literal values matched. */
-function stringRequirement(values: readonly StringValue[], all: boolean): Requirement {
-  const literalOnly = (v: StringValue) =>
-    !v.isNull && v.sensitive.length === 0 && v.insensitive.length === 0 && v.literalIds.length > 0;
-  if (!all) return values.every(literalOnly) ? new Set(values.flatMap((v) => v.literalIds)) : null;
-  // With `all`, every value must match, so any one value's literals are necessary.
-  const first = values.find(literalOnly);
-  return first ? new Set(first.literalIds) : null;
 }
 
 function combine<T>(items: T[], all: boolean, test: (item: T) => boolean): boolean {
@@ -455,9 +462,29 @@ function compare(operator: string, left: number, right: number): boolean {
 
 /**
  * Compile one detection item. `key` is `field|mod|...`; an empty field (`'|all'`) or
- * `field: null` means a keyword item matched against `message`.
+ * `field: null` means a keyword item matched against `message`. A field with several values
+ * (`EventView.each`) passes when one of them does.
  */
 export function compileDetectionItem(
+  field: string | null,
+  modifiers: readonly string[],
+  rawValue: unknown,
+  literalIndex?: LiteralIndex,
+): DetectionItem {
+  const item = compileForOneValue(field, modifiers, rawValue, literalIndex);
+  if (field === null) return item;
+  const slot = fieldSlot(field);
+  const { test } = item;
+  return {
+    ...item,
+    test: (view) => {
+      const each = view.mapped ? view.each(slot, field) : null;
+      return each === null ? test(view) : each.some(test);
+    },
+  };
+}
+
+function compileForOneValue(
   field: string | null,
   modifiers: readonly string[],
   rawValue: unknown,
@@ -475,20 +502,24 @@ export function compileDetectionItem(
     throw new UnsupportedRuleError('modifier:keyword', plan.type);
   }
 
+  const literals = literalIndex === undefined ? null : { index: literalIndex, slot, field };
+  const requirement = (ofValues: readonly Requirement[]) =>
+    plan.all ? requireAll(ofValues, literalIndex) : requireAny(ofValues);
+
   switch (plan.type) {
     case 'string': {
-      const literals = literalIndex === undefined ? null : { index: literalIndex, slot, field };
       const compiled = values.map((value) => compileStringValue(value, plan, keyword, literals));
       const literalsOf: LiteralLookup | null =
         literalIndex === undefined ? null : (view) => view.literals(literalIndex, slot, field);
       return {
         field,
         test: stringTest(compiled, plan.all, raw, lower, literalsOf),
-        requires: literalIndex === undefined ? null : stringRequirement(compiled, plan.all),
+        requires: requirement(compiled.map((value) => value.requires)),
       };
     }
     case 're': {
-      const regexes: CompiledRegex[] = requireStrings(values, 're').map((pattern) =>
+      const patterns = requireStrings(values, 're');
+      const regexes: CompiledRegex[] = patterns.map((pattern) =>
         compileRegex(pattern, plan.regexFlags),
       );
       return {
@@ -497,7 +528,11 @@ export function compileDetectionItem(
           const text = raw(view);
           return text !== undefined && combine(regexes, plan.all, (re) => re.test(text));
         },
-        requires: null,
+        requires: requirement(
+          patterns.map((pattern) =>
+            requirementOf(piecesOfRegex(pattern, plan.regexFlags), literals),
+          ),
+        ),
       };
     }
     case 'cidr': {

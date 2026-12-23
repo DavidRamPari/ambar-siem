@@ -195,6 +195,7 @@ describe('alerts API', () => {
         reasons: [
           {
             field: 'cs-user-agent',
+            from: [],
             kind: 'contains',
             wanted: ['WPScan v'],
             encoding: null,

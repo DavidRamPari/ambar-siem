@@ -74,5 +74,6 @@ export function mockPlaybook(rule: RuleMeta, lang: PlaybookLanguage): PlaybookRe
       review: 'unreviewed',
       notice: 'AI-generated content. Review it before relying on it.',
     },
+    ruleChanged: null,
   };
 }

@@ -4,37 +4,531 @@
   "contentDir": "content/sigma",
   "pruned": false,
   "summary": {
-    "rules": 2416,
-    "fixtures": 9435,
-    "passed": 9434,
-    "failed": 1
+    "rules": 3054,
+    "fixtures": 11916,
+    "passed": 11898,
+    "failed": 18
   },
-  "unsupported": [],
+  "unsupported": [
+    {
+      "ruleId": "8b7e2c54-1f93-4a6d-b8e0-3c9d7f25a168",
+      "title": "ADCS - Certighost Certificate Issued via CDC Chase (CVE-2026-54121)",
+      "rulePath": "emerging-threats/2026/Exploits/CVE-2026-54121/win_security_adcs_certighost_cert_issued_via_chase.yml",
+      "file": "8b7e2c54-1f93-4a6d-b8e0-3c9d7f25a168.json",
+      "reason": "modifier:expand",
+      "fixtures": 4
+    },
+    {
+      "ruleId": "c4a1f389-2e6b-4d9a-8f0c-b73e5a12d947",
+      "title": "ADCS - Certighost CDC Chase Certificate Request (CVE-2026-54121)",
+      "rulePath": "emerging-threats/2026/Exploits/CVE-2026-54121/win_security_adcs_certighost_cdc_chase_request.yml",
+      "file": "c4a1f389-2e6b-4d9a-8f0c-b73e5a12d947.json",
+      "reason": "modifier:expand",
+      "fixtures": 3
+    }
+  ],
   "failures": [
     {
-      "ruleId": "53d4bb30-3f36-4e8a-b078-69d36c4a79ff",
-      "title": "COM Object Execution via Xwizard.EXE",
-      "rulePath": "windows/process_creation/proc_creation_win_xwizard_runwizard_com_object_exec.yml",
-      "file": "53d4bb30-3f36-4e8a-b078-69d36c4a79ff.json",
+      "ruleId": "0685b176-c816-4837-8e7b-1216f346636b",
+      "title": "HackTool - Quarks PwDump Execution",
+      "rulePath": "windows/process_creation/proc_creation_win_hktl_quarks_pwdump.yml",
+      "file": "0685b176-c816-4837-8e7b-1216f346636b.json",
+      "kind": "negative",
+      "index": 0,
+      "description": "Renamed copy with dump arguments; CommandLine is not an exact match and Image does not end with QuarksPwDump.exe",
+      "event": {
+        "EventID": 1,
+        "Computer": "WS-0142.andes.example.com",
+        "Image": "C:\\Users\\Public\\qp.exe",
+        "CommandLine": "qp.exe -dhl -o C:\\Users\\Public\\h.txt",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "ANDES\\jperez",
+        "IntegrityLevel": "High"
+      },
+      "reason": "expected no match, but the condition \"1 of selection_*\" is true: selection_cli matched (matched: CommandLine|contains)",
+      "selections": [
+        {
+          "name": "selection_img",
+          "matched": false
+        },
+        {
+          "name": "selection_cli",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "ruleId": "129966c9-de17-4334-a123-8b58172e664d",
+      "title": "Potential Windows Defender AV Bypass Via Dump64.EXE Rename",
+      "rulePath": "windows/process_creation/proc_creation_win_dump64_defender_av_bypass_rename.yml",
+      "file": "129966c9-de17-4334-a123-8b58172e664d.json",
       "kind": "positive",
       "index": 0,
-      "description": "Intended detection: xwizard.exe launched from a script host with RunWizard and a custom CLSID. Caveat: strict Sigma semantics treat CommandLine: 'RunWizard' as an exact match, so this only matches once the rule uses CommandLine|contains.",
+      "description": "ProcDump renamed to dump64.exe in the Visual Studio Installer folder dumping LSASS with -ma. Image follows the rule's literal startswith value (':\\Program Files').",
       "event": {
         "EventID": 1,
         "Computer": "WS-0142.andes.example.com",
         "User": "ANDES\\jperez",
-        "Image": "C:\\Windows\\System32\\xwizard.exe",
-        "OriginalFileName": "xwizard.exe",
-        "CommandLine": "xwizard.exe RunWizard /taero /u {7940ACF8-60BA-4213-A7C3-F3B400EE266D}",
-        "ParentImage": "C:\\Windows\\System32\\wscript.exe",
-        "ParentCommandLine": "wscript.exe C:\\Users\\jperez\\AppData\\Local\\Temp\\setup.vbs",
-        "CurrentDirectory": "C:\\Users\\jperez\\AppData\\Local\\Temp\\"
+        "Image": ":\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\Feedback\\dump64.exe",
+        "OriginalFileName": "procdump",
+        "CommandLine": "dump64.exe -accepteula -ma lsass.exe C:\\Users\\Public\\out.dmp",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000001"
       },
-      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: CommandLine)",
+      "reason": "expected a match, but the condition \"selection_dump and 1 of selection_tools_*\" is false: selection_dump did not match (failed: Image|startswith)",
+      "selections": [
+        {
+          "name": "selection_dump",
+          "matched": false
+        },
+        {
+          "name": "selection_tools_procdump",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "ruleId": "129966c9-de17-4334-a123-8b58172e664d",
+      "title": "Potential Windows Defender AV Bypass Via Dump64.EXE Rename",
+      "rulePath": "windows/process_creation/proc_creation_win_dump64_defender_av_bypass_rename.yml",
+      "file": "129966c9-de17-4334-a123-8b58172e664d.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "Renamed dump tool in the Visual Studio folder with a different OriginalFileName, matched by the -mp option in CommandLine.",
+      "event": {
+        "EventID": 1,
+        "Computer": "WS-0207.andes.example.com",
+        "User": "ANDES\\mrodriguez",
+        "Image": ":\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\IDE\\dump64.exe",
+        "OriginalFileName": "dumptool.exe",
+        "CommandLine": "dump64.exe -mp 672 C:\\Windows\\Temp\\d.dmp",
+        "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      },
+      "reason": "expected a match, but the condition \"selection_dump and 1 of selection_tools_*\" is false: selection_dump did not match (failed: Image|startswith)",
+      "selections": [
+        {
+          "name": "selection_dump",
+          "matched": false
+        },
+        {
+          "name": "selection_tools_procdump",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "ruleId": "34746e8c-5fb8-415a-b135-0abc167e912a",
+      "title": "WinSxS Executable File Creation By Non-System Process",
+      "rulePath": "windows/file/file_event/file_event_win_susp_winsxs_binary_creation.yml",
+      "file": "34746e8c-5fb8-415a-b135-0abc167e912a.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "PowerShell from System32 drops an .exe into WinSxS. It is not excluded because the filter misspells Systems32.",
+      "event": {
+        "EventID": 11,
+        "Computer": "WS-0217.andes.example.com",
+        "User": "ANDES\\mrojas",
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "ProcessId": 6620,
+        "TargetFilename": "C:\\Windows\\WinSxS\\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.19041.3570_none_7e2b1a4f0c5d6e21\\svchost.exe",
+        "CreationUtcTime": "2024-03-12 15:21:44.090"
+      },
+      "reason": "expected a match, but the condition \"selection and not 1 of filter_main_*\" is false: filter_main_system_location matched (matched: Image|startswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": true
+        },
+        {
+          "name": "filter_main_system_location",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "ruleId": "3a9b8c1e-5b2e-4f7a-9d1c-2a7f3b6e1c55",
+      "title": "RunMRU Registry Key Deletion - Registry",
+      "rulePath": "windows/registry/registry_delete/registry_delete_runmru.yml",
+      "file": "3a9b8c1e-5b2e-4f7a-9d1c-2a7f3b6e1c55.json",
+      "kind": "negative",
+      "index": 0,
+      "description": "Explorer removes a single value inside RunMRU; TargetObject does not end with the key path",
+      "event": {
+        "EventID": 12,
+        "EventType": "DeleteValue",
+        "UtcTime": "2025-10-02 15:10:03.220",
+        "Computer": "WS-0142.andes.example.com",
+        "User": "ANDES\\jperez",
+        "Image": "C:\\Windows\\explorer.exe",
+        "ProcessId": 3012,
+        "TargetObject": "HKU\\S-1-5-21-1111111111-2222222222-3333333333-1105\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU\\a"
+      },
+      "reason": "expected no match, but the condition \"selection\" is true: selection matched (matched: TargetObject|contains)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "ruleId": "4c519226-f0cd-4471-bd2f-6fbb2bb68a79",
+      "title": "System Network Connections Discovery - Linux",
+      "rulePath": "linux/process_creation/proc_creation_lnx_system_network_connections_discovery.yml",
+      "file": "4c519226-f0cd-4471-bd2f-6fbb2bb68a79.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "who run interactively by a user over SSH (not by landscape-sysinfo)",
+      "event": {
+        "Image": "/usr/bin/who",
+        "CommandLine": "who -a",
+        "ParentImage": "/usr/bin/bash",
+        "ParentCommandLine": "-bash",
+        "User": "jperez",
+        "ProcessId": 30112,
+        "ParentProcessId": 30001,
+        "CurrentDirectory": "/home/jperez",
+        "Computer": "bastion-01"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: Image|endswith)",
       "selections": [
         {
           "name": "selection",
           "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "4c519226-f0cd-4471-bd2f-6fbb2bb68a79",
+      "title": "System Network Connections Discovery - Linux",
+      "rulePath": "linux/process_creation/proc_creation_lnx_system_network_connections_discovery.yml",
+      "file": "4c519226-f0cd-4471-bd2f-6fbb2bb68a79.json",
+      "kind": "negative",
+      "index": 1,
+      "description": "ss socket utility used for a similar purpose but not in the rule's image list",
+      "event": {
+        "Image": "/usr/bin/ss",
+        "CommandLine": "ss -tulpn",
+        "ParentImage": "/usr/bin/bash",
+        "ParentCommandLine": "-bash",
+        "User": "jperez",
+        "ProcessId": 30140,
+        "ParentProcessId": 30001,
+        "CurrentDirectory": "/home/jperez",
+        "Computer": "bastion-01"
+      },
+      "reason": "expected no match, but the condition \"selection\" is true: selection matched (matched: Image|endswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "ruleId": "4fe074b4-b833-4081-8f24-7dcfeca72b42",
+      "title": "Security Tools Keyword Lookup Via Findstr.EXE",
+      "rulePath": "windows/process_creation/proc_creation_win_findstr_security_keyword_lookup.yml",
+      "file": "4fe074b4-b833-4081-8f24-7dcfeca72b42.json",
+      "kind": "negative",
+      "index": 0,
+      "description": "findstr searching a log file for 'sec'; CommandLine ends with the file path, not the keyword",
+      "event": {
+        "EventID": 1,
+        "Computer": "WS-0142.andes.example.com",
+        "User": "ANDES\\jperez",
+        "Image": "C:\\Windows\\System32\\findstr.exe",
+        "OriginalFileName": "FINDSTR.EXE",
+        "CommandLine": "findstr /i /c:\"sec\" C:\\Logs\\app.log",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "CurrentDirectory": "C:\\Logs\\"
+      },
+      "reason": "expected no match, but the condition \"selection_img and 1 of selection_cli_*\" is true: selection_img matched (matched: Image|endswith); selection_cli_quoted matched (matched: CommandLine|contains)",
+      "selections": [
+        {
+          "name": "selection_img",
+          "matched": true
+        },
+        {
+          "name": "selection_cli_contains",
+          "matched": false
+        },
+        {
+          "name": "selection_cli_endswith",
+          "matched": false
+        },
+        {
+          "name": "selection_cli_quoted",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "ruleId": "674202d0-b22a-4af4-ae5f-2eda1f3da1af",
+      "title": "Bypass UAC Using Event Viewer",
+      "rulePath": "windows/registry/registry_set/registry_set_bypass_uac_using_eventviewer.yml",
+      "file": "674202d0-b22a-4af4-ae5f-2eda1f3da1af.json",
+      "kind": "negative",
+      "index": 1,
+      "description": "Machine-wide HKLM Classes key, not a user _Classes hive; does not match the selection",
+      "event": {
+        "EventID": 13,
+        "EventType": "SetValue",
+        "Computer": "WS-0142.andes.example.com",
+        "User": "NT AUTHORITY\\SYSTEM",
+        "Image": "C:\\Windows\\servicing\\TrustedInstaller.exe",
+        "ProcessId": 980,
+        "TargetObject": "HKLM\\SOFTWARE\\Classes\\mscfile\\shell\\open\\command\\(Default)",
+        "Details": "C:\\Windows\\System32\\mmc.exe"
+      },
+      "reason": "expected no match, but the condition \"selection and not 1 of filter_main_*\" is true: selection matched (matched: TargetObject|endswith); filter_main_default did not match (failed: Details|startswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": true
+        },
+        {
+          "name": "filter_main_default",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "6aa1d992-5925-4e9f-a49b-845e51d1de01",
+      "title": "New DLL Added to AppCertDlls Registry Key",
+      "rulePath": "windows/registry/registry_event/registry_event_new_dll_added_to_appcertdlls_registry_key.yml",
+      "file": "6aa1d992-5925-4e9f-a49b-845e51d1de01.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "Sysmon event 14: a key is renamed to the AppCertDlls path (NewName matches)",
+      "event": {
+        "EventID": 14,
+        "EventType": "RenameKey",
+        "Computer": "WS-0142.andes.example.com",
+        "User": "ANDES\\jperez",
+        "Image": "C:\\Users\\jperez\\AppData\\Local\\Temp\\upd.exe",
+        "ProcessId": 5120,
+        "TargetObject": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\TmpKey",
+        "NewName": "HKLM\\SYSTEM\\CurentControlSet\\Control\\Session Manager\\AppCertDlls"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (closest alternative failed: TargetObject)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "6ea3bf32-9680-422d-9f50-e90716b12a66",
+      "title": "UAC Bypass Via Wsreset",
+      "rulePath": "windows/registry/registry_set/registry_set_bypass_via_wsreset.yml",
+      "file": "6ea3bf32-9680-422d-9f50-e90716b12a66.json",
+      "kind": "positive",
+      "index": 0,
+      "description": "Sysmon EventID 12: reg.exe creates the WSReset hijack key in the user's Classes hive",
+      "event": {
+        "EventID": 12,
+        "EventType": "CreateKey",
+        "Computer": "WS-0142.andes.example.com",
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "User": "ANDES\\jperez",
+        "ProcessId": 6120,
+        "TargetObject": "HKU\\S-1-5-21-1111111111-2222222222-3333333333-1104_Classes\\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: TargetObject|endswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "6ea3bf32-9680-422d-9f50-e90716b12a66",
+      "title": "UAC Bypass Via Wsreset",
+      "rulePath": "windows/registry/registry_set/registry_set_bypass_via_wsreset.yml",
+      "file": "6ea3bf32-9680-422d-9f50-e90716b12a66.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "Sysmon EventID 12: PowerShell creates the same key through the HKCU\\Software\\Classes path",
+      "event": {
+        "EventID": 12,
+        "EventType": "CreateKey",
+        "Computer": "WS-0207.andes.example.com",
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "User": "ANDES\\mrodriguez",
+        "ProcessId": 4388,
+        "TargetObject": "HKU\\S-1-5-21-1111111111-2222222222-3333333333-1187\\Software\\Classes\\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: TargetObject|endswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "7aaa5739-12fc-41aa-b98b-23ec27d42bdf",
+      "title": "Ursnif Redirection Of Discovery Commands",
+      "rulePath": "emerging-threats/2023/Malware/Ursnif/proc_creation_win_malware_ursnif_cmd_redirection.yml",
+      "file": "7aaa5739-12fc-41aa-b98b-23ec27d42bdf.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "explorer.exe spawns cmd.exe /C, which appends nltest domain trust output to a .bin file using a wildcard path, so the command line contains the literal text 'Temp*.bin'.",
+      "event": {
+        "EventID": 1,
+        "Computer": "WS-0219.andes.example.com",
+        "User": "ANDES\\mgomez",
+        "ParentImage": "C:\\Windows\\explorer.exe",
+        "Image": "C:\\Windows\\System32\\cmd.exe",
+        "CommandLine": "\"C:\\Windows\\system32\\cmd.exe\" /C nltest /domain_trusts >> C:\\Users\\mgomez\\AppData\\Local\\Temp*.bin",
+        "IntegrityLevel": "Medium"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: CommandLine|contains|all)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "a88d9f45-ec8a-4b0e-85ee-c9f6a65e9128",
+      "title": "Potential APT FIN7 Related PowerShell Script Created",
+      "rulePath": "emerging-threats/2023/TA/FIN7/file_event_win_apt_fin7_powershell_scripts_naming_convention.yml",
+      "file": "a88d9f45-ec8a-4b0e-85ee-c9f6a65e9128.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "File event logged with the bare filename host_ip.ps1, which exactly matches the rule's second condition",
+      "event": {
+        "EventID": 11,
+        "Computer": "WS-0142.andes.example.com",
+        "Image": "C:\\Windows\\System32\\cmd.exe",
+        "ProcessId": 6120,
+        "TargetFilename": "host_ip.ps1",
+        "User": "ANDES\\jperez",
+        "CreationUtcTime": "2024-03-12 02:20:41.093"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: TargetFilename|endswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "ab70c354-d9ac-4e11-bbb6-ec8e3b153357",
+      "title": "Remote Access Tool - Team Viewer Session Started On Windows Host",
+      "rulePath": "windows/process_creation/proc_creation_win_remote_access_tools_teamviewer_incoming_connection.yml",
+      "file": "ab70c354-d9ac-4e11-bbb6-ec8e3b153357.json",
+      "kind": "positive",
+      "index": 0,
+      "description": "TeamViewer service spawns the desktop module for an incoming remote session",
+      "event": {
+        "EventID": 1,
+        "Computer": "WS-0142.andes.example.com",
+        "User": "ANDES\\jperez",
+        "Image": "TeamViewer_Desktop.exe",
+        "ParentImage": "TeamViewer_Service.exe",
+        "CommandLine": "C:\\Program Files\\TeamViewer\\TeamViewer_Desktop.exe --IPCport 5939 --Module 1",
+        "ParentCommandLine": "C:\\Program Files\\TeamViewer\\TeamViewer_Service.exe",
+        "UtcTime": "2024-03-12 14:03:12.512"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: Image|endswith; ParentImage|endswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "bf9e1387-b040-4393-9851-1598f8ecfae9",
+      "title": "Disable Exploit Guard Network Protection on Windows Defender",
+      "rulePath": "windows/registry/registry_set/registry_set_disabled_exploit_guard_net_protection_on_ms_defender.yml",
+      "file": "bf9e1387-b040-4393-9851-1598f8ecfae9.json",
+      "kind": "positive",
+      "index": 0,
+      "description": "reg.exe launched from a PowerShell session sets DisallowExploitProtectionOverride to 1 in the HKLM policy key.",
+      "event": {
+        "EventID": 13,
+        "EventType": "SetValue",
+        "Computer": "WS-0142.andes.example.com",
+        "User": "ANDES\\jperez",
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "TargetObject": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender Security Center\\App and Browser protection\\DisallowExploitProtectionOverride",
+        "Details": "DWORD (00000001)"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: Details)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "c8a5f584-cdc8-42cc-8cce-0398e4265de3",
+      "title": "Apache Spark Shell Command Injection - ProcessCreation",
+      "rulePath": "emerging-threats/2022/Exploits/CVE-2022-33891/proc_creation_lnx_exploit_cve_2022_33891_spark_shell_command_injection.yml",
+      "file": "c8a5f584-cdc8-42cc-8cce-0398e4265de3.json",
+      "kind": "positive",
+      "index": 0,
+      "description": "Backtick injection through the doAs parameter. ParentImage ends with a literal backslash before bash because the rule requires '\\bash'.",
+      "event": {
+        "Computer": "spark-master-01",
+        "User": "spark",
+        "ProcessId": 48213,
+        "ParentProcessId": 48190,
+        "Image": "/usr/bin/id",
+        "CommandLine": "id -Gn `touch /tmp/poc_marker`",
+        "ParentImage": "/usr/bin\\bash",
+        "ParentCommandLine": "bash -c id -Gn `touch /tmp/poc_marker`"
+      },
+      "reason": "expected a match, but the condition \"selection\" is false: selection did not match (failed: Image|endswith)",
+      "selections": [
+        {
+          "name": "selection",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "ruleId": "eca8ae39-5c3c-4321-b538-9e64fe25822e",
+      "title": "Installation of WSL Kali-Linux",
+      "rulePath": "windows/process_creation/proc_creation_win_wsl_kali_linux_installation.yml",
+      "file": "eca8ae39-5c3c-4321-b538-9e64fe25822e.json",
+      "kind": "positive",
+      "index": 1,
+      "description": "Script uses the short -i option to install Kali, matched through OriginalFileName",
+      "event": {
+        "EventID": 1,
+        "Computer": "WS-0177.andes.example.com",
+        "User": "ANDES\\mrojas",
+        "Image": "C:\\Users\\Public\\w.exe",
+        "OriginalFileName": "wsl",
+        "CommandLine": "w.exe -i --distribution kali-linux --no-launch",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "ParentCommandLine": "cmd.exe /c C:\\Users\\Public\\setup.bat",
+        "IntegrityLevel": "High"
+      },
+      "reason": "expected a match, but the condition \"all of selection_wsl_*\" is false: selection_wsl_img did not match (closest alternative failed: Image|endswith)",
+      "selections": [
+        {
+          "name": "selection_wsl_img",
+          "matched": false
+        },
+        {
+          "name": "selection_wsl_install",
+          "matched": true
+        },
+        {
+          "name": "selection_wsl_kali",
+          "matched": true
         }
       ]
     }

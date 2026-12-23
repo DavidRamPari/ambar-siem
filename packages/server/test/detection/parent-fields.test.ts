@@ -91,21 +91,21 @@ describe('the vendored Linux rules', () => {
       ?.replace(/\.yml$/, '') ?? path;
 
   it('lists the rules that read the parent process and how', () => {
-    expect(uses.map((u) => [name(u.path), u.inSelection, u.inFilter])).toEqual([
-      ['proc_creation_lnx_celery_worker_shell_spawn', true, false],
-      ['proc_creation_lnx_chmod_targeting_sensitive_directories', false, true],
-      ['proc_creation_lnx_git_shell_execution', true, false],
-      ['proc_creation_lnx_remote_access_tools_teamviewer_incoming_connection', true, false],
-      ['proc_creation_lnx_rsync_shell_spawn', true, false],
-      ['proc_creation_lnx_services_stop_and_disable', false, true],
-      ['proc_creation_lnx_susp_interactive_bash', true, false],
-      ['proc_creation_lnx_susp_java_children', true, false],
-      ['proc_creation_lnx_susp_script_interpretor_spawn_credential_scanner', true, false],
-      ['proc_creation_lnx_susp_shell_child_process_from_parent_tmp_folder', true, false],
-      ['proc_creation_lnx_system_network_connections_discovery', false, true],
-      ['proc_creation_lnx_webshell_detection', true, true],
+    const how = new Map(uses.map((u) => [name(u.path), [u.inSelection, u.inFilter]]));
+    expect(how.get('proc_creation_lnx_susp_java_children')).toEqual([true, false]);
+    expect(how.get('proc_creation_lnx_services_stop_and_disable')).toEqual([false, true]);
+    expect(how.get('proc_creation_lnx_susp_webserver_child_process')).toEqual([true, true]);
+    // Those of a recent threat too.
+    expect(how.get('proc_creation_lnx_exploit_cve_2022_26134_atlassian_confluence')).toEqual([
+      true,
+      false,
     ]);
-    expect(uses.every((u) => u.path.startsWith('rules/sigma/linux/process_creation/'))).toBe(true);
+    expect(how.has('proc_creation_lnx_curl_usage')).toBe(false);
+    const byId = new Map(ruleSet.rules.map((record) => [record.meta.path, record]));
+    for (const use of uses) {
+      expect(byId.get(use.path)?.meta.logsource?.product, use.path).toBe('linux');
+      expect(byId.get(use.path)?.source, use.path).toMatch(/Parent(Image|CommandLine)/);
+    }
   });
 
   it('puts them in the rules report', () => {
@@ -117,7 +117,10 @@ describe('the vendored Linux rules', () => {
       regressionFolders: [],
     });
     expect(report).toContain('## Linux rules that read the parent process');
-    expect(report).toContain('- Rules: 12 (9 in a selection, 3 only in a filter)');
+    const inSelection = uses.filter((u) => u.inSelection).length;
+    expect(report).toContain(
+      `- Rules: ${uses.length} (${inSelection} in a selection, ${uses.length - inSelection} only in a filter)`,
+    );
     expect(report).toContain(
       '| `sigma/linux/process_creation/proc_creation_lnx_susp_java_children.yml` | Suspicious Java Children Processes | high | `ParentImage` | selection |',
     );

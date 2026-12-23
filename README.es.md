@@ -9,7 +9,7 @@
 
 [English](README.md) | **Español**
 
-Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de equipos de red como los firewalls FortiGate y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 2,579 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con tres comandos.
+Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de equipos de red como los firewalls FortiGate y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 3,090 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con tres comandos.
 
 ![El Resumen: alertas nuevas por severidad y las primeras que conviene revisar](docs/screenshots/overview.png)
 
@@ -23,11 +23,11 @@
 
 ## Puntos destacados
 
-**Un motor Sigma escrito desde cero.** Compila las 2,552 reglas de SigmaHQ incluidas en el repositorio y las 27 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y la especificación completa de correlaciones de Sigma 2.1.0: conteos, sumas, promedios, percentiles, secuencias, encadenamiento y ausencia, que es lo que dejó de pasar. No admite el modificador `expand`, las condiciones de agregación ni `near`, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en RE2, en tiempo lineal. Con un índice de literales y un prefiltro evalúa **107,653 eventos/s** en una mezcla de Linux y web y **5,732 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,193 reglas (un solo hilo, máquina virtual en la nube con 2 vCPU Intel Xeon a 2.30 GHz, Node.js 22.23.5). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
+**Un motor Sigma escrito desde cero.** Corre 3,061 de las 3,063 reglas de SigmaHQ incluidas en el repositorio, 461 de ellas sobre amenazas recientes, y las 27 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y la especificación completa de correlaciones de Sigma 2.1.0: conteos, sumas, promedios, percentiles, secuencias, encadenamiento y ausencia, que es lo que dejó de pasar. No admite el modificador `expand`, las condiciones de agregación ni `near`, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en RE2, en tiempo lineal. Con un índice de literales y un prefiltro evalúa **128,690 eventos/s** en una mezcla de Linux y web y **12,949 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,368 reglas (un solo hilo, máquina virtual en la nube con 2 vCPU Intel Xeon a 2.10 GHz, Node.js 22.23.5). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
 
-**Calidad de detección medida contra la verdad de referencia.** Un generador con semilla escribe tres días de logs de una empresa ficticia con 24 escenarios de ataque etiquetados (fuerza bruta, password spraying, inyección SQL, sondeos de Log4Shell, una webshell, PowerShell codificado, LOLBins, volcado de credenciales y más). La prueba de punta a punta y `npm run demo` detectan **24/24 escenarios**, y el tráfico de fondo no genera **ninguna alerta alta ni crítica**. Con las muestras de regresión de SigmaHQ: **459 de 471 eventos coinciden y pasan 438 de 441 archivos**, también a través del pipeline completo. Cómo se mide: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
+**Calidad de detección medida contra la verdad de referencia.** Un generador con semilla escribe tres días de logs de una empresa ficticia con 24 escenarios de ataque etiquetados (fuerza bruta, password spraying, inyección SQL, sondeos de Log4Shell, una webshell, PowerShell codificado, LOLBins, volcado de credenciales y más). La prueba de punta a punta y `npm run demo` detectan **24/24 escenarios**, y el tráfico de fondo no genera **ninguna alerta alta ni crítica**. Con las muestras de regresión de SigmaHQ: **476 de 493 eventos coinciden y pasan 454 de 457 archivos**. Cómo se mide: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
-**Un paquete de contenido bilingüe.** Todas las reglas de SigmaHQ incluidas salvo 136 reglas de Linux, y todas las reglas de Ámbar salvo las siete de Microsoft 365, tienen una guía de investigación en español y en inglés (qué detecta, por qué importa, pasos de clasificación, falsos positivos, pasos de respuesta), que se muestra junto a la alerta con la etiqueta "Generada con IA — revísala antes de usarla". Las guías traen eventos de prueba que el motor valida: **pasan 9,434 de 9,435 casos (99.9 %)** para 2,416 reglas de SigmaHQ ([informe](docs/content-pack-report.md)) y **52 de 52** para las reglas de Ámbar ([informe](content/centinela-report.md)); `npm test` los conserva como suite de regresión.
+**Un paquete de contenido bilingüe.** Todas las reglas de SigmaHQ incluidas salvo seis, y todas las reglas de Ámbar salvo las siete de Microsoft 365, tienen una guía de investigación en español y en inglés (qué detecta, por qué importa, pasos de clasificación, falsos positivos, pasos de respuesta), que se muestra junto a la alerta con la etiqueta "Generada con IA — revísala antes de usarla". Las guías traen eventos de prueba que el motor valida: **pasan 11,603 de 11,621 casos (99.8 %)** para 2,979 reglas de SigmaHQ ([informe](docs/content-pack-report.md)) y **52 de 52** para las reglas de Ámbar ([informe](content/centinela-report.md)); `npm test` los conserva como suite de regresión.
 
 **Seguridad desde el diseño.** Las líneas de log las escriben las mismas personas que Ámbar vigila, así que el [modelo de amenazas](docs/THREAT_MODEL.md) trata cada campo como hostil:
 
@@ -43,7 +43,7 @@ La guía para operadores es [docs/SECURITY.md](docs/SECURITY.md) (en inglés).
 
 **Un dataset público.** El mismo generador cubrió todas las carpetas de reglas de SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` y `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) reúne guías bilingües para **3,784 de 3,804 reglas**; el motor de Ámbar comprobó sus eventos de prueba en todas las reglas que soporta, y **pasan 14,660 de 14,661 casos (99.9 %)**. El que falla reveló una regla de SigmaHQ que ningún evento puede activar; SigmaHQ incorporó el arreglo ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
 
-**Reglas que nunca se activan, encontradas y corregidas en SigmaHQ.** Ese caso fallido llevó a `npm run rules:lint`, una revisión estática de condiciones Sigma que nunca pueden cumplirse: un `Image` exacto que no es una ruta completa, un `startswith` con el que ninguna ruta puede empezar, una ruta con el separador del otro sistema operativo, un `OriginalFileName` con una carpeta, y más ([cómo funciona](docs/DETECTION.md#rule-lint)). SigmaHQ incorporó los arreglos de este proyecto para seis reglas ([#6546](https://github.com/SigmaHQ/sigma/pull/6546), [#6567](https://github.com/SigmaHQ/sigma/pull/6567)), los de otras tres están en revisión ([#6577](https://github.com/SigmaHQ/sigma/pull/6577)), y las revisiones están propuestas como validador para la CI de SigmaHQ ([pySigma-validators-sigmaHQ#86](https://github.com/SigmaHQ/pySigma-validators-sigmaHQ/issues/86)). En la rama principal de SigmaHQ, cada hallazgo es una condición que no puede cumplirse. En las reglas copiadas en Ámbar encuentra 22 reglas así: 19 ya están corregidas en SigmaHQ, los arreglos de otras dos están en revisión y la última es un filtro que SigmaHQ agregó a propósito; una [línea base](rules/lint-baseline.json) las registra, y `npm test` falla ante cualquier hallazgo nuevo.
+**Reglas que nunca se activan, encontradas y corregidas en SigmaHQ.** Ese caso fallido llevó a `npm run rules:lint`, una revisión estática de condiciones Sigma que nunca pueden cumplirse: un `Image` exacto que no es una ruta completa, un `startswith` con el que ninguna ruta puede empezar, una ruta con el separador del otro sistema operativo, un `OriginalFileName` con una carpeta, y más ([cómo funciona](docs/DETECTION.md#rule-lint)). SigmaHQ incorporó los arreglos de este proyecto para ocho reglas ([#6546](https://github.com/SigmaHQ/sigma/pull/6546), [#6567](https://github.com/SigmaHQ/sigma/pull/6567), [#6577](https://github.com/SigmaHQ/sigma/pull/6577)), y las revisiones están propuestas como validador para la CI de SigmaHQ ([pySigma-validators-sigmaHQ#86](https://github.com/SigmaHQ/pySigma-validators-sigmaHQ/issues/86)). En la rama principal de SigmaHQ, cada hallazgo es una condición que no puede cumplirse. De las 22 reglas así que Ámbar había copiado en octubre, SigmaHQ ya corrigió 21, y la última tiene un filtro que se agregó a propósito; una [línea base](rules/lint-baseline.json) la registra, y `npm test` falla ante cualquier hallazgo nuevo.
 
 ## De una línea de log a una alerta en pantalla
 
@@ -76,11 +76,11 @@ docker compose up -d --build --wait    # PostgreSQL, API y panel; termina cuando
 npm run demo                           # tres días de logs de demostración por el pipeline de detección
 ```
 
-`npm run demo` termina así (desde un clon nuevo, 2026-12-21):
+`npm run demo` termina así (desde un clon nuevo, 2026-12-23):
 
 ```text
-  total: 203605 events, 0 rejected, 67 alerts created, 0 updated in 23.6 s (8611 events/s)
-  alerts by level: critical 3, high 28, medium 27, low 7, informational 2
+  total: 204428 events, 0 rejected, 71 alerts created, 0 updated in 28.9 s (7064 events/s)
+  alerts by level: critical 4, high 31, medium 27, low 7, informational 2
 ...
 detected 24/24 scenarios
 
@@ -132,6 +132,7 @@ npm run dev                            # API en :3000 (modo watch), panel en htt
 | `npm run rules:report` · `npm run bench` | informe de carga de reglas ([docs/rules-report.md](docs/rules-report.md)) · benchmark del motor |
 | `npm run content:validate` | pasa cada caso de prueba del paquete de contenido por el motor y escribe el informe |
 | `npm run rules:lint [-- --rules-dir <ruta>]` | busca condiciones Sigma que nunca pueden cumplirse, en `rules/` o en cualquier carpeta de reglas Sigma ([docs/DETECTION.md](docs/DETECTION.md#rule-lint)) |
+| `npm run rules:update` | trae la última versión de las reglas de SigmaHQ y dice qué cambió ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
 | `npm run hash-password` · `npm run audit` | hash argon2id de la contraseña de administrador · `npm audit --audit-level=high` |
 
 ## Inicio de sesión, tokens y producción
@@ -182,7 +183,7 @@ npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run b
 Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 
 - **Sigma:** no se admiten `expand` ni modificadores desconocidos, las condiciones de agregación ni `near` ([DETECTION.md](docs/DETECTION.md#not-supported)).
-- **La ingesta de la demostración está limitada por la base de datos:** unos 8,600 eventos/s a través de PostgreSQL frente a 107,653 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
+- **La ingesta de la demostración está limitada por la base de datos:** unos 6,800 eventos/s a través de PostgreSQL frente a 128,690 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **El historial de cargas** de la página Ingesta se guarda en cada navegador, en el almacenamiento local ([S3](docs/decisions/S3.md)).
 - **Los contadores del Resumen** se detienen en "200+" alertas nuevas; un conteo exacto requiere cambiar la API ([S7b-15](docs/decisions/S7b.md)).
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).
@@ -209,23 +210,7 @@ Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1
 
 ## Créditos
 
-- **SigmaHQ.** Las reglas de [`rules/sigma/`](rules/sigma) vienen de [SigmaHQ](https://github.com/SigmaHQ/sigma) (commit `05d1031f`) bajo la [Detection Rule License 1.1](rules/sigma/LICENSE.Detection.Rules.md). Cada alerta, página de regla y guía de respuesta muestra el autor de la regla, un enlace a ella y la licencia. Diez reglas incluidas no tienen guía: detectan técnicas ofensivas, sus eventos de prueba habrían tenido que contener líneas de comando de ataque, y el filtro de seguridad del modelo detuvo los dos intentos. Están listadas en [content/README.md](content/README.md#rules-without-content):
-
-  <details><summary>Las diez reglas sin guía de respuesta</summary>
-
-  - HackTool - DInjector PowerShell Cradle Execution
-  - HKTL - SharpSuccessor Privilege Escalation Tool Execution
-  - Suspicious Encoded And Obfuscated Reflection Assembly Load Function Call
-  - Assembly Loading Via CL_LoadAssembly.ps1
-  - Potential Powershell ReverseShell Connection
-  - Potential Privilege Escalation via Service Permissions Weakness
-  - Suspicious NTLM Authentication on the Printer Spooler Service
-  - Registry Modification of MS-settings Protocol Handler
-  - UAC Bypass Using Disk Cleanup
-  - UAC Bypass Using Event Viewer RecentViews
-
-  </details>
-
+- **SigmaHQ.** Las reglas de [`rules/sigma/`](rules/sigma) vienen de [SigmaHQ](https://github.com/SigmaHQ/sigma), en el commit que dice [su README](rules/sigma/README.md), bajo la [Detection Rule License 1.1](rules/sigma/LICENSE.Detection.Rules.md). Cada alerta, página de regla y guía de respuesta muestra el autor de la regla, un enlace a ella y la licencia. Las seis reglas sin guía están en [content/README.md](content/README.md#rules-without-content).
 - **MITRE ATT&CK®.** Tácticas y técnicas de [mitre/cti](https://github.com/mitre/cti) (matriz Enterprise modificada el 2026-07-31). © The MITRE Corporation. Esta obra se reproduce y distribuye con el permiso de The MITRE Corporation.
 - **Tipografías.** [Atkinson Hyperlegible Next y Atkinson Hyperlegible Mono](packages/web/src/assets/fonts) del Braille Institute, bajo la SIL Open Font License 1.1, alojadas en el propio servidor.
 - **Guías de respuesta.** Todas las guías de [`content/`](content) se generaron con IA, con [`tools/content-pack`](tools/content-pack), y llevan la etiqueta "Generada con IA — revísala antes de usarla" en el panel y `"review": "unreviewed"` en su archivo hasta que una persona las revise.

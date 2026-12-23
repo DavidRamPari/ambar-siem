@@ -17,7 +17,7 @@ export interface RuleItem {
   readonly field: string | null;
   readonly modifiers: readonly string[];
   readonly value: unknown;
-  test(view: EventView): boolean;
+  readonly test: (view: EventView) => boolean;
 }
 
 export interface RuleSelection {

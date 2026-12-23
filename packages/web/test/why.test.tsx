@@ -26,11 +26,14 @@ function show(why: AlertWhy, language: Language = 'en') {
   );
 }
 
-const sigma = (...reasons: MatchReason[]): AlertWhy => ({
+/** `from` only for a field that the log calls otherwise. */
+type Reason = Omit<MatchReason, 'from'> & { from?: string[] };
+
+const sigma = (...reasons: Reason[]): AlertWhy => ({
   type: 'sigma',
   eventId: EVENT,
   exceptions: false,
-  reasons,
+  reasons: reasons.map((reason) => ({ from: [], ...reason })),
 });
 
 const GIT = sigma({
@@ -76,6 +79,29 @@ describe('why an alert was triggered', () => {
     show(GIT, 'es');
     expect(screen.getByRole('heading', { name: 'Por qué se disparó' })).toBeInTheDocument();
     expect(screen.getByRole('listitem')).toHaveTextContent('ParentCommandLine contiene -p y help');
+  });
+
+  it('says what the log calls a field that the rule calls otherwise', () => {
+    const address = sigma({
+      field: 'c-uri',
+      from: ['hostname', 'url'],
+      kind: 'starts',
+      wanted: ['http://'],
+      encoding: null,
+      said: [
+        { text: 'http://', hit: true },
+        { text: 'files.example.com/a.exe', hit: false },
+      ],
+    });
+    const { unmount } = show(address);
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'c-uri (hostname and url in the log) starts with http://',
+    );
+    unmount();
+    show(address, 'es');
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'c-uri (hostname y url en el registro) empieza con http://',
+    );
   });
 
   it('says how much of a long value it leaves out', () => {

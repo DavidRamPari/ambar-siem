@@ -46,5 +46,7 @@ export const playbookResponseSchema = z.object({
     review: z.string(),
     notice: z.string(),
   }),
+  /** The day the rule was changed, when that was after the playbook was written (S31). */
+  ruleChanged: z.iso.date().nullable(),
 });
 export type PlaybookResponse = z.infer<typeof playbookResponseSchema>;

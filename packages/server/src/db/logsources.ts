@@ -4,6 +4,7 @@
  * back, following ARCHITECTURE §4.
  */
 import { SOURCE_TYPES, type FieldValue, type LogSource, type SourceType } from '@centinela/shared';
+import { MAPPINGS } from '../detection/mapping.js';
 import {
   fortigateLogsources,
   journaldLogsources,
@@ -30,14 +31,22 @@ const PRODUCTS: Readonly<Record<SourceType, string | null | undefined>> = {
   journald: 'linux',
   m365_audit: 'm365',
 };
+/** Of the categories that are for no product, the sources that have events of theirs. */
 const WEB: readonly SourceType[] = ['nginx_access', 'apache_access'];
+const OF_CATEGORY: ReadonlyMap<string, readonly SourceType[]> = new Map([
+  ['webserver', WEB],
+  ...MAPPINGS.map(({ category }): [string, SourceType[]] => [
+    category,
+    MAPPINGS.filter((other) => other.category === category).map(({ source }) => source),
+  ]),
+]);
 
 /**
  * The sources that can hold an event for a rule with this logsource (S21). It may name one
  * that never does, and never leaves out one that does.
  */
 export function sourcesFor({ product, category }: LogSource): readonly SourceType[] {
-  if (product === undefined) return category?.toLowerCase() === 'webserver' ? WEB : SOURCE_TYPES;
+  if (product === undefined) return OF_CATEGORY.get(category?.toLowerCase() ?? '') ?? SOURCE_TYPES;
   const wanted = product.toLowerCase();
   return SOURCE_TYPES.filter((source) => {
     const own = PRODUCTS[source];
@@ -72,7 +81,11 @@ export function logsourcesFor(
         action !== 'other',
       );
     case 'fortigate':
-      return fortigateLogsources(text(fields.type));
+      return fortigateLogsources({
+        type: text(fields.type),
+        subtype: text(fields.subtype),
+        virus: text(fields.virus),
+      });
     case 'sysmon_linux':
       return sysmonLinuxLogsources(fields);
     case 'journald':

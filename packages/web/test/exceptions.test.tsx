@@ -232,6 +232,32 @@ describe('what can be asked for', () => {
     );
   });
 
+  it('knows the names of a FortiGate and of Microsoft Defender', () => {
+    const [event] = detail(sigma()).events;
+    if (!event) throw new Error('the mock has no event');
+    const knownIn = (fields: Record<string, string>) =>
+      choicesOf({
+        ...detail(sigma()),
+        why: null,
+        events: [{ ...event, user: undefined, srcIp: undefined, fields }],
+      }).first.map(({ field, known }) => [known, field]);
+    const web = { hostname: 'a.example', url: 'https://a.example/x', agent: 'curl/8.4.0' };
+    expect(knownIn({ ...web, 'destination.ip': '198.51.100.20' })).toEqual([
+      ['host', 'host.name'],
+      ['domain', 'hostname'],
+      ['destination', 'destination.ip'],
+      ['url', 'url'],
+      ['agent', 'agent'],
+    ]);
+    expect(knownIn({ qname: 'a.example' })).toContainEqual(['domain', 'qname']);
+    expect(knownIn({ virus: 'EICAR_TEST_FILE', filename: 'a.com' })).toEqual([
+      ['host', 'host.name'],
+      ['threat', 'virus'],
+      ['file', 'filename'],
+    ]);
+    expect(knownIn({ ThreatName: 'x' })).toContainEqual(['threat', 'ThreatName']);
+  });
+
   it('is nothing for an alert whose events are gone', () => {
     expect(choicesOf({ ...detail(sigma()), events: [], why: null })).toEqual({
       first: [],
@@ -281,7 +307,9 @@ describe('what can be asked for', () => {
   it('knows what an attacker can write as they please', () => {
     expect(isWrittenByAnybody('User_Agent.original')).toBe(true);
     expect(isWrittenByAnybody('CommandLine')).toBe(true);
+    expect(isWrittenByAnybody('agent')).toBe(true);
     expect(isWrittenByAnybody('source.ip')).toBe(false);
+    expect(isWrittenByAnybody('ThreatName')).toBe(false);
   });
 });
 

@@ -178,7 +178,8 @@ describe('rules', () => {
     expect(await within(panel).findByText(/^Eventos/)).toBeInTheDocument();
     expect(within(panel).getByText(/escrito con IA/)).toBeInTheDocument();
     const author = within(panel).getByText('Según su autor').nextElementSibling;
-    expect(author).toHaveTextContent(rule.description ?? 'missing');
+    // The author may have broken the lines, and the matcher sees them as one.
+    expect(author).toHaveTextContent((rule.description ?? 'missing').replace(/\s+/g, ' '));
     // The guide beside it does not say it again.
     const guide = screen.getByRole('region', { name: 'Guía de respuesta' });
     expect(within(guide).queryByRole('heading', { name: 'Qué detecta' })).not.toBeInTheDocument();

@@ -25,6 +25,7 @@ const valid: PlaybookResponse = {
     review: 'unreviewed',
     notice: 'AI-generated content.',
   },
+  ruleChanged: null,
 };
 
 describe('playbook schemas', () => {

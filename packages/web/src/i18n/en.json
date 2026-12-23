@@ -542,6 +542,7 @@
       "title": "Why it was triggered",
       "event": "Event of {{time}}",
       "line": "The log line",
+      "from": "({{fields}} in the log)",
       "kinds": {
         "is": "is",
         "contains": "contains",
@@ -644,6 +645,7 @@
     "title": "Playbook",
     "aiLabel": "Generated with AI.",
     "aiHint": "Review it before you use it.",
+    "ruleChanged": "The rule changed on {{date}}, after this was written. Check that it still says the same.",
     "summaryNote": "Summary written with AI from the rule.",
     "sections": {
       "whatItDetects": "What it detects",
@@ -946,9 +948,11 @@
       "command": "Command",
       "parent": "Program that opened it",
       "parentCommand": "Command of that program",
+      "threat": "Threat found",
       "file": "File",
       "registry": "Registry key",
       "service": "Service or task",
+      "domain": "Domain asked for",
       "destination": "Destination",
       "url": "Address asked for",
       "agent": "Browser it claims to be"

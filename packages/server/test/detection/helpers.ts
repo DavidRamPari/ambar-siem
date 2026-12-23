@@ -1,14 +1,39 @@
 /** Builders shared by the detection tests: rules from objects, events, compiled detections. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { FieldValue, LogSource, NormalizedEvent } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import { expect } from 'vitest';
 import { stringify } from 'yaml';
-import { EventView } from '../../src/detection/event-view.js';
+import { EventView, type MatchableEvent } from '../../src/detection/event-view.js';
 import { buildRuleSet, type RuleSet } from '../../src/detection/rules/ruleset.js';
 import { compileDetection, createCompileCache } from '../../src/detection/sigma/compile.js';
+import type { LiteralIndex } from '../../src/detection/sigma/literal-index.js';
+import type { Requirement } from '../../src/detection/sigma/requirement.js';
+import { repoRoot } from '../../src/paths.js';
 
 export const TEST_COMMIT = '05d1031f537e830b76da53bae2400c5814c89165';
 export const attack = loadAttackIndexSync();
+
+const vendored = readFileSync(join(repoRoot, 'rules', 'sigma', 'README.md'), 'utf8');
+
+/**
+ * What `rules/sigma/README.md` says there is, which `npm run rules:update` writes: the rules of
+ * a folder below it, all of them without one, and the rules that have samples.
+ */
+export function vendoredRules(folder?: string): number {
+  const row = folder === undefined ? '| **Total** | | **' : `| \`${folder}/\` | `;
+  const line = vendored.split('\n').find((text) => text.startsWith(row)) ?? '';
+  return numberIn(folder === undefined ? line : (line.split(' | ')[2] ?? ''));
+}
+export const vendoredSamples = (): number =>
+  numberIn(/^Rules with samples: ([\d,]+)/m.exec(vendored)?.[1] ?? '');
+
+function numberIn(text: string): number {
+  const found = /\d[\d,]*/.exec(text)?.[0];
+  if (found === undefined) throw new Error('rules/sigma/README.md does not say how many');
+  return Number(found.replaceAll(',', ''));
+}
 
 export interface MatchInput {
   fields?: Record<string, FieldValue>;
@@ -17,15 +42,35 @@ export interface MatchInput {
 
 /**
  * Evaluate a detection block against one event, compiled both on its own and with a
- * rule-set cache (memoization, literal index); both paths must agree.
+ * rule-set cache (memoization, literal index); both paths must agree, and what the prefilter
+ * asks of a rule must be in every event that the rule matches.
  */
 export function matches(detection: Record<string, unknown>, input: MatchInput): boolean {
-  const event = { message: input.message ?? '', fields: input.fields ?? {} };
+  return matchesEvent(detection, { message: input.message ?? '', fields: input.fields ?? {} });
+}
+
+/** The same for an event as a parser gives it, whose fields the rules may call otherwise. */
+export function matchesEvent(detection: Record<string, unknown>, event: MatchableEvent): boolean {
   const plain = compileDetection(detection).matches(new EventView(event));
   const cache = createCompileCache();
-  const cached = compileDetection(detection, cache).matches(new EventView(event, cache.slots));
-  expect(cached, 'cached and uncached compilation agree').toBe(plain);
+  const compiled = compileDetection(detection, cache);
+  const view = new EventView(event, cache.slots);
+  expect(compiled.matches(view), 'cached and uncached compilation agree').toBe(plain);
+  if (plain) {
+    expect(meetsRequirement(compiled.requires, view, cache.literals), 'the prefilter').toBe(true);
+  }
   return plain;
+}
+
+function meetsRequirement(requires: Requirement, view: EventView, index: LiteralIndex): boolean {
+  if (requires === null) return true;
+  return [...requires].some((id) => {
+    const owner = index.fieldOf(id);
+    if (owner === undefined) return false;
+    const { slot, field } = owner;
+    const each = (field === null ? null : view.each(slot, field)) ?? [view];
+    return each.some((one) => one.literals(index, slot, field).has(id));
+  });
 }
 
 /** `selection: {key: value}` with `condition: selection`. */

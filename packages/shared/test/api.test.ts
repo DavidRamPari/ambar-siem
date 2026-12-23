@@ -172,12 +172,24 @@ const cases: SchemaCase[] = [
       reasons: [
         {
           field: 'Image',
+          from: [],
           kind: 'ends',
           wanted: ['/git'],
           encoding: null,
           said: [{ text: '/usr/bin', hit: false }, { text: '/git', hit: true }, { cut: 40 }],
         },
-        { field: 'Company', kind: 'absent', wanted: [], encoding: null, said: null },
+        {
+          field: 'c-useragent',
+          from: ['agent'],
+          kind: 'starts',
+          wanted: ['sqlmap'],
+          encoding: null,
+          said: [
+            { text: 'sqlmap', hit: true },
+            { text: '/1.8', hit: false },
+          ],
+        },
+        { field: 'Company', from: [], kind: 'absent', wanted: [], encoding: null, said: null },
       ],
       exceptions: true,
     },

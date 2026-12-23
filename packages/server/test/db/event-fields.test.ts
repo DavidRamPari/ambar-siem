@@ -47,8 +47,9 @@ describe('the codes', () => {
     expect(storedName('a field of its own', 2)).toBe('a field of its own');
   });
 
-  it('cover nearly every name of the logs there are', () => {
-    for (const [source, all] of corpus()) {
+  it('cover nearly every name of the logs there were', () => {
+    // The names of a FortiGate's web and DNS filters and antivirus are for a next version.
+    for (const [source, all] of corpus({ mapped: false })) {
       const names = all.flatMap((event) => Object.keys(packFields(event).fields));
       const coded = names.filter((name) => name.startsWith('~')).length;
       expect(coded / names.length, source).toBeGreaterThan(0.85);

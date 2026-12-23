@@ -31,7 +31,7 @@
         "alerts": [
           "Curl Usage on Linux",
           "File Deletion",
-          "Local System Accounts Discovery - Linux",
+          "Local System Accounts Discovery Attempt - Linux",
           "Local user account created",
           "Python WebServer Execution - Linux",
           "SSH brute force from a single source",
