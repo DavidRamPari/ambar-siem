@@ -118,8 +118,9 @@ describe('a day that is loaded', () => {
         expect(performance.now() - asked.at).toBeLessThan(2000);
         const { rows } = await reader.query<{ n: number }>(
           `SELECT count(*)::int AS n FROM pg_stat_activity
-            WHERE datname = current_database() AND state = 'active' AND query LIKE '%loading_%'
+            WHERE application_name = $1 AND state = 'active' AND query LIKE '%loading_%'
               AND pid <> pg_backend_pid()`,
+          [db.schema],
         );
         expect(rows).toEqual([{ n: 0 }]);
       } finally {
