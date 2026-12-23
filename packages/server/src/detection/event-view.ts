@@ -19,7 +19,7 @@ import {
   type LogSource,
   type SourceType,
 } from '@centinela/shared';
-import { mappingOf, type FieldMapping, type Reading } from './mapping.js';
+import { mappingOf, type FieldMapping, type FieldReader, type Reading } from './mapping.js';
 import type { LiteralIndex } from './sigma/literal-index.js';
 
 /** Longest field value the matchers look at (ARCHITECTURE §5.6). */
@@ -119,17 +119,25 @@ export class EventView {
 
   /** The field's value, the first when it has several; `undefined` when the event has none. */
   value(field: string): FieldValue | undefined {
-    const own = this.own(field);
-    return own !== undefined || this.mapping === null ? own : this.reading(field)?.values[0];
+    const read = this.readerOf(field);
+    return read === undefined ? this.own(field) : read((name) => this.own(name))?.values[0];
   }
 
   /**
-   * What the event says in a field that its log calls otherwise; null for one that it has, and
-   * for one that it has not.
+   * What the event says in a field that its log calls otherwise; null for one that it does not
+   * have, and for any that is not one of those.
    */
   reading(field: string): Reading | null {
-    if (this.mapping === null || this.own(field) !== undefined) return null;
-    return this.mapping.get(asciiLower(field))?.((name) => this.own(name)) ?? null;
+    return this.readerOf(field)?.((name) => this.own(name)) ?? null;
+  }
+
+  /**
+   * How a field that the log calls otherwise is read. Then one that the event has under the name
+   * of the rule does not count: no log writes it, so somebody found how to write in this one.
+   */
+  private readerOf(field: string): FieldReader | undefined {
+    if (this.mapping === null || this.isOne(field)) return undefined;
+    return this.mapping.get(asciiLower(field));
   }
 
   /**
@@ -154,11 +162,16 @@ export class EventView {
 
   /** The field's value under that very name, but for the case of its letters. */
   private own(field: string): FieldValue | undefined {
-    if (this.one !== null && asciiEqualIgnoringCase(this.one.field, field)) return this.one.value;
+    if (this.one !== null && this.isOne(field)) return this.one.value;
     const { fields } = this.event;
     if (Object.hasOwn(fields, field)) return fields[field];
     const key = this.keyFor(field);
     return key === undefined ? undefined : fields[key];
+  }
+
+  /** Whether it is the field that this view has one of the values of. */
+  private isOne(field: string): boolean {
+    return this.one !== null && asciiEqualIgnoringCase(this.one.field, field);
   }
 
   /**

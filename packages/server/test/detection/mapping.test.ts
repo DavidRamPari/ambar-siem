@@ -182,6 +182,17 @@ describe('the web filter of a FortiGate', () => {
     expect(matchesEvent(selection({ 'c-useragent': '' }), event)).toBe(false);
   });
 
+  it('takes no notice of a field that somebody wrote under the name of the rule', () => {
+    // As if a user agent could close its quotes and go on.
+    const page = { service: 'HTTPS', hostname: 'a.example', url: 'https://a.example/' };
+    const hidden = web({ ...page, agent: 'sqlmap/1.8', 'c-useragent': 'Mozilla/5.0' });
+    expect(new EventView(hidden).text('c-useragent')).toBe('sqlmap/1.8');
+    expect(matchesEvent(selection({ 'c-useragent|startswith': 'Mozilla' }), hidden)).toBe(false);
+    const made = web({ ...page, 'c-useragent': 'sqlmap/1.8', 'C-URI': 'https://b.example/' });
+    expect(new EventView(made).has('c-useragent')).toBe(false);
+    expect(new EventView(made).text('c-uri')).toBe('https://a.example/');
+  });
+
   it('is also the log of each HTTP transaction, with the answer', () => {
     const event = fortigate({
       logid: '0000000026',

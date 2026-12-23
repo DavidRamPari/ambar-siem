@@ -30,10 +30,11 @@ export interface Reading {
 
 /** The value of a field of the log, by its own name. */
 type Own = (name: string) => FieldValue | undefined;
-type Read = (own: Own) => Reading | null;
+/** Null when the log does not say it. */
+export type FieldReader = (own: Own) => Reading | null;
 
 /** By the name that the rules use, in lower case. */
-export type FieldMapping = ReadonlyMap<string, Read>;
+export type FieldMapping = ReadonlyMap<string, FieldReader>;
 
 export interface Mapping {
   readonly source: SourceType;
@@ -56,7 +57,7 @@ function textOf(value: FieldValue | undefined): string | undefined {
 
 /** A field of the log, as it is: the first of these that says something. */
 const named =
-  (...names: string[]): Read =>
+  (...names: string[]): FieldReader =>
   (own) => {
     for (const name of names) {
       const text = textOf(own(name));
@@ -67,7 +68,7 @@ const named =
 
 /** A field of the log that is a list written as one text, of which as much is read as of any. */
 const listed =
-  (name: string, split: (text: string) => string[]): Read =>
+  (name: string, split: (text: string) => string[]): FieldReader =>
   (own) => {
     const text = textOf(own(name));
     if (text === undefined) return null;
@@ -77,7 +78,7 @@ const listed =
     return values.length === 0 ? null : { values, from: [name] };
   };
 
-const mapping = (fields: Readonly<Record<string, Read>>): FieldMapping =>
+const mapping = (fields: Readonly<Record<string, FieldReader>>): FieldMapping =>
   new Map(Object.entries(fields));
 
 // ---- the web filter of a FortiGate ------------------------------------------------------------
@@ -117,7 +118,7 @@ function addressOf(own: Own): Address | null {
 }
 
 /** Some rules ask for the whole address and some for the path, under the same name. */
-const address: Read = (own) => {
+const address: FieldReader = (own) => {
   const found = addressOf(own);
   if (found === null) return null;
   const { whole, path, from } = found;
@@ -126,7 +127,7 @@ const address: Read = (own) => {
 
 /** A part of the path, when it has it. */
 const ofPath =
-  (part: (path: string) => string | undefined): Read =>
+  (part: (path: string) => string | undefined): FieldReader =>
   (own) => {
     const path = addressOf(own)?.path;
     const value = path === undefined ? undefined : part(path);
@@ -203,7 +204,7 @@ const DEFENDER = mapping({
 
 // ---- all of them ------------------------------------------------------------------------------
 
-const of = (
+const entry = (
   source: SourceType,
   category: string,
   fields: FieldMapping,
@@ -211,13 +212,13 @@ const of = (
 ): Mapping => ({ source, category, fields, same });
 
 export const MAPPINGS: readonly Mapping[] = [
-  of('fortigate', 'proxy', FORTIGATE_WEB, ['action']),
-  of('fortigate', 'dns', FORTIGATE_DNS, ['action']),
-  of('fortigate', 'antivirus', FORTIGATE_ANTIVIRUS, ['action', 'filename']),
-  of('fortigate', 'firewall', mapping(FORTIGATE_ADDRESSES), ['action']),
-  of('windows_event', 'antivirus', DEFENDER),
-  of('windows_event', 'dns', SYSMON_DNS),
-  of('sysmon', 'dns', SYSMON_DNS),
+  entry('fortigate', 'proxy', FORTIGATE_WEB, ['action']),
+  entry('fortigate', 'dns', FORTIGATE_DNS, ['action']),
+  entry('fortigate', 'antivirus', FORTIGATE_ANTIVIRUS, ['action', 'filename']),
+  entry('fortigate', 'firewall', mapping(FORTIGATE_ADDRESSES), ['action']),
+  entry('windows_event', 'antivirus', DEFENDER),
+  entry('windows_event', 'dns', SYSMON_DNS),
+  entry('sysmon', 'dns', SYSMON_DNS),
 ];
 
 const BY_SOURCE: ReadonlyMap<SourceType, readonly Mapping[]> = new Map(
@@ -233,7 +234,7 @@ export function mappingOf(event: {
   const ofSource = source === undefined ? undefined : BY_SOURCE.get(source);
   if (ofSource === undefined || logsources === undefined) return null;
   return (
-    ofSource.find(({ category }) => logsources.some((entry) => entry.category === category))
+    ofSource.find(({ category }) => logsources.some((logsource) => logsource.category === category))
       ?.fields ?? null
   );
 }
