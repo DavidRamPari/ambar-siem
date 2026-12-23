@@ -15,6 +15,7 @@ import { readRuleSources, readSigmaCommit } from './rules/loader.js';
 import { buildRuleSet, type RuleSet } from './rules/ruleset.js';
 
 export type { DetectionEngine } from './engine.js';
+export type { ExceptionInForce } from './exceptions.js';
 export type { LoadError, RuleRecord, RuleSet } from './rules/ruleset.js';
 
 export interface DetectorOptions {
@@ -58,5 +59,8 @@ export function createDetector(options: DetectorOptions): DetectionEngine {
     restore: (snapshot) => get().restore(snapshot),
     rules: () => get().rules(),
     setRuleEnabled: (id, enabled) => get().setRuleEnabled(id, enabled),
+    setRuleLevel: (id, level) => get().setRuleLevel(id, level),
+    setExceptions: (list, countedFrom) => get().setExceptions(list, countedFrom),
+    takeLeftOut: () => get().takeLeftOut(),
   };
 }

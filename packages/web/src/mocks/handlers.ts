@@ -19,10 +19,12 @@ import {
   type IngestSummary,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
+import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
+import { createExceptionsHandlers, resetExceptionsMock } from '../features/exceptions/mocks';
 import { createHuntHandlers, resetHuntsMock } from '../features/rules/hunt-mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
@@ -83,6 +85,8 @@ export function createHandlers(getDb: () => MockDb) {
     ...createAuthHandlers(),
     ...createHostsHandlers(),
     ...createHuntHandlers(getDb),
+    ...createExceptionsHandlers(getDb),
+    ...createArchiveHandlers(),
     ...createConnectorsHandlers(),
 
     http.get('/api/health', () =>
@@ -168,7 +172,14 @@ export function createHandlers(getDb: () => MockDb) {
       if (!body.success) return validationProblem(body.error);
       const rule = getDb().rules.find((r) => r.id === parsed.data.id);
       if (!rule) return problem(404, 'Not Found', 'No such rule.');
-      rule.enabled = body.data.enabled;
+      const { enabled, level } = body.data;
+      if (enabled !== undefined) rule.enabled = enabled;
+      if (level !== undefined) {
+        const own = rule.authorLevel ?? rule.level;
+        rule.level = level ?? own;
+        if (rule.level === own) delete rule.authorLevel;
+        else rule.authorLevel = own;
+      }
       return HttpResponse.json(rule);
     }),
 
@@ -212,6 +223,8 @@ export function resetMockDb(): void {
   resetAuthMock();
   resetHostsMock();
   resetHuntsMock();
+  resetExceptionsMock();
+  resetArchiveMock();
   resetEventsMock();
   resetConnectorsMock();
 }

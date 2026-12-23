@@ -13,7 +13,8 @@
 import type { MonitorMeta } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import type { HostState } from '../db/hosts.js';
-import type { AlertCandidate, AlertRuleInfo } from '../pipeline/types.js';
+import type { AlertCandidate } from '../pipeline/types.js';
+import { monitorRuleInfo } from './rule-info.js';
 
 const TECHNIQUES = ['T1685'];
 
@@ -35,20 +36,6 @@ export const HOST_SILENT: MonitorMeta = {
 
 export function hostSilentDedupKey(host: string): string {
   return `${HOST_SILENT.id}|${host}`;
-}
-
-export function monitorRuleInfo(meta: MonitorMeta): AlertRuleInfo {
-  return {
-    id: meta.id,
-    title: meta.title.en,
-    type: 'system',
-    level: meta.level,
-    techniques: [...meta.techniques],
-    tactics: [...meta.tactics],
-    author: 'Ámbar',
-    url: null,
-    license: 'AGPL-3.0-only',
-  };
 }
 
 /**

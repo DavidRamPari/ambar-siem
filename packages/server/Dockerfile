@@ -44,6 +44,8 @@ COPY rules rules
 # CONTENT_DIR/centinela (playbooks for Centinela's own rules) at start-up.
 COPY content/sigma content/sigma
 COPY content/centinela content/centinela
+# Where docker-compose.yml puts the archive of events (S22).
+RUN mkdir -p /var/lib/centinela/archive && chown node:node /var/lib/centinela/archive
 USER node
 EXPOSE 3000
 # A new version migrates the stored events before it answers, minutes when there are many.

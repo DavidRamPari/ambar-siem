@@ -153,6 +153,7 @@ const envSchema = z
     DETECTOR_CHECKPOINT_SECONDS: intVar(1, 3_600, 15),
     EVENT_RETENTION_DAYS: optionalIntVar(1, 3_650),
     EVENT_RETENTION_GB: optionalIntVar(1, 1_000_000),
+    EVENT_ARCHIVE_DIR: optionalString,
     CONNECTOR_SECRET_KEY: optionalString.pipe(
       z
         .string()
@@ -300,6 +301,11 @@ export interface Config {
    */
   retention: { days: number | null; maxBytes: number | null };
   /**
+   * The folder where events are written before they leave the database (ARCHITECTURE §8.8), an
+   * absolute path like `rulesDir`. Null: there is no archive, and what leaves is gone.
+   */
+  archiveDir: string | null;
+  /**
    * Connectors (S17): the key that encrypts their credentials, or null when
    * `CONNECTOR_SECRET_KEY` is unset. Without it no connector runs and none can be added;
    * the server says so when it starts.
@@ -376,6 +382,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       days: parsed.EVENT_RETENTION_DAYS ?? null,
       maxBytes: parsed.EVENT_RETENTION_GB === undefined ? null : parsed.EVENT_RETENTION_GB * 1e9,
     },
+    archiveDir:
+      parsed.EVENT_ARCHIVE_DIR === undefined ? null : resolveDir(parsed.EVENT_ARCHIVE_DIR),
     connectors: {
       secretKey:
         parsed.CONNECTOR_SECRET_KEY === undefined

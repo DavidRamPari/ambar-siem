@@ -86,6 +86,9 @@ const BAD_CHARACTER =
   // eslint-disable-next-line no-control-regex -- the null character is what is looked for
   /\u0000|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
+/** Whether a text can be stored as it is. */
+export const isStorable = (text: string): boolean => !BAD_CHARACTER.test(text);
+
 const network = z.union([z.ipv4(), z.ipv6()]);
 
 class SyntaxProblem extends Error {

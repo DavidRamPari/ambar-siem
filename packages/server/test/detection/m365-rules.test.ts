@@ -93,7 +93,7 @@ describe('Microsoft 365 rules: metadata', () => {
       type: 'event_count',
       groupBy: ['user.name', 'host.name'],
       timespanMs: 600_000,
-      gte: 10,
+      limits: { gte: 10 },
       generate: false,
     });
     expect(bruteforce?.meta).toMatchObject({ level: 'high', techniques: ['T1110.001'] });

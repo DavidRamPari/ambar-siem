@@ -85,6 +85,10 @@ export interface TriageChange {
   resolution?: Resolution | null | undefined;
   /** `undefined` keeps the note, `null` clears it. */
   note?: string | null | undefined;
+  /** The note of the ones that have none, when `note` is not given. */
+  noteIfNone?: string | undefined;
+  /** The states that it changes, when they are not all the ones it can. */
+  from?: readonly AlertStatus[] | undefined;
 }
 
 export type TriageResult =
@@ -95,13 +99,19 @@ export type TriageResult =
 /** `UPDATE` for a triage change; `idCondition` selects the alerts (its values are in `params`). */
 function triageUpdate(params: SqlParams, idCondition: string, change: TriageChange, now: Date) {
   const resolution = change.status === 'closed' ? (change.resolution ?? null) : null;
-  const noteSet = change.note === undefined ? '' : `, note = ${params.add(change.note)}::text`;
+  const from = change.from ?? ALLOWED_FROM[change.status];
+  const noteSet =
+    change.note !== undefined
+      ? `, note = ${params.add(change.note)}::text`
+      : change.noteIfNone !== undefined
+        ? `, note = coalesce(a.note, ${params.add(change.noteIfNone)}::text)`
+        : '';
   return {
     text: `UPDATE alerts a
               SET status = ${params.add(change.status)},
                   resolution = ${params.add(resolution)}${noteSet},
                   updated_at = ${params.add(now)}
-            WHERE ${idCondition} AND a.status = ANY(${params.add(ALLOWED_FROM[change.status])}::text[])
+            WHERE ${idCondition} AND a.status = ANY(${params.add(from)}::text[])
         RETURNING ${ALERT_COLUMNS}`,
     values: params.values,
   };

@@ -38,7 +38,7 @@ describe('pipeline defaults with a database', () => {
   });
 
   it('loads rule_state into the default detector before the first batch', async () => {
-    await saveRuleState(db.pool, RULES.notInSudoers.id, false);
+    await saveRuleState(db.pool, RULES.notInSudoers.id, { enabled: false });
     const pipeline = createPipeline({ pool: db.pool });
     const summary = await pipeline.ingest([SUDO(40)], { ...ctx, host: 'db-01' });
     expect(summary).toMatchObject({ accepted: 1, alertsCreated: 0, alertsUpdated: 0 });

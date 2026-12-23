@@ -195,6 +195,52 @@ describe('PostgreSQL alert sink', () => {
     expect(rows).toEqual([]);
   });
 
+  it('adds what exceptions left out with the alerts, or with neither of them (S26)', async () => {
+    const sink = createPgAlertSink(db.pool, { now });
+    const [one, other] = [uuidv7(), uuidv7()];
+    await db.pool.query(
+      `INSERT INTO rule_exceptions (id, conditions, reason, created_by, created_at, until)
+       SELECT id, '[]', 'r', 'ana', now(), now() + interval '1 day' FROM unnest($1::uuid[]) AS id`,
+      [[one, other]],
+    );
+    const counts = async () => {
+      const { rows } = await db.pool.query<{ left_out: string; last_left_out: Date | null }>(
+        'SELECT left_out, last_left_out FROM rule_exceptions ORDER BY id = $1 DESC',
+        [one],
+      );
+      return rows.map((row) => [Number(row.left_out), row.last_left_out?.toISOString() ?? null]);
+    };
+    const left = (exceptionId: string, times: number, hour: number) => ({
+      exceptionId,
+      times,
+      last: `2026-10-21T0${hour}:00:00.000Z`,
+    });
+
+    const { created } = await sink.upsert(
+      [testCandidate({ dedupKey: uniqueKey(), firstSeen: '2026-10-21T03:00:00Z' })],
+      // The last one names an exception that is not there.
+      [left(one, 3, 5), left(uuidv7(), 1, 9)],
+    );
+    expect(created).toHaveLength(1);
+    // Without alerts, and older than the last thing that it left out.
+    expect(await sink.upsert([], [left(one, 2, 4), left(other, 1, 1)])).toEqual({
+      created: [],
+      updated: [],
+    });
+    const written = [
+      [5, '2026-10-21T05:00:00.000Z'],
+      [1, '2026-10-21T01:00:00.000Z'],
+    ];
+    expect(await counts()).toEqual(written);
+
+    const bad = {
+      ...testCandidate({ dedupKey: uniqueKey(), firstSeen: '2026-10-21T03:00:00Z' }),
+      eventIds: ['not-a-uuid'],
+    };
+    await expect(sink.upsert([bad], [left(one, 7, 8)])).rejects.toThrow();
+    expect(await counts()).toEqual(written);
+  });
+
   it('gives the same alerts as the in-memory sink for the same candidates', async () => {
     const pg = createPgAlertSink(db.pool, { now });
     const memory = createMemoryAlertSink({ now });

@@ -22,7 +22,7 @@ import {
 import { withTransaction } from './db/sql.js';
 import { stepOfTime, type Steps } from './db/time-series.js';
 import { planHunt, type HuntPlan } from './detection/hunt.js';
-import type { RuleSet } from './detection/index.js';
+import type { ExceptionInForce, RuleSet } from './detection/index.js';
 import type { Logger } from './logger.js';
 import type { AlertCandidate } from './pipeline/types.js';
 
@@ -57,6 +57,8 @@ export interface Hunts {
 export interface HuntsOptions {
   pool: Pool;
   ruleSet: () => RuleSet;
+  /** What the live engine would leave out of the alerts of a rule (S26). */
+  exceptionsOf?: (ruleId: string) => readonly ExceptionInForce[];
   log: Pick<Logger, 'info' | 'error'>;
 }
 
@@ -65,12 +67,14 @@ class Findings {
   private doneMs: number;
   events = 0;
   private matches = 0;
-  private first: string | null = null;
-  private last: string | null = null;
   private alerts = 0;
+  /** Matches that an exception left out. */
+  leftOut = 0;
   /** When the last alert of each deduplication key was last seen. */
   private readonly lastSeen = new Map<string, number>();
   private readonly counted = new Map<number, number>();
+  private first: string | null = null;
+  /** The newest ones, oldest first. */
   private readonly found: StoredMatch[] = [];
 
   constructor(
@@ -80,16 +84,23 @@ class Findings {
     this.doneMs = period.from.getTime();
   }
 
-  /** A match, and the event that completed it. */
-  add(match: AlertCandidate, event: NormalizedEvent): void {
+  /** A match of the rule, unless it was over before the period. */
+  add(match: AlertCandidate): void {
+    const { lastSeen: t, silentSince, eventIds } = match;
+    const ms = Date.parse(t);
+    const eventId = eventIds.at(-1);
+    if (ms < this.period.from.getTime() || eventId === undefined) return;
     this.matches += 1;
-    this.first ??= event.ts;
-    this.last = event.ts;
     this.countAlert(match);
-    const step = stepOfTime(Date.parse(event.ts), this.steps);
+    const step = stepOfTime(ms, this.steps);
     this.counted.set(step, (this.counted.get(step) ?? 0) + 1);
-    this.found.push({ t: event.ts, eventId: event.id, events: match.eventIds.length });
+    // One that a window decided when it ended can be older than others already found.
+    let at = this.found.length;
+    while (at > 0 && Date.parse(this.found[at - 1]?.t ?? t) > ms) at -= 1;
+    const events = eventIds.length;
+    this.found.splice(at, 0, { t, eventId, ...(silentSince && { silentSince }), events });
     if (this.found.length > MAX_HUNT_FOUND) this.found.shift();
+    if (this.first === null || ms < Date.parse(this.first)) this.first = t;
   }
 
   /** A match is part of the last alert like it or, when that one is over, a new one (§7). */
@@ -117,15 +128,16 @@ class Findings {
       events: this.events,
       matches: this.matches,
       alerts: this.alerts,
+      leftOut: this.leftOut,
       firstMatch: this.first,
-      lastMatch: this.last,
+      lastMatch: this.found.at(-1)?.t ?? null,
       counted: this.counted,
       found: this.found.toReversed(),
     };
   }
 }
 
-export function createHunts({ pool, ruleSet, log }: HuntsOptions): Hunts {
+export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions): Hunts {
   let running: { ruleId: string; stopping: AbortController; ended: Promise<void> } | undefined;
   /** One is being written down; nobody else can begin meanwhile. */
   let starting = false;
@@ -158,18 +170,26 @@ export function createHunts({ pool, ruleSet, log }: HuntsOptions): Hunts {
       noted = performance.now();
       await writeHunt(pool, ruleId, findings.now(), 'running');
     };
+    const add = (matches: readonly AlertCandidate[]): void => {
+      for (const match of matches) if (match.rule.id === ruleId) findings.add(match);
+      for (const { times } of plan.engine.takeLeftOut()) findings.leftOut += times;
+    };
+    // Only for the rule itself: what the ones it refers to raise is not looked at here.
+    plan.engine.setExceptions(
+      (exceptionsOf?.(ruleId) ?? []).map((exception) => ({ ...exception, ruleId })),
+      from.getTime(),
+    );
     const onEvents = async (events: readonly NormalizedEvent[]): Promise<void> => {
       findings.events += events.length;
       for (const event of events) {
-        const ms = Date.parse(event.ts);
-        const matches = plan.engine.process(event).filter(({ rule }) => rule.id === ruleId);
-        // Before the period there are only the events that a correlation begins to count from.
-        if (ms >= from.getTime()) for (const match of matches) findings.add(match, event);
-        findings.reach(ms);
+        add(plan.engine.process(event));
+        findings.reach(Date.parse(event.ts));
       }
       await note();
     };
     const onDay = async (endMs: number): Promise<void> => {
+      // What time decides, up to here: there are no more events that could change it.
+      add(plan.engine.flush(new Date(endMs)));
       findings.reach(endMs);
       findings.forget(endMs - plan.warmUpMs);
       await note();

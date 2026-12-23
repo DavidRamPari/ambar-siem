@@ -135,10 +135,15 @@ export const AUDIT_ACTIONS = [
   'connector.delete',
   'events.expire',
   'events.export',
+  'events.restore',
+  'events.release',
   'search.save',
   'search.delete',
   'hunt.start',
   'hunt.stop',
+  'exception.create',
+  'exception.update',
+  'exception.end',
 ] as const;
 export const auditActionSchema = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof auditActionSchema>;

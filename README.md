@@ -23,7 +23,7 @@
 
 ## Highlights
 
-**A Sigma engine written from scratch.** It compiles all 2,552 vendored SigmaHQ rules and Ámbar's 27 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and Sigma correlations (`event_count`, `value_count`, `temporal`, `temporal_ordered`, chaining). It lacks the `expand` modifier, aggregation conditions, `near` and range or absence conditions in correlations, and reports any rule that uses them as unsupported. Rule regexes run on RE2, in linear time. With a literal index and a prefilter it evaluates **107,653 events/s** on a Linux/web mix and **5,732 events/s** on Windows process creation, where each event meets 1,193 rules (one thread, 2-vCPU Intel Xeon @ 2.30 GHz cloud VM, Node.js 22.23.5). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
+**A Sigma engine written from scratch.** It compiles all 2,552 vendored SigmaHQ rules and Ámbar's 27 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and the whole Sigma correlation specification 2.1.0: counts, sums, averages, percentiles, sequences, chaining and absence, which is what stopped happening. It lacks the `expand` modifier, aggregation conditions and `near`, and reports any rule that uses them as unsupported. Rule regexes run on RE2, in linear time. With a literal index and a prefilter it evaluates **107,653 events/s** on a Linux/web mix and **5,732 events/s** on Windows process creation, where each event meets 1,193 rules (one thread, 2-vCPU Intel Xeon @ 2.30 GHz cloud VM, Node.js 22.23.5). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
 
 **Detection quality measured against ground truth.** A seeded generator writes three days of logs for a fictional company with 24 labeled attack scenarios (brute force, password spraying, SQL injection, Log4Shell probes, a webshell, encoded PowerShell, LOLBins, credential dumping and more). The end-to-end test and `npm run demo` detect **24/24 scenarios**, and background traffic raises **no high or critical alert**. SigmaHQ's own regression samples: **459 of 471 events match, 438 of 441 files pass**, also through the full pipeline. How it is measured: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
@@ -181,7 +181,7 @@ npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run b
 
 Known gaps, from the session decision records:
 
-- **Sigma:** `expand` and unknown modifiers, aggregation conditions, `near`, and `lt`/`lte`/`eq` correlation conditions are unsupported ([DETECTION.md](docs/DETECTION.md#not-supported)).
+- **Sigma:** `expand` and unknown modifiers, aggregation conditions and `near` are unsupported ([DETECTION.md](docs/DETECTION.md#not-supported)).
 - **Demo ingestion is bound by the database:** about 8,600 events/s through PostgreSQL against 107,653 events/s in the engine alone ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **Upload history** on the Ingest page is kept per browser, in local storage ([S3](docs/decisions/S3.md)).
 - **Overview counts** stop at "200+" new alerts; an exact count needs an API change ([S7b-15](docs/decisions/S7b.md)).

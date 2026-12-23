@@ -1,25 +1,50 @@
 /**
- * Persisted rule enable/disable flags (`rule_state`, ARCHITECTURE §8). Rules not listed
- * keep their default (enabled).
+ * What was decided here about each rule (`rule_state`, ARCHITECTURE §8): whether it is on, and
+ * the level of its alerts when it is not the one its author gave it (S26). Rules not listed are
+ * on and keep theirs.
  */
+import { levelSchema, type Level } from '@centinela/shared';
 import type { Pool } from 'pg';
 
-export async function loadRuleState(pool: Pool): Promise<Map<string, boolean>> {
-  const { rows } = await pool.query<{ rule_id: string; enabled: boolean }>(
-    'SELECT rule_id, enabled FROM rule_state',
-  );
-  return new Map(rows.map((row) => [row.rule_id, row.enabled]));
+export interface RuleState {
+  enabled: boolean;
+  level: Level | null;
 }
 
+interface RuleStateRow {
+  rule_id: string;
+  enabled: boolean;
+  level: string | null;
+}
+
+const fromRow = ({ enabled, level }: RuleStateRow): RuleState => ({
+  enabled,
+  level: level === null ? null : levelSchema.parse(level),
+});
+
+export async function loadRuleState(pool: Pool): Promise<Map<string, RuleState>> {
+  const { rows } = await pool.query<RuleStateRow>('SELECT rule_id, enabled, level FROM rule_state');
+  return new Map(rows.map((row) => [row.rule_id, fromRow(row)]));
+}
+
+/** Writes down what changes of a rule, and returns all that is decided about it. */
 export async function saveRuleState(
   pool: Pool,
   ruleId: string,
-  enabled: boolean,
+  { enabled, level }: Partial<RuleState>,
   now: Date = new Date(),
-): Promise<void> {
-  await pool.query(
-    `INSERT INTO rule_state (rule_id, enabled, updated_at) VALUES ($1, $2, $3)
-     ON CONFLICT (tenant_id, rule_id) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at`,
-    [ruleId, enabled, now],
+): Promise<RuleState> {
+  const { rows } = await pool.query<RuleStateRow>(
+    `INSERT INTO rule_state AS s (rule_id, enabled, level, updated_at)
+     VALUES ($1, coalesce($2, true), $3, $5)
+     ON CONFLICT (tenant_id, rule_id) DO UPDATE
+        SET enabled = coalesce($2, s.enabled),
+            level = CASE WHEN $4 THEN EXCLUDED.level ELSE s.level END,
+            updated_at = EXCLUDED.updated_at
+     RETURNING rule_id, enabled, level`,
+    [ruleId, enabled ?? null, level ?? null, level !== undefined, now],
   );
+  const [row] = rows;
+  if (row === undefined) throw new Error('the state of a rule was not stored');
+  return fromRow(row);
 }

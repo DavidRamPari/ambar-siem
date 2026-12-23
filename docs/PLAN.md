@@ -760,3 +760,93 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S21b.** Which exception came closest, and the reasons of each event of an alert (S21b-04).
+
+---
+
+## S22 — The archive
+
+**Depends on.** S19 for the days and the retention, S20b for how an event is stored, and S50 for the page.
+
+**Owns.** `packages/shared/src/archive.ts`; `packages/server/migrations/016_event-archive.sql`; `archive/`, `db/event-archives.ts`, `db/archived-events.ts`, `monitors/archive-stuck.ts` and `routes/archive.ts` in `packages/server/src/`; `packages/web/src/features/archive/`; `docs/decisions/S22.md`; §8.8 of the architecture.
+
+**Goal.** An organization keeps the days that no longer fit in the database, for a tenth of their disk, and searches them again when it needs to.
+
+**Build.**
+
+1. A file for each day that the retention removes: compressed, readable with any tool, with a manifest that says what it is.
+2. The way out: the file first, checked and on the disk, and then the day, in one transaction that counts its events again.
+3. The way back: the days that somebody asks for, one after another, loaded apart and put in their place at once, for a while.
+4. Both in the API, in the audit log and in the Events page, which says what part of a period is archived, what bringing it back takes and how it goes. The page of a rule says which days it does not look at.
+5. An alert when the archive has not worked for an hour.
+6. The folder in Docker Compose, off until somebody gives one.
+
+**Acceptance.**
+
+- A day that leaves and comes back has the same rows, byte by byte, for an event of every kind of log; its searches use the same indexes.
+- No event is lost, whatever the order in which events arrive, days leave and come back, and the server stops: tests that do it at random, and one for each moment in which it can stop.
+- A file that is missing or changed, a folder that is not there and a full disk keep the events where they are, and the page says why. An alert does too when it lasts.
+- Events keep being stored and searched meanwhile. The numbers are in `docs/CAPACITY.md`.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S22.** Searching inside the files, encrypting them, a store of objects in place of a folder, and a limit for the archive itself (S22-11).
+
+---
+
+## S24 — The whole correlation specification
+
+**Depends on.** S12 for the order of the events and the checkpoint, S21 for a rule over the stored events, and S21b for what an alert says of its correlation.
+
+**Owns.** `detection/correlation/` in `packages/server/src/`, with what `detection/engine.ts`, `snapshot.ts`, `hunt.ts`, `why.ts` and `rules/ruleset.ts` need for it; `packages/shared/src/why.ts`; the texts of `features/alerts/WhyPanel.tsx` and `features/rules/HistoryPanel.tsx`; `docs/decisions/S24.md`; §6 of the architecture; and, in the two READMEs, the sentences that say what the engine lacks.
+
+**Goal.** Any correlation that the Sigma specification 2.1.0 allows can be loaded, and "this stopped happening" is one of them.
+
+**Build.**
+
+1. The operators `lt`, `lte`, `eq` and `neq`, with ranges; the types `value_sum`, `value_avg`, `value_median` and `value_percentile`; `temporal` with a condition; several fields in `value_count`; and aliases.
+2. Windows that time decides, with the detector's clock and never the server's: the end of a window, and a silence.
+3. The same over the stored events, in the saved state of the detector and in the reason of an alert.
+
+**Acceptance.**
+
+- Tests at the boundary values of every operator and type.
+- Rules and events drawn at random give what a reference gives that goes over every match again each time, also when the server restarts in between; and windows are the same when events arrive some seconds late.
+- Absence is evaluated on event time: the same events give the same alerts whenever they are read.
+- The rules that there are fire as before, at the same speed, and their saved windows are still good after the update.
+- What is kept of a group has a limit, whatever an attacker sends.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S24.** Rules that use it, how much a sum or an average was in the alert, and a list of who should be there (S24-08 and S24-09).
+
+---
+
+## S26 — Exceptions, levels and noise
+
+**Depends on.** S20 for the fields of an event, S21 for a rule over the stored events, S21b for the page of an alert, and S24 for what a correlation counts. It runs before S25 ([decisions/S26.md](decisions/S26.md)).
+
+**Owns.** `packages/shared/src/exceptions.ts`; `packages/server/migrations/017_rule-exceptions.sql`; `detection/exceptions.ts`, `db/exceptions.ts`, `db/exception-reach.ts`, `db/noise.ts` and `routes/exceptions.ts` in `packages/server/src/`, with what `detection/engine.ts`, `pipeline/`, `hunts.ts` and `db/rule-state.ts` need for them; `packages/web/src/features/exceptions/` and `features/rules/RuleLevel.tsx`; `docs/decisions/S26.md`; §5.9 and §8.9 of the architecture.
+
+**Goal.** Whoever looks after a network says once what is normal in it, and the rules stop telling it, without anything else going unnoticed.
+
+**Build.**
+
+1. Exceptions for a rule, for a correlation or for every rule: what the event has to say, who decided it, why and until when.
+2. The engine applies them to the alerts and to nothing else, and counts what they leave out.
+3. How many alerts of the last thirty days one would have left out, before it is saved, with a way to close the open ones.
+4. Another level for the alerts of a rule.
+5. The rules that raise the most alerts, how many were nothing, and what most of them have in common.
+6. All of it in the API and in the audit log; and in the dashboard, from an alert, from the page of a rule and in a page of its own.
+7. The exceptions in a rule over the stored events.
+
+**Acceptance.**
+
+- With exceptions drawn at random over the demo's data, the alerts are the ones that there were without them but for those that a reference says, and the correlations are the same.
+- One that ended, or whose time is over, leaves out nothing that happened later, and an event that arrives late is treated by when it happened.
+- What is left out is counted once, also when a write fails.
+- What was in force is in force after a restart.
+- Nothing that is written in an exception is run as a pattern, as SQL or as HTML.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S26.** Exceptions as Sigma filters, to share them between installations; somebody else who has to agree with one (S32); and saying on an alert which exception was near.

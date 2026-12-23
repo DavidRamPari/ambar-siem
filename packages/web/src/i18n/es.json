@@ -21,6 +21,7 @@
     "events": "Eventos",
     "attack": "ATT&CK",
     "rules": "Reglas",
+    "exceptions": "Excepciones",
     "ingest": "Ingesta",
     "hosts": "Hosts",
     "connectors": "Conectores",
@@ -135,10 +136,15 @@
         "connector_delete": "Conector eliminado",
         "events_expire": "Día de eventos eliminado",
         "events_export": "Eventos descargados",
+        "events_restore": "Días archivados pedidos",
+        "events_release": "Días archivados devueltos",
         "search_save": "Búsqueda guardada",
         "search_delete": "Búsqueda borrada",
         "hunt_start": "Regla buscada en los eventos guardados",
-        "hunt_stop": "Búsqueda de una regla detenida"
+        "hunt_stop": "Búsqueda de una regla detenida",
+        "exception_create": "Excepción creada",
+        "exception_update": "Excepción modificada",
+        "exception_end": "Excepción terminada"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -341,6 +347,10 @@
       "title": "Reglas",
       "description": "Las reglas Sigma y de correlación que ejecuta Ámbar, de dónde vienen y si están activas."
     },
+    "exceptions": {
+      "title": "Excepciones",
+      "description": "Lo que es normal en tu red y las reglas dejan de avisar, y qué reglas hacen más ruido."
+    },
     "ingest": {
       "title": "Ingesta",
       "description": "Envía logs a Ámbar: sube un archivo o envía líneas desde tus servidores."
@@ -522,6 +532,7 @@
     "tactics": "Tácticas",
     "timeline": {
       "title": "Eventos que la dispararon",
+      "beforeSilence": "Los últimos eventos antes del silencio",
       "empty": "No hay eventos vinculados a esta alerta.",
       "open": "Abrir evento",
       "count_one": "{{count}} evento",
@@ -556,12 +567,28 @@
       "exceptions": "La regla también tiene excepciones, y este evento no es ninguna de ellas.",
       "onlyExceptions": "La regla toma todos los eventos de este tipo salvo unas excepciones, y este evento no es ninguna de ellas.",
       "counts": {
-        "event_count_one": "Se dispara con {{value}} o más eventos en {{span}}.",
-        "event_count_other": "Se dispara con {{value}} o más eventos en {{span}}.",
-        "value_count_one": "Se dispara con {{value}} o más valores distintos de {{field}} en {{span}}.",
-        "value_count_other": "Se dispara con {{value}} o más valores distintos de {{field}} en {{span}}.",
+        "event_count_one": "Se dispara con {{amount}} evento en {{span}}.",
+        "event_count_other": "Se dispara con {{amount}} eventos en {{span}}.",
+        "value_count_one": "Se dispara con {{amount}} valor distinto de {{field}} en {{span}}.",
+        "value_count_other": "Se dispara con {{amount}} valores distintos de {{field}} en {{span}}.",
+        "value_sum": "Se dispara cuando {{field}} suma {{amount}} en {{span}}.",
+        "value_avg": "Se dispara cuando el promedio de {{field}} en {{span}} es de {{amount}}.",
+        "value_median": "Se dispara cuando la mediana de {{field}} en {{span}} es de {{amount}}.",
+        "value_percentile": "Se dispara cuando el percentil {{percentile}} de {{field}} en {{span}} es de {{amount}}.",
         "temporal": "Se dispara cuando hay eventos de todas estas reglas en {{span}}.",
-        "temporal_ordered": "Se dispara cuando hay eventos de estas reglas, en este orden, en {{span}}."
+        "temporal_ordered": "Se dispara cuando hay eventos de estas reglas, en este orden, en {{span}}.",
+        "temporal_some": "Se dispara cuando hay eventos de {{amount}} de estas reglas en {{span}}.",
+        "temporal_ordered_some": "Se dispara cuando hay eventos de {{amount}} de estas reglas, en este orden, en {{span}}.",
+        "silence": "Se dispara cuando había eventos y luego no llega ninguno en {{span}}."
+      },
+      "limits": {
+        "gte": "{{value}} o más",
+        "lte": "hasta {{value}}",
+        "gt": "más de {{value}}",
+        "lt": "menos de {{value}}",
+        "eq": "exactamente {{value}}",
+        "neq": "cualquier número menos {{value}}",
+        "between": "entre {{low}} y {{high}}"
       },
       "rules_one": "Regla",
       "rules_other": "Reglas",
@@ -588,7 +615,9 @@
       "missing": "Este monitor ya no forma parte de Ámbar; la atribución de abajo se guardó con la alerta.",
       "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
-      "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal."
+      "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal.",
+      "archiveLink": "Abrir la página de eventos",
+      "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos."
     },
     "timesIn": "{{times}} en {{span}}"
   },
@@ -859,7 +888,11 @@
     "stateUnsupported": "El motor no puede ejecutar esta regla: {{reason}}",
     "dates": "{{date}}, modificada el {{modified}}",
     "loading": "Cargando la regla…",
-    "theRule": "La regla"
+    "theRule": "La regla",
+    "level": "Nivel de sus alertas",
+    "levelOwn": "{{level}}, el de su autor",
+    "levelHint": "Vale para las alertas nuevas. Las que ya están conservan el suyo.",
+    "levelToast": "Sus alertas nuevas serán de nivel {{level}}"
   },
   "hunt": {
     "title": "En los eventos guardados",
@@ -885,6 +918,8 @@
     "matches_other": "coincidencias",
     "alerts_one": "Eso da una alerta.",
     "alerts_other": "Eso da {{value}} alertas.",
+    "leftOut_one": "Otra coincidencia la deja fuera una excepción.",
+    "leftOut_other": "Otras {{value}} coincidencias las dejan fuera las excepciones.",
     "feeds": "No genera alertas propias: otras reglas las cuentan.",
     "between": "La primera fue el {{first}} y la última, el {{last}}.",
     "overTime": "Coincidencias en el tiempo",
@@ -896,10 +931,205 @@
     "showAll_other": "Ver las {{count}}",
     "events_one": "un evento",
     "events_other": "{{count}} eventos",
+    "silent": "nada desde {{time}}",
     "gone": "Su evento ya no está guardado.",
     "open": "Ver evento",
     "asked_one": "Búsqueda de {{user}}, {{date}}. Un evento podía coincidir.",
     "asked_other": "Búsqueda de {{user}}, {{date}}. {{events}} eventos podían coincidir."
+  },
+  "exceptions": {
+    "add": "Crear excepción",
+    "known": {
+      "host": "Host",
+      "user": "Usuario",
+      "ip": "IP de origen",
+      "program": "Programa",
+      "command": "Comando",
+      "parent": "Programa que lo abrió",
+      "parentCommand": "Comando del que lo abrió",
+      "file": "Archivo",
+      "registry": "Clave del registro",
+      "service": "Servicio o tarea",
+      "destination": "Destino",
+      "url": "Dirección pedida",
+      "agent": "Navegador que dice ser"
+    },
+    "days": {
+      "7": "Una semana",
+      "30": "Un mes",
+      "90": "Tres meses",
+      "365": "Un año"
+    },
+    "new": {
+      "eyebrow": "Nueva excepción",
+      "title": "¿Qué es normal aquí?",
+      "intro": "Marca lo que el evento tiene que decir. La regla no avisará de los que digan todo lo marcado; con menos marcas, deja fuera más.",
+      "introCorrelation": "Marca lo que sus eventos tienen en común. La regla no avisará cuando sea todo lo marcado; con menos marcas, deja fuera más.",
+      "noExample": "Esta regla no tiene alertas recientes de las que tomar un ejemplo. Escribe el campo y el valor.",
+      "others_one": "Otro campo del evento",
+      "others_other": "Otros {{count}} campos del evento",
+      "byHand": "Escribir otro campo",
+      "field": "Campo",
+      "fieldHint": "Como lo nombra el evento, por ejemplo process.name.",
+      "thisField": "este campo",
+      "kindOf": "Cómo se compara {{name}}",
+      "valueOf": "Valor de {{name}}",
+      "remove": "Quitar",
+      "reason": "Motivo",
+      "reasonHint": "Quien la encuentre dentro de unos meses tiene que entender por qué está.",
+      "days": "Durante",
+      "everyRule": "Para todas las reglas, no solo para esta",
+      "closeOpen_one": "Cerrar como falso positivo la alerta abierta que coincide",
+      "closeOpen_other": "Cerrar como falsos positivos las {{value}} alertas abiertas que coinciden",
+      "missingWhat": "Marca al menos una cosa y completa su valor.",
+      "missingReason": "Escribe el motivo.",
+      "cancel": "Cancelar",
+      "submit": "Crear excepción",
+      "created": "Excepción creada",
+      "createdUntil": "Vence el {{date}}.",
+      "createdClosed_one": "Se cerró una alerta.",
+      "createdClosed_other": "Se cerraron {{value}} alertas."
+    },
+    "reach": {
+      "title": "Qué habría hecho en los últimos 30 días",
+      "nothing": "Marca algo para ver qué alertas no habrían salido.",
+      "unfinished": "Completa el valor. Una parte lleva al menos tres caracteres, y una red se escribe como 10.0.0.0/24.",
+      "asking": "Calculando…",
+      "failed": "No se pudo calcular. Puedes crearla de todos modos.",
+      "noAlerts": "No hay alertas de esos días con las que probarla.",
+      "none_one": "La única alerta que hubo habría salido igual.",
+      "none_other": "Las {{looked}} alertas que hubo habrían salido igual.",
+      "some_one": "La única alerta de esta regla no habría salido.",
+      "some_other": "{{covered}} de las {{looked}} alertas de esta regla no habrían salido.",
+      "someOfAll_one": "La única alerta que hubo no habría salido.",
+      "someOfAll_other": "{{covered}} de las {{looked}} alertas de todas las reglas no habrían salido.",
+      "all": "Son todas. Si esta regla nunca te sirve, es más claro deshabilitarla.",
+      "weak": "Un atacante puede escribir lo mismo. Combínalo con algo más, como el host, el usuario o la IP de origen."
+    },
+    "list": {
+      "title": "Excepciones en vigor",
+      "past": "Terminadas y vencidas",
+      "pastEmpty": "Todavía no hay ninguna.",
+      "empty": "No hay ninguna excepción en vigor.",
+      "emptyHint": "Cuando una alerta sea algo normal aquí, créala desde su página.",
+      "everyRule": "Todas las reglas",
+      "or": "o",
+      "leftNothing": "Todavía no ha dejado nada fuera.",
+      "leftOut_one": "Dejó fuera una alerta, {{when}}.",
+      "leftOut_other": "Dejó fuera {{value}} coincidencias, la última {{when}}.",
+      "made": "Creada por {{who}} el {{date}}.",
+      "until": "Vence el {{date}}.",
+      "untilSoon": "Vence {{when}}.",
+      "expired": "Venció el {{date}}.",
+      "ended": "La terminó {{who}} el {{date}}.",
+      "renew": "Renovar",
+      "putBack": "Volver a ponerla",
+      "renewFor": "Durante cuánto más",
+      "fromNow": "{{span}} desde hoy",
+      "renewed": "Excepción renovada",
+      "end": "Terminar",
+      "endQuestion": "La regla volverá a avisar de esto desde ahora. ¿La terminas?",
+      "endQuestionEvery": "Las reglas volverán a avisar de esto desde ahora. ¿La terminas?",
+      "endYes": "Terminarla",
+      "endedToast": "Excepción terminada",
+      "failed": "No se pudo cambiar la excepción."
+    },
+    "noise": {
+      "title": "Las reglas que más se repiten",
+      "period": "Periodo",
+      "days": {
+        "7": "Últimos 7 días",
+        "30": "Últimos 30 días",
+        "90": "Últimos 90 días"
+      },
+      "empty": "Ninguna regla dio más de una alerta en este periodo.",
+      "alerts_one": "{{value}} alerta",
+      "alerts_other": "{{value}} alertas",
+      "share": ", el {{share}} % de todas.",
+      "harmless_one": "De la única cerrada, {{harmless}} no era nada.",
+      "harmless_other": "De las {{closed}} cerradas, {{harmless}} no eran nada.",
+      "exceptions_one": "Una excepción en vigor dejó fuera {{value}} más.",
+      "exceptions_other": "{{count}} excepciones en vigor dejaron fuera {{value}} más.",
+      "often": "Lo que se repite en más de la mitad",
+      "varied": "No hay nada que se repita en más de la mitad.",
+      "forRule": "de {{rule}}",
+      "inSome": "en {{value}}"
+    },
+    "ofRule": {
+      "title": "Excepciones",
+      "none": "Esta regla no deja nada fuera."
+    },
+    "ofAlert": {
+      "title": "¿Es algo normal aquí?",
+      "text": "Con una excepción, esta regla no volverá a avisar de ello."
+    }
+  },
+  "archive": {
+    "title": "Días archivados",
+    "dates": "Del {{from}} al {{to}}",
+    "stuck": {
+      "title": "El archivo de eventos no funciona",
+      "missing": "Su carpeta no está donde estaba: revisa que el disco esté montado. Hasta entonces, los eventos viejos se quedan en la base de datos.",
+      "no_space": "Su disco está lleno. Hasta que haya espacio, los eventos viejos se quedan en la base de datos.",
+      "denied": "El servidor no puede escribir en su carpeta: revisa los permisos. Hasta entonces, los eventos viejos se quedan en la base de datos.",
+      "changed": "El registro del servidor dice por qué. Hasta que se arregle, los eventos viejos se quedan en la base de datos.",
+      "error": "El registro del servidor dice por qué. Hasta que se arregle, los eventos viejos se quedan en la base de datos.",
+      "oneDay": "Un día no se puede archivar",
+      "unreadable": "Tiene un evento que no se puede leer, así que se queda en la base de datos. El registro del servidor dice cuál."
+    },
+    "away": {
+      "title_one": "Un día de este periodo está archivado",
+      "title_other": "{{count}} días de este periodo están archivados",
+      "why_one": "Salió de la base de datos para dejar espacio, así que esta búsqueda no lo mira.",
+      "why_other": "Salieron de la base de datos para dejar espacio, así que esta búsqueda no los mira.",
+      "size_one": "Ocupará unos {{size}} mientras esté de vuelta.",
+      "size_other": "Ocuparán unos {{size}} mientras estén de vuelta.",
+      "disabled": "El servidor no tiene ahora una carpeta para el archivo, así que no se puede traer nada.",
+      "stay": "Cuánto se quedan",
+      "stays": {
+        "1": "Por 1 día",
+        "7": "Por 7 días",
+        "30": "Por 30 días",
+        "90": "Por 90 días"
+      },
+      "restore_one": "Traerlo de vuelta",
+      "restore_other": "Traerlos de vuelta",
+      "failed": "No se pudieron pedir los días archivados."
+    },
+    "coming": {
+      "title_one": "Trayendo un día archivado",
+      "title_other": "Trayendo {{count}} días archivados",
+      "ready_one": "{{ready}} de {{count}} listo. Los eventos aparecen aquí a medida que llegan.",
+      "ready_other": "{{ready}} de {{count}} listos. Los eventos aparecen aquí a medida que llegan.",
+      "stop": "Detener",
+      "failed": "No se pudo detener."
+    },
+    "back": {
+      "title_one": "Un día de este periodo volvió del archivo",
+      "title_other": "{{count}} días de este periodo volvieron del archivo",
+      "until_one": "Se queda hasta el {{date}}.",
+      "until_other": "Se quedan hasta el {{date}}.",
+      "from": "Empiezan a salir el {{date}}.",
+      "release_one": "Devolverlo ya",
+      "release_other": "Devolverlos ya",
+      "failed": "No se pudieron devolver los días."
+    },
+    "leaving_one": "Un día vuelve al archivo en unos minutos",
+    "leaving_other": "{{count}} días vuelven al archivo en unos minutos",
+    "failed": {
+      "title_one": "Un día archivado no se pudo traer",
+      "title_other": "{{count}} días archivados no se pudieron traer",
+      "missing": "Falta un archivo en la carpeta del servidor.",
+      "changed": "Un archivo no es el que se guardó.",
+      "unreadable": "Un archivo tiene un evento que esta versión no puede leer.",
+      "no_space": "El disco de la base de datos está lleno.",
+      "denied": "El servidor no puede leer un archivo de la carpeta. Revisa sus permisos.",
+      "error": "El registro del servidor dice qué pasó."
+    },
+    "notLooked_one": "Un día de este periodo está archivado y no se mira.",
+    "notLooked_other": "{{count}} días de este periodo están archivados y no se miran.",
+    "fromEvents_one": "Traerlo desde Eventos",
+    "fromEvents_other": "Traerlos desde Eventos"
   },
   "ingest": {
     "upload": {

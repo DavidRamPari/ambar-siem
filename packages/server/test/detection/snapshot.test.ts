@@ -4,7 +4,8 @@
  */
 import type { NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
-import { CorrelationState, MAX_ENTRIES_PER_GROUP } from '../../src/detection/correlation/state.js';
+import { MAX_KEPT } from '../../src/detection/correlation/settings.js';
+import { CorrelationState } from '../../src/detection/correlation/state.js';
 import { createEngine } from '../../src/detection/engine.js';
 import { loadRuleSet } from '../../src/detection/index.js';
 import { correlationFingerprint, type GroupSnapshot } from '../../src/detection/snapshot.js';
@@ -73,6 +74,11 @@ describe('detection time', () => {
 });
 
 describe('engine snapshot', () => {
+  const [counted] = ruleSet.correlations;
+  if (counted === undefined) throw new Error('rules not loaded');
+  /** What says that some windows are those of a rule that is loaded, so they are read. */
+  const SAVED = { id: counted.meta.id, fingerprint: correlationFingerprint(counted) };
+
   it('carries open windows into another engine: five failures before, five after', () => {
     const first = createEngine(ruleSet);
     for (let i = 0; i < 5; i += 1) expect(first.process(failure(at(i)))).toEqual([]);
@@ -160,8 +166,7 @@ describe('engine snapshot', () => {
         lastSweep: null,
         correlations: [
           {
-            id: 'x',
-            fingerprint: 'y',
+            ...SAVED,
             groups: [{ values: [], newest: 1, seen: 1, entries: [{ ruleId: 'r', time: 1 }] }],
           },
         ],
@@ -174,8 +179,7 @@ describe('engine snapshot', () => {
         lastSweep: null,
         correlations: [
           {
-            id: 'x',
-            fingerprint: 'y',
+            ...SAVED,
             groups: [
               {
                 values: [],
@@ -195,8 +199,7 @@ describe('engine snapshot', () => {
         lastSweep: null,
         correlations: [
           {
-            id: 'x',
-            fingerprint: 'y',
+            ...SAVED,
             groups: [
               {
                 values: [],
@@ -247,7 +250,13 @@ describe('correlation fingerprint', () => {
   it.each([
     ['the timespan', { timespanMs: bruteforce.timespanMs + 1 }],
     ['the group-by fields', { groupBy: [...bruteforce.groupBy, 'user.name'] }],
-    ['the threshold', { gte: (bruteforce.gte ?? 0) + 1 }],
+    ['the threshold', { limits: { gte: (bruteforce.limits.gte ?? 0) + 1 } }],
+    ['another limit', { limits: { ...bruteforce.limits, lte: 100 } }],
+    ['the field it counts', { valueFields: ['user.name'] }],
+    ['a second field', { valueFields: ['user.name', 'host.name'] }],
+    ['the percentile', { percentile: 95 }],
+    ['an alias', { fieldsOf: new Map([['a-rule', { groupBy: ['x', 'y'], values: [] }]]) }],
+    ['another way to keep them', { limits: { gte: MAX_KEPT + 1 } }],
     ['the rules it counts', { refs: [...bruteforce.refs, 'another-rule'] }],
     ['the type', { type: 'temporal' as const }],
   ])('changes with %s', (_, change) => {
@@ -256,13 +265,41 @@ describe('correlation fingerprint', () => {
     );
   });
 
+  it('tells apart two values of whatever a rule can ask for', () => {
+    const fields = (field: string) => new Map([['a-rule', { groupBy: [field], values: [] }]]);
+    const rules = [
+      ...[1, 2].flatMap((n) => [
+        { limits: { lt: n } },
+        { limits: { lte: n } },
+        { limits: { eq: n } },
+        { limits: { neq: n } },
+        { limits: { gt: n } },
+        { limits: { gte: n } },
+        { percentile: n },
+        { valueFields: ['a', `b${n}`] },
+        { fieldsOf: fields(`c${n}`) },
+      ]),
+      { limits: { gte: 1, lte: 1 } },
+    ].map((change) => correlationFingerprint({ ...bruteforce, ...change }));
+    expect(new Set(rules).size).toBe(rules.length);
+  });
+
+  it('is the one of the versions before S24, whose saved windows are still good', () => {
+    const named = new Map(
+      ruleSet.correlations.map((c) => [c.meta.name, correlationFingerprint(c)]),
+    );
+    expect(named.get('centinela-ssh-bruteforce')).toBe('6bcfe4a8eeb74428b8cfd08393fe9b68');
+    expect(named.get('centinela-ssh-password-spraying')).toBe('c8d45629733373f74206d3033c0016aa');
+    expect(named.get('centinela-ssh-bruteforce-success')).toBe('df26726383dff1aa1df96eaddb2191e0');
+  });
+
   it('does not change with the title or the level', () => {
     const renamed = { ...bruteforce, meta: { ...bruteforce.meta, title: 'Another title' } };
     expect(correlationFingerprint(renamed)).toBe(correlationFingerprint(bruteforce));
   });
 });
 
-describe('CorrelationState.import', () => {
+describe('CorrelationState.read', () => {
   const rule = ruleSet.correlations.find((c) => c.groupBy.length === 2 && c.type === 'event_count');
   if (rule === undefined) throw new Error('no event_count rule with two group-by fields');
   const entry = (time: number) => ({
@@ -283,25 +320,25 @@ describe('CorrelationState.import', () => {
       group(['203.0.113.1', 'web-01'], [10, 20, 30]),
       group(['203.0.113.2', 'web-01'], [5]),
     ];
-    state.import(saved);
+    state.read(saved)();
     expect(state.groupCount).toBe(2);
     expect(state.export()).toEqual(saved);
   });
 
   it('skips groups that do not fit the rule and sorts matches by time', () => {
     const state = new CorrelationState(rule);
-    state.import([
+    state.read([
       group(['only-one-value'], [1]),
       { values: ['a', 'b'], newest: 5, seen: 5, entries: [] },
       group(['203.0.113.1', 'web-01'], [30, 10, 20]),
-    ]);
+    ])();
     expect(state.export()).toEqual([group(['203.0.113.1', 'web-01'], [10, 20, 30])]);
   });
 
   it('keeps when a late group last took a match, and never before its newest match', () => {
     const state = new CorrelationState(rule);
     const late = { ...group(['203.0.113.1', 'web-01'], [10, 20]), seen: 900_000 };
-    state.import([late, { ...group(['203.0.113.2', 'web-01'], [10, 20]), seen: 0 }]);
+    state.read([late, { ...group(['203.0.113.2', 'web-01'], [10, 20]), seen: 0 }])();
     expect(state.export().map((g) => g.seen)).toEqual([900_000, 20]);
     // Eviction counts from `seen`: the second group is a timespan old, the late one is not.
     state.evict(20 + rule.timespanMs + 1);
@@ -310,10 +347,10 @@ describe('CorrelationState.import', () => {
 
   it('keeps the bound on matches per group whatever the snapshot holds', () => {
     const state = new CorrelationState(rule);
-    const times = Array.from({ length: MAX_ENTRIES_PER_GROUP + 50 }, (_, i) => i + 1);
-    state.import([group(['203.0.113.1', 'web-01'], times)]);
+    const times = Array.from({ length: MAX_KEPT + 50 }, (_, i) => i + 1);
+    state.read([group(['203.0.113.1', 'web-01'], times)])();
     const [kept] = state.export();
-    expect(kept?.entries).toHaveLength(MAX_ENTRIES_PER_GROUP);
+    expect(kept?.entries).toHaveLength(MAX_KEPT);
     expect(kept?.entries[0]?.time).toBe(51);
   });
 });

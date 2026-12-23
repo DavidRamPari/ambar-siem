@@ -21,6 +21,7 @@
     "events": "Events",
     "attack": "ATT&CK",
     "rules": "Rules",
+    "exceptions": "Exceptions",
     "ingest": "Ingest",
     "hosts": "Hosts",
     "connectors": "Connectors",
@@ -135,10 +136,15 @@
         "connector_delete": "Connector removed",
         "events_expire": "Day of events removed",
         "events_export": "Events downloaded",
+        "events_restore": "Archived days asked for",
+        "events_release": "Archived days let go",
         "search_save": "Search saved",
         "search_delete": "Search deleted",
         "hunt_start": "Rule looked for in the stored events",
-        "hunt_stop": "Search for a rule stopped"
+        "hunt_stop": "Search for a rule stopped",
+        "exception_create": "Exception added",
+        "exception_update": "Exception changed",
+        "exception_end": "Exception ended"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
@@ -341,6 +347,10 @@
       "title": "Rules",
       "description": "The Sigma and correlation rules Ámbar runs, where they come from and whether they are on."
     },
+    "exceptions": {
+      "title": "Exceptions",
+      "description": "What is normal in your network and the rules stop alerting on, and which rules make the most noise."
+    },
     "ingest": {
       "title": "Ingest",
       "description": "Send logs to Ámbar: upload a file, or post lines from your servers."
@@ -522,6 +532,7 @@
     "tactics": "Tactics",
     "timeline": {
       "title": "Events that triggered it",
+      "beforeSilence": "The last events before the silence",
       "empty": "No events are linked to this alert.",
       "open": "Open event",
       "count_one": "{{count}} event",
@@ -556,12 +567,28 @@
       "exceptions": "The rule also has exceptions, and this event is none of them.",
       "onlyExceptions": "The rule takes every event of this kind but a few exceptions, and this event is none of them.",
       "counts": {
-        "event_count_one": "It is triggered by {{value}} or more events within {{span}}.",
-        "event_count_other": "It is triggered by {{value}} or more events within {{span}}.",
-        "value_count_one": "It is triggered by {{value}} or more different values of {{field}} within {{span}}.",
-        "value_count_other": "It is triggered by {{value}} or more different values of {{field}} within {{span}}.",
+        "event_count_one": "It is triggered by {{amount}} event within {{span}}.",
+        "event_count_other": "It is triggered by {{amount}} events within {{span}}.",
+        "value_count_one": "It is triggered by {{amount}} different value of {{field}} within {{span}}.",
+        "value_count_other": "It is triggered by {{amount}} different values of {{field}} within {{span}}.",
+        "value_sum": "It is triggered when {{field}} adds up to {{amount}} within {{span}}.",
+        "value_avg": "It is triggered when the average of {{field}} within {{span}} is {{amount}}.",
+        "value_median": "It is triggered when the median of {{field}} within {{span}} is {{amount}}.",
+        "value_percentile": "It is triggered when percentile {{percentile}} of {{field}} within {{span}} is {{amount}}.",
         "temporal": "It is triggered when there are events of all these rules within {{span}}.",
-        "temporal_ordered": "It is triggered when there are events of these rules, in this order, within {{span}}."
+        "temporal_ordered": "It is triggered when there are events of these rules, in this order, within {{span}}.",
+        "temporal_some": "It is triggered when there are events of {{amount}} of these rules within {{span}}.",
+        "temporal_ordered_some": "It is triggered when there are events of {{amount}} of these rules, in this order, within {{span}}.",
+        "silence": "It is triggered when there were events and then none for {{span}}."
+      },
+      "limits": {
+        "gte": "{{value}} or more",
+        "lte": "at most {{value}}",
+        "gt": "more than {{value}}",
+        "lt": "less than {{value}}",
+        "eq": "exactly {{value}}",
+        "neq": "anything but {{value}}",
+        "between": "between {{low}} and {{high}}"
       },
       "rules_one": "Rule",
       "rules_other": "Rules",
@@ -588,7 +615,9 @@
       "missing": "This monitor is no longer part of Ámbar; the attribution below was stored with the alert.",
       "noEvents": "A monitor raised this alert because something stopped happening, so there are no events to show.",
       "hostsLink": "Open the hosts page",
-      "hostsHint": "Check the host there, or give it no limit if its silence is expected."
+      "hostsHint": "Check the host there, or give it no limit if its silence is expected.",
+      "archiveLink": "Open the events page",
+      "archiveHint": "What is wrong with the archive is said there. Fix it before the disk of the database fills."
     },
     "timesIn": "{{times}} in {{span}}"
   },
@@ -859,7 +888,11 @@
     "stateUnsupported": "The engine cannot run this rule: {{reason}}",
     "dates": "{{date}}, modified {{modified}}",
     "loading": "Loading the rule…",
-    "theRule": "The rule"
+    "theRule": "The rule",
+    "level": "Level of its alerts",
+    "levelOwn": "{{level}}, its author's",
+    "levelHint": "For new alerts. The ones there are keep theirs.",
+    "levelToast": "Its new alerts will be of level {{level}}"
   },
   "hunt": {
     "title": "In the stored events",
@@ -885,6 +918,8 @@
     "matches_other": "matches",
     "alerts_one": "That makes one alert.",
     "alerts_other": "That makes {{value}} alerts.",
+    "leftOut_one": "An exception leaves out one more match.",
+    "leftOut_other": "Exceptions leave out {{value}} more matches.",
     "feeds": "It raises no alerts of its own: other rules count them.",
     "between": "The first one was at {{first}}, and the last one at {{last}}.",
     "overTime": "Matches over time",
@@ -896,10 +931,205 @@
     "showAll_other": "Show the {{count}}",
     "events_one": "one event",
     "events_other": "{{count}} events",
+    "silent": "nothing since {{time}}",
     "gone": "Its event is no longer stored.",
     "open": "View event",
     "asked_one": "Looked for by {{user}}, {{date}}. One event could match.",
     "asked_other": "Looked for by {{user}}, {{date}}. {{events}} events could match."
+  },
+  "exceptions": {
+    "add": "Add an exception",
+    "known": {
+      "host": "Host",
+      "user": "User",
+      "ip": "Source IP",
+      "program": "Program",
+      "command": "Command",
+      "parent": "Program that opened it",
+      "parentCommand": "Command of that program",
+      "file": "File",
+      "registry": "Registry key",
+      "service": "Service or task",
+      "destination": "Destination",
+      "url": "Address asked for",
+      "agent": "Browser it claims to be"
+    },
+    "days": {
+      "7": "One week",
+      "30": "One month",
+      "90": "Three months",
+      "365": "One year"
+    },
+    "new": {
+      "eyebrow": "New exception",
+      "title": "What is normal here?",
+      "intro": "Tick what the event has to say. The rule will not alert on those that say all of it; the fewer you tick, the more it leaves out.",
+      "introCorrelation": "Tick what its events have in common. The rule will not alert when all of it is so; the fewer you tick, the more it leaves out.",
+      "noExample": "This rule has no recent alerts to take an example from. Write the field and the value.",
+      "others_one": "Another field of the event",
+      "others_other": "{{count}} more fields of the event",
+      "byHand": "Write another field",
+      "field": "Field",
+      "fieldHint": "As the event names it, for example process.name.",
+      "thisField": "this field",
+      "kindOf": "How {{name}} is compared",
+      "valueOf": "Value of {{name}}",
+      "remove": "Remove",
+      "reason": "Reason",
+      "reasonHint": "Whoever finds it months from now has to understand why it is there.",
+      "days": "For",
+      "everyRule": "For every rule, not only this one",
+      "closeOpen_one": "Close the open alert that matches as a false positive",
+      "closeOpen_other": "Close the {{value}} open alerts that match as false positives",
+      "missingWhat": "Tick at least one thing and complete its value.",
+      "missingReason": "Write the reason.",
+      "cancel": "Cancel",
+      "submit": "Add exception",
+      "created": "Exception added",
+      "createdUntil": "It ends on {{date}}.",
+      "createdClosed_one": "One alert was closed.",
+      "createdClosed_other": "{{value}} alerts were closed."
+    },
+    "reach": {
+      "title": "What it would have done in the last 30 days",
+      "nothing": "Tick something to see which alerts would not have been raised.",
+      "unfinished": "Complete the value. A part of one has at least three characters, and a network is written as 10.0.0.0/24.",
+      "asking": "Working it out…",
+      "failed": "It could not be worked out. You can add it all the same.",
+      "noAlerts": "There are no alerts from those days to try it on.",
+      "none_one": "The only alert there was would have been raised all the same.",
+      "none_other": "The {{looked}} alerts there were would have been raised all the same.",
+      "some_one": "The only alert of this rule would not have been raised.",
+      "some_other": "{{covered}} of the {{looked}} alerts of this rule would not have been raised.",
+      "someOfAll_one": "The only alert there was would not have been raised.",
+      "someOfAll_other": "{{covered}} of the {{looked}} alerts of every rule would not have been raised.",
+      "all": "That is all of them. If this rule is never of use to you, turning it off is clearer.",
+      "weak": "An attacker can write the same. Combine it with something else, such as the host, the user or the source IP."
+    },
+    "list": {
+      "title": "Exceptions in force",
+      "past": "Ended and expired",
+      "pastEmpty": "There are none yet.",
+      "empty": "There is no exception in force.",
+      "emptyHint": "When an alert is something normal here, add one from its page.",
+      "everyRule": "Every rule",
+      "or": "or",
+      "leftNothing": "It has left nothing out yet.",
+      "leftOut_one": "It left out one alert, {{when}}.",
+      "leftOut_other": "It left out {{value}} matches, the last one {{when}}.",
+      "made": "Added by {{who}} on {{date}}.",
+      "until": "Ends on {{date}}.",
+      "untilSoon": "Ends {{when}}.",
+      "expired": "Expired on {{date}}.",
+      "ended": "{{who}} ended it on {{date}}.",
+      "renew": "Renew",
+      "putBack": "Put it back",
+      "renewFor": "For how long",
+      "fromNow": "{{span}} from today",
+      "renewed": "Exception renewed",
+      "end": "End",
+      "endQuestion": "The rule will alert on this again from now on. End it?",
+      "endQuestionEvery": "The rules will alert on this again from now on. End it?",
+      "endYes": "End it",
+      "endedToast": "Exception ended",
+      "failed": "The exception could not be changed."
+    },
+    "noise": {
+      "title": "The rules that repeat the most",
+      "period": "Period",
+      "days": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days"
+      },
+      "empty": "No rule raised more than one alert in this period.",
+      "alerts_one": "{{value}} alert",
+      "alerts_other": "{{value}} alerts",
+      "share": ", {{share}}% of all of them.",
+      "harmless_one": "Of the only one closed, {{harmless}} was nothing.",
+      "harmless_other": "Of the {{closed}} closed, {{harmless}} were nothing.",
+      "exceptions_one": "One exception in force left out {{value}} more.",
+      "exceptions_other": "{{count}} exceptions in force left out {{value}} more.",
+      "often": "What is the same in more than half",
+      "varied": "Nothing is the same in more than half.",
+      "forRule": "for {{rule}}",
+      "inSome": "in {{value}}"
+    },
+    "ofRule": {
+      "title": "Exceptions",
+      "none": "This rule leaves nothing out."
+    },
+    "ofAlert": {
+      "title": "Is this normal here?",
+      "text": "With an exception, this rule will not alert on it again."
+    }
+  },
+  "archive": {
+    "title": "Archived days",
+    "dates": "{{from}} to {{to}}",
+    "stuck": {
+      "title": "The archive is not working",
+      "missing": "Its folder is not where it was: check that its disk is mounted. Until then, old events stay in the database.",
+      "no_space": "Its disk is full. Until it has room, old events stay in the database.",
+      "denied": "The server may not write in its folder: check its permissions. Until then, old events stay in the database.",
+      "changed": "The log of the server says why. Until it is fixed, old events stay in the database.",
+      "error": "The log of the server says why. Until it is fixed, old events stay in the database.",
+      "oneDay": "One day cannot be archived",
+      "unreadable": "It has an event that cannot be read, so it stays in the database. The log of the server says which one."
+    },
+    "away": {
+      "title_one": "One day of this period is archived",
+      "title_other": "{{count}} days of this period are archived",
+      "why_one": "It left the database to make room, so this search does not look at it.",
+      "why_other": "They left the database to make room, so this search does not look at them.",
+      "size_one": "It will take about {{size}} while it is back.",
+      "size_other": "They will take about {{size}} while they are back.",
+      "disabled": "The server has no folder for the archive now, so nothing can be brought back.",
+      "stay": "How long they stay",
+      "stays": {
+        "1": "For 1 day",
+        "7": "For 7 days",
+        "30": "For 30 days",
+        "90": "For 90 days"
+      },
+      "restore_one": "Bring it back",
+      "restore_other": "Bring them back",
+      "failed": "The archived days could not be asked for."
+    },
+    "coming": {
+      "title_one": "Bringing back an archived day",
+      "title_other": "Bringing back {{count}} archived days",
+      "ready_one": "{{ready}} of {{count}} ready. The events appear here as they arrive.",
+      "ready_other": "{{ready}} of {{count}} ready. The events appear here as they arrive.",
+      "stop": "Stop",
+      "failed": "It could not be stopped."
+    },
+    "back": {
+      "title_one": "One day of this period is back from the archive",
+      "title_other": "{{count}} days of this period are back from the archive",
+      "until_one": "It stays until {{date}}.",
+      "until_other": "They stay until {{date}}.",
+      "from": "They start to leave on {{date}}.",
+      "release_one": "Let it go now",
+      "release_other": "Let them go now",
+      "failed": "The days could not be let go."
+    },
+    "leaving_one": "One day goes back to the archive within minutes",
+    "leaving_other": "{{count}} days go back to the archive within minutes",
+    "failed": {
+      "title_one": "One archived day could not be brought back",
+      "title_other": "{{count}} archived days could not be brought back",
+      "missing": "A file is missing from the folder of the archive.",
+      "changed": "A file is not the one that was written.",
+      "unreadable": "A file has an event that this version cannot read.",
+      "no_space": "The disk of the database is full.",
+      "denied": "The server may not read a file of the archive. Check its permissions.",
+      "error": "The log of the server says what happened."
+    },
+    "notLooked_one": "One day of this period is archived and is not looked at.",
+    "notLooked_other": "{{count}} days of this period are archived and are not looked at.",
+    "fromEvents_one": "Bring it back from Events",
+    "fromEvents_other": "Bring them back from Events"
   },
   "ingest": {
     "upload": {

@@ -179,6 +179,11 @@ export interface AlertCandidate {
   /** ISO 8601 */
   firstSeen: string;
   lastSeen: string;
+  /**
+   * Only when it is about a silence: when the last of its events happened. `lastSeen` is then
+   * the time until which nothing else did.
+   */
+  silentSince?: string;
   host: string | null;
   entities: { ips: string[]; users: string[]; hosts: string[] };
 }
@@ -192,14 +197,28 @@ export interface Detector {
   process(event: NormalizedEvent, detectionTime?: number): AlertCandidate[];
   /** Advance event time without new events (end of a replay); returns pending matches. */
   flush(watermark: Date): AlertCandidate[];
+  /** What exceptions kept from being an alert since the last time this was asked (S26). */
+  takeLeftOut?(): LeftOut[];
   /** State to save across a restart, as plain JSON data; detectors without state omit it. */
   snapshot?(): unknown;
   /** Replace the state with a snapshot; throws when the snapshot is malformed. */
   restore?(snapshot: unknown): { restored: number; dropped: number };
 }
 
+/** What an exception kept from being an alert. */
+export interface LeftOut {
+  exceptionId: string;
+  times: number;
+  /** ISO 8601: when the last of it happened. */
+  last: string;
+}
+
 export interface AlertSink {
-  upsert(candidates: AlertCandidate[]): Promise<{ created: Alert[]; updated: Alert[] }>;
+  /** Writes the alerts and, with them, what exceptions left out meanwhile. */
+  upsert(
+    candidates: AlertCandidate[],
+    leftOut?: readonly LeftOut[],
+  ): Promise<{ created: Alert[]; updated: Alert[] }>;
 }
 
 export interface AlertPublisher {

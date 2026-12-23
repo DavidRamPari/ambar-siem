@@ -12,7 +12,7 @@ import {
   dayTable,
   ensureEventDays,
   EVENT_DAYS_LOCK_KEY,
-  isLockTimeout,
+  isLockFailure,
   planRemovals,
   readEventDays,
   rebuildEventDay,
@@ -176,7 +176,7 @@ describe('the days of events', () => {
     const clock = { ms: NOON };
     const days = createEventDays(db.pool, {
       now: () => clock.ms,
-      onError: (err, day) => errors.push({ day, timeout: isLockTimeout(err) }),
+      onError: (err, day) => errors.push({ day, timeout: isLockFailure(err) }),
     });
     const store = createEventStore(db.pool, days);
     // Another process is in the middle of changing the days, and takes long.
@@ -383,7 +383,7 @@ describe('removing a day', () => {
         () => undefined,
         (err: unknown) => err,
       );
-      expect(isLockTimeout(failure)).toBe(true);
+      expect(isLockFailure(failure)).toBe(true);
     } finally {
       await reader.query('ROLLBACK');
       reader.release();

@@ -5,6 +5,7 @@ import { ruleMetaSchema } from '@centinela/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadRuleSet } from '../../src/detection/index.js';
 import { listRuleFiles, readSigmaCommit } from '../../src/detection/rules/loader.js';
+import type { CompiledCorrelation } from '../../src/detection/types.js';
 import { correlationRule, ruleSetFrom, sigmaRule, TEST_COMMIT } from './helpers.js';
 
 const failure = (name: string, extra: Record<string, unknown> = {}) =>
@@ -210,32 +211,193 @@ describe('correlation rules', () => {
     expect(ruleSet.correlations[0]?.timespanMs).toBe(120_000);
   });
 
+  const NEVER = 'correlation:condition \\(no number meets it';
   const cases: Array<[string, Record<string, unknown>, string]> = [
     ['unknown reference', { rules: ['nope'] }, 'correlation:unknown-reference'],
-    ['unsupported type', { type: 'value_sum' }, 'correlation:type'],
-    ['lt condition', { condition: { lt: 3 } }, 'correlation:condition'],
-    ['eq condition', { condition: { eq: 3 } }, 'correlation:condition'],
-    ['no threshold', { condition: {} }, 'correlation:condition'],
+    ['unknown type', { type: 'value_max' }, 'correlation:type'],
+    ['no condition', { condition: undefined }, 'correlation:condition \\(missing gt'],
+    ['no threshold', { condition: {} }, 'correlation:condition \\(missing gt'],
+    ['an unknown criterion', { condition: { gte: 3, max: 5 } }, 'correlation:condition \\(max'],
+    ['half an event', { condition: { gte: 2.5 } }, 'correlation:condition \\(gte: 2.5'],
+    ['a count below zero', { condition: { gte: -1 } }, 'correlation:condition \\(gte: -1'],
+    ['a threshold in words', { condition: { gte: 'ten' } }, 'correlation:condition \\(gte: ten'],
+    ['an empty threshold', { condition: { gte: '' } }, 'correlation:condition \\(gte: '],
+    ['a range with nothing in it', { condition: { gt: 3, lt: 4 } }, NEVER],
+    ['a count under zero', { condition: { lt: 0 } }, NEVER],
+    ['a number and not that number', { condition: { eq: 3, neq: 3 } }, NEVER],
+    [
+      'an average that cannot be',
+      { type: 'value_avg', condition: { gt: 5, lt: 5, field: 'n' } },
+      NEVER,
+    ],
+    [
+      'more rules than it lists',
+      { type: 'temporal', rules: ['fail', 'ok', 'fail'], condition: { gte: 3 } },
+      NEVER,
+    ],
+    [
+      'fewer rules and in order',
+      { type: 'temporal_ordered', rules: ['fail', 'ok'], condition: { lt: 2 } },
+      'correlation:condition \\(temporal_ordered takes gt and gte',
+    ],
+    [
+      'an empty condition for temporal',
+      { type: 'temporal', rules: ['fail', 'ok'], condition: {} },
+      'correlation:condition \\(missing gt',
+    ],
+    ['a field to count events', { condition: { gte: 3, field: 'n' } }, 'correlation:condition'],
     [
       'value_count without field',
       { type: 'value_count', condition: { gte: 3 } },
-      'correlation:condition',
+      'correlation:condition \\(value_count needs field',
     ],
     [
-      'temporal with a condition',
-      { type: 'temporal', rules: ['fail', 'ok'], condition: { gte: 2 } },
-      'correlation:condition',
+      'value_count with an empty field',
+      { type: 'value_count', condition: { gte: 3, field: ['user.name', ' '] } },
+      'correlation:condition \\(value_count needs field',
+    ],
+    [
+      'more different values than are kept',
+      { type: 'value_count', condition: { gt: 1000, field: 'user.name' } },
+      'correlation:condition \\(more than 1000 different values',
+    ],
+    [
+      'the sum of two fields',
+      { type: 'value_sum', condition: { gte: 3, field: ['a', 'b'] } },
+      'correlation:condition \\(value_sum takes one field',
+    ],
+    [
+      'value_percentile without percentile',
+      { type: 'value_percentile', condition: { gte: 3, field: 'n' } },
+      'correlation:condition \\(value_percentile needs percentile',
+    ],
+    [
+      'the percentile 101',
+      { type: 'value_percentile', condition: { gte: 3, field: 'n', percentile: 101 } },
+      'correlation:condition \\(value_percentile needs percentile',
+    ],
+    [
+      'the percentile of an average',
+      { type: 'value_avg', condition: { gte: 3, field: 'n', percentile: 50 } },
+      'correlation:condition \\(percentile',
     ],
     ['bad timespan', { timespan: '5 minutes' }, 'correlation:timespan'],
     ['zero timespan', { timespan: '0m' }, 'correlation:timespan'],
-    ['aliases', { aliases: { ip: { fail: 'source.ip' } } }, 'correlation:aliases'],
     ['missing rules', { rules: [] }, 'correlation:invalid'],
+    [
+      'an alias nothing uses',
+      { aliases: { ip: { fail: 'source.ip' } } },
+      'correlation:aliases \\(ip unused',
+    ],
+    [
+      'an alias for a rule it does not list',
+      { 'group-by': ['ip'], aliases: { ip: { fail: 'source.ip', ok: 'source.ip' } } },
+      'correlation:aliases \\(ip names ok',
+    ],
+    [
+      'an alias for a rule there is not',
+      { 'group-by': ['ip'], aliases: { ip: { fail: 'source.ip', nope: 'source.ip' } } },
+      'correlation:aliases \\(ip names nope',
+    ],
+    [
+      'an alias without one of its rules',
+      { rules: ['fail', 'ok'], 'group-by': ['ip'], aliases: { ip: { fail: 'source.ip' } } },
+      'correlation:aliases \\(ip lacks ok',
+    ],
+    [
+      'aliases that are not names',
+      { 'group-by': ['ip'], aliases: { ip: 'source.ip' } },
+      'correlation:invalid',
+    ],
   ];
   it.each(cases)('are unsupported with %s', (_label, extra, reason) => {
     const ruleSet = ruleSetFrom({ ...base, 'correlation/x.yml': counting('x', extra) });
     const meta = ruleSet.rules.find((r) => r.meta.name === 'x')?.meta;
     expect(meta?.supported).toBe(false);
     expect(meta?.unsupportedReason).toMatch(new RegExp(`^${reason}`));
+  });
+
+  const temporal = { type: 'temporal', rules: ['fail', 'ok'] };
+  const supported: Array<[string, Record<string, unknown>, Partial<CompiledCorrelation>]> = [
+    ['gt', { condition: { gt: '3' } }, { limits: { gt: 3 }, decidedBy: 'match' }],
+    ['a range', { condition: { gte: 3, lte: 5 } }, { decidedBy: 'window' }],
+    ['lt', { condition: { lt: 3 } }, { limits: { lt: 3 }, decidedBy: 'window' }],
+    ['eq', { condition: { eq: 3 } }, { decidedBy: 'window' }],
+    ['neq', { condition: { neq: 3 } }, { decidedBy: 'window' }],
+    ['lt 1', { condition: { lt: 1 } }, { decidedBy: 'silence' }],
+    ['lte 0', { condition: { lte: 0 } }, { decidedBy: 'silence' }],
+    ['eq 0', { condition: { eq: 0 } }, { decidedBy: 'silence' }],
+    ['neq 1 and less than 2', { condition: { neq: 1, lt: 2 } }, { decidedBy: 'silence' }],
+    [
+      'two fields that count as one value',
+      { type: 'value_count', condition: { gte: 3, field: ['user.name', 'host.name'] } },
+      { valueFields: ['user.name', 'host.name'], decidedBy: 'match' },
+    ],
+    [
+      'a sum',
+      { type: 'value_sum', condition: { gt: 1.5, field: ' n ' } },
+      { limits: { gt: 1.5 }, valueFields: ['n'], decidedBy: 'match' },
+    ],
+    [
+      'a sum that stays low',
+      { type: 'value_sum', condition: { lt: 1, field: 'n' } },
+      { decidedBy: 'window' },
+    ],
+    [
+      'an average below zero',
+      { type: 'value_avg', condition: { lt: -0.5, field: 'n' } },
+      { limits: { lt: -0.5 }, decidedBy: 'window' },
+    ],
+    [
+      'a median',
+      { type: 'value_median', condition: { gt: 5, field: 'n' } },
+      { percentile: null, decidedBy: 'window' },
+    ],
+    [
+      'a percentile',
+      { type: 'value_percentile', condition: { gt: 5, field: 'n', percentile: '99.9' } },
+      { percentile: 99.9, decidedBy: 'window' },
+    ],
+    ['every rule', { ...temporal, condition: undefined }, { limits: {}, decidedBy: 'match' }],
+    ['some of its rules', { ...temporal, condition: { gte: 1 } }, { decidedBy: 'match' }],
+    ['only one of its rules', { ...temporal, condition: { eq: 1 } }, { decidedBy: 'window' }],
+    ['none of its rules', { ...temporal, condition: { eq: 0 } }, { decidedBy: 'silence' }],
+  ];
+  it.each(supported)('can ask for %s', (_label, extra, expected) => {
+    const ruleSet = ruleSetFrom({ ...base, 'correlation/x.yml': counting('x', extra) });
+    const record = ruleSet.rules.find((r) => r.meta.name === 'x');
+    expect(record?.meta.unsupportedReason).toBeNull();
+    expect(record?.compiled).toMatchObject(expected);
+  });
+
+  it('say with an alias where the events of each rule have the same thing', () => {
+    const okId = '9b0e8c1a-2222-4333-8444-555566667777';
+    const ruleSet = ruleSetFrom({
+      ...base,
+      'centinela/ok.yml': sigmaRule({
+        id: okId,
+        name: 'ok',
+        detection: { s: { 'event.action': 'ssh_login' }, condition: 's' },
+      }),
+      'correlation/x.yml': counting('x', {
+        type: 'value_count',
+        rules: ['fail', 'ok'],
+        'group-by': ['ip', 'host.name'],
+        condition: { gte: 2, field: 'who' },
+        // A rule can be named by its id where the list has its name.
+        aliases: {
+          ip: { fail: 'source.ip', [okId]: 'client.ip' },
+          who: { fail: 'user.name', ok: 'client.user' },
+        },
+      }),
+    });
+    const [compiled] = ruleSet.correlations;
+    expect(compiled?.groupBy).toEqual(['ip', 'host.name']);
+    expect(compiled?.valueFields).toEqual(['who']);
+    expect([...(compiled?.fieldsOf ?? [])]).toEqual([
+      [compiled?.refs[0], { groupBy: ['source.ip', 'host.name'], values: ['user.name'] }],
+      [okId, { groupBy: ['client.ip', 'host.name'], values: ['client.user'] }],
+    ]);
   });
 
   it('are unsupported when they reference an unsupported rule', () => {
@@ -288,6 +450,40 @@ describe('correlation rules', () => {
     expect(ruleSet.rules.find((r) => r.meta.name === 'outer')?.meta.unsupportedReason).toMatch(
       /^correlation:group-by/,
     );
+  });
+
+  it.each([
+    ['an alias of the inner group-by', { aliases: { ip: { inner: 'source.ip', ok: 'ip' } } }, null],
+    [
+      'an alias of what the inner one does not say',
+      { aliases: { ip: { inner: 'user.name', ok: 'ip' } } },
+      'correlation:group-by (inner lacks user.name)',
+    ],
+    [
+      'a value that the inner one does not say',
+      {
+        type: 'value_count',
+        'group-by': ['source.ip'],
+        condition: { gte: 2, field: 'user.name' },
+      },
+      'correlation:group-by (inner lacks user.name)',
+    ],
+  ])('look for %s in the inner one', (_label, extra, reason) => {
+    const ruleSet = ruleSetFrom({
+      ...base,
+      'correlation/inner.yml': counting('inner'),
+      'correlation/outer.yml': correlationRule({
+        name: 'outer',
+        correlation: {
+          type: 'temporal',
+          rules: ['inner', 'ok'],
+          'group-by': ['ip'],
+          timespan: '30m',
+          ...extra,
+        },
+      }),
+    });
+    expect(ruleSet.rules.find((r) => r.meta.name === 'outer')?.meta.unsupportedReason).toBe(reason);
   });
 });
 

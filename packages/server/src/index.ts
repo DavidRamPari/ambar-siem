@@ -1,5 +1,6 @@
 /** Server entry point: configuration, database pool, pipeline, HTTP server, signals. */
 import { createApp } from './app.js';
+import { createEventArchive } from './archive/index.js';
 import { isDevPassword } from './auth/password.js';
 import { ConfigError, DEV_ADMIN_PASSWORD, loadConfig, type Config } from './config.js';
 import { createConnectors } from './connectors/index.js';
@@ -51,7 +52,7 @@ if (config.admin.usingDevPassword) {
 }
 const pool = createPool(config.databaseUrl, logger);
 const detector = createDetector({ rulesDir: config.rulesDir });
-const rules = createRuleCatalog({ engine: detector, pool });
+const rules = createRuleCatalog({ engine: detector, pool, log: logger });
 const hub = createSseHub({ logger });
 // The tables of the days events belong to (ARCHITECTURE §8.5), for whoever stores events.
 const eventDays = createEventDays(pool, {
@@ -93,9 +94,16 @@ const connectors = createConnectors({
   isProduction: config.isProduction,
 });
 // Rules over the stored events (ARCHITECTURE §5.7), when somebody asks.
-const hunts = createHunts({ pool, ruleSet: () => detector.ruleSet, log: logger });
+const hunts = createHunts({
+  pool,
+  ruleSet: () => detector.ruleSet,
+  exceptionsOf: (id) => rules.exceptionsOf(id),
+  log: logger,
+});
 hunts.recover().catch((err: unknown) => logger.warn({ err }, 'hunts left halfway not ended yet'));
-const app = createApp({ config, logger, pool, pipeline, rules, hunts, hub, connectors });
+// The days that left the database (ARCHITECTURE §8.8), and the way back.
+const archive = createEventArchive({ pool, dir: config.archiveDir, log: logger });
+const app = createApp({ config, logger, pool, pipeline, rules, hunts, archive, hub, connectors });
 
 // Compile the rules and load their persisted flags now rather than on the first request.
 rules.ready().then(
@@ -129,6 +137,7 @@ const monitors = createMonitorRunner({
   pool,
   sink: createPgAlertSink(pool),
   publisher: hub,
+  archive,
   onError: (err) => logger.error({ err }, 'monitor run failed; monitors wait again'),
   onGap: (gapMs) =>
     logger.warn(
@@ -145,9 +154,17 @@ await connectors.start();
 
 // The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
 // past the retention, never in the first ten minutes.
-const retention = createRetentionRunner({ pool, policy: config.retention, log: logger });
+const retention = createRetentionRunner({
+  pool,
+  policy: config.retention,
+  archive,
+  log: logger,
+});
+archive
+  .start()
+  .catch((err: unknown) => logger.warn({ err }, 'the archive is not ready yet; it goes on later'));
 retention.start();
-logger.info(config.retention, 'retention of events');
+logger.info({ ...config.retention, archive: config.archiveDir }, 'retention of events');
 
 // Content-pack playbooks (optional): read once now, served from memory.
 const content = loadContentPack(config.contentDir);
@@ -173,6 +190,7 @@ const shutdown = createShutdown({
     await hunts.close();
     await monitors.stop();
     await retention.stop();
+    await archive.stop();
     pipeline.stop();
     if (await pipeline.checkpoint()) logger.info('detector state saved');
   },

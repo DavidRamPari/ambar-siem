@@ -4,7 +4,7 @@
  */
 import { MAX_HUNT_DAYS, type Hunt, type HuntMatch, type RuleMeta } from '@centinela/shared';
 import { Search, Square } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError } from '../../api/client';
@@ -18,6 +18,7 @@ import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { fillBuckets, utcOffset } from '../../lib/time-range';
 import { displayUser } from '../alerts/entities';
+import { byState, daysOf, spanOf, useArchive } from '../archive/hooks';
 import { eventGist } from '../events/gist';
 import { TimeSeriesChart } from '../overview/TimeSeriesChart';
 import { useHunt, useStartHunt, useStopHunt } from './hunt';
@@ -91,6 +92,7 @@ export function HistoryPanel({ rule }: { rule: RuleMeta }) {
           </Button>
         )}
       </div>
+      <NotLooked days={Number(period)} />
       {last.isError ? (
         <div className="mt-4">
           <RefreshFailed error={last.error} onRetry={() => last.refetch()} />
@@ -98,6 +100,34 @@ export function HistoryPanel({ rule }: { rule: RuleMeta }) {
       ) : null}
       {hunt === null ? null : <Answer hunt={hunt} rule={rule} />}
     </Panel>
+  );
+}
+
+/** The part of the period that is not looked at, because it left the database (S22). */
+function NotLooked({ days }: { days: number }) {
+  const { t } = useTranslation();
+  const [now] = useState(() => Date.now());
+  const range = useMemo(
+    () => daysOf(new Date(now - days * DAY_MS).toISOString(), undefined, now),
+    [days, now],
+  );
+  const archive = useArchive(range);
+  const { away, coming, failed } = byState(archive.data?.days ?? []);
+  const missing = [...away, ...coming, ...failed].sort((a, b) => (a.day < b.day ? -1 : 1));
+  const count = missing.length;
+  if (count === 0) return null;
+  const { from, to } = spanOf(missing);
+  const period = new URLSearchParams({ from: `${from}T00:00:00Z`, to: `${to}T23:59:59Z` });
+  return (
+    <p className="mt-3 max-w-prose text-small text-muted">
+      {t('archive.notLooked', { count })}{' '}
+      <Link
+        to={`/events?${period.toString()}`}
+        className="text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+      >
+        {t('archive.fromEvents', { count })}
+      </Link>
+    </p>
   );
 }
 
@@ -124,6 +154,9 @@ function Answer({ hunt, rule }: { hunt: Hunt; rule: RuleMeta }) {
           <p>
             {t('hunt.none', { from: format.date(hunt.from), to: format.date(hunt.to) })}
           </p>
+        ) : null}
+        {hunt.leftOut > 0 ? (
+          <p>{t('hunt.leftOut', { count: hunt.leftOut, value: format.number(hunt.leftOut) })}</p>
         ) : null}
         {hunt.firstMatch && hunt.lastMatch && hunt.matches > 1 ? (
           <p className="text-muted">
@@ -203,7 +236,7 @@ function Matches({ found, total }: { found: readonly HuntMatch[]; total: number 
   );
 }
 
-function Match({ match: { t: at, events, event } }: { match: HuntMatch }) {
+function Match({ match: { t: at, silentSince, events, event } }: { match: HuntMatch }) {
   const { t } = useTranslation();
   const format = useFormat();
   const who = event === null ? [] : [event.host, displayUser(event), event.srcIp];
@@ -222,6 +255,11 @@ function Match({ match: { t: at, events, event } }: { match: HuntMatch }) {
               {events > 1 ? (
                 <span className="font-sans text-muted">{t('hunt.events', { count: events })}</span>
               ) : null}
+              {silentSince === null ? null : (
+                <span className="font-sans text-muted">
+                  {t('hunt.silent', { time: format.eventTime(silentSince) })}
+                </span>
+              )}
             </span>
             {/* Log content is attacker-controlled: plain text, never markup. */}
             <span className="truncate font-mono text-caption text-muted">{eventGist(event)}</span>

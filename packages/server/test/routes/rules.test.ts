@@ -204,7 +204,7 @@ describe('rules API', () => {
 
     it.each([
       ['a non-boolean flag', { enabled: 'no' }],
-      ['an unknown key', { enabled: true, level: 'low' }],
+      ['an unknown key', { enabled: true, severity: 'low' }],
       ['an empty body', {}],
     ])('answers 400 for %s', async (_name, body) => {
       await request(app).patch(`/api/rules/${NOT_IN_SUDOERS}`).send(body).expect(400);

@@ -54,7 +54,9 @@ export function reach(db: MockDb, rule: RuleMeta, hunt: Hunt, doneTo: number): H
     overTime: [...counted]
       .sort(([a], [b]) => a - b)
       .map(([ms, count]) => ({ t: new Date(ms).toISOString(), count })),
-    found: events.slice(0, MAX_HUNT_FOUND).map((event) => ({ t: event.ts, events: 1, event })),
+    found: events
+      .slice(0, MAX_HUNT_FOUND)
+      .map((event) => ({ t: event.ts, silentSince: null, events: 1, event })),
     endedAt: done ? new Date().toISOString() : null,
   };
 }
@@ -67,6 +69,7 @@ export const newHunt = ({ from, to, utcOffset }: HuntBody): Hunt => ({
   events: 0,
   matches: 0,
   alerts: 0,
+  leftOut: 0,
   firstMatch: null,
   lastMatch: null,
   bucket: Date.parse(to) - Date.parse(from) > 3 * BUCKET_MS['1d'] ? '1d' : '1h',

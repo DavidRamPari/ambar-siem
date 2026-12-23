@@ -2,12 +2,16 @@ import type { FieldValue, NormalizedEvent } from '@centinela/shared';
 import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
+import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
 import { NAMES, storedName } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
+import { createException, exceptionsInForce } from '../../src/db/exceptions.js';
 import { readHunt, writeNewHunt } from '../../src/db/hunts.js';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
+import { loadRuleState, saveRuleState } from '../../src/db/rule-state.js';
 import { withTransaction } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from './event-corpus.js';
@@ -41,6 +45,8 @@ describe('migrations', () => {
       'connector_records',
       'connectors',
       'detector_checkpoints',
+      'event_archives',
+      'event_restores',
       'events',
       'events_other',
       'hosts',
@@ -48,6 +54,7 @@ describe('migrations', () => {
       'ingest_streams',
       'ingest_tokens',
       'pgmigrations',
+      'rule_exceptions',
       'rule_state',
       'saved_searches',
       'tenants',
@@ -109,6 +116,7 @@ describe('migrations', () => {
     expect(await columns('rule_state')).toEqual({
       rule_id: 'text',
       enabled: 'boolean',
+      level: 'text',
       updated_at: 'timestamp with time zone',
       tenant_id: 'uuid',
     });
@@ -816,5 +824,82 @@ describe('migration 015: hunts (S21)', () => {
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['015_hunts']);
     expect(await tables()).toEqual({ hunts: 'hunts', said: 1 });
     expect(await readHunt(db.pool, 'r')).toBeNull();
+  });
+});
+
+describe('migration 016: the archive of events (S22)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('goes down with what it knew of the files, and up again knowing nothing', async () => {
+    const file: ArchiveFile = {
+      day: '2026-09-23',
+      part: 1,
+      events: 5,
+      bytes: 100,
+      sha256: 'a'.repeat(64),
+      storedBytes: 5000,
+      archivedAt: '2026-12-22T00:10:00.000Z',
+    };
+    expect(await noteFiles(db.pool, [file])).toBe(1);
+    // Noted twice, it is the one that was noted first.
+    expect(await noteFiles(db.pool, [{ ...file, events: 7 }])).toBe(0);
+    expect(await readDayFiles(db.pool, file.day)).toEqual([file]);
+    await downPast(db, '016_event-archive');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('event_archives') AS files, to_regclass('event_restores') AS days`,
+    );
+    expect(rows).toEqual([{ files: null, days: null }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['016_event-archive']);
+    expect(await readArchivedDays(db.pool)).toEqual([]);
+  });
+});
+
+describe('migration 017: exceptions and the level of a rule (S26)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('goes down without them, and a rule that was off stays off', async () => {
+    const createdAt = new Date('2026-12-23T10:00:00Z');
+    await withTransaction(db.pool, async (client) => {
+      await createException(client, {
+        ruleId: 'r',
+        conditions: [{ field: 'user.name', kind: 'is', values: ['backup'] }],
+        reason: 'The backup',
+        createdBy: 'ana',
+        createdAt,
+        until: new Date('2027-12-23T10:00:00Z'),
+      });
+      await recordAudit(client, { actor: 'ana', action: 'exception.create', target: 'r' });
+    });
+    await saveRuleState(db.pool, 'r', { enabled: false, level: 'critical' });
+    expect((await exceptionsInForce(db.pool)).exceptions).toHaveLength(1);
+
+    await downPast(db, '017_rule-exceptions');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('rule_exceptions') AS exceptions, s.*,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'exception.create') AS said
+         FROM rule_state s`,
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({ exceptions: null, rule_id: 'r', enabled: false, said: 1 }),
+    ]);
+    expect(rows[0]).not.toHaveProperty('level');
+
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['017_rule-exceptions']);
+    expect(await exceptionsInForce(db.pool)).toEqual({ exceptions: [], unreadable: [] });
+    expect(await loadRuleState(db.pool)).toEqual(new Map([['r', { enabled: false, level: null }]]));
+  });
+
+  it('takes only the levels there are', async () => {
+    await expect(
+      db.pool.query(`UPDATE rule_state SET level = 'urgent' WHERE rule_id = 'r'`),
+    ).rejects.toThrow(/level/);
   });
 });

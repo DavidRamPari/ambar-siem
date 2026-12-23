@@ -1,6 +1,7 @@
 /** The task that keeps the days of `events` while the server runs (S19, `src/retention.ts`). */
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createEventArchive } from '../src/archive/index.js';
 import {
   createEventDay,
   DAY_MS,
@@ -37,6 +38,7 @@ function make(policy: Partial<RetentionPolicy>, intervalMs?: number): RetentionR
   runner = createRetentionRunner({
     pool: db.pool,
     policy: { days: null, maxBytes: null, ...policy },
+    archive: createEventArchive({ pool: db.pool, dir: null, log }),
     log,
     now: () => NOW,
     ...(intervalMs === undefined ? {} : { intervalMs }),
@@ -227,5 +229,26 @@ describe("PostgreSQL's lock table", () => {
     const raise = await locksToRaise(db.pool, fits * 3);
     expect(raise).toBeGreaterThan(rows[0]?.slots ? 64 : 0);
     expect(Math.log2(raise ?? 0) % 1).toBe(0);
+  });
+
+  it('is looked at in every run, since days can come back, and what is missing is said once', async () => {
+    // So many connections that two days or three are too many already.
+    const pool = Object.create(db.pool, {
+      options: { value: { ...db.pool.options, max: 5000 } },
+    }) as TestDatabase['pool'];
+    runner = createRetentionRunner({
+      pool,
+      policy: { days: null, maxBytes: null },
+      archive: createEventArchive({ pool, dir: null, log }),
+      log,
+      now: () => NOW,
+    });
+    await runner.runOnce();
+    await runner.runOnce();
+    expect(said('lock table')).toHaveLength(1);
+    await fill(12, 1);
+    await runner.runOnce();
+    await runner.runOnce();
+    expect(said('lock table')).toMatchObject([{ fields: { days: 3 } }, { fields: { days: 15 } }]);
   });
 });

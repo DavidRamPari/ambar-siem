@@ -14,6 +14,7 @@ const pages: Array<{ link: string | RegExp; heading: string; path: string }> = [
   { link: 'Events', heading: 'Events', path: '/events' },
   { link: 'ATT&CK', heading: 'ATT&CK', path: '/attack' },
   { link: 'Rules', heading: 'Rules', path: '/rules' },
+  { link: 'Exceptions', heading: 'Exceptions', path: '/exceptions' },
   { link: 'Ingest', heading: 'Ingest', path: '/ingest' },
   { link: 'Hosts', heading: 'Hosts', path: '/hosts' },
   { link: 'Connectors', heading: 'Connectors', path: '/connectors' },
@@ -51,7 +52,7 @@ describe('app shell', () => {
       ),
     ).toEqual([
       ['Overview', 'Alerts'],
-      ['Events', 'ATT&CK', 'Rules'],
+      ['Events', 'ATT&CK', 'Rules', 'Exceptions'],
       ['Hosts', 'Connectors', 'Ingest', 'Security'],
     ]);
     for (const name of ['Watch', 'Investigate', 'Configure']) {
@@ -73,7 +74,15 @@ describe('app shell', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'More' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/more');
     const main = screen.getByRole('main');
-    for (const name of ['ATT&CK', 'Rules', 'Hosts', 'Connectors', 'Ingest', 'Security']) {
+    for (const name of [
+      'ATT&CK',
+      'Rules',
+      'Exceptions',
+      'Hosts',
+      'Connectors',
+      'Ingest',
+      'Security',
+    ]) {
       expect(within(main).getByRole('link', { name })).toBeInTheDocument();
     }
     expect(within(main).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();

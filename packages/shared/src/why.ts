@@ -69,12 +69,26 @@ export const sigmaWhySchema = z.object({
 
 export const correlationWhySchema = z.object({
   type: z.literal('correlation'),
-  counts: z.enum(['event_count', 'value_count', 'temporal', 'temporal_ordered']),
-  /** How many events, or different values, it takes; null when it waits for every rule. */
-  atLeast: z.number().int().positive().nullable(),
-  /** The field whose different values it counts. */
+  counts: z.enum([
+    'event_count',
+    'value_count',
+    'value_sum',
+    'value_avg',
+    'value_median',
+    'value_percentile',
+    'temporal',
+    'temporal_ordered',
+  ]),
+  /** What the number has to be, all of it; empty when it waits for every rule. */
+  limits: z.array(
+    z.object({ is: z.enum(['gt', 'gte', 'lt', 'lte', 'eq', 'neq']), number: z.number() }),
+  ),
+  percentile: z.number().nullable(),
+  /** The field whose values it counts or adds up; several, joined by ` + `. */
   valueField: z.string().min(1).nullable(),
   withinMs: z.number().int().positive(),
+  /** It is triggered when nothing comes for that long. */
+  silence: z.boolean(),
   /** What the events have in common, with the value that they had. */
   same: z.array(z.object({ field: z.string().min(1), value: z.string().nullable() })),
   /** The rules it counts or waits for, in the order of the rule. */
