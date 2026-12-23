@@ -40,7 +40,7 @@
       "severity_rationale": "El nivel alto es adecuado porque un servicio que ejecuta código mshta/PowerShell ofuscado como SYSTEM es un fuerte indicio de ejecución maliciosa con muy pocas explicaciones legítimas."
     },
     "en": {
-      "summary": "A service was installed (Security EID 4697) whose ServiceFileName runs mshta with an inline VBScript that creates an object, calls .Run and closes the window. This matches the Invoke-Obfuscation 'VAR+ MSHTA' launcher pattern often used to start obfuscated PowerShell.",
+      "summary": "A service was installed (Security EID 4697) whose ServiceFileName runs mshta with an inline VBScript that creates an object, calls .Run and closes the window. This matches the Invoke-Obfuscation MSHTA launcher pattern often used to start obfuscated PowerShell.",
       "what_it_detects": "Security event 4697 where ServiceFileName contains all of: 'mshta', 'vbscript:createobject', '.run' and 'window.close'. Requires the 'Security System Extension' audit subcategory.",
       "why_it_matters": "Attackers create services so that obfuscated PowerShell runs as SYSTEM, for remote execution or persistence. Wrapping the command in mshta and VBScript hides it from simple command-line checks (T1027 obfuscation, T1059.001 PowerShell).",
       "triage_steps": [

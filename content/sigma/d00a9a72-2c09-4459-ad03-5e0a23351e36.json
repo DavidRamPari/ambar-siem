@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el equipo de identidades si algún proceso de aprovisionamiento escribe estos atributos.",
-        "Si la actividad es maliciosa, aísle el equipo de origen y deshabilite o restablezca la cuenta después de preservar la evidencia.",
-        "Recolecte una imagen de memoria y los binarios sospechosos. Exporte los valores de los atributos para su análisis.",
+        "Si la actividad es maliciosa, recolecte una imagen de memoria y los binarios sospechosos. Exporte los valores de los atributos para su análisis.",
+        "Luego aísle el equipo de origen y deshabilite o restablezca la cuenta después de preservar la evidencia.",
         "Limpie los valores escritos por el atacante y busque en todo el dominio otros objetos con estos atributos poblados.",
         "Rote las credenciales afectadas y monitoree si el canal C2 reaparece."
       ],
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with the identity team whether any provisioning process writes these attributes.",
-        "If the activity is malicious, isolate the source host and disable or reset the writing account after you collect evidence.",
-        "Collect a memory image and the suspicious binaries. Export the attribute values for analysis.",
+        "If the activity is malicious, collect a memory image and the suspicious binaries. Export the attribute values for analysis.",
+        "Then isolate the source host and disable or reset the writing account after you collect evidence.",
         "Clear the attacker-written attribute values, then hunt domain-wide for other objects that have these attributes filled in.",
         "Rotate the affected credentials and monitor for the C2 channel coming back."
       ],

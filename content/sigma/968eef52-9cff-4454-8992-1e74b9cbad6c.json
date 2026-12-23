@@ -35,7 +35,7 @@
       "response_steps": [
         "Confirme con el usuario o su responsable si la consulta fue intencional; documente herramientas y cuentas autorizadas.",
         "Si no hay justificación, aísle el endpoint de origen y recolecte evidencia de procesos, red y memoria.",
-        "Restablezca las credenciales de la cuenta involucrada y revise cuentas privilegiadas por nuevos logons o cambios de grupo (4728/4732/4756).",
+        "Restablezca las credenciales de la cuenta involucrada y revise si las cuentas privilegiadas tienen nuevos logons, cambios de grupo (4728/4732/4756) o restablecimientos de contraseña.",
         "Busque la misma actividad en otros hosts y elimine malware o persistencia encontrados antes de restaurar el endpoint."
       ],
       "severity_rationale": "El nivel alto es adecuado porque enumerar Domain Admins y el Administrator integrado es un paso temprano habitual antes de escalar privilegios y este patrón de acceso es poco común en la operación rutinaria."

@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un controlador de dominio registró la lectura del secreto LSA que guarda la clave de respaldo de dominio de DPAPI (BCKUPKEY). Herramientas como Mimikatz (lsadump::backupkeys) y SharpDPAPI (backupkey) hacen esto para robar la clave.",
-      "what_it_detects": "Evento de seguridad 4662 con ObjectType SecretObject, AccessMask 0x2 y un ObjectName que contiene BCKUPKEY, por ejemplo Policy\\Secrets\\G$BCKUPKEY_PREFERRED. Es una lectura remota de un secreto LSA en un DC.",
+      "what_it_detects": "Evento de seguridad 4662 con ObjectType SecretObject, AccessMask 0x2 y un ObjectName que contiene BCKUPKEY, por ejemplo Policy\\Secrets\\G$BCKUPKEY_PREFERRED. Es una lectura de un secreto LSA en un DC.",
       "why_it_matters": "Con la clave de respaldo de dominio, un atacante puede descifrar sin conexión los datos protegidos con DPAPI de cualquier usuario del dominio, como contraseñas de navegador, entradas del almacén de credenciales y claves privadas de certificados. Corresponde a ATT&CK T1003.004 (OS Credential Dumping: LSA Secrets).",
       "triage_steps": [
         "Identifique SubjectUserName, SubjectDomainName y SubjectLogonId. ¿Es un Domain Admin u otra cuenta privilegiada? ¿Se espera que esa cuenta use este DC?",
@@ -34,13 +34,13 @@
         "Verifique con el responsable de la cuenta y con gestión de cambios si la actividad estaba autorizada. Si no lo estaba, trátela como un compromiso confirmado.",
         "Contención: aísle el host de origen, deshabilite la cuenta usada o restablezca su contraseña y revoque sus sesiones. Asuma que hay un compromiso de administrador de dominio.",
         "Busque abuso de DPAPI: descifrado sin conexión y uso de credenciales de navegador, del almacén de credenciales o de certificados obtenidas en el dominio.",
-        "Erradicación y recuperación: siga un plan de recuperación ante compromiso del dominio. Evalúe generar una nueva clave de respaldo de DPAPI y restablezca las credenciales y los secretos de usuario protegidos con DPAPI."
+        "Erradicación y recuperación: siga un plan de recuperación ante compromiso del dominio. Microsoft no ofrece un método soportado para rotar esta clave y recomienda migrar a un dominio nuevo; mientras tanto, restablezca las credenciales y los secretos de usuario protegidos con DPAPI."
       ],
       "severity_rationale": "El nivel alto es adecuado porque la clave de respaldo da acceso a los secretos DPAPI de todo el dominio, y su lectura legítima es poco frecuente y debería estar planificada."
     },
     "en": {
       "summary": "A domain controller logged a read of the LSA secret that holds the DPAPI domain backup key (BCKUPKEY). Tools such as Mimikatz (lsadump::backupkeys) and SharpDPAPI (backupkey) do this to steal the key.",
-      "what_it_detects": "Security event 4662 where ObjectType is SecretObject, AccessMask is 0x2 and ObjectName contains BCKUPKEY, for example Policy\\Secrets\\G$BCKUPKEY_PREFERRED. This is a remote LSA secret read on a DC.",
+      "what_it_detects": "Security event 4662 where ObjectType is SecretObject, AccessMask is 0x2 and ObjectName contains BCKUPKEY, for example Policy\\Secrets\\G$BCKUPKEY_PREFERRED. This is an LSA secret read on a DC.",
       "why_it_matters": "With the domain backup key, an attacker can decrypt DPAPI-protected data of any domain user, such as browser passwords, credential vault entries and certificate private keys, offline. Maps to ATT&CK T1003.004 (OS Credential Dumping: LSA Secrets).",
       "triage_steps": [
         "Identify SubjectUserName, SubjectDomainName and SubjectLogonId. Is this a Domain Admin or other privileged account, and is that account expected to use this DC?",
@@ -58,7 +58,7 @@
         "Verify with the account owner and change management whether the activity was authorized. Treat it as a confirmed compromise if it was not.",
         "Contain: isolate the source host, disable or reset the account used and revoke its sessions. Assume domain admin compromise.",
         "Hunt for DPAPI abuse: offline decryption activity and use of harvested browser, vault or certificate credentials across the domain.",
-        "Eradicate and recover: follow a domain compromise recovery plan. Consider creating a new DPAPI backup key, and reset user credentials and secrets protected by DPAPI."
+        "Eradicate and recover: follow a domain compromise recovery plan. Microsoft offers no supported way to rotate this key and recommends migrating to a new domain; meanwhile, reset user credentials and secrets protected by DPAPI."
       ],
       "severity_rationale": "High fits because the backup key gives domain-wide access to DPAPI secrets, and legitimate reads of it are rare and should be planned."
     }

@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Consultar al usuario sobre el correo y validar con el remitente por un canal alternativo si el origen es dudoso.",
-        "Si es malicioso, eliminar el mensaje de todos los buzones y bloquear remitente, dominio y hashes del adjunto.",
+        "Si es malicioso, poner en cuarentena el mensaje en todos los buzones y bloquear remitente, dominio y hashes del adjunto.",
         "Aislar el endpoint si se ejecutó contenido del archivo, recolectar evidencia y eliminar archivos dejados y persistencia.",
         "Restablecer credenciales del usuario si hay indicios de ejecución o robo de credenciales e incorporar los indicadores a las detecciones."
       ],

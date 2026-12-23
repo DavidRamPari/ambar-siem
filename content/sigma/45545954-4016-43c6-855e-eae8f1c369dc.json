@@ -35,7 +35,7 @@
         "Si no puede explicar el origen, aísle el host de origen y preserve la memoria y los logs para la investigación.",
         "Deshabilite o restablezca la cuenta involucrada y revoque sus sesiones y tickets Kerberos.",
         "Busque en el dominio otros usos de esa cuenta y herramientas maliciosas en el host de origen.",
-        "Si confirma la extracción de la clave, planifique la rotación de la clave de respaldo DPAPI siguiendo la guía de Microsoft y restablezca las credenciales de usuario que DPAPI protege. Coordínelo antes con los responsables de AD."
+        "Si confirma la extracción de la clave, tenga en cuenta que Microsoft no ofrece un método soportado para rotarla y recomienda migrar a un dominio nuevo. Restablezca las credenciales de usuario que DPAPI protege y coordine la recuperación con los responsables de AD."
       ],
       "severity_rationale": "La severidad alta es adecuada porque el acceso remoto a protected_storage en un DC puede exponer la clave DPAPI de todo el dominio y tiene pocas explicaciones benignas."
     },
@@ -60,7 +60,7 @@
         "If the source cannot be explained, isolate the source host and preserve memory and logs for investigation.",
         "Disable or reset the involved account, and revoke its sessions and Kerberos tickets.",
         "Hunt the domain for other use of that account and for tooling on the source host.",
-        "If key extraction is confirmed, plan a DPAPI backup key rollover following Microsoft guidance and reset user credentials that DPAPI protects. Coordinate this with the AD owners first."
+        "If key extraction is confirmed, note that Microsoft offers no supported way to rotate it and recommends migrating to a new domain. Reset user credentials that DPAPI protects and coordinate the recovery with the AD owners."
       ],
       "severity_rationale": "High fits because remote access to protected_storage on a DC can expose the domain DPAPI backup key, which affects the whole domain and has few benign explanations."
     }

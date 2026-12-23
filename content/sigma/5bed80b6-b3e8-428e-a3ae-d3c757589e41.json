@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del sistema y con TI si existe un túnel autorizado. Si no existe, escale como incidente.",
-        "Aísle el endpoint y cierre las sesiones RDP activas originadas por loopback.",
         "Termine el proceso de túnel solo después de capturar su línea de comandos y su hash. Bloquee la IP externa en el perímetro.",
+        "Aísle el endpoint y, tras registrar sus procesos, cierre las sesiones RDP activas originadas por loopback.",
         "Restablezca las credenciales de la cuenta usada, retire mecanismos de persistencia y revise si hubo movimiento lateral desde el host."
       ],
       "severity_rationale": "El nivel alto es adecuado porque RDP sobre loopback rara vez es legítimo y suele indicar acceso remoto interactivo que evade los controles de red."
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Ask the system owner and IT whether an authorized tunnel exists. If none exists, escalate it as an incident.",
-        "Isolate the endpoint and end any active RDP sessions that come from loopback.",
         "Kill the tunneling process only after you capture its command line and hash. Block the external IP at the perimeter.",
+        "Isolate the endpoint and, once their processes are recorded, end any active RDP sessions that come from loopback.",
         "Reset the credentials of the account used, remove persistence and check the host for lateral movement."
       ],
       "severity_rationale": "High fits because RDP over loopback is rarely legitimate and usually means interactive remote access that bypasses network controls."

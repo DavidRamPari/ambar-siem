@@ -63,7 +63,7 @@
         "Verify with the identity team whether the change is expected; if so, add the account as a documented exception.",
         "If unauthorized, remove the rogue entry from msDS-KeyCredentialLink after recording its value and DeviceID as evidence.",
         "Disable or reset the subject account, revoke its sessions, and isolate the source host.",
-        "Reset the target account's password (twice for krbtgt-level risk is unnecessary; for computers reset the machine account) and review tickets issued.",
+        "Reset the target account's password (or the machine account) and review tickets issued.",
         "Remove excessive write permissions on msDS-KeyCredentialLink and hunt for other modified objects."
       ],
       "severity_rationale": "High fits because an unexpected write to this attribute enables account takeover and stealthy persistence, while legitimate writers are few and can be filtered."

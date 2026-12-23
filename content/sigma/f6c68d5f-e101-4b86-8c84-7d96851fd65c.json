@@ -18,7 +18,7 @@
     "es": {
       "summary": "Una cuenta que no es de equipo accedió por un recurso compartido SMB a un archivo wbemcomn.dll en la carpeta \\wbem\\. Esto coincide con la preparación de un DLL hijack del host de proveedores WMI (WmiPrvSE.exe).",
       "what_it_detects": "Evento de seguridad 5145 (acceso detallado a recurso compartido) en el que RelativeTargetName termina en \\wbem\\wbemcomn.dll y SubjectUserName no termina en '$', es decir, se excluyen las cuentas de equipo.",
-      "why_it_matters": "El wbemcomn.dll legítimo está en System32. Una copia en System32\\wbem puede ser cargada por WmiPrvSE.exe al usar WMI de forma remota, lo que permite ejecutar código como SYSTEM. Corresponde a WMI (T1047) y a recursos compartidos administrativos SMB (T1021.002).",
+      "why_it_matters": "El wbemcomn.dll legítimo está en System32. Una copia en System32\\wbem puede ser cargada por WmiPrvSE.exe al usar WMI de forma remota, lo que permite ejecutar código con la cuenta NETWORK SERVICE. Corresponde a WMI (T1047) y a recursos compartidos administrativos SMB (T1021.002).",
       "triage_steps": [
         "Revise SubjectUserName, SubjectDomainName, IpAddress, ShareName (C$ o ADMIN$) y AccessMask/AccessList para confirmar si hubo escritura (WriteData, AppendData) y no solo lectura.",
         "Verifique si la IP de origen es un jump host administrativo o una estación inesperada, y si el usuario suele administrar este equipo.",
@@ -37,12 +37,12 @@
         "Después de recolectar la evidencia, elimine el wbemcomn.dll malicioso, reinicie el servicio WMI y verifique la integridad de los archivos del sistema.",
         "Busque el hash del DLL en otros equipos y bloquéelo en el EDR."
       ],
-      "severity_rationale": "El nivel alto es adecuado porque escribir este DLL en la carpeta wbem por SMB casi no tiene usos legítimos y apunta directamente a ejecución remota como SYSTEM y a movimiento lateral."
+      "severity_rationale": "El nivel alto es adecuado porque escribir este DLL en la carpeta wbem por SMB casi no tiene usos legítimos y apunta directamente a ejecución remota de código y a movimiento lateral."
     },
     "en": {
       "summary": "A non-machine account accessed a file named wbemcomn.dll under \\wbem\\ over an SMB share, which matches staging a DLL for a WMI provider host (WmiPrvSE.exe) hijack.",
       "what_it_detects": "Security event 5145 (detailed file share access) where RelativeTargetName ends with \\wbem\\wbemcomn.dll and SubjectUserName does not end with '$', so computer accounts are excluded.",
-      "why_it_matters": "The real wbemcomn.dll lives in System32. A copy placed in System32\\wbem can be loaded by WmiPrvSE.exe when WMI runs remotely, giving code execution as SYSTEM. It maps to WMI (T1047) and SMB admin shares (T1021.002).",
+      "why_it_matters": "The real wbemcomn.dll lives in System32. A copy placed in System32\\wbem can be loaded by WmiPrvSE.exe when WMI runs remotely, giving code execution as NETWORK SERVICE. It maps to WMI (T1047) and SMB admin shares (T1021.002).",
       "triage_steps": [
         "Review SubjectUserName, SubjectDomainName, IpAddress, ShareName (C$ or ADMIN$) and AccessMask/AccessList to confirm write access (WriteData, AppendData) rather than a read.",
         "Check whether the source IP is an admin jump host or an unexpected workstation, and whether the user normally administers this host.",
@@ -61,7 +61,7 @@
         "After you collect evidence, remove the rogue wbemcomn.dll, restart the WMI service and verify system file integrity.",
         "Hunt for the DLL hash on other hosts and block it in EDR."
       ],
-      "severity_rationale": "High fits because writing this DLL into the wbem folder over SMB has little legitimate use and points directly to remote SYSTEM code execution and lateral movement."
+      "severity_rationale": "High fits because writing this DLL into the wbem folder over SMB has little legitimate use and points directly to remote code execution and lateral movement."
     }
   },
   "fixtures": {
