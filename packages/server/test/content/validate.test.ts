@@ -474,7 +474,8 @@ describe('SigmaHQ folders other than rules/', () => {
   const HUNT = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
   it('knows which SigmaHQ folder a rules folder belongs to', () => {
-    expect(sigmaFolderOf(join(repoRoot, 'rules', 'sigma'))).toBe('rules');
+    // The vendored rules come from two of them.
+    expect(sigmaFolderOf(join(repoRoot, 'rules', 'sigma'))).toBeNull();
     expect(sigmaFolderOf('/home/david/sigmahq/rules-emerging-threats')).toBe('rules-emerging-threats');
     expect(sigmaFolderOf('/home/david/sigmahq/rules-threat-hunting/windows')).toBe('rules-threat-hunting');
     expect(sigmaFolderOf('/home/david/sigmahq/rules/windows')).toBe('rules');

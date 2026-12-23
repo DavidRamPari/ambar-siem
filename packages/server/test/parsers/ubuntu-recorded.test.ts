@@ -571,7 +571,7 @@ describe('Sysmon for Linux in /var/log/syslog of Ubuntu 24.04', () => {
     expect(rulesFor(all).sort()).toEqual([
       'Curl Usage on Linux',
       'File Deletion',
-      'Local System Accounts Discovery - Linux',
+      'Local System Accounts Discovery Attempt - Linux',
       'Python WebServer Execution - Linux',
       title,
       'Suspicious Activity in Shell Commands',

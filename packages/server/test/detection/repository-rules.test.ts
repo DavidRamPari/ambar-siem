@@ -17,7 +17,10 @@ import {
 } from '../../src/detection/regression.js';
 import { buildRulesReport, sigmaHqCompileRate } from '../../src/detection/report.js';
 import { readSigmaCommit } from '../../src/detection/rules/loader.js';
+import { EMERGING_THREATS, VENDORED_FOLDERS } from '../../src/detection/vendor/folders.js';
+import { isGiven } from '../../src/parsers/given.js';
 import { repoRoot } from '../../src/paths.js';
+import { vendoredRules } from './helpers.js';
 
 const rulesDir = join(repoRoot, 'rules');
 const ruleSet = loadRuleSet(rulesDir);
@@ -27,7 +30,7 @@ const byName = (name: string) => ruleSet.rules.find((r) => r.meta.name === name)
 describe('vendored SigmaHQ rules', () => {
   it('at least 99% compile', () => {
     const { supported, total } = sigmaHqCompileRate(ruleSet);
-    expect(total).toBeGreaterThanOrEqual(2409);
+    expect(total).toBe(vendoredRules());
     expect(supported / total).toBeGreaterThanOrEqual(0.99);
   });
 
@@ -36,10 +39,28 @@ describe('vendored SigmaHQ rules', () => {
     for (const { meta } of ruleSet.rules.filter((r) => r.meta.origin === 'sigmahq')) {
       expect(meta.license, meta.path).toBe('DRL-1.1');
       expect(meta.author, meta.path).toBeTruthy();
+      const path = meta.path
+        .replace('rules/sigma/', 'rules/')
+        .replace('rules/emerging-threats/', 'rules-emerging-threats/');
       expect(meta.url, meta.path).toBe(
-        `https://github.com/SigmaHQ/sigma/blob/${commit ?? ''}/rules/${meta.path.replace('rules/sigma/', '')}`,
+        `https://github.com/SigmaHQ/sigma/blob/${commit ?? ''}/${path}`,
       );
     }
+  });
+
+  it('are as many as the README says, in each folder', () => {
+    const paths = ruleSet.rules.map(({ meta }) => meta.path);
+    for (const folder of [...VENDORED_FOLDERS.map(({ path }) => path), EMERGING_THREATS]) {
+      const below = paths.filter((path) => path.startsWith(`rules/sigma/${folder}/`));
+      expect(below.length, folder).toBe(vendoredRules(folder));
+    }
+  });
+
+  it('are all for a log that is read', () => {
+    const other = ruleSet.rules
+      .filter(({ meta }) => meta.logsource !== null && !isGiven(meta.logsource))
+      .map(({ meta }) => meta.path);
+    expect(other).toEqual([]);
   });
 
   it('produce metadata that satisfies the shared schema', () => {
