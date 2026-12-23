@@ -20,6 +20,7 @@ const BURST = '22222222-2222-4222-8222-222222222222';
 const BROKEN = '33333333-3333-4333-8333-333333333333';
 const SILENCE = '44444444-4444-4444-8444-444444444444';
 const FEW = '55555555-5555-4555-8555-555555555555';
+const LOUD = '66666666-6666-4666-8666-666666666666';
 
 const failed = {
   'centinela/failed.yml': sigmaRule({
@@ -40,6 +41,19 @@ const ruleSet = ruleSetFrom({
     correlation: {
       type: 'event_count',
       rules: ['failed'],
+      'group-by': ['source.ip'],
+      timespan: '10m',
+      condition: { gte: 3 },
+    },
+  }),
+  // The one it counts raises its own alerts too.
+  'correlation/loud.yml': correlationRule({
+    id: LOUD,
+    name: 'loud',
+    correlation: {
+      type: 'event_count',
+      rules: ['failed'],
+      generate: true,
       'group-by': ['source.ip'],
       timespan: '10m',
       condition: { gte: 3 },
@@ -169,6 +183,40 @@ describe('a hunt', () => {
       srcIp: '203.0.113.9',
     });
     expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it('leaves out what the exceptions of the rule do, and says how many matches those are', async () => {
+    const until = MIDNIGHT + 24 * HOUR;
+    const conditions = [{ field: 'source.ip', kind: 'is' as const, values: ['203.0.113.9'] }];
+    const asked: string[] = [];
+    const careful = createHunts({
+      pool: db.pool,
+      ruleSet: () => ruleSet,
+      exceptionsOf: (ruleId) => {
+        asked.push(ruleId);
+        return [{ id: 'for every rule', ruleId: null, conditions, until }];
+      },
+      log,
+    });
+    await store([
+      // Before the period, which a correlation looks at to begin with.
+      ...[-5, -4, -3].map((minute) => signIn(minute, '203.0.113.9')),
+      ...[61, 62, 63].map((minute) => signIn(minute, '203.0.113.9')),
+      ...[64, 65, 66].map((minute) => signIn(minute, '203.0.113.7')),
+      // Once the exception is over.
+      ...[1, 2, 3].map((minute) => signIn(25 * 60 + minute, '203.0.113.9')),
+    ]);
+    expect(await careful.start(ask(FAILED))).toBe('started');
+    expect(await ended(FAILED)).toMatchObject({ matches: 6, alerts: 2, leftOut: 3 });
+    // It is for the rule that is looked for: the ones that it counts are all there.
+    for (const correlation of [BURST, LOUD]) {
+      expect(await careful.start(ask(correlation))).toBe('started');
+      expect(await ended(correlation)).toMatchObject({ matches: 2, alerts: 2, leftOut: 1 });
+    }
+    expect(asked).toEqual([FAILED, BURST, LOUD]);
+
+    expect(await hunts.start(ask(BURST))).toBe('started');
+    expect(await ended(BURST)).toMatchObject({ matches: 3, leftOut: 0 });
   });
 
   it('counts a long period by days, which begin at midnight for whoever asks', async () => {

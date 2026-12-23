@@ -32,6 +32,7 @@ interface HuntRow {
   events: string;
   matches: string;
   alerts: string;
+  left_out: string;
   first_match: Date | null;
   last_match: Date | null;
   bucket: string;
@@ -57,6 +58,7 @@ const fromRow = (
   events: toCount(row.events),
   matches: toCount(row.matches),
   alerts: toCount(row.alerts),
+  leftOut: toCount(row.left_out),
   firstMatch: row.first_match?.toISOString() ?? null,
   lastMatch: row.last_match?.toISOString() ?? null,
   bucket: bucketSchema.parse(row.bucket),
@@ -116,6 +118,8 @@ export interface HuntProgress {
   events: number;
   matches: number;
   alerts: number;
+  /** Matches that are not among those because an exception leaves them out. */
+  leftOut: number;
   firstMatch: string | null;
   lastMatch: string | null;
   /** Matches by the start of their step, in epoch milliseconds. */
@@ -134,7 +138,7 @@ export async function writeHunt(
   const counted = [...progress.counted].map(([ms, count]) => [String(ms / 1000), count]);
   await pool.query(
     `UPDATE hunts SET done_to = $2, events = $3, matches = $4, alerts = $5, first_match = $6,
-            last_match = $7, counted = $8, found = $9, state = $10::text,
+            last_match = $7, counted = $8, found = $9, state = $10::text, left_out = $11,
             ended_at = CASE WHEN $10::text <> 'running' THEN now() END
       WHERE rule_id = $1`,
     [
@@ -148,6 +152,7 @@ export async function writeHunt(
       JSON.stringify(Object.fromEntries(counted)),
       JSON.stringify(progress.found),
       state,
+      progress.leftOut,
     ],
   );
 }

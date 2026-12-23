@@ -13,7 +13,10 @@ export const ruleMetaSchema = z.object({
   title: z.string().min(1),
   description: z.string().nullable(),
   type: ruleTypeSchema,
+  /** The one its alerts take. */
   level: levelSchema,
+  /** The one its author gave it, when another was chosen here (S26). */
+  authorLevel: levelSchema.optional(),
   status: z.string().nullable(),
   author: z.string().nullable(),
   references: z.array(z.string()),
