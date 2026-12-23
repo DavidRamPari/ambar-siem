@@ -1,6 +1,17 @@
 /** The files of the archive (S22, `src/archive/files.ts`). */
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  lstat,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  truncate,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -102,6 +113,28 @@ describe('a file of the archive', () => {
       'aborted',
     );
     expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('is not written through a link, nor into a file that somebody else made (S18-S31 review)', async () => {
+    // Whoever writes in the folder knows the name that a file has while it is written.
+    const outside = await mkdtemp(join(tmpdir(), 'outside-'));
+    const theirs = join(outside, 'not of the archive');
+    await writeFile(theirs, 'as it was');
+    await symlink(theirs, join(dir, 'events-2026-09-23.1.ndjson.gz.partial'));
+    await symlink(theirs, join(dir, 'events-2026-09-23.1.json.partial'));
+    const file = await writeArchiveFile(dir, about(), pages([event(0)]), AT);
+    expect(await readFile(theirs, 'utf8')).toBe('as it was');
+    expect((await lstat(join(dir, 'events-2026-09-23.1.ndjson.gz'))).isFile()).toBe(true);
+    expect((await lstat(join(dir, 'events-2026-09-23.1.json'))).isFile()).toBe(true);
+    expect(await readAll(file)).toEqual([event(0)]);
+    await rm(outside, { recursive: true, force: true });
+
+    // A file that another user made there, for everyone to read, where the second part goes.
+    const open = join(dir, 'events-2026-09-23.2.ndjson.gz.partial');
+    await writeFile(open, '');
+    await chmod(open, 0o666);
+    await writeArchiveFile(dir, about(2), pages([event(1)]), AT);
+    expect((await stat(join(dir, 'events-2026-09-23.2.ndjson.gz'))).mode & 0o777).toBe(0o600);
   });
 
   it('says that the folder is not there', async () => {

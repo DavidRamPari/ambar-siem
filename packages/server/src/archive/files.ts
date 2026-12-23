@@ -162,16 +162,21 @@ export async function writeArchiveFile(
       done(null, chunk);
     },
   });
-  // `flush`: on the disk before it is closed.
+  // `flush`: on the disk before it is closed. `wx`: made here, by the server and for its user
+  // alone. A name that is taken was left by a server that stopped halfway, or put there by
+  // somebody who knows which one comes next: a link to a file somewhere else, which would be
+  // written over, or a file of another user, who would read the events in it.
   const options = { mode: OWNER_ONLY, flush: true };
   try {
-    const file = createWriteStream(partial(eventsPath), options);
+    await rm(partial(eventsPath), { force: true });
+    await rm(partial(manifestPath), { force: true });
+    const file = createWriteStream(partial(eventsPath), { ...options, flags: 'wx' });
     await pipeline(lines(), createGzip(), measure, file, { signal });
     const sha256 = hash.digest('hex');
     const at = archivedAt.toISOString();
     const written = { day, part, events, bytes, sha256, storedBytes, archivedAt: at };
     const manifest = `${JSON.stringify({ format: 1, ...written }, null, 2)}\n`;
-    await writeFile(partial(manifestPath), manifest, options);
+    await writeFile(partial(manifestPath), manifest, { ...options, flag: 'wx' });
     // The events first: a manifest promises that they are there.
     await rename(partial(eventsPath), eventsPath);
     await rename(partial(manifestPath), manifestPath);
