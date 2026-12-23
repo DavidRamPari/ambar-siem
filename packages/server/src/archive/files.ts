@@ -36,6 +36,12 @@ const OWNER_ONLY = 0o600;
 /** Events handed over at a time. Between two of these the server attends to everything else. */
 const PAGE = 1000;
 /**
+ * And the most text, in characters, before fewer are handed over. A thousand lines as long as
+ * a line can be are 16 GiB, which a file of a few megabytes holds once it is compressed: the
+ * server would end before it found that they are not events.
+ */
+const PAGE_LENGTH = 4 * 1024 * 1024;
+/**
  * A line longer than this is not an event: its message and each of its values were cut far
  * below it when it arrived. It bounds what a file that is not one of ours can take.
  */
@@ -249,9 +255,10 @@ export async function checkArchiveFile(
   }
 }
 
-/** The lines of a text that arrives in pieces, `PAGE` at a time. */
+/** The lines of a text that arrives in pieces, `PAGE` at a time or `PAGE_LENGTH` of text. */
 async function* linesOf(pieces: AsyncIterable<string>): AsyncGenerator<string[]> {
   let lines: string[] = [];
+  let length = 0;
   let rest = '';
   for await (const piece of pieces) {
     const [end = '', ...parts] = piece.split('\n');
@@ -260,10 +267,13 @@ async function* linesOf(pieces: AsyncIterable<string>): AsyncGenerator<string[]>
     const next = parts.pop();
     if (next === undefined) continue;
     lines.push(rest, ...parts);
+    // A piece is a few kilobytes, so its whole length is near enough.
+    length += rest.length + piece.length;
     rest = next;
-    if (lines.length < PAGE) continue;
+    if (lines.length < PAGE && length < PAGE_LENGTH) continue;
     yield lines;
     lines = [];
+    length = 0;
   }
   if (rest !== '') lines.push(rest);
   if (lines.length > 0) yield lines;

@@ -145,6 +145,18 @@ describe('a file of the archive', () => {
     expect(await failure(written)).toMatch(/^missing: ENOENT/);
   });
 
+  it('is read a few megabytes at a time, however long its lines are (S18-S31 review)', async () => {
+    // A thousand lines at a time are 16 GiB when each is as long as a line can be, and a
+    // file that somebody put in the folder has them in a few megabytes.
+    const megabyte = 'x'.repeat(1024 * 1024);
+    const long = events(0, 48).map((one) => ({ ...one, fields: { 'a.field': megabyte } }));
+    const file = await writeArchiveFile(dir, about(), pages(long.slice(0, 24), long.slice(24)), AT);
+    const sizes: number[] = [];
+    for await (const page of readArchiveFile(dir, file)) sizes.push(page.length);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(48);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(4);
+  }, 30_000);
+
   it('can have no events', async () => {
     const file = await writeArchiveFile(dir, about(), pages(), AT);
     expect(file.events).toBe(0);
