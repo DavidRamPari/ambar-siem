@@ -23,7 +23,7 @@ import { logsourceKey } from './routing.js';
 import { OWN_FOLDER } from './rules/meta.js';
 import { buildRuleSet, type RuleRecord, type RuleSet } from './rules/ruleset.js';
 import { parseCondition, type ConditionNode } from './sigma/condition.js';
-import { hostileText } from './sigma/hostile.js';
+import { hostileTexts } from './sigma/hostile.js';
 import {
   compileDetectionItem,
   MODIFIERS,
@@ -32,8 +32,8 @@ import {
   toValueList,
 } from './sigma/modifiers.js';
 import { isPlainObject } from './sigma/parts.js';
-import { memoryApart } from './sigma/re2.js';
-import { compileRegex } from './sigma/regex.js';
+import { memoryApart, TooMuchError } from './sigma/re2.js';
+import { compileRegex, type CompiledRegex, type RegexFlags } from './sigma/regex.js';
 import { suggest } from './suggest.js';
 import { CORRELATION_TYPES } from './types.js';
 
@@ -57,10 +57,15 @@ export interface CheckedRule {
 const MAX_PROBLEMS = 50;
 /** Of a value that is wrong, enough to know which one it is. */
 const MAX_DETAIL_LENGTH = 200;
-/** What the expressions of one rule can take of the memory of RE2: no rule of SigmaHQ takes more. */
-export const MAX_EXPRESSION_BYTES = 2 * 1024 * 1024;
+/**
+ * What the expressions of one rule can need to be compiled. No rule of SigmaHQ takes more memory,
+ * and the slowest one takes a tenth of this time.
+ */
+const COMPILE_LIMITS = { bytes: 2 * 1024 * 1024, ms: 500 };
 /** How long those can take with the worst texts that are known: the slowest of SigmaHQ takes a fifth. */
 const MAX_EXPRESSION_MS = 1_000;
+/** One that is longer takes too long when it matches. The longest of SigmaHQ has 130 characters. */
+const MAX_EXPRESSION_LENGTH = 2_000;
 
 /** The keys of a rule in the Sigma specification 2.1.0, and those that SigmaHQ adds. */
 const KEYS = [
@@ -500,16 +505,66 @@ function checkFields(
  * is not known, and one that needs too much would make all the others wait.
  */
 function measure({ expressions }: Asked, findings: Findings): void {
-  const start = performance.now();
+  let left = MAX_EXPRESSION_MS;
   for (const { path, modifiers, value } of expressions) {
     const { regexFlags } = planModifiers(modifiers);
     for (const pattern of toValueList(value).map(String)) {
-      const regex = compileRegex(pattern, regexFlags);
-      for (const seed of [1, 2]) regex.test(hostileText(pattern, seed));
-      if (performance.now() - start < MAX_EXPRESSION_MS) continue;
+      left -= costOf(pattern, regexFlags);
+      if (left > 0) continue;
       findings.error('too-much', path, pattern);
       return;
     }
+  }
+}
+
+/** What each one took, for those of a text that is being written not to be looked at again. */
+const costs = new Map<string, number>();
+const MAX_COSTS = 500;
+
+/** The milliseconds that an expression takes with its worst text; without end when it is over. */
+function costOf(pattern: string, flags: RegexFlags): number {
+  const key = `${JSON.stringify(flags)}${pattern}`;
+  let cost = costs.get(key);
+  if (cost === undefined) {
+    cost = pattern.length > MAX_EXPRESSION_LENGTH ? OVER : lookAtWorst(pattern, flags);
+    const [oldest] = costs.keys();
+    if (costs.size >= MAX_COSTS && oldest !== undefined) costs.delete(oldest);
+    costs.set(key, cost);
+  }
+  return cost;
+}
+
+const OVER = Number.POSITIVE_INFINITY;
+
+function lookAtWorst(pattern: string, flags: RegexFlags): number {
+  const regex = compileRegex(pattern, flags);
+  let worst = 0;
+  let all = 0;
+  for (const text of hostileTexts(pattern)) {
+    const took = timeOf(regex, text);
+    worst = Math.max(worst, took);
+    all += took;
+    // Slow with one after another: there is no need to see them all.
+    if (all > 2 * MAX_EXPRESSION_MS) return OVER;
+  }
+  return worst;
+}
+
+/** The shortest beginning of a text to look at. */
+const FIRST_LENGTH = 512;
+
+/**
+ * How long an expression takes with a text. Nothing can stop it once it looks at one, so it looks
+ * first at the beginning and then at twice as much each time, as long as it would end in time: it
+ * takes twice as long, or a bit more.
+ */
+function timeOf(regex: CompiledRegex, text: string): number {
+  for (let length = FIRST_LENGTH; ; length *= 2) {
+    const start = performance.now();
+    regex.test(text.slice(0, length));
+    const took = performance.now() - start;
+    if (length >= text.length) return took;
+    if (took * 2 > MAX_EXPRESSION_MS) return OVER;
   }
 }
 
@@ -642,29 +697,34 @@ function read(text: string, context: CheckContext): CheckedRule {
 export interface Room {
   /** What is compiled in a room can only be used in it. */
   run<T>(run: () => T): T;
-  /** What its expressions have needed of the memory of RE2, in bytes. */
-  taken(): number;
 }
 
 export function createRoom(): Room {
-  const memory = memoryApart();
+  const memory = memoryApart(COMPILE_LIMITS);
   const inSlots = slotsApart();
-  return { run: (run) => memory.run(() => inSlots(run)), taken: () => memory.taken() };
+  return { run: (run) => memory.run(() => inSlots(run)) };
 }
 
 /** What is wrong with the text of a rule. What is loaded can be used in that room only. */
 export function checkRule(text: string, context: CheckContext, room = createRoom()): CheckedRule {
-  const checked = room.run(() => read(text, context));
-  if (checked.loaded === null || room.taken() <= MAX_EXPRESSION_BYTES) return checked;
+  try {
+    return room.run(() => read(text, context));
+  } catch (error) {
+    if (!(error instanceof TooMuchError)) throw error;
+    return { problems: [tooManyExpressions(text)], loaded: null };
+  }
+}
+
+/** Where the first one is: which of them is too much depends on all the others. */
+function tooManyExpressions(text: string): RuleProblem {
   const line = text.split('\n').findIndex((written) => /\|re\b/.test(written)) + 1;
-  const tooMuch: RuleProblem = {
+  return {
     severity: 'error',
     code: 'too-much',
     detail: null,
     suggestion: null,
     line: line === 0 ? null : line,
   };
-  return { problems: sorted([...checked.problems, tooMuch]), loaded: null };
 }
 
 /** The logs that a rule looks at, when as much as that can be read. */

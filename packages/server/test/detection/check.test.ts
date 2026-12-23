@@ -1,6 +1,6 @@
 import type { RuleProblem } from '@centinela/shared';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { checkRule, fieldsFor, logsourceIn } from '../../src/detection/check.js';
 import { loadRuleSet, type RuleSet } from '../../src/detection/index.js';
 import { repoRoot } from '../../src/paths.js';
@@ -273,6 +273,37 @@ describe('checking a rule', () => {
       `re:\n            - '${long(1)}'\n            - '${long(2)}'`,
     );
     expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
+  });
+
+  it('stops at the first expression that is too much, however many there are', () => {
+    // Each takes a tenth of a second and leaves almost nothing in the memory: all of them would
+    // keep the server from the logs for minutes, and this test from ending.
+    const many = Array.from({ length: 1_700 }, (_, i) => `            - '\\w{1,900}b${i}'`);
+    const text = put("contains: ' -enc '", `re:\n${many.join('\n')}`);
+    expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
+  }, 20_000);
+
+  it.each(['(ab){1,1000}x', '(\\w+ ){1,1000}x', '(a?){1,1000}b', '.{1,1000}x.{1,1000}y'])(
+    'knows without waiting for it that an expression takes too long: %s',
+    (expression) => {
+      // With a text that repeats what it counts, each of these takes from two to thirty seconds.
+      const start = performance.now();
+      const text = put("contains: ' -enc '", `re: '${expression}'`);
+      expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
+      const first = performance.now() - start;
+      // Whoever goes on writing does not wait for it again.
+      const again = performance.now();
+      expect(problems(`${text}# more\n`).map(({ code }) => code)).toEqual(['too-much']);
+      expect(performance.now() - again).toBeLessThan(Math.max(first, 500));
+    },
+    20_000,
+  );
+
+  it('says that it is too much when one does not fit at all', () => {
+    const said = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const text = put("contains: ' -enc '", "re: '\\pL{1,900}'");
+    expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
+    said.mockRestore();
   });
 
   it('does not end with parentheses without end, nor with a list without end', () => {

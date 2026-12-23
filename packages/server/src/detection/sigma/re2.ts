@@ -30,6 +30,28 @@ interface Memory {
   readonly expressions: Map<string, Expression>;
   /** How many were started before this one because it was full. */
   restarts: number;
+  readonly limits: CompileLimits;
+  /** The milliseconds that compiling has taken in it. */
+  compiling: number;
+}
+
+/** What the expressions of a memory can need to be compiled, all of them. */
+export interface CompileLimits {
+  readonly bytes: number;
+  readonly ms: number;
+}
+
+const NO_LIMITS: CompileLimits = {
+  bytes: Number.POSITIVE_INFINITY,
+  ms: Number.POSITIVE_INFINITY,
+};
+
+/** What is compiled in a memory with limits goes over one of them. */
+export class TooMuchError extends Error {
+  constructor() {
+    super('the expressions need more than they can have');
+    this.name = 'TooMuchError';
+  }
 }
 
 /** An expression, compiled in the memory that is in use. */
@@ -48,9 +70,15 @@ function start(): Instance {
   return { RE2, allocator: require(WASM) as Allocator };
 }
 
-const empty = (): Memory => ({ instance: null, expressions: new Map(), restarts: 0 });
+const empty = (limits: CompileLimits): Memory => ({
+  instance: null,
+  expressions: new Map(),
+  restarts: 0,
+  limits,
+  compiling: 0,
+});
 
-let memory = empty();
+let memory = empty(NO_LIMITS);
 
 /**
  * Runs something that needs memory, and again in another one if there was no room. What RE2 does
@@ -81,16 +109,32 @@ function expressionIn(owner: Memory, pattern: string, flags: string): Expression
 }
 
 /**
- * Compiled once, however many rules have it: one with long counted repetitions takes up to a
- * tenth of a second. Throws a `SyntaxError` for what RE2 does not take.
+ * Compiled once, however many rules have it: one with long counted repetitions takes more than a
+ * tenth of a second. Throws a `SyntaxError` for what RE2 does not take, and a `TooMuchError` at
+ * the first one that goes over a limit of its memory: two thousand of them would take minutes.
  */
 export function compileExpression(pattern: string, flags: string): Expression {
   const key = `${flags}/${pattern}`;
-  let expression = memory.expressions.get(key);
-  if (expression === undefined) {
-    expression = expressionIn(memory, pattern, flags);
-    memory.expressions.set(key, expression);
+  const before = memory.expressions.get(key);
+  if (before !== undefined) return before;
+  const expression = compileWithin(memory, pattern, flags);
+  memory.expressions.set(key, expression);
+  return expression;
+}
+
+function compileWithin(owner: Memory, pattern: string, flags: string): Expression {
+  const { limits } = owner;
+  if (limits === NO_LIMITS) return expressionIn(owner, pattern, flags);
+  const start = performance.now();
+  let expression: Expression;
+  try {
+    expression = expressionIn(owner, pattern, flags);
+  } catch (error) {
+    // It does not fit in a whole memory, which is more than any limit.
+    throw error instanceof SyntaxError ? error : new TooMuchError();
   }
+  owner.compiling += performance.now() - start;
+  if (owner.compiling > limits.ms || takenIn(owner) > limits.bytes) throw new TooMuchError();
   return expression;
 }
 
@@ -110,9 +154,16 @@ function freeFrom({ allocator }: Instance): number {
 /** The same in one that was just started: always the same address. */
 let fresh: number | undefined;
 
+/** The bytes that its expressions have needed; without end if one memory was not enough. */
+function takenIn({ instance, restarts }: Memory): number {
+  if (instance === null) return 0;
+  if (restarts > 0) return Number.POSITIVE_INFINITY;
+  return freeFrom(instance) - (fresh ??= freeFrom(start()));
+}
+
 export interface MemoryApart {
   run<T>(run: () => T): T;
-  /** The bytes that its expressions have needed; without end if one memory was not enough. */
+  /** The bytes that its expressions have needed. */
   taken(): number;
 }
 
@@ -121,8 +172,8 @@ export interface MemoryApart {
  * that was compiled in it: for those that somebody is still writing, of which each letter would
  * leave an expression.
  */
-export function memoryApart(): MemoryApart {
-  const own = empty();
+export function memoryApart(limits: CompileLimits = NO_LIMITS): MemoryApart {
+  const own = empty(limits);
   return {
     run(run) {
       const kept = memory;
@@ -133,10 +184,6 @@ export function memoryApart(): MemoryApart {
         memory = kept;
       }
     },
-    taken() {
-      if (own.instance === null) return 0;
-      if (own.restarts > 0) return Number.POSITIVE_INFINITY;
-      return freeFrom(own.instance) - (fresh ??= freeFrom(start()));
-    },
+    taken: () => takenIn(own),
   };
 }

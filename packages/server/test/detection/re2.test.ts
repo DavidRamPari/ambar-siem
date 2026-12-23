@@ -3,6 +3,7 @@ import {
   compileExpression,
   memoryApart,
   memoryRestarts,
+  TooMuchError,
   type Expression,
 } from '../../src/detection/sigma/re2.js';
 
@@ -74,6 +75,19 @@ describe('a memory apart', () => {
     expect(memoryRestarts()).toBe(before);
     said.mockRestore();
   }, 60_000);
+
+  it('takes no expression that goes over its limits', () => {
+    const bytes = 512 * 1024;
+    const apart = memoryApart({ bytes, ms: 60_000 });
+    const small = apart.run(() => compileExpression('whoami', 'u'));
+    expect(() => apart.run(() => longExpressions(1, 400))).toThrow(TooMuchError);
+    expect(apart.run(() => small.use((re) => re.test('x whoami')))).toBe(true);
+    // What RE2 does not take is said as in any other memory.
+    expect(() => apart.run(() => compileExpression('(', 'u'))).toThrow(SyntaxError);
+    // One that takes long and leaves nothing behind.
+    const quick = memoryApart({ bytes, ms: 1 });
+    expect(() => quick.run(() => compileExpression('\\w{1,900}x', 'u'))).toThrow(TooMuchError);
+  });
 
   it('is left when something fails in it', () => {
     const apart = memoryApart();

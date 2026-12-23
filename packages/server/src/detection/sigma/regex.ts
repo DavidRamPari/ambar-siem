@@ -5,7 +5,7 @@
  */
 import { UnsupportedRuleError } from '../errors.js';
 import type { Span } from './pattern.js';
-import { compileExpression, type Expression } from './re2.js';
+import { compileExpression, TooMuchError, type Expression } from './re2.js';
 
 export interface RegexFlags {
   /** `|re|i`: ignore case. */
@@ -29,6 +29,7 @@ export function compileRegex(pattern: string, flags: RegexFlags): CompiledRegex 
   try {
     expression = compileExpression(pattern, flagText);
   } catch (error) {
+    if (error instanceof TooMuchError) throw error;
     const detail = error instanceof Error ? error.message : 'invalid pattern';
     // Whoever reads it has the expression before their eyes.
     const before = `Invalid regular expression: /${pattern}/${flagText}: `;
