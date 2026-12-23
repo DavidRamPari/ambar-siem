@@ -44,7 +44,7 @@
     "en": {
       "summary": "A FortiGate administrator session edited the SSL VPN global settings (cfgpath vpn.ssl.settings). This can be routine maintenance, or an attacker with admin access opening a persistent remote access path.",
       "what_it_detects": "FortiGate event logs where action is 'Edit' and cfgpath is 'vpn.ssl.settings'. Examples include changes to authentication rules, the listening port or interface, source address restrictions, or tunnel IP pools. Per the rule, this was seen together with the addition of an SSL VPN web portal.",
-      "why_it_matters": "Changing SSL VPN settings can let unauthorized users or groups connect, relax source restrictions or redirect traffic to a new portal. This gives persistent access through External Remote Services (ATT&CK T1133). The rule references Fortinet advisory FG-IR-24-535.",
+      "why_it_matters": "Changing SSL VPN settings can let unauthorized users or groups connect, relax source restrictions or attach a new portal. This gives persistent access through External Remote Services (ATT&CK T1133). The rule references Fortinet advisory FG-IR-24-535.",
       "triage_steps": [
         "Read the user, ui (GUI/CLI and source IP), cfgattr and msg fields to find out who changed which attribute and from where.",
         "Check whether the admin account and source IP are expected for firewall management and whether a matching approved change ticket exists.",

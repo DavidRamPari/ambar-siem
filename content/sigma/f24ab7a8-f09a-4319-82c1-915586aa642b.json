@@ -36,7 +36,7 @@
         "Confirme con el administrador indicado y con el responsable de cambios si la política fue autorizada.",
         "Si no está autorizada, deshabilite la política (set status disable) tras respaldar la configuración, sin borrarla para conservar evidencia.",
         "Bloquee o restrinja la cuenta y la IP de origen del administrador; rote credenciales y revise trusted hosts y MFA.",
-        "Revise el FortiGate por otros indicios de compromiso: cuentas nuevas, cambios de firmware, scripts o configuración alterada, y aplique los parches de seguridad vigentes.",
+        "Busque en el FortiGate otros indicios de compromiso: cuentas nuevas, cambios de firmware, scripts o configuración alterada, y aplique los parches de seguridad vigentes.",
         "Restaure la configuración aprobada y documente el incidente con la línea de tiempo."
       ],
       "severity_rationale": "Nivel medio porque agregar políticas es una tarea administrativa común, pero un alta no autorizada puede abrir el perímetro y requiere validación oportuna."

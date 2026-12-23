@@ -32,7 +32,7 @@
         "Herramientas de administración o pruebas de red team autorizadas; confirme con el responsable del cambio."
       ],
       "response_steps": [
-        "Confirme la malicia decodificando el contenido y correlacionando con ejecución posterior antes de modificar el registro.",
+        "Confirme que es malicioso decodificando el contenido y correlacionando con ejecución posterior antes de modificar el registro.",
         "Aísle el endpoint de la red si hay ejecución o conexiones salientes sospechosas.",
         "Exporte la clave como evidencia, luego elimine el valor y los mecanismos que lo invocan (tareas, servicios, WMI).",
         "Restablezca credenciales del usuario afectado y busque el mismo indicador en toda la flota.",

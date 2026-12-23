@@ -17,7 +17,7 @@
     "es": {
       "summary": "Sysmon registró un error (evento ID 255) indicando que no pudo abrir la configuración de su servicio o conectarse a su driver para actualizarla. Alguien podría estar manipulando Sysmon para dejar de generar registros.",
       "what_it_detects": "Eventos de error de Sysmon cuyo campo Description contiene 'Failed to open service configuration with error' o 'Failed to connect to the driver to update configuration'. Se excluyen variantes benignas conocidas: mensajes de 'media is write protected' (inglés y francés) y los códigos de error 19 y 93.",
-      "why_it_matters": "Los atacantes desactivan o alteran Sysmon (editando su configuración en el registro, descargando el driver SysmonDrv o cambiando su altitude) para que sus acciones posteriores no queden registradas. Corresponde a ATT&CK T1564 (Hide Artifacts) y se relaciona con T1562.001. Sin telemetría de Sysmon el SOC queda ciego en ese equipo.",
+      "why_it_matters": "Los atacantes desactivan o alteran Sysmon (editando su configuración en el registro, descargando el driver SysmonDrv o cambiando su altitude) para que sus acciones posteriores no queden registradas. Corresponde a ATT&CK T1564 (Hide Artifacts) y se relaciona con T1685 (Disable or Modify Tools). Sin telemetría de Sysmon el SOC queda ciego en ese equipo.",
       "triage_steps": [
         "Lea el Description completo, anote el código de error y el host, y confirme si siguen llegando eventos de Sysmon después de la alerta.",
         "En el mismo host, +/- 15 minutos, busque ejecución de fltmc.exe (unload SysmonDrv), sysmon.exe -c o -u, y reg.exe o PowerShell modificando claves de Sysmon o SysmonDrv.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "Sysmon logged an error (event ID 255) saying it could not open its service configuration or could not reach its driver to update the configuration. Someone may be tampering with Sysmon to blind logging.",
       "what_it_detects": "Sysmon error events whose Description contains 'Failed to open service configuration with error' or 'Failed to connect to the driver to update configuration'. Known benign variants are excluded: 'media is write protected' messages (English and French) and error codes 19 and 93.",
-      "why_it_matters": "Attackers disable or alter Sysmon (by editing its registry configuration, unloading the SysmonDrv driver or changing its altitude) so their later actions go unlogged. This maps to ATT&CK T1564 (Hide Artifacts) and relates to impairing defenses (T1562.001). Losing Sysmon telemetry blinds the SOC on that host.",
+      "why_it_matters": "Attackers disable or alter Sysmon (by editing its registry configuration, unloading the SysmonDrv driver or changing its altitude) so their later actions go unlogged. This maps to ATT&CK T1564 (Hide Artifacts) and relates to disabling or modifying tools (T1685). Losing Sysmon telemetry blinds the SOC on that host.",
       "triage_steps": [
         "Read the full Description, note the error code and the host, and confirm whether Sysmon events keep arriving after the alert time.",
         "On the same host within +/- 15 minutes, look for process creation of fltmc.exe (unload SysmonDrv), sysmon.exe -c or -u, reg.exe or PowerShell touching SysmonDrv or Sysmon service keys.",

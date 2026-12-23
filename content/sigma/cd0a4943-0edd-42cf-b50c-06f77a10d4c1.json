@@ -33,7 +33,7 @@
         "Restauración de configuración o despliegue de un equipo nuevo que recrea las cuentas existentes."
       ],
       "response_steps": [
-        "Verifique la autorización con el responsable del equipo antes de actuar; documente el evento y los logs relacionados.",
+        "Verifique la autorización con el responsable del equipo antes de actuar; conserve el evento y los logs relacionados.",
         "Si no está autorizada, deshabilite o elimine la cuenta nueva y restrinja la administración a trusthosts conocidos.",
         "Rote las credenciales de todos los administradores y revise el acceso SSO y la exposición de la interfaz de administración a Internet.",
         "Compare la configuración actual con un respaldo confiable para encontrar otros cambios maliciosos y revertirlos.",

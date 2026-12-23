@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso escribió el valor DllName de un time provider de W32Time con una DLL distinta de las legítimas conocidas (w32time.dll, vmictimeprovider.dll). Esto puede indicar persistencia mediante una DLL que el servicio de hora cargará.",
       "what_it_detects": "Eventos registry_set donde TargetObject contiene \\Services\\W32Time\\TimeProviders y termina en \\DllName, y Details no corresponde a w32time.dll ni a vmictimeprovider.dll.",
-      "why_it_matters": "El servicio W32Time carga las DLL de sus time providers al iniciar y las ejecuta como SYSTEM. Un atacante puede registrar su propia DLL para persistir y elevar privilegios (MITRE ATT&CK T1547.003, Time Providers).",
+      "why_it_matters": "El servicio W32Time carga las DLL de sus time providers al iniciar y las ejecuta con la cuenta Local Service. Un atacante con privilegios de administrador puede registrar su propia DLL para persistir (MITRE ATT&CK T1547.003, Time Providers).",
       "triage_steps": [
         "Revise TargetObject y Details: identifique el nombre del provider y la ruta de la DLL; desconfíe de rutas en carpetas de usuario, Temp o ProgramData.",
         "Identifique el proceso (Image) y el usuario que modificó el registro; reg.exe, powershell.exe o binarios desconocidos merecen más atención.",
@@ -28,7 +28,7 @@
       ],
       "false_positives": [
         "La regla no documenta falsos positivos conocidos.",
-        "Software legítimo de sincronización horaria (por ejemplo, proveedores NTP/PTP de terceros) que registra su propio time provider firmado.",
+        "Software legítimo de sincronización horaria (por ejemplo, vmwTimeProvider.dll de VMware Tools o proveedores NTP/PTP de terceros) que registra su propio time provider firmado.",
         "Herramientas de virtualización o imágenes base que usan otra notación de ruta para DLL legítimas de Microsoft."
       ],
       "response_steps": [
@@ -37,12 +37,12 @@
         "Elimine o deshabilite la clave del provider malicioso, retire la DLL y reinicie W32Time tras verificar la limpieza.",
         "Revise credenciales usadas, otras persistencias y busque el mismo hash en la flota; restablezca contraseñas comprometidas."
       ],
-      "severity_rationale": "Nivel alto: escribir una DLL no estándar en un time provider requiere privilegios de administrador y otorga ejecución persistente como SYSTEM, con muy poco uso legítimo."
+      "severity_rationale": "Nivel alto: escribir una DLL no estándar en un time provider requiere privilegios de administrador y otorga ejecución persistente dentro del servicio de hora, con muy poco uso legítimo."
     },
     "en": {
       "summary": "A process set the DllName value of a W32Time time provider to a DLL other than the known legitimate ones (w32time.dll, vmictimeprovider.dll). This may be persistence through a DLL the time service will load.",
       "what_it_detects": "registry_set events where TargetObject contains \\Services\\W32Time\\TimeProviders and ends with \\DllName, and Details is not w32time.dll or vmictimeprovider.dll.",
-      "why_it_matters": "W32Time loads its time provider DLLs at startup and runs them as SYSTEM. Attackers can register their own DLL for persistence and privilege escalation (MITRE ATT&CK T1547.003, Time Providers).",
+      "why_it_matters": "W32Time loads its time provider DLLs at startup and runs them as the Local Service account. Attackers with admin rights can register their own DLL for persistence (MITRE ATT&CK T1547.003, Time Providers).",
       "triage_steps": [
         "Review TargetObject and Details: note the provider name and DLL path; distrust paths under user folders, Temp or ProgramData.",
         "Identify the process (Image) and user that wrote the value; reg.exe, powershell.exe or unknown binaries deserve extra scrutiny.",
@@ -53,7 +53,7 @@
       ],
       "false_positives": [
         "The rule lists no known false positives.",
-        "Legitimate third-party time sync software (NTP/PTP providers) registering its own signed time provider.",
+        "Legitimate third-party time sync software (VMware Tools' vmwTimeProvider.dll, NTP/PTP providers) registering its own signed time provider.",
         "Virtualization tools or base images using a different path notation for legitimate Microsoft DLLs."
       ],
       "response_steps": [
@@ -62,7 +62,7 @@
         "Remove or disable the malicious provider key, delete the DLL and restart W32Time after verifying cleanup.",
         "Review used credentials and other persistence, hunt for the hash fleet-wide, and reset compromised passwords."
       ],
-      "severity_rationale": "High fits: writing a non-standard time provider DLL needs admin rights and yields persistent SYSTEM execution, with very little legitimate use."
+      "severity_rationale": "High fits: writing a non-standard time provider DLL needs admin rights and yields persistent execution inside the time service, with very little legitimate use."
     }
   },
   "fixtures": {

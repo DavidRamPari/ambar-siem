@@ -23,7 +23,7 @@
         "Identifique Image, ProcessId y User del proceso que escribió el valor. Determine si fue reg.exe, powershell.exe, regedit.exe o un binario inesperado.",
         "Revise la creación de procesos en el mismo host en +/- 15 minutos: CommandLine y ParentImage. Busque también la alerta relacionada de process_creation.",
         "Busque actividad de acceso a credenciales cercana: acceso a LSASS, volcado de SAM o NTDS.dit, otros cambios en la clave Lsa, o servicios y tareas nuevos.",
-        "Consulte gestión de cambios y GPO por una excepción aprobada de compatibilidad, incluidas ediciones de la directiva 'No almacenar valor de hash de LAN Manager'.",
+        "Busque en gestión de cambios y en las GPO una excepción aprobada de compatibilidad, incluidas ediciones de la directiva 'No almacenar valor de hash de LAN Manager'.",
         "Revise alertas previas del mismo host y usuario, y los cambios de contraseña posteriores a la modificación."
       ],
       "false_positives": [

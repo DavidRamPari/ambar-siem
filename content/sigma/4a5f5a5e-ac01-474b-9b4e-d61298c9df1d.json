@@ -22,7 +22,7 @@
         "Lea Details completo. Busque -enc/-EncodedCommand, IEX, DownloadString, opciones de ventana oculta o URL, y decodifique cualquier base64.",
         "Obtenga el nombre del servicio a partir de TargetObject. Los nombres aleatorios o inusuales son sospechosos.",
         "Revise Image, el proceso que escribió el valor (services.exe en una creación remota vía SCM, sc.exe, reg.exe o powershell.exe), y su cadena de procesos padre.",
-        "En un rango de +/- 15 minutos en el host, busque los eventos 7045 o 4697 del registro System y logons SMB/RPC entrantes (4624 tipo 3), y anote la IP de origen.",
+        "En un rango de +/- 15 minutos en el host, busque el evento 7045 de System o el 4697 de Security y logons SMB/RPC entrantes (4624 tipo 3), y anote la IP de origen.",
         "Busque procesos hijos de services.exe que ejecuten powershell/pwsh y revise sus conexiones de red y escrituras de archivos.",
         "Busque el mismo nombre de servicio o el mismo ImagePath en otros hosts, y revise alertas previas del host y de la cuenta."
       ],
@@ -46,7 +46,7 @@
         "Read Details in full. Look for -enc/-EncodedCommand, IEX, DownloadString, hidden window flags or URLs, and decode any base64.",
         "From TargetObject, get the service name. Random or unusual names are suspicious.",
         "Check Image, the process that wrote the value (services.exe for remote SCM creation, sc.exe, reg.exe or powershell.exe), and its parent chain.",
-        "Within +/- 15 minutes on the host, look for System event 7045 or 4697 and inbound SMB/RPC logons (4624 type 3), and note the source IP.",
+        "Within +/- 15 minutes on the host, look for System event 7045 or Security event 4697 and inbound SMB/RPC logons (4624 type 3), and note the source IP.",
         "Find child processes of services.exe running powershell/pwsh and check their network connections and file writes.",
         "Search other hosts for the same service name or ImagePath, and review earlier alerts for this host and account."
       ],
