@@ -39,6 +39,14 @@ Each file keeps the rule's author, link and license (Detection Rule License 1.1)
 - Same generator and model, through the Message Batches API, for the 7 FortiGate rules vendored in S16. Cost: $0.26.
 - Fixture validation: their 27 fixtures pass at the first attempt; in all, 9,434 of 9,435 fixtures pass (99.9%), and the one that fails is the October one.
 
+## From the public dataset (2026-12-23, S31)
+
+The same generator went over every rule folder of SigmaHQ between 2026-10-25 and 2026-10-30, and what it wrote is in [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks). 566 files were copied from there as they are, for rules that had none here: 429 of the ones about recent threats that S31 brought, the four for Microsoft 365, and 133 of the 136 Linux rules of S15. Nothing was generated for them again.
+
+`npm run content:validate`: 11,603 of 11,621 fixtures pass (99.8%) for 2,979 rules. The other 18 belong to 15 rules that SigmaHQ changed after they were written ([docs/decisions/S31.md](../docs/decisions/S31.md), S31-05), and `repair` can write them again. The dashboard says on the page of a rule when it is newer than its playbook.
+
 ### Rules without content
 
-None: every vendored SigmaHQ rule and every Centinela rule has a file.
+Six SigmaHQ rules. For *Potential Perl Reverse Shell Execution*, *Potential PHP Reverse Shell* and *Potential Ruby Reverse Shell* the safety filter stopped the answer in both attempts. *Microsoft Office Application Loading Task Scheduler DLL*, *DNS Query to Wildcard DNS Services - Windows* and *PHP Memory Corruption Log - Potential PHP2Shell Indicators* are newer than the dataset.
+
+Of Centinela's own rules, the five for Microsoft 365 and their two correlations.

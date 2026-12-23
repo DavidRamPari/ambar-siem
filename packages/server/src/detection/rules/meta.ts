@@ -5,6 +5,7 @@
  */
 import { techniquesFromTags, type AttackIndex, type LogSource, type RuleMeta } from '@centinela/shared';
 import type { AlertRuleInfo } from '../../pipeline/types.js';
+import { upstreamPath } from '../vendor/folders.js';
 import type { RuleHeader } from './schema.js';
 
 const SIGMA_FOLDER = 'sigma/';
@@ -19,7 +20,8 @@ export interface MetaContext {
 
 export function sigmaRuleUrl(relPath: string, commit: string | null): string | null {
   if (commit === null || !relPath.startsWith(SIGMA_FOLDER)) return null;
-  return `https://github.com/SigmaHQ/sigma/blob/${commit}/rules/${relPath.slice(SIGMA_FOLDER.length)}`;
+  const path = upstreamPath(relPath.slice(SIGMA_FOLDER.length));
+  return `https://github.com/SigmaHQ/sigma/blob/${commit}/${path}`;
 }
 
 function toLogsource(header: RuleHeader): LogSource | null {

@@ -14,7 +14,9 @@ import {
   summarizeRegressionFolders,
 } from '../../src/detection/regression.js';
 import { folderOf } from '../../src/detection/report.js';
+import { VENDORED_FOLDERS } from '../../src/detection/vendor/folders.js';
 import { repoRoot } from '../../src/paths.js';
+import { vendoredRules, vendoredSamples } from './helpers.js';
 
 const rulesDir = join(repoRoot, 'rules');
 const ruleSet = loadRuleSet(rulesDir);
@@ -49,8 +51,17 @@ const S13_FOLDERS = [
 
 describe('golden: SigmaHQ regression samples through the windows_event parser', () => {
   it('reads the samples of every vendored folder', () => {
-    expect(folders.map((f) => f.folder)).toEqual([...S13_FOLDERS, PROCESS_CREATION_FOLDER].sort());
-    expect(files).toHaveLength(441);
+    const threats = folders.filter((f) => f.folder.startsWith('sigma/emerging-threats/'));
+    expect(folders.filter((f) => !threats.includes(f)).map((f) => f.folder)).toEqual(
+      [...S13_FOLDERS, PROCESS_CREATION_FOLDER].sort(),
+    );
+    expect(threats.length).toBeGreaterThanOrEqual(10);
+    expect(files).toHaveLength(vendoredSamples());
+  });
+
+  it('every sample of a recent threat matches its rule', () => {
+    const threats = files.filter((f) => f.folder.startsWith('sigma/emerging-threats/'));
+    expect(threats.filter((f) => !f.passed).map((f) => f.path)).toEqual([]);
   });
 
   it.each(S13_FOLDERS)('%s: at least 95% of its sample files pass', (folder) => {
@@ -77,7 +88,10 @@ describe('golden: SigmaHQ regression samples through the windows_event parser', 
 describe('vendored Windows rules', () => {
   it('every rule in the Windows folders loads and compiles', () => {
     const windows = ruleSet.rules.filter((r) => r.meta.path.startsWith('rules/sigma/windows/'));
-    expect(windows).toHaveLength(2371);
+    const folders = VENDORED_FOLDERS.map(({ path }) => path).filter((p) =>
+      p.startsWith('windows/'),
+    );
+    expect(windows).toHaveLength(folders.reduce((sum, path) => sum + vendoredRules(path), 0));
     expect(windows.filter((r) => !r.meta.supported).map((r) => r.meta.path)).toEqual([]);
     expect(ruleSet.errors.filter((e) => e.path.startsWith('rules/sigma/'))).toEqual([]);
   });

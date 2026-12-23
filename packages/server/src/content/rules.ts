@@ -56,7 +56,7 @@ export interface SigmaFolder {
   ruleSet: RuleSet;
   /**
    * SigmaHQ top-level folder of these rules (`rules`, `rules-emerging-threats`, ...), or null
-   * when unknown or for a Centinela rules root. Content files record theirs in `rule.folder`
+   * when unknown, for the vendored subset, which has two of them, and for a Centinela rules root. Content files record theirs in `rule.folder`
    * (files without it come from `rules`).
    */
   folder: string | null;
@@ -78,14 +78,14 @@ const SIGMAHQ_FOLDER = /^rules(-[a-z0-9-]+)?$/;
 const VENDORED_COMMIT = /^\s*-?\s*Source commit:\s*[0-9a-f]{40}\b/im;
 
 /**
- * The SigmaHQ folder a Sigma rules folder belongs to: `rules` for Centinela's vendored
- * subset (its README records the source commit), else the nearest folder, itself included,
+ * The SigmaHQ folder a Sigma rules folder belongs to: the nearest folder, itself included,
  * named `rules` or `rules-*` (`~/sigmahq/rules-threat-hunting/windows` →
- * `rules-threat-hunting`), else null.
+ * `rules-threat-hunting`), else null. Centinela's vendored subset, whose README records the
+ * source commit, has rules of more than one (S31): null too.
  */
 export function sigmaFolderOf(dir: string): string | null {
   try {
-    if (VENDORED_COMMIT.test(readFileSync(join(dir, 'README.md'), 'utf8'))) return 'rules';
+    if (VENDORED_COMMIT.test(readFileSync(join(dir, 'README.md'), 'utf8'))) return null;
   } catch {
     // No README: not the vendored subset.
   }

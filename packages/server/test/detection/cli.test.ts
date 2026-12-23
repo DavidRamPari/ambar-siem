@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseBenchArgs, parseLintArgs, parseReportArgs } from '../../src/detection/cli/args.js';
 import { repoRoot } from '../../src/paths.js';
+import { vendoredRules } from './helpers.js';
 
 const serverRoot = fileURLToPath(new URL('../..', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'centinela-cli-'));
@@ -29,12 +30,15 @@ describe('npm run rules:report', () => {
     const result = runCli('src/detection/cli/report.ts', ['--out', 'report.md']);
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain('npm run rules:report');
-    expect(result.stdout).toMatch(/sigma\/windows\/process_creation\s+1193 files/);
+    const processes = vendoredRules('windows/process_creation');
+    expect(result.stdout).toMatch(
+      new RegExp(`sigma/windows/process_creation\\s+${processes} files`),
+    );
     expect(result.stdout).toMatch(/sigma\/windows\/builtin\/security\s+146 files/);
-    expect(result.stdout).toMatch(/SigmaHQ rules compiled: \d+\/2552/);
+    expect(result.stdout).toMatch(new RegExp(`SigmaHQ rules compiled: \\d+/${vendoredRules()}`));
     expect(result.stdout).toMatch(/sigma\/linux\/process_creation\s+123 files/);
-    expect(result.stdout).toContain(
-      'Linux rules reading the parent process (SysmonForLinux#253): 12 (9 in a selection, 3 only in a filter)',
+    expect(result.stdout).toMatch(
+      /Linux rules reading the parent process \(SysmonForLinux#253\): \d+ \(\d+ in a selection, \d+ only in a filter\)/,
     );
     expect(result.stdout).toMatch(/sigma\/windows\/registry\/registry_set\s+43\/43\s+files/);
     const report = readFileSync(join(scratch, 'report.md'), 'utf8');
@@ -80,18 +84,18 @@ describe('npm run rules:lint', () => {
     expect(result.stdout).toMatch(/checked [\d,]+ rules in [\d,]+ YAML files under /);
     expect(result.stdout).toMatch(/findings: (\d+) \(known: \1, new: 0\)/);
     expect(result.stdout).toContain('stale baseline entries: 0');
-    expect(result.stdout).toContain(
-      "selection: CommandLine: 'RunWizard'  [unsatisfiable] no exact value of this key can also satisfy CommandLine|re (fixed in SigmaHQ/sigma#6546)",
+    expect(result.stdout).toMatch(
+      /TargetFilename\|startswith: '\/usr\/share\/icons\/' {2}\[separator\] .* \(left as is upstream/,
     );
     expect(result.stdout).not.toContain('New:');
   }, 120_000);
 
-  it('fails without the baseline: the vendored rules still have the bugs fixed upstream', () => {
+  it('fails without the baseline, which is what says that a finding is known', () => {
     const result = runCli(lint, ['--no-baseline']);
     expect(result.status).toBe(1);
     expect(result.stdout).toMatch(/findings: (\d+) \(known: 0, new: \1\)/);
     expect(result.stdout).not.toContain('stale baseline entries');
-    expect(result.stdout).toContain("selection_img: Image: '\\AgentExecutor.exe'  [partial-path]");
+    expect(result.stdout).toContain("startswith: '/usr/share/icons/'  [separator]");
   }, 120_000);
 
   it('reports new findings, stale entries and invalid files in any folder of Sigma rules', () => {

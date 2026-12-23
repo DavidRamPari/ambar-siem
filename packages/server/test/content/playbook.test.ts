@@ -5,6 +5,7 @@ import { playbookResponseSchema, problemSchema } from '@centinela/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadContentPack, readContentPack } from '../../src/content/pack.js';
+import { changedAfter } from '../../src/content/router.js';
 import { repoRoot } from '../../src/paths.js';
 import { createTestApp } from '../helpers/app.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -12,9 +13,8 @@ import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 /** `proc_creation_win_discovery_via_reg_queries.yml`, which has content. */
 const WITH_CONTENT = '0022869c-49f7-4ff2-ba03-85ac42ddac58';
 /**
- * `proc_creation_win_hktl_dinjector.yml`, a vendored rule. Every vendored rule has content
- * since the second generation run (content/README.md), so a test that needs a rule without
- * content leaves this one's file out of a content folder of its own.
+ * `proc_creation_win_hktl_dinjector.yml`, a vendored rule with content. A test that needs a rule
+ * without it leaves this one's file out of a content folder of its own.
  */
 const LEFT_OUT = 'd78b5d61-187d-44b6-bf02-93486a80de5a';
 /** `centinela-ssh-auth-failure`, a Centinela base rule. */
@@ -56,6 +56,19 @@ function playbookOnly(id: string) {
   });
   return rest;
 }
+
+describe('a rule that changed after its playbook was written', () => {
+  it.each([
+    ['2026-11-29', '2026-10-25T00:00:00Z', '2026-11-29'],
+    ['2026/11/29', '2026-10-25T00:00:00Z', '2026-11-29'],
+    ['2026-10-25', '2026-10-25T00:00:00Z', null],
+    ['2026-10-24', '2026-10-25T00:00:00Z', null],
+    [null, '2026-10-25T00:00:00Z', null],
+    ['last week', '2026-10-25T00:00:00Z', null],
+  ])('modified on %s, with a playbook of %s: %s', (modified, writtenAt, expected) => {
+    expect(changedAfter(modified, writtenAt)).toBe(expected);
+  });
+});
 
 describe('GET /api/rules/:id/playbook', () => {
   // Since S6 the route sits behind the session guard, which needs a session row.

@@ -12,33 +12,41 @@ import type { CompiledSigmaRule } from './types.js';
 
 export interface RulePlan {
   readonly rules: readonly CompiledSigmaRule[];
-  /** 1 for rules evaluated for every event (no literal requirement). */
-  readonly always: Uint8Array;
-  /** Literal id → positions in `rules` of the rules that require it. */
-  readonly byLiteral: ReadonlyMap<number, readonly number[]>;
+  /** Positions in `rules` of those evaluated for every event (no literal requirement). */
+  readonly always: readonly number[];
+  /** By literal id: positions in `rules` of the rules that require it. */
+  readonly byLiteral: ReadonlyArray<readonly number[] | undefined>;
   /** Fields owning a literal in `byLiteral`. */
   readonly scan: readonly LiteralField[];
+  /** The last event (`turn`) that each rule was taken for, so that none is taken twice. */
+  readonly takenIn: Uint32Array;
+  turn: number;
 }
 
 export function buildRulePlan(rules: readonly CompiledSigmaRule[], index: LiteralIndex): RulePlan {
-  const always = new Uint8Array(rules.length);
-  const byLiteral = new Map<number, number[]>();
+  const always: number[] = [];
+  const byLiteral: number[][] = [];
   const scan = new Map<number, LiteralField>();
   rules.forEach((rule, position) => {
     const requires = rule.detection.requires;
     if (requires === null || requires.size === 0) {
-      always[position] = 1;
+      always.push(position);
       return;
     }
     for (const id of requires) {
-      const positions = byLiteral.get(id) ?? [];
-      positions.push(position);
-      byLiteral.set(id, positions);
+      (byLiteral[id] ??= []).push(position);
       const owner = index.fieldOf(id);
       if (owner) scan.set(owner.slot, owner);
     }
   });
-  return { rules, always, byLiteral, scan: [...scan.values()] };
+  return {
+    rules,
+    always,
+    byLiteral,
+    scan: [...scan.values()],
+    takenIn: new Uint32Array(rules.length),
+    turn: 0,
+  };
 }
 
 /** The rules of the plan that may match the event, in plan order. */
@@ -47,18 +55,22 @@ export function selectRules(
   view: EventView,
   index: LiteralIndex,
 ): readonly CompiledSigmaRule[] {
-  if (plan.byLiteral.size === 0) return plan.rules;
-  const marks = plan.always.slice();
+  const { rules, byLiteral, takenIn } = plan;
+  if (plan.scan.length === 0) return rules;
+  plan.turn = plan.turn === 0xffffffff ? 1 : plan.turn + 1;
+  if (plan.turn === 1) takenIn.fill(0);
+  const positions = plan.always.slice();
   for (const { slot, field } of plan.scan) {
     for (const id of view.literals(index, slot, field)) {
-      const positions = plan.byLiteral.get(id);
-      if (positions) for (const position of positions) marks[position] = 1;
+      const owners = byLiteral[id];
+      if (owners === undefined) continue;
+      for (const position of owners) {
+        if (takenIn[position] === plan.turn) continue;
+        takenIn[position] = plan.turn;
+        positions.push(position);
+      }
     }
   }
-  const selected: CompiledSigmaRule[] = [];
-  for (let i = 0; i < plan.rules.length; i += 1) {
-    const rule = plan.rules[i];
-    if (marks[i] === 1 && rule) selected.push(rule);
-  }
-  return selected;
+  positions.sort((a, b) => a - b);
+  return positions.map((position) => rules[position] as CompiledSigmaRule);
 }

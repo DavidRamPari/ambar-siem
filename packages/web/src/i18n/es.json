@@ -644,6 +644,7 @@
     "title": "Guía de respuesta",
     "aiLabel": "Generada con IA.",
     "aiHint": "Revísala antes de usarla.",
+    "ruleChanged": "La regla cambió el {{date}}, después de escribirse esta guía. Comprueba que siga diciendo lo mismo.",
     "summaryNote": "Resumen escrito con IA a partir de la regla.",
     "sections": {
       "whatItDetects": "Qué detecta",

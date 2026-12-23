@@ -290,13 +290,16 @@ describe('an administrator role granted', () => {
   });
 });
 
+/** SigmaHQ's "Disabling Multi Factor Authentication", which looks at the operation alone. */
+const SIGMAHQ_MFA_DISABLED = '60de9b57-dc4d-48b9-a6a0-b39e0469f876';
+
 describe('a second factor removed', () => {
   it('fires when MFA is turned off or a method deleted', () => {
-    for (const operation of [
-      'Disable Strong Authentication.',
-      'User deleted security info',
-      'Admin deleted security info',
-    ]) {
+    for (const [operation, others] of [
+      ['Disable Strong Authentication.', [SIGMAHQ_MFA_DISABLED]],
+      ['User deleted security info', []],
+      ['Admin deleted security info', []],
+    ] as const) {
       expect(
         alerting([
           directoryChange({
@@ -307,7 +310,7 @@ describe('a second factor removed', () => {
           }),
         ]),
         operation,
-      ).toEqual(['centinela-m365-mfa-removed']);
+      ).toEqual(['centinela-m365-mfa-removed', ...others]);
     }
   });
 
@@ -332,7 +335,7 @@ describe('a second factor removed', () => {
       target: 'ana@example.org',
       status: 'Failed',
     });
-    expect(alerting([refused])).toEqual([]);
+    expect(alerting([refused])).toEqual([SIGMAHQ_MFA_DISABLED]);
   });
 });
 
