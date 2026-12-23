@@ -10,7 +10,7 @@ import type { LogSource } from '@centinela/shared';
 const KEYS = ['product', 'service', 'category'] as const;
 
 /** Canonical key of a (partial) logsource: lower-cased values, empty for unset keys. */
-function canonical(source: LogSource): string {
+export function logsourceKey(source: LogSource): string {
   return KEYS.map((key) => source[key]?.toLowerCase() ?? '').join('|');
 }
 
@@ -23,7 +23,7 @@ function applicableKeys(entry: LogSource): string[] {
     present.forEach((key, bit) => {
       if (mask & (1 << bit)) subset[key] = entry[key];
     });
-    keys.push(canonical(subset));
+    keys.push(logsourceKey(subset));
   }
   return keys;
 }
@@ -41,7 +41,7 @@ export function createLogsourceRouter<T>(
 ): LogsourceRouter<T> {
   const index = new Map<string, number[]>();
   rules.forEach(({ logsource }, position) => {
-    const key = canonical(logsource);
+    const key = logsourceKey(logsource);
     const list = index.get(key) ?? [];
     list.push(position);
     index.set(key, list);
@@ -50,7 +50,7 @@ export function createLogsourceRouter<T>(
 
   return {
     route(logsources) {
-      const shape = logsources.map(canonical).join(';');
+      const shape = logsources.map(logsourceKey).join(';');
       const cached = cache.get(shape);
       if (cached) return cached;
       const positions = new Set<number>();

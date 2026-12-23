@@ -9,8 +9,10 @@
  */
 import type { AlertWhy, NormalizedEvent, RuleMeta } from '@centinela/shared';
 import type { Pool } from 'pg';
+import { recentSenders } from '../db/arrivals.js';
 import { exceptionsInForce } from '../db/exceptions.js';
 import { loadRuleState, saveRuleState, type RuleState } from '../db/rule-state.js';
+import { createCoverageReader, type Coverage, type CoverageReader } from '../detection/coverage.js';
 import type { DetectionEngine, ExceptionInForce } from '../detection/index.js';
 import { whyAlert } from '../detection/why.js';
 import type { Logger } from '../logger.js';
@@ -40,6 +42,8 @@ export interface RuleCatalog {
   exceptionsOf(id: string): ExceptionInForce[];
   /** Give the engine the exceptions that are stored now, once one of them changed. */
   readExceptions(): Promise<void>;
+  /** Which rules have something to look at, given who has sent what lately (S29). */
+  coverage(): Promise<Coverage>;
 }
 
 export interface RuleCatalogOptions {
@@ -53,6 +57,7 @@ export interface RuleCatalogOptions {
 export function createRuleCatalog({ engine, pool, now, log }: RuleCatalogOptions): RuleCatalog {
   let loading: Promise<void> | undefined;
   let exceptions: readonly ExceptionInForce[] = [];
+  let readCoverage: CoverageReader | undefined;
   /** One reading after another, so that the last one to be asked for is the last to be applied. */
   let reading: Promise<void> = Promise.resolve();
 
@@ -125,5 +130,10 @@ export function createRuleCatalog({ engine, pool, now, log }: RuleCatalogOptions
       return exceptions.filter(({ ruleId }) => ruleId === null || ruleId.toLowerCase() === key);
     },
     readExceptions,
+    async coverage() {
+      await ready();
+      readCoverage ??= createCoverageReader(engine.ruleSet);
+      return readCoverage(await recentSenders(pool, now?.() ?? new Date()));
+    },
   };
 }

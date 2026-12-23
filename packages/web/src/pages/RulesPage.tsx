@@ -106,7 +106,12 @@ export default function RulesPage() {
             <span className="font-mono text-small text-muted">{rule.unsupportedReason}</span>
           </span>
         ) : rule.enabled ? (
-          t('rules.enabled')
+          <span className="inline-flex flex-col gap-0.5">
+            {t('rules.enabled')}
+            {rule.waiting ? (
+              <span className="text-small text-muted">{t('rules.waiting')}</span>
+            ) : null}
+          </span>
         ) : (
           <span className="text-muted">{t('rules.disabled')}</span>
         ),
@@ -193,12 +198,14 @@ function Techniques({ techniques }: { techniques: readonly string[] }) {
 function RuleCard({ rule }: { rule: RuleListItem }) {
   const { t } = useTranslation();
   const format = useFormat();
-  // Nearly every rule is on: a card says so only when it is not.
+  // Nearly every rule is on: a card says so only when it is not, or when it sees nothing.
   const state = !rule.supported
     ? t('rules.unsupported')
-    : rule.enabled
-      ? null
-      : t('rules.disabled');
+    : !rule.enabled
+      ? t('rules.disabled')
+      : rule.waiting
+        ? t('rules.waiting')
+        : null;
   return (
     <span className="flex flex-col gap-1.5">
       <span className="flex items-center justify-between gap-3">

@@ -904,6 +904,27 @@ SigmaHQ's rules for a proxy, for DNS, for an antivirus and for a firewall are fo
 
 How many rules there are of each category, and what they ask for that none of these logs has, is in [rules-report.md](rules-report.md). `network/firewall/` is the only folder of SigmaHQ for these categories that is not here: it is one rule about every connection to ports like 80 (S25-05).
 
+### 5.11 What the rules have to look at (S29)
+
+A rule finds nothing when no log of the kind that it asks for arrives, and nothing says so. Without Sysmon or process auditing on Windows, half of the rules are on and see nothing. `GET /api/coverage` says which rules wait for a log and what somebody would have to connect (`packages/server/src/detection/coverage.ts`).
+
+**Feeds.** A feed is what somebody connects: a program or a log to turn on, in one kind of machine or service. `parsers/given.ts` has every logsource that a parser gives, with its feed, so what a rule waits for comes from the parsers and not from a second list.
+
+| Feed | What it is |
+| --- | --- |
+| `windows_sysmon`, `windows_security`, `windows_powershell` | Those logs of Windows |
+| `windows_channels` | Its other logs: System, Application, Microsoft Defender and the rest |
+| `linux_sysmon` | Sysmon for Linux, by syslog or the journal |
+| `linux_logs` | The other programs of Linux |
+| `web_access`, `fortigate`, `m365` | The access log of nginx and Apache, a FortiGate, Microsoft 365 |
+
+- **What is written down.** Of each event that is accepted, the logsources of the rules that it has, with its feed: `windows_sysmon windows||dns_query` (`detection/arrivals.ts`). They are kept for each stream with the last day that something like it arrived (`ingest_streams.arrivals`, §8.1), once a day each. The logsources of the event itself are not kept: a line can say that it is of any program, and the rules ask for 81.
+- **When a rule has something to look at.** Somebody who has sent anything in the last 7 days has sent a log of its kind in the last 30. Some kinds are rare, and a laptop that has been off for a week sees nothing. A correlation that counts needs one of its rules to have logs, and one that waits for all of them to match, all.
+- **Logs that come only when something is wrong.** The rules for an antivirus look at the threats that Microsoft Defender found. They are ready when its log arrives, which has something every day, and not when it finds the first one.
+- **What it does not say.** That something arrives is not that all of it does: a configuration of Sysmon that leaves out a folder sends processes all the same.
+- **By hand.** What somebody uploads and what the command line reads counts, because the rules look at it. It is of no machine, and the page says so.
+- **In the matrix,** `waiting` is how many of the rules of a technique have nothing to look at. The view of coverage colors a cell by the others, and one whose rules all wait is drawn apart.
+
 ## 6. Correlation engine
 
 Format: the Sigma correlation rules specification 2.1.0. Example:
@@ -1169,7 +1190,8 @@ CREATE TABLE ingest_streams (
   last_event_ts  timestamptz,
   accepted       bigint NOT NULL DEFAULT 0,
   rejected       bigint NOT NULL DEFAULT 0,
-  late           bigint NOT NULL DEFAULT 0
+  late           bigint NOT NULL DEFAULT 0,
+  arrivals       jsonb                                -- what it sends, with the last day of each (S29, migration 018)
 );
 CREATE UNIQUE INDEX ingest_streams_path_idx
   ON ingest_streams (tenant_id, kind, token_id, source, host) NULLS NOT DISTINCT;
@@ -1189,6 +1211,7 @@ CREATE TABLE detector_checkpoints (
 
 - **Organizations.** Centinela has one organization until S38. The column arrives early because adding it late means migrating every table and reviewing every query: every table created from migration 004 on has `tenant_id`, and its unique keys start with it. `packages/shared` exports the id of the default organization as `DEFAULT_TENANT_ID`. Migration 010 (S19) added it to the tables that existed before (`events`, `alerts`, `alert_events`, `rule_state`, `ingest_tokens`, `audit_log`, `admin_sessions`); of their keys only that of `rule_state` had to change, since the others are ids or hashes. `events` has no foreign key for it, as it has none for its stream: a check on every event stored would say nothing its stream does not. Until S38 no code path reads or writes another organization: `tenant_id` is a column, not yet a security boundary, and nothing may present it as one.
 - **Streams.** A stream is one delivery path: who sent the events, for which source and host. A row is created on first use, and its counters and last signal are updated once per ingest call, after its events are stored; a failure there is logged and does not fail the call (S16-R15). `events.stream_id` answers "which credential delivered this event", which is what an analyst needs after a token is found compromised, and it tells the server's events from the command line's when a checkpoint is restored. `token_id` is null until S11 passes the token of a request to the pipeline.
+- **What it sends** (`arrivals`, S29, §5.11) is `{"windows_sysmon windows||dns_query": "2026-12-23"}`: by feed and logsource of the rules, the last day by the server's clock. Each is written once a day, so most calls do not touch it, and there are as many as the logsources that the rules of the repository ask for. Null means that the stream has sent nothing since migration 018.
 - `host` is a query parameter, so the holder of a token chooses how many rows it creates: a token may own at most 1,000 streams, and the request that would create one more is `403`. Since S11 the router passes the id of the stored token that authenticated the request, so the bound counts per token; `INGEST_TOKEN` has no row, its streams have a null `token_id` and share one bound.
 
 ### 8.2 Token scope (S11, migration 005)
@@ -1435,11 +1458,12 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8) |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
-| `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `cursor`, `limit` | page of `RuleMeta & { matches: number }` |
-| `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string }` (YAML text) |
+| `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
+| `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string, waiting: boolean }` (YAML text) |
 | `PATCH /api/rules/:id` | enable or disable; the level of its alerts (S26, §5.9) | body `{ enabled?, level? }`, one of them at least; `level: null` gives back the one of its author | `RuleMeta` |
 | `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
-| `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, alerts }] }] }` |
+| `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, waiting, alerts }] }] }`; `waiting`: those of `rules` that have nothing to look at (S29) |
+| `GET /api/coverage` | what the rules have to look at, and what to connect (S29, §5.11) | — | `{ rules: { enabled, waiting }, techniques: { withRules, seen }, feeds: [{ feed, rules, waiting, techniques, arrives, machines: { sending, without }, missing: [{ logsource, rules }] }], unknown }`, the feeds that more rules wait for first |
 | `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
 | `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice }, ruleChanged }`, where `ruleChanged` is the day of the rule's `modified` when it is after `generated.at`, and null otherwise (S31); `404` when the rule is unknown or has no playbook |
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |

@@ -18,7 +18,7 @@ Three people:
 | Alerts | Which alert do I look at now? | Open one, or acknowledge several at once |
 | Alert detail | What happened, to which host and user, and what do I do? | Acknowledge it and close it with a resolution |
 | Events | What exactly happened around this? | Confirm or rule out what the alert says |
-| ATT&CK | Which techniques did we see, and where are we blind? | Which rules to turn on |
+| ATT&CK | Which techniques did we see, and where are we blind? | Which logs to connect and which rules to turn on |
 | Rules | What does the system detect, and where does each rule come from? | Turn a rule on or off |
 | Hosts and connectors | Which sources send, and which went quiet? | Check a machine or add another |
 | Security | Who did what? | Revoke a token, read the audit log |

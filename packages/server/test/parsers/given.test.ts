@@ -1,7 +1,7 @@
 /** Which logsources an event can have here (S31): what decides the rules that are taken. */
-import type { LogSource } from '@centinela/shared';
+import type { Feed, LogSource } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
-import { givenLogsources, isGiven } from '../../src/parsers/given.js';
+import { feedsFor, givenLogsources, isGiven } from '../../src/parsers/given.js';
 
 describe('the logsources of what is read', () => {
   it.each<[LogSource, boolean]>([
@@ -38,8 +38,30 @@ describe('the logsources of what is read', () => {
     [{ product: 'macos', category: 'process_creation' }, false],
     [{ product: 'aws', service: 'cloudtrail' }, false],
     [{ category: 'database' }, false],
+    // Sysmon for Linux writes a few of the events of the one for Windows.
+    [{ product: 'linux', category: 'dns_query' }, false],
+    [{ product: 'linux', category: 'registry_set' }, false],
   ])('%j: %s', (logsource, expected) => {
     expect(isGiven(logsource)).toBe(expected);
+  });
+
+  it.each<[LogSource, Feed[]]>([
+    [{ product: 'windows', category: 'process_creation' }, ['windows_sysmon', 'windows_security']],
+    [{ product: 'windows', category: 'dns_query' }, ['windows_sysmon']],
+    [{ product: 'windows', category: 'ps_script' }, ['windows_powershell']],
+    [{ product: 'windows', service: 'security' }, ['windows_security']],
+    [{ product: 'windows', service: 'windefend' }, ['windows_channels']],
+    [{ product: 'linux', category: 'process_creation' }, ['linux_sysmon']],
+    [{ product: 'linux', service: 'clamav' }, ['linux_logs']],
+    // Any line of a Linux.
+    [{ product: 'linux' }, ['linux_sysmon', 'linux_logs']],
+    [{ service: 'apache' }, ['web_access']],
+    [{ category: 'dns' }, ['windows_sysmon', 'fortigate']],
+    [{ category: 'antivirus' }, ['windows_channels', 'fortigate']],
+    [{ product: 'm365', service: 'audit' }, ['m365']],
+    [{ product: 'linux', service: 'auditd' }, []],
+  ])('%j: %j', (logsource, feeds) => {
+    expect(feedsFor(logsource)).toEqual(feeds);
   });
 
   it('are each there once', () => {

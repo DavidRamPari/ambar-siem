@@ -33,7 +33,11 @@ export function compareRules(a: RuleMeta, b: RuleMeta): number {
 }
 
 /** Filters of `GET /api/rules`; `q` is a case-insensitive substring of the rule's texts. */
-export function ruleMatches(rule: RuleMeta, query: Omit<RulesQuery, 'cursor' | 'limit'>): boolean {
+export function ruleMatches(
+  rule: RuleMeta,
+  query: Omit<RulesQuery, 'cursor' | 'limit'>,
+  waits: (rule: RuleMeta) => boolean = () => false,
+): boolean {
   const q = query.q?.toLowerCase();
   return (
     (q === undefined ||
@@ -44,7 +48,8 @@ export function ruleMatches(rule: RuleMeta, query: Omit<RulesQuery, 'cursor' | '
     (query.technique === undefined || rule.techniques.includes(query.technique)) &&
     (query.origin === undefined || rule.origin === query.origin) &&
     (query.supported === undefined || rule.supported === query.supported) &&
-    (query.enabled === undefined || rule.enabled === query.enabled)
+    (query.enabled === undefined || rule.enabled === query.enabled) &&
+    (query.waiting === undefined || waits(rule) === query.waiting)
   );
 }
 
@@ -63,7 +68,8 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
 
   router.get('/rules', async (req, res) => {
     const query = validate(rulesQuerySchema, req.query, 'query');
-    await rules.ready();
+    const coverage = await rules.coverage();
+    const waits = (rule: RuleMeta) => coverage.waits(rule.id);
     const sorted = rules.list().sort(compareRules);
     let start = 0;
     if (query.cursor !== undefined) {
@@ -72,12 +78,13 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
       if (position === -1) throw invalidQuery('cursor', 'invalid cursor');
       start = position + 1;
     }
-    const matching = sorted.slice(start).filter((rule) => ruleMatches(rule, query));
+    const matching = sorted.slice(start).filter((rule) => ruleMatches(rule, query, waits));
     const page = matching.slice(0, query.limit);
     const counts = await alertCountsByRule(pool);
     const items: RuleListItem[] = page.map((rule) => ({
       ...rule,
       matches: counts.get(rule.id) ?? 0,
+      waiting: waits(rule),
     }));
     const last = page[page.length - 1];
     const response: RulesPage = {
@@ -89,10 +96,14 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
 
   router.get('/rules/:id', async (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
-    await rules.ready();
+    const coverage = await rules.coverage();
     const rule = rules.get(id);
     if (!rule) throw new HttpError(404, 'Rule not found');
-    const response: RuleDetailResponse = { rule: rule.meta, source: rule.source };
+    const response: RuleDetailResponse = {
+      rule: rule.meta,
+      source: rule.source,
+      waiting: coverage.waits(rule.meta.id),
+    };
     res.json(response);
   });
 

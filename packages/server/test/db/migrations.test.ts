@@ -4,6 +4,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
+import { recentSenders } from '../../src/db/arrivals.js';
 import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
 import { NAMES, storedName } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
@@ -13,6 +14,7 @@ import { readHunt, writeNewHunt } from '../../src/db/hunts.js';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
 import { loadRuleState, saveRuleState } from '../../src/db/rule-state.js';
 import { withTransaction } from '../../src/db/sql.js';
+import { createStreamRegistry } from '../../src/db/streams.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
@@ -146,6 +148,8 @@ describe('migrations', () => {
       accepted: 'bigint',
       rejected: 'bigint',
       late: 'bigint',
+      // Migration 018 (S29): what it sends.
+      arrivals: 'jsonb',
     });
     expect(await columns('detector_checkpoints')).toEqual({
       tenant_id: 'uuid',
@@ -901,5 +905,33 @@ describe('migration 017: exceptions and the level of a rule (S26)', () => {
     await expect(
       db.pool.query(`UPDATE rule_state SET level = 'urgent' WHERE rule_id = 'r'`),
     ).rejects.toThrow(/level/);
+  });
+});
+
+describe('migration 018: what each stream sends (S29)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('knows nothing of who was there before until it sends something', async () => {
+    const registry = createStreamRegistry(db.pool);
+    const key = { kind: 'token', tokenId: null, source: 'linux_auth', host: 'srv-1' } as const;
+    const id = await registry.resolve(key);
+    const counts = { accepted: 1, rejected: 0, late: 0, lastEventTs: null, at: new Date() };
+    const sent = { ...counts, arrivals: new Set(['linux_logs linux|sshd|']) };
+    await registry.record(id, sent);
+
+    await downPast(db, '018_arrivals');
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['018_arrivals']);
+    const before = { host: 'srv-1', byHand: false, arrivals: null };
+    expect(await recentSenders(db.pool, new Date())).toEqual([before]);
+
+    // The server starts again after a migration, so what it had in memory is not there.
+    await createStreamRegistry(db.pool).record(id, sent);
+    expect(await recentSenders(db.pool, new Date())).toEqual([
+      { ...before, arrivals: ['linux_logs linux|sshd|'] },
+    ]);
   });
 });

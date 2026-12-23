@@ -298,6 +298,44 @@
     "journald": "journald (diario de systemd)",
     "m365_audit": "Registro de auditoría de Microsoft 365"
   },
+  "feeds": {
+    "windows_sysmon": {
+      "name": "Sysmon en Windows",
+      "what": "Un programa gratuito de Microsoft que anota procesos, conexiones y cambios en archivos y en el registro."
+    },
+    "windows_security": {
+      "name": "Registro Security de Windows",
+      "what": "Inicios de sesión, cuentas y permisos. Con la auditoría de creación de procesos, también cada programa que se abre."
+    },
+    "windows_powershell": {
+      "name": "PowerShell en Windows",
+      "what": "El código que ejecuta PowerShell, si se activa el registro de bloques de script."
+    },
+    "windows_channels": {
+      "name": "Otros registros de Windows",
+      "what": "System, Application, Microsoft Defender y los de otras partes de Windows."
+    },
+    "linux_sysmon": {
+      "name": "Sysmon en Linux",
+      "what": "El mismo programa para Linux: procesos, conexiones y archivos."
+    },
+    "linux_logs": {
+      "name": "Logs de Linux",
+      "what": "SSH, sudo y los demás servicios, desde el diario del sistema o desde sus archivos."
+    },
+    "web_access": {
+      "name": "Log de acceso web",
+      "what": "Las peticiones que reciben nginx o Apache."
+    },
+    "fortigate": {
+      "name": "Firewall FortiGate",
+      "what": "Filtro web, DNS, antivirus y tráfico."
+    },
+    "m365": {
+      "name": "Microsoft 365",
+      "what": "Inicios de sesión y cambios en las cuentas de la organización."
+    }
+  },
   "outcomes": {
     "success": "Éxito",
     "failure": "Fallo",
@@ -793,23 +831,57 @@
       "coverage": "Cobertura de reglas"
     },
     "legendAlerts": "Alertas por técnica",
-    "legendRules": "Reglas por técnica",
+    "legendRules": "Reglas con logs por técnica",
     "empty": "No hay datos de ATT&CK.",
     "showAll": "Mostrar todas las técnicas",
     "hiddenTactics_one": "Se oculta {{value}} táctica sin actividad. Muestra todas las técnicas para verla.",
     "hiddenTactics_other": "Se ocultan {{value}} tácticas sin actividad. Muestra todas las técnicas para verlas.",
     "activeAlerts": "{{value}} de {{total}} técnicas con alertas",
-    "activeRules": "{{value}} de {{total}} técnicas con reglas",
+    "activeRules": "{{value}} de {{total}} técnicas cubiertas hoy",
     "alertsCount_one": "{{value}} alerta",
     "alertsCount_other": "{{value}} alertas",
     "rulesCount_one": "{{value}} regla",
     "rulesCount_other": "{{value}} reglas",
+    "rulesReady_one": "{{value}} de {{total}} regla",
+    "rulesReady_other": "{{value}} de {{total}} reglas",
+    "ofRules": "{{value}} de {{total}}",
     "emptyAlerts": "No hay alertas en este periodo",
     "emptyAlertsHint": "Elige un periodo más largo o colorea las celdas por cobertura de reglas para ver qué técnicas puede detectar Ámbar.",
     "none": "Sin técnicas",
     "loading": "Cargando la matriz ATT&CK…",
     "openAlerts": "Toca una técnica para ver sus alertas.",
-    "openRules": "Toca una técnica para ver las reglas que la cubren."
+    "openRules": "Cada celda cuenta las reglas que hoy tienen logs que mirar. Toca una técnica para verlas.",
+    "connect": {
+      "title": "Qué conectar",
+      "ready": "{{value}} de {{total}} reglas tienen logs que mirar",
+      "nothing": "Todas las reglas habilitadas tienen logs que mirar.",
+      "rules_one": "Funcionaría {{value}} regla más",
+      "rules_other": "Funcionarían {{value}} reglas más",
+      "techniques_one": "se vería {{value}} técnica nueva",
+      "techniques_other": "se verían {{value}} técnicas nuevas",
+      "gain": "{{rules}}.",
+      "gains": "{{rules}} y {{techniques}}.",
+      "sending_one": "Lo envía {{value}} host.",
+      "sending_other": "Lo envían {{value}} hosts.",
+      "uploaded": "Solo llegó en archivos subidos a mano.",
+      "without_one": "Falta en {{value}} host.",
+      "without_other": "Falta en {{value}} hosts.",
+      "absent": "Nadie lo envía.",
+      "lacks": "No ha llegado: {{logs}}.",
+      "rest": "{{value}} más",
+      "whole": "Ya llega: {{feeds}}.",
+      "but": "{{name}} (sin {{logs}})",
+      "more": "Ver {{value}} más",
+      "less": "Ver menos",
+      "unknown_one": "De {{value}} host todavía no se sabe qué envía: no ha mandado nada desde la última actualización de Ámbar.",
+      "unknown_other": "De {{value}} hosts todavía no se sabe qué envían: no han mandado nada desde la última actualización de Ámbar.",
+      "go": {
+        "hosts": "Ver hosts",
+        "add": "Agregar un host",
+        "connectors": "Ver conectores"
+      },
+      "loading": "Cargando qué conectar…"
+    }
   },
   "rules": {
     "filters": {
@@ -820,6 +892,7 @@
       "origin": "Origen",
       "supported": "Soporte",
       "enabled": "Estado",
+      "waiting": "Solo las que no tienen logs",
       "chip": "{{label}}: {{value}}",
       "all": "todos",
       "techniquePlaceholder": "Técnica ATT&CK, p. ej. T1110"
@@ -864,6 +937,7 @@
     "unsupported": "No soportada",
     "enabled": "Habilitada",
     "disabled": "Deshabilitada",
+    "waiting": "Sin logs",
     "viewSource": "Ver la regla en SigmaHQ",
     "noLink": "Regla de Ámbar (en este repositorio)",
     "empty": "Ninguna regla coincide con estos filtros.",
@@ -886,6 +960,8 @@
     "sourceHint": "La regla tal como Ámbar la carga desde el repositorio.",
     "stateEnabled": "Habilitada: Ámbar evalúa con ella cada evento que llega.",
     "stateDisabled": "Deshabilitada: Ámbar la omite hasta que la vuelvas a habilitar.",
+    "stateWaiting": "Hoy no tiene nada que mirar: no llegan logs de su tipo.",
+    "whatToConnect": "Ver qué conectar",
     "stateUnsupported": "El motor no puede ejecutar esta regla: {{reason}}",
     "dates": "{{date}}, modificada el {{modified}}",
     "loading": "Cargando la regla…",
