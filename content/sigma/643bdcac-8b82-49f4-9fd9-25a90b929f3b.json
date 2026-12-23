@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Verifique con el usuario y el área de TI si el uso es autorizado antes de actuar sobre el proceso.",
-        "Si no está autorizado, aísle el endpoint de la red y bloquee los dominios de MEGA en proxy o firewall.",
-        "Preserve evidencia: binario, hash, memoria del proceso, configuración de MEGAsync y logs de red, para determinar qué datos se exfiltraron.",
+        "Si no está autorizado, capture la memoria del proceso si es posible, aísle el endpoint de la red y bloquee los dominios de MEGA en proxy o firewall.",
+        "Preserve evidencia: binario, hash, configuración de MEGAsync y logs de red, para determinar qué datos se exfiltraron.",
         "Revoque o rote credenciales del usuario afectado y de cuentas usadas en movimiento lateral.",
         "Elimine el binario renombrado y los mecanismos de persistencia tras confirmar el alcance; escale a respuesta a incidentes ante posible ransomware."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the user and IT whether the use is authorized before acting on the process.",
-        "If unauthorized, isolate the endpoint and block MEGA domains at the proxy or firewall.",
-        "Preserve evidence: binary, hash, process memory, MEGAsync configuration and network logs to determine what data left.",
+        "If unauthorized, capture the process memory if possible, then isolate the endpoint and block MEGA domains at the proxy or firewall.",
+        "Preserve evidence: binary, hash, MEGAsync configuration and network logs to determine what data left.",
         "Reset credentials for the affected user and any accounts used for lateral movement.",
         "Remove the renamed binary and persistence after scoping; escalate to incident response for possible ransomware."
       ],

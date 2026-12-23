@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el propietario del sistema o con el equipo de TI si la ejecución estaba prevista. Si es legítima, documente la ruta para afinar la regla.",
-        "Si es maliciosa, aísle el endpoint y bloquee el host remoto en el firewall y el proxy.",
-        "Conserve la DLL, la memoria y los artefactos del host. Termine regsvr32 y sus procesos hijos solo después de recolectar la evidencia.",
+        "Si es maliciosa, capture la memoria si es posible, aísle el endpoint y bloquee el host remoto en el firewall y el proxy.",
+        "Conserve la DLL y los artefactos del host. Termine regsvr32 y sus procesos hijos solo después de recolectar la evidencia.",
         "Busque persistencia y movimiento lateral. Restablezca las credenciales del usuario afectado y restaure el equipo desde una imagen limpia si se confirma el compromiso."
       ],
       "severity_rationale": "El nivel alto es adecuado porque cargar DLL remotas con regsvr32 es raro en operaciones normales y suele indicar ejecución de código malicioso. Puede bajarse a medio si su organización lo hace con frecuencia."
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner or IT whether the execution was expected. If it is legitimate, document the path so the rule can be tuned.",
-        "If it is malicious, isolate the endpoint and block the remote host at the firewall and proxy.",
-        "Preserve the DLL, memory and host artifacts. Terminate regsvr32 and its children only after you collect evidence.",
+        "If it is malicious, capture memory if possible, then isolate the endpoint and block the remote host at the firewall and proxy.",
+        "Preserve the DLL and host artifacts. Terminate regsvr32 and its children only after you collect evidence.",
         "Hunt for persistence and lateral movement. Reset the affected user's credentials and reimage the host if compromise is confirmed."
       ],
       "severity_rationale": "High fits because loading remote DLLs through regsvr32 is rare in normal operations and usually means malicious code execution. Lower it to medium if it is common in your organization."

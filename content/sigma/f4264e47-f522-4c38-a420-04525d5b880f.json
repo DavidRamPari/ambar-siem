@@ -16,7 +16,7 @@
     "es": {
       "summary": "Un intérprete de AutoIt se ejecutó con un nombre de archivo no estándar. La regla lo identificó por los switches propios de AutoIt en la línea de comandos, por un import hash conocido de AutoIt o por el OriginalFileName del PE.",
       "what_it_detects": "Creación de procesos donde CommandLine contiene ' /AutoIt3ExecuteScript' o ' /ErrorStdOut', Hashes contiene un IMPHASH conocido de AutoIt v2/v3, u OriginalFileName es AutoIt3.exe, AutoIt2.exe o AutoIt.exe. Se excluyen los Image llamados AutoIt.exe, AutoIt2.exe, AutoIt3.exe o AutoIt3_x64.exe.",
-      "why_it_matters": "Los atacantes usan AutoIt para ejecutar keyloggers, spyware, loaders y bots, y suelen renombrar el intérprete para que parezca un binario inofensivo. Esto es enmascaramiento y ofuscación (ATT&CK T1027) y le permite al malware evadir controles basados en nombres y revisiones superficiales.",
+      "why_it_matters": "Los atacantes usan AutoIt para ejecutar keyloggers, spyware, loaders y bots, y suelen renombrar el intérprete para que parezca un binario inofensivo. Esto es enmascaramiento, que la regla etiqueta como ofuscación (ATT&CK T1027), y le permite al malware evadir controles basados en nombres y revisiones superficiales.",
       "triage_steps": [
         "Registre la ruta de Image, OriginalFileName, Hashes y CommandLine. Anote qué selección se activó y qué tan distinto es el nombre del archivo del nombre real de AutoIt.",
         "Identifique el script que se pasa en CommandLine (.au3, .a3x u otro archivo). Recolecte el archivo y su hash, y verifique si está firmado o proviene de una fuente interna conocida.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "An AutoIt interpreter ran under a non-standard file name. The rule identified it by AutoIt-specific command-line switches, a known AutoIt import hash or the PE OriginalFileName.",
       "what_it_detects": "Process creation where CommandLine contains ' /AutoIt3ExecuteScript' or ' /ErrorStdOut', Hashes contains a known AutoIt v2/v3 IMPHASH, or OriginalFileName is AutoIt3.exe, AutoIt2.exe or AutoIt.exe. Images named AutoIt.exe, AutoIt2.exe, AutoIt3.exe or AutoIt3_x64.exe are excluded.",
-      "why_it_matters": "Attackers use AutoIt to run keyloggers, spyware, loaders and bots, and they often rename the interpreter so it looks like a harmless binary. This is masquerading and obfuscation (ATT&CK T1027), and it helps the malware avoid name-based controls and casual review.",
+      "why_it_matters": "Attackers use AutoIt to run keyloggers, spyware, loaders and bots, and they often rename the interpreter so it looks like a harmless binary. This is masquerading, which the rule tags as obfuscation (ATT&CK T1027), and it helps the malware avoid name-based controls and casual review.",
       "triage_steps": [
         "Record the Image path, OriginalFileName, Hashes and CommandLine. Note which selection fired and how far the file name is from the real AutoIt name.",
         "Find the script passed in CommandLine (.au3, .a3x or other file). Collect it and its hash, and check whether it is signed or comes from a known internal source.",

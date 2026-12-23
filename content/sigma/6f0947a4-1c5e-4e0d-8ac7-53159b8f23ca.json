@@ -33,12 +33,12 @@
       ],
       "response_steps": [
         "Verifique la legitimidad con el dueño del equipo y el inventario de software antes de actuar.",
-        "Si es malicioso, aísle el endpoint y finalice regsvr32 y sus procesos hijos.",
         "Conserve la DLL o scriptlet, el volcado de memoria y los logs; bloquee el hash, el dominio y la IP relacionados.",
+        "Si es malicioso, aísle el endpoint y finalice regsvr32 y sus procesos hijos.",
         "Elimine la persistencia encontrada (tareas, claves Run) y restablezca las credenciales del usuario si hubo reconocimiento o PowerShell.",
         "Busque la misma actividad en toda la flota y documente el incidente."
       ],
-      "severity_rationale": "Nivel alto porque estos hijos de regsvr32 casi nunca aparecen en uso legítimo y suelen indicar ejecución de código mediante un proxy de binario firmado."
+      "severity_rationale": "Nivel alto porque estos hijos de regsvr32 casi nunca aparecen en uso legítimo y suelen indicar ejecución de código por proxy mediante un binario firmado."
     },
     "en": {
       "summary": "regsvr32.exe spawned an unusual child process such as PowerShell, a script host, mshta or a reconnaissance tool. This usually means a DLL or scriptlet loaded by regsvr32 is running code.",
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Verify legitimacy with the host owner and software inventory before acting.",
-        "If malicious, isolate the endpoint and terminate regsvr32 and its children.",
         "Preserve the DLL or scriptlet, a memory dump and logs; block related hashes, domains and IPs.",
+        "If malicious, isolate the endpoint and terminate regsvr32 and its children.",
         "Remove discovered persistence (tasks, Run keys) and reset the user's credentials if reconnaissance or PowerShell ran.",
         "Hunt for the same activity fleet-wide and document the incident."
       ],

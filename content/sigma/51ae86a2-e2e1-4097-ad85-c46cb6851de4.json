@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño de la cuenta y el equipo de TI si la ejecución estaba autorizada antes de actuar.",
-        "Si no está autorizada, aísle el host destino y el de origen, y deshabilite o restablezca las credenciales utilizadas.",
-        "Detenga y elimine el servicio y el binario renombrado tras preservar evidencia (binario, registros, memoria si es posible).",
+        "Si no está autorizada, capture la memoria si es posible, aísle el host destino y el de origen, y deshabilite o restablezca las credenciales utilizadas.",
+        "Detenga y elimine el servicio y el binario renombrado tras preservar evidencia (binario y registros).",
         "Revise el alcance: otros hosts con el mismo servicio, persistencia creada por los procesos hijos y accesos con la misma cuenta.",
         "Restaure los sistemas afectados y considere restringir el uso de PsExec y el acceso a ADMIN$ a cuentas y equipos autorizados."
       ],
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm with the account owner and IT whether the execution was authorized before acting.",
-        "If unauthorized, isolate the target and source hosts and disable or reset the credentials used.",
-        "After preserving evidence (binary, logs, memory if possible), stop and remove the service and renamed binary.",
+        "If unauthorized, capture memory if possible, then isolate the target and source hosts and disable or reset the credentials used.",
+        "After preserving evidence (binary and logs), stop and remove the service and renamed binary.",
         "Scope: other hosts with the same service, persistence created by child processes, and logons with the same account.",
         "Restore affected systems and consider restricting PsExec use and ADMIN$ access to authorized accounts and hosts."
       ],
