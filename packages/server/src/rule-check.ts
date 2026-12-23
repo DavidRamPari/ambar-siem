@@ -110,14 +110,14 @@ export function createRuleReader({
       if (loaded === null) return { ...checked, rule: null, logs: null, silences: [] };
 
       const { record, ruleSet } = loaded;
-      const { waits } = createCoverageReader(ruleSet)(await recentSenders(pool, now()));
+      const coverage = createCoverageReader(ruleSet)(await recentSenders(pool, now()));
       const feeds = family(record, ruleSet).flatMap(({ compiled }) =>
         compiled?.kind === 'sigma' ? feedsFor(compiled.logsource) : [],
       );
       return {
         ...checked,
         rule: record.meta,
-        logs: { arrive: !waits(record.meta.id), feeds: [...new Set(feeds)] },
+        logs: { arrive: !coverage.waits(record.meta.id), feeds: [...new Set(feeds)] },
         silences: silencedBy(record, ruleSet),
       };
     },

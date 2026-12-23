@@ -22,7 +22,7 @@ export type Path = ReadonlyArray<string | number>;
 export interface ReadText {
   readonly doc: Record<string, unknown>;
   /** The line of a part or, when it is not there, of the closest one that it would be in. */
-  lineOf(path: Path): number | null;
+  readonly lineOf: (path: Path) => number | null;
 }
 
 type Problem = Omit<RuleProblem, 'severity'>;

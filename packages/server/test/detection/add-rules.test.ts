@@ -112,7 +112,10 @@ describe('addRules', () => {
     const added = addRules(base(), [own(uuid(7), 'title: [')]);
     expect(added.rules).toHaveLength(2);
     expect(added.errors).toEqual([
-      { path: `rules/own/${uuid(7)}.yml`, reason: expect.stringMatching(/^yaml:invalid/) },
+      {
+        path: `rules/own/${uuid(7)}.yml`,
+        reason: expect.stringMatching(/^yaml:invalid/) as string,
+      },
     ]);
   });
 

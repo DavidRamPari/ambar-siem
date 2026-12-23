@@ -66,8 +66,8 @@ function partOf(
 /** Tries events with one rule, which is not a correlation. */
 export interface Trial {
   /** Whether the event is of the logs that the rule looks at. */
-  looksAt(event: NormalizedEvent): boolean;
-  look(event: NormalizedEvent): TriedEvent;
+  readonly looksAt: (event: NormalizedEvent) => boolean;
+  readonly look: (event: NormalizedEvent) => TriedEvent;
 }
 
 /** Null for a correlation, whose events are those of other rules. */

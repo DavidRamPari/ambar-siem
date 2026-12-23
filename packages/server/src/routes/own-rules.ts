@@ -89,6 +89,9 @@ export function createOwnRulesRouter({
     return next;
   }
 
+  const readOwnRules = () => rules.readOwnRules();
+  const readExceptions = () => rules.readExceptions();
+
   /** The change is stored. If the engine cannot be told, it reads it before its next batch. */
   async function apply(...reads: Array<() => Promise<void>>): Promise<void> {
     try {
@@ -209,7 +212,7 @@ export function createOwnRulesRouter({
         await write(client, written, { action: 'rule.create', ip, details: { title, version } });
         await saveRuleState(client, id, { enabled: false, level: null });
       });
-      await apply(rules.readOwnRules);
+      await apply(readOwnRules);
       return loadedRule(id);
     });
     res.status(201).json(rule);
@@ -237,7 +240,7 @@ export function createOwnRulesRouter({
           // What a hunt found is of the text that it had.
           await forgetHunt(client, id);
         });
-        await apply(rules.readOwnRules);
+        await apply(readOwnRules);
       }
       return loadedRule(id);
     });
@@ -263,7 +266,7 @@ export function createOwnRulesRouter({
         await forgetRuleState(client, id);
         await forgetHunt(client, id);
       });
-      await apply(rules.readOwnRules, rules.readExceptions);
+      await apply(readOwnRules, readExceptions);
     });
     res.status(204).end();
   });
