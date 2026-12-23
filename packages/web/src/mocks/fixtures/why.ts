@@ -129,14 +129,14 @@ const SIGMA: Record<string, { reasons: readonly MockReason[]; exceptions?: boole
 
 const CORRELATIONS: Record<
   string,
-  Pick<CorrelationWhy, 'counts' | 'atLeast' | 'valueField' | 'withinMs'> & {
+  Pick<CorrelationWhy, 'counts' | 'limits' | 'valueField' | 'withinMs'> & {
     same: readonly string[];
     rules: readonly string[];
   }
 > = {
   'centinela-ssh-bruteforce': {
     counts: 'event_count',
-    atLeast: 10,
+    limits: [{ is: 'gte', number: 10 }],
     valueField: null,
     withinMs: 5 * MINUTE,
     same: ['source.ip', 'host.name'],
@@ -144,7 +144,7 @@ const CORRELATIONS: Record<
   },
   'centinela-ssh-password-spraying': {
     counts: 'value_count',
-    atLeast: 10,
+    limits: [{ is: 'gte', number: 10 }],
     valueField: 'user.name',
     withinMs: 10 * MINUTE,
     same: ['source.ip'],
@@ -152,7 +152,7 @@ const CORRELATIONS: Record<
   },
   'centinela-ssh-bruteforce-success': {
     counts: 'temporal_ordered',
-    atLeast: null,
+    limits: [],
     valueField: null,
     withinMs: 30 * MINUTE,
     same: ['source.ip'],
@@ -160,7 +160,7 @@ const CORRELATIONS: Record<
   },
   'centinela-privileged-account-created': {
     counts: 'temporal_ordered',
-    atLeast: null,
+    limits: [],
     valueField: null,
     withinMs: 10 * MINUTE,
     same: ['user.name', 'host.name'],
@@ -168,7 +168,7 @@ const CORRELATIONS: Record<
   },
   'centinela-web-scanning-burst': {
     counts: 'event_count',
-    atLeast: 50,
+    limits: [{ is: 'gte', number: 50 }],
     valueField: null,
     withinMs: 2 * MINUTE,
     same: ['source.ip', 'host.name'],
@@ -251,6 +251,8 @@ export function mockWhy(
     return {
       ...counted,
       type: 'correlation',
+      percentile: null,
+      silence: false,
       same: counted.same.map((field) => {
         const value = last.fields[field];
         return { field, value: value === undefined || value === null ? null : String(value) };

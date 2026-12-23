@@ -54,7 +54,9 @@ export function reach(db: MockDb, rule: RuleMeta, hunt: Hunt, doneTo: number): H
     overTime: [...counted]
       .sort(([a], [b]) => a - b)
       .map(([ms, count]) => ({ t: new Date(ms).toISOString(), count })),
-    found: events.slice(0, MAX_HUNT_FOUND).map((event) => ({ t: event.ts, events: 1, event })),
+    found: events
+      .slice(0, MAX_HUNT_FOUND)
+      .map((event) => ({ t: event.ts, silentSince: null, events: 1, event })),
     endedAt: done ? new Date().toISOString() : null,
   };
 }

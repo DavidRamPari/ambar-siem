@@ -5,6 +5,7 @@
  * whether the rule is on or off, and nothing it does touches the live windows.
  */
 import type { AttackIndex, LogSource } from '@centinela/shared';
+import { waitOf } from './correlation/closing.js';
 import { createEngine, type DetectionEngine } from './engine.js';
 import { buildRuleSet, parseRuleYaml, type RuleRecord, type RuleSet } from './rules/ruleset.js';
 import { saidByDetection } from './sigma/compile.js';
@@ -49,11 +50,17 @@ function withReferences(ruleSet: RuleSet, record: RuleRecord): RuleRecord[] {
   return [...found];
 }
 
-/** How far back the window of a correlation reaches, with those of the ones it chains on. */
+/** How far back what decides a correlation reaches, with those of the ones it chains on. */
 function reachMs(ruleSet: RuleSet, record: RuleRecord | undefined): number {
   if (record?.compiled?.kind !== 'correlation') return 0;
-  const { refs, timespanMs } = record.compiled;
-  return timespanMs + Math.max(0, ...refs.map((ref) => reachMs(ruleSet, ruleSet.rule(ref))));
+  const { refs, timespanMs, decidedBy } = record.compiled;
+  const own = {
+    match: timespanMs,
+    silence: timespanMs + waitOf(record.compiled),
+    // The window, and the timespan after it when nothing comes.
+    window: 2 * timespanMs + waitOf(record.compiled),
+  }[decidedBy];
+  return own + Math.max(0, ...refs.map((ref) => reachMs(ruleSet, ruleSet.rule(ref))));
 }
 
 function detectionOf(record: RuleRecord): Record<string, unknown> {

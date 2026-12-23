@@ -179,6 +179,11 @@ export interface AlertCandidate {
   /** ISO 8601 */
   firstSeen: string;
   lastSeen: string;
+  /**
+   * Only when it is about a silence: when the last of its events happened. `lastSeen` is then
+   * the time until which nothing else did.
+   */
+  silentSince?: string;
   host: string | null;
   entities: { ips: string[]; users: string[]; hosts: string[] };
 }
