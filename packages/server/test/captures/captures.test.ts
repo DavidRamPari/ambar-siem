@@ -122,9 +122,11 @@ describe('captures through the ingest endpoint', () => {
       );
       expect(Number(events[0]?.count)).toBe(capture.expect.accepted);
       const { rows } = await db.pool.query<{ rule_title: string }>(
-        'SELECT DISTINCT rule_title FROM alerts ORDER BY rule_title',
+        'SELECT DISTINCT rule_title FROM alerts',
       );
-      expect(rows.map((row) => row.rule_title)).toEqual(capture.expect.alerts);
+      // Sorted here: PostgreSQL sorts by the language of the machine, and "SSH" comes before
+      // "Shell" in some and after it in others.
+      expect(rows.map((row) => row.rule_title).sort()).toEqual(capture.expect.alerts);
     },
   );
 });
