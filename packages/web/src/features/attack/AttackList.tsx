@@ -3,7 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useFormat } from '../../lib/format';
 import { HEAT_CLASSES, heatLevel } from './heat';
-import { activeKey, countKey, type Mode, type Tactic, type Technique } from './matrix';
+import {
+  activeKey,
+  countText,
+  isActive,
+  valueOf,
+  type Mode,
+  type Tactic,
+  type Technique,
+} from './matrix';
 
 /**
  * The matrix on a phone (DFinalTelAttack): a 14-column grid does not fit 390 px, so each
@@ -15,14 +23,12 @@ export function AttackList({
   mode,
   max,
   showAll,
-  value,
   href,
 }: {
   tactics: readonly Tactic[];
   mode: Mode;
   max: number;
   showAll: boolean;
-  value: (technique: Technique) => number;
   href: (technique: Technique) => string;
 }) {
   const { t } = useTranslation();
@@ -30,10 +36,10 @@ export function AttackList({
   return (
     <div className="flex flex-col gap-6" data-testid="attack-list">
       {tactics.map((tactic) => {
-        const active = tactic.techniques.filter((tech) => value(tech) > 0).length;
+        const active = tactic.techniques.filter((tech) => valueOf(mode, tech) > 0).length;
         const techniques = showAll
           ? tactic.techniques
-          : tactic.techniques.filter((tech) => value(tech) > 0);
+          : tactic.techniques.filter((tech) => isActive(mode, tech));
         return (
           <section key={tactic.id} aria-labelledby={`tactic-${tactic.id}`}>
             <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -52,8 +58,7 @@ export function AttackList({
             ) : (
               <ul className="overflow-hidden rounded-panel border border-line bg-raised px-3.5">
                 {techniques.map((technique) => {
-                  const count = value(technique);
-                  const level = heatLevel(count, max);
+                  const level = heatLevel(valueOf(mode, technique), max);
                   return (
                     <li key={technique.id} className="border-t border-line first:border-t-0">
                       <Link
@@ -71,7 +76,7 @@ export function AttackList({
                             level === 0 ? 'text-muted' : HEAT_CLASSES[mode][level],
                           )}
                         >
-                          {t(countKey(mode), { count, value: format.number(count) })}
+                          {countText(t, format, mode, technique)}
                         </span>
                       </Link>
                     </li>

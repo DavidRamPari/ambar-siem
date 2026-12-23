@@ -19,6 +19,7 @@ import {
   alertSchema,
   alertsPageSchema,
   attackResponseSchema,
+  coverageResponseSchema,
   eventsPageSchema,
   healthResponseSchema,
   ingestSummarySchema,
@@ -193,6 +194,7 @@ export const api = {
     apiRequest('/stats/overview', statsOverviewResponseSchema, { params, signal }),
   attackMatrix: (params?: QueryParams, signal?: AbortSignal) =>
     apiRequest('/attack', attackResponseSchema, { params, signal }),
+  coverage: (signal?: AbortSignal) => apiRequest('/coverage', coverageResponseSchema, { signal }),
   uploadLog: (query: UploadQuery, text: string) =>
     apiRequest('/ingest/upload', ingestSummarySchema, { method: 'POST', params: query, text }),
 };

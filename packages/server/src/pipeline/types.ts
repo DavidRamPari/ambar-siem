@@ -9,6 +9,7 @@ import type {
   IngestSummary,
   Level,
   License,
+  LogSource,
   NormalizedEvent,
   SourceType,
 } from '@centinela/shared';
@@ -62,6 +63,8 @@ export interface StreamCounts {
   late: number;
   /** Newest event time accepted in the call, if any. */
   lastEventTs: Date | null;
+  /** What its events are for the rules (`Detector.arrivals`). */
+  arrivals: ReadonlySet<string>;
   /** When the call was received. */
   at: Date;
 }
@@ -199,6 +202,8 @@ export interface Detector {
   flush(watermark: Date): AlertCandidate[];
   /** What exceptions kept from being an alert since the last time this was asked (S26). */
   takeLeftOut?(): LeftOut[];
+  /** What an event with these logsources is for the rules, to know later what arrives (S29). */
+  arrivals?(logsources: readonly LogSource[]): readonly string[];
   /** State to save across a restart, as plain JSON data; detectors without state omit it. */
   snapshot?(): unknown;
   /** Replace the state with a snapshot; throws when the snapshot is malformed. */

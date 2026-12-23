@@ -11,6 +11,7 @@ import {
   alertsQuerySchema,
   attackQuerySchema,
   attackResponseSchema,
+  coverageResponseSchema,
   eventsPageSchema,
   eventsQuerySchema,
   healthResponseSchema,
@@ -238,26 +239,33 @@ const cases: SchemaCase[] = [
   {
     name: 'rulesQuerySchema',
     schema: rulesQuerySchema,
-    valid: { q: 'ssh', origin: 'centinela', supported: 'true', enabled: 'false' },
-    invalid: [{ supported: 'yes' }, { origin: 'elastic' }],
+    valid: { q: 'ssh', origin: 'centinela', supported: 'true', enabled: 'false', waiting: 'true' },
+    invalid: [{ supported: 'yes' }, { origin: 'elastic' }, { waiting: 'maybe' }],
   },
   {
     name: 'ruleListItemSchema',
     schema: ruleListItemSchema,
-    valid: { ...validRule, matches: 4 },
-    invalid: [validRule, { ...validRule, matches: -1 }],
+    valid: { ...validRule, matches: 4, waiting: false },
+    invalid: [
+      validRule,
+      { ...validRule, matches: 4 },
+      { ...validRule, matches: -1, waiting: false },
+    ],
   },
   {
     name: 'rulesPageSchema',
     schema: rulesPageSchema,
-    valid: { items: [{ ...validRule, matches: 0 }], nextCursor: null },
+    valid: { items: [{ ...validRule, matches: 0, waiting: true }], nextCursor: null },
     invalid: [{ items: [validRule], nextCursor: null }],
   },
   {
     name: 'ruleDetailResponseSchema',
     schema: ruleDetailResponseSchema,
-    valid: { rule: validRule, source: 'title: Example\n' },
-    invalid: [{ rule: validRule }],
+    valid: { rule: validRule, source: 'title: Example\n', waiting: true },
+    invalid: [
+      { rule: validRule, waiting: true },
+      { rule: validRule, source: '' },
+    ],
   },
   {
     name: 'rulePatchBodySchema',
@@ -301,6 +309,7 @@ const cases: SchemaCase[] = [
               name: 'Password Guessing',
               url: 'https://attack.mitre.org/techniques/T1110/001',
               rules: 2,
+              waiting: 1,
               alerts: 1,
             },
           ],
@@ -309,6 +318,41 @@ const cases: SchemaCase[] = [
     },
     invalid: [
       { tactics: [{ id: 'credential-access', shortname: 'x', name: 'x', techniques: [] }] },
+    ],
+  },
+  {
+    name: 'coverageResponseSchema',
+    schema: coverageResponseSchema,
+    valid: {
+      rules: { enabled: 3, waiting: 2 },
+      techniques: { withRules: 4, seen: 1 },
+      feeds: [
+        {
+          feed: 'windows_sysmon',
+          rules: 2,
+          waiting: 2,
+          techniques: 3,
+          arrives: false,
+          machines: { sending: 0, without: 1 },
+          missing: [{ logsource: { product: 'windows', category: 'process_creation' }, rules: 2 }],
+        },
+      ],
+      unknown: 0,
+    },
+    invalid: [
+      { rules: { enabled: 3, waiting: 2 }, techniques: { withRules: 4, seen: 1 }, feeds: [] },
+      {
+        rules: { enabled: 3, waiting: -1 },
+        techniques: { withRules: 4, seen: 1 },
+        feeds: [],
+        unknown: 0,
+      },
+      {
+        rules: { enabled: 1, waiting: 0 },
+        techniques: { withRules: 1, seen: 1 },
+        feeds: [{ feed: 'macos' }],
+        unknown: 0,
+      },
     ],
   },
   {

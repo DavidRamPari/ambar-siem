@@ -100,6 +100,7 @@ describe("a failure to write a stream's counters (S16-R15)", () => {
         rejected: 0,
         late: 0,
         lastEventTs: new Date('2026-10-21T03:00:05Z'),
+        arrivals: new Set(),
         at: ctx.receivedAt,
       },
     ]);

@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Breakable } from '../components/ui/Breakable';
-import { useAttackMatrix } from '../api/hooks';
+import { useAttackMatrix, useCoverage } from '../api/hooks';
 import { Checkbox, Segmented } from '../components/ui/Fields';
 import { PageHeader } from '../components/ui/PageHeader';
 import { LoadingRegion, Skeleton, SkeletonText } from '../components/ui/Skeleton';
@@ -14,11 +14,15 @@ import { AttackList } from '../features/attack/AttackList';
 import { HEAT_CLASSES, heatLevel } from '../features/attack/heat';
 import {
   activeKey,
-  countKey,
+  countText,
+  hasWaiting,
+  isActive,
+  valueOf,
   type Mode,
   type Tactic,
   type Technique,
 } from '../features/attack/matrix';
+import { WhatToConnect } from '../features/attack/WhatToConnect';
 import { LivePill } from '../features/live/LiveIndicator';
 import { useFormat } from '../lib/format';
 import { usePhone } from '../lib/media';
@@ -51,12 +55,14 @@ export default function AttackPage() {
   const mode: Mode = params.get('view') === 'coverage' ? 'coverage' : 'alerts';
   const showAll = params.get('all') === '1';
 
-  const value = (technique: Technique) => (mode === 'alerts' ? technique.alerts : technique.rules);
   const tactics = matrix.data?.tactics ?? [];
-  const max = Math.max(0, ...tactics.flatMap((tactic) => tactic.techniques.map(value)));
+  const max = Math.max(
+    0,
+    ...tactics.flatMap((tactic) => tactic.techniques.map((tech) => valueOf(mode, tech))),
+  );
   const visible = showAll
     ? tactics
-    : tactics.filter((tactic) => tactic.techniques.some((tech) => value(tech) > 0));
+    : tactics.filter((tactic) => tactic.techniques.some((tech) => isActive(mode, tech)));
   const hidden = tactics.length - visible.length;
 
   function cellHref(technique: Technique): string {
@@ -65,6 +71,12 @@ export default function AttackPage() {
     next.set('technique', technique.id);
     return `/alerts?${next.toString()}`;
   }
+
+  const legend = phone ? null : max > 0 ? (
+    <Legend max={max} mode={mode} />
+  ) : matrix.isPending ? (
+    <LegendSkeleton mode={mode} />
+  ) : null;
 
   return (
     <section>
@@ -82,7 +94,12 @@ export default function AttackPage() {
           </>
         }
       />
-      <div className="mb-2 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div
+        className={clsx(
+          'flex flex-wrap items-center gap-x-5 gap-y-3',
+          mode === 'coverage' ? 'mb-4' : 'mb-2',
+        )}
+      >
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="text-small text-muted max-sm:sr-only">
             {t('attack.mode.label')}
@@ -104,18 +121,19 @@ export default function AttackPage() {
           checked={showAll}
           onChange={(event) => update({ all: event.target.checked ? '1' : undefined })}
         />
-        {phone ? null : max > 0 ? (
-          <Legend max={max} mode={mode} />
-        ) : matrix.isPending ? (
-          <LegendSkeleton mode={mode} />
-        ) : null}
+        {mode === 'alerts' ? legend : null}
       </div>
-      <p className="mb-3.5 text-small text-muted">
-        {hidden > 0 && matrix.data !== undefined ? (
-          <>{t('attack.hiddenTactics', { count: hidden, value: format.number(hidden) })} </>
-        ) : null}
-        {t(mode === 'alerts' ? 'attack.openAlerts' : 'attack.openRules')}
-      </p>
+      {mode === 'coverage' ? <Connect alone={matrix.data === undefined} /> : null}
+      <div className="mb-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <p className="text-small text-muted">
+          {hidden > 0 && matrix.data !== undefined ? (
+            <>{t('attack.hiddenTactics', { count: hidden, value: format.number(hidden) })} </>
+          ) : null}
+          {t(mode === 'alerts' ? 'attack.openAlerts' : 'attack.openRules')}
+        </p>
+        {/* Beside the matrix, which here has what to connect over it. */}
+        {mode === 'coverage' ? legend : null}
+      </div>
 
       {matrix.data === undefined ? (
         matrix.isError ? (
@@ -140,7 +158,6 @@ export default function AttackPage() {
                 mode={mode}
                 max={max}
                 showAll={showAll}
-                value={value}
                 href={cellHref}
               />
             ) : (
@@ -164,7 +181,6 @@ export default function AttackPage() {
                       mode={mode}
                       max={max}
                       showAll={showAll}
-                      value={value}
                       href={cellHref}
                     />
                   ))}
@@ -175,6 +191,28 @@ export default function AttackPage() {
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * What to connect, over the matrix that it would fill (S29). `alone`: the matrix is not there
+ * either, and what went wrong is said once, in its place.
+ */
+function Connect({ alone }: { alone: boolean }) {
+  const { t } = useTranslation();
+  const coverage = useCoverage();
+  if (coverage.data !== undefined) return <WhatToConnect coverage={coverage.data} />;
+  if (coverage.isError) {
+    return alone ? null : (
+      <div className="mb-4">
+        <ErrorState error={coverage.error} onRetry={() => coverage.refetch()} />
+      </div>
+    );
+  }
+  return (
+    <LoadingRegion label={t('attack.connect.loading')} className="mb-5">
+      <Skeleton className="h-64 rounded-panel" />
+    </LoadingRegion>
   );
 }
 
@@ -242,22 +280,20 @@ function TacticColumn({
   mode,
   max,
   showAll,
-  value,
   href,
 }: {
   tactic: Tactic;
   mode: Mode;
   max: number;
   showAll: boolean;
-  value: (technique: Technique) => number;
   href: (technique: Technique) => string;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const active = tactic.techniques.filter((tech) => value(tech) > 0).length;
+  const active = tactic.techniques.filter((tech) => valueOf(mode, tech) > 0).length;
   const techniques = showAll
     ? tactic.techniques
-    : tactic.techniques.filter((tech) => value(tech) > 0);
+    : tactic.techniques.filter((tech) => isActive(mode, tech));
   return (
     <section aria-labelledby={`tactic-${tactic.id}`} className="flex min-w-0 flex-col">
       <header className="mb-2">
@@ -277,9 +313,9 @@ function TacticColumn({
       </header>
       <ul className="flex flex-col gap-1.5">
         {techniques.map((technique) => {
-          const count = value(technique);
-          const level = heatLevel(count, max);
-          const label = t(countKey(mode), { count, value: format.number(count) });
+          const level = heatLevel(valueOf(mode, technique), max);
+          const label = countText(t, format, mode, technique);
+          const blind = level === 0 && isActive(mode, technique);
           return (
             <li key={technique.id}>
               <Link
@@ -289,6 +325,8 @@ function TacticColumn({
                   // Hover is a neutral inner line, not a colour: the fill already carries the count.
                   'flex flex-col gap-[3px] rounded-badge border border-line px-2 py-1.5 text-caption transition-shadow duration-100 hover:ring-1 hover:ring-line-hover hover:ring-inset active:ring-2',
                   HEAT_CLASSES[mode][level],
+                  // It has rules, and none of them has anything to look at.
+                  blind && 'border-dashed border-line-strong',
                 )}
               >
                 <span
@@ -301,7 +339,18 @@ function TacticColumn({
                 </span>{' '}
                 <span className="flex flex-wrap items-baseline justify-between gap-x-1.5 font-mono text-[0.786rem]">
                   <span className="whitespace-nowrap">{technique.id}</span>{' '}
-                  {level > 0 ? (
+                  {hasWaiting(mode, technique) ? (
+                    // The column is narrow: the word is for who cannot see it is a count.
+                    <>
+                      <span aria-hidden="true" className="whitespace-nowrap">
+                        {t('attack.ofRules', {
+                          value: format.number(valueOf(mode, technique)),
+                          total: format.number(technique.rules),
+                        })}
+                      </span>
+                      <span className="sr-only">{label}</span>
+                    </>
+                  ) : level > 0 ? (
                     <span className="whitespace-nowrap">{label}</span>
                   ) : (
                     <span className="sr-only">{label}</span>

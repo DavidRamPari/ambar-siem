@@ -57,6 +57,7 @@ export function createDetector(options: DetectorOptions): DetectionEngine {
     flush: (watermark) => get().flush(watermark),
     snapshot: () => get().snapshot(),
     restore: (snapshot) => get().restore(snapshot),
+    arrivals: (logsources) => get().arrivals(logsources),
     rules: () => get().rules(),
     setRuleEnabled: (id, enabled) => get().setRuleEnabled(id, enabled),
     setRuleLevel: (id, level) => get().setRuleLevel(id, level),

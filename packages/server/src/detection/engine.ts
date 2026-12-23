@@ -9,6 +9,7 @@
  */
 import type { Level, NormalizedEvent, RuleMeta } from '@centinela/shared';
 import type { AlertCandidate, Detector, LeftOut } from '../pipeline/types.js';
+import { createArrivalReader, type ArrivalReader } from './arrivals.js';
 import { correlationCandidate, eventRef, sigmaCandidate } from './candidates.js';
 import { windowsOf } from './correlation/index.js';
 import type {
@@ -41,6 +42,7 @@ export interface DetectionEngine extends Detector {
   setExceptions(exceptions: readonly ExceptionInForce[], countedFrom?: number): void;
   /** What the exceptions left out since the last time this was asked. */
   takeLeftOut(): LeftOut[];
+  arrivals: ArrivalReader;
   /** Newest event time seen (epoch ms), or null before the first event. */
   readonly watermark: number | null;
   /** The correlation windows and the watermark as plain data (ARCHITECTURE §6.3). */
@@ -176,6 +178,7 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
 
   return {
     ruleSet,
+    arrivals: createArrivalReader(ruleSet.sigma.map(({ logsource }) => logsource)),
     get watermark() {
       return watermark;
     },

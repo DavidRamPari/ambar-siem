@@ -298,6 +298,44 @@
     "journald": "journald (systemd journal)",
     "m365_audit": "Microsoft 365 audit log"
   },
+  "feeds": {
+    "windows_sysmon": {
+      "name": "Sysmon on Windows",
+      "what": "A free program from Microsoft that records processes, connections and changes to files and the registry."
+    },
+    "windows_security": {
+      "name": "Windows Security log",
+      "what": "Sign-ins, accounts and permissions. With process creation auditing on, every program that starts too."
+    },
+    "windows_powershell": {
+      "name": "PowerShell on Windows",
+      "what": "The code that PowerShell runs, once script block logging is turned on."
+    },
+    "windows_channels": {
+      "name": "Other Windows logs",
+      "what": "System, Application, Microsoft Defender and those of other parts of Windows."
+    },
+    "linux_sysmon": {
+      "name": "Sysmon on Linux",
+      "what": "The same program for Linux: processes, connections and files."
+    },
+    "linux_logs": {
+      "name": "Linux logs",
+      "what": "SSH, sudo and the other services, from the systemd journal or from their files."
+    },
+    "web_access": {
+      "name": "Web access log",
+      "what": "The requests that nginx or Apache receives."
+    },
+    "fortigate": {
+      "name": "FortiGate firewall",
+      "what": "Web filter, DNS, antivirus and traffic."
+    },
+    "m365": {
+      "name": "Microsoft 365",
+      "what": "Sign-ins and changes to the accounts of the organization."
+    }
+  },
   "outcomes": {
     "success": "Success",
     "failure": "Failure",
@@ -793,23 +831,57 @@
       "coverage": "Rule coverage"
     },
     "legendAlerts": "Alerts per technique",
-    "legendRules": "Rules per technique",
+    "legendRules": "Rules with logs per technique",
     "empty": "No ATT&CK data.",
     "showAll": "Show all techniques",
     "hiddenTactics_one": "{{value}} tactic without activity is hidden. Show all techniques to see it.",
     "hiddenTactics_other": "{{value}} tactics without activity are hidden. Show all techniques to see them.",
     "activeAlerts": "{{value}} of {{total}} techniques with alerts",
-    "activeRules": "{{value}} of {{total}} techniques with rules",
+    "activeRules": "{{value}} of {{total}} techniques covered today",
     "alertsCount_one": "{{value}} alert",
     "alertsCount_other": "{{value}} alerts",
     "rulesCount_one": "{{value}} rule",
     "rulesCount_other": "{{value}} rules",
+    "rulesReady_one": "{{value}} of {{total}} rule",
+    "rulesReady_other": "{{value}} of {{total}} rules",
+    "ofRules": "{{value}} of {{total}}",
     "emptyAlerts": "No alerts in this period",
     "emptyAlertsHint": "Pick a longer period, or color cells by rule coverage to see which techniques Ámbar can detect.",
     "none": "No techniques",
     "loading": "Loading the ATT&CK matrix…",
     "openAlerts": "Select a technique to see its alerts.",
-    "openRules": "Select a technique to see the rules that cover it."
+    "openRules": "Each cell counts the rules that have logs to look at today. Select a technique to see them.",
+    "connect": {
+      "title": "What to connect",
+      "ready": "{{value}} of {{total}} rules have logs to look at",
+      "nothing": "Every enabled rule has logs to look at.",
+      "rules_one": "{{value}} more rule would work",
+      "rules_other": "{{value}} more rules would work",
+      "techniques_one": "{{value}} new technique would be seen",
+      "techniques_other": "{{value}} new techniques would be seen",
+      "gain": "{{rules}}.",
+      "gains": "{{rules}} and {{techniques}}.",
+      "sending_one": "{{value}} host sends it.",
+      "sending_other": "{{value}} hosts send it.",
+      "uploaded": "It has only come in files uploaded by hand.",
+      "without_one": "Missing from {{value}} host.",
+      "without_other": "Missing from {{value}} hosts.",
+      "absent": "Nobody sends it.",
+      "lacks": "Not arrived: {{logs}}.",
+      "rest": "{{value}} more",
+      "whole": "Already arriving: {{feeds}}.",
+      "but": "{{name}} (without {{logs}})",
+      "more": "Show {{value}} more",
+      "less": "Show fewer",
+      "unknown_one": "What {{value}} host sends is not known yet: nothing has come from it since Ámbar was last updated.",
+      "unknown_other": "What {{value}} hosts send is not known yet: nothing has come from them since Ámbar was last updated.",
+      "go": {
+        "hosts": "See the hosts",
+        "add": "Add a host",
+        "connectors": "See the connectors"
+      },
+      "loading": "Loading what to connect…"
+    }
   },
   "rules": {
     "filters": {
@@ -820,6 +892,7 @@
       "origin": "Origin",
       "supported": "Support",
       "enabled": "State",
+      "waiting": "Only those without logs",
       "chip": "{{label}}: {{value}}",
       "all": "all",
       "techniquePlaceholder": "ATT&CK technique, e.g. T1110"
@@ -864,6 +937,7 @@
     "unsupported": "Unsupported",
     "enabled": "Enabled",
     "disabled": "Disabled",
+    "waiting": "No logs",
     "viewSource": "View the rule on SigmaHQ",
     "noLink": "Ámbar rule (in this repository)",
     "empty": "No rule matches these filters.",
@@ -886,6 +960,8 @@
     "sourceHint": "The rule exactly as Ámbar loads it from the repository.",
     "stateEnabled": "Enabled: Ámbar checks every incoming event against it.",
     "stateDisabled": "Disabled: Ámbar skips it until you enable it again.",
+    "stateWaiting": "It has nothing to look at today: no logs of its kind arrive.",
+    "whatToConnect": "See what to connect",
     "stateUnsupported": "The engine cannot run this rule: {{reason}}",
     "dates": "{{date}}, modified {{modified}}",
     "loading": "Loading the rule…",

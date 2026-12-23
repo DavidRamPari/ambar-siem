@@ -24,6 +24,7 @@ import {
   type StatsOverviewQuery,
   type StatsOverviewResponse,
 } from '@centinela/shared';
+import { mockWaits } from '../features/attack/mocks';
 import { matchesSearch, valueOf } from './event-search';
 import type { MockDb } from './fixtures/build';
 import { mockMonitor } from './fixtures/monitors';
@@ -179,11 +180,13 @@ export function listRules(db: MockDb, query: RulesQuery): Page<RuleListItem> {
         (!query.technique || rule.techniques.includes(query.technique)) &&
         (!query.origin || rule.origin === query.origin) &&
         (query.supported === undefined || rule.supported === query.supported) &&
-        (query.enabled === undefined || rule.enabled === query.enabled),
+        (query.enabled === undefined || rule.enabled === query.enabled) &&
+        (query.waiting === undefined || mockWaits(rule) === query.waiting),
     )
     .map((rule) => ({
       ...rule,
       matches: db.alerts.filter((alert) => alert.ruleId === rule.id).length,
+      waiting: mockWaits(rule),
     }));
   // Rules are ordered by level and title; the cursor is an opaque offset.
   const offset = query.cursor ? Number((decodeCursor(query.cursor) ?? '').replace(/^o:/, '')) : 0;
@@ -268,9 +271,13 @@ export function overviewStats(db: MockDb, query: StatsOverviewQuery): StatsOverv
 export function attackMatrix(db: MockDb, query: AttackQuery): AttackResponse {
   const range = resolveRange(query);
   const ruleCounts = new Map<string, number>();
+  const waiting = new Map<string, number>();
   for (const rule of db.rules) {
     if (!rule.supported || !rule.enabled) continue;
-    for (const id of rule.techniques) ruleCounts.set(id, (ruleCounts.get(id) ?? 0) + 1);
+    for (const id of rule.techniques) {
+      ruleCounts.set(id, (ruleCounts.get(id) ?? 0) + 1);
+      if (mockWaits(rule)) waiting.set(id, (waiting.get(id) ?? 0) + 1);
+    }
   }
   const alertCounts = new Map<string, number>();
   for (const alert of db.alerts) {
@@ -282,6 +289,7 @@ export function attackMatrix(db: MockDb, query: AttackQuery): AttackResponse {
     name: technique.name,
     url: technique.url,
     rules: ruleCounts.get(technique.id) ?? 0,
+    waiting: waiting.get(technique.id) ?? 0,
     alerts: alertCounts.get(technique.id) ?? 0,
   });
 

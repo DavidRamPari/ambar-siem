@@ -41,6 +41,8 @@ export interface TestAppOptions {
   logStream?: DestinationStream;
   /** What searches may take of the database (S20). */
   searchLimits?: SearchLimits;
+  /** The clock that says who has sent something lately (S29). */
+  coverageNow?: () => Date;
 }
 
 /** The default network of connectors in tests: none. */
@@ -59,7 +61,11 @@ export function createTestApp(options: TestAppOptions) {
     ...options.env,
   });
   const detector = createDetector({ rulesDir: join(repoRoot, 'rules') });
-  const rules = createRuleCatalog({ engine: detector, pool: options.pool });
+  const rules = createRuleCatalog({
+    engine: detector,
+    pool: options.pool,
+    ...(options.coverageNow === undefined ? {} : { now: options.coverageNow }),
+  });
   const hub = createSseHub(options.hub);
   const logger = createLogger(config, options.logStream);
   const pipeline = createPipeline({

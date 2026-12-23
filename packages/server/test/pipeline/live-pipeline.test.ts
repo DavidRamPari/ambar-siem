@@ -439,6 +439,8 @@ describe('streams', () => {
       { streamId: 'stream-web-01' },
       { streamId: 'stream-web-01' },
     ]);
+    // What the lines of the parser are for the rules (S29).
+    const arrivals = new Set(['linux_logs linux||', 'linux_logs linux|auth|']);
     expect(streams.counts).toEqual([
       {
         id: 'stream-bastion-01',
@@ -446,6 +448,7 @@ describe('streams', () => {
         rejected: 0,
         late: 0,
         lastEventTs: at(50),
+        arrivals,
         at: ctx.receivedAt,
       },
       {
@@ -454,6 +457,7 @@ describe('streams', () => {
         rejected: 1,
         late: 2,
         lastEventTs: at(60),
+        arrivals,
         at: ctx.receivedAt,
       },
     ]);
