@@ -155,6 +155,9 @@ function Answer({ hunt, rule }: { hunt: Hunt; rule: RuleMeta }) {
             {t('hunt.none', { from: format.date(hunt.from), to: format.date(hunt.to) })}
           </p>
         ) : null}
+        {hunt.leftOut > 0 ? (
+          <p>{t('hunt.leftOut', { count: hunt.leftOut, value: format.number(hunt.leftOut) })}</p>
+        ) : null}
         {hunt.firstMatch && hunt.lastMatch && hunt.matches > 1 ? (
           <p className="text-muted">
             {t('hunt.between', {

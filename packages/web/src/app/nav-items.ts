@@ -5,6 +5,7 @@
 import {
   Activity,
   Bell,
+  BellOff,
   Cable,
   FileUp,
   Grid3x3,
@@ -25,6 +26,7 @@ export type NavKey =
   | 'events'
   | 'attack'
   | 'rules'
+  | 'exceptions'
   | 'hosts'
   | 'connectors'
   | 'ingest'
@@ -52,6 +54,7 @@ export const NAV_GROUPS: ReadonlyArray<{ key: NavGroupKey; items: readonly NavIt
       { to: '/events', key: 'events', icon: Activity },
       { to: '/attack', key: 'attack', icon: Grid3x3 },
       { to: '/rules', key: 'rules', icon: ScrollText },
+      { to: '/exceptions', key: 'exceptions', icon: BellOff },
     ],
   },
   {

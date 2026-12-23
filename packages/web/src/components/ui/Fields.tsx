@@ -23,21 +23,33 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: string;
   ref?: Ref<HTMLInputElement>;
+  /** Keep the label for assistive technology only (a field beside what it is about). */
+  hideLabel?: boolean;
+  /** For what is copied from a log, where every character counts. */
+  mono?: boolean;
 }
 
-export function TextField({ label, hint, className, id, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  className,
+  id,
+  hideLabel = false,
+  mono = false,
+  ...props
+}: TextFieldProps) {
   const generated = useId();
   const inputId = id ?? generated;
   const hintId = hint ? `${inputId}-hint` : undefined;
   return (
     <div className={clsx('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className={labelClass}>
+      <label htmlFor={inputId} className={hideLabel ? 'sr-only' : labelClass}>
         {label}
       </label>
       <input
         id={inputId}
         aria-describedby={hintId}
-        className={clsx(controlClass, 'h-10')}
+        className={clsx(controlClass, 'h-10', mono && 'font-mono')}
         {...props}
       />
       {hint ? (
@@ -52,21 +64,31 @@ export function TextField({ label, hint, className, id, ...props }: TextFieldPro
 interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string;
   hint?: string;
+  hideLabel?: boolean;
+  mono?: boolean;
 }
 
-export function TextArea({ label, hint, className, id, ...props }: TextAreaProps) {
+export function TextArea({
+  label,
+  hint,
+  className,
+  id,
+  hideLabel = false,
+  mono = false,
+  ...props
+}: TextAreaProps) {
   const generated = useId();
   const inputId = id ?? generated;
   const hintId = hint ? `${inputId}-hint` : undefined;
   return (
     <div className={clsx('flex flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className={labelClass}>
+      <label htmlFor={inputId} className={hideLabel ? 'sr-only' : labelClass}>
         {label}
       </label>
       <textarea
         id={inputId}
         aria-describedby={hintId}
-        className={clsx(controlClass, 'py-2')}
+        className={clsx(controlClass, 'py-2', mono && 'font-mono')}
         {...props}
       />
       {hint ? (

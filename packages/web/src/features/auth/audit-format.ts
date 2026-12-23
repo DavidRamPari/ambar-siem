@@ -23,5 +23,6 @@ export function targetLink(entry: AuditEntry): string | undefined {
   if (['rule.update', 'hunt.start', 'hunt.stop'].includes(entry.action)) {
     return `/rules/${encodeURIComponent(entry.target)}`;
   }
+  if (entry.action.startsWith('exception.')) return '/exceptions';
   return undefined;
 }

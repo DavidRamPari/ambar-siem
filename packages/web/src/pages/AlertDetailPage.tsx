@@ -31,6 +31,7 @@ import { OnThisHost } from '../features/alerts/OnThisHost';
 import { RulePanel } from '../features/alerts/RulePanel';
 import { Timeline } from '../features/alerts/timeline/Timeline';
 import { TechniqueList } from '../features/attack/TechniqueList';
+import { AlertException } from '../features/exceptions/AlertException';
 import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
 import { WhyPanel } from '../features/alerts/WhyPanel';
 import { useTriage } from '../features/alerts/use-triage';
@@ -195,6 +196,7 @@ function AlertView({
         <div className={BESIDE}>
           <div className="flex flex-col gap-4 xl:sticky xl:top-6">
             <TriagePanel triage={triage} />
+            {rule ? <AlertException alert={alert} /> : null}
             {alert.host && !system ? (
               <OnThisHost
                 alert={alert}

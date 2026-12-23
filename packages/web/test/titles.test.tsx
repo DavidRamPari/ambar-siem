@@ -60,6 +60,12 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     es: () => `${firstRule().title} · Ámbar`,
   },
   {
+    name: 'exceptions',
+    path: () => '/exceptions',
+    en: () => 'Exceptions · Ámbar',
+    es: () => 'Excepciones · Ámbar',
+  },
+  {
     name: 'ingest',
     path: () => '/ingest',
     en: () => 'Ingest · Ámbar',
