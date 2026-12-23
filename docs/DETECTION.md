@@ -71,19 +71,43 @@ A rule that uses one of these is listed as unsupported with the reason code show
 | `timeframe` in a single-event rule | `detection:timeframe` |
 | Multi-document YAML (rule collections) | `yaml:multi-document` |
 | Regular expressions RE2 cannot compile | `regex:not-re2` |
-| Correlation conditions `lt`, `lte`, `eq` (absence-style rules), `temporal` with a condition, correlation `aliases` | `correlation:condition`, `correlation:aliases` |
+| A correlation condition that no number meets, or that its type cannot use (`temporal_ordered` with an upper limit, `value_sum` of two fields, more than 1,000 different values) | `correlation:condition` |
+| A correlation alias that nothing uses, or without a field for one of its rules | `correlation:aliases` |
 
 ## Correlation
 
-Centinela implements a subset of the Sigma correlation specification ([ARCHITECTURE.md](ARCHITECTURE.md) §6):
+Centinela implements the Sigma correlation specification 2.1.0 ([ARCHITECTURE.md](ARCHITECTURE.md) §6):
 
-- **Types:** `event_count` (matches in the window), `value_count` (distinct values of `condition.field`), `temporal` (every referenced rule matched, any order) and `temporal_ordered` (in the listed order).
-- **Windows** run on event time: `timespan` (or `timeframe`) is a sliding window `[t − timespan, t]` per group, conditions (`gt`, `gte`, combined with AND) are evaluated on every new match, and when a correlation fires it emits one candidate with its contributing events (the latest 100) and clears that group's window.
+- **Types:** `event_count` (matches in the window), `value_count` (distinct values of `condition.field`, or of several fields together), `value_sum`, `value_avg`, `value_median` and `value_percentile` (of the numbers in it), `temporal` (every referenced rule matched, any order, or as many of them as `condition` says) and `temporal_ordered` (in the listed order).
+- **Conditions:** `gt`, `gte`, `lt`, `lte`, `eq` and `neq`, combined with AND.
+- **Windows** run on event time, and what the condition asks for says when they are decided. With only `gt` and `gte`, `timespan` (or `timeframe`) is a sliding window `[t − timespan, t]` per group and each new match can complete it. When only zero meets the condition, it is a silence: a whole timespan after the last match. With anything else, a window begins with the first match and is decided when it ends. When a correlation fires it emits one candidate with its contributing events (the latest 100) and clears that group's window.
+- **Aliases** give one name to what the events of each rule call differently, in `group-by` and in `condition.field`.
 - **Groups** are the `group-by` values from the event's fields; an event missing one does not take part.
 - **Chaining:** a correlation may reference another correlation. The inner firing counts as one match of the outer rule, at the time of its last event and with its group's values. Correlations are evaluated in dependency order; unknown references and cycles make a correlation unsupported. `centinela-ssh-bruteforce-success` chains on `centinela-ssh-bruteforce`, so a member of staff who mistypes a password twice and then signs in never fires it.
 - **`generate: false`** silences only the Sigma rules a correlation references (building blocks, such as the single failed SSH sign-in), not referenced correlations: the brute-force alert still appears next to the "brute force then success" alert (decision D-010; pySigma silences both).
 - **Late events:** the pipeline hands events over in order (below). One that still arrives out of order is accepted up to 60 seconds behind its group's newest match; older ones are stored but ignored by correlation. A group is dropped one timespan after it last took a match, counted on the detector's clock (the newest detection time seen), so a machine that is late for good keeps its windows ([Late events](#late-events)).
-- **Bounded state:** at most 1,000 matches per group and 100,000 groups per correlation (oldest dropped first), and `value_count` keeps one entry per distinct value, because IP addresses and user names in logs are attacker-chosen.
+- **Bounded state:** at most 1,000 matches per group and 100,000 groups per correlation (oldest dropped first), and `value_count` keeps one entry per distinct value, because IP addresses and user names in logs are attacker-chosen. A sum joins the matches past a thousand, and a percentile keeps some of the numbers past a thousand (§6).
+
+An absence is written like any other correlation. This one fires when a host that backed up does not do it again in a day:
+
+```yaml
+correlation:
+  type: event_count
+  rules:
+    - backup-finished
+  group-by:
+    - host.name
+  timespan: 26h
+  condition:
+    eq: 0
+```
+
+Four things to know when you write one:
+
+- **It has to have happened once.** A group is known from its first match, so a host that never backed up raises nothing.
+- **Leave some margin in the timespan.** A daily job does not end at the same second each day, so 26 hours and not 24.
+- **Something has to arrive.** Time moves with the events of every source. When nothing arrives from anywhere, what tells you is the monitor of silent hosts, on the Hosts page.
+- **Group by what you have few of,** like hosts or jobs. With `source.ip`, a condition as "fewer than five" is true of nearly every address that visits a website, and each one is an alert.
 
 Centinela's correlation rules:
 
@@ -287,7 +311,9 @@ So on Linux a rule about a web shell that asks for the parent (`nginx`, `php-fpm
 - On Windows it offers the Security, System, PowerShell, Microsoft Defender and Sysmon logs since S14c ([decisions/S14c.md](decisions/S14c.md)). Without script block logging turned on, Windows PowerShell records only the scripts it finds suspicious, so most of the 165 script block rules see little. PowerShell 7 writes to a log of its own, which is not offered.
 - Microsoft 365 (S17): forwarding outside is read from e-mail addresses only, so a rule that forwards to a contact named by its display name or alias, `Set-Mailbox -ForwardingAddress` naming a contact, a transport rule and a rule made in desktop Outlook (`UpdateInboxRules`) raise nothing. (Anything with an `@` counts as an address: one that is not plain ASCII, or is written with a final dot, is outside unless its domain is the organization's, S17-R10.) Microsoft's feed can deliver the same record twice; Centinela stores it once, by its `Id`, so a count is not reached with half the events (S17-R15). That holds for nine days after a record was stored and for ids that are GUIDs, as the schema says they are: a record repeated later, or with another kind of id, is stored again and counts again. A second factor removed as `Update user.` with a change to `StrongAuthenticationMethod` raises nothing. There is no password-spraying rule for Microsoft 365. Records arrive in blobs, out of their order across blobs and up to hours after they happened, so they are evaluated as late events: a brute force split across two blobs whose order is reversed by more than 60 seconds can be missed. SigmaHQ's four `m365` audit rules would read these events as they are, but are not vendored.
 - The Windows parser reads the Sysmon, Security and PowerShell script block events in depth; for other channels it gives the Sigma service and the event data only, and Security's registry auditing (4657) gets no registry category.
-- The Sigma features in "Not supported" above, in particular range and absence conditions in correlations.
+- The Sigma features in "Not supported" above.
+- After the server or a network has been down, the first machine that sends what it held back moves the time, and for a moment the others look silent. A rule that waits for a silence shorter than the outage tells it of each of them; one with a day of margin does not ([decisions/S24.md](decisions/S24.md), S24-04).
+- `value_percentile` is the percentile of the numbers in a field, as pySigma converts it. The specification's own example asks for something else, the processes whose name is less than one percent of all of them, and a rule like that never fires here, because a name is not a number ([decisions/S24.md](decisions/S24.md), S24-05).
 - Correlation state lives in one process (decision D-003): several server processes would not share windows. A restart keeps them (above).
 - A host whose clock is more than the reorder window behind the others is always late: its events are evaluated on arrival, in their own order, and counted as late. Its own correlations work, but a match more than 60 seconds older than the newest match of its group is ignored, so a rule that groups by address alone does not add what an address did on a late host to what it did on a punctual one. A host whose clock is ahead is evaluated at the time its events were received.
 - Alerts held after a failed write live in memory, at most 10,000 of them; past that the oldest are dropped and logged, and so is an alert PostgreSQL refuses for its data. While alerts are held no checkpoint is saved, so a restart evaluates their events again and their `count` can include matches twice ([decisions/S11.md](decisions/S11.md), S11-06).

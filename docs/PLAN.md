@@ -760,3 +760,31 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S21b.** Which exception came closest, and the reasons of each event of an alert (S21b-04).
+
+---
+
+## S24 — The whole correlation specification
+
+**Depends on.** S12 for the order of the events and the checkpoint, S21 for a rule over the stored events, and S21b for what an alert says of its correlation.
+
+**Owns.** `detection/correlation/` in `packages/server/src/`, with what `detection/engine.ts`, `snapshot.ts`, `hunt.ts`, `why.ts` and `rules/ruleset.ts` need for it; `packages/shared/src/why.ts`; the texts of `features/alerts/WhyPanel.tsx` and `features/rules/HistoryPanel.tsx`; `docs/decisions/S24.md`; §6 of the architecture; and, in the two READMEs, the sentences that say what the engine lacks.
+
+**Goal.** Any correlation that the Sigma specification 2.1.0 allows can be loaded, and "this stopped happening" is one of them.
+
+**Build.**
+
+1. The operators `lt`, `lte`, `eq` and `neq`, with ranges; the types `value_sum`, `value_avg`, `value_median` and `value_percentile`; `temporal` with a condition; several fields in `value_count`; and aliases.
+2. Windows that time decides, with the detector's clock and never the server's: the end of a window, and a silence.
+3. The same over the stored events, in the saved state of the detector and in the reason of an alert.
+
+**Acceptance.**
+
+- Tests at the boundary values of every operator and type.
+- Rules and events drawn at random give what a reference gives that goes over every match again each time, also when the server restarts in between; and windows are the same when events arrive some seconds late.
+- Absence is evaluated on event time: the same events give the same alerts whenever they are read.
+- The rules that there are fire as before, at the same speed, and their saved windows are still good after the update.
+- What is kept of a group has a limit, whatever an attacker sends.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S24.** Rules that use it, how much a sum or an average was in the alert, and a list of who should be there (S24-08 and S24-09).
