@@ -173,12 +173,30 @@ Measured on the development machine: a snapshot with 200 open groups is 0.16 MB 
 
 - **Deduplication key:** rule and group key for correlations; rule, host and the first present of source IP, user or image for single-event rules.
 - **Suppression:** a match whose key has an open (`new` or `acknowledged`) alert seen in the last 15 minutes folds into it: the count grows, `lastSeen` moves, events are linked (at most 100) and entities merged (at most 100 each). Otherwise a new alert starts. The PostgreSQL sink does this in one transaction under one advisory lock, so the server and `npm run ingest` or `npm run demo` can write to the same database ([decisions/S4.md](decisions/S4.md), S4-01).
+- **Exceptions:** what one leaves out raises no alert ([Noise](#noise)).
 - **Triage:** `new` → `acknowledged` → `closed` (a resolution is required), and `closed` → `new` to reopen; every change is audited and published on the live stream.
 - Each alert carries its rule's ATT&CK techniques; tactics come from the ATT&CK data in `data/mitre-attack/`, not from the rule's tactic tags.
 
 ## Over what is stored
 
 A rule can also be run over the events that are stored, from its page (S21). The engine is this same one with that rule alone and, for a correlation, the ones it refers to, so it gives the matches that it would have given live. `packages/server/test/detection/hunt.test.ts` holds it to that, over three days of the demo and an event of every kind of log; with `HUNTS=all` it goes through every rule there is. PostgreSQL leaves out the events that do not say what the rule needs, by the words in it ([ARCHITECTURE.md](ARCHITECTURE.md#57-a-rule-over-the-stored-events-s21) §5.7). It raises no alerts: it says how many there would have been. The days in the archive (S22) are not looked at until they are brought back, and the page says which part of the period that is.
+
+## Noise
+
+Much of what a rule says in a new place is true and of no interest: the backup server that signs in every night, the scanner of the security team, a script of the house that looks like an attack. An exception says so once (S26). It is written from an alert, from the page of its rule or from the Exceptions page, which begins with the rules that raised the most alerts, how many of the closed ones were nothing, and the host, the user or the address that is in more than half of them.
+
+What makes a good one:
+
+- **Say as much as is true.** The user `backup` from the address `10.0.0.5` is better than either of the two alone.
+- **Prefer what an attacker does not choose.** Whoever runs a command writes its command line, and a web client its user agent and its URL. An exception that looks only at one of those lets in whoever guesses it. The address, the host and the user cost more to have.
+- **Look at the number.** Before it is saved, the page says how many alerts of the last thirty days there would not have been. If it is none, a value is not what the event says. If it is all of them, turning the rule off is more honest.
+- **Give it the time that it needs.** Every exception ends, after a year at most, and the rule speaks again. The page says which ones are about to, and how many times each kept its rule quiet: one that never did can go.
+
+An exception decides about the alerts of its rule and about nothing else. The events are stored and found as always, and the correlations that count the rule go on counting: with an exception for the brute force of one address, because a server there has an old password, a sign-in from it that works after all those failures still raises its own alert. If that is normal too, it can have an exception of its own. A correlation has them like any rule, for what its events have in common.
+
+Two more things are decided on the page of a rule: whether it runs, and the level of its alerts in this place. Running it over what is stored says how many of its matches an exception leaves out, apart from the ones that it found.
+
+How it works is in [ARCHITECTURE.md](ARCHITECTURE.md#59-exceptions-and-levels-s26) §5.9, and why, in [decisions/S26.md](decisions/S26.md).
 
 ## Performance
 

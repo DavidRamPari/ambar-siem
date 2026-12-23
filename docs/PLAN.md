@@ -818,3 +818,35 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S24.** Rules that use it, how much a sum or an average was in the alert, and a list of who should be there (S24-08 and S24-09).
+
+---
+
+## S26 — Exceptions, levels and noise
+
+**Depends on.** S20 for the fields of an event, S21 for a rule over the stored events, S21b for the page of an alert, and S24 for what a correlation counts. It runs before S25 ([decisions/S26.md](decisions/S26.md)).
+
+**Owns.** `packages/shared/src/exceptions.ts`; `packages/server/migrations/017_rule-exceptions.sql`; `detection/exceptions.ts`, `db/exceptions.ts`, `db/exception-reach.ts`, `db/noise.ts` and `routes/exceptions.ts` in `packages/server/src/`, with what `detection/engine.ts`, `pipeline/`, `hunts.ts` and `db/rule-state.ts` need for them; `packages/web/src/features/exceptions/` and `features/rules/RuleLevel.tsx`; `docs/decisions/S26.md`; §5.9 and §8.9 of the architecture.
+
+**Goal.** Whoever looks after a network says once what is normal in it, and the rules stop telling it, without anything else going unnoticed.
+
+**Build.**
+
+1. Exceptions for a rule, for a correlation or for every rule: what the event has to say, who decided it, why and until when.
+2. The engine applies them to the alerts and to nothing else, and counts what they leave out.
+3. How many alerts of the last thirty days one would have left out, before it is saved, with a way to close the open ones.
+4. Another level for the alerts of a rule.
+5. The rules that raise the most alerts, how many were nothing, and what most of them have in common.
+6. All of it in the API and in the audit log; and in the dashboard, from an alert, from the page of a rule and in a page of its own.
+7. The exceptions in a rule over the stored events.
+
+**Acceptance.**
+
+- With exceptions drawn at random over the demo's data, the alerts are the ones that there were without them but for those that a reference says, and the correlations are the same.
+- One that ended, or whose time is over, leaves out nothing that happened later, and an event that arrives late is treated by when it happened.
+- What is left out is counted once, also when a write fails.
+- What was in force is in force after a restart.
+- Nothing that is written in an exception is run as a pattern, as SQL or as HTML.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S26.** Exceptions as Sigma filters, to share them between installations; somebody else who has to agree with one (S32); and saying on an alert which exception was near.
