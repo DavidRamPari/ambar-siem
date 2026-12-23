@@ -1,4 +1,5 @@
 import type { Alert, AlertDetailResponse, NormalizedEvent } from '@centinela/shared';
+import { clsx } from 'clsx';
 import {
   ChevronLeft,
   ChevronRight,
@@ -31,6 +32,7 @@ import { RulePanel } from '../features/alerts/RulePanel';
 import { Timeline } from '../features/alerts/timeline/Timeline';
 import { TechniqueList } from '../features/attack/TechniqueList';
 import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
+import { WhyPanel } from '../features/alerts/WhyPanel';
 import { useTriage } from '../features/alerts/use-triage';
 import { PlaybookPanel } from '../features/alerts/playbook/PlaybookPanel';
 import { isLanguage } from '../i18n';
@@ -146,7 +148,7 @@ function AlertView({
   const { t, i18n } = useTranslation();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const phone = usePhone();
-  const { alert, rule, monitor, events } = data;
+  const { alert, rule, monitor, events, why } = data;
   const system = alert.ruleType === 'system';
   const triage = useTriage(alert);
 
@@ -160,12 +162,22 @@ function AlertView({
         actions={phone ? undefined : <AcknowledgeButton triage={triage} className="xl:hidden" />}
       />
       {refreshFailed ? <RefreshFailed error={refreshFailed} onRetry={onRetry} /> : null}
-      <div className={COLUMNS}>
+      <div className={clsx(COLUMNS, why ? SIX_ROWS : FIVE_ROWS)}>
         <WhatHappened
           alert={alert}
           description={rule?.description ?? (monitor ? monitor.description[language] : null)}
           events={events}
         />
+        {why ? (
+          <WhyPanel
+            why={why}
+            eventTime={
+              why.type === 'sigma' && events.length > 1
+                ? events.find((event) => event.id === why.eventId)?.ts
+                : undefined
+            }
+          />
+        ) : null}
         <Panel
           title={t('alertDetail.timeline.title')}
           aside={system ? undefined : t('alertDetail.timeline.count', { count: events.length })}
@@ -424,11 +436,14 @@ function TechnicalDetails({ alert }: { alert: Alert }) {
  * have a dozen steps, which made it 1,500 px tall next to an empty half of the page. The
  * page's order is the reading order, so on a phone the controls follow the evidence.
  *
- * The five panels of the reading column take the rows; the last row takes what is left when
- * the controls are the taller side, so no panel is stretched.
+ * The panels of the reading column take the rows: five, or six when it is known why the rule
+ * was triggered. The last row takes what is left when the controls are the taller side, so no
+ * panel is stretched.
  */
 const COLUMNS =
-  'grid grid-cols-1 gap-4 *:min-w-0 xl:grid-cols-[minmax(0,1fr)_360px] xl:grid-rows-[repeat(4,auto)_1fr] xl:*:col-start-1 xl:*:last:self-start';
+  'grid grid-cols-1 gap-4 *:min-w-0 xl:grid-cols-[minmax(0,1fr)_360px] xl:*:col-start-1 xl:*:last:self-start';
+const FIVE_ROWS = 'xl:grid-rows-[repeat(4,auto)_1fr]';
+const SIX_ROWS = 'xl:grid-rows-[repeat(5,auto)_1fr]';
 const BESIDE = 'xl:col-start-2! xl:row-start-1 xl:row-end-[-1]';
 const ALREADY_SAID = ['summary'] as const;
 const PANEL = 'rounded-panel border border-line bg-raised px-4 py-4';
@@ -463,7 +478,7 @@ function AlertDetailSkeleton() {
           </span>
         }
       />
-      <div className={COLUMNS}>
+      <div className={clsx(COLUMNS, FIVE_ROWS)}>
         <div className={FRAME}>
           <p className="text-lead font-bold text-fg">{t('alertDetail.whatHappened')}</p>
           <SkeletonLines lines={2} className="mt-1 max-w-prose text-lead" />

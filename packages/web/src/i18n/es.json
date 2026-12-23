@@ -527,6 +527,46 @@
       "count_one": "{{count}} evento",
       "count_other": "{{count}} eventos, del más antiguo al más reciente"
     },
+    "why": {
+      "title": "Por qué se disparó",
+      "event": "Evento del {{time}}",
+      "line": "La línea del registro",
+      "kinds": {
+        "is": "es",
+        "contains": "contiene",
+        "starts": "empieza con",
+        "ends": "termina en",
+        "pattern": "tiene la forma",
+        "regex": "cumple la expresión",
+        "network": "está en la red",
+        "lt": "es menor que",
+        "lte": "es como máximo",
+        "gt": "es mayor que",
+        "gte": "es como mínimo",
+        "exists": "está en el evento",
+        "absent": "no está en el evento o está vacío",
+        "same": "es igual que"
+      },
+      "encodings": {
+        "base64": "en base64",
+        "utf16": "en UTF-16"
+      },
+      "cut_one": "{{value}} carácter omitido",
+      "cut_other": "{{value}} caracteres omitidos",
+      "exceptions": "La regla también tiene excepciones, y este evento no es ninguna de ellas.",
+      "onlyExceptions": "La regla toma todos los eventos de este tipo salvo unas excepciones, y este evento no es ninguna de ellas.",
+      "counts": {
+        "event_count_one": "Se dispara con {{value}} o más eventos en {{span}}.",
+        "event_count_other": "Se dispara con {{value}} o más eventos en {{span}}.",
+        "value_count_one": "Se dispara con {{value}} o más valores distintos de {{field}} en {{span}}.",
+        "value_count_other": "Se dispara con {{value}} o más valores distintos de {{field}} en {{span}}.",
+        "temporal": "Se dispara cuando hay eventos de todas estas reglas en {{span}}.",
+        "temporal_ordered": "Se dispara cuando hay eventos de estas reglas, en este orden, en {{span}}."
+      },
+      "rules_one": "Regla",
+      "rules_other": "Reglas",
+      "same": "Igual en todos"
+    },
     "rule": {
       "title": "La regla",
       "missing": "Esta regla ya no está cargada; la atribución de abajo se guardó con la alerta."

@@ -58,6 +58,8 @@ const TEXT_PAIRS: Array<[fg: string, bg: string]> = [
   ['rail-faint', 'bg'],
   ['rail-faint', 'hover'],
   ['rail-faint', 'selected'],
+  // What a rule looked for, in what the event says.
+  ['fg', 'mark'],
   ['accent-text', 'bg'],
   ['accent-text', 'raised'],
   ['accent-text', 'selected'],

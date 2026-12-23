@@ -27,6 +27,7 @@ import {
 import { matchesSearch, valueOf } from './event-search';
 import type { MockDb } from './fixtures/build';
 import { mockMonitor } from './fixtures/monitors';
+import { mockWhy } from './fixtures/why';
 
 const DAY = 24 * 60 * 60 * 1000;
 const BUCKET_MS = { '5m': 5 * 60 * 1000, '1h': 60 * 60 * 1000, '1d': DAY } as const;
@@ -160,7 +161,8 @@ export function alertDetail(db: MockDb, id: string) {
   const system = alert.ruleType === 'system';
   const rule = system ? null : (db.rules.find((r) => r.id === alert.ruleId) ?? null);
   const monitor = system ? mockMonitor(alert.ruleId) : null;
-  const detail: AlertDetailResponse = { alert, rule, monitor, events };
+  const why = rule === null ? null : mockWhy(rule, db.rules, events);
+  const detail: AlertDetailResponse = { alert, rule, monitor, events, why };
   return detail;
 }
 

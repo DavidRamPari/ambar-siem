@@ -34,6 +34,7 @@ import { isLanguage } from '../../i18n';
 import { eventExcerpt } from '../events/gist';
 import { AlertSummary } from './AlertSummary';
 import { OnThisHost } from './OnThisHost';
+import { Reasons } from './WhyPanel';
 
 interface AlertSidePanelProps {
   alert: Alert;
@@ -90,6 +91,7 @@ export function AlertSidePanel({
   // The events come oldest first. The last one is what completed the alert: the sign-in that
   // worked, not the first of the failures before it.
   const lastEvent = detail.data?.events.at(-1);
+  const why = detail.data?.why;
   const user = alert.entities.users[0];
   const technique = alert.techniques[0];
   const techniqueName = technique ? index.data?.technique(technique)?.name : undefined;
@@ -191,6 +193,13 @@ export function AlertSidePanel({
             </Fact>
           </dl>
         </div>
+
+        {why?.type === 'sigma' ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <h3 className="mb-1 text-small font-bold text-muted">{t('alertDetail.why.title')}</h3>
+            <Reasons why={why} narrow />
+          </div>
+        ) : null}
 
         {alert.host ? <OnThisHost alert={alert} host={alert.host} className="mt-4" /> : null}
 
