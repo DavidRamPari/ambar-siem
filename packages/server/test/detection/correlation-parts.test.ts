@@ -67,6 +67,26 @@ describe('the number that a field says', () => {
       expect(numberOf(text)).toBeNull();
     },
   );
+
+  it('is read once, however long the text that is not one (S18-S31 review)', () => {
+    // As long as a field can be. Each of these took from 10 to 38 ms: the digits before a
+    // dot that is not there were tried as two runs, cut at every place.
+    const nines = (count: number) => '9'.repeat(count);
+    const texts = [
+      `${nines(8191)}x`,
+      `${nines(4000)}.${nines(4190)}x`,
+      `${nines(4000)}e${nines(4190)}x`,
+      `-${nines(8190)}-`,
+    ];
+    const started = performance.now();
+    for (let times = 0; times < 50; times += 1) {
+      for (const text of texts) expect(numberOf(text)).toBeNull();
+    }
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(numberOf(nines(8192))).toBe(Number.MAX_SAFE_INTEGER);
+    expect(numberOf(`${nines(4000)}.${nines(4191)}`)).toBe(Number.MAX_SAFE_INTEGER);
+    expect(numberOf(`1.${nines(8000)}e-3`)).toBe(0.002);
+  });
 });
 
 describe('percentiles', () => {

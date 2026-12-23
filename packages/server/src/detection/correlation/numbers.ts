@@ -1,6 +1,10 @@
 /** The numbers that events say, and what a correlation asks of many of them. */
 
-const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+/**
+ * There is one way to read each text with it, so one that is not a number is read once: with
+ * the digits after the dot outside its group, a run of digits was tried cut at every place.
+ */
+const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 /** Up to here whole numbers are exact, and so many of them can be added without an overflow. */
 const MOST = Number.MAX_SAFE_INTEGER;
 
