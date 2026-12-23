@@ -22,6 +22,7 @@ import {
   sourceTypeSchema,
   utcTimestampSchema,
 } from './events.js';
+import { ownRuleSchema } from './own-rules.js';
 import { ruleMetaSchema, ruleOriginSchema } from './rules.js';
 import { alertWhySchema } from './why.js';
 import { MAX_SEARCH_LENGTH } from './search.js';
@@ -449,6 +450,8 @@ export const ruleDetailResponseSchema = z.object({
   source: z.string(),
   /** Nothing that it looks at arrives (S29). */
   waiting: z.boolean(),
+  /** Of a rule that was written in the dashboard; null for one of the repository (S30). */
+  own: ownRuleSchema.nullable(),
 });
 export type RuleDetailResponse = z.infer<typeof ruleDetailResponseSchema>;
 

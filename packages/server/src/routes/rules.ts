@@ -18,6 +18,7 @@ import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { clientIp } from '../security/client-ip.js';
+import { ownRuleInfo } from './own-rules.js';
 import { invalidQuery } from './query.js';
 
 /**
@@ -99,10 +100,12 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
     const coverage = await rules.coverage();
     const rule = rules.get(id);
     if (!rule) throw new HttpError(404, 'Rule not found');
+    const own = rules.own(id);
     const response: RuleDetailResponse = {
       rule: rule.meta,
       source: rule.source,
       waiting: coverage.waits(rule.meta.id),
+      own: own === undefined ? null : ownRuleInfo(own),
     };
     res.json(response);
   });

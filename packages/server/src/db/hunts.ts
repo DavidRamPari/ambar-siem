@@ -98,12 +98,17 @@ export interface NewHunt {
   startedBy: string;
 }
 
+/** Of a rule that says something else now, or that is no more. One that is running ends unseen. */
+export async function forgetHunt(client: PoolClient, ruleId: string): Promise<void> {
+  await client.query('DELETE FROM hunts WHERE rule_id = $1', [ruleId]);
+}
+
 /** Writes a hunt down as running, in the place of the last one of its rule. */
 export async function writeNewHunt(
   client: PoolClient,
   { ruleId, from, to, steps, startedBy }: NewHunt,
 ): Promise<void> {
-  await client.query('DELETE FROM hunts WHERE rule_id = $1', [ruleId]);
+  await forgetHunt(client, ruleId);
   await client.query(
     `INSERT INTO hunts (rule_id, from_ts, to_ts, done_to, bucket, utc_offset, state, started_by,
                         started_at)
