@@ -11,7 +11,7 @@ import {
   daysToRebuild,
   dayTable,
   ensureEventDays,
-  EVENT_DAYS_LOCK_KEY,
+  EVENT_DAYS_LOCK,
   isLockFailure,
   planRemovals,
   readEventDays,
@@ -171,6 +171,20 @@ describe('the days of events', () => {
     expect(errors).toEqual([]);
   });
 
+  it('do not wait for those of another schema', async () => {
+    const neighbour = await createTestDatabase();
+    const other = await neighbour.pool.connect();
+    await other.query(`SELECT pg_advisory_lock(${EVENT_DAYS_LOCK})`);
+    try {
+      await createEventDay(db.pool, daysAgo(5));
+      expect((await readEventDays(db.pool)).map(({ startMs }) => startMs)).toContain(daysAgo(5));
+      await expect(createEventDay(neighbour.pool, daysAgo(5))).rejects.toSatisfy(isLockFailure);
+    } finally {
+      other.release(true);
+      await neighbour.cleanup();
+    }
+  }, 30_000);
+
   it('do not stop an event from being stored when their table cannot be made', async () => {
     const errors: Array<{ day: string; timeout: boolean }> = [];
     const clock = { ms: NOON };
@@ -181,7 +195,7 @@ describe('the days of events', () => {
     const store = createEventStore(db.pool, days);
     // Another process is in the middle of changing the days, and takes long.
     const other = await db.pool.connect();
-    await other.query('SELECT pg_advisory_lock($1)', [EVENT_DAYS_LOCK_KEY.toString()]);
+    await other.query(`SELECT pg_advisory_lock(${EVENT_DAYS_LOCK})`);
     try {
       await store.insertMany([event(NOON, { host: 'first' })]);
       expect(errors).toEqual([{ day: '2026-12-22', timeout: true }]);
@@ -190,7 +204,7 @@ describe('the days of events', () => {
       await store.insertMany([event(NOON + 1, { host: 'second' })]);
       expect(performance.now() - started).toBeLessThan(1000);
     } finally {
-      await other.query('SELECT pg_advisory_unlock($1)', [EVENT_DAYS_LOCK_KEY.toString()]);
+      await other.query(`SELECT pg_advisory_unlock(${EVENT_DAYS_LOCK})`);
       other.release();
     }
     expect(await tables()).toEqual({ first: 'events_other', second: 'events_other' });
