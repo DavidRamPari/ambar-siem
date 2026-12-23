@@ -126,6 +126,9 @@
         "alert_triage": "Alerta clasificada",
         "alert_bulk_triage": "Alertas clasificadas en lote",
         "rule_update": "Regla modificada",
+        "rule_create": "Regla creada",
+        "rule_edit": "Texto de una regla cambiado",
+        "rule_delete": "Regla borrada",
         "token_create": "Token creado",
         "token_revoke": "Token revocado",
         "ingest_upload": "Archivo cargado",
@@ -357,7 +360,8 @@
   },
   "origins": {
     "sigmahq": "SigmaHQ",
-    "centinela": "Ámbar"
+    "centinela": "Ámbar",
+    "own": "Propia"
   },
   "ruleTypes": {
     "sigma": "Regla Sigma",
@@ -705,7 +709,8 @@
       "title": "Esta regla no tiene guía de respuesta",
       "sigmahq": "El paquete de contenido no tiene guía para esta regla de SigmaHQ. La descripción, las referencias y los falsos positivos de la regla explican qué busca.",
       "centinelaTitle": "Las guías para las reglas propias de Ámbar están en camino",
-      "centinela": "Llegan en una próxima versión. Mientras tanto, las secciones Qué pasó y Regla de esta página explican qué busca la regla y sus falsos positivos habituales."
+      "centinela": "Llegan en una próxima versión. Mientras tanto, las secciones Qué pasó y Regla de esta página explican qué busca la regla y sus falsos positivos habituales.",
+      "own": "Las reglas propias no traen guía. Quien reciba la alerta verá lo que escribas en la descripción de la regla y en sus falsos positivos."
     },
     "loading": "Cargando la guía de respuesta…"
   },
@@ -812,6 +817,7 @@
       "field": "Campo",
       "value": "Valor",
       "fieldsHint": "La vista contra la que comparan las reglas de detección.",
+      "newRule": "Nueva regla con este evento",
       "parentCompleted": "De la línea de comandos del proceso padre, Sysmon solo registró «{{logged}}». Ámbar tomó el resto del evento en que ese proceso se inició.",
       "loading": "Cargando el evento…",
       "copyField": "Copiar el valor de {{field}}"
@@ -939,9 +945,13 @@
     "disabled": "Deshabilitada",
     "waiting": "Sin logs",
     "viewSource": "Ver la regla en SigmaHQ",
+    "viewOriginal": "Ver la original en SigmaHQ",
     "noLink": "Regla de Ámbar (en este repositorio)",
+    "ownRule": "Regla propia",
     "empty": "Ninguna regla coincide con estos filtros.",
     "emptyHint": "Quita un filtro o busca algo más corto.",
+    "emptyOwn": "Aún no hay reglas propias.",
+    "emptyOwnHint": "Escribe una nueva, o abre una de las que hay y cópiala para cambiarla.",
     "loading": "Cargando reglas…"
   },
   "ruleDetail": {
@@ -958,12 +968,21 @@
     "viewAlerts": "Ver las alertas de esta regla",
     "whatItDetects": "Qué detecta",
     "sourceHint": "La regla tal como Ámbar la carga desde el repositorio.",
+    "sourceOwn": "Versión {{version}}, de {{who}}, {{when}}.",
+    "copy": "Copiar para cambiarla",
     "stateEnabled": "Habilitada: Ámbar evalúa con ella cada evento que llega.",
-    "stateDisabled": "Deshabilitada: Ámbar la omite hasta que la vuelvas a habilitar.",
+    "stateDisabled": "Deshabilitada: Ámbar la omite hasta que la habilites.",
     "stateWaiting": "Hoy no tiene nada que mirar: no llegan logs de su tipo.",
     "whatToConnect": "Ver qué conectar",
     "stateUnsupported": "El motor no puede ejecutar esta regla: {{reason}}",
     "dates": "{{date}}, modificada el {{modified}}",
+    "writtenHere": "Escrita",
+    "lastChange": "Cambiada",
+    "delete": "Borrar la regla",
+    "deleteHint": "Dejará de buscar desde el próximo evento, y sus excepciones terminarán. Las alertas que ya dio se quedan.",
+    "deleteConfirm": "Sí, borrarla",
+    "deleted": "Regla borrada",
+    "deleteFailed": "No se pudo borrar la regla.",
     "loading": "Cargando la regla…",
     "theRule": "La regla",
     "level": "Nivel de sus alertas",
@@ -998,13 +1017,15 @@
     "save": "Guardar la regla",
     "cancel": "Cancelar",
     "created": "Regla guardada",
-    "createdOff": "Está deshabilitada: habilítala cuando quieras que empiece a avisar.",
+    "isOff": "Está deshabilitada: habilítala cuando quieras que empiece a avisar.",
     "changed": "Regla cambiada",
     "changedNow": "Vale desde el próximo evento.",
     "saveFailed": "No se pudo guardar la regla.",
     "refused": {
       "not-own": "Esta regla viene con Ámbar y no se cambia aquí. Haz una copia.",
       "changed": "Otra persona la cambió mientras la editabas.",
+      "gone": "Alguien la borró mientras la editabas. Para no perder tu texto, pégalo en una regla nueva.",
+      "text": "El texto ya no sirve tal como está. Mira abajo qué corregir.",
       "too-many": "Ya hay tantas reglas propias como caben. Borra una que no uses.",
       "breaks_one": "Esta regla la mira otra, que dejaría de funcionar: {{titles}}.",
       "breaks_other": "Esta regla la miran otras, que dejarían de funcionar: {{titles}}."
@@ -1088,8 +1109,8 @@
       "logsArrive": "Los logs que mira ya llegan.",
       "logsMissing": "Hoy no llegan logs de su tipo. Los traería: {{feeds}}.",
       "logsUnknown": "Nada de lo que Ámbar lee trae los logs que pide.",
-      "silences_one": "Mientras esté habilitada, esta regla no dará alertas propias, solo a través de la nueva:",
-      "silences_other": "Mientras esté habilitada, estas reglas no darán alertas propias, solo a través de la nueva:",
+      "silences_one": "Mientras la tengas habilitada, esta otra regla no dará alertas por su cuenta:",
+      "silences_other": "Mientras la tengas habilitada, estas otras reglas no darán alertas por su cuenta:",
       "startsOff": "Al guardarla queda deshabilitada, para que la habilites cuando quieras."
     },
     "fields": {
@@ -1112,7 +1133,6 @@
       "needsFine": "Corrige los errores para poder probarla.",
       "needsLine": "Pega la línea.",
       "stale": "El texto cambió desde esta prueba. Vuelve a probar.",
-      "failed": "No se pudo probar la regla.",
       "unread": "Esa línea no se puede leer como «{{source}}»: {{reason}}",
       "gone": "Ese evento ya no está guardado.",
       "hours": {
@@ -1125,7 +1145,7 @@
       "foundLast_one": "Es este:",
       "foundLast_other": "Los más recientes:",
       "none": "En {{hours}} no habría encontrado nada.",
-      "noTime": "Hay demasiados eventos para revisarlos ahora. Guárdala y usa «Buscar en lo guardado» en su página.",
+      "noTime": "Hay demasiados eventos para revisarlos ahora. Guárdala y búscala desde su página, en «En los eventos guardados».",
       "closest": "El que más se acerca:",
       "noClose": "Tampoco hay ningún evento de los logs que mira.",
       "triggered_one": "En {{hours}} habría dado una alerta.",

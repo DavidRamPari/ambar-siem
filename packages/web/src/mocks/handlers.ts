@@ -26,6 +26,11 @@ import { createConnectorsHandlers, resetConnectorsMock } from '../features/conne
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
 import { createExceptionsHandlers, resetExceptionsMock } from '../features/exceptions/mocks';
+import {
+  createOwnRulesHandlers,
+  mockOwnInfo,
+  resetOwnRulesMock,
+} from '../features/rules/editor/mocks';
 import { createHuntHandlers, resetHuntsMock } from '../features/rules/hunt-mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
@@ -85,6 +90,8 @@ export function createHandlers(getDb: () => MockDb) {
   return [
     ...createAuthHandlers(),
     ...createHostsHandlers(),
+    // Before the rule of an id: `new` is not one.
+    ...createOwnRulesHandlers(getDb),
     ...createHuntHandlers(getDb),
     ...createExceptionsHandlers(getDb),
     ...createArchiveHandlers(),
@@ -154,6 +161,7 @@ export function createHandlers(getDb: () => MockDb) {
         rule,
         source: db.ruleSources.get(rule.id) ?? '',
         waiting: mockWaits(rule),
+        own: mockOwnInfo(rule.id),
       });
     }),
 
@@ -229,6 +237,7 @@ export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
   resetHostsMock();
+  resetOwnRulesMock();
   resetHuntsMock();
   resetExceptionsMock();
   resetArchiveMock();

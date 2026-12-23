@@ -126,6 +126,9 @@
         "alert_triage": "Alert triaged",
         "alert_bulk_triage": "Alerts triaged in bulk",
         "rule_update": "Rule changed",
+        "rule_create": "Rule created",
+        "rule_edit": "Text of a rule changed",
+        "rule_delete": "Rule deleted",
         "token_create": "Token created",
         "token_revoke": "Token revoked",
         "ingest_upload": "File uploaded",
@@ -357,7 +360,8 @@
   },
   "origins": {
     "sigmahq": "SigmaHQ",
-    "centinela": "Ámbar"
+    "centinela": "Ámbar",
+    "own": "Custom"
   },
   "ruleTypes": {
     "sigma": "Sigma rule",
@@ -705,7 +709,8 @@
       "title": "No playbook for this rule",
       "sigmahq": "The content pack has no playbook for this SigmaHQ rule. The rule's description, references and false positives explain what it looks for.",
       "centinelaTitle": "Playbooks for Ámbar's own rules are on the way",
-      "centinela": "They arrive in a later release. Until then, What happened and Rule on this page explain what the rule looks for and its usual false positives."
+      "centinela": "They arrive in a later release. Until then, What happened and Rule on this page explain what the rule looks for and its usual false positives.",
+      "own": "Custom rules come without one. Whoever gets the alert will see what you write in the description of the rule and in its false positives."
     },
     "loading": "Loading the playbook…"
   },
@@ -812,6 +817,7 @@
       "field": "Field",
       "value": "Value",
       "fieldsHint": "The view that detection rules match against.",
+      "newRule": "New rule from this event",
       "parentCompleted": "Of the parent's command line, Sysmon logged only “{{logged}}”. Ámbar took the rest from the event in which that process started.",
       "loading": "Loading the event…",
       "copyField": "Copy the value of {{field}}"
@@ -939,9 +945,13 @@
     "disabled": "Disabled",
     "waiting": "No logs",
     "viewSource": "View the rule on SigmaHQ",
+    "viewOriginal": "View the original on SigmaHQ",
     "noLink": "Ámbar rule (in this repository)",
+    "ownRule": "Custom rule",
     "empty": "No rule matches these filters.",
     "emptyHint": "Clear a filter, or search for something shorter.",
+    "emptyOwn": "There are no custom rules yet.",
+    "emptyOwnHint": "Write a new one, or open one of those that are there and copy it to change it.",
     "loading": "Loading rules…"
   },
   "ruleDetail": {
@@ -958,12 +968,21 @@
     "viewAlerts": "View alerts from this rule",
     "whatItDetects": "What it detects",
     "sourceHint": "The rule exactly as Ámbar loads it from the repository.",
+    "sourceOwn": "Version {{version}}, by {{who}}, {{when}}.",
+    "copy": "Copy it to change it",
     "stateEnabled": "Enabled: Ámbar checks every incoming event against it.",
-    "stateDisabled": "Disabled: Ámbar skips it until you enable it again.",
+    "stateDisabled": "Disabled: Ámbar skips it until you enable it.",
     "stateWaiting": "It has nothing to look at today: no logs of its kind arrive.",
     "whatToConnect": "See what to connect",
     "stateUnsupported": "The engine cannot run this rule: {{reason}}",
     "dates": "{{date}}, modified {{modified}}",
+    "writtenHere": "Written",
+    "lastChange": "Changed",
+    "delete": "Delete the rule",
+    "deleteHint": "It will stop looking from the next event on, and its exceptions will end. The alerts that it raised stay.",
+    "deleteConfirm": "Yes, delete it",
+    "deleted": "Rule deleted",
+    "deleteFailed": "The rule could not be deleted.",
     "loading": "Loading the rule…",
     "theRule": "The rule",
     "level": "Level of its alerts",
@@ -998,13 +1017,15 @@
     "save": "Save the rule",
     "cancel": "Cancel",
     "created": "Rule saved",
-    "createdOff": "It is disabled: enable it when you want it to begin to raise alerts.",
+    "isOff": "It is disabled: enable it when you want it to begin to raise alerts.",
     "changed": "Rule changed",
     "changedNow": "It counts from the next event on.",
     "saveFailed": "The rule could not be saved.",
     "refused": {
       "not-own": "This rule comes with Ámbar and is not changed here. Make a copy.",
       "changed": "Somebody else changed it while you were editing it.",
+      "gone": "Somebody deleted it while you were editing it. Paste your text in a new rule to keep it.",
+      "text": "The text does not work any more as it is. See below what to fix.",
       "too-many": "There are as many custom rules as fit. Delete one that you do not use.",
       "breaks_one": "Another rule looks at this one and would stop working: {{titles}}.",
       "breaks_other": "Other rules look at this one and would stop working: {{titles}}."
@@ -1088,8 +1109,8 @@
       "logsArrive": "The logs it looks at already arrive.",
       "logsMissing": "No logs of its kind arrive today. They would come from: {{feeds}}.",
       "logsUnknown": "Nothing that Ámbar reads brings the logs that it asks for.",
-      "silences_one": "While it is enabled, this rule will raise no alerts of its own, only through the new one:",
-      "silences_other": "While it is enabled, these rules will raise no alerts of their own, only through the new one:",
+      "silences_one": "While you have it enabled, this other rule will raise no alerts on its own:",
+      "silences_other": "While you have it enabled, these other rules will raise no alerts on their own:",
       "startsOff": "It is saved disabled, for you to enable it when you want."
     },
     "fields": {
@@ -1112,7 +1133,6 @@
       "needsFine": "Fix the errors to try it.",
       "needsLine": "Paste the line.",
       "stale": "The text has changed since this trial. Try it again.",
-      "failed": "The rule could not be tried.",
       "unread": "That line cannot be read as “{{source}}”: {{reason}}",
       "gone": "That event is not stored any more.",
       "hours": {
@@ -1125,7 +1145,7 @@
       "foundLast_one": "This one:",
       "foundLast_other": "The most recent ones:",
       "none": "In {{hours}} it would have found nothing.",
-      "noTime": "There are too many events to look at them now. Save it and use “Search what is stored” on its page.",
+      "noTime": "There are too many events to look at them now. Save it and look for it on its page, under “In the stored events”.",
       "closest": "The one that comes closest:",
       "noClose": "There is no event of the logs it looks at either.",
       "triggered_one": "In {{hours}} it would have raised one alert.",
