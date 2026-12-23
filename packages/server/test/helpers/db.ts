@@ -44,6 +44,8 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     connectionString: databaseUrl,
     max: 5,
     options: `-c search_path=${schema}`,
+    // Its connections in pg_stat_activity, where those of the other tests are too.
+    application_name: schema,
   });
 
   let cleaned = false;
