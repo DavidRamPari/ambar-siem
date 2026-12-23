@@ -542,6 +542,7 @@
       "title": "Por qué se disparó",
       "event": "Evento del {{time}}",
       "line": "La línea del registro",
+      "from": "({{fields}} en el registro)",
       "kinds": {
         "is": "es",
         "contains": "contiene",
@@ -947,9 +948,11 @@
       "command": "Comando",
       "parent": "Programa que lo abrió",
       "parentCommand": "Comando del que lo abrió",
+      "threat": "Amenaza encontrada",
       "file": "Archivo",
       "registry": "Clave del registro",
       "service": "Servicio o tarea",
+      "domain": "Dominio pedido",
       "destination": "Destino",
       "url": "Dirección pedida",
       "agent": "Navegador que dice ser"

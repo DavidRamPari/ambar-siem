@@ -21,6 +21,13 @@ describe('the logsources of what is read', () => {
     [{ service: 'nginx' }, true],
     [{ product: 'fortigate', service: 'event' }, true],
     [{ product: 'm365', service: 'audit' }, true],
+    // For no product: what a source calls otherwise has these names too (S25).
+    [{ category: 'proxy' }, true],
+    [{ category: 'dns' }, true],
+    [{ category: 'antivirus' }, true],
+    [{ category: 'firewall' }, true],
+    [{ product: 'windows', category: 'antivirus' }, true],
+    [{ product: 'fortigate', category: 'antivirus' }, true],
     // Its records have a format of their own.
     [{ product: 'linux', service: 'auditd' }, false],
     [{ product: 'windows', category: 'file_access' }, false],
@@ -30,8 +37,7 @@ describe('the logsources of what is read', () => {
     [{ product: 'm365', service: 'threat_management' }, false],
     [{ product: 'macos', category: 'process_creation' }, false],
     [{ product: 'aws', service: 'cloudtrail' }, false],
-    [{ category: 'proxy' }, false],
-    [{ category: 'dns' }, false],
+    [{ category: 'database' }, false],
   ])('%j: %s', (logsource, expected) => {
     expect(isGiven(logsource)).toBe(expected);
   });

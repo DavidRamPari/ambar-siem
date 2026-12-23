@@ -21,12 +21,14 @@ const KNOWN = [
   ['command', ['CommandLine', 'process.command_line', 'sudo.command']],
   ['parent', ['ParentImage', 'process.parent.executable', 'ParentProcessName']],
   ['parentCommand', ['ParentCommandLine', 'process.parent.command_line']],
-  ['file', ['TargetFilename', 'file.path']],
+  ['threat', ['ThreatName', 'virus']],
+  ['file', ['TargetFilename', 'file.path', 'filename']],
   ['registry', ['TargetObject']],
   ['service', ['ServiceName', 'TaskName']],
-  ['destination', ['DestinationIp', 'destination.ip', 'QueryName']],
-  ['url', ['url.path', 'url.original', 'cs-uri-stem']],
-  ['agent', ['user_agent.original', 'cs-user-agent']],
+  ['domain', ['QueryName', 'qname', 'hostname']],
+  ['destination', ['DestinationIp', 'destination.ip']],
+  ['url', ['url.path', 'url.original', 'cs-uri-stem', 'url']],
+  ['agent', ['user_agent.original', 'cs-user-agent', 'agent']],
 ] as const;
 export type KnownField = (typeof KNOWN)[number][0];
 
@@ -44,6 +46,10 @@ const WRITTEN_BY_ANYBODY: ReadonlySet<string> = new Set([
   'cs-user-agent',
   'http.request.referrer',
   'cs-referer',
+  // As a FortiGate calls them.
+  'url',
+  'agent',
+  'referralurl',
   'commandline',
   'process.command_line',
   'parentcommandline',

@@ -3,8 +3,9 @@
  * never match here, so this decides which rules of SigmaHQ are taken (S31).
  */
 import type { LogSource } from '@centinela/shared';
-import { classify } from './windows/classify.js';
-import { knownServices, SECURITY_CHANNEL } from './windows/channels.js';
+import type { FortigateKind } from './fortigate/index.js';
+import { classify, DEFENDER_THREAT_IDS } from './windows/classify.js';
+import { DEFENDER_CHANNEL, knownServices, SECURITY_CHANNEL } from './windows/channels.js';
 import { fortigateLogsources, m365Logsources, sysmonLinuxLogsources } from './index.js';
 import { SECURITY_EVENT_IDS, SYSMON_EVENT_IDS } from './windows/index.js';
 
@@ -19,6 +20,17 @@ const NOT_READ: ReadonlySet<string> = new Set(['auditd']);
 
 /** Event ID 12 of Sysmon is one category or another by its type. */
 const REGISTRY_TYPES = [undefined, 'CreateKey', 'DeleteKey', 'DeleteValue'] as const;
+
+/** One of each kind of log of a FortiGate that has logsources of its own. */
+const FORTIGATE_LOGS: readonly FortigateKind[] = [
+  { type: 'event' },
+  { type: 'traffic' },
+  { type: 'traffic', subtype: 'http-transaction' },
+  { type: 'utm' },
+  { type: 'utm', subtype: 'webfilter' },
+  { type: 'utm', subtype: 'dns' },
+  { type: 'utm', subtype: 'virus', virus: 'EICAR_TEST_FILE' },
+];
 
 const KEYS = ['product', 'service', 'category'] as const;
 
@@ -35,6 +47,7 @@ function windows(): LogSource[] {
       REGISTRY_TYPES.flatMap((type) => event(id, undefined, type)),
     ),
     ...SECURITY_EVENT_IDS.flatMap((id) => event(id, SECURITY_CHANNEL)),
+    ...[...DEFENDER_THREAT_IDS].flatMap((id) => event(id, DEFENDER_CHANNEL)),
     ...event(4104, 'Microsoft-Windows-PowerShell/Operational'),
     ...knownServices().map((service) => ({ product: 'windows', service })),
   ];
@@ -65,7 +78,7 @@ export function givenLogsources(): readonly LogSource[] {
       { service: 'apache' },
       ...linux(),
       ...windows(),
-      ...['event', 'traffic', 'utm'].flatMap((type) => fortigateLogsources(type)),
+      ...FORTIGATE_LOGS.flatMap(fortigateLogsources),
       ...m365Logsources(),
     ];
     given = [

@@ -6,21 +6,31 @@
  * Field names are found without regard to ASCII case, so a rule's `CommandLine` matches an
  * event key `commandline`: shippers rename keys. A key with the rule's exact spelling
  * wins; otherwise the first key in the event's own order that differs only by ASCII case.
- * Only A to Z fold: `İ` or the Kelvin sign never stand for `i` or `k`.
+ * Only A to Z fold: `İ` or the Kelvin sign never stand for `i` or `k`. A field that the event
+ * does not have under that name may be one that its log calls otherwise (`mapping.ts`).
  *
  * Field names used by rules get a numeric slot at compile time, so the per-event caches
  * are plain arrays. `memo` holds the results of shared predicates (identical selections
  * and detection items across rules are evaluated once per event, see `sigma/compile.ts`).
  */
-import { MAX_MESSAGE_LENGTH, type FieldValue } from '@centinela/shared';
+import {
+  MAX_MESSAGE_LENGTH,
+  type FieldValue,
+  type LogSource,
+  type SourceType,
+} from '@centinela/shared';
+import { mappingOf, type FieldMapping, type FieldReader, type Reading } from './mapping.js';
 import type { LiteralIndex } from './sigma/literal-index.js';
 
 /** Longest field value the matchers look at (ARCHITECTURE §5.6). */
 export const MAX_MATCH_LENGTH = MAX_MESSAGE_LENGTH;
 
 export interface MatchableEvent {
-  message: string;
-  fields: Readonly<Record<string, FieldValue>>;
+  readonly message: string;
+  readonly fields: Readonly<Record<string, FieldValue>>;
+  /** With its logsources, what the rules may call its fields. */
+  readonly source?: SourceType;
+  readonly logsources?: readonly LogSource[];
 }
 
 /** Sigma's string form of a value: numbers in decimal, booleans as `true`/`false`. */
@@ -67,6 +77,12 @@ export const MEMO_UNKNOWN = 0;
 export const MEMO_TRUE = 1;
 export const MEMO_FALSE = 2;
 
+/** One of the values of a field, for a view of the event that has only that one. */
+interface OneValue {
+  readonly field: string;
+  readonly value: FieldValue;
+}
+
 export class EventView {
   readonly event: MatchableEvent;
   /** Results of shared predicates for this event; null disables memoization. */
@@ -81,22 +97,81 @@ export class EventView {
   private literalIndex: LiteralIndex | null = null;
   /** The event's keys in its own order, read on the first miss. */
   private keys: readonly string[] | undefined;
+  /** Null for the events of most sources: their fields have the names that the rules use. */
+  private readonly mapping: FieldMapping | null;
+  /** Whether some of its fields have other names for the rules, and so may have several values. */
+  readonly mapped: boolean;
+  private readonly one: OneValue | null;
+  /** Per slot: what `each()` gives, `undefined` when not computed. */
+  private split: Array<readonly EventView[] | null | undefined> | undefined;
 
   /**
    * `memo` is the number of memo slots, or an array to use, cleared by the caller (the
-   * engine clears one array per event instead of allocating one: S13-15).
+   * engine clears one array per event instead of allocating one: S13-15). `one` is for `each`.
    */
-  constructor(event: MatchableEvent, memo: number | Int8Array = 0) {
+  constructor(event: MatchableEvent, memo: number | Int8Array = 0, one: OneValue | null = null) {
     this.event = event;
+    this.one = one;
     this.memo = typeof memo === 'number' ? (memo > 0 ? new Int8Array(memo) : null) : memo;
+    this.mapping = mappingOf(event);
+    this.mapped = this.mapping !== null;
   }
 
-  /** The field's value; `undefined` when the event does not have the field. */
+  /** The field's value, the first when it has several; `undefined` when the event has none. */
   value(field: string): FieldValue | undefined {
+    const read = this.readerOf(field);
+    return read === undefined ? this.own(field) : read((name) => this.own(name))?.values[0];
+  }
+
+  /**
+   * What the event says in a field that its log calls otherwise; null for one that it does not
+   * have, and for any that is not one of those.
+   */
+  reading(field: string): Reading | null {
+    return this.readerOf(field)?.((name) => this.own(name)) ?? null;
+  }
+
+  /**
+   * How a field that the log calls otherwise is read. Then one that the event has under the name
+   * of the rule does not count: no log writes it, so somebody found how to write in this one.
+   */
+  private readerOf(field: string): FieldReader | undefined {
+    if (this.mapping === null || this.isOne(field)) return undefined;
+    return this.mapping.get(asciiLower(field));
+  }
+
+  /**
+   * The event once for each value of a field that has several, and null for any other field,
+   * which is nearly all of them. What a rule asks for has to hold for one of the values, all of
+   * it for the same one.
+   */
+  each(slot: number, field: string): readonly EventView[] | null {
+    if (this.mapping === null) return null;
+    const split = (this.split ??= []);
+    let views = split[slot];
+    if (views === undefined) {
+      const values = this.reading(field)?.values ?? [];
+      views =
+        values.length < 2
+          ? null
+          : values.map((value) => new EventView(this.event, 0, { field, value }));
+      split[slot] = views;
+    }
+    return views;
+  }
+
+  /** The field's value under that very name, but for the case of its letters. */
+  private own(field: string): FieldValue | undefined {
+    if (this.one !== null && this.isOne(field)) return this.one.value;
     const { fields } = this.event;
     if (Object.hasOwn(fields, field)) return fields[field];
     const key = this.keyFor(field);
     return key === undefined ? undefined : fields[key];
+  }
+
+  /** Whether it is the field that this view has one of the values of. */
+  private isOne(field: string): boolean {
+    return this.one !== null && asciiEqualIgnoringCase(this.one.field, field);
   }
 
   /**

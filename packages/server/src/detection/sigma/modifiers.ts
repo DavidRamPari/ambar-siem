@@ -44,7 +44,7 @@ export type RuleScalar = string | number | boolean | null;
 export interface DetectionItem {
   /** `null` for keyword items. */
   readonly field: string | null;
-  test(view: EventView): boolean;
+  readonly test: (view: EventView) => boolean;
   readonly requires: Requirement;
 }
 
@@ -462,9 +462,29 @@ function compare(operator: string, left: number, right: number): boolean {
 
 /**
  * Compile one detection item. `key` is `field|mod|...`; an empty field (`'|all'`) or
- * `field: null` means a keyword item matched against `message`.
+ * `field: null` means a keyword item matched against `message`. A field with several values
+ * (`EventView.each`) passes when one of them does.
  */
 export function compileDetectionItem(
+  field: string | null,
+  modifiers: readonly string[],
+  rawValue: unknown,
+  literalIndex?: LiteralIndex,
+): DetectionItem {
+  const item = compileForOneValue(field, modifiers, rawValue, literalIndex);
+  if (field === null) return item;
+  const slot = fieldSlot(field);
+  const { test } = item;
+  return {
+    ...item,
+    test: (view) => {
+      const each = view.mapped ? view.each(slot, field) : null;
+      return each === null ? test(view) : each.some(test);
+    },
+  };
+}
+
+function compileForOneValue(
   field: string | null,
   modifiers: readonly string[],
   rawValue: unknown,

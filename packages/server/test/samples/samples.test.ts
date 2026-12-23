@@ -82,7 +82,11 @@ function groupTimes(
 
 // The keyword rules of linux/builtin and the web rules; the Linux folders of Sysmon for
 // Linux (S15) use modifiers sigma-lite does not have and are checked with the real engine.
-const rules = loadLiteRules(join(repoRoot, 'rules', 'sigma'), ['linux/builtin', 'web']);
+const rules = loadLiteRules(join(repoRoot, 'rules', 'sigma'), [
+  'linux/builtin',
+  'web/product',
+  'web/webserver_generic',
+]);
 const isFailedSsh = (e: NormalizedEvent) => e.action === 'ssh_login' && e.outcome === 'failure';
 
 describe('default sample (seed 42, 3 days)', () => {

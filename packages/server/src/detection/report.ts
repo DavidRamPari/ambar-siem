@@ -5,6 +5,7 @@
  * timestamps), so the committed report only changes when the rules or the engine do.
  */
 import type { RuleMeta } from '@centinela/shared';
+import { genericRules, type GenericRules } from './generic-rules.js';
 import { parentFieldUses, type ParentFieldUse } from './parent-fields.js';
 import type {
   RegressionFileResult,
@@ -111,6 +112,10 @@ function parentFieldCounts(uses: readonly ParentFieldUse[]): string {
   return `${uses.length} (${selection} in a selection, ${filterOnly} only in a filter)`;
 }
 
+/** `cs-cookie` (1), or a dash. */
+const missingFields = ({ missing }: GenericRules, none: string): string =>
+  [...missing].map(([field, rules]) => `\`${cell(field)}\` (${rules.length})`).join(', ') || none;
+
 /** Short text summary for the console. */
 export function reportSummary(input: ReportInput): string {
   const { ruleSet, regression, regressionFiles, regressionFolders } = input;
@@ -126,6 +131,10 @@ export function reportSummary(input: ReportInput): string {
     `SigmaHQ rules compiled: ${rate.supported}/${rate.total} (${percent(rate.supported, rate.total)})`,
     `Unsupported rules: ${unsupported.length}; load errors: ${ruleSet.errors.length}`,
     `Correlation rules: ${ruleSet.correlations.length} supported`,
+    ...genericRules(ruleSet).map(
+      (generic) =>
+        `Rules of the category ${generic.category}, for no product: ${generic.rules} (${generic.sources.join(', ')}); fields that none of them has: ${missingFields(generic, 'none')}`,
+    ),
     `Linux rules reading the parent process (SysmonForLinux#253): ${parentFieldCounts(parentFieldUses(ruleSet))}`,
     `Regression samples: ${regression.filter((r) => r.passed).length}/${regression.length} events matched (${percent(regression.filter((r) => r.passed).length, regression.length)}); ${regressionFiles.filter((f) => f.passed).length}/${regressionFiles.length} files`,
     ...regressionFolders.map(
@@ -239,6 +248,22 @@ export function buildRulesReport(input: ReportInput): string {
     }
     out.push('');
   }
+
+  const generic = genericRules(ruleSet);
+  out.push(
+    '## Rules for no product',
+    '',
+    'SigmaHQ writes these for any product, with names of its own for the fields. The events of the sources below answer to them ([ARCHITECTURE §5.10](ARCHITECTURE.md#510-what-the-rules-call-a-field-s25)). A rule that asks for a field that none of them has can only match by something else that it looks for. The rules for a web server are not here, because Ámbar reads those logs with the names that the rules use.',
+    '',
+    '| Category | Rules | Sources | Fields that none of them has |',
+    '| --- | ---: | --- | --- |',
+    ...generic.map(
+      (one) =>
+        `| \`${one.category}\` | ${one.rules} | ${one.sources.map((name) => `\`${name}\``).join(', ')} | ${missingFields(one, '—')} |`,
+    ),
+    `| **Total** | **${generic.reduce((sum, { rules }) => sum + rules, 0)}** | | |`,
+    '',
+  );
 
   const parentUses = parentFieldUses(ruleSet);
   out.push(

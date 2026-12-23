@@ -44,6 +44,8 @@ export type SaidPart = z.infer<typeof saidPartSchema>;
 export const matchReasonSchema = z.object({
   /** As the rule names it; null when it looks in the whole line. */
   field: z.string().min(1).nullable(),
+  /** The fields of the event that it is, when they have other names there (S25). */
+  from: z.array(z.string().min(1)),
   kind: reasonKindSchema,
   /**
    * What the rule looks for and is there: one text or several. Empty for a field that only has

@@ -10,6 +10,10 @@ export interface VendoredFolder {
   readonly events: string;
 }
 
+/**
+ * `network/firewall` is not here. What it has is one rule for each connection to port 80, 21 or
+ * 3306 that a firewall lets through, which is most of what a firewall sees (S25).
+ */
 export const VENDORED_FOLDERS: readonly VendoredFolder[] = [
   { path: 'linux/builtin', events: 'Linux syslog / auth.log (keyword rules)' },
   {
@@ -20,6 +24,12 @@ export const VENDORED_FOLDERS: readonly VendoredFolder[] = [
   { path: 'linux/file_event', events: 'Sysmon for Linux event ID 11' },
   { path: 'web/webserver_generic', events: 'web server access logs' },
   { path: 'web/product', events: 'Apache and nginx specific' },
+  { path: 'web/proxy_generic', events: 'FortiGate web filter and HTTP transactions (S25)' },
+  { path: 'network/dns', events: 'FortiGate DNS filter, Sysmon event ID 22 (S25)' },
+  {
+    path: 'category/antivirus',
+    events: 'threats that Microsoft Defender or the antivirus of a FortiGate found (S25)',
+  },
   { path: 'windows/process_creation', events: 'Sysmon event ID 1, Security event 4688' },
   {
     path: 'windows/builtin',
