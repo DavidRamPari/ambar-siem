@@ -31,8 +31,8 @@
         "Ejercicios autorizados de red team, pruebas de penetración o validación de detecciones (por ejemplo, Atomic Red Team). Verifíquelos contra el calendario de pruebas."
       ],
       "response_steps": [
-        "Confirme que no se trata de una prueba autorizada y luego aísle el endpoint mediante el EDR.",
-        "Preserve la evidencia: exportación de la clave, el archivo del payload, el árbol de procesos y, si es posible, la memoria.",
+        "Confirme que no se trata de una prueba autorizada y luego capture la memoria si es posible y aísle el endpoint mediante el EDR.",
+        "Preserve la evidencia: exportación de la clave, el archivo del payload y el árbol de procesos.",
         "Una vez documentada, elimine la clave maliciosa AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2 y finalice los procesos elevados del payload.",
         "Restablezca las credenciales del usuario. Busque persistencia y movimiento lateral que el proceso elevado haya podido crear.",
         "Reinstale el equipo si no puede confirmar una limpieza completa. Devuélvalo a producción bajo monitoreo."
@@ -56,8 +56,8 @@
         "Authorized red team, penetration test or detection validation exercises (for example Atomic Red Team). Confirm these against the test schedule."
       ],
       "response_steps": [
-        "Confirm the activity is not an authorized test, then isolate the endpoint through EDR.",
-        "Preserve evidence: registry export of the key, the payload file, process tree and memory if feasible.",
+        "Confirm the activity is not an authorized test, then capture memory if possible and isolate the endpoint through EDR.",
+        "Preserve evidence: registry export of the key, the payload file and process tree.",
         "After documenting it, delete the malicious AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2 key and terminate the elevated payload processes.",
         "Reset the user's credentials. Look for persistence and lateral movement that the elevated process may have created.",
         "Reimage the host if you cannot confirm full cleanup. Restore it to service under monitoring."

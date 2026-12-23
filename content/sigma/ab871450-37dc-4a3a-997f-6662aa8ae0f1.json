@@ -15,7 +15,7 @@
     "es": {
       "summary": "Se configuró el valor de registro MacroRuntimeScanScope de Office en 0, lo que desactiva el escaneo en tiempo de ejecución de macros VBA habilitadas mediante AMSI. Suele ser un paso previo para ejecutar macros maliciosas sin que el antivirus las inspeccione.",
       "what_it_detects": "Eventos registry_set en los que TargetObject contiene \\SOFTWARE\\, \\Microsoft\\Office\\ y \\Common\\Security, termina en \\MacroRuntimeScanScope y Details es DWORD (0x00000000), en rutas de usuario o de políticas.",
-      "why_it_matters": "La integración de Office VBA con AMSI permite al antivirus inspeccionar el comportamiento de las macros en tiempo de ejecución. Desactivarla corresponde a la técnica ATT&CK Impair Defenses y deja sin visibilidad documentos maliciosos y el código VBA ofuscado.",
+      "why_it_matters": "La integración de Office VBA con AMSI permite al antivirus inspeccionar el comportamiento de las macros en tiempo de ejecución. Desactivarla corresponde a la táctica Defense Impairment de ATT&CK y deja sin visibilidad documentos maliciosos y el código VBA ofuscado.",
       "triage_steps": [
         "Revise TargetObject, Details, Image y User: identifique qué proceso escribió el valor y si la ruta está bajo Policies (GPO) o directamente bajo la clave de Office del usuario.",
         "Si Image es reg.exe, powershell.exe, wscript.exe o una aplicación de Office (WINWORD.EXE, EXCEL.EXE), revise su línea de comandos y su proceso padre en la telemetría de procesos.",
@@ -40,7 +40,7 @@
     "en": {
       "summary": "The Office MacroRuntimeScanScope registry value was set to 0, disabling AMSI runtime scanning of enabled VBA macros. This is often done right before running malicious macros so antivirus cannot inspect them.",
       "what_it_detects": "registry_set events where TargetObject contains \\SOFTWARE\\, \\Microsoft\\Office\\ and \\Common\\Security, ends with \\MacroRuntimeScanScope, and Details is DWORD (0x00000000), in user or policy paths.",
-      "why_it_matters": "Office VBA integration with AMSI lets antivirus inspect macro behavior at runtime. Turning it off maps to the ATT&CK technique Impair Defenses and blinds defenders to malicious documents and obfuscated VBA.",
+      "why_it_matters": "Office VBA integration with AMSI lets antivirus inspect macro behavior at runtime. Turning it off maps to the ATT&CK Defense Impairment tactic and blinds defenders to malicious documents and obfuscated VBA.",
       "triage_steps": [
         "Review TargetObject, Details, Image and User: identify which process wrote the value and whether the path is under Policies (GPO) or the user's Office key directly.",
         "If Image is reg.exe, powershell.exe, wscript.exe or an Office app (WINWORD.EXE, EXCEL.EXE), check its command line and parent process in process telemetry.",
