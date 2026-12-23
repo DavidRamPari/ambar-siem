@@ -16,7 +16,7 @@ import { parseFortigate } from '../../src/parsers/fortigate/index.js';
 import { parseWindowsEvent } from '../../src/parsers/windows/index.js';
 import { repoRoot } from '../../src/paths.js';
 import type { ParseResult } from '../../src/pipeline/types.js';
-import { matchesEvent } from './helpers.js';
+import { matchesEvent, ruleSetFrom, sigmaRule } from './helpers.js';
 
 const context = {
   source: 'fortigate',
@@ -508,6 +508,23 @@ describe('the rules of SigmaHQ', () => {
       'Antivirus - Relevant File Paths Alerts Signature',
       'Windows Defender Threat Detected',
     ]);
+    // Only the second place has what the rule looks for.
+    const zip = 'D:\\in\\invoice.zip';
+    expect(raised(defender(1116, 'Trojan:Win32/Wacatac.B!ml', `containerfile:_${zip}`))).toEqual([
+      'Windows Defender Threat Detected',
+    ]);
+    expect(
+      raised(
+        defender(
+          1116,
+          'Trojan:Win32/Wacatac.B!ml',
+          `containerfile:_${zip}; file:_${zip}->invoice.vbs`,
+        ),
+      ),
+    ).toEqual([
+      'Antivirus - Relevant File Paths Alerts Signature',
+      'Windows Defender Threat Detected',
+    ]);
   });
 
   it('look at the addresses of a firewall', () => {
@@ -529,6 +546,21 @@ describe('the rules of SigmaHQ', () => {
     // One of the three things that it looks for is a cookie.
     expect(found.flatMap(({ missing }) => [...missing])).toEqual([
       ['cs-cookie', ['HackTool - CobaltStrike Malleable Profile Patterns - Proxy']],
+    ]);
+  });
+
+  it('can call a field as the log does', () => {
+    const rule = sigmaRule({
+      title: 'File transfers of one device',
+      logsource: { category: 'firewall' },
+      detection: {
+        selection: { action: 'accept', dst_port: 21, src_mac: '00:00:5e:00:53:01' },
+        condition: 'selection',
+      },
+    });
+    const found = genericRules(ruleSetFrom({ 'sigma/rules/ftp.yml': rule }));
+    expect(found.flatMap(({ missing }) => [...missing])).toEqual([
+      ['src_mac', ['File transfers of one device']],
     ]);
   });
 });

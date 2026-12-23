@@ -26,6 +26,8 @@ describe('the logsources of what is read', () => {
     [{ category: 'dns' }, true],
     [{ category: 'antivirus' }, true],
     [{ category: 'firewall' }, true],
+    [{ product: 'windows', category: 'antivirus' }, true],
+    [{ product: 'fortigate', category: 'antivirus' }, true],
     // Its records have a format of their own.
     [{ product: 'linux', service: 'auditd' }, false],
     [{ product: 'windows', category: 'file_access' }, false],
