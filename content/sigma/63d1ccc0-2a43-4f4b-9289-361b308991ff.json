@@ -14,10 +14,10 @@
     "es": {
       "summary": "wab.exe (Contactos de Windows) o wabmig.exe (Importador de Libreta de Direcciones) se inició desde WmiPrvSE.exe, svchost.exe o dllhost.exe, o creó un proceso hijo. Bumblebee ha mostrado este patrón, que sugiere inyección de código en un binario legítimo.",
       "what_it_detects": "Eventos de creación de procesos en los que ParentImage termina en WmiPrvSE.exe, svchost.exe o dllhost.exe e Image es wab.exe o wabmig.exe, o en los que ParentImage es wab.exe o wabmig.exe, sin importar cuál sea el proceso hijo.",
-      "why_it_matters": "Los atacantes inyectan payloads en binarios firmados de Microsoft que casi nunca se usan para ejecutar código y esconderlo de las defensas (evasión y ejecución). Un wab.exe lanzado por WMI o que crea procesos puede indicar un loader activo y actividad posterior como reconocimiento o movimiento lateral.",
+      "why_it_matters": "Los atacantes inyectan payloads en binarios firmados de Microsoft que casi nunca se usan, para ejecutar código y esconderlo de las defensas (evasión y ejecución). Un wab.exe lanzado por WMI o que crea procesos puede indicar un loader activo y actividad posterior como reconocimiento o movimiento lateral.",
       "triage_steps": [
         "Revise ParentImage, Image, CommandLine, User e IntegrityLevel del evento. Un wab.exe sin argumentos, lanzado por WmiPrvSE.exe, es especialmente sospechoso.",
-        "Si el alerta corresponde a un hijo de wab.exe/wabmig.exe, identifique el hijo (cmd.exe, powershell.exe, rundll32.exe, etc.) y analice su CommandLine.",
+        "Si la alerta corresponde a un hijo de wab.exe/wabmig.exe, identifique el hijo (cmd.exe, powershell.exe, rundll32.exe, etc.) y analice su CommandLine.",
         "Reconstruya el árbol de procesos: quién originó la llamada WMI o el servicio padre y qué hizo el hijo después.",
         "Busque en el mismo host, dentro de +/- 15 minutos, archivos ISO/LNK/DLL descargados, ejecución de rundll32 o consultas WMI remotas.",
         "Revise conexiones de red salientes de wab.exe y de sus hijos; wab.exe normalmente no se comunica con Internet.",

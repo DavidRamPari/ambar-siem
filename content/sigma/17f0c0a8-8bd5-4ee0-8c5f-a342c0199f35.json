@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Valide con el dueño del host o del usuario si la descarga era esperada y documentada.",
-        "Si no es legítima, aísle el endpoint con el EDR y bloquee la IP en firewall y proxy.",
-        "Preserve el archivo descargado y la memoria para análisis antes de eliminar nada; luego ponga en cuarentena el archivo.",
+        "Si no es legítima, capture la memoria si es posible, aísle el endpoint con el EDR y bloquee la IP en firewall y proxy.",
+        "Preserve el archivo descargado para análisis antes de eliminar nada; luego ponga en cuarentena el archivo.",
         "Elimine la persistencia identificada, restablezca credenciales del usuario afectado y busque la misma IP o hash en todo el parque."
       ],
       "severity_rationale": "Nivel alto porque descargar ejecutables o scripts desde una IP literal con wget en Windows es poco común en uso legítimo y suele preceder a la ejecución de malware."
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with the host or user owner whether the download was expected and documented.",
-        "If not legitimate, isolate the endpoint via EDR and block the IP at firewall and proxy.",
-        "Preserve the downloaded file and memory for analysis before deleting anything, then quarantine the file.",
+        "If not legitimate, capture memory if possible, then isolate the endpoint via EDR and block the IP at firewall and proxy.",
+        "Preserve the downloaded file for analysis before deleting anything, then quarantine the file.",
         "Remove identified persistence, reset the affected user's credentials and hunt for the same IP or hash fleet-wide."
       ],
       "severity_rationale": "High fits because wget fetching executables or scripts from a raw IP on Windows is rare in legitimate use and usually precedes malware execution."

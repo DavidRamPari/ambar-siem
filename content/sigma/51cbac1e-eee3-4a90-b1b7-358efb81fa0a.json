@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se ejecutó WMIC (o un binario renombrado cuyo OriginalFileName es wmic.exe) contra el namespace WMI de Windows Defender. Suele indicar que alguien intenta cambiar la configuración del antivirus, por ejemplo agregar exclusiones o desactivar protecciones.",
       "what_it_detects": "Eventos de creación de procesos donde Image termina en \\WMIC.exe u OriginalFileName es wmic.exe, y CommandLine contiene '/Namespace:\\\\root\\Microsoft\\Windows\\Defender'. Esto incluye llamadas a la clase MSFT_MpPreference, como Add ExclusionPath.",
-      "why_it_matters": "Desde este namespace se pueden agregar exclusiones de rutas, extensiones o procesos, o apagar el monitoreo en tiempo real sin usar PowerShell. Es una forma de debilitar las defensas (T1562.001) usando WMI (T1047), y familias de malware la han usado antes de soltar su payload.",
+      "why_it_matters": "Desde este namespace se pueden agregar exclusiones de rutas, extensiones o procesos, o apagar el monitoreo en tiempo real sin usar PowerShell. Es una forma de debilitar las defensas (T1685) usando WMI (T1047), y familias de malware la han usado antes de soltar su payload.",
       "triage_steps": [
         "Revise el CommandLine completo: identifique la clase (MSFT_MpPreference), el método (Add, Set, Remove) y los valores, como ExclusionPath, ExclusionExtension, ExclusionProcess o DisableRealtimeMonitoring.",
         "Confirme Image contra OriginalFileName. Si WMIC se ejecuta desde una ruta fuera de System32\\wbem o SysWOW64\\wbem, trate el binario como renombrado y sospechoso.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "WMIC, or a renamed binary whose OriginalFileName is wmic.exe, ran against the Windows Defender WMI namespace. This usually means someone is trying to change antivirus settings, such as adding exclusions or turning protections off.",
       "what_it_detects": "Process creation events where Image ends with \\WMIC.exe or OriginalFileName is wmic.exe, and CommandLine contains '/Namespace:\\\\root\\Microsoft\\Windows\\Defender'. This includes calls to the MSFT_MpPreference class, such as Add ExclusionPath.",
-      "why_it_matters": "This namespace lets a user add path, extension or process exclusions, or turn off real-time monitoring, without using PowerShell. It weakens defenses (T1562.001) through WMI (T1047), and malware families have used it before dropping their payloads.",
+      "why_it_matters": "This namespace lets a user add path, extension or process exclusions, or turn off real-time monitoring, without using PowerShell. It weakens defenses (T1685) through WMI (T1047), and malware families have used it before dropping their payloads.",
       "triage_steps": [
         "Read the full CommandLine. Identify the class (MSFT_MpPreference), the method (Add, Set, Remove) and the values, such as ExclusionPath, ExclusionExtension, ExclusionProcess or DisableRealtimeMonitoring.",
         "Compare Image with OriginalFileName. If WMIC runs from a path outside System32\\wbem or SysWOW64\\wbem, treat the binary as renamed and suspicious.",

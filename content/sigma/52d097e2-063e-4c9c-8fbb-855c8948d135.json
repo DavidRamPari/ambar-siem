@@ -37,7 +37,7 @@
         "Si se confirma actividad sospechosa, aísle el endpoint y capture la memoria del proceso antes de terminarlo.",
         "Bloquee las IP o dominios de C2 identificados y busque las mismas conexiones en toda la organización.",
         "Elimine la persistencia y los binarios del proceso padre; restablezca las credenciales expuestas en el host.",
-        "Reimagine o restaure el equipo si hubo inyección confirmada y monitoree indicadores de ransomware."
+        "Reinstale o restaure el equipo si hubo inyección confirmada y monitoree indicadores de ransomware."
       ],
       "severity_rationale": "Es alta porque el agente de actualizaciones legítimo casi nunca se ejecuta sin flags, y este patrón está asociado a inyección de código en intrusiones previas a ransomware."
     },

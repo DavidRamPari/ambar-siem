@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del sistema si existe una actividad autorizada. Sin esa confirmación, trate el evento como compromiso.",
-        "Aísle el endpoint de la red con el EDR, o en el switch si el agente quedó congelado.",
-        "Conserve evidencia: el binario del padre, los volcados generados y la memoria si es posible. Después termine los procesos maliciosos.",
+        "Capture la memoria si es posible y aísle el endpoint de la red con el EDR, o en el switch si el agente quedó congelado.",
+        "Conserve evidencia: el binario del padre y los volcados generados. Después termine los procesos maliciosos.",
         "Si el objetivo fue LSASS, restablezca las credenciales de las cuentas que iniciaron sesión en el host, incluidas las privilegiadas y de servicio.",
         "Restaure y verifique el funcionamiento del EDR o antivirus, elimine las herramientas y busque el mismo hash en el resto de la flota."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner whether the activity was authorized. Without that confirmation, treat it as a compromise.",
-        "Isolate the endpoint through the EDR, or at the network level if the agent was frozen.",
-        "Preserve evidence: the parent binary, any generated dumps and memory if possible. Then terminate the malicious processes.",
+        "Capture memory if possible, then isolate the endpoint through the EDR, or at the network level if the agent was frozen.",
+        "Preserve evidence: the parent binary and any generated dumps. Then terminate the malicious processes.",
         "If LSASS was the target, reset credentials for the accounts that logged on to the host, including privileged and service accounts.",
         "Restore the EDR or antivirus and confirm it works, remove the tools and hunt for the same hash across the fleet."
       ],

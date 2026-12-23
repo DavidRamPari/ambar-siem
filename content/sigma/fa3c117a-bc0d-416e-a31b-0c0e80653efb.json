@@ -34,8 +34,8 @@
         "Aplicaciones web heredadas que ejecuten comandos de shell encadenados con echo, algo poco habitual; valide con el dueño de la aplicación."
       ],
       "response_steps": [
-        "Trate el servidor como comprometido; aíslelo de la red o restrinja el acceso entrante tras coordinarlo con el dueño del servicio.",
-        "Preserve evidencia: copia del archivo de la webshell, logs de IIS, eventos de procesos y, si es posible, imagen de memoria.",
+        "Trate el servidor como comprometido; capture la memoria si es posible y aíslelo de la red o restrinja el acceso entrante tras coordinarlo con el dueño del servicio.",
+        "Preserve evidencia: copia del archivo de la webshell, logs de IIS y eventos de procesos.",
         "Elimine la webshell y cualquier otro artefacto de persistencia una vez documentados; revise cuentas, tareas programadas y servicios creados.",
         "Aplique los parches pendientes del servidor (por ejemplo, Exchange) y rote las credenciales expuestas en el host.",
         "Bloquee la IP de origen y busque indicadores de movimiento lateral desde el servidor antes de devolverlo a producción."
@@ -60,8 +60,8 @@
         "Legacy web applications chaining shell commands with echo, which is rare; validate with the application owner."
       ],
       "response_steps": [
-        "Treat the server as compromised; isolate it or restrict inbound access after coordinating with the service owner.",
-        "Preserve evidence: copy of the webshell file, IIS logs, process events and a memory image if possible.",
+        "Treat the server as compromised; capture memory if possible, then isolate it or restrict inbound access after coordinating with the service owner.",
+        "Preserve evidence: copy of the webshell file, IIS logs and process events.",
         "Remove the webshell and other persistence once documented; review new accounts, scheduled tasks and services.",
         "Apply pending server patches (for example Exchange) and rotate credentials exposed on the host.",
         "Block the source IP and hunt for lateral movement from the server before returning it to production."

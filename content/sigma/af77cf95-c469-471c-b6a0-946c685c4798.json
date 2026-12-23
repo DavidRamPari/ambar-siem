@@ -31,8 +31,8 @@
         "Componentes legítimos de Windows Update o UUS cuya ruta de DLL no cubren los filtros, por ejemplo en otra letra de unidad o en otra arquitectura. Valide la firma de Microsoft."
       ],
       "response_steps": [
-        "Verifique la DLL (firma, hash, ruta y autor) antes de actuar. Si es maliciosa, aísle el endpoint de la red.",
-        "Termine el proceso wuauclt.exe sospechoso y sus hijos, y preserve la DLL y la memoria del proceso para el análisis forense.",
+        "Verifique la DLL (firma, hash, ruta y proceso que la escribió) antes de actuar. Si es maliciosa, capture la memoria del proceso si es posible y aísle el endpoint de la red.",
+        "Termine el proceso wuauclt.exe sospechoso y sus hijos, y preserve la DLL para el análisis forense.",
         "Elimine la DLL y cualquier mecanismo de persistencia relacionado (tareas, servicios, claves Run), y bloquee el hash en el EDR.",
         "Restablezca las credenciales de la cuenta afectada, revise el movimiento lateral y devuelva el host a producción solo cuando esté limpio."
       ],
@@ -56,8 +56,8 @@
         "Legitimate Windows Update or UUS components whose DLL path the filters miss, such as another drive letter or architecture. Check for a Microsoft signature."
       ],
       "response_steps": [
-        "Verify the DLL's signature, hash, path and the process that wrote it before you act. If it is malicious, isolate the endpoint.",
-        "Kill the suspicious wuauclt.exe process and its children. Keep the DLL and a process memory dump for forensics.",
+        "Verify the DLL's signature, hash, path and the process that wrote it before you act. If it is malicious, capture process memory if possible, then isolate the endpoint.",
+        "Kill the suspicious wuauclt.exe process and its children. Keep the DLL for forensics.",
         "Remove the DLL and any related persistence, such as tasks, services or Run keys. Block the hash in the EDR.",
         "Reset the affected account's credentials and look for lateral movement. Return the host to production only after you confirm it is clean."
       ],
