@@ -3,9 +3,11 @@ import { execFileSync } from 'node:child_process';
 import {
   chmod,
   lstat,
+  mkdir,
   mkdtemp,
   readdir,
   readFile,
+  rename,
   rm,
   stat,
   symlink,
@@ -197,6 +199,48 @@ describe('a file that is not as it was written', () => {
     await writeFile(path, gzipSync(`${JSON.stringify(event(0))}\n${JSON.stringify(event(1))}`));
     expect(await readAll(file)).toEqual([event(0), event(1)]);
   });
+});
+
+describe('something else in the place of a file (S18-S31 review)', () => {
+  const NAME = 'events-2026-09-23.1.ndjson.gz';
+  let file: ArchiveFile;
+  beforeEach(async () => {
+    file = await writeArchiveFile(dir, about(), pages(events(0, 200)), AT);
+  });
+
+  it('is not read when it is a link, also one to the file itself', async () => {
+    await rename(join(dir, NAME), join(dir, 'moved'));
+    await symlink(join(dir, 'moved'), join(dir, NAME));
+    expect(await failure(checkArchiveFile(dir, file))).toBe(`changed: ${NAME} is not a file`);
+    expect(await failure(readAll(file))).toBe(`changed: ${NAME} is not a file`);
+  });
+
+  it('is refused at once when it is a pipe that nobody writes in, or a folder', async () => {
+    await rm(join(dir, NAME));
+    execFileSync('mkfifo', [join(dir, NAME)]);
+    expect(await failure(checkArchiveFile(dir, file))).toBe(`changed: ${NAME} is not a file`);
+    expect(await failure(readAll(file))).toBe(`changed: ${NAME} is not a file`);
+    await rm(join(dir, NAME));
+    await mkdir(join(dir, NAME));
+    expect(await failure(checkArchiveFile(dir, file))).toBe(`changed: ${NAME} is not a file`);
+  }, 5000);
+
+  it('is not taken for a manifest', async () => {
+    execFileSync('mkfifo', [join(dir, 'events-2026-09-24.1.json')]);
+    await symlink('/dev/zero', join(dir, 'events-2026-09-25.1.json'));
+    await symlink(join(dir, 'events-2026-09-23.1.json'), join(dir, 'events-2026-09-23.2.json'));
+    // The right words, after more blanks than a manifest has.
+    const padded = `${' '.repeat(100_000)}${JSON.stringify({ format: 1, ...file, part: 3 })}`;
+    await writeFile(join(dir, 'events-2026-09-23.3.json'), padded);
+    const wrong: string[] = [];
+    expect(await readManifests(dir, (name) => wrong.push(name))).toEqual([file]);
+    expect(wrong).toEqual([
+      'events-2026-09-23.2.json',
+      'events-2026-09-23.3.json',
+      'events-2026-09-24.1.json',
+      'events-2026-09-25.1.json',
+    ]);
+  }, 5000);
 });
 
 describe('the manifests of the folder', () => {

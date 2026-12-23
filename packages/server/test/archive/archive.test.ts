@@ -1,4 +1,5 @@
 /** Days of events that leave for the archive and come back (S22, `src/archive/index.ts`). */
+import { execFileSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -931,6 +932,19 @@ describe('whatever happens to the days', () => {
     },
     60_000,
   );
+});
+
+describe('somebody else who writes in the folder (S18-S31 review)', () => {
+  it('cannot hold a day, nor the server when it stops, with a pipe in the place of a file', async () => {
+    await store().insertMany([...someEvents(20, 30), ...someEvents(19, 3)]);
+    await retain({ days: 10 });
+    await rm(join(dir, `events-${nameOf(20)}.1.ndjson.gz`));
+    execFileSync('mkfifo', [join(dir, `events-${nameOf(20)}.1.ndjson.gz`)]);
+    expect(await bringBack(nameOf(20))).toMatchObject({ state: 'failed', problem: 'changed' });
+    // The others come, and the server stops when it is told to.
+    expect(await bringBack(nameOf(19))).toMatchObject({ state: 'restored' });
+    await archive.stop();
+  }, 15_000);
 });
 
 describe('without an archive', () => {

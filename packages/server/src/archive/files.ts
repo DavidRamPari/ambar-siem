@@ -8,16 +8,16 @@
  * one that has its name is never half written, whatever happens to the server meanwhile.
  */
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createWriteStream } from 'node:fs';
 import {
   access,
   constants,
   open,
   readdir,
-  readFile,
   rename,
   rm,
   writeFile,
+  type FileHandle,
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline as pipe, Transform } from 'node:stream';
@@ -40,6 +40,8 @@ const PAGE = 1000;
  * below it when it arrived. It bounds what a file that is not one of ours can take.
  */
 const MAX_LINE = 16 * 1024 * 1024;
+/** A manifest is a few hundred bytes. */
+const MAX_MANIFEST = 64 * 1024;
 
 /** A file with events of a day. A day has more than one when events of it arrived later. */
 export interface ArchiveFile {
@@ -114,6 +116,38 @@ export async function hasArchiveFile(dir: string, file: FileId): Promise<boolean
     if (codeOf(err) === 'ENOENT') return false;
     throw err;
   }
+}
+
+/** Never through a link, and without waiting for somebody to write in a pipe. */
+const READ_ONLY = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+
+/**
+ * Open what has the name of a file of the archive, which has to be a file. Whoever writes in
+ * the folder can put something else there: a link is read wherever it leads, a pipe that
+ * nobody writes in is waited for without end, and a device has none.
+ */
+async function openFile(dir: string, name: string): Promise<FileHandle> {
+  const notOne = (cause?: unknown) =>
+    new ArchiveError('changed', `${name} is not a file`, { cause });
+  let handle: FileHandle;
+  try {
+    handle = await open(join(dir, name), READ_ONLY);
+  } catch (err) {
+    if (codeOf(err) === 'ENOENT') {
+      throw new ArchiveError('missing', `${name} is not in the archive`, { cause: err });
+    }
+    // What `O_NOFOLLOW` answers for a link, and `open` for a socket.
+    if (codeOf(err) === 'ELOOP' || codeOf(err) === 'ENXIO') throw notOne(err);
+    throw err;
+  }
+  try {
+    if ((await handle.stat()).isFile()) return handle;
+  } catch (err) {
+    await handle.close();
+    throw err;
+  }
+  await handle.close();
+  throw notOne();
 }
 
 /** Rejects when the server cannot write in the folder. */
@@ -206,12 +240,9 @@ export async function checkArchiveFile(
 ): Promise<void> {
   const name = eventsName(file);
   const hash = createHash('sha256');
-  try {
-    await pipeline(createReadStream(join(dir, name)), hash, { signal });
-  } catch (err) {
-    if (codeOf(err) !== 'ENOENT') throw err;
-    throw new ArchiveError('missing', `${name} is not in the archive`, { cause: err });
-  }
+  const handle = await openFile(dir, name);
+  // The stream closes the file, also when it is stopped.
+  await pipeline(handle.createReadStream(), hash, { signal });
   if (hash.digest('hex') !== file.sha256) {
     throw new ArchiveError('changed', `${name} is not the file that was written`);
   }
@@ -255,12 +286,24 @@ function eventOf(line: string, { day, part }: FileId, at: number): ArchivedEvent
 
 /** The events of a file in order, some at a time. Rejects when one of them cannot be read. */
 export async function* readArchiveFile(dir: string, file: FileId): AsyncGenerator<ArchivedEvent[]> {
+  const handle = await openFile(dir, eventsName(file));
   // An error of either stream reaches whoever reads the last one.
-  const text = pipe(createReadStream(join(dir, eventsName(file))), createGunzip(), () => undefined);
+  const text = pipe(handle.createReadStream(), createGunzip(), () => undefined);
   let read = 0;
   for await (const lines of linesOf(text.setEncoding('utf8'))) {
     yield lines.map((line, index) => eventOf(line, file, read + index + 1));
     read += lines.length;
+  }
+}
+
+/** The text of a manifest, which is a small file. */
+async function readManifest(dir: string, name: string): Promise<string> {
+  const handle = await openFile(dir, name);
+  try {
+    if ((await handle.stat()).size > MAX_MANIFEST) throw new Error('it is too long');
+    return await handle.readFile('utf8');
+  } finally {
+    await handle.close();
   }
 }
 
@@ -276,7 +319,7 @@ export async function readManifests(
   for (const name of (await readdir(dir)).sort()) {
     if (!MANIFEST.test(name)) continue;
     try {
-      const json = JSON.parse(await readFile(join(dir, name), 'utf8')) as unknown;
+      const json = JSON.parse(await readManifest(dir, name)) as unknown;
       const { format: _format, ...file } = manifestSchema.parse(json);
       if (manifestName(file) !== name) throw new Error('it is about another file');
       files.push(file);
