@@ -19,7 +19,13 @@ import { getEvent } from './db/events-read.js';
 import { readWanted } from './db/hunt-events.js';
 import { sourcesFor } from './db/logsources.js';
 import { newestEvents } from './db/newest-events.js';
-import { checkRule, createRoom, type CheckContext, type Room } from './detection/check.js';
+import {
+  checkRule,
+  createRoom,
+  type CheckContext,
+  type CheckedRule,
+  type Room,
+} from './detection/check.js';
 import { planHunt } from './detection/hunt.js';
 import type { RuleRecord, RuleSet } from './detection/index.js';
 import { closeness, createTrial, type Trial } from './detection/tried.js';
@@ -186,12 +192,29 @@ export function createTrials(): TryRule {
   };
 }
 
+/**
+ * Reads the text of a rule to try it. One without a title is never kept, and it can be tried
+ * before anybody says how it is called: it is read again with one, where that goes.
+ */
+function readToTry(text: string, context: CheckContext): { checked: CheckedRule; room: Room } {
+  const room = createRoom();
+  const checked = checkRule(text, context, room);
+  const untitled = checked.problems.find(
+    ({ code, detail }) => code === 'missing' && detail === 'title',
+  );
+  if (untitled === undefined) return { checked, room };
+  const lines = text.split('\n');
+  const at = untitled.line ?? lines.length + 1;
+  const titled = [...lines.slice(0, at - 1), 'title: untitled', ...lines.slice(at)].join('\n');
+  const another = createRoom();
+  return { checked: checkRule(titled, context, another), room: another };
+}
+
 /** Tries the text of a rule, when it is one. */
 export async function tryRule(body: RuleTryBody, options: TrialOptions): Promise<Tried> {
-  const room = createRoom();
-  const { problems, loaded: checked } = checkRule(body.source, options.context, room);
-  if (checked === null) return { problems };
-  const { record, ruleSet } = checked;
+  const { checked, room } = readToTry(body.source, options.context);
+  if (checked.loaded === null) return { problems: checked.problems };
+  const { record, ruleSet } = checked.loaded;
   const trial = room.run(() => createTrial(record));
   if (body.with.kind === 'recent') {
     return { tried: await tryRecent({ room, record, ruleSet, trial }, options) };

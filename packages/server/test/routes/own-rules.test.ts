@@ -534,6 +534,30 @@ describe('rules written in the dashboard', () => {
       expect(await events()).toEqual([]);
     });
 
+    it.each([
+      ['with nothing after it', (text: string) => text.replace(/^title: .*$/m, 'title:')],
+      ['empty', (text: string) => text.replace(/^title: .*$/m, "title: '' # later")],
+      ['that is not there', (text: string) => text.replace(/^title: .*\n/m, '')],
+    ])('does not need a title to try one: %s', async (_, without) => {
+      await ingest(signIn('backup', 50), signIn('root', 40));
+      const source = without(rule());
+      const res = await tryWith(source, { kind: 'recent' }).expect(200);
+      expect(ruleTrySchema.parse(res.body)).toMatchObject({ hours: 168, matched: 1 });
+      // It is still needed to keep it.
+      const refused = await request(app).post('/api/rules').send({ source }).expect(400);
+      expect(problemSchema.parse(refused.body).errors?.[0]?.message).toContain('missing (title)');
+    });
+
+    it('says what else is wrong with one that has no title', async () => {
+      const source = rule()
+        .replace(/^title: .*$/m, 'title:')
+        .replace('condition: words', '');
+      const res = await tryWith(source, { kind: 'recent' }).expect(400);
+      expect(problemSchema.parse(res.body).errors).toEqual([
+        { path: 'source', message: expect.stringContaining('missing (condition)') as string },
+      ]);
+    });
+
     it('needs a rule that can run and an event that is there', async () => {
       await tryWith('hello', { kind: 'recent' }).expect(400);
       const id = '01930f6e-8a4b-7c2d-9e1f-0000000000e1';
