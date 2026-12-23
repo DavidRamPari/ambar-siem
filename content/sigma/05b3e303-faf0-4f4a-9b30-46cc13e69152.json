@@ -35,7 +35,7 @@
       "response_steps": [
         "Confirme con el usuario o el equipo de TI si el cambio era esperado y documente el contenido agregado.",
         "Si es malicioso, aísle el endpoint y preserve una copia del archivo de perfil y de los eventos 4104 antes de modificarlos.",
-        "Elimine las líneas maliciosas del perfil y revise los demás perfiles (AllUsers, PowerShell 7) por cambios similares.",
+        "Elimine las líneas maliciosas del perfil y busque cambios similares en los demás perfiles (AllUsers, PowerShell 7).",
         "Bloquee las URLs, IPs o hashes relacionados e investigue cualquier payload descargado o ejecutado.",
         "Restablezca las credenciales del usuario si hay indicios de compromiso y monitoree nuevas modificaciones del perfil."
       ],

@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del script o de la cuenta si la solicitud era esperada; documente los scripts legítimos para ajustar la regla.",
-        "Si es malicioso o no tiene explicación, aísle el endpoint y bloquee el dominio o IP destino en proxy y firewall.",
-        "Recolecte el script, los archivos descargados y la memoria; elimine persistencia y archivos maliciosos tras el análisis.",
+        "Si es malicioso o no tiene explicación, capture la memoria si es posible, aísle el endpoint y bloquee el dominio o IP destino en proxy y firewall.",
+        "Recolecte el script y los archivos descargados; elimine persistencia y archivos maliciosos tras el análisis.",
         "Restablezca las credenciales del usuario si se confirma abuso y busque el mismo URI o user agent en otros equipos."
       ],
       "severity_rationale": "Medium es adecuado porque el user agent personalizado es una técnica de evasión común, pero también aparece en scripts legítimos y el contexto decide."
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the script or account owner whether the request was expected; document known-good scripts for tuning.",
-        "If malicious or unexplained, isolate the endpoint and block the destination domain/IP at proxy and firewall.",
-        "Collect the script, downloaded files and memory; remove persistence and malicious files after analysis.",
+        "If malicious or unexplained, capture memory if possible, then isolate the endpoint and block the destination domain/IP at proxy and firewall.",
+        "Collect the script and downloaded files; remove persistence and malicious files after analysis.",
         "Reset credentials of the affected user if misuse is confirmed and hunt for the same URI or user agent on other hosts."
       ],
       "severity_rationale": "Medium fits because custom user agents are a common evasion trick but also appear in legitimate scripts, so context decides."

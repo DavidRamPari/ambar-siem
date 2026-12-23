@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del script o con los registros de cambios si la actividad estaba autorizada.",
-        "Si es maliciosa, aísle el endpoint y bloquee el dominio, la IP o el recurso compartido que sirve el XML.",
-        "Recolecte el XML, los registros de PowerShell y, si es posible, la memoria; busque el mismo origen y el mismo código en otros hosts.",
+        "Si es maliciosa, capture la memoria si es posible, aísle el endpoint y bloquee el dominio, la IP o el recurso compartido que sirve el XML.",
+        "Recolecte el XML y los registros de PowerShell; busque el mismo origen y el mismo código en otros hosts.",
         "Elimine la persistencia, restablezca las credenciales afectadas y reinstale el equipo si se confirma el compromiso.",
         "Restrinja PowerShell con Constrained Language Mode o control de aplicaciones y mantenga activo Script Block Logging."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the script owner or change records whether the activity was authorized.",
-        "If it is malicious, isolate the endpoint and block the XML source domain, IP or share.",
-        "Collect the XML file, the PowerShell logs and memory if possible, then hunt for the same source and code on other hosts.",
+        "If it is malicious, capture memory if possible, then isolate the endpoint and block the XML source domain, IP or share.",
+        "Collect the XML file and the PowerShell logs, then hunt for the same source and code on other hosts.",
         "Remove any persistence, reset the affected credentials, and reimage if the compromise is confirmed.",
         "Restrict PowerShell with Constrained Language Mode or application control, and keep Script Block Logging enabled."
       ],
