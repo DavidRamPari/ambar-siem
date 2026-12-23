@@ -4,7 +4,7 @@
  */
 import type { Alert, MonitorMeta } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { Server } from 'lucide-react';
+import { Archive, Server } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DescriptionList } from '../../components/ui/DescriptionList';
@@ -35,15 +35,19 @@ export function MonitorPanel({ alert, monitor }: { alert: Alert; monitor: Monito
   );
 }
 
-/** What to do next for a host that went quiet: look at it on the hosts page. */
-export function MonitorNext() {
+/** What to do next: look at the host that went quiet, or at what is wrong with the archive. */
+export function MonitorNext({ monitorId }: { monitorId: string }) {
   const { t } = useTranslation();
+  const [to, Icon, about] =
+    monitorId === 'centinela-archive-stuck'
+      ? (['/events', Archive, 'archive'] as const)
+      : (['/hosts', Server, 'hosts'] as const);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-fg">{t('alertDetail.monitor.hostsHint')}</p>
-      <Link to="/hosts" className={clsx('flex w-fit items-center gap-2', LINK)}>
-        <Server aria-hidden="true" strokeWidth={1.75} className="size-4" />
-        {t('alertDetail.monitor.hostsLink')}
+      <p className="text-fg">{t(`alertDetail.monitor.${about}Hint`)}</p>
+      <Link to={to} className={clsx('flex w-fit items-center gap-2', LINK)}>
+        <Icon aria-hidden="true" strokeWidth={1.75} className="size-4" />
+        {t(`alertDetail.monitor.${about}Link`)}
       </Link>
     </div>
   );

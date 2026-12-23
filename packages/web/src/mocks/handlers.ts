@@ -19,6 +19,7 @@ import {
   type IngestSummary,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
+import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
@@ -83,6 +84,7 @@ export function createHandlers(getDb: () => MockDb) {
     ...createAuthHandlers(),
     ...createHostsHandlers(),
     ...createHuntHandlers(getDb),
+    ...createArchiveHandlers(),
     ...createConnectorsHandlers(),
 
     http.get('/api/health', () =>
@@ -212,6 +214,7 @@ export function resetMockDb(): void {
   resetAuthMock();
   resetHostsMock();
   resetHuntsMock();
+  resetArchiveMock();
   resetEventsMock();
   resetConnectorsMock();
 }

@@ -7,8 +7,10 @@
  * one an alert holds after its day left, which stays as long as the alert does.
  */
 import pg, { type Pool, type PoolClient } from 'pg';
+import type { ArchiveFile } from '../archive/files.js';
 import { recordAudit } from '../auth/audit.js';
 import { firstIdOf } from '../pipeline/event-ids.js';
+import { forgetFiles, forgetRestored, noteFiles } from './event-archives.js';
 import { queryUntil, toCount, withClient, withTransaction } from './sql.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,8 +33,12 @@ export const MAX_BACKLOG_DAYS = 35;
  */
 const LOCK_TIMEOUT_MS = 3000;
 
-/** Key of the advisory lock that makes processes change the days one at a time. */
-export const EVENT_DAYS_LOCK_KEY = 0x6576656e74646179n; // "eventday" in ASCII
+/**
+ * Key, in SQL, of the advisory lock that makes processes change the days one at a time. Such
+ * locks are for a whole database and the days of another schema are other tables, so each
+ * schema has its own. The number is "eventday" in ASCII.
+ */
+export const EVENT_DAYS_LOCK = `hashtextextended(current_schema()::text, ${0x6576656e74646179n})`;
 
 export const startOfDay = (ms: number): number => Math.floor(ms / DAY_MS) * DAY_MS;
 /** `2026-12-22`. */
@@ -41,20 +47,25 @@ export const dayName = (startMs: number): string => new Date(startMs).toISOStrin
 export const dayTable = (startMs: number): string =>
   `events_${dayName(startMs).replaceAll('-', '')}`;
 
+/** The first millisecond of `2026-12-22`. */
+export const startOfDayNamed = (day: string): number => Date.parse(`${day}T00:00:00Z`);
 /** The first millisecond of `20261222`. */
 const dayStart = (digits: string): number =>
-  Date.parse(`${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}T00:00:00Z`);
+  startOfDayNamed(`${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`);
 
-/** PostgreSQL gave up waiting for a lock (`lock_timeout`). */
-export function isLockTimeout(err: unknown): boolean {
-  return err instanceof Error && 'code' in err && err.code === '55P03';
+/**
+ * PostgreSQL could not get a lock: it waited for too long (`lock_timeout`), or for somebody who
+ * was waiting for it (a deadlock), as when the indexes of the same day are being rebuilt.
+ */
+export function isLockFailure(err: unknown): boolean {
+  return err instanceof Error && 'code' in err && (err.code === '55P03' || err.code === '40P01');
 }
 
 /** Run `fn` in a transaction, as the only process that is changing the days. */
-function changeDays<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
+export function changeDays<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
   return withTransaction(pool, async (client) => {
     await client.query(`SET LOCAL lock_timeout = ${LOCK_TIMEOUT_MS}`);
-    await client.query('SELECT pg_advisory_xact_lock($1)', [EVENT_DAYS_LOCK_KEY.toString()]);
+    await client.query(`SELECT pg_advisory_xact_lock(${EVENT_DAYS_LOCK})`);
     return fn(client);
   });
 }
@@ -77,7 +88,8 @@ export async function readEventDays(db: Pool | PoolClient): Promise<EventDay[]> 
   return rows.map(({ day, bytes }) => ({ startMs: dayStart(day), bytes: toCount(bytes) }));
 }
 
-async function hasDay(client: PoolClient, startMs: number): Promise<boolean> {
+/** Whether the day that begins at `startMs` has a table. */
+export async function hasDay(client: PoolClient, startMs: number): Promise<boolean> {
   const { rowCount } = await client.query(
     `SELECT 1 FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
       WHERE i.inhparent = 'events'::regclass AND c.relname = $1`,
@@ -196,7 +208,7 @@ const GROWN = 1.2;
 const REBUILD_LIMIT_MS = 60 * 60 * 1000;
 
 /** What the comment of a day's table says once its indexes are rebuilt. */
-const rebuiltComment = (events: number) => `indexes rebuilt when it had ${events} events`;
+export const rebuiltComment = (events: number) => `indexes rebuilt when it had ${events} events`;
 const REBUILT = /^indexes rebuilt when it had (\d+) events$/;
 
 /**
@@ -286,7 +298,8 @@ export interface RetentionPolicy {
   maxBytes: number | null;
 }
 
-export type RemovalReason = 'age' | 'size';
+/** `restored`: it was brought back from the archive for a while, which is over (S22). */
+export type RemovalReason = 'age' | 'size' | 'restored';
 
 export interface Removal {
   day: EventDay;
@@ -365,42 +378,76 @@ export interface RemovedDay {
   bytes: number;
 }
 
+/** What the archive has of a day that is about to be removed (S22). */
+export interface KeptDay {
+  /** How many events the day had when they were written. */
+  events: number;
+  /** The file with them; null when there are none, or other files have them all. */
+  file: ArchiveFile | null;
+  /** The parts of the archive whose place that file takes. */
+  replaces: readonly number[];
+}
+
+/** A day got more events after they were written to its file. */
+export class DayChanged extends Error {
+  constructor(day: string) {
+    super(`${day} changed while it was archived`);
+    this.name = 'DayChanged';
+  }
+}
+
 /**
  * Remove a day, keeping the events an alert holds, and say so in the audit log, all in one
- * transaction; null when another process removed it first.
+ * transaction; null when another process removed it first. With an archive, `kept` is what it
+ * has of the day: it is noted in the same transaction, and the day stays (`DayChanged`) when
+ * it has got more events since.
  */
 export function removeEventDay(
   pool: Pool,
   { day: { startMs, bytes }, reason }: Removal,
   now: Date,
+  kept?: KeptDay,
 ): Promise<RemovedDay | null> {
   const table = dayTable(startMs);
+  const day = dayName(startMs);
   return changeDays(pool, async (client) => {
     if (!(await hasDay(client, startMs))) return null;
+    // From here until the end, whatever reads or writes events waits.
+    await client.query(`ALTER TABLE events DETACH PARTITION ${table}`);
     const { rows } = await client.query<{ events: string }>(
       `SELECT count(*) AS events FROM ${table}`,
     );
-    // From here until the end, whatever reads or writes events waits.
-    await client.query(`ALTER TABLE events DETACH PARTITION ${table}`);
+    const all = toCount(rows[0]?.events);
+    if (kept !== undefined) {
+      if (all !== kept.events) throw new DayChanged(day);
+      await forgetFiles(client, day, kept.replaces);
+      if (kept.file !== null) await noteFiles(client, [kept.file]);
+      await forgetRestored(client, day);
+    }
     const { rowCount } = await client.query(
       `INSERT INTO events SELECT * FROM ${table}
         WHERE id IN (SELECT event_id FROM alert_events)`,
     );
     await client.query(`DROP TABLE ${table}`);
-    const kept = rowCount ?? 0;
-    const events = toCount(rows[0]?.events) - kept;
-    const day = dayName(startMs);
+    const held = rowCount ?? 0;
+    const removed: RemovedDay = { day, reason, events: all - held, kept: held, bytes };
     await recordAudit(
       client,
       {
         actor: null,
         action: 'events.expire',
         target: day,
-        details: { reason, events, kept, bytes },
+        details: {
+          reason,
+          events: removed.events,
+          kept: removed.kept,
+          bytes,
+          ...(kept === undefined ? {} : { archived: true }),
+        },
       },
       now,
     );
-    return { day, reason, events, kept, bytes };
+    return removed;
   });
 }
 

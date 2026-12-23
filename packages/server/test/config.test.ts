@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import {
@@ -352,6 +352,35 @@ describe('loadConfig', () => {
       expect(handed['EVENT_RETENTION_DAYS']).toBe('${EVENT_RETENTION_DAYS:-}');
       expect(handed['EVENT_RETENTION_GB']).toBe('${EVENT_RETENTION_GB:-}');
       expect(compose.services.postgres.command).toContain('max_locks_per_transaction=512');
+    });
+  });
+
+  describe('the archive of events (S22)', () => {
+    it('is off until someone gives it a folder', () => {
+      expect(loadConfig({}).archiveDir).toBeNull();
+      expect(loadConfig({ EVENT_ARCHIVE_DIR: ' ' }).archiveDir).toBeNull();
+    });
+
+    it('is where it says, from the root of the repository if it does not say from where', () => {
+      const elsewhere = resolve('/mnt/nas/ambar');
+      expect(loadConfig({ EVENT_ARCHIVE_DIR: elsewhere }).archiveDir).toBe(elsewhere);
+      expect(loadConfig({ EVENT_ARCHIVE_DIR: './archive' }).archiveDir).toBe(
+        join(repoRoot, 'archive'),
+      );
+    });
+
+    it('is in Docker a folder that the server can write in, mounted where it is told', () => {
+      const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
+        services: { server: { environment: Record<string, string>; volumes: string[] } };
+        volumes: Record<string, unknown>;
+      };
+      const { environment, volumes } = compose.services.server;
+      const inside = '/var/lib/centinela/archive';
+      expect(environment['EVENT_ARCHIVE_DIR']).toBe(`\${EVENT_ARCHIVE_DIR:+${inside}}`);
+      expect(volumes).toEqual([`\${EVENT_ARCHIVE_DIR:-archive}:${inside}`]);
+      expect(compose.volumes).toHaveProperty('archive');
+      const image = readFileSync(join(repoRoot, 'packages/server/Dockerfile'), 'utf8');
+      expect(image).toContain(`mkdir -p ${inside} && chown node:node ${inside}`);
     });
   });
 

@@ -12,6 +12,7 @@ import { createPlaybookRouter } from '../content/router.js';
 import type { AppDeps } from '../deps.js';
 import { createIngestRouter } from '../ingest/router.js';
 import { createAlertsRouter } from './alerts.js';
+import { createArchiveRouter } from './archive.js';
 import { createAttackRouter } from './attack.js';
 import { createConnectorsRouter } from './connectors.js';
 import { createEventsRouter } from './events.js';
@@ -39,6 +40,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createAlertsRouter(deps));
   router.use(createRulesRouter(deps));
   router.use(createHuntsRouter(deps));
+  router.use(createArchiveRouter(deps));
   router.use(createPlaybookRouter(deps));
   router.use(createStatsRouter(deps));
   router.use(createAttackRouter(deps));

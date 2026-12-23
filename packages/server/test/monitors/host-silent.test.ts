@@ -90,7 +90,7 @@ describe('centinela-host-silent: candidates', () => {
   });
 
   it('describes the monitor in both languages, with tactics from ATT&CK', () => {
-    expect(MONITORS).toEqual([HOST_SILENT]);
+    expect(MONITORS).toContain(HOST_SILENT);
     expect(monitorMeta('centinela-host-silent')).toBe(HOST_SILENT);
     expect(monitorMeta('constructor')).toBeUndefined();
     expect(HOST_SILENT.tactics).toEqual(['defense-impairment']);

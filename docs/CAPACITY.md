@@ -19,6 +19,7 @@ The second column is worked out from the first. The rows are loads of the same t
 - **Disk.** A million events take 0.95 GB once their day has ended, three quarters of it rows and one quarter indexes. The day in course takes a tenth more.
 - **Ingest.** Between 8,000 and 8,600 events per second with everything included, as fast with two million events stored as with none. Seven tenths of that time go to storing them, and most of it to writing down their words.
 - **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs. A part of a word, which no index helps, takes half a second for each day. The Overview and Hosts take longer because they count every event of their range: 0.44 s for 30 days of seven hosts.
+- **Archive.** With one, the days that leave the database take a tenth of that in files. A day of 35 hosts comes back in 40 seconds.
 - **The disk runs out long before the speed.** An organization of 35 hosts like the demo's writes about 345,000 events a day, four a second, and the server takes that whole day in under a minute.
 
 ## How much an organization writes
@@ -424,6 +425,32 @@ A day of events arrived on top of the thirty while a rule ran again and again in
 | No rule | 7,880 and 9,150 | 0.30 s |
 | `web_sql_injection_in_access_logs` | 5,560 and 6,100 | 0.29 s |
 | `ssh_bruteforce` | 6,330 and 6,930 | 0.24 s |
+
+## The archive (S22)
+
+With `EVENT_ARCHIVE_DIR` a day goes to a file before the retention removes it, and can come back ([ARCHITECTURE.md](ARCHITECTURE.md#88-the-archive-s22-migration-016) §8.8, [decisions/S22.md](decisions/S22.md)). Two days of 35 hosts:
+
+| | One day | Another |
+| --- | ---: | ---: |
+| Events | 243,964 | 346,567 |
+| In the database, with their indexes | 237 MB | 340 MB |
+| In their file | 21 MB | 32 MB |
+| Writing it | 12 s | 18 s |
+| Bringing the day back | 29 s | 41 s |
+
+An event takes about 90 bytes in a file, a tenth of what it takes in the database. So a year of those 35 hosts, which is 119 GB in the database, is about 11 GB of files. Two thirds of the time that a day takes to come back are for its indexes, and giving PostgreSQL more memory to build them does not make it shorter.
+
+None of that makes anybody wait, because the events are read and written some at a time, apart from the ones in use. What does is taking the day out, 0.46 s for the first of the two, and putting it in its place, 14 ms. A day that did not change while it was back leaves in that half a second and is not written again.
+
+A day of 35 hosts arrived, as fast as it could, while the larger of the two was written or loaded again and again in the same process, twice each:
+
+| | Events/s | The longest that the server made anything wait |
+| --- | ---: | ---: |
+| Nothing else | 5,960 and 6,060 | 0.55 s |
+| A day being written to its file | 4,360 and 3,940 | 0.52 s |
+| A day coming back | 5,290 and 4,610 | 0.57 s |
+
+Those rows are to be compared with each other: they were measured one after another. The 35 hosts write four events a second.
 
 ## The target of the phase
 

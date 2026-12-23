@@ -1005,6 +1005,8 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-host-silent` (medium, T1685 Disable or Modify Tools, tactic `defense-impairment`): a host whose last signal (§8.3) is older than its limit is silent, and gets one alert with dedup key `centinela-host-silent|<host>`, first sighting the last signal and last sighting the run that raised it. While the host stays silent no other alert is raised: a run skips a host whose newest alert's last sighting is at or after the host's last signal. Once the host is back and goes quiet again, the new silence starts after that and raises again: a new alert, or one more count on the open one when the host was back for less than the suppression window (§7). A host with no limit is never silent, and one added but never heard from is waiting, not silent.
 
+`centinela-archive-stuck` (S22, medium, with no technique, since it is about Centinela and not about what somebody did): the archive (§8.8) has not been able to write for an hour, so the days that should leave stay in the database. A file server that restarts is back before that. Its dedup key is its id, its first sighting is when it stopped working, and there is no other alert until it works and stops again. A day with an event that cannot be read is not a reason, because the others leave. The hour is counted by the server that runs, so one that starts again counts it again.
+
 T1562 (Impair Defenses), which a silent log shipper is usually filed under, is not in the ATT&CK data the repository ships (Enterprise, 2026-07-31); T1685 is its technique there for stopping or reconfiguring a security tool.
 
 ## 8. Storage (PostgreSQL 16)
@@ -1224,12 +1226,12 @@ CREATE TABLE events_other PARTITION OF events DEFAULT;
 
 - **Searches read the days of their range,** the newest first, and stop when the page is full: the primary key gives each day in the order of the event list. So every query on `events` bounds `ts` when it can. One by id alone reads the index of every day, which is right for a single event and wrong for a list: the events of an alert are looked for between the alert's first and last times, with a margin (`eventsForAlert`).
 - **Which days have a table.** The server makes today's and the next two when it starts and every ten minutes. An event of another day makes its own before it is stored (`createEventDays`), if the day is at most 35 days old and not past the retention: the logs a new host had kept, the last days a connector reads. Everything else goes to `events_other`: events older than that, or dated further ahead, and those of a day whose table could not be made because a long search held `events` for more than three seconds. They are found like any other, and move into their day if it gets a table later. Storing an event never depends on its day.
-- **Retention** (`packages/server/src/retention.ts`). Every ten minutes the server removes the days that ended more than `EVENT_RETENTION_DAYS` ago, and then the oldest while all of them take more than `EVENT_RETENTION_GB`. Without either, events are never removed. Yesterday and today always stay. What is in `events_other` leaves when it arrived longer ago than the days kept. Nothing is removed in the first ten minutes after a start, and the log says at the start which days would go: a removed day does not come back. When everything from before today would leave at once, because the server was stopped for longer than the retention or its clock jumped, it stays until the server has had three days in a row, so a wrong clock does not erase the history.
+- **Retention** (`packages/server/src/retention.ts`). Every ten minutes the server removes the days that ended more than `EVENT_RETENTION_DAYS` ago, and then the oldest while all of them take more than `EVENT_RETENTION_GB`. Without either, events are never removed. Yesterday and today always stay. What is in `events_other` leaves when it arrived longer ago than the days kept. Nothing is removed in the first ten minutes after a start, and the log says at the start which days would go: without an archive (§8.8), a removed day does not come back. When everything from before today would leave at once, because the server was stopped for longer than the retention or its clock jumped, it stays until the server has had three days in a row, so a wrong clock does not erase the history.
 - **An alert keeps its events.** Removing a day moves the events an alert holds to `events_other`, where they stay as long as the alert does. The rest goes with the table, whose disk is given back at once.
 - **A day that ended has its indexes rebuilt** (S20b). An index that is filled event by event leaves its pages part empty, and built from all the events at once it takes a third less. Every ten minutes the server does it for one day, the newest that ended more than two hours ago, with `REINDEX TABLE CONCURRENTLY`: the day is read and written meanwhile, and a day of 70,000 events takes a few seconds. The comment of the day's table says that it is done, and with how many events, because a day that grows a fifth afterwards is done again. When the server stops, it stops it in PostgreSQL too. What that leaves halfway serves nothing, and the next time removes it.
-- **It is written down.** Each day removed is a row in the audit log, in the same transaction: action `events.expire`, no actor, the day as target, and how many events left, how many stay, the disk and the reason (`age` or `size`).
+- **It is written down.** Each day removed is a row in the audit log, in the same transaction: action `events.expire`, no actor, the day as target, and how many events left, how many stay, the disk and the reason (`age`, `size`, or `restored` for a day that had been brought back, §8.8).
 - **Ids only grow.** An id begins with the millisecond it was made, so ids say when an event arrived, which `ts` does not: the counts of §8.3, the detector's position (§6.3) and the retention of `events_other` read it. When the server starts, new ids go on after the newest one stored, also if its clock was set back meanwhile (S12-R09). They do not follow one more than a day ahead of the clock, which comes from a clock that was wrong; the log then says how far behind the clock is.
-- **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, six a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past three months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so at the start with the value to set; `docker-compose.yml` sets 512, enough for two years.
+- **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, six a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past three months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so with the value to set, at the start and when days come back from the archive; `docker-compose.yml` sets 512, enough for two years.
 
 Going down from migration 010 copies every event back into one table, as going up divided them, and drops the days and the column of the organization from the tables of before migration 004.
 
@@ -1291,6 +1293,43 @@ CREATE INDEX events_words ON events USING gin (event_words(source, host, ..., me
 - **A file** (`GET /api/events/export`) takes the 100,000 newest and its name says when there were more. It is written as it is read. In CSV a cell that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, a tab or a line break first) gets an apostrophe in front; NDJSON has every field of each event, as it is. Taking one is a row in the audit log, with the search and how many events left.
 - **Saved searches** (`saved_searches`, 200 at most) belong to everyone who uses the dashboard and hold what to look for, not when. Saving and removing one are rows in the audit log.
 
+### 8.8 The archive (S22, migration 016)
+
+With `EVENT_ARCHIVE_DIR`, a day that the retention removes is first written to a file in that folder, and comes back when somebody asks for it. Without it there is no archive, and what leaves is gone. `packages/server/src/archive/` does both.
+
+```text
+events-2026-09-23.1.ndjson.gz    the events of the day, one JSON object per line
+events-2026-09-23.1.json         what that file is: day, part, events, bytes and SHA-256
+```
+
+```sql
+CREATE TABLE event_archives (   -- one row for each file
+  day date NOT NULL, part integer NOT NULL,
+  events bigint NOT NULL, bytes bigint NOT NULL, sha256 text NOT NULL,
+  stored_bytes bigint NOT NULL, -- what they took in the database
+  archived_at timestamptz NOT NULL
+);
+CREATE TABLE event_restores (   -- one row for each day somebody asked back
+  day date NOT NULL,
+  state text NOT NULL,          -- waiting, restoring, restored or failed
+  problem text,                 -- why it failed
+  keep_days smallint NOT NULL,  -- how long it stays once it is back
+  keep_until timestamptz, events bigint
+);
+```
+
+- **Any tool can read a file.** A line is the event as `GET /api/events` gives it, with every name of its fields (§8.6), and the stream it came from: `zcat events-2026-09-23.1.ndjson.gz | jq .message`. The manifest beside it has the number of the format, which is 1.
+- **The file first, then the day.** The events are read some at a time, with nothing held, and written under another name. Once the file is whole and on the disk it gets its own, and one transaction counts the events of the day again, notes the file and drops the table. If the day got more events meanwhile it stays, the file goes, and the next run tries again. So whatever happens to the server, and at any moment, an event is in the database or in a file that the database knows.
+- **What cannot be written stays in the database.** With the folder missing, full or closed to the server no day leaves, whatever the policy says. The log and the Events page say it, and after an hour an alert does (§7.1). A day with an event that cannot be read stays too, and the others leave.
+- **An empty folder is not the archive.** That is what a disk leaves in its place when it is not mounted, and what is written there is lost when it is. So the last file that was noted has to be in the folder before another one is written.
+- **A day can have more than one file.** Its events that arrive once it left go to `events_other` (§8.5), and to a file of their own when they leave from there: `events-2026-09-23.2.ndjson.gz`. An event can be in two files, and counts once when they come back.
+- **A day comes back whole and to its place,** so searches, counts, rules over the history (§5.7) and alerts find its events like any other. The days that were asked for come one after another, the newest first. Each file is checked against its SHA-256 before any of it is used, and each line has to be an event of that day. They are loaded in a table that nobody reads, `loading_20260923`, with its indexes built at the end. Then one transaction puts it in its place, with the events of that day that the database had. When what fails is not about the files of a day, as a disk that is full or a database that goes away, those behind it do not come either, and the page says so. Whoever stops it, or closes the server, stops it in PostgreSQL too, and a server that was killed begins the day again.
+- **The policy is not about the days that are back.** They do not count for `EVENT_RETENTION_GB` nor leave by their age. They leave when their time is over, or before if somebody lets them go. One that did not change leaves at once, because its files have it. One that got more events is written whole again, and the new file takes the place of the others.
+- **The folder says what it has.** The server reads the manifests when it starts and notes the files that the database does not know. So an archive can go to another machine, or be read after the database was lost. If the folder is not ready then, it looks again every ten minutes.
+- **It is written down.** `events.expire` says `archived: true`. Asking for days and letting them go are rows too, `events.restore` and `events.release`, with who did it and which days.
+
+Going down from migration 016 leaves the files where they are, and going up again notes them. The days that are back stay in the database and leave with the retention.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1322,6 +1361,9 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
 | `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
 | `POST /api/rules/:id/hunt/stop` | stop it, and keep what it found | — | `{ hunt }` |
+| `GET /api/archive` | days in the archive (S22, §8.8) | `from`, `to` (UTC days, both included) | `ArchiveResponse`: `{ enabled, problem, days: [{ day, events, bytes, storedBytes, state, until, problem }] }`. `state` is `archived`, `waiting`, `restoring`, `restored` or `failed`. `problem` is `missing`, `changed`, `unreadable`, `no_space`, `denied` or `error`: outside, why days that should leave are still in the database; in a day, why it could not be brought back |
+| `POST /api/archive/restore` | bring days back | body `{ from, to, keepDays }`, at most 400 days, to stay 1 to 365; `404` when the archive has none of them, `409` when the server keeps no archive | `202` with `ArchiveResponse` |
+| `POST /api/archive/release` | let them go before their time, or stop them from coming | body `{ from, to }` | `ArchiveResponse` |
 | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password }` | `SessionInfo` (`204` for logout) |
 | `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (newest 200, revoked included, never secrets) |
 | `POST /api/tokens` | create an ingest token (S6) | body `{ label, sources?, hosts? }` (scope, S11) | `201 { token: IngestToken, secret }` (secret shown once) |
@@ -1382,7 +1424,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ## 12. Security design
 
-- Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); repository → rules (trusted).
+- Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
 - Connectors (S17, §2.6): what a source answers is untrusted like a log line. Every answer is checked with zod, cut at a size limit and given a deadline, and a blob is also limited in the values it may hold before it is parsed; a redirect is never followed; a URL it hands back gets the bearer token only inside the tenant's feed on `manage.office.com`; error messages are Centinela's words with codes checked by pattern, never the source's text. Credentials are sealed with AES-256-GCM under a key derived from `CONNECTOR_SECRET_KEY`, bound to their row, and never leave the server: no API answer, log line, error or audit row carries them. Polling runs on the wall clock outside the detection engine, and the network work never holds the pipeline's queue.
 - Attacker-controlled data: every log line and every field derived from it. Rendered as text only, stored with parameterized queries, matched with linear-time regexes, never executed.
 - Limits: 5 MB per ingest request once decoded (gzip included), 8,192 characters per message and per field, 512 per user name (an index entry holds at most 2,704 bytes), 1,000 lines per batch, rate limits per token on ingest and per client address on `/api/auth/*` and on ingest requests without a valid token, at most `INGEST_MAX_PENDING` ingest requests in progress (`503` past it), sign-in lockout, bounded SSE clients, 100,000 events waiting in the reorder buffer, 1,000 streams per token, 10,000 alerts held after a failed write.
@@ -1450,6 +1492,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `DETECTOR_CHECKPOINT_SECONDS` | `15` | S12; how often the detector's state is saved while it changes (§6.3) |
 | `EVENT_RETENTION_DAYS` | none | S19; how many days events are kept after their day ends (§8.5), 1 to 3,650. Unset, they are never removed for their age |
 | `EVENT_RETENTION_GB` | none | S19; the most disk the days of events may take before the oldest leave, in GB of 10⁹ bytes. Unset, no limit |
+| `EVENT_ARCHIVE_DIR` | none | S22; the folder where events are written before the retention removes them (§8.8), relative to the root of the repository. Unset, there is no archive and what leaves is gone. With Docker Compose it is a folder of the machine, which the server sees as `/var/lib/centinela/archive` |
 | `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
 | `COLLECTOR_CONFIG` | `collector.yml` | collector (S16): its YAML file, also `--config <path>`. Its keys are explained in `packages/collector/collector.example.yml`, and those of a sender in §2.4 |

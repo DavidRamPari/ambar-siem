@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import type { EventArchive } from './archive/index.js';
 import type { Config } from './config.js';
 import type { Connectors } from './connectors/index.js';
 import type { SearchLimits } from './db/search-reader.js';
@@ -18,6 +19,8 @@ export interface AppDeps {
   rules: RuleCatalog;
   /** Rules over the stored events. */
   hunts: Hunts;
+  /** The days of events that left the database. */
+  archive: EventArchive;
   /** Live alert stream; also the pipeline's publisher. */
   hub: SseHub;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */

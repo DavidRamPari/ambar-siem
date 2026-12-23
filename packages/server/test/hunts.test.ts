@@ -361,7 +361,9 @@ describe('one hunt at a time', () => {
         matches: 0,
       });
       const { rows } = await db.pool.query(
-        `SELECT 1 FROM pg_stat_activity WHERE state = 'active' AND query LIKE 'DECLARE wanted%'`,
+        `SELECT 1 FROM pg_stat_activity
+          WHERE application_name = $1 AND state = 'active' AND query LIKE 'DECLARE wanted%'`,
+        [db.schema],
       );
       expect(rows).toEqual([]);
       expect(await hunts.stop(FAILED)).toBe(false);

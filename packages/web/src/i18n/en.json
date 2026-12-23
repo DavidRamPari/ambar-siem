@@ -135,6 +135,8 @@
         "connector_delete": "Connector removed",
         "events_expire": "Day of events removed",
         "events_export": "Events downloaded",
+        "events_restore": "Archived days asked for",
+        "events_release": "Archived days let go",
         "search_save": "Search saved",
         "search_delete": "Search deleted",
         "hunt_start": "Rule looked for in the stored events",
@@ -605,7 +607,9 @@
       "missing": "This monitor is no longer part of Ámbar; the attribution below was stored with the alert.",
       "noEvents": "A monitor raised this alert because something stopped happening, so there are no events to show.",
       "hostsLink": "Open the hosts page",
-      "hostsHint": "Check the host there, or give it no limit if its silence is expected."
+      "hostsHint": "Check the host there, or give it no limit if its silence is expected.",
+      "archiveLink": "Open the events page",
+      "archiveHint": "What is wrong with the archive is said there. Fix it before the disk of the database fills."
     },
     "timesIn": "{{times}} in {{span}}"
   },
@@ -917,6 +921,73 @@
     "open": "View event",
     "asked_one": "Looked for by {{user}}, {{date}}. One event could match.",
     "asked_other": "Looked for by {{user}}, {{date}}. {{events}} events could match."
+  },
+  "archive": {
+    "title": "Archived days",
+    "dates": "{{from}} to {{to}}",
+    "stuck": {
+      "title": "The archive is not working",
+      "missing": "Its folder is not where it was: check that its disk is mounted. Until then, old events stay in the database.",
+      "no_space": "Its disk is full. Until it has room, old events stay in the database.",
+      "denied": "The server may not write in its folder: check its permissions. Until then, old events stay in the database.",
+      "changed": "The log of the server says why. Until it is fixed, old events stay in the database.",
+      "error": "The log of the server says why. Until it is fixed, old events stay in the database.",
+      "oneDay": "One day cannot be archived",
+      "unreadable": "It has an event that cannot be read, so it stays in the database. The log of the server says which one."
+    },
+    "away": {
+      "title_one": "One day of this period is archived",
+      "title_other": "{{count}} days of this period are archived",
+      "why_one": "It left the database to make room, so this search does not look at it.",
+      "why_other": "They left the database to make room, so this search does not look at them.",
+      "size_one": "It will take about {{size}} while it is back.",
+      "size_other": "They will take about {{size}} while they are back.",
+      "disabled": "The server has no folder for the archive now, so nothing can be brought back.",
+      "stay": "How long they stay",
+      "stays": {
+        "1": "For 1 day",
+        "7": "For 7 days",
+        "30": "For 30 days",
+        "90": "For 90 days"
+      },
+      "restore_one": "Bring it back",
+      "restore_other": "Bring them back",
+      "failed": "The archived days could not be asked for."
+    },
+    "coming": {
+      "title_one": "Bringing back an archived day",
+      "title_other": "Bringing back {{count}} archived days",
+      "ready_one": "{{ready}} of {{count}} ready. The events appear here as they arrive.",
+      "ready_other": "{{ready}} of {{count}} ready. The events appear here as they arrive.",
+      "stop": "Stop",
+      "failed": "It could not be stopped."
+    },
+    "back": {
+      "title_one": "One day of this period is back from the archive",
+      "title_other": "{{count}} days of this period are back from the archive",
+      "until_one": "It stays until {{date}}.",
+      "until_other": "They stay until {{date}}.",
+      "from": "They start to leave on {{date}}.",
+      "release_one": "Let it go now",
+      "release_other": "Let them go now",
+      "failed": "The days could not be let go."
+    },
+    "leaving_one": "One day goes back to the archive within minutes",
+    "leaving_other": "{{count}} days go back to the archive within minutes",
+    "failed": {
+      "title_one": "One archived day could not be brought back",
+      "title_other": "{{count}} archived days could not be brought back",
+      "missing": "A file is missing from the folder of the archive.",
+      "changed": "A file is not the one that was written.",
+      "unreadable": "A file has an event that this version cannot read.",
+      "no_space": "The disk of the database is full.",
+      "denied": "The server may not read a file of the archive. Check its permissions.",
+      "error": "The log of the server says what happened."
+    },
+    "notLooked_one": "One day of this period is archived and is not looked at.",
+    "notLooked_other": "{{count}} days of this period are archived and are not looked at.",
+    "fromEvents_one": "Bring it back from Events",
+    "fromEvents_other": "Bring them back from Events"
   },
   "ingest": {
     "upload": {
