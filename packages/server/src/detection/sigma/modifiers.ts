@@ -77,7 +77,7 @@ const REGEX_FLAGS: Readonly<Record<string, keyof RegexFlags>> = {
 
 type ValueType = 'string' | 're' | 'cidr' | 'exists' | 'numeric' | 'fieldref';
 
-interface ModifierPlan {
+export interface ModifierPlan {
   type: ValueType;
   numericOperator: string | null;
   transforms: string[];
@@ -154,7 +154,7 @@ export function toValueList(value: unknown): RuleScalar[] {
   });
 }
 
-interface PatternVariant {
+export interface PatternVariant {
   tokens: PatternToken[];
   binary: boolean;
   cased: boolean;
@@ -245,7 +245,7 @@ export function literalShape(
 }
 
 /** The patterns a value stands for once its modifiers are applied, in the case it is written. */
-function variantsOf(
+export function variantsOf(
   value: Exclude<RuleScalar, null>,
   plan: ModifierPlan,
   keyword: boolean,

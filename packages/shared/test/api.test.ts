@@ -7,6 +7,7 @@ import {
   alertDetailResponseSchema,
   alertPatchBodySchema,
   alertsPageSchema,
+  alertWhySchema,
   alertsQuerySchema,
   attackQuerySchema,
   attackResponseSchema,
@@ -160,6 +161,37 @@ const cases: SchemaCase[] = [
     invalid: [
       { alert: validAlert, events: [validEvent] },
       { alert: validAlert, rule: null, events: Array.from({ length: 101 }, () => validEvent) },
+    ],
+  },
+  {
+    name: 'alertWhySchema',
+    schema: alertWhySchema,
+    valid: {
+      type: 'sigma',
+      eventId: validEvent.id,
+      reasons: [
+        {
+          field: 'Image',
+          kind: 'ends',
+          wanted: ['/git'],
+          encoding: null,
+          said: [{ text: '/usr/bin', hit: false }, { text: '/git', hit: true }, { cut: 40 }],
+        },
+        { field: 'Company', kind: 'absent', wanted: [], encoding: null, said: null },
+      ],
+      exceptions: true,
+    },
+    invalid: [
+      { type: 'sigma', eventId: validEvent.id, reasons: [{ field: 'Image', kind: 'like' }] },
+      {
+        type: 'correlation',
+        counts: 'event_count',
+        atLeast: 0,
+        valueField: null,
+        withinMs: 300_000,
+        same: [],
+        rules: [],
+      },
     ],
   },
   {
