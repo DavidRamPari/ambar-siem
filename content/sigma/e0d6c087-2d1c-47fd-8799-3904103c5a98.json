@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un script block de PowerShell usó reflexión para acceder a un campo estático no público de un tipo interno y asignarle $true, el patrón de los one-liners típicos para evadir AMSI.",
       "what_it_detects": "Eventos de Script Block Logging (Event ID 4104) en los que ScriptBlockText contiene las tres cadenas: '[Ref].Assembly.GetType', 'NonPublic,Static' y 'SetValue($null,$true)'.",
-      "why_it_matters": "Si se altera el estado interno de AMSI, la Antimalware Scan Interface deja de analizar el contenido posterior de PowerShell. Así, los payloads siguientes se ejecutan sin inspección del antivirus. Es evasión de defensas (ATT&CK T1685) que facilita la ejecución.",
+      "why_it_matters": "Si se altera el estado interno de AMSI, la Antimalware Scan Interface deja de analizar el contenido posterior de PowerShell. Así, los payloads siguientes se ejecutan sin inspección del antivirus. Es debilitamiento de defensas (ATT&CK T1685) que facilita la ejecución.",
       "triage_steps": [
         "Leer el ScriptBlockText completo. Anotar el tipo y el campo usados en GetType/GetField y revisar si hay concatenación, arreglos de caracteres o base64 para ocultar 'amsi'.",
         "Reconstruir los scripts divididos uniendo los eventos 4104 con el mismo ScriptBlockId. Luego revisar los bloques que se ejecutaron justo después en el mismo host.",

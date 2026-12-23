@@ -17,7 +17,7 @@
     "es": {
       "summary": "WmiPrvSE.exe agregó una nueva regla de tipo Allow a la lista de excepciones del Firewall de Windows Defender. Normalmente indica el uso de New-NetFirewallRule o de la clase WMI MSFT_NetFirewallRule, local o remotamente.",
       "what_it_detects": "Eventos de firewall-as 2004, 2071 o 2097 con Action igual a 3 (Allow) y ModifyingApplication terminando en \\Windows\\System32\\wbem\\WmiPrvSE.exe.",
-      "why_it_matters": "Los atacantes abren excepciones en el firewall para permitir acceso entrante, herramientas remotas o movimiento lateral, camuflándose como administración WMI. Es evasión de defensas modificando el firewall del sistema (etiqueta T1686.003). Las referencias citan actividad del ransomware Rhysida.",
+      "why_it_matters": "Los atacantes abren excepciones en el firewall para permitir acceso entrante, herramientas remotas o movimiento lateral, camuflándose como administración WMI. Es debilitamiento de defensas modificando el firewall del sistema (etiqueta T1686.003). Las referencias citan actividad del ransomware Rhysida.",
       "triage_steps": [
         "Revise la regla nueva: RuleName, Direction, Protocol, LocalPorts, RemoteAddresses y ApplicationPath. Marque reglas entrantes abiertas a cualquier dirección, puertos RDP/SMB/WinRM o binarios en rutas escribibles por usuarios.",
         "Identifique ModifyingUser y confirme si esa cuenta administra habitualmente el firewall de este host.",

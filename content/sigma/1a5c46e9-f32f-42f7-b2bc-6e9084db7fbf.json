@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso estableció en 1 el valor de registro Security\\AccessVBOM de Microsoft Office, lo que habilita el acceso programático al modelo de objetos de proyectos VBA. Así, macros o herramientas maliciosas pueden leer y modificar código VBA sin advertencias de Office.",
       "what_it_detects": "Eventos registry_set (tipo Sysmon) donde TargetObject termina en \\Security\\AccessVBOM y Details es DWORD (0x00000001), bajo cualquier clave de aplicación Office (Word, Excel, PowerPoint, Outlook) en HKCU o HKLM.",
-      "why_it_matters": "Es una evasión de defensas mediante modificación del registro (ATT&CK T1112). Con acceso a VBOM, el malware puede inyectar o alterar macros en documentos y plantillas, propagarse y mantener persistencia sin advertencias de Office.",
+      "why_it_matters": "Es un debilitamiento de defensas mediante modificación del registro (ATT&CK T1112). Con acceso a VBOM, el malware puede inyectar o alterar macros en documentos y plantillas, propagarse y mantener persistencia sin advertencias de Office.",
       "triage_steps": [
         "Revise TargetObject para identificar la aplicación Office, la versión, la colmena (HKCU del usuario o HKLM para todo el equipo) y el SID del usuario.",
         "Revise Image y el árbol de procesos. reg.exe, powershell.exe, wscript.exe, mshta.exe u Office lanzado desde un documento son sospechosos. Una GPO o un agente de despliegue lo son menos.",

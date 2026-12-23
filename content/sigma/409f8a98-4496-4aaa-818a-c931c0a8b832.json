@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el hash, la firma digital y la ruta del archivo creado antes de actuar.",
-        "Aísle el endpoint si confirma o sospecha fuertemente de inyección o de un payload malicioso.",
         "Conserve evidencia: copia del archivo, volcado de memoria de mobsync.exe y registros relevantes.",
+        "Aísle el endpoint si confirma o sospecha fuertemente de inyección o de un payload malicioso.",
         "Elimine el archivo y los mecanismos de persistencia asociados, y termine los procesos comprometidos.",
         "Restablezca las credenciales del usuario afectado y busque el mismo hash o la misma ruta en otros hosts."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Verify maliciousness via hash, digital signature and path of the created file before acting.",
-        "Isolate the endpoint if injection or a malicious payload is confirmed or strongly suspected.",
         "Preserve evidence: copy of the file, memory dump of mobsync.exe, relevant logs.",
+        "Isolate the endpoint if injection or a malicious payload is confirmed or strongly suspected.",
         "Remove the file and related persistence, and terminate compromised processes.",
         "Reset the affected user's credentials and hunt for the same hash or path on other hosts."
       ],
