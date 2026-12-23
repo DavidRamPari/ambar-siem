@@ -208,6 +208,36 @@ export async function eventsAt(
 const BEFORE_ALERT_MS = DAY_MS;
 const AFTER_ALERT_MS = 8 * DAY_MS;
 
+/** The events linked to each of these alerts, in no order. An alert without any is not there. */
+export async function eventsOfAlerts(
+  pool: Pool,
+  alertIds: readonly string[],
+): Promise<Map<string, NormalizedEvent[]>> {
+  // The ids as an array, and not a join, so PostgreSQL looks each one up in the few days that
+  // an alert can have instead of reading all that happened in them.
+  const { rows } = await pool.query<EventRow & { alert_id: string }>(
+    `SELECT a.id AS alert_id, linked.*
+       FROM alerts a
+      CROSS JOIN LATERAL (
+        SELECT ${EVENT_COLUMNS} FROM events e
+         WHERE e.id = ANY(ARRAY(
+                 SELECT ae.event_id FROM alert_events ae WHERE ae.alert_id = a.id
+               ))
+           AND e.ts >= a.first_seen - $2 * interval '1 millisecond'
+           AND e.ts <= a.last_seen + $3 * interval '1 millisecond'
+      ) AS linked
+      WHERE a.id = ANY($1::uuid[])`,
+    [alertIds, BEFORE_ALERT_MS, AFTER_ALERT_MS],
+  );
+  const found = new Map<string, NormalizedEvent[]>();
+  for (const row of rows) {
+    const events = found.get(row.alert_id);
+    if (events) events.push(eventFromRow(row));
+    else found.set(row.alert_id, [eventFromRow(row)]);
+  }
+  return found;
+}
+
 /** Events linked to an alert, oldest first (the alert timeline). */
 export async function eventsForAlert(
   pool: Pool,

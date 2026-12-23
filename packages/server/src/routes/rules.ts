@@ -99,7 +99,9 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
   router.patch('/rules/:id', async (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
     const body = validate(rulePatchBodySchema, req.body, 'body');
-    const rule = await rules.setEnabled(id, body.enabled);
+    await rules.ready();
+    const before = rules.get(id)?.meta;
+    const rule = await rules.change(id, body);
     if (!rule) throw new HttpError(404, 'Rule not found');
     // Written after the change: the rule catalog owns the rule_state write (S6-07).
     await recordAudit(pool, {
@@ -107,7 +109,11 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
       action: 'rule.update',
       target: rule.id,
       ip: clientIp(req),
-      details: { enabled: body.enabled, title: rule.title },
+      details: {
+        title: rule.title,
+        ...(body.enabled !== undefined && { enabled: body.enabled }),
+        ...(body.level !== undefined && { level: rule.level, before: before?.level ?? null }),
+      },
     });
     res.json(rule);
   });

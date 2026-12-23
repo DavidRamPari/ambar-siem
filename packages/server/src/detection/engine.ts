@@ -7,8 +7,8 @@
  * reads a clock: the pipeline passes each event's detection time (ARCHITECTURE §6.2), which
  * is the event's own time unless that lies in the future.
  */
-import type { NormalizedEvent, RuleMeta } from '@centinela/shared';
-import type { AlertCandidate, Detector } from '../pipeline/types.js';
+import type { Level, NormalizedEvent, RuleMeta } from '@centinela/shared';
+import type { AlertCandidate, Detector, LeftOut } from '../pipeline/types.js';
 import { correlationCandidate, eventRef, sigmaCandidate } from './candidates.js';
 import { windowsOf } from './correlation/index.js';
 import type {
@@ -17,6 +17,7 @@ import type {
   CorrelationWindows,
 } from './correlation/state.js';
 import { EventView, MEMO_UNKNOWN } from './event-view.js';
+import { Exceptions, type ExceptionInForce } from './exceptions.js';
 import { correlationFingerprint, engineSnapshotSchema, type EngineSnapshot } from './snapshot.js';
 import { buildRulePlan, selectRules, type RulePlan } from './prefilter.js';
 import type { RuleSet } from './rules/ruleset.js';
@@ -27,10 +28,19 @@ export const SWEEP_INTERVAL_MS = 60_000;
 
 export interface DetectionEngine extends Detector {
   readonly ruleSet: RuleSet;
-  /** Every rule with its current `enabled` flag, in path order. */
+  /** Every rule with its current `enabled` flag and level, in path order. */
   rules(): RuleMeta[];
   /** Enable or disable a rule by id; false when the id is unknown. */
   setRuleEnabled(id: string, enabled: boolean): boolean;
+  /** The level its alerts take from now on, null for its own; false when the id is unknown. */
+  setRuleLevel(id: string, level: Level | null): boolean;
+  /**
+   * The exceptions there are from now on, in the place of those there were (S26). What they
+   * leave out is counted if it happened from `countedFrom` on, which is always by default.
+   */
+  setExceptions(exceptions: readonly ExceptionInForce[], countedFrom?: number): void;
+  /** What the exceptions left out since the last time this was asked. */
+  takeLeftOut(): LeftOut[];
   /** Newest event time seen (epoch ms), or null before the first event. */
   readonly watermark: number | null;
   /** The correlation windows and the watermark as plain data (ARCHITECTURE §6.3). */
@@ -67,10 +77,17 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
   /** Those that time decides, in dependency order. */
   const timed = [...states.values()].filter(({ rule }) => rule.decidedBy !== 'match');
   const disabled = new Set<string>();
+  const levels = new Map<string, Level>();
+  const exceptions = new Exceptions();
   let watermark: number | null = null;
   let lastSweep = Number.NEGATIVE_INFINITY;
 
   const isEnabled = (meta: RuleMeta) => disabled.size === 0 || !disabled.has(meta.id.toLowerCase());
+  /** The candidate with the level that was chosen here for its rule, if there is one. */
+  const atLevel = (candidate: AlertCandidate): AlertCandidate => {
+    const level = levels.size === 0 ? undefined : levels.get(candidate.rule.id.toLowerCase());
+    return level === undefined ? candidate : { ...candidate, rule: { ...candidate.rule, level } };
+  };
   /** Whether it is enabled, with every rule it refers to, directly or not. */
   const isWhole = (id: string): boolean => {
     const record = ruleSet.rule(id);
@@ -121,10 +138,18 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
     }
   }
 
-  /** An alert, and a match for the correlations that wait for this one. */
+  /**
+   * An alert, unless an exception leaves it out, and a match for the correlations that wait for
+   * this one either way.
+   */
   function fire(firing: CorrelationFiring, clock: number, out: AlertCandidate[]): void {
-    out.push(correlationCandidate(firing));
     const { meta, consumers } = firing.rule;
+    // What its events have in common is all that there is to look at.
+    const common = () =>
+      new EventView({ message: '', fields: Object.fromEntries(firing.groupValues) });
+    if (!exceptions.leavesOut(meta.id, firing.time, common)) {
+      out.push(atLevel(correlationCandidate(firing)));
+    }
     if (consumers.length === 0) return;
     const match: CorrelationMatch = {
       ruleId: meta.id,
@@ -166,7 +191,9 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       const ref = eventRef(event, time, time === own ? event.ts : new Date(time).toISOString());
       for (const rule of rulesFor(view, ruleSet.router.route(event.logsources))) {
         if (!isEnabled(rule.meta) || !rule.detection.matches(view)) continue;
-        if (!rule.meta.buildingBlock) out.push(sigmaCandidate(rule, event, view, ref));
+        if (!rule.meta.buildingBlock && !exceptions.leavesOut(rule.meta.id, time, () => view)) {
+          out.push(atLevel(sigmaCandidate(rule, event, view, ref)));
+        }
         if (rule.consumers.length > 0) {
           deliver(
             rule.consumers,
@@ -225,7 +252,11 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
     },
 
     rules() {
-      return ruleSet.rules.map((record) => ({ ...record.meta, enabled: isEnabled(record.meta) }));
+      return ruleSet.rules.map(({ meta }) => {
+        const level = levels.get(meta.id.toLowerCase());
+        const own = { ...meta, enabled: isEnabled(meta) };
+        return level === undefined ? own : { ...own, level, authorLevel: meta.level };
+      });
     },
 
     setRuleEnabled(id, enabled) {
@@ -237,5 +268,17 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       rest();
       return true;
     },
+
+    setRuleLevel(id, level) {
+      const record = ruleSet.rule(id);
+      if (!record) return false;
+      const key = record.meta.id.toLowerCase();
+      if (level === null || level === record.meta.level) levels.delete(key);
+      else levels.set(key, level);
+      return true;
+    },
+
+    setExceptions: (list, countedFrom) => exceptions.set(list, countedFrom),
+    takeLeftOut: () => exceptions.take(),
   };
 }

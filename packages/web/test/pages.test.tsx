@@ -72,6 +72,12 @@ const cases: PageCase[] = [
     ready: () => screen.findByRole('heading', { name: 'YAML source' }),
   },
   {
+    name: 'exceptions',
+    path: () => '/exceptions',
+    heading: 'Exceptions',
+    ready: () => screen.findByRole('list', { name: 'Exceptions in force' }),
+  },
+  {
     name: 'ingest',
     path: () => '/ingest',
     heading: 'Ingest',

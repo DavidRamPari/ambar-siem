@@ -33,6 +33,7 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
     { name: 'attack', path: '/attack' },
     { name: 'rules', path: '/rules' },
     { name: 'rule', path: `/rules/${encodeURIComponent(rule.id)}` },
+    { name: 'exceptions', path: '/exceptions' },
     { name: 'hosts', path: '/hosts' },
     { name: 'connectors', path: '/connectors' },
     { name: 'ingest', path: '/ingest' },

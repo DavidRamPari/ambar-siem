@@ -69,6 +69,7 @@ export const newHunt = ({ from, to, utcOffset }: HuntBody): Hunt => ({
   events: 0,
   matches: 0,
   alerts: 0,
+  leftOut: 0,
   firstMatch: null,
   lastMatch: null,
   bucket: Date.parse(to) - Date.parse(from) > 3 * BUCKET_MS['1d'] ? '1d' : '1h',

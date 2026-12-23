@@ -22,7 +22,7 @@ import {
 import { withTransaction } from './db/sql.js';
 import { stepOfTime, type Steps } from './db/time-series.js';
 import { planHunt, type HuntPlan } from './detection/hunt.js';
-import type { RuleSet } from './detection/index.js';
+import type { ExceptionInForce, RuleSet } from './detection/index.js';
 import type { Logger } from './logger.js';
 import type { AlertCandidate } from './pipeline/types.js';
 
@@ -57,6 +57,8 @@ export interface Hunts {
 export interface HuntsOptions {
   pool: Pool;
   ruleSet: () => RuleSet;
+  /** What the live engine would leave out of the alerts of a rule (S26). */
+  exceptionsOf?: (ruleId: string) => readonly ExceptionInForce[];
   log: Pick<Logger, 'info' | 'error'>;
 }
 
@@ -66,6 +68,8 @@ class Findings {
   events = 0;
   private matches = 0;
   private alerts = 0;
+  /** Matches that an exception left out. */
+  leftOut = 0;
   /** When the last alert of each deduplication key was last seen. */
   private readonly lastSeen = new Map<string, number>();
   private readonly counted = new Map<number, number>();
@@ -124,6 +128,7 @@ class Findings {
       events: this.events,
       matches: this.matches,
       alerts: this.alerts,
+      leftOut: this.leftOut,
       firstMatch: this.first,
       lastMatch: this.found.at(-1)?.t ?? null,
       counted: this.counted,
@@ -132,7 +137,7 @@ class Findings {
   }
 }
 
-export function createHunts({ pool, ruleSet, log }: HuntsOptions): Hunts {
+export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions): Hunts {
   let running: { ruleId: string; stopping: AbortController; ended: Promise<void> } | undefined;
   /** One is being written down; nobody else can begin meanwhile. */
   let starting = false;
@@ -167,7 +172,13 @@ export function createHunts({ pool, ruleSet, log }: HuntsOptions): Hunts {
     };
     const add = (matches: readonly AlertCandidate[]): void => {
       for (const match of matches) if (match.rule.id === ruleId) findings.add(match);
+      for (const { times } of plan.engine.takeLeftOut()) findings.leftOut += times;
     };
+    // Only for the rule itself: what the ones it refers to raise is not looked at here.
+    plan.engine.setExceptions(
+      (exceptionsOf?.(ruleId) ?? []).map((exception) => ({ ...exception, ruleId })),
+      from.getTime(),
+    );
     const onEvents = async (events: readonly NormalizedEvent[]): Promise<void> => {
       findings.events += events.length;
       for (const event of events) {

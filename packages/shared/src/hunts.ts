@@ -56,6 +56,8 @@ export const huntSchema = z.object({
   matches: count,
   /** The alerts they would be if nobody closed any: one lasts until it is not seen for a while. */
   alerts: count,
+  /** Matches that are not among those because an exception leaves them out (S26). */
+  leftOut: count,
   /** When the first match happened, and the last one. */
   firstMatch: utcTimestampSchema.nullable(),
   lastMatch: utcTimestampSchema.nullable(),

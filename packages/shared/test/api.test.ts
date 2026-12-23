@@ -250,8 +250,8 @@ const cases: SchemaCase[] = [
   {
     name: 'rulePatchBodySchema',
     schema: rulePatchBodySchema,
-    valid: { enabled: false },
-    invalid: [{ enabled: 'false' }, { enabled: true, level: 'low' }],
+    valid: { enabled: false, level: null },
+    invalid: [{ enabled: 'false' }, { level: 'urgent' }, { enabled: true, severity: 'low' }, {}],
   },
   {
     name: 'statsOverviewQuerySchema',
