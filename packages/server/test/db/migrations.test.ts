@@ -2,7 +2,9 @@ import type { FieldValue, NormalizedEvent } from '@centinela/shared';
 import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
+import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
 import { NAMES, storedName } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
@@ -41,6 +43,8 @@ describe('migrations', () => {
       'connector_records',
       'connectors',
       'detector_checkpoints',
+      'event_archives',
+      'event_restores',
       'events',
       'events_other',
       'hosts',
@@ -816,5 +820,36 @@ describe('migration 015: hunts (S21)', () => {
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['015_hunts']);
     expect(await tables()).toEqual({ hunts: 'hunts', said: 1 });
     expect(await readHunt(db.pool, 'r')).toBeNull();
+  });
+});
+
+describe('migration 016: the archive of events (S22)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('goes down with what it knew of the files, and up again knowing nothing', async () => {
+    const file: ArchiveFile = {
+      day: '2026-09-23',
+      part: 1,
+      events: 5,
+      bytes: 100,
+      sha256: 'a'.repeat(64),
+      storedBytes: 5000,
+      archivedAt: '2026-12-22T00:10:00.000Z',
+    };
+    expect(await noteFiles(db.pool, [file])).toBe(1);
+    // Noted twice, it is the one that was noted first.
+    expect(await noteFiles(db.pool, [{ ...file, events: 7 }])).toBe(0);
+    expect(await readDayFiles(db.pool, file.day)).toEqual([file]);
+    await downPast(db, '016_event-archive');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('event_archives') AS files, to_regclass('event_restores') AS days`,
+    );
+    expect(rows).toEqual([{ files: null, days: null }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['016_event-archive']);
+    expect(await readArchivedDays(db.pool)).toEqual([]);
   });
 });
