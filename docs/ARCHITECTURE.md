@@ -832,6 +832,17 @@ The page of a rule can look for it in what is stored: from before it was there, 
 - **It raises no alerts,** and touches neither the live windows nor the count of the rule.
 - **It ends.** Stopping it or closing the server cancels its query in PostgreSQL, and what it had found stays, as `stopped`. One that a server left `running` becomes `stopped` when the next one starts.
 
+### 5.8 Why a rule raised an alert (S21b)
+
+`GET /api/alerts/:id` says what made the rule match. The page of the alert and the panel beside the list show it: what the rule asks for next to what the event says, with the part that matched marked. `packages/server/src/detection/why.ts` works it out when the alert is opened. Nothing is stored.
+
+- **The rule is read again, part by part** (`sigma/parts.ts`), and each field and each value of a list is evaluated on its own with the functions of the engine. So a reason is always something that the engine takes, and an alert whose rule changed since, and does not match any more, has none (`why: null`).
+- **What counts is what the condition needed.** Of an `or`, or of `1 of`, the parts that hold; of a selection with several alternatives, the first that matches. What a `not` leaves out is no reason: that the rule has exceptions, and the event is none of them, is said once (`exceptions`). A few rules have nothing but exceptions, and then there are no reasons to give.
+- **It is about one event,** the newest of the alert that the rule matches (`eventId`).
+- **A reason** has the field, or null for the whole line; how it is compared (`REASON_KINDS` in `packages/shared/src/why.ts`); what the rule looks for that is there, up to five values of a list; whether it is written in base64 or UTF-16; and what the event says, in parts: text, with a flag for what matched, or how many characters are left out. Of a long value it keeps 60 characters on each side of a match.
+- **Where it is in the value** comes from `locatePattern`, the same walk as `compilePattern` with the places kept, and from the first match of a regular expression. The few letters that change length in lower case, as `İ`, leave the reason without its place.
+- **For a correlation** it says what it counts or waits for: how many, of what, within how long, of which rules, and the fields that its events have in common with their values.
+
 ## 6. Correlation engine
 
 Format: the Sigma correlation rules specification (subset). Example:
@@ -1279,7 +1290,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
 | `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
 | `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `cursor`, `limit` | page of `Alert` |
-| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[] }` (first 100 events; `rule` or `monitor` null, §7.1) |
+| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8) |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `cursor`, `limit` | page of `RuleMeta & { matches: number }` |

@@ -734,3 +734,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S21.** Alerts made from what it finds, a rule written in the dashboard, and running by itself when a rule is added (S21-03 and S21-06).
+
+---
+
+## S21b — Why an alert was triggered
+
+**Depends on.** S50 for the page of an alert.
+
+**Owns.** `packages/shared/src/why.ts`; `detection/why.ts` and `detection/sigma/parts.ts` in `packages/server/src/`; `features/alerts/WhyPanel.tsx` and `mocks/fixtures/why.ts` in `packages/web/src/`; `docs/decisions/S21b.md`; §5.8 of the architecture.
+
+**Goal.** Whoever opens an alert sees at once what made the rule match, without reading the rule or looking for it in the event.
+
+**Build.**
+
+1. The parts of a rule that made it match, evaluated with the engine, and where each one is in the event.
+2. What a correlation counts or waits for, and what its events have in common.
+3. Both in the answer of an alert, and a panel for them in its page, after what happened. The reasons are also in the panel beside the list, where most alerts are decided.
+
+**Acceptance.**
+
+- Every event of the content packs that a rule matches has a reason, or its rule has only exceptions; and what is marked is what the rule looks for.
+- The same function that decides whether a pattern matches and the one that says where agree on random patterns and texts.
+- Opening an alert of any rule takes less than a fifth of a second more, the lists of thousands of hashes included.
+- Every text in English and Spanish; what the event says is written as text, never as HTML.
+- No gate drops.
+
+**Not in S21b.** Which exception came closest, and the reasons of each event of an alert (S21b-04).
