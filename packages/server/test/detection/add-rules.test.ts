@@ -71,7 +71,8 @@ describe('addRules', () => {
     // Each comparison is made once for an event and remembered in a place of its own.
     const other = { s: { 'user.name': 'nobody' }, condition: 's' };
     const added = addRules(base(), [own(uuid(5), sigmaRule({ id: uuid(5), detection: other }))]);
-    expect(titles(createEngine(added), failed(0))).toEqual(['Test rule fail', 'Test rule root']);
+    const engine = createEngine(added, { prefilter: false });
+    expect(titles(engine, failed(0))).toEqual(['Test rule fail', 'Test rule root']);
   });
 
   it('counts with a rule that was there, which is not the one of the first set', () => {
