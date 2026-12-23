@@ -14,7 +14,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "curl.exe se ejecutó en Windows con una línea de comandos que apunta a una carpeta preparada para escritura por cualquier usuario o temporal, o que termina en una extensión de payload típica (.dll, .vbs, .tmp, imagen). Puede ser la transferencia de una herramienta para la siguiente fase de un ataque.",
+      "summary": "curl.exe se ejecutó en Windows con una línea de comandos que apunta a una carpeta temporal o donde cualquier usuario puede escribir, o que termina en una extensión de payload típica (.dll, .vbs, .tmp, imagen). Puede ser la transferencia de una herramienta para la siguiente fase de un ataque.",
       "what_it_detects": "Creación de procesos de curl.exe (por Image o por el campo Product) cuya CommandLine contiene rutas como %Temp%, %AppData%, \\Users\\Public\\, C:\\ProgramData\\ o C:\\PerfLogs\\, o termina en .dll, .vbs, .vbe, .txt, .tmp, .temp, .png, .jpg, .jpeg o .gif. Se excluye la comprobación de versión de Git for Windows.",
       "why_it_matters": "Los atacantes usan curl, incluido en Windows, para descargar segundas etapas a carpetas donde cualquiera puede escribir (T1105, transferencia de herramientas). A menudo disfrazan el archivo de DLL como imagen o texto, lo cual ya se ha visto en cadenas de malware como Qakbot.",
       "triage_steps": [

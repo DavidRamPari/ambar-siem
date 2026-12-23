@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Valide con el equipo de infraestructura si la actividad era esperada antes de actuar.",
-        "Si se confirma, contenga el servidor de forma coordinada. Si es un controlador de dominio, evalúe el impacto en DNS y autenticación antes de aislarlo.",
         "Capture memoria y artefactos del proceso hijo y del DLL de plugin antes de cualquier limpieza.",
+        "Si se confirma, contenga el servidor de forma coordinada. Si es un controlador de dominio, evalúe el impacto en DNS y autenticación antes de aislarlo.",
         "Elimine el ServerLevelPluginDll no autorizado y los artefactos maliciosos solo después de verificarlos. Luego reinicie el servicio DNS.",
         "Aplique el parche de CVE-2020-1350, revise los miembros de DnsAdmins y restablezca las credenciales privilegiadas expuestas."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Check with the infrastructure team whether the activity was expected before acting.",
-        "If it is malicious, contain the server in a coordinated way. If it is a domain controller, weigh the impact on DNS and authentication before isolating it.",
         "Capture memory and artifacts of the child process and any plugin DLL before cleanup.",
+        "If it is malicious, contain the server in a coordinated way. If it is a domain controller, weigh the impact on DNS and authentication before isolating it.",
         "Remove the unauthorized ServerLevelPluginDll and other malicious artifacts only after verifying them. Then restart the DNS service.",
         "Apply the CVE-2020-1350 patch, review DnsAdmins membership and reset any exposed privileged credentials."
       ],
