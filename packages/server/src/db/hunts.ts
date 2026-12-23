@@ -14,9 +14,11 @@ import type { Steps } from './time-series.js';
 
 /** A match as it is stored. Its last event is read where it is, as long as it is there. */
 const storedMatchSchema = z.object({
-  /** When its last event happened. */
   t: z.iso.datetime(),
+  /** Its last event. */
   eventId: z.uuid(),
+  /** When that one happened, if it is not at `t`: what matched is the silence after it. */
+  silentSince: z.iso.datetime().optional(),
   /** How many events it is. */
   events: z.number().int(),
 });
@@ -63,8 +65,9 @@ const fromRow = (
     .map(([seconds, count]) => [Number(seconds) * 1000, count] as const)
     .sort(([a], [b]) => a - b)
     .map(([ms, count]) => ({ t: new Date(ms).toISOString(), count })),
-  found: found.map(({ t, events: of, eventId }) => ({
+  found: found.map(({ t, silentSince = null, events: of, eventId }) => ({
     t,
+    silentSince,
     events: of,
     event: events.get(eventId) ?? null,
   })),
@@ -79,7 +82,8 @@ export async function readHunt(pool: Pool, ruleId: string): Promise<Hunt | null>
   const [row] = rows;
   if (row === undefined) return null;
   const found = z.array(storedMatchSchema).parse(row.found);
-  const events = await eventsAt(pool, found);
+  const places = found.map(({ t, silentSince = t, eventId }) => ({ t: silentSince, eventId }));
+  const events = await eventsAt(pool, places);
   return fromRow(row, found, new Map(events.map((event) => [event.id, event])));
 }
 
