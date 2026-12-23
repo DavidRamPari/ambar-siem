@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se agregó una cuenta a un grupo privilegiado de Linux (sudo, wheel, adm o root) en el host indicado. Puede ser una alta administrativa legítima o un atacante que busca persistencia o escalamiento de privilegios.",
-      "what_it_detects": "Eventos de autenticación de Linux normalizados con event.action igual a user_added_to_group y group.name igual a sudo, wheel, adm o root. Normalmente los generan usermod, gpasswd o useradd al modificar /etc/group.",
+      "what_it_detects": "Eventos de autenticación de Linux normalizados con event.action igual a user_added_to_group o group_members_set y group.name igual a sudo, wheel, adm o root. Los primeros los generan usermod, gpasswd -a o useradd al modificar /etc/group. El segundo es la lista completa del grupo, que escribe gpasswd -M: en Debian y Ubuntu lo usan adduser USUARIO GRUPO y también deluser USUARIO GRUPO. La lista está en group.members.",
       "why_it_matters": "Los miembros de sudo, wheel o root pueden obtener privilegios de administrador, y los de adm pueden leer los logs del sistema. Un atacante que se agrega a estos grupos consigue acceso persistente con privilegios elevados (MITRE ATT&CK T1098, manipulación de cuentas).",
       "triage_steps": [
         "Identifique la cuenta agregada, el group.name y el host.name. Revise el campo message para ver qué herramienta hizo el cambio (usermod, gpasswd, useradd).",
@@ -29,7 +29,8 @@
       "false_positives": [
         "Administradores que otorgan privilegios a personal nuevo o a cuentas de servicio aprobadas.",
         "Herramientas de gestión de configuración (Ansible, Puppet, Chef) que aplican membresías de grupo definidas.",
-        "Aprovisionamiento de imágenes o instalación de paquetes que agregan cuentas del sistema a adm."
+        "Aprovisionamiento de imágenes o instalación de paquetes que agregan cuentas del sistema a adm.",
+        "Quitar una cuenta del grupo con deluser USUARIO GRUPO en Debian y Ubuntu: escribe la lista de los que se quedan. Compare group.members con la lista anterior."
       ],
       "response_steps": [
         "Valide el cambio con el responsable del sistema o con el propietario de la cuenta antes de actuar.",
@@ -42,7 +43,7 @@
     },
     "en": {
       "summary": "An account was added to a privileged Linux group (sudo, wheel, adm or root) on the reported host. This may be a legitimate admin grant or an attacker seeking persistence or privilege escalation.",
-      "what_it_detects": "Normalized Linux auth events where event.action is user_added_to_group and group.name is sudo, wheel, adm or root. These are usually produced by usermod, gpasswd or useradd changing /etc/group.",
+      "what_it_detects": "Normalized Linux auth events where event.action is user_added_to_group or group_members_set and group.name is sudo, wheel, adm or root. The first are produced by usermod, gpasswd -a or useradd changing /etc/group. The second is the whole list of the group, which gpasswd -M writes: on Debian and Ubuntu both adduser USER GROUP and deluser USER GROUP use it. The list is in group.members.",
       "why_it_matters": "Members of sudo, wheel or root can gain administrator rights, and adm members can read system logs. An attacker who adds an account to these groups gets persistent, elevated access (MITRE ATT&CK T1098, Account Manipulation).",
       "triage_steps": [
         "Identify the added account, group.name and host.name. Check the message field to see which tool made the change (usermod, gpasswd, useradd).",
@@ -56,7 +57,8 @@
       "false_positives": [
         "Administrators granting rights to new staff or to approved service accounts.",
         "Configuration management tools (Ansible, Puppet, Chef) enforcing defined group memberships.",
-        "Image provisioning or package installs that add system accounts to adm."
+        "Image provisioning or package installs that add system accounts to adm.",
+        "Taking an account out of the group with deluser USER GROUP on Debian and Ubuntu: it writes the list of those who stay. Compare group.members with the list before it."
       ],
       "response_steps": [
         "Check the change with the system owner or account owner before acting.",
@@ -95,6 +97,19 @@
           "process.name": "gpasswd",
           "message": "Oct 26 22:47:05 app-07 gpasswd[8812]: user svc-backup added by root to group wheel"
         }
+      },
+      {
+        "description": "adduser puts mlopez in sudo on Ubuntu, which writes the whole list of the group",
+        "event": {
+          "@timestamp": "2026-10-26T18:20:33Z",
+          "event.action": "group_members_set",
+          "event.outcome": "success",
+          "group.name": "sudo",
+          "group.members": "jperez,mlopez",
+          "host.name": "web-03",
+          "process.name": "gpasswd",
+          "message": "Oct 26 18:20:33 web-03 gpasswd[4410]: members of group sudo set by root to jperez,mlopez"
+        }
       }
     ],
     "negative": [
@@ -122,6 +137,20 @@
           "host.name": "bastion-01",
           "process.name": "gpasswd",
           "message": "Oct 26 16:20:11 bastion-01 gpasswd[3021]: user jperez removed by root from group sudo"
+        }
+      },
+      {
+        "description": "adduser puts a new account in the users group, as it does with every one",
+        "event": {
+          "@timestamp": "2026-10-26T18:20:31Z",
+          "event.action": "group_members_set",
+          "event.outcome": "success",
+          "group.name": "users",
+          "group.members": "mlopez",
+          "user.name": "mlopez",
+          "host.name": "web-03",
+          "process.name": "gpasswd",
+          "message": "Oct 26 18:20:31 web-03 gpasswd[4406]: members of group users set by root to mlopez"
         }
       }
     ]

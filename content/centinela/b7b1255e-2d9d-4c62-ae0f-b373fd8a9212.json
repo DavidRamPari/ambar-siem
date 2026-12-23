@@ -14,12 +14,12 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un usuario que no figura en sudoers intentó ejecutar un comando con sudo y el sistema lo rechazó. Puede ser un error de un usuario legítimo o un atacante con una cuenta de pocos privilegios que busca escalar.",
-      "what_it_detects": "Eventos del servicio sudo en Linux normalizados con event.action = sudo_not_in_sudoers, es decir, sudo registró \"user NOT in sudoers\" para la cuenta en user.name sobre el equipo host.name.",
+      "summary": "Un usuario que no figura en sudoers intentó ejecutar un comando con sudo, o preguntó con sudo -l qué podía ejecutar, y el sistema lo rechazó. Puede ser un error de un usuario legítimo o un atacante con una cuenta de pocos privilegios que busca escalar.",
+      "what_it_detects": "Tres respuestas de sudo en Linux para la cuenta en user.name sobre el equipo host.name: \"user NOT in sudoers\" (event.action = sudo_not_in_sudoers), \"command not allowed\" cuando el comando es list, que es lo que sudo escribe si quien no figura en sudoers ejecuta sudo -l, y \"user NOT authorized on host\" (event.action = sudo_command_denied). El motivo está en sudo.reason. Una orden que llega sin terminal, por ejemplo desde un servidor web, no trae TTY en el mensaje.",
       "why_it_matters": "Abusar de sudo es una vía habitual para escalar a root (MITRE ATT&CK T1548.003, Sudo and Sudo Caching). Que una cuenta sin permisos lo intente suele indicar que alguien la controla y está probando privilegios tras un acceso inicial.",
       "triage_steps": [
         "Identifique user.name, host.name y el comando solicitado (COMMAND=, USER=, TTY y PWD en el mensaje de sudo).",
-        "Evalúe el comando: un shell (/bin/bash, su -), lectura de /etc/shadow o edición de sudoers es más sospechoso que una herramienta administrativa común.",
+        "Evalúe el comando: un shell (/bin/bash, su -), lectura de /etc/shadow o edición de sudoers es más sospechoso que una herramienta administrativa común. sudo -l (COMMAND=list) desde una cuenta de servicio como www-data y sin TTY apunta a un shell web.",
         "Confirme con RR. HH. o el responsable del equipo si el usuario es nuevo, cambió de rol o espera acceso sudo pendiente.",
         "Revise el inicio de sesión que originó la sesión: source.ip, método (clave o contraseña), horario y si la IP es habitual para ese usuario.",
         "Pivote en el mismo host.name +/- 15 minutos: otros intentos de sudo o su, ejecución de scripts de enumeración, descargas o cambios en archivos de cron.",
@@ -29,7 +29,8 @@
       "false_positives": [
         "Personal nuevo al que todavía no se le concede sudo y lo intenta por costumbre.",
         "Usuarios que cambiaron de rol y perdieron sudo, o scripts antiguos que aún invocan sudo con esa cuenta.",
-        "Errores de configuración en la gestión de sudoers (Ansible, LDAP/SSSD) que dejan fuera a un administrador legítimo."
+        "Errores de configuración en la gestión de sudoers (Ansible, LDAP/SSSD) que dejan fuera a un administrador legítimo.",
+        "Un usuario con algunos permisos de sudo que pregunta por los de otra persona (sudo -l -U): sudo escribe el mismo mensaje."
       ],
       "response_steps": [
         "Verifique con el usuario por un canal independiente si hizo el intento y por qué.",
@@ -41,12 +42,12 @@
       "severity_rationale": "Medium porque un solo intento rechazado no implica compromiso y tiene causas benignas frecuentes, pero es un indicador temprano útil de escalada de privilegios que debe revisarse."
     },
     "en": {
-      "summary": "A user who is not listed in sudoers tried to run a command with sudo and was refused. It may be an honest mistake or an attacker on a low-privileged account probing for escalation.",
-      "what_it_detects": "Linux sudo events normalized with event.action = sudo_not_in_sudoers, meaning sudo logged \"user NOT in sudoers\" for the account in user.name on host.name.",
+      "summary": "A user who is not listed in sudoers tried to run a command with sudo, or asked with sudo -l what it could run, and was refused. It may be an honest mistake or an attacker on a low-privileged account probing for escalation.",
+      "what_it_detects": "Three answers of sudo on Linux for the account in user.name on host.name: \"user NOT in sudoers\" (event.action = sudo_not_in_sudoers), \"command not allowed\" when the command is list, which is what sudo writes when somebody who is not in sudoers runs sudo -l, and \"user NOT authorized on host\" (event.action = sudo_command_denied). The reason is in sudo.reason. An order that comes without a terminal, for example from a web server, has no TTY in its message.",
       "why_it_matters": "Abusing sudo is a common path to root (MITRE ATT&CK T1548.003, Sudo and Sudo Caching). An unprivileged account trying it often means someone controls that account and is testing privileges after initial access.",
       "triage_steps": [
         "Identify user.name, host.name and the requested command (COMMAND=, USER=, TTY and PWD in the sudo message).",
-        "Assess the command: a shell (/bin/bash, su -), reading /etc/shadow or editing sudoers is more suspicious than a routine admin tool.",
+        "Assess the command: a shell (/bin/bash, su -), reading /etc/shadow or editing sudoers is more suspicious than a routine admin tool. sudo -l (COMMAND=list) from a service account such as www-data and without a TTY points to a web shell.",
         "Confirm with HR or the system owner whether the user is new, changed roles, or has a pending sudo request.",
         "Review the originating login: source.ip, auth method (key or password), time of day, and whether the IP is usual for this user.",
         "Pivot on the same host.name +/- 15 minutes: other sudo or su attempts, enumeration scripts, downloads, or cron file changes.",
@@ -56,7 +57,8 @@
       "false_positives": [
         "New staff who have not been granted sudo yet and try it out of habit.",
         "Users who changed roles and lost sudo, or old scripts still calling sudo under that account.",
-        "Sudoers management mistakes (Ansible, LDAP/SSSD) that drop a legitimate administrator."
+        "Sudoers management mistakes (Ansible, LDAP/SSSD) that drop a legitimate administrator.",
+        "A user with some sudo rights who asks for those of somebody else (sudo -l -U): sudo writes the same message."
       ],
       "response_steps": [
         "Verify with the user through an independent channel whether they made the attempt and why.",
@@ -93,6 +95,34 @@
           "process.name": "sudo",
           "message": "Oct 26 22:41:37 bastion-01 sudo: www-data : user NOT in sudoers ; TTY=unknown ; PWD=/var/www/html ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow"
         }
+      },
+      {
+        "description": "sudo -l from a web shell: no terminal, and the command that sudo names is list.",
+        "event": {
+          "@timestamp": "2026-10-26T23:02:51Z",
+          "event.action": "sudo_command_denied",
+          "event.outcome": "failure",
+          "user.name": "www-data",
+          "host.name": "web-03",
+          "process.name": "sudo",
+          "sudo.reason": "command not allowed",
+          "sudo.command": "list",
+          "message": "Oct 26 23:02:51 web-03 sudo: www-data : command not allowed ; PWD=/var/www ; USER=root ; COMMAND=list"
+        }
+      },
+      {
+        "description": "A user whose sudo rights are for other machines.",
+        "event": {
+          "@timestamp": "2026-10-26T12:31:09Z",
+          "event.action": "sudo_command_denied",
+          "event.outcome": "failure",
+          "user.name": "mlopez",
+          "host.name": "db-02",
+          "process.name": "sudo",
+          "sudo.reason": "user NOT authorized on host",
+          "sudo.command": "/usr/bin/id",
+          "message": "Oct 26 12:31:09 db-02 sudo:   mlopez : user NOT authorized on host ; TTY=pts/0 ; PWD=/home/mlopez ; USER=root ; COMMAND=/usr/bin/id"
+        }
       }
     ],
     "negative": [
@@ -118,6 +148,34 @@
           "host.name": "bastion-01",
           "process.name": "sudo",
           "message": "Oct 26 11:20:45 bastion-01 sudo:   jperez : 1 incorrect password attempt ; TTY=pts/2 ; PWD=/home/jperez ; USER=root ; COMMAND=/usr/bin/apt update"
+        }
+      },
+      {
+        "description": "A user in sudoers asks for a command that is not among theirs.",
+        "event": {
+          "@timestamp": "2026-10-26T15:44:18Z",
+          "event.action": "sudo_command_denied",
+          "event.outcome": "failure",
+          "user.name": "backup",
+          "host.name": "db-02",
+          "process.name": "sudo",
+          "sudo.reason": "command not allowed",
+          "sudo.command": "/usr/bin/cat /etc/shadow",
+          "message": "Oct 26 15:44:18 db-02 sudo:   backup : command not allowed ; PWD=/home/backup ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow"
+        }
+      },
+      {
+        "description": "A script asks with sudo -n, which never asks for the password.",
+        "event": {
+          "@timestamp": "2026-10-26T04:10:00Z",
+          "event.action": "sudo_command_denied",
+          "event.outcome": "failure",
+          "user.name": "jperez",
+          "host.name": "web-03",
+          "process.name": "sudo",
+          "sudo.reason": "a password is required",
+          "sudo.command": "list",
+          "message": "Oct 26 04:10:00 web-03 sudo:   jperez : a password is required ; PWD=/home/jperez ; USER=root ; COMMAND=list"
         }
       }
     ]

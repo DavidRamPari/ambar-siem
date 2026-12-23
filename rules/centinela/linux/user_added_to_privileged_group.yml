@@ -7,6 +7,7 @@ references:
     - https://attack.mitre.org/techniques/T1098/
 author: DavidRamPari
 date: 2026-10-26
+modified: 2026-12-22
 tags:
     - attack.persistence
     - attack.privilege-escalation
@@ -16,7 +17,9 @@ logsource:
     service: auth
 detection:
     selection:
-        event.action: user_added_to_group
+        event.action:
+            - user_added_to_group
+            - group_members_set # "adduser USER GROUP" on Debian and Ubuntu writes the whole list
         group.name:
             - sudo
             - wheel
@@ -25,4 +28,5 @@ detection:
     condition: selection
 falsepositives:
     - Administrators granting rights to new staff
+    - Taking a user out of the group with "deluser USER GROUP" on Debian and Ubuntu, which writes the list of those who stay
 level: medium

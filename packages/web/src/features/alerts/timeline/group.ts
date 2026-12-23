@@ -69,9 +69,11 @@ export type WhatKey =
   | 'sudoCommand'
   | 'sudoFailure'
   | 'sudoNotAllowed'
+  | 'sudoDenied'
   | 'userCreated'
   | 'groupCreated'
   | 'addedToGroup'
+  | 'groupMembersSet'
   | 'passwordChanged'
   | 'suSuccess'
   | 'suFailure'
@@ -110,12 +112,16 @@ export function whatKey(event: Pick<NormalizedEvent, 'action' | 'outcome'>): Wha
       return 'sudoFailure';
     case 'sudo_not_in_sudoers':
       return 'sudoNotAllowed';
+    case 'sudo_command_denied':
+      return 'sudoDenied';
     case 'user_created':
       return 'userCreated';
     case 'group_created':
       return 'groupCreated';
     case 'user_added_to_group':
       return 'addedToGroup';
+    case 'group_members_set':
+      return 'groupMembersSet';
     case 'password_changed':
       return 'passwordChanged';
     case 'su_session':
