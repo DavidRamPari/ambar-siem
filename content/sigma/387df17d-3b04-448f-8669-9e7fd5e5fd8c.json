@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Verifique si una falla genuina de MsMpEng explica el acceso. Si no la hay, trate la alerta como un deterioro de defensas.",
-        "Aísle el endpoint y termine el proceso lanzador y las instancias suspendidas de WerFaultSecure o MsMpEng, una vez confirmado que son maliciosos.",
+        "Aísle el endpoint y termine el proceso lanzador y las instancias suspendidas de WerFaultSecure, una vez confirmado que son maliciosos.",
         "Recolecte el binario lanzador, su hash y la línea de tiempo de actividad, y busque ese hash y ese padre en toda la flota.",
         "Reinicie o verifique Defender, ejecute un escaneo completo y confirme que la protección en tiempo real y la telemetría funcionan bien.",
         "Restablezca las credenciales usadas en el equipo si hubo actividad maliciosa mientras Defender estaba congelado."
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Verify whether a genuine MsMpEng crash explains the access. If not, treat the alert as defense impairment.",
-        "Isolate the endpoint and terminate the launcher process and any suspended WerFaultSecure or MsMpEng instances once you confirm they are malicious.",
+        "Isolate the endpoint and terminate the launcher process and any suspended WerFaultSecure instances once you confirm they are malicious.",
         "Collect the launcher binary, its hash and the activity timeline, then search the fleet for the same hash and parent.",
         "Restart or verify Defender, run a full scan and check that real-time protection and telemetry are healthy.",
         "Reset credentials used on the host if malicious activity happened while Defender was frozen."

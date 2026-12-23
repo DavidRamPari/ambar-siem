@@ -22,7 +22,7 @@
         "Identifique el usuario, el nivel de integridad y el ParentImage. Un cmd.exe, wscript.exe o una sesión remota como padre genera más sospecha que una herramienta de gestión conocida.",
         "Revise la cadena de procesos padre e hijos y otros procesos del mismo host en un rango de +/- 15 minutos, por ejemplo wevtutil, auditpol o cambios en servicios.",
         "Verifique si la sesión afectada sigue activa con logman query -ets y si hay huecos en Application, System o Security después del cambio.",
-        "Busque el mismo CommandLine en otros hosts y alertas previas del mismo usuario o host, como regla relacionada de registro o tampering de ETW.",
+        "Busque el mismo CommandLine en otros hosts y alertas previas del mismo usuario o host, incluidas las reglas relacionadas de registro o de manipulación de ETW.",
         "Confirme con TI si existe un cambio aprobado o un paquete de software que modifique la configuración de AutoLogger."
       ],
       "false_positives": [
