@@ -23,7 +23,7 @@
 
 ## Puntos destacados
 
-**Un motor Sigma escrito desde cero.** Corre 2,985 de las 2,987 reglas de SigmaHQ incluidas en el repositorio, 430 de ellas sobre amenazas recientes, y las 27 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y la especificación completa de correlaciones de Sigma 2.1.0: conteos, sumas, promedios, percentiles, secuencias, encadenamiento y ausencia, que es lo que dejó de pasar. No admite el modificador `expand`, las condiciones de agregación ni `near`, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en RE2, en tiempo lineal. Con un índice de literales y un prefiltro evalúa **107,653 eventos/s** en una mezcla de Linux y web y **5,732 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,193 reglas (un solo hilo, máquina virtual en la nube con 2 vCPU Intel Xeon a 2.30 GHz, Node.js 22.23.5). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
+**Un motor Sigma escrito desde cero.** Corre 2,985 de las 2,987 reglas de SigmaHQ incluidas en el repositorio, 430 de ellas sobre amenazas recientes, y las 27 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y la especificación completa de correlaciones de Sigma 2.1.0: conteos, sumas, promedios, percentiles, secuencias, encadenamiento y ausencia, que es lo que dejó de pasar. No admite el modificador `expand`, las condiciones de agregación ni `near`, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en RE2, en tiempo lineal. Con un índice de literales y un prefiltro evalúa **101,222 eventos/s** en una mezcla de Linux y web y **13,224 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,368 reglas (un solo hilo, máquina virtual en la nube con 2 vCPU Intel Xeon a 2.10 GHz, Node.js 22.23.5). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
 
 **Calidad de detección medida contra la verdad de referencia.** Un generador con semilla escribe tres días de logs de una empresa ficticia con 24 escenarios de ataque etiquetados (fuerza bruta, password spraying, inyección SQL, sondeos de Log4Shell, una webshell, PowerShell codificado, LOLBins, volcado de credenciales y más). La prueba de punta a punta y `npm run demo` detectan **24/24 escenarios**, y el tráfico de fondo no genera **ninguna alerta alta ni crítica**. Con las muestras de regresión de SigmaHQ: **476 de 493 eventos coinciden y pasan 454 de 457 archivos**. Cómo se mide: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
@@ -76,11 +76,11 @@ docker compose up -d --build --wait    # PostgreSQL, API y panel; termina cuando
 npm run demo                           # tres días de logs de demostración por el pipeline de detección
 ```
 
-`npm run demo` termina así (desde un clon nuevo, 2026-12-21):
+`npm run demo` termina así (desde un clon nuevo, 2026-12-23):
 
 ```text
-  total: 203605 events, 0 rejected, 67 alerts created, 0 updated in 23.6 s (8611 events/s)
-  alerts by level: critical 3, high 28, medium 27, low 7, informational 2
+  total: 204337 events, 0 rejected, 71 alerts created, 1 updated in 32.5 s (6285 events/s)
+  alerts by level: critical 4, high 31, medium 27, low 7, informational 2
 ...
 detected 24/24 scenarios
 
@@ -183,7 +183,7 @@ npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run b
 Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 
 - **Sigma:** no se admiten `expand` ni modificadores desconocidos, las condiciones de agregación ni `near` ([DETECTION.md](docs/DETECTION.md#not-supported)).
-- **La ingesta de la demostración está limitada por la base de datos:** unos 8,600 eventos/s a través de PostgreSQL frente a 107,653 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
+- **La ingesta de la demostración está limitada por la base de datos:** unos 6,300 eventos/s a través de PostgreSQL frente a 101,222 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **El historial de cargas** de la página Ingesta se guarda en cada navegador, en el almacenamiento local ([S3](docs/decisions/S3.md)).
 - **Los contadores del Resumen** se detienen en "200+" alertas nuevas; un conteo exacto requiere cambiar la API ([S7b-15](docs/decisions/S7b.md)).
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).

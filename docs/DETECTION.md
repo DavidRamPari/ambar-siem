@@ -27,7 +27,7 @@ Every one of the 3,014 rules loads, and all of them but two compile ([rules-repo
 
 ### Routing
 
-A rule applies to an event when, for one of the event's `logsources`, every key the rule's `logsource` sets (`product`, `service`, `category`) is equal, case-insensitively. An index built at load time maps each logsource to its rules, so a web request is never tested against Windows rules. A Windows process-creation event is routed to the 1,193 vendored process-creation rules, which is why the Windows benchmark is the slow one; Security event 4688 is routed to the same rules (S13). A process start from Sysmon for Linux meets the 123 Linux ones (S15).
+A rule applies to an event when, for one of the event's `logsources`, every key the rule's `logsource` sets (`product`, `service`, `category`) is equal, case-insensitively. An index built at load time maps each logsource to its rules, so a web request is never tested against Windows rules. A Windows process-creation event is routed to the 1,368 vendored process-creation rules, which is why the Windows benchmark is the slow one; Security event 4688 is routed to the same rules (S13). A process start from Sysmon for Linux meets the 143 Linux ones (S15).
 
 ### Values
 
@@ -225,7 +225,7 @@ windows process_creation mix 200,000 events in 15.12 s = 13,224 events/s (39,036
 
 The machine is shared and the runs differ: the other two gave 83,685 and 130,813 events per second on the Linux/web mix, and 11,682 and 15,570 on the Windows mix. Run in turns with them, the version before S31, with its 2,570 Sigma rules, gave a median of 74,282 on the first (58,923 and 85,027) and of 4,468 on the second (4,070 and 5,301). With the new rules and the engine as it was, the two went down to about two thirds and three quarters of that; what changed is in [decisions/S31.md](decisions/S31.md), S31-08. How the engine did with each group of rules before is in [decisions/S13.md](decisions/S13.md), S13-13.
 
-The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 203,605 lines at 8,611 events per second on the same VM, with the database on the same machine. Demo ingestion is bound by the database writes, not by detection.
+The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 204,337 lines at 6,285 events per second on the same VM and the same day, with the database on the same machine. In turns with this version, the one before S31 did it at 6,127 to 6,351; version 0.2.0, on a better day of the machine, at 8,611. Demo ingestion is bound by the database writes, not by detection.
 
 ## How detection quality is measured
 
@@ -242,7 +242,7 @@ A scenario counts as detected when **each** of its expected rules raised an aler
 | Background traffic raises no `high` or `critical` alert (Linux, web and Windows hosts) | the same two tests | `0 high/critical alerts from background traffic` |
 | Workstation background raises no alert at any level: Sysmon, the Security log, and the background processes rewritten as Security event 4688 | [`windows.test.ts`](../packages/server/test/detection/windows.test.ts) | no alert |
 | The inventory server's background raises no alert at any level, and its journal raises the same alerts as the same Sysmon events read from syslog lines | [`linux-server.test.ts`](../packages/server/test/detection/linux-server.test.ts) | no alert |
-| The demo data set, end to end | `npm run demo` | `detected 24/24 scenarios`; 67 alerts (3 critical, 28 high, 27 medium, 7 low, 2 informational) |
+| The demo data set, end to end | `npm run demo` | `detected 24/24 scenarios`; 71 alerts (4 critical, 31 high, 27 medium, 7 low, 2 informational) |
 
 ### Microsoft 365 records (S17)
 
