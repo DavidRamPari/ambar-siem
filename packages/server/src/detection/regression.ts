@@ -1,8 +1,8 @@
 /**
  * SigmaHQ regression samples (ARCHITECTURE §4.4): Windows events that must match their
  * rule. Each file is `<rule folder>/<rule name>/<rule id>.json` below
- * `rules/sigma/regression/windows/`, next to an `info.yml`, and holds one or more
- * pretty-printed objects in the nested shape.
+ * `rules/sigma/regression/`, next to an `info.yml`, and holds one or more pretty-printed
+ * objects in the nested shape.
  *
  * A sample is evaluated through the `windows_event` parser, as an event sent to
  * Centinela would be: the rule must route to the event's logsources and match its fields.
@@ -115,12 +115,14 @@ export function ruleFolderOf(sampleDir: string): string {
 }
 
 /**
- * Every regression sample below `rules/sigma/regression/windows/`, or only those of one
- * rule folder (`sigma/windows/process_creation`).
+ * Every regression sample below `rules/sigma/regression/`, or only those of one rule folder
+ * (`sigma/windows/process_creation`).
  */
 export function readRegressionSamples(rulesDir: string, folder?: string): RegressionSample[] {
   const dirs: string[] = [];
-  sampleFolders(rulesDir, `${REGRESSION_ROOT}/windows`, dirs);
+  for (const area of ['emerging-threats', 'windows']) {
+    sampleFolders(rulesDir, `${REGRESSION_ROOT}/${area}`, dirs);
+  }
   const samples: RegressionSample[] = [];
   for (const dir of dirs) {
     const ruleFolder = ruleFolderOf(dir);

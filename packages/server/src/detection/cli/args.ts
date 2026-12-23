@@ -1,4 +1,7 @@
-/** Command-line options of `npm run rules:report`, `npm run rules:lint` and `npm run bench`. */
+/**
+ * Command-line options of `npm run rules:report`, `npm run rules:lint`, `npm run rules:update`
+ * and `npm run bench`.
+ */
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -128,6 +131,59 @@ export function parseLintArgs(argv: string[]): LintArgs | 'help' {
   }
   const defaultBaseline = join(rulesDir, 'lint-baseline.json');
   return { rulesDir, baseline: existsSync(defaultBaseline) ? defaultBaseline : null };
+}
+
+export const UPDATE_USAGE = `Usage: npm run rules:update -- [options]
+
+Brings the rules of SigmaHQ in rules/sigma up to date: downloads its repository, copies the
+folders that Ámbar takes with their regression samples, writes in rules/sigma/README.md which
+version they are, and says what changed. Then it runs rules:report, rules:lint and
+content:validate, which say what has to be looked at.
+
+Options:
+  --from <path>       a SigmaHQ checkout on this machine, instead of downloading it
+  --ref <name>        branch, tag or commit to download (default: master)
+  --dry-run           say what would change, and write nothing
+  -h, --help          show this help
+
+Exit codes: 0 done; 1 something has to be looked at, or an error; 2 bad arguments.
+`;
+
+export interface UpdateArgs {
+  /** null: download it. */
+  from: string | null;
+  ref: string;
+  dryRun: boolean;
+}
+
+export function parseUpdateArgs(argv: string[]): UpdateArgs | 'help' {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      from: { type: 'string' },
+      ref: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+    strict: true,
+  });
+  if (values.help) return 'help';
+  if (values.from !== undefined && values.ref !== undefined) {
+    throw new Error('--from and --ref cannot be used together');
+  }
+  const schema = z.object({
+    from: z.string().min(1).optional(),
+    // It is given to git, which would take one that begins with a dash for an option.
+    ref: z.string().regex(/^[\w][\w./-]*$/, 'must be the name of a branch, a tag or a commit'),
+  });
+  const result = schema.safeParse({ from: values.from, ref: values.ref ?? 'master' });
+  if (!result.success) throw new Error(formatIssues(result.error));
+  const { from, ref } = result.data;
+  return {
+    from: from === undefined ? null : fromInvocationDir(from),
+    ref,
+    dryRun: values['dry-run'],
+  };
 }
 
 export const BENCH_MIXES = ['linux-web', 'windows', 'all'] as const;
