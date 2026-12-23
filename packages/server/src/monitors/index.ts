@@ -5,6 +5,9 @@
  * So they are outside the engine and outside its determinism guarantee, and tests run
  * them with an injected clock.
  *
+ * One of them (S22) is about Centinela itself: its archive, which keeps the database from
+ * growing.
+ *
  * A monitor must not take Centinela's own absence for a host's: the runner raises nothing
  * until its runs have followed each other for `MONITOR_GRACE_MS` since it started, since
  * a gap between two runs or since a run failed (S14-R09).
@@ -13,11 +16,14 @@ import type { MonitorMeta } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { hostStates } from '../db/hosts.js';
 import type { AlertPublisher, AlertSink } from '../pipeline/types.js';
+import type { EventArchive } from '../archive/index.js';
+import { ARCHIVE_STUCK, archiveStuckCandidates } from './archive-stuck.js';
 import { HOST_SILENT, silentHostCandidates } from './host-silent.js';
 
+export { ARCHIVE_STUCK } from './archive-stuck.js';
 export { HOST_SILENT } from './host-silent.js';
 
-export const MONITORS: readonly MonitorMeta[] = [HOST_SILENT];
+export const MONITORS: readonly MonitorMeta[] = [HOST_SILENT, ARCHIVE_STUCK];
 
 const BY_ID: ReadonlyMap<string, MonitorMeta> = new Map(MONITORS.map((m) => [m.id, m]));
 
@@ -57,6 +63,7 @@ export interface MonitorRunnerOptions {
   pool: Pool;
   sink: AlertSink;
   publisher?: AlertPublisher;
+  archive?: Pick<EventArchive, 'failingSince'>;
   now?: () => Date;
   intervalMs?: number;
   /** Default `MONITOR_GRACE_MS`; 0 raises from the first run. */
@@ -110,9 +117,17 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
   async function check(at: Date): Promise<number> {
     // Read even while waiting: a database that cannot answer starts the wait again.
     const hosts = await hostStates(options.pool, at);
-    const raised = await lastRaised(options.pool, HOST_SILENT.id);
+    const silences = await lastRaised(options.pool, HOST_SILENT.id);
+    const stuck = await lastRaised(options.pool, ARCHIVE_STUCK.id);
     if (watchedMs < graceMs) return 0;
-    const candidates = silentHostCandidates(hosts, raised, at);
+    const candidates = [
+      ...silentHostCandidates(hosts, silences, at),
+      ...archiveStuckCandidates(
+        options.archive?.failingSince() ?? null,
+        stuck.get(ARCHIVE_STUCK.id),
+        at,
+      ),
+    ];
     if (candidates.length === 0) return 0;
     const { created, updated } = await options.sink.upsert(candidates);
     for (const alert of created) options.publisher?.publish({ type: 'alert.created', alert });

@@ -135,6 +135,8 @@ export const AUDIT_ACTIONS = [
   'connector.delete',
   'events.expire',
   'events.export',
+  'events.restore',
+  'events.release',
   'search.save',
   'search.delete',
   'hunt.start',

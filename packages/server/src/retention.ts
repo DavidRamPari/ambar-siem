@@ -9,20 +9,26 @@
  * go: whoever wrote 9 where 90 was meant can stop the server in time. And when all the
  * history is past the retention at once, because the server was stopped for that long or its
  * clock jumped, it stays until the server has had some days in a row.
+ *
+ * With an archive (S22, §8.8) nothing leaves before a file has it, and the days that somebody
+ * brought back from there leave when their time is over, whatever the policy says.
  */
 import type { Pool } from 'pg';
+import type { EventArchive } from './archive/index.js';
 import {
   dayName,
   DAYS_AHEAD,
   daysToRebuild,
   ensureEventDays,
-  isLockTimeout,
+  isLockFailure,
   planRemovals,
   readEventDays,
   rebuildEventDay,
   removeEventDay,
   removeOldStrays,
   SETTLED_DAYS,
+  startOfDayNamed,
+  type EventDay,
   type Removal,
   type RemovedDay,
   type RetentionPolicy,
@@ -47,6 +53,7 @@ export interface RetentionRunner {
 export interface RetentionOptions {
   pool: Pool;
   policy: RetentionPolicy;
+  archive: EventArchive;
   log: Pick<Logger, 'info' | 'warn' | 'error'>;
   now?: () => Date;
   intervalMs?: number;
@@ -82,7 +89,7 @@ function span(removals: readonly Removal[]) {
 }
 
 export function createRetentionRunner(options: RetentionOptions): RetentionRunner {
-  const { pool, policy, log } = options;
+  const { pool, policy, archive, log } = options;
   const now = options.now ?? (() => new Date());
   const intervalMs = options.intervalMs ?? RETENTION_INTERVAL_MS;
   let timer: NodeJS.Timeout | undefined;
@@ -93,10 +100,31 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
   let overLimit = false;
   /** The last run left the whole history alone, and the log says so already. */
   let waiting = false;
+  /** The `max_locks_per_transaction` that the log has asked for. */
+  let locksAsked = 0;
+
+  /**
+   * The days that the policy is about, and those that somebody brought back from the archive
+   * and whose time is over. The rest of these stay, and so does one that is on its way.
+   */
+  async function readDays(at: Date): Promise<{ days: EventDay[]; over: EventDay[] }> {
+    const all = await readEventDays(pool);
+    const asked = new Map(
+      (await archive.askedDays()).map(({ day, until }) => [startOfDayNamed(day), until]),
+    );
+    return {
+      days: all.filter(({ startMs }) => !asked.has(startMs)),
+      over: all.filter(({ startMs }) => {
+        const until = asked.get(startMs) ?? null;
+        return until !== null && until <= at;
+      }),
+    };
+  }
 
   /** What there is to remove, and a warning the first time the history has to wait. */
   async function plan(at: Date): Promise<{ due: Removal[]; waits: boolean }> {
-    const { due, waiting: left } = planRemovals(await readEventDays(pool), policy, at);
+    const { days, over } = await readDays(at);
+    const { due, waiting: left } = planRemovals(days, policy, at);
     const waits = left.length > 0;
     if (waits && !waiting) {
       log.warn(
@@ -105,8 +133,30 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
       );
     }
     waiting = waits;
-    return { due, waits };
+    const back = over.map((day): Removal => ({ day, reason: 'restored' }));
+    return { due: [...due, ...back], waits };
   }
+
+  /** Says when the lock table is small for searches over this many days. */
+  async function checkLocks(days: number): Promise<void> {
+    const locks = await locksToRaise(pool, days);
+    if (locks === null || locks <= locksAsked) return;
+    locksAsked = locks;
+    log.warn(
+      { days, max_locks_per_transaction: locks },
+      "searches over every day can exhaust PostgreSQL's lock table; raise max_locks_per_transaction",
+    );
+  }
+
+  /** Remove a day, once the archive has it if there is one; null when it stays. */
+  const remove = (removal: Removal, at: Date): Promise<RemovedDay | null> =>
+    archive.dir === null
+      ? removeEventDay(pool, removal, at)
+      : archive.removeDay(removal, at, stopping.signal);
+  const removeStrays = (days: number, at: Date): Promise<number> =>
+    archive.dir === null
+      ? removeOldStrays(pool, days, at)
+      : archive.removeStrays(days, at, stopping.signal);
 
   async function rebuild(startMs: number): Promise<void> {
     try {
@@ -125,17 +175,18 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
     const { due, waits } = await plan(at);
     for (const removal of due) {
       if (stopping.signal.aborted) return removed;
-      const day = await removeEventDay(pool, removal, at);
+      const day = await remove(removal, at);
       if (day === null) continue;
       removed.push(day);
       log.info(day, 'a day of events was removed');
     }
     if (policy.days !== null && !waits) {
-      const events = await removeOldStrays(pool, policy.days, at);
+      const events = await removeStrays(policy.days, at);
       if (events > 0) log.info({ events }, 'events past the retention were removed');
     }
     if (policy.maxBytes !== null) {
-      const bytes = (await readEventDays(pool)).reduce((sum, day) => sum + day.bytes, 0);
+      const { days } = await readDays(at);
+      const bytes = days.reduce((sum, day) => sum + day.bytes, 0);
       if (bytes > policy.maxBytes && !overLimit) {
         log.warn(
           { bytes, limit: policy.maxBytes },
@@ -147,6 +198,10 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
     // One in each run, so an installation with months of events does not work for hours.
     const [ended] = stopping.signal.aborted ? [] : await daysToRebuild(pool, at);
     if (ended !== undefined) await rebuild(ended);
+    // Those that wait because the last attempt found no database, for example.
+    archive.resume();
+    // Months can come back from the archive at once.
+    await checkLocks((await readEventDays(pool)).length);
     return removed;
   }
 
@@ -159,7 +214,7 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
   };
 
   function report(err: unknown): void {
-    if (isLockTimeout(err)) {
+    if (isLockFailure(err)) {
       log.info('the days of events are in use by a long search; the next run tries again');
     } else log.error({ err }, 'keeping the days of events failed; the next run tries again');
   }
@@ -175,14 +230,7 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
       );
     }
     const { length: days } = await readEventDays(pool);
-    const kept = Math.max(days, policy.days === null ? 0 : policy.days + 1 + DAYS_AHEAD);
-    const locks = await locksToRaise(pool, kept);
-    if (locks !== null) {
-      log.warn(
-        { days: kept, max_locks_per_transaction: locks },
-        "searches over every day can exhaust PostgreSQL's lock table; raise max_locks_per_transaction",
-      );
-    }
+    await checkLocks(Math.max(days, policy.days === null ? 0 : policy.days + 1 + DAYS_AHEAD));
   }
 
   return {

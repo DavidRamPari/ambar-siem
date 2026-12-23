@@ -9,6 +9,7 @@ import type { Fetch } from '../../src/connectors/http.js';
 import type { SearchLimits } from '../../src/db/search-reader.js';
 import type { AppDeps } from '../../src/deps.js';
 import { createDetector } from '../../src/detection/index.js';
+import { createEventArchive } from '../../src/archive/index.js';
 import { createHunts } from '../../src/hunts.js';
 import { createLogger } from '../../src/logger.js';
 import { createPipeline, type PipelineOptions } from '../../src/pipeline/index.js';
@@ -75,6 +76,7 @@ export function createTestApp(options: TestAppOptions) {
     pipeline,
     rules,
     hunts: createHunts({ pool: options.pool, ruleSet: () => detector.ruleSet, log: logger }),
+    archive: createEventArchive({ pool: options.pool, dir: config.archiveDir, log: logger }),
     hub,
     connectors: createConnectors({
       pool: options.pool,

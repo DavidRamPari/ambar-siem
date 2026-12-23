@@ -26,10 +26,12 @@ import { withClient, withTransaction } from './sql.js';
 /** Events per `COPY` (ARCHITECTURE §12: at most one statement per 1,000). */
 export const COPY_CHUNK_SIZE = 1000;
 
-const COPY_EVENTS = `COPY events (
+/** The statement that rows of `copyRow` follow, into `events` or a table like it. */
+export const copyInto = (table: string): string => `COPY ${table} (
   id, ts, ingested_at, source, host, category, action, outcome, user_name, src_ip, src_port,
   message, fields, fields_absent, fields_version, stream_id
 ) FROM STDIN`;
+const COPY_EVENTS = copyInto('events');
 
 /** What means something to `COPY` in its text format, and how it is written as itself. */
 const ESCAPED: Readonly<Record<string, string>> = {
@@ -46,7 +48,7 @@ export function copyValue(value: string | number | null | undefined): string {
   return value.replaceAll(/[\\\t\n\r]/g, (mark) => ESCAPED[mark] ?? mark);
 }
 
-/** The row of an event, in the order of `COPY_EVENTS`: a tab between values, a line each. */
+/** The row of an event, in the order of `copyInto`: a tab between values, a line each. */
 export function copyRow(event: NormalizedEvent, streamId: string | null): string {
   // Each value once (§8.6). The names of `absent` are the rules' own, so an array of them
   // needs no quotes.

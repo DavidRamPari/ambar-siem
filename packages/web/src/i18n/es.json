@@ -135,6 +135,8 @@
         "connector_delete": "Conector eliminado",
         "events_expire": "Día de eventos eliminado",
         "events_export": "Eventos descargados",
+        "events_restore": "Días archivados pedidos",
+        "events_release": "Días archivados devueltos",
         "search_save": "Búsqueda guardada",
         "search_delete": "Búsqueda borrada",
         "hunt_start": "Regla buscada en los eventos guardados",
@@ -588,7 +590,9 @@
       "missing": "Este monitor ya no forma parte de Ámbar; la atribución de abajo se guardó con la alerta.",
       "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
-      "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal."
+      "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal.",
+      "archiveLink": "Abrir la página de eventos",
+      "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos."
     },
     "timesIn": "{{times}} en {{span}}"
   },
@@ -899,6 +903,73 @@
     "open": "Ver evento",
     "asked_one": "Búsqueda de {{user}}, {{date}}. Un evento podía coincidir.",
     "asked_other": "Búsqueda de {{user}}, {{date}}. {{events}} eventos podían coincidir."
+  },
+  "archive": {
+    "title": "Días archivados",
+    "dates": "Del {{from}} al {{to}}",
+    "stuck": {
+      "title": "El archivo de eventos no funciona",
+      "missing": "Su carpeta no está donde estaba: revisa que el disco esté montado. Hasta entonces, los eventos viejos se quedan en la base de datos.",
+      "no_space": "Su disco está lleno. Hasta que haya espacio, los eventos viejos se quedan en la base de datos.",
+      "denied": "El servidor no puede escribir en su carpeta: revisa los permisos. Hasta entonces, los eventos viejos se quedan en la base de datos.",
+      "changed": "El registro del servidor dice por qué. Hasta que se arregle, los eventos viejos se quedan en la base de datos.",
+      "error": "El registro del servidor dice por qué. Hasta que se arregle, los eventos viejos se quedan en la base de datos.",
+      "oneDay": "Un día no se puede archivar",
+      "unreadable": "Tiene un evento que no se puede leer, así que se queda en la base de datos. El registro del servidor dice cuál."
+    },
+    "away": {
+      "title_one": "Un día de este periodo está archivado",
+      "title_other": "{{count}} días de este periodo están archivados",
+      "why_one": "Salió de la base de datos para dejar espacio, así que esta búsqueda no lo mira.",
+      "why_other": "Salieron de la base de datos para dejar espacio, así que esta búsqueda no los mira.",
+      "size_one": "Ocupará unos {{size}} mientras esté de vuelta.",
+      "size_other": "Ocuparán unos {{size}} mientras estén de vuelta.",
+      "disabled": "El servidor no tiene ahora una carpeta para el archivo, así que no se puede traer nada.",
+      "stay": "Cuánto se quedan",
+      "stays": {
+        "1": "Por 1 día",
+        "7": "Por 7 días",
+        "30": "Por 30 días",
+        "90": "Por 90 días"
+      },
+      "restore_one": "Traerlo de vuelta",
+      "restore_other": "Traerlos de vuelta",
+      "failed": "No se pudieron pedir los días archivados."
+    },
+    "coming": {
+      "title_one": "Trayendo un día archivado",
+      "title_other": "Trayendo {{count}} días archivados",
+      "ready_one": "{{ready}} de {{count}} listo. Los eventos aparecen aquí a medida que llegan.",
+      "ready_other": "{{ready}} de {{count}} listos. Los eventos aparecen aquí a medida que llegan.",
+      "stop": "Detener",
+      "failed": "No se pudo detener."
+    },
+    "back": {
+      "title_one": "Un día de este periodo volvió del archivo",
+      "title_other": "{{count}} días de este periodo volvieron del archivo",
+      "until_one": "Se queda hasta el {{date}}.",
+      "until_other": "Se quedan hasta el {{date}}.",
+      "from": "Empiezan a salir el {{date}}.",
+      "release_one": "Devolverlo ya",
+      "release_other": "Devolverlos ya",
+      "failed": "No se pudieron devolver los días."
+    },
+    "leaving_one": "Un día vuelve al archivo en unos minutos",
+    "leaving_other": "{{count}} días vuelven al archivo en unos minutos",
+    "failed": {
+      "title_one": "Un día archivado no se pudo traer",
+      "title_other": "{{count}} días archivados no se pudieron traer",
+      "missing": "Falta un archivo en la carpeta del servidor.",
+      "changed": "Un archivo no es el que se guardó.",
+      "unreadable": "Un archivo tiene un evento que esta versión no puede leer.",
+      "no_space": "El disco de la base de datos está lleno.",
+      "denied": "El servidor no puede leer un archivo de la carpeta. Revisa sus permisos.",
+      "error": "El registro del servidor dice qué pasó."
+    },
+    "notLooked_one": "Un día de este periodo está archivado y no se mira.",
+    "notLooked_other": "{{count}} días de este periodo están archivados y no se miran.",
+    "fromEvents_one": "Traerlo desde Eventos",
+    "fromEvents_other": "Traerlos desde Eventos"
   },
   "ingest": {
     "upload": {

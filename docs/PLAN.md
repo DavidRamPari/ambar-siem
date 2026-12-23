@@ -760,3 +760,33 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S21b.** Which exception came closest, and the reasons of each event of an alert (S21b-04).
+
+---
+
+## S22 — The archive
+
+**Depends on.** S19 for the days and the retention, S20b for how an event is stored, and S50 for the page.
+
+**Owns.** `packages/shared/src/archive.ts`; `packages/server/migrations/016_event-archive.sql`; `archive/`, `db/event-archives.ts`, `db/archived-events.ts`, `monitors/archive-stuck.ts` and `routes/archive.ts` in `packages/server/src/`; `packages/web/src/features/archive/`; `docs/decisions/S22.md`; §8.8 of the architecture.
+
+**Goal.** An organization keeps the days that no longer fit in the database, for a tenth of their disk, and searches them again when it needs to.
+
+**Build.**
+
+1. A file for each day that the retention removes: compressed, readable with any tool, with a manifest that says what it is.
+2. The way out: the file first, checked and on the disk, and then the day, in one transaction that counts its events again.
+3. The way back: the days that somebody asks for, one after another, loaded apart and put in their place at once, for a while.
+4. Both in the API, in the audit log and in the Events page, which says what part of a period is archived, what bringing it back takes and how it goes. The page of a rule says which days it does not look at.
+5. An alert when the archive has not worked for an hour.
+6. The folder in Docker Compose, off until somebody gives one.
+
+**Acceptance.**
+
+- A day that leaves and comes back has the same rows, byte by byte, for an event of every kind of log; its searches use the same indexes.
+- No event is lost, whatever the order in which events arrive, days leave and come back, and the server stops: tests that do it at random, and one for each moment in which it can stop.
+- A file that is missing or changed, a folder that is not there and a full disk keep the events where they are, and the page says why. An alert does too when it lasts.
+- Events keep being stored and searched meanwhile. The numbers are in `docs/CAPACITY.md`.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S22.** Searching inside the files, encrypting them, a store of objects in place of a folder, and a limit for the archive itself (S22-11).

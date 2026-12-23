@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, RefreshFailed, Updating } from '../components/u
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
 import { Truncate } from '../components/ui/Truncate';
 import { displayUser } from '../features/alerts/entities';
+import { ArchivedDays } from '../features/archive/ArchivedDays';
 import { EventDrawer } from '../features/events/EventDrawer';
 import { EventsFound } from '../features/events/EventsFound';
 import { FieldsPanel } from '../features/events/FieldsPanel';
@@ -175,6 +176,7 @@ function Results({
   );
   return (
     <>
+      <ArchivedDays from={conditions.from} to={conditions.to} />
       <EventsFound range={search.range} conditions={conditions} />
       {!wide && fieldsOpen ? (
         <div id={FIELDS_ID} className="mb-4 animate-expand-in">

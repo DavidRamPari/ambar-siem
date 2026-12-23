@@ -5,9 +5,12 @@
  */
 import {
   alertSchema,
+  archivedEventSchema,
   normalizedEventSchema,
   sourceTypeSchema,
   type Alert,
+  type ArchivedEvent,
+  type FieldValue,
   type NormalizedEvent,
 } from '@centinela/shared';
 import { unpackFields } from './event-fields.js';
@@ -38,10 +41,11 @@ export interface EventRow {
 }
 
 const fieldsSchema = normalizedEventSchema.shape.fields;
+const allFieldsSchema = archivedEventSchema.shape.fields;
 
-export function eventFromRow(row: EventRow): NormalizedEvent {
+/** What a row says of its event, whose fields were `stored`. */
+function eventOf(row: EventRow, stored: Record<string, FieldValue>) {
   const source = sourceTypeSchema.parse(row.source);
-  const stored = fieldsSchema.parse(row.fields);
   const fields =
     row.fields_version === null
       ? stored
@@ -60,7 +64,7 @@ export function eventFromRow(row: EventRow): NormalizedEvent {
           row.fields_version,
           row.fields_absent,
         );
-  return normalizedEventSchema.parse({
+  return {
     id: row.id,
     ts: row.ts.toISOString(),
     ingestedAt: row.ingested_at.toISOString(),
@@ -75,8 +79,18 @@ export function eventFromRow(row: EventRow): NormalizedEvent {
     ...(row.src_port === null ? {} : { srcPort: row.src_port }),
     message: row.message,
     fields,
-  });
+  };
 }
+
+export const eventFromRow = (row: EventRow): NormalizedEvent =>
+  normalizedEventSchema.parse(eventOf(row, fieldsSchema.parse(row.fields)));
+
+/** The event as a file of the archive has it (§8.8). */
+export const archivedEventFromRow = (row: EventRow & { stream_id: string | null }): ArchivedEvent =>
+  archivedEventSchema.parse({
+    ...eventOf(row, allFieldsSchema.parse(row.fields)),
+    streamId: row.stream_id,
+  });
 
 /** Columns of `alerts` for `alertFromRow`; `a` is the table alias. */
 export const ALERT_COLUMNS = `a.id, a.rule_id, a.rule_title, a.rule_type, a.level, a.status,
