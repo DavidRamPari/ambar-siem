@@ -6,9 +6,12 @@
 import { join } from 'node:path';
 import { ruleMetaSchema } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
+import { CONTENT_FOLDERS } from '../../src/content/pack.js';
+import { fixtureView, readContentDir } from '../../src/content/validate.js';
 import { linuxWebEvents, windowsEvents } from '../../src/detection/bench.js';
 import { createEngine } from '../../src/detection/engine.js';
 import { loadRuleSet } from '../../src/detection/index.js';
+import { buildRulePlan, selectRules } from '../../src/detection/prefilter.js';
 import {
   evaluateRegression,
   PROCESS_CREATION_FOLDER,
@@ -305,5 +308,33 @@ describe('prefilter', () => {
     const b = events.flatMap((e) => exhaustive.process(e));
     expect(a.length).toBeGreaterThan(0);
     expect(a).toEqual(b);
+  });
+
+  it('leaves in every rule that matches one of the events of its guide', () => {
+    let matches = 0;
+    const missed: string[] = [];
+    for (const name of CONTENT_FOLDERS) {
+      for (const { content } of readContentDir(join(repoRoot, 'content', name)).entries) {
+        const rule = ruleSet.rule(content.rule.id)?.compiled;
+        if (rule?.kind !== 'sigma') continue;
+        const plan = buildRulePlan([rule], ruleSet.literals);
+        for (const { event } of [
+          ...(content.fixtures?.positive ?? []),
+          ...(content.fixtures?.negative ?? []),
+        ]) {
+          const view = fixtureView(event, ruleSet);
+          if (!rule.detection.matches(view)) continue;
+          matches += 1;
+          if (selectRules(plan, view, ruleSet.literals).length === 0) missed.push(rule.meta.path);
+        }
+      }
+    }
+    expect(missed).toEqual([]);
+    expect(matches).toBeGreaterThan(5000);
+  });
+
+  it('has something to ask of almost every rule', () => {
+    const always = ruleSet.sigma.filter(({ detection }) => detection.requires === null);
+    expect(always.length).toBeLessThanOrEqual(12);
   });
 });

@@ -12,9 +12,9 @@
  *   evaluated at most once per event (each gets a slot in `EventView.memo`);
  * - simple literal patterns go to the rule set's `LiteralIndex`;
  * - every predicate carries `requires`: literal ids of which at least one must match for
- *   the predicate to be true (AND keeps the smallest child set, OR the union of its
- *   children's, NOT and non-literal items give none). The engine skips a rule whose
- *   required literals did not match (`prefilter.ts`).
+ *   the predicate to be true (`requirement.ts`; NOT, and an item of which nothing can be
+ *   told, give none). The engine skips a rule whose required literals did not match
+ *   (`prefilter.ts`).
  */
 import { UnsupportedRuleError } from '../errors.js';
 import { MEMO_FALSE, MEMO_TRUE, MEMO_UNKNOWN, type EventView } from '../event-view.js';
@@ -26,9 +26,9 @@ import {
   saidByAny,
   saidByItem,
   splitDetectionKey,
-  type Requirement,
   type Said,
 } from './modifiers.js';
+import { requireAll, requireAny, type Requirement } from './requirement.js';
 
 export type ViewPredicate = (view: EventView) => boolean;
 
@@ -59,24 +59,6 @@ export interface CompileCache {
 
 export function createCompileCache(): CompileCache {
   return { slots: 0, predicates: new Map(), literals: new LiteralIndex() };
-}
-
-/** AND: any child's requirement is necessary; keep the smallest. */
-export function requireAll(children: readonly Requirement[]): Requirement {
-  let best: Requirement = null;
-  for (const child of children) {
-    if (child !== null && (best === null || child.size < best.size)) best = child;
-  }
-  return best;
-}
-
-/** OR: one of the children must hold, so the union of their requirements (if all known). */
-export function requireAny(children: readonly Requirement[]): Requirement {
-  if (children.length === 0 || children.some((child) => child === null)) return null;
-  if (children.length === 1) return children[0] ?? null;
-  const union = new Set<number>();
-  for (const child of children) for (const id of child ?? []) union.add(id);
-  return union;
 }
 
 function memoized(
@@ -118,7 +100,7 @@ function isScalar(value: unknown): boolean {
   );
 }
 
-function all(parts: Compiled[]): Compiled {
+function all(parts: Compiled[], cache: CompileCache | undefined): Compiled {
   if (parts.length === 1 && parts[0]) return parts[0];
   const tests = parts.map((p) => p.test);
   return {
@@ -126,7 +108,10 @@ function all(parts: Compiled[]): Compiled {
       for (let i = 0; i < tests.length; i += 1) if (!tests[i]?.(view)) return false;
       return true;
     },
-    requires: requireAll(parts.map((p) => p.requires)),
+    requires: requireAll(
+      parts.map((p) => p.requires),
+      cache?.literals,
+    ),
   };
 }
 
@@ -166,6 +151,7 @@ function compileMap(map: Record<string, unknown>, cache: CompileCache | undefine
       const { field, modifiers } = splitDetectionKey(key);
       return compileItem(field, modifiers, value, cache);
     }),
+    cache,
   );
 }
 
@@ -204,16 +190,19 @@ function compileSelectionUncached(value: unknown, cache: CompileCache | undefine
 function conditionRequirement(
   node: ConditionNode,
   selection: (name: string) => Requirement,
+  literals: LiteralIndex | undefined,
 ): Requirement {
+  const ofArgs = (args: readonly ConditionNode[]) =>
+    args.map((arg) => conditionRequirement(arg, selection, literals));
   switch (node.op) {
     case 'ref':
       return selection(node.name);
     case 'not':
       return null;
     case 'and':
-      return requireAll(node.args.map((arg) => conditionRequirement(arg, selection)));
+      return requireAll(ofArgs(node.args), literals);
     case 'or':
-      return requireAny(node.args.map((arg) => conditionRequirement(arg, selection)));
+      return requireAny(ofArgs(node.args));
   }
 }
 
@@ -244,7 +233,7 @@ export function compileDetection(
   const matches = any(
     trees.map((tree) => ({
       test: compileCondition(tree, (name) => lookup(name).test),
-      requires: conditionRequirement(tree, (name) => lookup(name).requires),
+      requires: conditionRequirement(tree, (name) => lookup(name).requires, cache?.literals),
     })),
   );
 
