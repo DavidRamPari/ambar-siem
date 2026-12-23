@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Si el uso está autorizado, documéntelo y evalúe una exclusión acotada por host, usuario e Image firmado.",
-        "Si no tiene explicación, aísle el host y bloquee *.btunnel.co.in en el proxy o DNS mientras investiga.",
-        "Finalice el proceso de túnel después de recolectar memoria o una imagen de triage. Luego elimine sus mecanismos de persistencia.",
+        "Si no tiene explicación, capture la memoria del proceso si es posible, aísle el host y bloquee *.btunnel.co.in en el proxy o DNS mientras investiga.",
+        "Finalice el proceso de túnel después de recolectar una imagen de triage. Luego elimine sus mecanismos de persistencia.",
         "Evalúe qué datos o servicios quedaron expuestos. Restablezca las credenciales usadas en el host y busque los mismos indicadores en todo el entorno."
       ],
       "severity_rationale": "La severidad media es adecuada porque BTunnel tiene usos legítimos, pero un túnel inesperado puede dar acceso remoto o un canal de exfiltración a un atacante."
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "If the use is approved, document it and consider a scoped exclusion by host, user and signed Image.",
-        "If it is unexplained, isolate the host and block *.btunnel.co.in at the proxy or DNS while you investigate.",
-        "Kill the tunneling process after you collect memory or a triage image. Then remove its persistence mechanisms.",
+        "If it is unexplained, capture process memory if possible, then isolate the host and block *.btunnel.co.in at the proxy or DNS while you investigate.",
+        "Kill the tunneling process after you collect a triage image. Then remove its persistence mechanisms.",
         "Assess what data or services were exposed. Reset credentials used on the host and hunt for the same indicators across the estate."
       ],
       "severity_rationale": "Medium fits because BTunnel has legitimate uses, yet an unexpected tunnel can give an attacker remote access or an exfiltration channel."

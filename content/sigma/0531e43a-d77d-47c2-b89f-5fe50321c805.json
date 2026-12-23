@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el proceso padre, la línea de comandos, el hash del ensamblado y la reputación del destino antes de actuar.",
-        "Si es sospechoso, aísle el endpoint con el EDR y bloquee la IP o dominio de destino en firewall y proxy.",
-        "Recolecte memoria y el ensamblado referenciado; luego elimine el payload y la persistencia creada.",
+        "Si es sospechoso, capture la memoria si es posible, aísle el endpoint con el EDR y bloquee la IP o dominio de destino en firewall y proxy.",
+        "Recolecte el ensamblado referenciado; luego elimine el payload y la persistencia creada.",
         "Restablezca credenciales del usuario si hubo exposición y restaure el equipo a un estado confiable si se confirma el compromiso."
       ],
       "severity_rationale": "El nivel medio es adecuado porque el comportamiento es inusual y está ligado a ejecución por proxy, pero requiere contexto del árbol de procesos y del destino para confirmarse."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness from parent process, command line, assembly hash and destination reputation before acting.",
-        "If suspicious, isolate the endpoint with EDR and block the destination IP or domain at the firewall and proxy.",
-        "Collect memory and the referenced assembly, then remove the payload and any persistence it created.",
+        "If suspicious, capture memory if possible, then isolate the endpoint with EDR and block the destination IP or domain at the firewall and proxy.",
+        "Collect the referenced assembly, then remove the payload and any persistence it created.",
         "Reset credentials for the user if exposure is possible, and restore the host from a known-good state if compromise is confirmed."
       ],
       "severity_rationale": "Medium fits because the behavior is unusual and closely tied to proxy execution, but it needs context from the process tree and destination to confirm."

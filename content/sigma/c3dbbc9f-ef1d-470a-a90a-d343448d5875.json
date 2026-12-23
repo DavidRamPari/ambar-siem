@@ -36,9 +36,9 @@
       ],
       "response_steps": [
         "Confirme con el usuario o con el responsable del activo si la aplicación es esperada. Documente el uso aprobado y ajuste la regla para esa ruta específica.",
-        "Si la actividad es maliciosa, aísle el endpoint desde el EDR y bloquee el hash. Restrinja api.telegram.org en el proxy si el negocio lo permite.",
-        "Recolecte el binario y la memoria, identifique la persistencia y los datos exfiltrados, y elimine el malware después de definir el alcance.",
-        "Restablezca las credenciales expuestas en el host y reinstálelo desde un estado confiable si hay dudas sobre su integridad."
+        "Si la actividad es maliciosa, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee el hash. Restrinja api.telegram.org en el proxy si el negocio lo permite.",
+        "Recolecte el binario, identifique la persistencia y los datos exfiltrados, y elimine el malware después de definir el alcance.",
+        "Restablezca las credenciales expuestas en el host y restáurelo a un estado confiable si hay dudas sobre su integridad."
       ],
       "severity_rationale": "El nivel medio es adecuado porque el uso de la API de Telegram por procesos que no son navegadores es inusual y compatible con C2, pero también lo generan clientes y bots legítimos, así que se necesita contexto antes de escalar."
     },
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the user or the asset owner whether the application is expected. Document any approved use and tune the rule for that specific path.",
-        "If the activity is malicious, isolate the endpoint through EDR and block the hash. Restrict api.telegram.org at the proxy if business needs allow it.",
-        "Collect the binary and memory, identify the persistence mechanism and any exfiltrated data, then remove the malware after scoping.",
+        "If the activity is malicious, capture memory if possible, then isolate the endpoint through EDR and block the hash. Restrict api.telegram.org at the proxy if business needs allow it.",
+        "Collect the binary, identify the persistence mechanism and any exfiltrated data, then remove the malware after scoping.",
         "Reset credentials that were exposed on the host, and restore it from a known-good state if there is doubt about its integrity."
       ],
       "severity_rationale": "Medium fits because non-browser use of the Telegram API is uncommon and fits C2 behavior, but legitimate clients and bots also produce it, so context is needed before escalating."

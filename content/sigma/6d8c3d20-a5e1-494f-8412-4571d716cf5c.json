@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme con el usuario o el responsable del activo si el binario y el destino son legítimos.",
-        "Si la actividad es maliciosa, aísle el endpoint y bloquee la IP o el dominio de destino en el firewall o el proxy.",
-        "Recolecte el binario y la memoria o los artefactos de triage, y luego elimine la persistencia y los archivos maliciosos.",
+        "Si la actividad es maliciosa, capture la memoria si es posible, aísle el endpoint y bloquee la IP o el dominio de destino en el firewall o el proxy.",
+        "Recolecte el binario y los artefactos de triage, y luego elimine la persistencia y los archivos maliciosos.",
         "Si existe la posibilidad de robo de credenciales, restablezca las del usuario. Después recupere el equipo y mantenga el monitoreo de los IOC."
       ],
       "severity_rationale": "El nivel medium es adecuado porque estos puertos los usa con frecuencia el malware, pero también software legítimo, así que la alerta requiere contexto antes de escalarse."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm whether the binary and destination are legitimate. Check with the user or the asset owner.",
-        "If the activity is malicious, isolate the endpoint and block the destination IP or domain at the firewall or proxy.",
-        "Collect the binary and memory or triage artifacts, then remove the persistence and the malicious files.",
+        "If the activity is malicious, capture memory if possible, then isolate the endpoint and block the destination IP or domain at the firewall or proxy.",
+        "Collect the binary and triage artifacts, then remove the persistence and the malicious files.",
         "Reset the user's credentials if theft is possible. Then restore the host and keep monitoring for the IOCs."
       ],
       "severity_rationale": "Medium fits because the ports are commonly used by malware but also by legitimate software, so the alert needs context before it is escalated."
