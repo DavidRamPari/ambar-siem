@@ -103,15 +103,10 @@ function exportJob(state: State, us: number): void {
   );
   say(us + 900, FACILITY.cron, `(${user}) CMD (/opt/inventario/bin/export-stock)`);
 
-  const cronChild: LinuxProcess = {
-    guid: sysmon.knownGuid(child),
-    pid: child,
-    image: '/usr/sbin/cron',
-    commandLine: '/usr/sbin/CRON -f -P',
-    cwd: '/var/spool/cron',
-    account: ROOT,
-    session: 4294967295,
-  };
+  // cron forks for the job and runs no program in between, so Sysmon does not know the parent.
+  // PAM gives the job a session, as it does to a login.
+  state.session += 1;
+  const { session } = state;
   let t = us + state.rng.int(2_000, 6_000);
   const shell = sysmon.start(
     t,
@@ -121,16 +116,22 @@ function exportJob(state: State, us: number): void {
       commandLine: '/bin/sh -c /opt/inventario/bin/export-stock',
       cwd: SERVICE_HOME,
       account: SERVICE_ACCOUNT,
+      session,
     },
-    cronChild,
+    { madeBy: child },
   );
   t += state.rng.int(1_000, 3_000);
-  const script = sysmon.exec(
+  const script = sysmon.start(
     t,
+    {
+      pid: nextPid(state),
+      image: '/usr/bin/bash',
+      commandLine: '/bin/bash /opt/inventario/bin/export-stock',
+      cwd: SERVICE_HOME,
+      account: SERVICE_ACCOUNT,
+      session,
+    },
     shell,
-    '/usr/bin/bash',
-    '/bin/bash /opt/inventario/bin/export-stock',
-    cronChild,
   );
   const stamp = new Date(Math.floor(us / US_PER_MS) + LIMA_OFFSET_MS)
     .toISOString()
@@ -147,6 +148,7 @@ function exportJob(state: State, us: number): void {
       commandLine: `gzip -9 ${csv}`,
       cwd: SERVICE_HOME,
       account: SERVICE_ACCOUNT,
+      session,
     },
     script,
   );
@@ -217,15 +219,6 @@ function adminSession(state: State, us: number): void {
     sender: LOGIND,
   });
 
-  const sessionSshd: LinuxProcess = {
-    guid: sysmon.knownGuid(sshdPid + 2),
-    pid: sshdPid + 2,
-    image: '/usr/sbin/sshd',
-    commandLine: `sshd: ${admin.user}@pts/0`,
-    cwd: '/',
-    account,
-    session,
-  };
   t += rng.int(40_000, 120_000);
   const shell = sysmon.start(
     t,
@@ -237,7 +230,8 @@ function adminSession(state: State, us: number): void {
       account,
       session,
     },
-    sessionSshd,
+    // sshd forks for the session, and that process runs no other program.
+    { madeBy: sshdPid + 2 },
   );
   t += rng.int(5, 40) * S;
   sysmon.start(

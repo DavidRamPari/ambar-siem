@@ -11,7 +11,13 @@ import { JournalWriter, type JournalSender } from './journal.js';
 import type { JournalHost } from './model.js';
 import type { LineCollector } from './output.js';
 import { Random } from './prng.js';
-import { LinuxSysmon, ROOT, type LinuxAccount, type LinuxProcess } from './sysmon-linux.js';
+import {
+  LinuxSysmon,
+  NO_SESSION,
+  type LinuxAccount,
+  type LinuxProcess,
+  type UnresolvedParent,
+} from './sysmon-linux.js';
 
 export const APP_HOST: JournalHost = 'app-01';
 export const APP_ADDRESS = ADDRESSES.appServer;
@@ -55,16 +61,8 @@ export function appServer(
   return { journal, sysmon };
 }
 
-/** systemd, the parent of every service. */
-export const SYSTEMD: LinuxProcess = {
-  guid: '{00000000-0000-0000-0000-000000000001}',
-  pid: 1,
-  image: '/usr/lib/systemd/systemd',
-  commandLine: '/sbin/init',
-  cwd: '/',
-  account: ROOT,
-  session: 4294967295,
-};
+/** systemd, the parent of every service. It ran before Sysmon, which does not resolve it. */
+export const SYSTEMD: UnresolvedParent = { madeBy: 1 };
 
 /** The Java service as Sysmon saw it start at boot (that event is before the data). */
 export function bootJvm(sysmon: LinuxSysmon): LinuxProcess {
@@ -75,7 +73,7 @@ export function bootJvm(sysmon: LinuxSysmon): LinuxProcess {
     commandLine: JAVA_COMMAND_LINE,
     cwd: SERVICE_HOME,
     account: SERVICE_ACCOUNT,
-    session: 4294967295,
+    session: NO_SESSION,
   };
 }
 

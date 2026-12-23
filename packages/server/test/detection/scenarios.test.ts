@@ -18,6 +18,7 @@ import { createDetector } from '../../src/detection/index.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
 import { createMemoryAlertSink, type MemoryAlertSink } from '../../src/pipeline/memory-sink.js';
+import { createParentCommandLines } from '../../src/pipeline/parent-command-lines.js';
 
 const START_MS = Date.parse('2026-10-20T00:00:00Z');
 const RECEIVED_AT = new Date('2026-10-26T00:00:00Z');
@@ -51,6 +52,7 @@ async function detect(small: boolean): Promise<Run> {
   });
   // The orchestrator sorts each batch by event time; here the whole stream is sorted.
   events.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  await createParentCommandLines().complete(events);
 
   const detector = createDetector({ rulesDir: join(repoRoot, 'rules') });
   const sink = createMemoryAlertSink({ now: () => RECEIVED_AT });

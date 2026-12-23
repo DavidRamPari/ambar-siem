@@ -13,7 +13,8 @@
  * SigmaHQ's rule for suspicious children of Java (`proc_creation_lnx_susp_java_children`)
  * does not fire, and is not expected; the rules below read the child itself, its network
  * connection, its file or a parent the bug does not touch (`bash -i`, a process the shell
- * started). `docs/DETECTION.md` explains the gap.
+ * started). Of that one Sysmon writes `bash`, and Ámbar the rest from its own event (S15b).
+ * `docs/DETECTION.md` explains both gaps.
  *
  * Commands are inert: documentation addresses and a script that only sets up persistence.
  * Each line was written against the rule that should catch it (comments below).
@@ -65,21 +66,20 @@ function javaAppRce(ctx: ScenarioContext, startUs: number): void {
   let pid = 41_200 + rng.int(0, 50);
   const nextPid = () => (pid += rng.int(1, 4));
 
-  // 1. A request thread of the JVM runs `id`. dash execs its only command, so `id` keeps
-  //    the thread as its unresolved parent too.
+  // 1. A request thread of the JVM runs `id` through dash, which starts it as a process of
+  //    its own: Ubuntu's does not take its place, so Sysmon knows the parent of that one.
   let t = startUs;
   const probe = sysmon.start(
     t,
     { pid: nextPid(), image: '/usr/bin/dash', commandLine: '/bin/sh -c id', cwd, account },
-    { threadId: 2297 },
+    { madeBy: 2297 },
   );
   t += rng.int(1_000, 3_000);
-  sysmon.exec(t, probe, '/usr/bin/id', 'id', { threadId: 2297 });
+  sysmon.start(t, { pid: nextPid(), image: '/usr/bin/id', commandLine: 'id', cwd, account }, probe);
 
   // 2. Another request thread downloads a script and runs it.
   //    proc_creation_lnx_curl_wget_exec_tmp: '/wget', '/tmp/' and 'sh -c' in one command line.
   t += rng.int(35, 60) * S;
-  const thread = { threadId: 2301 };
   const dropper = sysmon.start(
     t,
     {
@@ -89,7 +89,7 @@ function javaAppRce(ctx: ScenarioContext, startUs: number): void {
       cwd,
       account,
     },
-    thread,
+    { madeBy: 2301 },
   );
   //    proc_creation_lnx_wget_download_suspicious_directory: wget, ' -O ' and '/tmp/'.
   t += rng.int(2_000, 6_000);
@@ -117,7 +117,11 @@ function javaAppRce(ctx: ScenarioContext, startUs: number): void {
 
   // 3. The script: persistence in the service account's crontab, then a reverse shell.
   t += rng.int(150_000, 400_000);
-  const script = sysmon.exec(t, dropper, '/usr/bin/dash', `sh ${PAYLOAD}`, thread);
+  const script = sysmon.start(
+    t,
+    { pid: nextPid(), image: '/usr/bin/dash', commandLine: `sh ${PAYLOAD}`, cwd, account },
+    dropper,
+  );
   t += rng.int(2_000, 8_000);
   sysmon.fileCreate(t, script, CRONTAB);
   //    proc_creation_lnx_schedule_task_job_cron: crontab with '/tmp/' in its command line.
@@ -179,7 +183,8 @@ function javaAppRce(ctx: ScenarioContext, startUs: number): void {
   const interactive = sysmon.exec(t, reverse, '/usr/bin/bash', 'bash -i', script);
 
   // 4. The attacker looks around from the reverse shell.
-  //    proc_creation_lnx_susp_interactive_bash: whoami whose parent command line is 'bash -i'.
+  //    proc_creation_lnx_susp_interactive_bash: whoami whose parent command line is 'bash -i',
+  //    which is what bash, unlike dash, puts in its own place.
   for (const [image, commandLine] of [
     ['/usr/bin/whoami', 'whoami'],
     ['/usr/bin/uname', 'uname -a'],

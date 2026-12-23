@@ -8,10 +8,14 @@
  * Linux has no version information or integrity levels, so those fields are `-` and
  * `no level`; `LogonId` is the login uid, which `LogonGuid` carries too.
  *
- * A process started by a thread other than its parent's first is logged as Sysmon for
- * Linux 1.4 logs it (microsoft/SysmonForLinux#253): the thread id as `ParentProcessId`, the
- * zero GUID and `-` for the parent's image, command line and user. Every child of a Java
- * service is such a process, because the JVM runs `main()` on its second thread.
+ * The parent is what Sysmon for Linux 1.6 writes of it, as recorded on Ubuntu 24.04 (S15b):
+ *
+ * - The first word of its command line, never the rest.
+ * - Nothing at all when Sysmon did not see it run a program: the zero GUID and `-` for its
+ *   image, command line and user. That is every child of a thread that is not its process's
+ *   first (microsoft/SysmonForLinux#253), so all those of a Java service, because the JVM
+ *   runs `main()` on its second thread; and every child of a process that was only forked,
+ *   as cron and sshd do for each job and session, or of systemd.
  */
 import { FACILITY, PRIORITY, type JournalSender, type JournalWriter } from './journal.js';
 import { US_PER_MS } from './linux.js';
@@ -60,9 +64,9 @@ export interface ProcessSpec {
   session?: number;
 }
 
-/** A parent Sysmon could not resolve: the id of the thread that created the process. */
+/** A parent Sysmon could not resolve: the id of the thread or process that made the child. */
 export interface UnresolvedParent {
-  threadId: number;
+  madeBy: number;
 }
 
 function escapeXml(text: string): string {
@@ -160,7 +164,7 @@ export class LinuxSysmon {
     );
   }
 
-  /** Process creation: `parent` is a process Sysmon has seen, or an unresolved thread. */
+  /** Process creation: `parent` is a process Sysmon has seen, or one it could not resolve. */
   start(us: number, spec: ProcessSpec, parent: LinuxProcess | UnresolvedParent): LinuxProcess {
     const process: LinuxProcess = {
       guid: this.processGuid(us),
@@ -192,9 +196,9 @@ export class LinuxSysmon {
       ['IntegrityLevel', 'no level'],
       ['Hashes', '-'],
       ['ParentProcessGuid', resolved ? parent.guid : ZERO_GUID],
-      ['ParentProcessId', String(resolved ? parent.pid : parent.threadId)],
+      ['ParentProcessId', String(resolved ? parent.pid : parent.madeBy)],
       ['ParentImage', resolved ? parent.image : '-'],
-      ['ParentCommandLine', resolved ? parent.commandLine : '-'],
+      ['ParentCommandLine', resolved ? parent.commandLine.replace(/ .*$/s, '') : '-'],
       ['ParentUser', resolved ? parent.account.user : '-'],
     ]);
     return process;
