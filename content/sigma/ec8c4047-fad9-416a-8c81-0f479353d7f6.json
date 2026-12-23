@@ -23,7 +23,7 @@
         "Revise el proceso padre de msdt.exe. Un padre como WINWORD.EXE, EXCEL.EXE, OUTLOOK.EXE, un navegador o wscript.exe es muy sospechoso. Lo normal es control.exe o la app Configuración.",
         "Examine el CommandLine de msdt.exe en busca de ms-msdt, IT_BrowseForFile, PCWDiagnostic, $( ) o rutas a archivos .diagcab en Downloads, Temp o recursos compartidos de red.",
         "Busque procesos hijos de msdt.exe y sdiagnhost.exe, como cmd.exe, powershell.exe o rundll32.exe, en el mismo host dentro de +/- 15 minutos.",
-        "En esa ventana, revise escrituras de archivos como .diagcab en la carpeta Inicio (DogWalk), nuevos ejecutables en rutas con permisos de escritura del usuario y conexiones salientes a dominios poco comunes.",
+        "En esa ventana, revise si se escribieron archivos en la carpeta Inicio (DogWalk), nuevos ejecutables en rutas con permisos de escritura del usuario y conexiones salientes a dominios poco comunes.",
         "Ubique el documento o archivo abierto justo antes de la alerta, obtenga su hash y contrástelo con inteligencia de amenazas.",
         "Busque alertas previas y otras ejecuciones de msdt.exe del mismo usuario y host."
       ],
@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario o la mesa de ayuda si se ejecutó un solucionador a propósito. Trate como maliciosos los padres de Office o de navegador hasta demostrar lo contrario.",
-        "Si es malicioso, aísle el endpoint, termine los árboles de procesos de msdt.exe y sdiagnhost.exe, y preserve la memoria y el archivo que lo originó.",
+        "Si es malicioso, aísle el endpoint, preserve la memoria y el archivo que lo originó, y luego termine los árboles de procesos de msdt.exe y sdiagnhost.exe.",
         "Elimine los archivos descargados y la persistencia, como elementos en la carpeta Inicio. Bloquee el hash del documento o del .diagcab y los dominios relacionados.",
         "Restablezca las credenciales del usuario si se ejecutó código. Verifique que el host tenga los parches y considere deshabilitar el manejador de protocolo ms-msdt."
       ],
@@ -48,7 +48,7 @@
         "Check the msdt.exe parent process. A parent such as WINWORD.EXE, EXCEL.EXE, OUTLOOK.EXE, a browser or wscript.exe is highly suspicious. Normal parents are control.exe or the Settings app.",
         "Review the msdt.exe CommandLine for ms-msdt, IT_BrowseForFile, PCWDiagnostic, $( ), or paths to .diagcab files in Downloads, Temp or network shares.",
         "Look for child processes of msdt.exe and sdiagnhost.exe, such as cmd.exe, powershell.exe or rundll32.exe, on the same host within +/- 15 minutes.",
-        "Check for file writes such as .diagcab files in the Startup folder (DogWalk), new executables in user-writable paths, and outbound connections to uncommon domains in that window.",
+        "Check for files written to the Startup folder (DogWalk), new executables in user-writable paths, and outbound connections to uncommon domains in that window.",
         "Find the document or file that was opened just before the alert, get its hash and check it against threat intelligence.",
         "Search for earlier alerts and other msdt.exe executions for the same user and host."
       ],
@@ -58,7 +58,7 @@
       ],
       "response_steps": [
         "Confirm with the user or helpdesk whether a troubleshooter was run on purpose. Treat Office or browser parents as malicious until proven otherwise.",
-        "If malicious, isolate the endpoint, terminate the msdt.exe and sdiagnhost.exe process trees, and preserve memory and the triggering file.",
+        "If malicious, isolate the endpoint, preserve memory and the triggering file, then terminate the msdt.exe and sdiagnhost.exe process trees.",
         "Remove dropped files and persistence such as Startup folder items, then block the document or .diagcab hash and any related domains.",
         "Reset the user's credentials if code ran. Confirm the host is patched and consider disabling the ms-msdt protocol handler."
       ],

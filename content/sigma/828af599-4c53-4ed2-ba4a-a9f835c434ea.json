@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Verifique que la DLL no está autorizada: sin firma o de editor desconocido, escrita recientemente por un proceso que no es instalador.",
-        "Aísle el endpoint y detenga el servicio de Fax; recolecte la DLL y la memoria para análisis antes de eliminarla.",
+        "Aísle el endpoint, recolecte la DLL y la memoria para análisis y luego detenga el servicio de Fax.",
         "Elimine la DLL maliciosa y cualquier persistencia relacionada, restablezca credenciales usadas en el host y busque el hash en toda la flota.",
         "Deshabilite el servicio de Fax donde no se necesite y restaure el host a un estado confiable si se confirma compromiso como SYSTEM."
       ],
@@ -56,7 +56,7 @@
       ],
       "response_steps": [
         "Verify the DLL is unauthorized: unsigned or unknown publisher, recent write by a non-installer process.",
-        "Isolate the endpoint and stop the Fax service; collect the DLL and memory for analysis before removal.",
+        "Isolate the endpoint, collect the DLL and memory for analysis, then stop the Fax service.",
         "Remove the malicious DLL and any related persistence, reset credentials used on the host, and hunt for the hash across the fleet.",
         "Disable the Fax service where not needed and restore the host from a known-good state if SYSTEM compromise is confirmed."
       ],

@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme que es malicioso con el hash, la firma y el árbol de procesos antes de actuar.",
-        "Aísle el endpoint si se ejecutó un .cpl malicioso y suspenda el proceso que lo cargó.",
-        "Preserve el contenido de la carpeta y la memoria. Luego elimine los archivos de sideloading y la persistencia.",
+        "Si se ejecutó un .cpl malicioso, suspenda el proceso que lo cargó, capture la memoria si es posible y aísle el endpoint.",
+        "Preserve el contenido de la carpeta. Luego elimine los archivos de sideloading y la persistencia.",
         "Bloquee el hash, restablezca las credenciales del usuario afectado y busque los mismos artefactos en toda la flota."
       ],
       "severity_rationale": "La severidad alta corresponde porque estos .cpl prácticamente no tienen motivo legítimo para cargarse fuera de las rutas del sistema, y el patrón coincide con técnicas conocidas de sideloading."
@@ -54,8 +54,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness from the hash, signature and process tree before acting.",
-        "Isolate the endpoint if a malicious .cpl ran, and suspend the loading process.",
-        "Preserve the folder contents and memory, then remove the sideloaded files and any persistence.",
+        "If a malicious .cpl ran, suspend the loading process, capture memory if possible, then isolate the endpoint.",
+        "Preserve the folder contents, then remove the sideloaded files and any persistence.",
         "Block the hash and reset credentials for the affected user, then hunt for the same artifacts fleet-wide."
       ],
       "severity_rationale": "High fits because these .cpl files have essentially no legitimate reason to load from non-system paths, and the pattern matches known sideloading tradecraft."

@@ -42,7 +42,7 @@
     "en": {
       "summary": "A process loaded outllib.dll, an Outlook library, from outside the standard Microsoft Office install folders. This may be DLL sideloading, where a legitimate executable is made to load a malicious DLL.",
       "what_it_detects": "Image load events where ImageLoaded ends with \\outllib.dll and the path does not start with C:\\Program Files\\Microsoft Office\\OFFICE, ...\\Root\\OFFICE, or their Program Files (x86) equivalents.",
-      "why_it_matters": "DLL search order hijacking (ATT&CK T1574.001) lets attackers run code inside a trusted, often signed process. This helps them evade defenses, persist and sometimes escalate privileges. A copy of outllib.dll outside Office folders is a common sideloading pattern.",
+      "why_it_matters": "DLL search order hijacking (ATT&CK T1574.001) lets attackers run code inside a trusted, often signed process. This helps them evade defenses, persist and sometimes escalate privileges.",
       "triage_steps": [
         "Review ImageLoaded and Image: note the folder (Temp, AppData, ProgramData, Downloads, USB) and whether the host executable was copied there with the DLL.",
         "Check the DLL's Signed, Signature and SignatureStatus fields and its hash. A genuine Microsoft-signed file in an unusual folder points to a copied binary; an unsigned one is highly suspicious.",

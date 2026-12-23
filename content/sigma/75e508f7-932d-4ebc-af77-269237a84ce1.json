@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa revisando el contenido del INF, la firma de la DLL, la reputación del hash y el proceso padre.",
-        "Si es maliciosa, aísle el endpoint y finalice cmstp.exe y sus procesos descendientes.",
-        "Recolecte la DLL, el INF y artefactos de memoria antes de eliminarlos; retire la persistencia y los objetos COM registrados.",
+        "Si es maliciosa, recolecte la DLL, el INF y artefactos de memoria; luego aísle el endpoint y finalice cmstp.exe y sus procesos descendientes.",
+        "Elimine la DLL y el INF, y retire la persistencia y los objetos COM registrados.",
         "Restablezca las credenciales del usuario si se sospecha bypass de UAC o robo de credenciales, y busque el hash en toda la flota.",
         "Evalúe bloquear cmstp.exe para usuarios estándar mediante control de aplicaciones donde no se necesite."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness through the INF content, DLL signature, hash reputation and parent process.",
-        "If malicious, isolate the endpoint and terminate cmstp.exe and its descendants.",
-        "Collect the DLL, INF file and memory artifacts before removing them; remove persistence and registered COM objects.",
+        "If malicious, collect the DLL, INF file and memory artifacts, then isolate the endpoint and terminate cmstp.exe and its descendants.",
+        "Remove the DLL and INF file, persistence and registered COM objects.",
         "Reset credentials of the affected user if UAC bypass or credential access is suspected, and hunt for the hash fleet-wide.",
         "Consider blocking cmstp.exe for standard users through application control where it is not needed."
       ],
