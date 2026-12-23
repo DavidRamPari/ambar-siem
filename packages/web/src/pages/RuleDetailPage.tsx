@@ -1,6 +1,6 @@
 import type { RuleMeta } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { ChevronRight, CircleX, Power } from 'lucide-react';
+import { ChevronRight, CircleX, Power, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { z } from 'zod';
@@ -111,7 +111,7 @@ function RuleDetail({ id }: { id: string }) {
     }
     return <RuleDetailSkeleton />;
   }
-  const { rule, source } = detail.data;
+  const { rule, source, waiting } = detail.data;
   return (
     <section>
       <PageHeader
@@ -124,6 +124,7 @@ function RuleDetail({ id }: { id: string }) {
               {t(`ruleTypes.${rule.type}`)}, {t(`origins.${rule.origin}`)}
             </span>
             {rule.supported ? null : <UnsupportedBadge />}
+            {waiting && rule.enabled ? <WaitingBadge /> : null}
           </span>
         }
         actions={
@@ -157,7 +158,7 @@ function RuleDetail({ id }: { id: string }) {
           </Panel>
         </div>
         <div className={ASIDE}>
-          <StatePanel rule={rule} />
+          <StatePanel rule={rule} waiting={waiting} />
           {raisesAlerts(rule) ? <RuleExceptions rule={rule} /> : null}
           <AboutRule rule={rule} />
         </div>
@@ -176,6 +177,17 @@ function UnsupportedBadge() {
     <span className="inline-flex items-center gap-1.5 text-small text-fg">
       <CircleX aria-hidden="true" strokeWidth={2} className="size-4 text-warn" />
       {t('rules.unsupported')}
+    </span>
+  );
+}
+
+/** Says that no logs of its kind arrive (S29); "State" says it in full, with where to go. */
+function WaitingBadge() {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-1.5 text-small text-fg">
+      <Unplug aria-hidden="true" strokeWidth={2} className="size-4 text-warn" />
+      {t('rules.waiting')}
     </span>
   );
 }
@@ -256,8 +268,8 @@ function WhatItDetects({ rule }: { rule: RuleMeta }) {
   );
 }
 
-/** Whether Ámbar runs the rule, in one sentence. */
-function StatePanel({ rule }: { rule: RuleMeta }) {
+/** Whether Ámbar runs the rule, in one sentence, and whether it has anything to run it on. */
+function StatePanel({ rule, waiting }: { rule: RuleMeta; waiting: boolean }) {
   const { t } = useTranslation();
   const state = !rule.supported
     ? t('ruleDetail.stateUnsupported', { reason: rule.unsupportedReason ?? '' })
@@ -270,6 +282,17 @@ function StatePanel({ rule }: { rule: RuleMeta }) {
     <Panel title={t('ruleDetail.state')}>
       <div className="flex flex-col gap-3.5">
         <p className="text-fg">{state}</p>
+        {waiting && rule.enabled ? (
+          <p className="text-fg">
+            {t('ruleDetail.stateWaiting')}{' '}
+            <Link
+              to="/attack?view=coverage"
+              className="whitespace-nowrap text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+            >
+              {t('ruleDetail.whatToConnect')}
+            </Link>
+          </p>
+        ) : null}
         {raisesAlerts(rule) ? <RuleLevel rule={rule} /> : null}
       </div>
     </Panel>

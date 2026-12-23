@@ -20,6 +20,7 @@ import {
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
+import { MOCK_COVERAGE, mockWaits } from '../features/attack/mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
@@ -149,7 +150,11 @@ export function createHandlers(getDb: () => MockDb) {
       const db = getDb();
       const rule = db.rules.find((r) => r.id === parsed.data.id);
       if (!rule) return problem(404, 'Not Found', 'No such rule.');
-      return HttpResponse.json({ rule, source: db.ruleSources.get(rule.id) ?? '' });
+      return HttpResponse.json({
+        rule,
+        source: db.ruleSources.get(rule.id) ?? '',
+        waiting: mockWaits(rule),
+      });
     }),
 
     http.get('/api/rules/:id/playbook', ({ params, request }) => {
@@ -194,6 +199,8 @@ export function createHandlers(getDb: () => MockDb) {
       if (!query.success) return validationProblem(query.error);
       return HttpResponse.json(attackMatrix(getDb(), query.data));
     }),
+
+    http.get('/api/coverage', () => HttpResponse.json(MOCK_COVERAGE)),
 
     http.post('/api/ingest/upload', async ({ request }) => {
       const query = ingestQuerySchema.safeParse(queryObject(request));

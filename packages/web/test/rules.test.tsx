@@ -219,4 +219,59 @@ describe('rules', () => {
     expect(within(about).getByText(rule.author ?? 'missing')).toBeInTheDocument();
     expect(within(about).getByRole('link', { name: /Detection Rule License/ })).toBeInTheDocument();
   });
+
+  it('says which rules have no logs to look at, and finds them (S29)', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp({ path: '/rules', language: 'en' });
+    await ruleRows();
+    const only = screen.getByRole('checkbox', { name: 'Only those without logs' });
+    await user.click(only);
+    expect(currentSearch(router).get('waiting')).toBe('true');
+    await waitFor(async () => {
+      const rows = await ruleRows();
+      expect(rows.length).toBeLessThan(10);
+      for (const row of rows) expect(row).toHaveTextContent('EnabledNo logs');
+    });
+    await user.click(only);
+    expect(currentSearch(router).has('waiting')).toBe(false);
+    await waitFor(async () => expect(await ruleRows()).toHaveLength(50));
+    await user.click(only);
+    await waitFor(async () => expect((await ruleRows()).length).toBeLessThan(10));
+    const [row] = await ruleRows();
+    await user.click(row as HTMLElement);
+    const state = await screen.findByRole('region', { name: 'State' });
+    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+    expect(within(header).getByText('No logs')).toBeInTheDocument();
+    expect(state).toHaveTextContent('It has nothing to look at today: no logs of its kind arrive.');
+    expect(within(state).getByRole('link', { name: 'See what to connect' })).toHaveAttribute(
+      'href',
+      '/attack?view=coverage',
+    );
+  });
+
+  it('says nothing of the logs of a rule that is off, nor of one that has them', async () => {
+    const rules = mockDb().rules;
+    const off = rules.find(({ logsource }) => logsource?.service === 'clamav');
+    const ready = rules.find(({ logsource }) => logsource?.service === 'cron');
+    if (!off || !ready) throw new Error('fixture missing');
+    off.enabled = false;
+    for (const { id, title } of [off, ready]) {
+      const { unmount } = renderApp({ path: `/rules/${id}`, language: 'es' });
+      await screen.findByRole('heading', { level: 1, name: title });
+      expect(screen.getByRole('region', { name: 'Estado' })).not.toHaveTextContent(
+        'nada que mirar',
+      );
+      unmount();
+    }
+    const restore = phoneWindow();
+    try {
+      renderApp({ path: '/rules?waiting=true&enabled=true', language: 'es' });
+      const list = await screen.findByRole('list', { name: 'Reglas de detección' });
+      for (const card of within(list).getAllByRole('button')) {
+        expect(card).toHaveTextContent('Sin logs, SigmaHQ');
+      }
+    } finally {
+      restore();
+    }
+  });
 });

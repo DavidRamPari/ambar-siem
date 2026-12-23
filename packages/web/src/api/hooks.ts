@@ -36,6 +36,7 @@ export const queryKeys = {
   rule: (id: string) => ['rules', 'detail', id] as const,
   stats: (params: QueryParams) => ['stats', params] as const,
   attack: (params: QueryParams) => ['attack', params] as const,
+  coverage: ['attack', 'coverage'] as const,
 };
 
 /** Roots invalidated when alerts change (triage, live updates). */
@@ -181,6 +182,13 @@ export function useAttackMatrix(params: QueryParams) {
     queryKey: queryKeys.attack(params),
     queryFn: ({ signal }) => api.attackMatrix(params, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useCoverage() {
+  return useQuery({
+    queryKey: queryKeys.coverage,
+    queryFn: ({ signal }) => api.coverage(signal),
   });
 }
 
