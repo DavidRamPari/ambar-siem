@@ -446,7 +446,15 @@ export const ruleDetailResponseSchema = z.object({
 });
 export type RuleDetailResponse = z.infer<typeof ruleDetailResponseSchema>;
 
-export const rulePatchBodySchema = z.strictObject({ enabled: z.boolean() });
+export const rulePatchBodySchema = z
+  .strictObject({
+    enabled: z.boolean().optional(),
+    /** The level that its alerts take; null gives it back the one its author chose. */
+    level: levelSchema.nullable().optional(),
+  })
+  .refine(({ enabled, level }) => enabled !== undefined || level !== undefined, {
+    message: 'says nothing to change',
+  });
 export type RulePatchBody = z.infer<typeof rulePatchBodySchema>;
 
 // ---------------------------------------------------------------------------

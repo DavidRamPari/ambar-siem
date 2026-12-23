@@ -343,6 +343,7 @@ describe('alert detail', () => {
       'Why it was triggered',
       'Events that triggered it',
       'What to do next',
+      'Is this normal here?',
       'On this host',
       'Playbook',
       'The rule',

@@ -414,7 +414,8 @@ function requireStrings(values: RuleScalar[], modifier: string): string[] {
   });
 }
 
-function parseIp(text: string | undefined): ipaddr.IPv4 | ipaddr.IPv6 | undefined {
+/** The address a text is, an IPv4 one when it is that one written as IPv6. */
+export function parseIp(text: string | undefined): ipaddr.IPv4 | ipaddr.IPv6 | undefined {
   if (text === undefined) return undefined;
   const trimmed = text.trim();
   if (ipaddr.IPv4.isValidFourPartDecimal(trimmed)) return ipaddr.IPv4.parse(trimmed);
@@ -423,9 +424,9 @@ function parseIp(text: string | undefined): ipaddr.IPv4 | ipaddr.IPv6 | undefine
   return v6.isIPv4MappedAddress() ? v6.toIPv4Address() : v6;
 }
 
-type Network = [ipaddr.IPv4 | ipaddr.IPv6, number];
+export type Network = [ipaddr.IPv4 | ipaddr.IPv6, number];
 
-function inNetwork(address: ipaddr.IPv4 | ipaddr.IPv6, [base, bits]: Network): boolean {
+export function inNetwork(address: ipaddr.IPv4 | ipaddr.IPv6, [base, bits]: Network): boolean {
   return address.kind() === base.kind() && address.match(base, bits);
 }
 

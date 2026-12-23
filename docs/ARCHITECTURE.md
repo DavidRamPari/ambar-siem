@@ -399,7 +399,8 @@ export interface RuleMeta {
   title: string;
   description: string | null;
   type: 'sigma' | 'correlation';
-  level: Level;
+  level: Level;                   // of its alerts
+  authorLevel?: Level;            // what its author gave it, when another was chosen here (S26, §5.9)
   status: string | null;          // stable | test | experimental
   author: string | null;
   references: string[];
@@ -825,11 +826,12 @@ Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `mo
 
 The page of a rule can look for it in what is stored: from before it was there, or while it was disabled. `packages/server/src/hunts.ts` runs it, one at a time.
 
-- **The engine is the live one** (`detection/hunt.ts`): another instance of it, with only the rule and, for a correlation, those it refers to. A disabled rule runs the same. A correlation is also given the events from before the period, as far back as its window reaches with those of the rules it chains on, and only the matches whose last event is inside the period count.
+- **The engine is the live one** (`detection/hunt.ts`): another instance of it, with only the rule and, for a correlation, those it refers to. A disabled rule runs the same. A correlation is also given the events from before the period, as far back as its window reaches with those of the rules it chains on, and only the matches whose last event is inside the period count. One that time decides (§6) is decided up to the end of the period, and a silence counts when it was complete inside it. Its windows begin with the first event that is read, so they can be divided otherwise than they were live.
 - **PostgreSQL leaves out what cannot match** (`db/hunt-events.ts`). `saidByDetection` reads from the rule what an event has to say to match it, whatever the field: the values of each selection, all or any of them, joined as the condition joins them. A `not`, a regular expression, a comparison and an address range say nothing. The whole words of those values, and how the last one begins, are looked for in the index of §8.7, all in one question, together with the sources whose events the rule can read (`sourcesFor`). What comes back can be more than what matches and never less, and the engine decides.
 - **In order, a day at a time.** The events of a day come through a cursor, 200 at a time, in the order the pipeline gives them live (§6.2), and between two pages the server attends to the rest. Each day is a transaction of its own, so its table is free once it is read, and PostgreSQL has five minutes for it.
 - **What it leaves** is a row in `hunts` (migration 015), the last one of each rule: how far it got, how many events the rule was given, how many matched, how many alerts that would be if nobody closed any (§7), when the first and the last happened, the matches by hours, or by days past three days, with the midnight of whoever asked, and the newest 50 with the time and the id of their last event. While it runs, the row is written twice a second at most.
 - **It raises no alerts,** and touches neither the live windows nor the count of the rule.
+- **It leaves out what an exception would** (§5.9, S26): those of the rule and the ones for every rule, as they were when it began. How many matches that was is in `left_out`, apart from the ones it found, and the exceptions do not count them.
 - **It ends.** Stopping it or closing the server cancels its query in PostgreSQL, and what it had found stays, as `stopped`. One that a server left `running` becomes `stopped` when the next one starts.
 
 ### 5.8 Why a rule raised an alert (S21b)
@@ -841,11 +843,29 @@ The page of a rule can look for it in what is stored: from before it was there, 
 - **It is about one event,** the newest of the alert that the rule matches (`eventId`).
 - **A reason** has the field, or null for the whole line; how it is compared (`REASON_KINDS` in `packages/shared/src/why.ts`); what the rule looks for that is there, up to five values of a list; whether it is written in base64 or UTF-16; and what the event says, in parts: text, with a flag for what matched, or how many characters are left out. Of a long value it keeps 60 characters on each side of a match.
 - **Where it is in the value** comes from `locatePattern`, the same walk as `compilePattern` with the places kept, and from the first match of a regular expression. The few letters that change length in lower case, as `İ`, leave the reason without its place.
-- **For a correlation** it says what it counts or waits for: how many, of what, within how long, of which rules, and the fields that its events have in common with their values.
+- **For a correlation** it says what it counts, adds up or waits for: the number that it takes, of what, within how long, of which rules, and the fields that its events have in common with their values. The value of an alias is not there: which rule an event is of is not known here, and each has its own field for it.
+
+### 5.9 Exceptions and levels (S26)
+
+An exception says what is normal here, so that a rule raises no alert for it. People write them from an alert, from the page of a rule or from the page of exceptions, and the engine applies them (`packages/server/src/detection/exceptions.ts`).
+
+- **It decides about alerts, and about nothing else.** The engine looks at the exceptions when a rule is about to raise its alert. The rule matched all the same, so a correlation goes on counting what an exception of one of its rules leaves out, and has its own (S26-01). A building block raises no alerts and has none. The alerts of monitors (§7.1) do not come from the engine and are not affected.
+- **What it says.** Its rule, or null for every rule, and from one to ten conditions, all of which have to hold. Each one has a field, with the name that the event shows, how it is compared, and up to fifty values, of which one is enough: `is`, `starts`, `ends` and `contains`, without regard to case, or `network`, which takes an address or a network of `/8` at the widest (`/16` in IPv6). A value is what it looks like: `*` is an asterisk. A part of a value has three characters at least. A field that the event does not have fulfils nothing.
+- **For a correlation,** what is looked at is what its events have in common: the fields of its `group-by`, with one value each. The API takes no other.
+- **It ends,** one year after it was written or renewed at most, and ninety days when it is for every rule. It leaves out what happened before its end, by the detection time (§6.2), whenever that arrives. Somebody can end it before, and then it leaves out nothing from the next event on.
+- **The first one that holds is the one that counts,** those of the rule before the ones for every rule, and the oldest first. Each has how many times it kept a rule quiet and when the last one was.
+- **Those numbers are written with the alerts** of the same events, in one transaction (`AlertSink.upsert`). What a write that failed had waits for the next one, added up, one number for each exception, and holds back neither an alert, nor a request, nor a checkpoint. After a restart, what came after the last checkpoint is counted again (§6.3).
+- **The engine has what is stored.** A change is written first, with its row in the audit log, and then the rule catalog reads the exceptions again and gives them to the engine, which uses them from the next event on. If that reading fails, the change is there all the same and the next batch reads them before its first event.
+
+**What it would have done** (`db/exception-reach.ts`). `POST /api/exceptions/reach` tries one that is being written on the alerts of the last thirty days: the newest 500, with the events that each one holds. An alert is covered when all of its events fulfil the conditions. For a correlation the values come from its deduplication key, and when that can be read in two ways the alert is not covered. The same is what closes the open alerts when somebody asks for it with the new exception.
+
+**The noise** (`db/noise.ts`). `GET /api/noise` has the ten rules with the most alerts in the last 7, 30 or 90 days, of those that have more than one: how many of the closed ones were a false alarm or something normal, and the host, the user and the address that are in more than half of them.
+
+**The level.** A rule can have another level here than the one its author gave it (`rule_state.level`). Its alerts take it from then on, and those that exist keep theirs. `RuleMeta` has the two.
 
 ## 6. Correlation engine
 
-Format: the Sigma correlation rules specification (subset). Example:
+Format: the Sigma correlation rules specification 2.1.0. Example:
 
 ```yaml
 title: SSH brute force from a single source
@@ -879,13 +899,32 @@ Semantics:
 - Chaining: when a referenced correlation fires, that firing counts as one match for the outer correlation, at the time of its last contributing event and with the group-by values of its group. The inner rule's `group-by` must contain every field of the outer `group-by`. Evaluate correlations in dependency order.
 - `group-by` values come from `fields`; an event missing a group-by field does not take part in that correlation. Group key format: `field=value` pairs joined by `,` in the declared order.
 - `timespan`: integer plus `s`, `m`, `h` or `d`.
-- `event_count`: number of matches for the group within `[t − timespan, t]`.
-- `value_count`: number of distinct values of `condition.field` within the window.
-- `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order.
-- `condition` operators: `gt` and `gte` only (several combine with AND), evaluated after each new match. `lt`, `lte` and `eq` (absence-style rules) are unsupported in this version.
+- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below).
+- `value_count`: number of distinct values of `condition.field` within the window. Several fields count as one value, all of them together.
+- `value_sum`, `value_avg`, `value_median` and `value_percentile` (S24): of the numbers in `condition.field`. `condition.percentile` is 0 to 100, and the median is the percentile 50; between two numbers it takes the part of the way, as PostgreSQL's `percentile_cont` does. A number is a decimal one, with a sign, a fraction or an exponent; a match whose field says something else does not take part.
+- `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order. With a `condition`, it is about how many different rules did (S24), and `temporal_ordered` counts the steps of the longest run that is in order.
+- `condition` operators: `gt`, `gte`, `lt`, `lte`, `eq` and `neq`; several combine with AND. A condition that no number meets makes the rule unsupported, and so does an operator that the type cannot use: a rule that would never say anything has to say it when it is loaded.
+- `aliases` (S24): a name for what the events of each rule call differently, usable in `group-by` and in `condition.field`. It has to give a field for every rule that the correlation lists, by `name` or `id`.
 - When a correlation fires, emit one candidate linking the contributing events (at most 100), then clear that group's window so the next alert needs a fresh window.
 - `generate` (default `false`): when false, the Sigma rules it references are building blocks and do not create alerts of their own. A Sigma rule is a building block only if every correlation that references it has `generate: false`. Referenced correlation rules keep alerting either way (Centinela's choice, D-010; pySigma silences them too).
 - Event time only: the engine never reads a clock. The pipeline hands it events in order with their detection time (§6.2). An event that still arrives out of order is accepted up to 60 s behind its group's newest match; older ones are stored but ignored by correlation. A group is evicted one `timespan` after it last took a match, counted on the watermark (the newest detection time seen). For events in order that is the match's own time. A late match is evaluated with the watermark already ahead of it, so its group stays open for one `timespan` from that moment: a machine whose clock is behind, or one sending what it held back during an outage, keeps its windows from one request to the next (`docs/decisions/S12.md`, S12-07).
+
+**What decides a correlation (S24).** "Ten or more" is true from the tenth match on, and the match that makes it true can say so. "Fewer than ten" is true of every window when its first match comes, and only its end can tell. So there are three ways (`decidedBy`, worked out when the rule is loaded):
+
+| The condition | What decides | The window |
+| --- | --- | --- |
+| Only `gt` and `gte`, for what grows with each match: `event_count`, `value_count`, `value_sum` and both temporal types | The match that reaches the number | Slides: `[t − timespan, t]` at each match |
+| One that only zero meets: `lt: 1`, `lte: 0`, `eq: 0` | A silence: a whole timespan after the last match of the group | From that match |
+| Any other: upper limits, ranges, `eq`, `neq`, and every average, median and percentile | The end of a window, once | Begins with the first match of the group and lasts one timespan; the next one begins with the next match |
+
+- **A group is known from its first match.** A backup that never ran is no group, and the rule says nothing of it. Once it ran, a day without it is told.
+- **Time is event time here too.** What ends is decided when the detector's clock, which the events of every source move, gets there. That is before the event that moved it is evaluated, and in the order in which things ended. A group whose own events are far behind that clock is also decided by them. If nothing arrives from anywhere, nothing is decided: that is what the monitor of silent hosts is for (§7.1), which reads the server's clock.
+- **Each decision waits a minute more,** or a timespan when that is less, for the events that arrive late. So a silence that is only some seconds longer than the timespan can go untold.
+- **Once each.** A window that meets the condition fires when it is decided, and one that zero would meet too, as `lt: 5`, does not fire again for the silence after it. When the window had enough and then nothing comes for a whole timespan, that fires.
+- **The alert of a silence** links the last events that there were, and `lastSeen` is the end of the timespan without any. The candidate also says since when (`silentSince`).
+- **Chaining works the same.** A silence, or a window that ended, is a match of the outer correlation at that time.
+- **A rule that is disabled is not a silence.** While one of the rules it refers to is, a correlation that time decides takes no matches and forgets what it had.
+- **What is kept of a group is bounded.** A thousand matches one by one (`correlation/state.ts`). When there can be more, a sum keeps up to a thousand and joins those of each five hundredth of the timespan past that, so what leaves the window can leave that much later (`tally.ts`). A window keeps its count, its sum, up to 1,001 different values, and the numbers of a percentile: a thousand of them exactly, and past that one of every two for both, so the answer is within one percent of the numbers around it up to a million (`window.ts`, `numbers.ts`).
 
 ### 6.1 Centinela's rules
 
@@ -960,7 +999,7 @@ With several machines sending at the same moment, batches interleave, and three 
 
 Correlation windows and the reorder buffer live in memory (D-003). The server saves them so that a restart does not lose them (`detector_checkpoints`, §8.1).
 
-- The snapshot holds, per correlation rule with open windows, its groups with their matches and the watermark at which each last took one; the ids and detection times of the buffered events; the last released order key; and the newest detection time. A rule's state is keyed by its id and a fingerprint of its correlation block (type, rules, `group-by`, timespan, thresholds, field), so state saved for a rule that changed or disappeared is dropped and the rest is kept.
+- The snapshot holds, per correlation rule with open windows, its groups with their matches, or what is kept of them, and the watermark at which each last took one; the ids and detection times of the buffered events; the last released order key; and the newest detection time. A rule's state is keyed by its id and a fingerprint of its correlation block (type, rules, `group-by`, timespan, thresholds, field and, when a rule uses them, the other limits, the percentile, more fields and the aliases), so state saved for a rule that changed or disappeared is dropped and the rest is kept.
 - The snapshot is JSON, compressed, with a version. A snapshot of another version, or one that fails validation (its shape, a time no date can hold, a timestamp that is not a date), is not used: the detector starts clean and the position is kept.
 - The server writes the checkpoint when it shuts down cleanly (after the last request, before the pool closes) and every `DETECTOR_CHECKPOINT_SECONDS` while something changed. The command line and the demo keep their state for the length of a run and never write one.
 - On start (`Pipeline.restore`, which `ingest` waits for) the server restores the snapshot, reads the buffered events back by id, then reads every event stored after the checkpoint's position by a stream that is not the command line's, in id order, and hands them to the buffer. On its first start against a database it only marks the newest stored event as its position. The position means every event with a greater id, so the ids of this run follow those already stored (§8.5).
@@ -973,6 +1012,8 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 
 - Dedup key: `ruleId|groupKey` for correlations; `ruleId|host|<entity>` for single-event rules, where entity is the first present of `source.ip`, `user.name`, `Image`, otherwise empty.
 - Suppression: if an alert with the same dedup key is `new` or `acknowledged` and its `lastSeen` is within 15 minutes of the new match, increment `count`, extend `lastSeen`, add event links (at most 100) and merge entities; otherwise create a new alert. S4 enforces this inside a transaction.
+- Exceptions (S26, §5.9): what one leaves out raises no alert and adds nothing to one that exists.
+- Level: the one the rule has here when the alert is created. An alert keeps its level when that of its rule changes.
 - Lifecycle: `new` → `acknowledged` → `closed`. Closing requires `resolution`. `closed` → `new` (reopen) is allowed. Every change updates `updatedAt` (and, after S6, writes the audit log).
 - Sorting weight: informational 1, low 2, medium 3, high 4, critical 5.
 
@@ -1311,6 +1352,27 @@ CREATE TABLE event_restores (   -- one row for each day somebody asked back
 
 Going down from migration 016 leaves the files where they are, and going up again notes them. The days that are back stay in the database and leave with the retention.
 
+### 8.9 Exceptions (S26, migration 017)
+
+```sql
+CREATE TABLE rule_exceptions (
+  tenant_id uuid NOT NULL, id uuid NOT NULL, -- together, the primary key
+  rule_id text,                 -- null when it is for every rule
+  conditions jsonb NOT NULL,    -- [{ "field", "kind", "values" }], checked with zod when it is read
+  reason text NOT NULL,
+  created_by text NOT NULL, created_at timestamptz NOT NULL,
+  until timestamptz NOT NULL,   -- by the time of the events
+  ended_by text, ended_at timestamptz, -- when somebody ended it before
+  left_out bigint NOT NULL DEFAULT 0, last_left_out timestamptz
+);
+ALTER TABLE rule_state ADD COLUMN level text;   -- null is the one of the author
+ALTER TABLE hunts ADD COLUMN left_out bigint NOT NULL DEFAULT 0;
+```
+
+No row is ever deleted, and only the reason, the end and the numbers change (S26-08). At most 500 are in force at the same time. The engine also has those whose time is over, for the events that arrive late, but not the ones that somebody ended. One that asks for something this version does not know, because a newer one wrote it, leaves out nothing and is not shown, and the log names it.
+
+Going down from migration 017 brings back the alerts that they left out, for what happens from then on. The rows of the audit log stay.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1334,7 +1396,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `cursor`, `limit` | page of `RuleMeta & { matches: number }` |
 | `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string }` (YAML text) |
-| `PATCH /api/rules/:id` | enable or disable | body `{ enabled }` | `RuleMeta` |
+| `PATCH /api/rules/:id` | enable or disable; the level of its alerts (S26, §5.9) | body `{ enabled?, level? }`, one of them at least; `level: null` gives back the one of its author | `RuleMeta` |
 | `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
 | `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, alerts }] }] }` |
 | `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
@@ -1342,6 +1404,12 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
 | `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
 | `POST /api/rules/:id/hunt/stop` | stop it, and keep what it found | — | `{ hunt }` |
+| `GET /api/exceptions` | exceptions (S26, §5.9) | `ruleId` (its own and those for every rule), `state` (`active`, the default, or `past`: 200 at most, whether they expired or somebody ended them) | `{ items: RuleException[] }`: of those in force, the first to end goes first; of the others, the last that ended |
+| `POST /api/exceptions` | write one | body `{ ruleId, conditions: [{ field, kind, values }], reason, days, closeOpen? }`; `400` when its rule cannot have it or a field is not one that the events of a correlation have in common, `409` past the 500 in force | `201 { exception: RuleException, closed: number }` |
+| `POST /api/exceptions/reach` | what it would have done in the last 30 days; changes nothing | body `{ ruleId, conditions }` | `{ alerts, looked, covered, open }` |
+| `PATCH /api/exceptions/:id` | another reason, or some days more from now | body `{ reason?, days? }`; `409` when somebody ended it | `RuleException` |
+| `POST /api/exceptions/:id/end` | end it now | — | `RuleException`; the same when it was ended already |
+| `GET /api/noise` | the rules with the most alerts (S26, §5.9) | `days` (`7`, `30`, the default, or `90`) | `{ days, from, alerts, rules: NoiseRule[] }` |
 | `GET /api/archive` | days in the archive (S22, §8.8) | `from`, `to` (UTC days, both included) | `ArchiveResponse`: `{ enabled, problem, days: [{ day, events, bytes, storedBytes, state, until, problem }] }`. `state` is `archived`, `waiting`, `restoring`, `restored` or `failed`. `problem` is `missing`, `changed`, `unreadable`, `no_space`, `denied` or `error`: outside, why days that should leave are still in the database; in a day, why it could not be brought back |
 | `POST /api/archive/restore` | bring days back | body `{ from, to, keepDays }`, at most 400 days, to stay 1 to 365; `404` when the archive has none of them, `409` when the server keeps no archive | `202` with `ArchiveResponse` |
 | `POST /api/archive/release` | let them go before their time, or stop them from coming | body `{ from, to }` | `ArchiveResponse` |
@@ -1396,7 +1464,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ## 11. Frontend (`packages/web`)
 
-- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, events, attack, rules, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
+- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, events, attack, rules, exceptions, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
 - URL search params are the source of truth for filters, so every view is shareable.
 - Visual direction (S7b, `docs/decisions/S7b.md`): a true black base (dark theme by default, light alternative) with neutral greys for structure and off-white text; colour only in small areas that carry meaning: yellow for primary actions, selection and focus, red for danger only, a calm blue for links and information; severities run red, orange, amber, muted blue and grey, and charts and heat maps use one calm sequential scale. Base text 14 px with tabular numbers in Atkinson Hyperlegible Next; Atkinson Hyperlegible Mono only for raw logs, ids and code. Both fonts are self-hosted, so the dashboard makes no request to another origin.
 - Severity must be readable without color: badges carry the text label and a five-pip level meter.

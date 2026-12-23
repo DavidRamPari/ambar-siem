@@ -186,9 +186,11 @@ const cases: SchemaCase[] = [
       {
         type: 'correlation',
         counts: 'event_count',
-        atLeast: 0,
+        limits: [{ is: 'about', number: 10 }],
+        percentile: null,
         valueField: null,
         withinMs: 300_000,
+        silence: false,
         same: [],
         rules: [],
       },
@@ -248,8 +250,8 @@ const cases: SchemaCase[] = [
   {
     name: 'rulePatchBodySchema',
     schema: rulePatchBodySchema,
-    valid: { enabled: false },
-    invalid: [{ enabled: 'false' }, { enabled: true, level: 'low' }],
+    valid: { enabled: false, level: null },
+    invalid: [{ enabled: 'false' }, { level: 'urgent' }, { enabled: true, severity: 'low' }, {}],
   },
   {
     name: 'statsOverviewQuerySchema',

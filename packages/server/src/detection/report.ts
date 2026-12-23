@@ -12,6 +12,7 @@ import type {
   RegressionResult,
 } from './regression.js';
 import type { RuleSet } from './rules/ruleset.js';
+import { LIMITS } from './types.js';
 
 export interface FolderStats {
   folder: string;
@@ -140,10 +141,13 @@ function correlationRow(meta: RuleMeta, ruleSet: RuleSet): string {
   if (compiled?.kind !== 'correlation') return '';
   const refs = compiled.refs.map((id) => ruleSet.rule(id)?.meta.name ?? id).join(', ');
   const conditions = [
-    compiled.gt === null ? null : `gt ${compiled.gt}`,
-    compiled.gte === null ? null : `gte ${compiled.gte}`,
-    compiled.valueField === null ? null : `field ${compiled.valueField}`,
-  ].filter((c) => c !== null);
+    ...LIMITS.flatMap((is) => {
+      const limit = compiled.limits[is];
+      return limit === undefined ? [] : [`${is} ${limit}`];
+    }),
+    ...(compiled.percentile === null ? [] : [`percentile ${compiled.percentile}`]),
+    ...(compiled.valueFields.length === 0 ? [] : [`field ${compiled.valueFields.join(' + ')}`]),
+  ];
   const minutes = compiled.timespanMs / 60_000;
   const span = Number.isInteger(minutes) ? `${minutes}m` : `${compiled.timespanMs / 1000}s`;
   return `| \`${cell(meta.name ?? meta.id)}\` | ${compiled.type} | ${cell(refs)} | ${cell(compiled.groupBy.join(', ')) || '—'} | ${span} | ${cell(conditions.join(', ')) || '—'} | ${compiled.generate} | ${meta.level} |`;

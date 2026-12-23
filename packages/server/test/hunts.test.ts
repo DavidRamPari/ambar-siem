@@ -8,6 +8,7 @@ import { readHunt } from '../src/db/hunts.js';
 import { createEngine } from '../src/detection/engine.js';
 import { createHunts, type HuntRequest, type Hunts } from '../src/hunts.js';
 import { createMemoryAlertSink } from '../src/pipeline/memory-sink.js';
+import type { AlertCandidate } from '../src/pipeline/types.js';
 import { mulberry32 } from '../../loggen/src/prng.js';
 import { correlationRule, makeEvent, ruleSetFrom, sigmaRule } from './detection/helpers.js';
 import { createTestDatabase, type TestDatabase } from './helpers/db.js';
@@ -17,6 +18,9 @@ const MIDNIGHT = Date.parse('2026-12-20T00:00:00Z');
 const FAILED = '11111111-1111-4111-8111-111111111111';
 const BURST = '22222222-2222-4222-8222-222222222222';
 const BROKEN = '33333333-3333-4333-8333-333333333333';
+const SILENCE = '44444444-4444-4444-8444-444444444444';
+const FEW = '55555555-5555-4555-8555-555555555555';
+const LOUD = '66666666-6666-4666-8666-666666666666';
 
 const failed = {
   'centinela/failed.yml': sigmaRule({
@@ -40,6 +44,41 @@ const ruleSet = ruleSetFrom({
       'group-by': ['source.ip'],
       timespan: '10m',
       condition: { gte: 3 },
+    },
+  }),
+  // The one it counts raises its own alerts too.
+  'correlation/loud.yml': correlationRule({
+    id: LOUD,
+    name: 'loud',
+    correlation: {
+      type: 'event_count',
+      rules: ['failed'],
+      generate: true,
+      'group-by': ['source.ip'],
+      timespan: '10m',
+      condition: { gte: 3 },
+    },
+  }),
+  'correlation/silence.yml': correlationRule({
+    id: SILENCE,
+    name: 'silence',
+    correlation: {
+      type: 'event_count',
+      rules: ['failed'],
+      'group-by': ['source.ip'],
+      timespan: '1h',
+      condition: { eq: 0 },
+    },
+  }),
+  'correlation/few.yml': correlationRule({
+    id: FEW,
+    name: 'few',
+    correlation: {
+      type: 'event_count',
+      rules: ['failed'],
+      'group-by': ['source.ip'],
+      timespan: '30m',
+      condition: { lt: 3 },
     },
   }),
 });
@@ -146,6 +185,40 @@ describe('a hunt', () => {
     expect(log.error).not.toHaveBeenCalled();
   });
 
+  it('leaves out what the exceptions of the rule do, and says how many matches those are', async () => {
+    const until = MIDNIGHT + 24 * HOUR;
+    const conditions = [{ field: 'source.ip', kind: 'is' as const, values: ['203.0.113.9'] }];
+    const asked: string[] = [];
+    const careful = createHunts({
+      pool: db.pool,
+      ruleSet: () => ruleSet,
+      exceptionsOf: (ruleId) => {
+        asked.push(ruleId);
+        return [{ id: 'for every rule', ruleId: null, conditions, until }];
+      },
+      log,
+    });
+    await store([
+      // Before the period, which a correlation looks at to begin with.
+      ...[-5, -4, -3].map((minute) => signIn(minute, '203.0.113.9')),
+      ...[61, 62, 63].map((minute) => signIn(minute, '203.0.113.9')),
+      ...[64, 65, 66].map((minute) => signIn(minute, '203.0.113.7')),
+      // Once the exception is over.
+      ...[1, 2, 3].map((minute) => signIn(25 * 60 + minute, '203.0.113.9')),
+    ]);
+    expect(await careful.start(ask(FAILED))).toBe('started');
+    expect(await ended(FAILED)).toMatchObject({ matches: 6, alerts: 2, leftOut: 3 });
+    // It is for the rule that is looked for: the ones that it counts are all there.
+    for (const correlation of [BURST, LOUD]) {
+      expect(await careful.start(ask(correlation))).toBe('started');
+      expect(await ended(correlation)).toMatchObject({ matches: 2, alerts: 2, leftOut: 1 });
+    }
+    expect(asked).toEqual([FAILED, BURST, LOUD]);
+
+    expect(await hunts.start(ask(BURST))).toBe('started');
+    expect(await ended(BURST)).toMatchObject({ matches: 3, leftOut: 0 });
+  });
+
   it('counts a long period by days, which begin at midnight for whoever asks', async () => {
     // In Lima, five hours behind, the third one is still of the 20th.
     await store([1, 6 * 60, 28 * 60, 30 * 60].map((minute) => signIn(minute, '203.0.113.9')));
@@ -179,10 +252,15 @@ describe('a hunt', () => {
     const engines = [
       [FAILED, createEngine(ruleSetFrom(failed))],
       [BURST, createEngine(ruleSet)],
+      [SILENCE, createEngine(ruleSet)],
+      [FEW, createEngine(ruleSet)],
     ] as const;
     for (const [ruleId, engine] of engines) {
       const live = createMemoryAlertSink();
-      for (const event of inOrder) await live.upsert(engine.process(event));
+      const raise = (candidates: readonly AlertCandidate[]) =>
+        live.upsert(candidates.filter(({ rule }) => rule.id === ruleId));
+      for (const event of inOrder) await raise(engine.process(event));
+      await raise(engine.flush(new Date(MIDNIGHT + 72 * HOUR)));
       const raised = live.list();
       expect(raised.length, ruleId).toBeGreaterThan(10);
       await hunts.start(ask(ruleId));
@@ -207,7 +285,12 @@ describe('a hunt', () => {
     );
     await db.pool.query('DELETE FROM events WHERE id = $1', [found[0]?.event?.id]);
     const later = await readHunt(db.pool, FAILED);
-    expect(later?.found[0]).toEqual({ t: found[0]?.t, events: 1, event: null });
+    expect(later?.found[0]).toEqual({
+      t: found[0]?.t,
+      silentSince: null,
+      events: 1,
+      event: null,
+    });
     expect(later?.found[1]).toEqual(found[1]);
   });
 
@@ -221,6 +304,58 @@ describe('a hunt', () => {
     expect(hunt).toMatchObject({ matches: 1, alerts: 1, firstMatch: burst[2]?.ts });
     expect(hunt.found.map(({ t, events, event }) => [t, events, event?.id])).toEqual([
       [burst[2]?.ts, 3, burst[2]?.id],
+    ]);
+  });
+
+  it('finds the silences that are complete in the period, and says since when', async () => {
+    const events = [
+      // Silent since half an hour before the period, and one that was before it.
+      signIn(24 * 60 - 30, '203.0.113.1'),
+      signIn(24 * 60 - 61, '203.0.113.2'),
+      // Silent since the last hour of a day, which is complete in the next one.
+      signIn(47 * 60, '203.0.113.3'),
+      signIn(47 * 60 + 40, '203.0.113.3'),
+      // Its hour is not over, or it is but for the minute that late events have.
+      signIn(71 * 60 + 30, '203.0.113.4'),
+      signIn(70 * 60 + 59.5, '203.0.113.5'),
+    ];
+    await store(events);
+    await hunts.start(ask(SILENCE, 24 * HOUR));
+    const hunt = await ended(SILENCE);
+    const complete = (n: number) => ({
+      t: new Date(Date.parse(events[n]?.ts ?? '') + HOUR).toISOString(),
+      silentSince: events[n]?.ts,
+      events: 1,
+    });
+    expect(hunt.found.map(({ event, ...found }) => ({ ...found, ip: event?.srcIp }))).toEqual([
+      { ...complete(3), ip: '203.0.113.3' },
+      { ...complete(0), ip: '203.0.113.1' },
+    ]);
+    expect(hunt).toMatchObject({
+      matches: 2,
+      firstMatch: complete(0).t,
+      lastMatch: complete(3).t,
+      overTime: [
+        { t: '2026-12-21T00:00:00.000Z', count: 1 },
+        { t: '2026-12-22T00:00:00.000Z', count: 1 },
+      ],
+    });
+  });
+
+  it('puts in their order the matches that are known later than others', async () => {
+    await store([
+      signIn(0, '203.0.113.1'),
+      signIn(1, '203.0.113.2'),
+      signIn(2, '203.0.113.2'),
+      signIn(29, '203.0.113.1'),
+    ]);
+    await hunts.start(ask(FEW));
+    const { found, firstMatch, lastMatch } = await ended(FEW);
+    // The window of the first address ends before the other one, with a later event in it.
+    expect(found.map(({ event }) => event?.srcIp)).toEqual(['203.0.113.1', '203.0.113.2']);
+    expect([firstMatch, lastMatch]).toEqual([
+      '2026-12-20T00:02:00.000Z',
+      '2026-12-20T00:29:00.000Z',
     ]);
   });
 

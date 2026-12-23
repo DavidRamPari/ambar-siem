@@ -52,7 +52,7 @@ if (config.admin.usingDevPassword) {
 }
 const pool = createPool(config.databaseUrl, logger);
 const detector = createDetector({ rulesDir: config.rulesDir });
-const rules = createRuleCatalog({ engine: detector, pool });
+const rules = createRuleCatalog({ engine: detector, pool, log: logger });
 const hub = createSseHub({ logger });
 // The tables of the days events belong to (ARCHITECTURE §8.5), for whoever stores events.
 const eventDays = createEventDays(pool, {
@@ -94,7 +94,12 @@ const connectors = createConnectors({
   isProduction: config.isProduction,
 });
 // Rules over the stored events (ARCHITECTURE §5.7), when somebody asks.
-const hunts = createHunts({ pool, ruleSet: () => detector.ruleSet, log: logger });
+const hunts = createHunts({
+  pool,
+  ruleSet: () => detector.ruleSet,
+  exceptionsOf: (id) => rules.exceptionsOf(id),
+  log: logger,
+});
 hunts.recover().catch((err: unknown) => logger.warn({ err }, 'hunts left halfway not ended yet'));
 // The days that left the database (ARCHITECTURE §8.8), and the way back.
 const archive = createEventArchive({ pool, dir: config.archiveDir, log: logger });

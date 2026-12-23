@@ -25,8 +25,10 @@ import { LicenseValue } from '../features/alerts/RulePanel';
 import { RuleSummary } from '../features/alerts/AlertSummary';
 import { PlaybookPanel } from '../features/alerts/playbook/PlaybookPanel';
 import { usePlaybook } from '../features/alerts/playbook/use-playbook';
+import { RuleExceptions } from '../features/exceptions/RuleExceptions';
 import { HistoryPanel } from '../features/rules/HistoryPanel';
 import { Maturity } from '../features/rules/Maturity';
+import { RuleLevel } from '../features/rules/RuleLevel';
 import { isLanguage } from '../i18n';
 import { TechniqueList } from '../features/attack/TechniqueList';
 import { useDocumentTitle } from '../lib/document-title';
@@ -156,6 +158,7 @@ function RuleDetail({ id }: { id: string }) {
         </div>
         <div className={ASIDE}>
           <StatePanel rule={rule} />
+          {raisesAlerts(rule) ? <RuleExceptions rule={rule} /> : null}
           <AboutRule rule={rule} />
         </div>
       </div>
@@ -265,10 +268,16 @@ function StatePanel({ rule }: { rule: RuleMeta }) {
         : t('ruleDetail.stateDisabled');
   return (
     <Panel title={t('ruleDetail.state')}>
-      <p className="text-fg">{state}</p>
+      <div className="flex flex-col gap-3.5">
+        <p className="text-fg">{state}</p>
+        {raisesAlerts(rule) ? <RuleLevel rule={rule} /> : null}
+      </div>
     </Panel>
   );
 }
+
+/** Whether there is an alert of its own to give a level to, or to leave out. */
+const raisesAlerts = (rule: RuleMeta) => rule.supported && !rule.buildingBlock;
 
 /** Turns the rule on or off; the list and the matrix follow. */
 function EnableButton({ rule }: { rule: RuleMeta }) {

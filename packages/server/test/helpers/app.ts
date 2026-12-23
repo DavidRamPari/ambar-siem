@@ -75,7 +75,12 @@ export function createTestApp(options: TestAppOptions) {
     pool: options.pool,
     pipeline,
     rules,
-    hunts: createHunts({ pool: options.pool, ruleSet: () => detector.ruleSet, log: logger }),
+    hunts: createHunts({
+      pool: options.pool,
+      ruleSet: () => detector.ruleSet,
+      exceptionsOf: (id) => rules.exceptionsOf(id),
+      log: logger,
+    }),
     archive: createEventArchive({ pool: options.pool, dir: config.archiveDir, log: logger }),
     hub,
     connectors: createConnectors({

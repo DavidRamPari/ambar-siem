@@ -19,6 +19,7 @@ import type {
   CompiledRule,
   CompiledSigmaRule,
   CorrelationSettings,
+  MatchFields,
 } from '../types.js';
 import type { LiteralIndex } from '../sigma/literal-index.js';
 import type { RuleSource } from './loader.js';
@@ -207,6 +208,41 @@ function compileSigmaRules(pending: readonly Pending[], cache: CompileCache): Co
 }
 
 /**
+ * What the matches of each rule call what a correlation asks for (§6). An alias has another
+ * name in the events of each one, and it has to say it for all of them: a rule whose name is
+ * misspelled there would never take part, and nobody would know.
+ */
+function fieldsByRule(
+  { groupBy, valueFields, aliases }: CorrelationSettings,
+  targets: ReadonlyArray<{ ref: string; id: string }>,
+  idOf: (ref: string) => string | undefined,
+): Map<string, MatchFields> {
+  const wrong = (detail: string) => new UnsupportedRuleError('correlation:aliases', detail);
+  const known = new Set(targets.map(({ id }) => id));
+  const byAlias = new Map(
+    [...aliases].map(([alias, fields]) => {
+      if (!groupBy.includes(alias) && !valueFields.includes(alias)) throw wrong(`${alias} unused`);
+      const byRule = [...fields].map(([ref, field]): [string, string] => {
+        const id = idOf(ref);
+        if (id === undefined || !known.has(id)) throw wrong(`${alias} names ${ref}`);
+        return [id, field];
+      });
+      return [alias, new Map(byRule)];
+    }),
+  );
+  return new Map(
+    targets.map(({ ref, id }) => {
+      const own = (field: string): string => {
+        const name = byAlias.has(field) ? byAlias.get(field)?.get(id) : field;
+        if (name === undefined) throw wrong(`${field} lacks ${ref}`);
+        return name;
+      };
+      return [id, { groupBy: groupBy.map(own), values: valueFields.map(own) }];
+    }),
+  );
+}
+
+/**
  * Resolve references and compile correlations depth-first, so a correlation is compiled
  * after the correlations it chains on. Unknown references, references to unsupported
  * rules, cycles and incompatible `group-by` make a correlation unsupported.
@@ -236,21 +272,30 @@ function compileCorrelations(
       if (!target.meta.supported) {
         throw new UnsupportedRuleError('correlation:unsupported-reference', ref);
       }
-      if (target.compiled?.kind === 'correlation') {
-        const inner = target.compiled.groupBy;
-        const missing = settings.groupBy.filter((field) => !inner.includes(field));
-        if (missing.length > 0) {
-          throw new UnsupportedRuleError('correlation:group-by', `${ref} lacks ${missing.join(', ')}`);
-        }
+    }
+    const fieldsOf = fieldsByRule(
+      settings,
+      targets.map(({ ref, target }) => ({ ref, id: target.meta.id })),
+      (ref) => resolve(ref)?.meta.id,
+    );
+    for (const { ref, target } of targets) {
+      if (target.compiled?.kind !== 'correlation') continue;
+      // A firing of an inner correlation only says the values of its group.
+      const inner = target.compiled.groupBy;
+      const { groupBy, values } = fieldsOf.get(target.meta.id) ?? { groupBy: [], values: [] };
+      const missing = [...groupBy, ...values].filter((field) => !inner.includes(field));
+      if (missing.length > 0) {
+        throw new UnsupportedRuleError('correlation:group-by', `${ref} lacks ${missing.join(', ')}`);
       }
     }
-    const { ruleRefs: _refs, ...rest } = settings;
+    const { ruleRefs: _refs, aliases: _aliases, ...rest } = settings;
     const compiled: CompiledCorrelation = {
       ...rest,
       kind: 'correlation',
       meta: record.meta,
       info: alertRuleInfo(record.meta),
       refs: targets.map(({ target }) => target.meta.id),
+      fieldsOf,
       consumers: [],
       order: ordered.length,
     };

@@ -23,6 +23,7 @@ import {
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { AlertCandidate, AlertSink } from '../pipeline/types.js';
+import { countLeftOut } from './exceptions.js';
 import { ALERT_COLUMNS, alertFromRow, alertToRecord, type AlertRow } from './rows.js';
 import { withTransaction } from './sql.js';
 
@@ -228,11 +229,13 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
   }
 
   return {
-    async upsert(candidates) {
-      if (candidates.length === 0) return { created: [], updated: [] };
+    async upsert(candidates, leftOut = []) {
+      if (candidates.length === 0 && leftOut.length === 0) return { created: [], updated: [] };
       const timestamp = now().toISOString();
       return withTransaction(pool, async (client) => {
         await client.query('SELECT pg_advisory_xact_lock($1)', [ALERT_SINK_LOCK_KEY.toString()]);
+        if (leftOut.length > 0) await countLeftOut(client, leftOut);
+        if (candidates.length === 0) return { created: [], updated: [] };
         const dedupKeys = [...new Set(candidates.map((c) => c.dedupKey))];
         const current = await loadOpenAlerts(client, dedupKeys);
         /** Every alert this call changes, in order of first change (Set keeps insertion order). */
