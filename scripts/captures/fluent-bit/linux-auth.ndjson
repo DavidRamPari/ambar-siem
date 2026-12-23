@@ -1,14 +1,119 @@
-{"message":"2026-11-30T09:00:10.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41001 ssh2"}
-{"message":"2026-11-30T09:00:13.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41002 ssh2"}
-{"message":"2026-11-30T09:00:16.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41003 ssh2"}
-{"message":"2026-11-30T09:00:19.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41004 ssh2"}
-{"message":"2026-11-30T09:00:22.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41005 ssh2"}
-{"message":"2026-11-30T09:00:25.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41006 ssh2"}
-{"message":"2026-11-30T09:00:28.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41007 ssh2"}
-{"message":"2026-11-30T09:00:31.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41008 ssh2"}
-{"message":"2026-11-30T09:00:34.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41009 ssh2"}
-{"message":"2026-11-30T09:00:37.104321-05:00 host01 sshd[1201]: Failed password for root from 203.0.113.45 port 41010 ssh2"}
-{"message":"2026-11-30T09:00:45.552310-05:00 host01 sshd[1201]: Accepted password for root from 203.0.113.45 port 41011 ssh2"}
-{"message":"2026-11-30T09:00:45.560028-05:00 host01 sshd[1201]: pam_unix(sshd:session): session opened for user root(uid=0) by root(uid=0)"}
-{"message":"Nov 30 09:01:10 host01 sudo:  user01 : user NOT in sudoers ; TTY=pts/1 ; PWD=/home/user01 ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow"}
-{"message":"Nov 30 09:01:12 host01 sshd[1300]: Accepted publickey for user02 from 10.10.0.5 port 52014 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000001"}
+{"message":"2026-12-23T01:33:15.490551+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:33:19.493801+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/bin/systemctl restart sysmon"}
+{"message":"2026-12-23T01:33:19.494768+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:33:20.384916+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:33:23.401065+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/bin/sysmon -c /tmp/capture/sysmon.xml"}
+{"message":"2026-12-23T01:33:23.402093+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:33:23.419078+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:33:27.608236+00:00 host01 sshd[8159]: Invalid user admin from 127.0.0.1 port 38988"}
+{"message":"2026-12-23T01:33:27.612422+00:00 host01 sshd[8159]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:27.612497+00:00 host01 sshd[8159]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:29.994917+00:00 host01 sshd[8159]: Failed password for invalid user admin from 127.0.0.1 port 38988 ssh2"}
+{"message":"2026-12-23T01:33:31.803478+00:00 host01 sshd[8159]: Connection closed by invalid user admin 127.0.0.1 port 38988 [preauth]"}
+{"message":"2026-12-23T01:33:31.970594+00:00 host01 sshd[8163]: Invalid user admin from 127.0.0.1 port 38992"}
+{"message":"2026-12-23T01:33:31.974382+00:00 host01 sshd[8163]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:31.974720+00:00 host01 sshd[8163]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:33.905446+00:00 host01 sshd[8163]: Failed password for invalid user admin from 127.0.0.1 port 38992 ssh2"}
+{"message":"2026-12-23T01:33:34.072147+00:00 host01 sshd[8163]: Connection closed by invalid user admin 127.0.0.1 port 38992 [preauth]"}
+{"message":"2026-12-23T01:33:34.240053+00:00 host01 sshd[8167]: Invalid user admin from 127.0.0.1 port 39000"}
+{"message":"2026-12-23T01:33:34.244257+00:00 host01 sshd[8167]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:34.244353+00:00 host01 sshd[8167]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:36.586993+00:00 host01 sshd[8167]: Failed password for invalid user admin from 127.0.0.1 port 39000 ssh2"}
+{"message":"2026-12-23T01:33:38.437152+00:00 host01 sshd[8167]: Connection closed by invalid user admin 127.0.0.1 port 39000 [preauth]"}
+{"message":"2026-12-23T01:33:38.601609+00:00 host01 sshd[8171]: Invalid user admin from 127.0.0.1 port 43378"}
+{"message":"2026-12-23T01:33:38.606532+00:00 host01 sshd[8171]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:38.606614+00:00 host01 sshd[8171]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:41.162930+00:00 host01 sshd[8171]: Failed password for invalid user admin from 127.0.0.1 port 43378 ssh2"}
+{"message":"2026-12-23T01:33:42.798840+00:00 host01 sshd[8171]: Connection closed by invalid user admin 127.0.0.1 port 43378 [preauth]"}
+{"message":"2026-12-23T01:33:42.967697+00:00 host01 sshd[8175]: Invalid user admin from 127.0.0.1 port 43382"}
+{"message":"2026-12-23T01:33:42.971697+00:00 host01 sshd[8175]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:42.971782+00:00 host01 sshd[8175]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:45.077893+00:00 host01 sshd[8175]: Failed password for invalid user admin from 127.0.0.1 port 43382 ssh2"}
+{"message":"2026-12-23T01:33:47.166067+00:00 host01 sshd[8175]: Connection closed by invalid user admin 127.0.0.1 port 43382 [preauth]"}
+{"message":"2026-12-23T01:33:47.321990+00:00 host01 sshd[8179]: Invalid user admin from 127.0.0.1 port 33012"}
+{"message":"2026-12-23T01:33:47.325735+00:00 host01 sshd[8179]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:47.325848+00:00 host01 sshd[8179]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:49.119460+00:00 host01 sshd[8179]: Failed password for invalid user admin from 127.0.0.1 port 33012 ssh2"}
+{"message":"2026-12-23T01:33:49.421698+00:00 host01 sshd[8179]: Connection closed by invalid user admin 127.0.0.1 port 33012 [preauth]"}
+{"message":"2026-12-23T01:33:49.606209+00:00 host01 sshd[8183]: Invalid user admin from 127.0.0.1 port 33024"}
+{"message":"2026-12-23T01:33:49.610607+00:00 host01 sshd[8183]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:49.610698+00:00 host01 sshd[8183]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:52.012829+00:00 host01 sshd[8183]: Failed password for invalid user admin from 127.0.0.1 port 33024 ssh2"}
+{"message":"2026-12-23T01:33:53.801615+00:00 host01 sshd[8183]: Connection closed by invalid user admin 127.0.0.1 port 33024 [preauth]"}
+{"message":"2026-12-23T01:33:53.967471+00:00 host01 sshd[8187]: Invalid user admin from 127.0.0.1 port 33036"}
+{"message":"2026-12-23T01:33:53.971279+00:00 host01 sshd[8187]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:53.971355+00:00 host01 sshd[8187]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:55.922227+00:00 host01 sshd[8187]: Failed password for invalid user admin from 127.0.0.1 port 33036 ssh2"}
+{"message":"2026-12-23T01:33:56.073575+00:00 host01 sshd[8187]: Connection closed by invalid user admin 127.0.0.1 port 33036 [preauth]"}
+{"message":"2026-12-23T01:33:56.253212+00:00 host01 sshd[8191]: Invalid user admin from 127.0.0.1 port 55574"}
+{"message":"2026-12-23T01:33:56.257918+00:00 host01 sshd[8191]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:33:56.258012+00:00 host01 sshd[8191]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:33:58.620880+00:00 host01 sshd[8191]: Failed password for invalid user admin from 127.0.0.1 port 55574 ssh2"}
+{"message":"2026-12-23T01:34:00.444891+00:00 host01 sshd[8191]: Connection closed by invalid user admin 127.0.0.1 port 55574 [preauth]"}
+{"message":"2026-12-23T01:34:00.598081+00:00 host01 sshd[8195]: Invalid user admin from 127.0.0.1 port 55580"}
+{"message":"2026-12-23T01:34:00.602779+00:00 host01 sshd[8195]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:34:00.602875+00:00 host01 sshd[8195]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:34:02.513894+00:00 host01 sshd[8195]: Failed password for invalid user admin from 127.0.0.1 port 55580 ssh2"}
+{"message":"2026-12-23T01:34:02.699488+00:00 host01 sshd[8195]: Connection closed by invalid user admin 127.0.0.1 port 55580 [preauth]"}
+{"message":"2026-12-23T01:34:02.866363+00:00 host01 sshd[8199]: Invalid user admin from 127.0.0.1 port 55582"}
+{"message":"2026-12-23T01:34:02.878135+00:00 host01 sshd[8199]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:34:02.879520+00:00 host01 sshd[8199]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:34:05.065917+00:00 host01 sshd[8199]: Failed password for invalid user admin from 127.0.0.1 port 55582 ssh2"}
+{"message":"2026-12-23T01:34:07.067558+00:00 host01 sshd[8199]: Connection closed by invalid user admin 127.0.0.1 port 55582 [preauth]"}
+{"message":"2026-12-23T01:34:07.250499+00:00 host01 sshd[8203]: Invalid user admin from 127.0.0.1 port 60004"}
+{"message":"2026-12-23T01:34:07.255095+00:00 host01 sshd[8203]: pam_unix(sshd:auth): check pass; user unknown"}
+{"message":"2026-12-23T01:34:07.255183+00:00 host01 sshd[8203]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 "}
+{"message":"2026-12-23T01:34:09.124919+00:00 host01 sshd[8203]: Failed password for invalid user admin from 127.0.0.1 port 60004 ssh2"}
+{"message":"2026-12-23T01:34:09.348271+00:00 host01 sshd[8203]: Connection closed by invalid user admin 127.0.0.1 port 60004 [preauth]"}
+{"message":"2026-12-23T01:34:09.512562+00:00 host01 sshd[8207]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1  user=user01"}
+{"message":"2026-12-23T01:34:11.995165+00:00 host01 sshd[8207]: Failed password for user01 from 127.0.0.1 port 60018 ssh2"}
+{"message":"2026-12-23T01:34:13.402173+00:00 host01 sshd[8207]: Connection closed by authenticating user user01 127.0.0.1 port 60018 [preauth]"}
+{"message":"2026-12-23T01:34:13.585557+00:00 host01 sshd[8211]: Accepted publickey for user01 from 127.0.0.1 port 60026 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000001"}
+{"message":"2026-12-23T01:34:13.588646+00:00 host01 sshd[8211]: pam_unix(sshd:session): session opened for user user01(uid=1000) by user01(uid=0)"}
+{"message":"2026-12-23T01:34:13.594900+00:00 host01 systemd-logind[799]: New session 47 of user user01."}
+{"message":"2026-12-23T01:34:13.708409+00:00 host01 sshd[8258]: Received disconnect from 127.0.0.1 port 60026:11: disconnected by user"}
+{"message":"2026-12-23T01:34:13.708551+00:00 host01 sshd[8258]: Disconnected from user user01 127.0.0.1 port 60026"}
+{"message":"2026-12-23T01:34:13.709333+00:00 host01 sshd[8211]: pam_unix(sshd:session): session closed for user user01"}
+{"message":"2026-12-23T01:34:13.716477+00:00 host01 systemd-logind[799]: Session 47 logged out. Waiting for processes to exit."}
+{"message":"2026-12-23T01:34:13.717574+00:00 host01 systemd-logind[799]: Removed session 47."}
+{"message":"2026-12-23T01:34:13.720997+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/bin/id"}
+{"message":"2026-12-23T01:34:13.722331+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:13.725437+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:34:13.734175+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/sbin/useradd -m -s /bin/bash user02"}
+{"message":"2026-12-23T01:34:13.735112+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:13.763026+00:00 host01 useradd[8264]: new group: name=user02, GID=1001"}
+{"message":"2026-12-23T01:34:13.763129+00:00 host01 useradd[8264]: new user: name=user02, UID=1001, GID=1001, home=/home/user02, shell=/bin/bash, from=none"}
+{"message":"2026-12-23T01:34:13.824672+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:34:13.862635+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/sbin/chpasswd"}
+{"message":"2026-12-23T01:34:13.864023+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:13.890463+00:00 host01 chpasswd[8275]: pam_unix(chpasswd:chauthtok): password changed for user02"}
+{"message":"2026-12-23T01:34:13.891860+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:34:13.897738+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/bin/install -o user02 -m 600 /tmp/capture/secret /home/user02/secret"}
+{"message":"2026-12-23T01:34:13.898447+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:13.900671+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:34:13.908418+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=user02 ; COMMAND=/usr/bin/bash -c 'cd; sudo -S id < secret'"}
+{"message":"2026-12-23T01:34:13.909219+00:00 host01 sudo: pam_unix(sudo:session): session opened for user user02(uid=1001) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:13.947349+00:00 host01 sudo: user02 : user NOT in sudoers ; PWD=/home/user02 ; USER=root ; COMMAND=/usr/bin/id"}
+{"message":"2026-12-23T01:34:13.952438+00:00 host01 sudo: pam_unix(sudo:session): session closed for user user02"}
+{"message":"2026-12-23T01:34:13.955884+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/sbin/userdel -r user02"}
+{"message":"2026-12-23T01:34:13.956594+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:13.985479+00:00 host01 userdel[8284]: delete user 'user02'"}
+{"message":"2026-12-23T01:34:13.986315+00:00 host01 userdel[8284]: removed group 'user02' owned by 'user02'"}
+{"message":"2026-12-23T01:34:13.986436+00:00 host01 userdel[8284]: removed shadow group 'user02' owned by 'user02'"}
+{"message":"2026-12-23T01:34:14.017159+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:34:21.641108+00:00 host01 sshd[8316]: Accepted publickey for user01 from fe80::3%eth0 port 54892 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000002"}
+{"message":"2026-12-23T01:34:21.643975+00:00 host01 sshd[8316]: pam_unix(sshd:session): session opened for user user01(uid=1000) by user01(uid=0)"}
+{"message":"2026-12-23T01:34:21.649371+00:00 host01 systemd-logind[799]: New session 48 of user user01."}
+{"message":"2026-12-23T01:34:22.203554+00:00 host01 sudo:      user01 : PWD=/home/user01 ; USER=root ; COMMAND=/usr/sbin/sshd -T"}
+{"message":"2026-12-23T01:34:22.204834+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:22.218503+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:34:22.235483+00:00 host01 sudo:      user01 : PWD=/home/user01 ; USER=root ; COMMAND=/usr/bin/tail -12 /var/log/auth.log"}
+{"message":"2026-12-23T01:34:22.236218+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}
+{"message":"2026-12-23T01:34:22.238034+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root"}
+{"message":"2026-12-23T01:34:22.239863+00:00 host01 sshd[8372]: Received disconnect from fe80::3%eth0 port 54892:11: disconnected by user"}
+{"message":"2026-12-23T01:34:22.239939+00:00 host01 sshd[8372]: Disconnected from user user01 fe80::3%eth0 port 54892"}
+{"message":"2026-12-23T01:34:22.240706+00:00 host01 sshd[8316]: pam_unix(sshd:session): session closed for user user01"}
+{"message":"2026-12-23T01:34:22.243957+00:00 host01 systemd-logind[799]: Session 48 logged out. Waiting for processes to exit."}
+{"message":"2026-12-23T01:34:22.244877+00:00 host01 systemd-logind[799]: Removed session 48."}
+{"message":"2026-12-23T01:34:24.191800+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/bin/pkill -INT -f 'fluent-bit -c /tmp/fb-'"}
+{"message":"2026-12-23T01:34:24.192892+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)"}

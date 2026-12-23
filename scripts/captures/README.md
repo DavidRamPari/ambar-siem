@@ -7,9 +7,11 @@ A capture is what a shipper really sent, kept as a test sample, so the parsers a
 | `captures.json` | One entry per capture: its file, the system and source it comes from, the placeholder name of its host, and what it must give (lines accepted and rejected, the titles of the alerts it raises) |
 | `fluent-bit/*.ndjson` | Fluent Bit records, one JSON object per line, exactly as its `http` output sends them |
 
-`packages/server/test/captures/captures.test.ts` adds each capture's host through `POST /api/hosts`, sends the capture the way the host's generated configuration says (the same URI and header, gzip NDJSON, `ack=stored`) and checks the expectations in `captures.json`. It also fails if a capture holds an address, a SID, an e-mail address, an SSH key fingerprint or a journal machine or boot identifier that is not a placeholder.
+`packages/server/test/captures/captures.test.ts` adds each capture's host through `POST /api/hosts`, sends the capture the way the host's generated configuration says (the same URI and header, gzip NDJSON, `ack=stored`) and checks the expectations in `captures.json`. It also fails if a capture holds an address, a SID, an e-mail address, an SSH key fingerprint, a journal machine or boot identifier, a machine's part of a Sysmon GUID or a user name that is not a placeholder.
 
-The three captures here now are built from Fluent Bit's documentation and source (`"recorded": false`): its `tail` record with the line under `message`, the record its `winevtlog` input writes (`plugins/in_winevtlog/pack.c`), and its `systemd` record of a journal entry, with the fields journald documents and the entry's time under `date`, where the http output of a host's configuration writes it. Replace them with recorded ones.
+The captures of Linux are recorded (`"recorded": true`): Fluent Bit 5.2.2 on Ubuntu 24.04 with OpenSSH 9.6, sudo 1.9.15, Sysmon for Linux 1.6.0, nginx 1.24 and Apache 2.4, on a virtual machine with nobody's data ([S15b](../../docs/decisions/S15b.md)). The capture of the journal has 68 of the 739 entries that it wrote, chosen so that each kind is there. After the sanitizer the words that were in Spanish were put into English. Lines of the same machine that did not come through Fluent Bit are in `packages/server/test/parsers/recorded/`, and the test checks them the same way.
+
+The capture of Windows is built from Fluent Bit's source (`"recorded": false`): the record its `winevtlog` input writes (`plugins/in_winevtlog/pack.c`). Replace it with a recorded one.
 
 ## Record a capture with Fluent Bit
 
@@ -50,7 +52,7 @@ npm run captures:sanitize -- --out-dir scripts/captures/fluent-bit \
   /path/to/centinela.linux_auth /path/to/centinela.windows_event
 ```
 
-It replaces user names, host names, domains, SIDs, IP and MAC addresses, e-mail addresses, SSH key fingerprints (`SHA256:…` and the older sixteen pairs of hex digits), the key ID of an SSH certificate, the journal's identifiers of the machine, the boot, the journal file and a unit's run (`_MACHINE_ID`, `_BOOT_ID` and the like, also inside `__CURSOR`) and the names in profile paths (`C:\Users\<name>`, `/home/<name>`) with placeholders (`user01`, `host01`, `DOMAIN01`, `203.0.113.1`, `SHA256:fingerprint0…01`, ...), keeping names that identify nobody and that rules match (`root`, `SYSTEM`, `Administrators`, well-known SIDs, loopback addresses). It prints how many values of each kind it replaced, never the values.
+It replaces user names, host names, domains, SIDs, IP and MAC addresses, e-mail addresses, SSH key fingerprints (`SHA256:…` and the older sixteen pairs of hex digits), the key ID of an SSH certificate, the journal's identifiers of the machine, the boot, the journal file and a unit's run (`_MACHINE_ID`, `_BOOT_ID` and the like, also inside `__CURSOR`), the first part of the GUIDs of Sysmon, which is the machine's, and the names in profile paths (`C:\Users\<name>`, `/home/<name>`) with placeholders (`user01`, `host01`, `DOMAIN01`, `203.0.113.1`, `SHA256:fingerprint0…01`, ...), keeping names that identify nobody and that rules match (`root`, `SYSTEM`, `Administrators`, well-known SIDs, loopback addresses). A message that the journal gives as a list of bytes is decoded, cleaned and written back. It prints how many values of each kind it replaced, never the values. A version number of four parts, such as Java's `21.0.13.1`, is taken for an address.
 
 Names in free text cannot be found by their shape: pass every word that could identify you, your company or your network with `--extra`. Then rename the files (`linux-auth-ubuntu-24.04.ndjson`) and **read every line**, searching for your name, your company, your domain and your network's addresses:
 
@@ -70,14 +72,8 @@ npx vitest run packages/server/test/captures
 
 From S13 and S14:
 
-- Fluent Bit on Linux: `/var/log/auth.log` on Ubuntu 24.04 (which `rsyslog` timestamp format it writes), `/var/log/secure` on a Red Hat family system, an nginx and an Apache access log.
+- Fluent Bit on Linux: `/var/log/secure` on a Red Hat family system. What Ubuntu 24.04 writes is recorded.
 - Fluent Bit on Windows, with `event_data_as_map` on: Security events 4624, 4625, 4688 (with command line auditing on), 4720, 4732 and 1102; Sysmon events 1, 3, 11, 12 and 22. Event 1102 matters most: its data is in `UserData`, and how Fluent Bit names it is not documented. One capture with `event_data_as_map` off as well, to see the `StringInserts` fallback.
 - Winlogbeat 8 for a failed and a successful sign-in, a 4688, a 1102 and Sysmon 1, 3, 12 and 22, and the same events from Windows Event Forwarding or an `evtx` export converted to JSON (S13-07).
 
-From S15 (`docs/decisions/S15.md`, S15-12), on a test machine with Ubuntu 24.04 and Sysmon for Linux from Microsoft's package repository, configured to log process creation, network connections and file creation:
-
-- Sysmon's lines in `/var/log/syslog` (`grep ' sysmon: ' /var/log/syslog`) for a shell command, `curl` to a local address, a file created in `/tmp`, a command started from a worker thread (the Python reproduction in microsoft/SysmonForLinux#253) and one started from Java (`jshell`, then `Runtime.getRuntime().exec(new String[] {"sh", "-c", "id"})`), and a command line of about 9,000 characters, to see where rsyslog cuts it.
-- The same events from the journal, with the sshd and sudo entries of a failed and a successful SSH login and a sudo command: `journalctl -o json --all -t sysmon -t sshd -t sudo --since "15 minutes ago"`.
-- The same through Fluent Bit's `systemd` input, written to a file as above.
-
-Sanitize the three together. They replace the samples built in `packages/server/test/parsers/sysmon-linux-samples.ts`, and the third replaces `fluent-bit/journald.ndjson`: **Hosts → Add a host** offers the journal now, so `captures.json` lists it. What to look at in the recorded one: which fields Fluent Bit sends for an entry, and whether any entry comes without `_SOURCE_REALTIME_TIMESTAMP`, so that its time is the record's.
+What S15 asked for (`docs/decisions/S15.md`, S15-12) is recorded: Sysmon for Linux in `/var/log/syslog`, in the journal and through Fluent Bit. The samples built in `packages/server/test/parsers/sysmon-linux-samples.ts` stay for what a recording cannot hold, such as hostile XML and an event cut at every place.
