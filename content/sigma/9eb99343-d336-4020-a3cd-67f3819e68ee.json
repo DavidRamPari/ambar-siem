@@ -34,7 +34,7 @@
       ],
       "response_steps": [
         "Confirme con el titular, su jefe o el responsable del servicio si el intento era esperado.",
-        "Si no hay explicación, investigue el equipo de origen por robo de credenciales y aíslelo si el compromiso es probable.",
+        "Si no hay explicación, busque indicios de robo de credenciales en el equipo de origen y aíslelo si el compromiso es probable.",
         "Mantenga la cuenta deshabilitada, restablezca la contraseña y revise membresías y cambios recientes.",
         "Elimine credenciales obsoletas de tareas, servicios y scripts; corrija la confianza o los derechos si es benigno.",
         "Documente y ajuste exclusiones por cuenta u host solo tras confirmar la causa legítima."

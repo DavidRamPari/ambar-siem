@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme que es malicioso decodificando el payload e identificando direcciones de C2 o acciones posteriores.",
-        "Si se confirma, aísle el endpoint y deshabilite o restablezca la cuenta que instaló el servicio.",
-        "Detenga y elimine el servicio malicioso después de preservar la evidencia (memoria, logs de eventos, clave de registro del servicio).",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint y deshabilite o restablezca la cuenta que instaló el servicio.",
+        "Detenga y elimine el servicio malicioso después de preservar la evidencia (logs de eventos, clave de registro del servicio).",
         "Busque el mismo patrón de ServiceFileName y los indicadores decodificados en todo el entorno, y bloquee los destinos de C2.",
         "Restablezca las credenciales posiblemente expuestas, devuelva el equipo a un estado confiable y verifique que no quede persistencia."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Verify maliciousness by decoding the payload and identifying any C2 addresses or follow-on actions.",
-        "If confirmed, isolate the host and disable or reset the account that installed the service.",
-        "Stop and delete the malicious service after capturing evidence (memory, event logs, service registry key).",
+        "If confirmed, capture memory if possible, then isolate the host and disable or reset the account that installed the service.",
+        "Stop and delete the malicious service after capturing evidence (event logs, service registry key).",
         "Hunt for the same ServiceFileName pattern and decoded indicators across the environment, then block any C2 destinations.",
         "Reset credentials that may be exposed, return the host to a known-good state and confirm no persistence is left."
       ],

@@ -21,7 +21,7 @@
       "why_it_matters": "Un volcado completo o de kernel puede contener credenciales y otros datos sensibles. Un atacante puede provocar el fallo, copiar el volcado y extraer secretos fuera de línea (acceso a credenciales, T1003.002) o recolectar datos locales (T1005).",
       "triage_steps": [
         "Revise el código de bugcheck del evento. Los códigos 0xE2 o 0xDEADDEAD (fallo provocado manualmente) y 0xEF (murió un proceso crítico) ameritan más análisis que las fallas comunes de drivers.",
-        "Anote la ruta y el tipo de volcado. Verifique si los valores de registro CrashControl (CrashDumpEnabled, DumpFile, CrashOnCtrlScroll) cambiaron recientemente y qué proceso o usuario los modificó.",
+        "Anote la ruta y el tipo de volcado. Verifique si los valores de registro de CrashControl (CrashDumpEnabled, DumpFile) o el valor CrashOnCtrlScroll del driver de teclado cambiaron recientemente y qué proceso o usuario los modificó.",
         "Revise el registro System en una ventana de +/- 15 minutos: eventos 41, 6008 y 1074, terminación de procesos o uso de herramientas (por ejemplo, NotMyFault) justo antes del fallo.",
         "Identifique a los usuarios con sesión iniciada antes del fallo y las sesiones remotas (RDP, recursos compartidos administrativos) hacia el equipo.",
         "Busque accesos posteriores al volcado, así como copias, compresión, transferencias por red o su eliminación.",
@@ -46,7 +46,7 @@
       "why_it_matters": "A kernel or full memory dump can hold credential material and other sensitive data. An attacker can force a crash, then copy the dump offline and extract secrets (credential access, T1003.002) or collect local data (T1005).",
       "triage_steps": [
         "Read the bugcheck code in the event. 0xE2 or 0xDEADDEAD (manually initiated crash) and 0xEF (critical process died) need more scrutiny than common driver faults.",
-        "Note the dump path and type. Check whether the CrashControl registry values (CrashDumpEnabled, DumpFile, CrashOnCtrlScroll) changed recently and by which process or user.",
+        "Note the dump path and type. Check whether the CrashControl registry values (CrashDumpEnabled, DumpFile) or the keyboard driver's CrashOnCtrlScroll value changed recently and by which process or user.",
         "Review the System log within +/- 15 minutes for events 41, 6008 and 1074, plus any process termination or tooling (for example NotMyFault) just before the crash.",
         "Identify the users logged on before the crash and any remote sessions (RDP, admin shares) to the host.",
         "Look for later access, copying, compression or network transfer of the dump file, and for deletion of the dump.",
