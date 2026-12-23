@@ -425,6 +425,8 @@ export const rulesQuerySchema = z.object({
   origin: ruleOriginSchema.optional(),
   supported: queryBooleanSchema.optional(),
   enabled: queryBooleanSchema.optional(),
+  /** Those that nothing they look at arrives for, or the others (S29). */
+  waiting: queryBooleanSchema.optional(),
   cursor: cursorSchema.optional(),
   limit: limitSchema,
 });
@@ -433,6 +435,8 @@ export type RulesQuery = z.infer<typeof rulesQuerySchema>;
 export const ruleListItemSchema = ruleMetaSchema.extend({
   /** Number of alerts the rule produced. */
   matches: z.number().int().min(0),
+  /** Nothing that it looks at arrives (S29). */
+  waiting: z.boolean(),
 });
 export type RuleListItem = z.infer<typeof ruleListItemSchema>;
 
@@ -443,6 +447,8 @@ export const ruleDetailResponseSchema = z.object({
   rule: ruleMetaSchema,
   /** The rule's YAML source text. */
   source: z.string(),
+  /** Nothing that it looks at arrives (S29). */
+  waiting: z.boolean(),
 });
 export type RuleDetailResponse = z.infer<typeof ruleDetailResponseSchema>;
 
@@ -503,6 +509,8 @@ export const attackResponseSchema = z.object({
           url: z.url(),
           /** Supported, enabled rules that map to the technique. */
           rules: countSchema,
+          /** Those of them that nothing they look at arrives for (S29). */
+          waiting: countSchema,
           /** Alerts in the time range that map to the technique. */
           alerts: countSchema,
         }),

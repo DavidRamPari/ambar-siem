@@ -535,6 +535,8 @@ export function createOrchestrator(
     newest: number | undefined;
     /** Newest event time accepted in the call (for the stream's last signal). */
     newestEventTime: number | undefined;
+    /** What the accepted events are for the rules (S29). */
+    arrivals: Set<string>;
   }
 
   async function processBatch(
@@ -627,6 +629,7 @@ export function createOrchestrator(
       if (state.newestEventTime === undefined || eventTime > state.newestEventTime) {
         state.newestEventTime = eventTime;
       }
+      for (const key of detector.arrivals?.(item.event.logsources) ?? []) state.arrivals.add(key);
     }
 
     const late = await admit(
@@ -659,6 +662,7 @@ export function createOrchestrator(
       streamId: null,
       newest: undefined,
       newestEventTime: undefined,
+      arrivals: new Set(),
     };
     if (streams) {
       state.streamId = await streams.resolve({
@@ -704,6 +708,7 @@ export function createOrchestrator(
           rejected: summary.rejected,
           late: summary.late,
           lastEventTs: state.newestEventTime === undefined ? null : new Date(state.newestEventTime),
+          arrivals: state.arrivals,
           at: ctx.receivedAt,
         });
       } catch (err) {
