@@ -38,6 +38,14 @@ describe('LiteralIndex', () => {
     expect(index.fieldOf(b)).toEqual({ slot: 1, field: 'CommandLine' });
   });
 
+  it('takes a literal that comes after the first value', () => {
+    const index = new LiteralIndex();
+    index.register(0, 'Image', 'suffix', '\\cmd.exe');
+    expect(index.match(0, 'c:\\a\\cmd.exe').size).toBe(1);
+    const late = index.register(0, 'Image', 'contains', '\\a\\');
+    expect(index.match(0, 'c:\\a\\cmd.exe').has(late)).toBe(true);
+  });
+
   it('agrees with naive matching on overlapping literals (Aho–Corasick failure links)', () => {
     let seed = 11;
     const next = () => {
