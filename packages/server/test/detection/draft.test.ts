@@ -86,6 +86,16 @@ describe('drafts', () => {
   const errorsOf = (text: string) =>
     checkRule(text, { ruleSet }).problems.filter(({ severity }) => severity === 'error');
 
+  it.each(['en', 'es'] as const)('says what to write without writing it (%s)', (language) => {
+    const { loaded } = checkRule(titled(exampleDraft({ ...OPTIONS, language })), { ruleSet });
+    // Whoever changes nothing but the title does not keep a hint as if it were theirs.
+    expect(loaded?.record.meta).toMatchObject({
+      title: 'x',
+      description: null,
+      falsepositives: [],
+    });
+  });
+
   it.each(['en', 'es'] as const)('has an example that only lacks a title (%s)', (language) => {
     const text = exampleDraft({ ...OPTIONS, language });
     expect(errorsOf(text).map(({ code, detail }) => [code, detail])).toEqual([

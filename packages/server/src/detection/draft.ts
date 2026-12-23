@@ -130,10 +130,13 @@ function compose(
   const from = Object.entries(logsource).map(([key, value]) => `    ${key}: ${valueOf(value)}`);
   return [
     `# ${words.title}`,
-    'title:',
+    // With its space, so that it can be written right after it.
+    'title: ',
     `id: ${id}`,
     'status: experimental',
-    `description: ${words.description}`,
+    // What to write is said beside it, not in it: a hint that nobody changes would be kept.
+    `# ${words.description}`,
+    'description: ',
     `author: ${valueOf(author)}`,
     `date: ${today}`,
     'tags:',
@@ -150,7 +153,7 @@ function compose(
     ),
     '    condition: selection',
     'falsepositives:',
-    `    - ${words.falsepositives}`,
+    `${COMMENT}${words.falsepositives}`,
     'level: medium',
     '',
   ].join('\n');
