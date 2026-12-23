@@ -92,7 +92,7 @@ None.
 
 ## Linux rules that read the parent process
 
-Sysmon for Linux logs a process started by a thread other than its parent's first with `-` in `ParentImage` and `ParentCommandLine` (microsoft/SysmonForLinux#253), and every child of a Java service is started that way ([DETECTION.md](DETECTION.md#sysmon-for-linux-and-the-parent-process)). These vendored rules read those fields: where a selection the condition needs reads them, the rule cannot match such a process; where only a filter does, the filter cannot exclude it.
+Sysmon for Linux logs a process started by a thread other than its parent's first with `-` in `ParentImage` and `ParentCommandLine` (microsoft/SysmonForLinux#253), and every child of a Java service is started that way; so are the jobs of cron, the login shells and, sooner or later, what a service starts ([DETECTION.md](DETECTION.md#sysmon-for-linux-and-the-parent-process)). These vendored rules read those fields: where a selection the condition needs reads them, the rule cannot match such a process; where only a filter does, the filter cannot exclude it. Of a parent it knows, Sysmon logs the first word of `ParentCommandLine` and Ámbar completes it.
 
 - Rules: 12 (9 in a selection, 3 only in a filter)
 

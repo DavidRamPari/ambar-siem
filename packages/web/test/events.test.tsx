@@ -183,6 +183,23 @@ describe('events page', () => {
     expect(within(dialog).getByText('sudo.command')).toBeInTheDocument();
   });
 
+  it('says when the command line of the parent process was completed (S15b)', async () => {
+    const event = mockDb().events.find((e) => e.source === 'sysmon_linux');
+    renderApp({ path: `/events?event=${event?.id ?? ''}`, language: 'en' });
+    const dialog = await screen.findByRole('dialog', { name: 'Event detail' });
+    expect(
+      await within(dialog).findByText(/Sysmon logged only “\/bin\/bash”\. Ámbar took the rest/),
+    ).toBeInTheDocument();
+    const row = within(dialog).getByRole('rowheader', { name: 'ParentCommandLine' }).closest('tr');
+    expect(row).toHaveTextContent('/bin/bash /opt/inventario/bin/export-stock');
+    // The buttons are beside the value, in its cell: a column of their own left it no room.
+    const cell = within(row as HTMLElement).getByRole('cell');
+    expect(within(cell).getAllByRole('button')).toHaveLength(3);
+    // What the machine wrote is still what it wrote.
+    const raw = within(dialog).getByText(/^\d{4}-.*sysmon: <Event>/);
+    expect(raw).toHaveTextContent('<Data Name="ParentCommandLine">/bin/bash</Data>');
+  });
+
   it('narrows the search from the drawer of an event', async () => {
     const user = userEvent.setup();
     const event = mockDb().events.find((e) => e.action === 'sudo_not_in_sudoers');

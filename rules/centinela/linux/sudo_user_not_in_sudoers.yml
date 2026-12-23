@@ -2,11 +2,12 @@ title: Sudo attempt by a user not in sudoers
 id: b7b1255e-2d9d-4c62-ae0f-b373fd8a9212
 name: centinela-sudo-user-not-in-sudoers
 status: experimental
-description: A user who is not allowed to use sudo tried to run a command through it. Legitimate users rarely do this; an attacker on a low-privileged account often does.
+description: A user who is not allowed to use sudo tried to run a command through it, or asked with sudo -l what it could run. Legitimate users rarely do this; an attacker on a low-privileged account often does, and sudo -l is among the first things tried from a web shell.
 references:
     - https://attack.mitre.org/techniques/T1548/003/
 author: DavidRamPari
 date: 2026-10-26
+modified: 2026-12-22
 tags:
     - attack.privilege-escalation
     - attack.defense-evasion
@@ -15,9 +16,17 @@ logsource:
     product: linux
     service: sudo
 detection:
-    selection:
+    selection_not_listed:
         event.action: sudo_not_in_sudoers
-    condition: selection
+    selection_list_refused: # What sudo writes for "sudo -l" instead of "user NOT in sudoers"
+        event.action: sudo_command_denied
+        sudo.reason: command not allowed
+        sudo.command: list
+    selection_other_host:
+        event.action: sudo_command_denied
+        sudo.reason: user NOT authorized on host
+    condition: 1 of selection_*
 falsepositives:
     - New staff who have not been granted sudo yet
+    - A user with some sudo rights who asks for those of another one (sudo -l -U)
 level: medium

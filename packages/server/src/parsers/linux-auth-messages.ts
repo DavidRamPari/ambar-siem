@@ -32,8 +32,18 @@ interface Matcher {
 export const SSHD_PROGRAMS: ReadonlySet<string> = new Set(['sshd', 'sshd-session', 'sshd-auth']);
 const SUDO_PROGRAMS: ReadonlySet<string> = new Set(['sudo']);
 const USERADD_PROGRAMS: ReadonlySet<string> = new Set(['useradd']);
+const USERDEL_PROGRAMS: ReadonlySet<string> = new Set(['userdel']);
+const USERMOD_PROGRAMS: ReadonlySet<string> = new Set(['usermod']);
+const PASSWD_PROGRAMS: ReadonlySet<string> = new Set(['passwd']);
+const GROUPMOD_PROGRAMS: ReadonlySet<string> = new Set(['groupmod']);
+/** They change one thing of an account and say it the same way. */
+const ACCOUNT_DETAIL_PROGRAMS: ReadonlySet<string> = new Set(['chsh', 'chfn']);
+const CHAGE_PROGRAMS: ReadonlySet<string> = new Set(['chage']);
 const GROUPADD_PROGRAMS: ReadonlySet<string> = new Set(['useradd', 'groupadd']);
+const GROUPDEL_PROGRAMS: ReadonlySet<string> = new Set(['userdel', 'groupdel']);
 const GROUP_MEMBER_PROGRAMS: ReadonlySet<string> = new Set(['useradd', 'usermod', 'gpasswd']);
+const GROUP_LEAVE_PROGRAMS: ReadonlySet<string> = new Set(['userdel', 'usermod', 'gpasswd']);
+const GPASSWD_PROGRAMS: ReadonlySet<string> = new Set(['gpasswd']);
 const SU_PROGRAMS: ReadonlySet<string> = new Set(['su']);
 const LOGIND_PROGRAMS: ReadonlySet<string> = new Set(['systemd-logind']);
 
@@ -103,41 +113,68 @@ function sshEvent(
 }
 
 /**
- * sudo's own lines: `U : [N incorrect password attempts ; | user NOT in sudoers ; ]
- * TTY=T ; PWD=D ; USER=R ; [GROUP=G ; ENV=... ;] COMMAND=C`. COMMAND is always last and may
- * itself contain " ; ", so it takes the rest of the line.
+ * sudo's own lines: `U : [reason ; ][TTY=T ; ]PWD=D ; USER=R ; [GROUP=G ; ENV=... ; ]COMMAND=C`.
+ *
+ * - The first part is a reason when sudo refused: it is the only one that is not a name in
+ *   capitals and its value.
+ * - `TTY` is there only when the command came from a terminal. sudo leaves it out for a web
+ *   shell, a cron job, a script or `ssh host sudo ...` (S15b).
+ * - COMMAND is always last and may itself contain " ; ", so it takes the rest of the line.
+ *   Only a refusal can come without it (`unknown user U`).
+ * - A command that does not fit in a line of syslog goes on in others, `U : (command
+ *   continued) ...`, which have none of the rest: not even whether sudo ran it.
  */
-const SUDO_LINE =
-  /^(\S+) : (?:(\d+) incorrect password attempts? ; |(user NOT in sudoers) ; )?(TTY=.*)$/;
+const SUDO_LINE = /^(\S+) : (\(command continued\) )?(.*)$/;
+const SUDO_KEY = /^[A-Z]+=/;
+const SUDO_WRONG_PASSWORD = /^(\d+) incorrect password attempts?$/;
+const SUDO_SEPARATOR = ' ; ';
 
 export function classifySudoLine(message: string): Classified | undefined {
   const m = SUDO_LINE.exec(message);
   if (!m) return undefined;
-  const [, user, attempts, notInSudoers, rest = ''] = m;
+  const [, user, continued, line = ''] = m;
+  if (continued !== undefined) {
+    return {
+      action: 'sudo_command_continued',
+      outcome: 'unknown',
+      category: 'process',
+      user,
+      fields: { 'sudo.command': line },
+    };
+  }
+  let remaining = line;
+  let reason: string | undefined;
+  if (!SUDO_KEY.test(remaining)) {
+    const end = remaining.indexOf(SUDO_SEPARATOR);
+    if (end === -1) return undefined;
+    reason = remaining.slice(0, end);
+    remaining = remaining.slice(end + SUDO_SEPARATOR.length);
+  }
   const values = new Map<string, string>();
-  let remaining = rest;
   for (;;) {
     if (remaining.startsWith('COMMAND=')) {
       values.set('COMMAND', remaining.slice('COMMAND='.length));
       break;
     }
     const eq = remaining.indexOf('=');
-    const end = remaining.indexOf(' ; ');
+    const end = remaining.indexOf(SUDO_SEPARATOR);
     if (eq <= 0 || end === -1 || eq > end) break;
     values.set(remaining.slice(0, eq), remaining.slice(eq + 1, end));
-    remaining = remaining.slice(end + 3);
+    remaining = remaining.slice(end + SUDO_SEPARATOR.length);
   }
   const command = values.get('COMMAND');
-  if (command === undefined) return undefined;
+  if (command === undefined && (reason === undefined || !values.has('USER'))) return undefined;
+  const attempts = reason === undefined ? undefined : SUDO_WRONG_PASSWORD.exec(reason)?.[1];
   const fields = {
     'sudo.command': command,
     'sudo.target_user': values.get('USER'),
     'sudo.tty': values.get('TTY'),
     'sudo.pwd': values.get('PWD'),
     'sudo.failed_attempts': parseCount(attempts),
+    'sudo.reason': reason,
   };
-  if (notInSudoers !== undefined) {
-    return { action: 'sudo_not_in_sudoers', outcome: 'failure', category: 'iam', user, fields };
+  if (reason === undefined) {
+    return { action: 'sudo_command', outcome: 'success', category: 'process', user, fields };
   }
   if (attempts !== undefined) {
     return {
@@ -148,7 +185,10 @@ export function classifySudoLine(message: string): Classified | undefined {
       fields,
     };
   }
-  return { action: 'sudo_command', outcome: 'success', category: 'process', user, fields };
+  if (reason === 'user NOT in sudoers') {
+    return { action: 'sudo_not_in_sudoers', outcome: 'failure', category: 'iam', user, fields };
+  }
+  return { action: 'sudo_command_denied', outcome: 'failure', category: 'iam', user, fields };
 }
 
 const MATCHERS: readonly Matcher[] = [
@@ -207,6 +247,32 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SSHD_PROGRAMS,
+    pattern:
+      /^Disconnecting (?:(authenticating|invalid) user (.*) )?(\S+) port (\d+): (.*?)(?: \[preauth\])?$/,
+    classify: (m) =>
+      sshEvent('ssh_disconnect', 'failure', 'session', m[2], m[3], m[4], {
+        'ssh.invalid_user': m[1] === undefined ? undefined : m[1] === 'invalid',
+        'ssh.reason': m[5],
+      }),
+  },
+  {
+    programs: SSHD_PROGRAMS,
+    pattern: /^Unable to negotiate with (\S+) port (\d+): (.*?)(?: \[preauth\])?$/,
+    classify: (m) =>
+      sshEvent('ssh_negotiation_failure', 'failure', 'session', undefined, m[1], m[2], {
+        'ssh.reason': m[3],
+      }),
+  },
+  {
+    programs: SSHD_PROGRAMS,
+    pattern: /^banner exchange: Connection from (\S+) port (\d+): (.*)$/,
+    classify: (m) =>
+      sshEvent('ssh_negotiation_failure', 'failure', 'session', undefined, m[1], m[2], {
+        'ssh.reason': m[3],
+      }),
+  },
+  {
+    programs: SSHD_PROGRAMS,
     pattern: /^pam_unix\(sshd:auth\): authentication failure; (.*)$/,
     classify: (m) => {
       const pairs = parsePamPairs(m[1] ?? '');
@@ -234,6 +300,17 @@ const MATCHERS: readonly Matcher[] = [
         user: nonEmpty(pairs.get('user')) ?? nonEmpty(pairs.get('ruser')),
       };
     },
+  },
+  {
+    // No password was typed: there is no terminal to ask for it, or the input ended.
+    programs: SUDO_PROGRAMS,
+    pattern: /^pam_unix\(sudo(?:-i)?:auth\): auth could not identify password for \[(.*)\]$/,
+    classify: (m) => ({
+      action: 'sudo_auth_failure',
+      outcome: 'failure',
+      category: 'authentication',
+      user: nonEmpty(m[1]),
+    }),
   },
 
   // --- account management ---------------------------------------------------------------
@@ -287,12 +364,164 @@ const MATCHERS: readonly Matcher[] = [
     }),
   },
   {
-    pattern: /^pam_unix\(passwd:chauthtok\): password changed for (\S+)$/,
+    // `gpasswd -M`, which is what `adduser U G` and `deluser U G` run on Debian and Ubuntu.
+    // The list is who the group has from now on, so it does not say who came or left.
+    programs: GPASSWD_PROGRAMS,
+    pattern: /^members of group (\S+) set by (\S+) to (\S+)$/,
+    classify: (m) => ({
+      action: 'group_members_set',
+      outcome: 'success',
+      category: 'iam',
+      user: m[3]?.includes(',') === true ? undefined : m[3],
+      fields: { 'group.name': m[1], 'group.members': m[3], 'user.changes.by': m[2] },
+    }),
+  },
+  {
+    programs: GROUP_LEAVE_PROGRAMS,
+    pattern: /^delete '([^']+)' from (shadow )?group '([^']+)'$/,
+    classify: (m) => ({
+      action: 'user_removed_from_group',
+      outcome: 'success',
+      category: 'iam',
+      user: m[1],
+      fields: { 'group.name': m[3], 'group.shadow': m[2] !== undefined },
+    }),
+  },
+  {
+    programs: GPASSWD_PROGRAMS,
+    pattern: /^user (\S+) removed by (\S+) from group (\S+)$/,
+    classify: (m) => ({
+      action: 'user_removed_from_group',
+      outcome: 'success',
+      category: 'iam',
+      user: m[1],
+      fields: { 'group.name': m[3], 'user.changes.by': m[2] },
+    }),
+  },
+  {
+    programs: USERDEL_PROGRAMS,
+    pattern: /^delete user '([^']+)'$/,
+    classify: (m) => ({ action: 'user_deleted', outcome: 'success', category: 'iam', user: m[1] }),
+  },
+  {
+    programs: GROUPDEL_PROGRAMS,
+    pattern: /^removed (shadow )?group '([^']+)' owned by '[^']+'$/,
+    classify: (m) => ({
+      action: 'group_deleted',
+      outcome: 'success',
+      category: 'iam',
+      fields: { 'group.name': m[2], 'group.shadow': m[1] !== undefined },
+    }),
+  },
+  {
+    programs: GROUPDEL_PROGRAMS,
+    pattern: /^group '([^']+)' removed$/,
+    classify: (m) => ({
+      action: 'group_deleted',
+      outcome: 'success',
+      category: 'iam',
+      fields: { 'group.name': m[1] },
+    }),
+  },
+  {
+    // It says the same of each file it writes; this is the one that has the groups.
+    programs: GROUPMOD_PROGRAMS,
+    pattern: /^group changed in \/etc\/group \(group ([^/]+)\/(\d+), (.*)\)$/,
+    classify: (m) => ({
+      action: 'group_changed',
+      outcome: 'success',
+      category: 'iam',
+      fields: { 'group.name': m[1], 'group.id': m[2], 'group.changes': m[3] },
+    }),
+  },
+  {
+    // An administrator of a group can add members to it, and so can who knows its password.
+    programs: GPASSWD_PROGRAMS,
+    pattern: /^(administrators|password) of group (\S+) (set|changed|removed) by (\S+)( to \S*)?$/,
+    classify: (m) => ({
+      action: 'group_changed',
+      outcome: 'success',
+      category: 'iam',
+      fields: {
+        'group.name': m[2],
+        'group.changes': `${m[1]} ${m[3]}${m[5] ?? ''}`,
+        'user.changes.by': m[4],
+      },
+    }),
+  },
+  {
+    programs: USERMOD_PROGRAMS,
+    pattern: /^change user '([^']+)' password$/,
     classify: (m) => ({
       action: 'password_changed',
       outcome: 'success',
       category: 'iam',
       user: m[1],
+    }),
+  },
+  {
+    programs: USERMOD_PROGRAMS,
+    pattern: /^change user name '([^']+)' to '([^']+)'$/,
+    classify: (m) => ({
+      action: 'user_changed',
+      outcome: 'success',
+      category: 'iam',
+      user: m[1],
+      fields: { 'user.changes': `name to '${m[2]}'` },
+    }),
+  },
+  {
+    // The shell, the home, the number (`UID from '1001' to '0'`), the password locked or not.
+    programs: USERMOD_PROGRAMS,
+    pattern: /^(change|lock|unlock) user '([^']+)' (.*)$/,
+    classify: (m) => ({
+      action: 'user_changed',
+      outcome: 'success',
+      category: 'iam',
+      user: m[2],
+      fields: { 'user.changes': m[1] === 'change' ? m[3] : `${m[1]} ${m[3]}` },
+    }),
+  },
+  {
+    programs: ACCOUNT_DETAIL_PROGRAMS,
+    pattern: /^changed user '([^']+)' (.*)$/,
+    classify: (m) => ({
+      action: 'user_changed',
+      outcome: 'success',
+      category: 'iam',
+      user: m[1],
+      fields: { 'user.changes': m[2] },
+    }),
+  },
+  {
+    programs: CHAGE_PROGRAMS,
+    pattern: /^changed password expiry for (\S+)$/,
+    classify: (m) => ({
+      action: 'user_changed',
+      outcome: 'success',
+      category: 'iam',
+      user: m[1],
+      fields: { 'user.changes': 'password expiry' },
+    }),
+  },
+  {
+    pattern: /^pam_unix\((?:ch)?passwd:chauthtok\): password changed for (\S+)$/,
+    classify: (m) => ({
+      action: 'password_changed',
+      outcome: 'success',
+      category: 'iam',
+      user: m[1],
+    }),
+  },
+  {
+    programs: PASSWD_PROGRAMS,
+    pattern: /^password for '([^']+)' changed by '([^']+)'$/,
+    classify: (m) => ({
+      action: 'password_changed',
+      outcome: 'success',
+      category: 'iam',
+      user: m[1],
+      fields: { 'user.changes.by': m[2] },
     }),
   },
 

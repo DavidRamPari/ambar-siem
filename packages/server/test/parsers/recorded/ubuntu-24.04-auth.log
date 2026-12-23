@@ -1,0 +1,162 @@
+2026-12-23T01:33:15.490551+00:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user01(uid=1000)
+2026-12-23T01:33:19.493801+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/bin/systemctl restart sysmon
+2026-12-23T01:33:20.384916+00:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-23T01:33:27.608236+00:00 host01 sshd[8159]: Invalid user admin from 127.0.0.1 port 38988
+2026-12-23T01:33:27.612422+00:00 host01 sshd[8159]: pam_unix(sshd:auth): check pass; user unknown
+2026-12-23T01:33:27.612497+00:00 host01 sshd[8159]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 
+2026-12-23T01:33:29.994917+00:00 host01 sshd[8159]: Failed password for invalid user admin from 127.0.0.1 port 38988 ssh2
+2026-12-23T01:33:31.803478+00:00 host01 sshd[8159]: Connection closed by invalid user admin 127.0.0.1 port 38988 [preauth]
+2026-12-23T01:34:09.512562+00:00 host01 sshd[8207]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1  user=user01
+2026-12-23T01:34:11.995165+00:00 host01 sshd[8207]: Failed password for user01 from 127.0.0.1 port 60018 ssh2
+2026-12-23T01:34:13.402173+00:00 host01 sshd[8207]: Connection closed by authenticating user user01 127.0.0.1 port 60018 [preauth]
+2026-12-23T01:34:13.585557+00:00 host01 sshd[8211]: Accepted publickey for user01 from 127.0.0.1 port 60026 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000001
+2026-12-23T01:34:13.588646+00:00 host01 sshd[8211]: pam_unix(sshd:session): session opened for user user01(uid=1000) by user01(uid=0)
+2026-12-23T01:34:13.594900+00:00 host01 systemd-logind[799]: New session 47 of user user01.
+2026-12-23T01:34:13.708409+00:00 host01 sshd[8258]: Received disconnect from 127.0.0.1 port 60026:11: disconnected by user
+2026-12-23T01:34:13.708551+00:00 host01 sshd[8258]: Disconnected from user user01 127.0.0.1 port 60026
+2026-12-23T01:34:13.709333+00:00 host01 sshd[8211]: pam_unix(sshd:session): session closed for user user01
+2026-12-23T01:34:13.716477+00:00 host01 systemd-logind[799]: Session 47 logged out. Waiting for processes to exit.
+2026-12-23T01:34:13.717574+00:00 host01 systemd-logind[799]: Removed session 47.
+2026-12-23T01:34:13.720997+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:34:13.763026+00:00 host01 useradd[8264]: new group: name=user02, GID=1001
+2026-12-23T01:34:13.763129+00:00 host01 useradd[8264]: new user: name=user02, UID=1001, GID=1001, home=/home/user02, shell=/bin/bash, from=none
+2026-12-23T01:34:13.890463+00:00 host01 chpasswd[8275]: pam_unix(chpasswd:chauthtok): password changed for user02
+2026-12-23T01:34:13.908418+00:00 host01 sudo:      user01 : PWD=/tmp/capture ; USER=user02 ; COMMAND=/usr/bin/bash -c 'cd; sudo -S id < secret'
+2026-12-23T01:34:13.909219+00:00 host01 sudo: pam_unix(sudo:session): session opened for user user02(uid=1001) by user01(uid=1000)
+2026-12-23T01:34:13.947349+00:00 host01 sudo: user02 : user NOT in sudoers ; PWD=/home/user02 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:34:13.952438+00:00 host01 sudo: pam_unix(sudo:session): session closed for user user02
+2026-12-23T01:34:13.985479+00:00 host01 userdel[8284]: delete user 'user02'
+2026-12-23T01:34:13.986315+00:00 host01 userdel[8284]: removed group 'user02' owned by 'user02'
+2026-12-23T01:34:13.986436+00:00 host01 userdel[8284]: removed shadow group 'user02' owned by 'user02'
+2026-12-23T01:34:21.641108+00:00 host01 sshd[8316]: Accepted publickey for user01 from fe80::3%eth0 port 54892 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000002
+2026-12-23T01:34:22.239863+00:00 host01 sshd[8372]: Received disconnect from fe80::3%eth0 port 54892:11: disconnected by user
+2026-12-23T01:34:22.239939+00:00 host01 sshd[8372]: Disconnected from user user01 fe80::3%eth0 port 54892
+2026-12-23T01:36:46.175943+00:00 host01 groupadd[8894]: group added to /etc/group: name=user05, GID=1002
+2026-12-23T01:36:46.180447+00:00 host01 groupadd[8894]: group added to /etc/gshadow: name=user05
+2026-12-23T01:36:46.181724+00:00 host01 groupadd[8894]: new group: name=user05, GID=1002
+2026-12-23T01:36:46.244974+00:00 host01 chfn[8914]: changed user 'user05' information
+2026-12-23T01:36:46.265929+00:00 host01 gpasswd[8922]: members of group users set by root to user05
+2026-12-23T01:36:46.517336+00:00 host01 usermod[8975]: add 'user06' to group 'sudo'
+2026-12-23T01:36:46.517416+00:00 host01 usermod[8975]: add 'user06' to shadow group 'sudo'
+2026-12-23T01:36:46.553303+00:00 host01 gpasswd[8983]: user user05 added by root to group user07
+2026-12-23T01:36:46.606139+00:00 host01 usermod[8992]: add 'user04' to group 'user07'
+2026-12-23T01:36:46.606442+00:00 host01 usermod[8992]: add 'user04' to shadow group 'user07'
+2026-12-23T01:36:46.635775+00:00 host01 passwd[9000]: password for 'user05' changed by 'root'
+2026-12-23T01:36:46.673282+00:00 host01 chage[9016]: changed password expiry for user05
+2026-12-23T01:36:46.686101+00:00 host01 usermod[9021]: change user 'user04' shell from '/bin/bash' to '/usr/sbin/nologin'
+2026-12-23T01:36:46.705022+00:00 host01 usermod[9029]: change user 'user04' shell from '/usr/sbin/nologin' to '/bin/bash'
+2026-12-23T01:36:46.752237+00:00 host01 gpasswd[9044]: user user05 removed by root from group user07
+2026-12-23T01:36:46.776370+00:00 host01 sudo:      user01 : PWD=/tmp/capture2 ; USER=www-data ; COMMAND=/usr/bin/id
+2026-12-23T01:36:46.777354+00:00 host01 sudo: pam_unix(sudo:session): session opened for user www-data(uid=33) by user01(uid=1000)
+2026-12-23T01:36:46.778998+00:00 host01 sudo: pam_unix(sudo:session): session closed for user www-data
+2026-12-23T01:36:46.785358+00:00 host01 sudo:      user01 : PWD=/tmp/capture2 ; USER=user01 ; GROUP=adm ; COMMAND=/usr/bin/id
+2026-12-23T01:36:46.794337+00:00 host01 sudo:      user01 : PWD=/tmp/capture2 ; USER=root ; ENV=FOO=bar ; COMMAND=/usr/bin/id
+2026-12-23T01:36:46.802757+00:00 host01 sudo:      user01 : PWD=/root ; USER=root ; COMMAND=/bin/bash --login -c true
+2026-12-23T01:36:46.803422+00:00 host01 sudo: pam_unix(sudo-i:session): session opened for user root(uid=0) by user01(uid=1000)
+2026-12-23T01:36:46.818269+00:00 host01 sudo: pam_unix(sudo-i:session): session closed for user root
+2026-12-23T01:36:46.824424+00:00 host01 sudo:      user01 : PWD=/tmp/capture2 ; USER=root ; COMMAND=/bin/bash -c true
+2026-12-23T01:36:46.832969+00:00 host01 sudo:      user01 : PWD=/tmp/capture2 ; USER=root ; COMMAND=/bin/true -- /etc/hostname
+2026-12-23T01:36:46.847761+00:00 host01 sudo:      user01 : PWD=/tmp/capture2 ; USER=root ; COMMAND=/bin/echo 'a ; COMMAND=/bin/false ; b'
+2026-12-23T01:36:46.857467+00:00 host01 sudo:      user01 : PWD=/tmp/capture2 ; USER=root ; COMMAND=/bin/echo 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151 152 153 154 155 156 157 158 159 160 161 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 177 178 179 180 181 182 183 184 185 186 187 188 189 190 191 192 193 194 195 196 197 198 199 200 201 202 203 204 205 206 207 208 209 210 211 212 213 214 215 216 217 218 219 220 221 222 223 224 225 226 227 228 229 230 231 232 233 234 235 236 237 238 239 240 241 242 243 244 245 246 247 248 249 250 251 252 253
+2026-12-23T01:36:46.857620+00:00 host01 sudo:      user01 : (command continued) 254 255 256 257 258 259 260 261 262 263 264 265 266 267 268 269 270 271 272 273 274 275 276 277 278 279 280 281 282 283 284 285 286 287 288 289 290 291 292 293 294 295 296 297 298 299 300 301 302 303 304 305 306 307 308 309 310 311 312 313 314 315 316 317 318 319 320 321 322 323 324 325 326 327 328 329 330 331 332 333 334 335 336 337 338 339 340 341 342 343 344 345 346 347 348 349 350 351 352 353 354 355 356 357 358 359 360 361 362 363 364 365 366 367 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382 383 384 385 386 387 388 389 390 391 392 393 394 395 396 397 398 399 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 428 429 430 431 432 433 434 435 436 437 438 439 440 441 442 443 444 445 446 447 448 449 450 451 452 453 454 455 456 457 458 459 460 461 462 463 464 465 466 467 468 469 470 471 472 473 474 475 476 477 478 479 480 481 482 483 484 485 486
+2026-12-23T01:36:46.904713+00:00 host01 sudo:  user06 : PWD=/home/user06 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:36:46.925034+00:00 host01 sudo:  user06 : a password is required ; PWD=/home/user06 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:36:46.972120+00:00 host01 sudo: pam_unix(sudo:auth): authentication failure; logname=user01 uid=1003 euid=0 tty= ruser=user06 rhost=  user=user06
+2026-12-23T01:36:53.445312+00:00 host01 sudo:  user06 : 3 incorrect password attempts ; PWD=/home/user06 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:36:54.842560+00:00 host01 sudo: pam_unix(sudo:auth): conversation failed
+2026-12-23T01:36:54.843117+00:00 host01 sudo: pam_unix(sudo:auth): auth could not identify password for [user06]
+2026-12-23T01:36:54.843363+00:00 host01 sudo:  user06 : 1 incorrect password attempt ; PWD=/home/user06 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:36:54.953700+00:00 host01 sudo:  user04 : command not allowed ; PWD=/home/user04 ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+2026-12-23T01:36:55.040927+00:00 host01 sudo:  user05 : user NOT in sudoers ; PWD=/home/user05 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:37:00.802754+00:00 host01 sudo:  user05 : user NOT in sudoers ; PWD=/home/user05 ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+2026-12-23T01:37:00.862615+00:00 host01 sudo:  user05 : command not allowed ; PWD=/home/user05 ; USER=root ; COMMAND=list
+2026-12-23T01:37:00.891114+00:00 host01 sudo: pam_unix(sudo:auth): auth could not identify password for [www-data]
+2026-12-23T01:37:00.891181+00:00 host01 sudo: www-data : command not allowed ; PWD=/var/www ; USER=root ; COMMAND=list
+2026-12-23T01:37:00.900357+00:00 host01 sudo:      user01 : TTY=pts/0 ; PWD=/tmp/capture2 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:37:00.957913+00:00 host01 sudo:  user05 : user NOT in sudoers ; TTY=pts/0 ; PWD=/home/user05 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:37:01.015068+00:00 host01 sudo: pam_unix(sudo:auth): authentication failure; logname=user01 uid=1003 euid=0 tty=/dev/pts/0 ruser=user06 rhost=  user=user06
+2026-12-23T01:37:07.129784+00:00 host01 sudo:  user06 : 3 incorrect password attempts ; TTY=pts/0 ; PWD=/home/user06 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:37:08.196497+00:00 host01 su: pam_unix(su-l:auth): authentication failure; logname=user01 uid=1002 euid=0 tty=/dev/pts/0 ruser=user05 rhost=  user=root
+2026-12-23T01:37:10.112003+00:00 host01 su[9135]: FAILED SU (to root) user05 on pts/0
+2026-12-23T01:37:12.240169+00:00 host01 su[9136]: (to user05) user05 on pts/1
+2026-12-23T01:37:12.241251+00:00 host01 su[9136]: pam_unix(su:session): session opened for user user05(uid=1002) by user01(uid=1002)
+2026-12-23T01:37:12.248118+00:00 host01 su[9136]: pam_unix(su:session): session closed for user user05
+2026-12-23T01:37:16.245574+00:00 host01 su: pam_unix(su-l:auth): authentication failure; logname=user01 uid=1002 euid=0 tty=/dev/pts/2 ruser=user05 rhost=  user=user06
+2026-12-23T01:37:18.261443+00:00 host01 su[9138]: FAILED SU (to user06) user05 on pts/2
+2026-12-23T01:37:19.286374+00:00 host01 su[9140]: (to user06) root on none
+2026-12-23T01:37:19.287784+00:00 host01 su[9140]: pam_unix(su-l:session): session opened for user user06(uid=1003) by user01(uid=0)
+2026-12-23T01:37:19.300225+00:00 host01 su[9140]: pam_unix(su-l:session): session closed for user user06
+2026-12-23T01:37:19.960419+00:00 host01 sshd[9203]: Connection closed by authenticating user root 127.0.0.1 port 48468 [preauth]
+2026-12-23T01:37:20.181011+00:00 host01 sshd[9207]: error: maximum authentication attempts exceeded for user01 from 127.0.0.1 port 48482 ssh2 [preauth]
+2026-12-23T01:37:20.184125+00:00 host01 sshd[9207]: Disconnecting authenticating user user01 127.0.0.1 port 48482: Too many authentication failures [preauth]
+2026-12-23T01:37:20.366833+00:00 host01 sshd[9210]: Invalid user user08 odd from 203.0.113.2 port 1 from 127.0.0.1 port 48488
+2026-12-23T01:37:22.069194+00:00 host01 sshd[9210]: Failed password for invalid user user08 odd from 203.0.113.2 port 1 from 127.0.0.1 port 48488 ssh2
+2026-12-23T01:37:26.737013+00:00 host01 sshd[9210]: Connection closed by invalid user user08 odd from 203.0.113.2 port 1 127.0.0.1 port 48488 [preauth]
+2026-12-23T01:37:26.737117+00:00 host01 sshd[9210]: PAM 2 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1 
+2026-12-23T01:37:26.899651+00:00 host01 sshd[9216]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1  user=root
+2026-12-23T01:37:29.091516+00:00 host01 sshd[9216]: Failed password for root from 127.0.0.1 port 58398 ssh2
+2026-12-23T01:37:42.794379+00:00 host01 sshd[9216]: error: maximum authentication attempts exceeded for root from 127.0.0.1 port 58398 ssh2 [preauth]
+2026-12-23T01:37:42.794457+00:00 host01 sshd[9216]: Disconnecting authenticating user root 127.0.0.1 port 58398: Too many authentication failures [preauth]
+2026-12-23T01:37:42.794488+00:00 host01 sshd[9216]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=127.0.0.1  user=root
+2026-12-23T01:37:42.794518+00:00 host01 sshd[9216]: PAM service(sshd) ignoring max retries; 6 > 3
+2026-12-23T01:37:42.809384+00:00 host01 sshd[9225]: Unable to negotiate with 127.0.0.1 port 51348: no matching host key type found. Their offer: ssh-rsa [preauth]
+2026-12-23T01:37:42.823264+00:00 host01 sshd[9228]: Unable to negotiate with 127.0.0.1 port 51364: no matching key exchange method found. Their offer: diffie-hellman-group1-sha1,ext-info-c,person03@example.com [preauth]
+2026-12-23T01:37:42.836768+00:00 host01 sshd[9231]: Connection closed by 127.0.0.1 port 51372
+2026-12-23T01:37:42.837948+00:00 host01 sshd[9234]: banner exchange: Connection from 127.0.0.1 port 51386: invalid format
+2026-12-23T01:37:44.983772+00:00 host01 sshd[9239]: Connection closed by 127.0.0.1 port 51406 [preauth]
+2026-12-23T01:37:45.135381+00:00 host01 sshd[9242]: Unable to negotiate with 127.0.0.1 port 51434: no matching host key type found. Their offer: person04@example.com [preauth]
+2026-12-23T01:38:01.576298+00:00 host01 CRON[9316]: pam_unix(cron:session): session opened for user user01(uid=1000) by user01(uid=0)
+2026-12-23T01:38:01.580487+00:00 host01 CRON[9316]: pam_unix(cron:session): session closed for user user01
+2026-12-23T01:38:02.214995+00:00 host01 userdel[9321]: delete 'user04' from group 'user07'
+2026-12-23T01:38:02.216420+00:00 host01 userdel[9321]: delete 'user04' from shadow group 'user07'
+2026-12-23T01:38:02.343498+00:00 host01 userdel[9336]: delete 'user05' from group 'users'
+2026-12-23T01:38:02.344506+00:00 host01 userdel[9336]: delete 'user05' from shadow group 'users'
+2026-12-23T01:38:02.398049+00:00 host01 userdel[9345]: delete 'user06' from group 'sudo'
+2026-12-23T01:38:02.398916+00:00 host01 userdel[9345]: delete 'user06' from shadow group 'sudo'
+2026-12-23T01:38:02.447987+00:00 host01 groupdel[9354]: group 'user07' removed from /etc/group
+2026-12-23T01:38:02.451582+00:00 host01 groupdel[9354]: group 'user07' removed from /etc/gshadow
+2026-12-23T01:38:02.452949+00:00 host01 groupdel[9354]: group 'user07' removed
+2026-12-23T01:40:32.645255+00:00 host01 sudo:  user06 : a password is required ; PWD=/home/user06 ; USER=root ; COMMAND=list
+2026-12-23T01:40:32.693312+00:00 host01 sudo:  user05 : user NOT authorized on host ; PWD=/home/user05 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:40:32.803576+00:00 host01 sudo:  user04 : sorry, you are not allowed to set the following environment variables: LD_PRELOAD ; PWD=/home/user04 ; USER=root ; ENV=LD_PRELOAD=/x ; COMMAND=/usr/bin/id
+2026-12-23T01:40:32.819550+00:00 host01 sudo:  user04 : unknown user user09 ; PWD=/home/user04 ; USER=user09 ; 
+2026-12-23T01:40:32.867575+00:00 host01 sudo:  user04 : command not allowed ; PWD=/home/user04 ; USER=www-data ; COMMAND=/usr/bin/id
+2026-12-23T01:40:32.914328+00:00 host01 sudo:  user04 : user not allowed to change root directory to / ; PWD=/home/user04 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:40:33.007410+00:00 host01 sudo:  user06 : user not allowed to change directory to /tmp ; PWD=/home/user06 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:40:33.032960+00:00 host01 sudo:  user04 : no tty ; PWD=/home/user04 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:40:33.047657+00:00 host01 sudo:      user01 : HOST=host01 ; PWD=/tmp/capture3 ; USER=root ; COMMAND=/usr/bin/false
+2026-12-23T01:40:33.050841+00:00 host01 sudo:      user01 : HOST=host01 ; PWD=/tmp/capture3 ; USER=root ; COMMAND=/usr/bin/false ; EXIT=1
+2026-12-23T01:40:33.057042+00:00 host01 sudo:      user01 : HOST=host01 ; PWD=/tmp/capture3 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:40:33.059556+00:00 host01 sudo:      user01 : HOST=host01 ; PWD=/tmp/capture3 ; USER=root ; COMMAND=/usr/bin/id ; EXIT=0
+2026-12-23T01:40:33.067351+00:00 host01 sudo:      user01 : HOST=host01 ; PWD=/tmp/capture3 ; USER=root ; COMMAND=/usr/bin/sh -c 'kill -9 $$' ; SIGNAL=KILL ; EXIT=137
+2026-12-23T01:40:33.085421+00:00 host01 sudo:  user06 : a password is required ; HOST=host01 ; PWD=/home/user06 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:40:33.094560+00:00 host01 sudo:      user01 : HOST=host01 ; PWD=/tmp/capture3 ; USER=root ; COMMAND=/usr/bin/sed -i /^Defaults/d /etc/sudoers.d/90-user03 ; EXIT=0
+2026-12-23T01:40:33.102145+00:00 host01 sudo:      user01 : PWD=/tmp/x ; USER=nobody ; COMMAND=list ; USER=root ; COMMAND=/usr/bin/id
+2026-12-23T01:40:33.113261+00:00 host01 sudo:      user01 : PWD=/tmp/capture3 ; USER=root ; ENV=FOO=a ; COMMAND=/bin/ls ; COMMAND=/usr/bin/id
+2026-12-23T01:42:39.482747+00:00 host01 useradd[9981]: new user: name=user05, UID=1002, GID=1002, home=/home/user05, shell=/bin/sh, from=none
+2026-12-23T01:42:39.565433+00:00 host01 usermod[9997]: change user 'user04' UID from '1001' to '0'
+2026-12-23T01:42:39.595540+00:00 host01 usermod[10007]: change user 'user04' GID from '1001' to '100'
+2026-12-23T01:42:39.769142+00:00 host01 gpasswd[10053]: members of group sudo set by root to user05
+2026-12-23T01:42:39.820661+00:00 host01 gpasswd[10067]: administrators of group user07 set by root to user05
+2026-12-23T01:42:39.846253+00:00 host01 gpasswd[10074]: password of group user07 removed by root
+2026-12-23T01:42:39.866297+00:00 host01 groupmod[10081]: group changed in /etc/group (group user07/1003, new name: group02)
+2026-12-23T01:42:39.870135+00:00 host01 groupmod[10081]: group changed in /etc/gshadow (group user07, new name: group02)
+2026-12-23T01:42:39.893329+00:00 host01 groupmod[10088]: group changed in /etc/group (group group02/1003, new gid: 1999)
+2026-12-23T01:42:39.893564+00:00 host01 groupmod[10088]: group changed in /etc/passwd (group group02/1003, new gid: 1999)
+2026-12-23T01:42:40.013561+00:00 host01 chsh[10129]: changed user 'user05' shell to '/bin/sh'
+2026-12-23T01:42:40.095896+00:00 host01 useradd[10144]: add 'user11' to group 'adm'
+2026-12-23T01:42:40.095960+00:00 host01 useradd[10144]: add 'user11' to group 'sudo'
+2026-12-23T01:42:40.096002+00:00 host01 useradd[10144]: add 'user11' to shadow group 'adm'
+2026-12-23T01:42:40.096036+00:00 host01 useradd[10144]: add 'user11' to shadow group 'sudo'
+2026-12-23T01:43:10.112110+00:00 host01 usermod[10517]: lock user 'user04' password
+2026-12-23T01:43:10.151306+00:00 host01 usermod[10525]: unlock user 'user04' password
+2026-12-23T01:43:10.209410+00:00 host01 usermod[10541]: change user 'user04' home from '/home/user04' to '/srv/user12'
+2026-12-23T01:43:10.255234+00:00 host01 usermod[10549]: change user 'user04' expiration from 'never' to '2027-01-31'
+2026-12-23T01:43:10.278696+00:00 host01 usermod[10557]: change user 'user04' inactive from '-1' to '5'
+2026-12-23T01:43:10.297599+00:00 host01 usermod[10565]: change user 'user04' password
+2026-12-23T01:43:10.326653+00:00 host01 usermod[10573]: add 'user04' to group 'adm'
+2026-12-23T01:43:10.326747+00:00 host01 usermod[10573]: add 'user04' to shadow group 'adm'
+2026-12-23T01:43:10.358418+00:00 host01 usermod[10581]: delete 'user04' from group 'adm'
+2026-12-23T01:43:10.358497+00:00 host01 usermod[10581]: delete 'user04' from shadow group 'adm'
+2026-12-23T01:43:10.393793+00:00 host01 usermod[10589]: change user name 'user04' to 'user12'
+2026-12-23T01:43:10.422559+00:00 host01 usermod[10597]: change user 'user12' shell from '/bin/bash' to '/bin/sh'

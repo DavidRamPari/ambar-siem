@@ -2,15 +2,16 @@
   "captures": [
     {
       "file": "fluent-bit/linux-auth.ndjson",
-      "recorded": false,
-      "about": "Fluent Bit's tail records of /var/log/auth.log, built from its documented record and rsyslog's two formats: a brute force followed by a login, and sudo by a user not in sudoers.",
+      "recorded": true,
+      "about": "Fluent Bit 5.2's tail records of /var/log/auth.log on Ubuntu 24.04 (OpenSSH 9.6, sudo 1.9.15, no terminal): twelve failed logins and two good ones, sudo commands, an account created, given a password, refused by sudo and deleted.",
       "system": "linux",
       "source": "linux_auth",
       "host": "host01",
       "expect": {
-        "accepted": 14,
+        "accepted": 119,
         "rejected": 0,
         "alerts": [
+          "Local user account created",
           "SSH brute force from a single source",
           "Successful SSH login after a brute force",
           "Sudo attempt by a user not in sudoers"
@@ -19,19 +20,52 @@
     },
     {
       "file": "fluent-bit/journald.ndjson",
-      "recorded": false,
-      "about": "Fluent Bit's systemd records of the journal, built from the fields journald documents and the record its http output writes (the entry's time under date): a brute force followed by a login, sudo by a user not in sudoers, a process start from Sysmon for Linux and a service's line that has no time but the journal's.",
+      "recorded": true,
+      "about": "Fluent Bit 5.2's systemd records of the journal of the same machine and minutes, 68 of 739: Sysmon for Linux 1.6 being restarted and what it logs of a web server, a request to it, a file, a thread, Java, ptrace, a command line of 9,000 characters and a shell that git opened, then the lines of sshd, sudo, useradd, chpasswd, userdel and systemd-logind.",
       "system": "linux",
       "source": "journald",
-      "host": "host03",
+      "host": "host01",
       "expect": {
-        "accepted": 15,
+        "accepted": 68,
         "rejected": 0,
         "alerts": [
+          "Curl Usage on Linux",
+          "File Deletion",
+          "Local System Accounts Discovery - Linux",
+          "Local user account created",
+          "Python WebServer Execution - Linux",
           "SSH brute force from a single source",
+          "Shell Execution via Git - Linux",
           "Successful SSH login after a brute force",
-          "Sudo attempt by a user not in sudoers"
+          "Sudo attempt by a user not in sudoers",
+          "Suspicious Activity in Shell Commands"
         ]
+      }
+    },
+    {
+      "file": "fluent-bit/nginx-access.ndjson",
+      "recorded": true,
+      "about": "Fluent Bit 5.2's tail records of nginx 1.24's access log on Ubuntu 24.04: ten requests with curl, among them a page that is not there, an attempt at SQL injection, a path out of the root, sqlmap's user agent, a request with bytes that are not text and one with a user name.",
+      "system": "linux",
+      "source": "nginx_access",
+      "host": "host01",
+      "expect": {
+        "accepted": 10,
+        "rejected": 0,
+        "alerts": ["Suspicious User-Agents Related To Recon Tools"]
+      }
+    },
+    {
+      "file": "fluent-bit/apache-access.ndjson",
+      "recorded": true,
+      "about": "The same ten requests in Apache 2.4's combined log, through the same Fluent Bit.",
+      "system": "linux",
+      "source": "apache_access",
+      "host": "host01",
+      "expect": {
+        "accepted": 10,
+        "rejected": 0,
+        "alerts": ["Suspicious User-Agents Related To Recon Tools"]
       }
     },
     {

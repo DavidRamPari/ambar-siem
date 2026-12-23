@@ -17,9 +17,11 @@ import type { IngestContext } from '../../src/pipeline/types.js';
 import {
   journalEntry,
   processCreate,
+  PROVIDER_GUID,
   syslogLine,
   sysmonJournalEntry,
   sysmonXml,
+  ZERO_GUID,
 } from '../parsers/sysmon-linux-samples.js';
 
 /** Fluent Bit's `winevtlog` record, as `pack.c` writes it. */
@@ -223,6 +225,50 @@ describe('capture sanitizer', () => {
     const added = JSON.parse(lines[8] ?? '') as { Message: string };
     expect(added.Message).toBe(
       'A member was added to a security-enabled local group. redacted01 S.A.C. — mail person01@example.com from \\\\host03\\share and C:\\Users\\user02\\AppData\\x.exe',
+    );
+  });
+
+  it('takes a profile name without the punctuation after it, so the line keeps its form (S15b)', () => {
+    const { lines } = sanitizeLines([
+      'Dec 23 01:34:13 srv-lima-01 useradd[8264]: new user: name=jperez, UID=1001, GID=1001, home=/home/jperez, shell=/bin/bash, from=none',
+      'Dec 23 01:34:14 srv-lima-01 getent: mtorres:x:1002:1002::/home/mtorres:/bin/bash',
+      "Dec 23 01:34:15 srv-lima-01 sudo:   jperez : PWD=/home/jperez ; USER=mtorres ; COMMAND=/usr/bin/ls '/home/mtorres'",
+    ]);
+    expect(lines).toEqual([
+      'Dec 23 01:34:13 host01 useradd[8264]: new user: name=user01, UID=1001, GID=1001, home=/home/user01, shell=/bin/bash, from=none',
+      'Dec 23 01:34:14 host01 getent: user02:x:1002:1002::/home/user02:/bin/bash',
+      "Dec 23 01:34:15 host01 sudo:   user01 : PWD=/home/user01 ; USER=user02 ; COMMAND=/usr/bin/ls '/home/user02'",
+    ]);
+  });
+
+  it('does not take an escaped line feed for a host in a UNC path (S15b)', () => {
+    // What journald and sudo keep of `printf "x\\nx\\n"`, and a line that has nothing to do.
+    const sudo = String.raw`Dec 23 01:34:15 srv-lima-01 sudo:   root : PWD=/ ; USER=root ; COMMAND=/usr/bin/bash -c 'printf "x\\nx\\n"'`;
+    const { lines } = sanitizeLines([
+      JSON.stringify({ _CMDLINE: String.raw`bash -c "printf \"x\\n\" | sudo -S id"` }),
+      sudo,
+      'Dec 23 01:34:16 srv-lima-01 run-parts: head -n 10 /etc/motd',
+      String.raw`Dec 23 01:34:17 srv-lima-01 mount: \\srv-files-02\backup is busy`,
+    ]);
+    expect(lines.slice(1)).toEqual([
+      sudo.replace('srv-lima-01', 'host01'),
+      'Dec 23 01:34:16 host01 run-parts: head -n 10 /etc/motd',
+      String.raw`Dec 23 01:34:17 host01 mount: \\host02\backup is busy`,
+    ]);
+  });
+
+  it('does not take the program for the host in a line written without one (S15b)', () => {
+    // journald keeps in SYSLOG_RAW the line as sshd wrote it, with a space at its end.
+    const raw = '<86>Dec 23 01:33:27 sshd[8159]: Invalid user jperez from 127.0.0.1 port 38988 ';
+    const { lines } = sanitizeLines([
+      JSON.stringify({ SYSLOG_RAW: raw, _HOSTNAME: 'srv-lima-01' }),
+      'Dec 23 01:33:27 srv-lima-01 sshd[8159]: Connection closed by 127.0.0.1 port 38988',
+    ]);
+    expect((JSON.parse(lines[0] ?? '') as { SYSLOG_RAW: string }).SYSLOG_RAW).toBe(
+      raw.replace('jperez', 'user01'),
+    );
+    expect(lines[1]).toBe(
+      'Dec 23 01:33:27 host01 sshd[8159]: Connection closed by 127.0.0.1 port 38988',
     );
   });
 
@@ -707,6 +753,116 @@ describe("capture sanitizer: the journal's identifiers (S15-R02)", () => {
     const text = out.join('\n');
     expect(text).not.toContain(MACHINE);
     expect(text).not.toContain(BOOT);
+  });
+});
+
+describe('capture sanitizer: a journal entry whose message is not UTF-8 (S15b)', () => {
+  // journald writes such a message as the list of its bytes. One byte of a command line is
+  // enough, and Sysmon's event has the names of the user and the machine.
+  const event = sysmonXml(
+    1,
+    processCreate({ User: 'jperez', CommandLine: 'echo CAF\u{e9} ñandú \u{1f600}' }),
+    { computer: 'srv-andes-02' },
+  );
+  const bytes = [...Buffer.from(event.replace('CAF\u{e9}', 'CAF#'), 'utf8')].map((byte) =>
+    byte === 0x23 ? 0xe9 : byte,
+  );
+  const entry = sysmonJournalEntry('', { MESSAGE: bytes, _HOSTNAME: 'srv-andes-02' });
+  const messageOf = (line: string) => (JSON.parse(line) as { MESSAGE: number[] }).MESSAGE;
+
+  it('replaces the names in it, and leaves every other byte as it was', () => {
+    const [line = ''] = sanitize([entry]).lines;
+    const clean = Buffer.from(messageOf(line));
+    expect(clean.includes('jperez')).toBe(false);
+    expect(clean.includes('srv-andes-02')).toBe(false);
+    // The byte that is no UTF-8 is still there, and so are the characters of several bytes.
+    expect(clean.toString('latin1')).toContain('echo CAF\u{e9} ');
+    expect(clean.toString('utf8')).toContain(' ñandú \u{1f600}</Data>');
+    expect(clean.length).toBe(
+      bytes.length - 'jperez'.length + 'user01'.length - 'srv-andes-02'.length + 'host01'.length,
+    );
+    expect(sanitize([line]).lines).toEqual([line]);
+  });
+
+  it('learns from it, so the name goes from the other lines too', () => {
+    const { lines } = sanitize([entry, 'Oct 21 14:05:00 host01 app: bye jperez']);
+    expect(lines[1]).not.toContain('jperez');
+  });
+
+  it('leaves a list of numbers that says nothing, and one written in a string', () => {
+    const line =
+      '{"ports":[22,80,443],"ids":[1,2,300],"text":"[106,112,101,114,101,122] of jperez"}';
+    const { lines } = sanitize([entry, line]);
+    expect(lines[1]).toMatch(/^\{"ports":\[22,80,443\],"ids":\[1,2,300\],/);
+    expect(lines[1]).toContain('"[106,112,101,114,101,122] of user');
+  });
+});
+
+describe("capture sanitizer: the machine's part of Sysmon's GUIDs (S15b)", () => {
+  // Sysmon for Linux begins every GUID with the first eight digits of /etc/machine-id.
+  const MACHINE = '3b1e5f0a9c7d4e2f8a6b4c2d0e1f3a5b';
+  const PART = MACHINE.slice(0, 8);
+  const guid = (rest: string, part = PART) => `{${part}-${rest}}`;
+  const PROCESS = '24db-6b2b-9d30-79581e570000';
+  const PARENT = '24d9-6b2b-11a0-005a1e570000';
+  const LOGON = '0000-0000-e803-000000000000';
+  const child = sysmonXml(
+    1,
+    processCreate({
+      ProcessGuid: guid(PROCESS),
+      LogonGuid: guid(LOGON),
+      ParentProcessGuid: guid(PARENT),
+    }),
+  );
+
+  it('replaces it in every GUID, the same everywhere, and keeps the rest of each', () => {
+    const { lines, summary } = sanitize([
+      syslogLine(child),
+      sysmonJournalEntry(child, { _MACHINE_ID: MACHINE }),
+      `Oct 21 14:05:00 host01 hunter: ended ${guid(PROCESS, PART.toUpperCase())}`,
+    ]);
+    expect(lines.join('\n').toLowerCase()).not.toContain(PART);
+    for (const line of lines.slice(0, 2)) {
+      expect(line).toContain(`{00000001-${PROCESS}}`);
+      expect(line).toContain(`{00000001-${PARENT}}`);
+      expect(line).toContain(`{00000001-${LOGON}}`);
+    }
+    expect(lines[2]).toBe(`Oct 21 14:05:00 host01 hunter: ended {00000001-${PROCESS}}`);
+    expect(summary.sysmonMachine).toBe(7);
+  });
+
+  it('tells two machines apart, and does it for the records of Windows too', () => {
+    // On Windows it is the last number of the computer's SID.
+    const record = (part: string) =>
+      JSON.stringify({
+        EventID: 10,
+        EventData: {
+          SourceProcessGUID: guid(PROCESS, part),
+          TargetProcessGUID: guid(PARENT, part),
+        },
+      });
+    const { lines } = sanitize([record('5a2c9f10'), record('77b01c2e'), record('5a2c9f10')]);
+    expect(lines.map((line) => /"SourceProcessGUID":"\{(\w+)-/.exec(line)?.[1])).toEqual([
+      '00000001',
+      '00000002',
+      '00000001',
+    ]);
+    expect(sanitize(lines).lines).toEqual(lines);
+  });
+
+  it("leaves every other GUID as it is: a provider's, one of zeros, one of a file", () => {
+    const orphan = sysmonXml(
+      1,
+      processCreate({
+        ProcessGuid: guid(PROCESS),
+        ParentProcessGuid: ZERO_GUID,
+        CommandLine: `cat /srv/{5d1a4e7c-${PROCESS}}.json`,
+      }),
+    );
+    const [line = ''] = sanitize([syslogLine(orphan)]).lines;
+    expect(line).toContain(`Guid="${PROVIDER_GUID}"`);
+    expect(line).toContain(`<Data Name="ParentProcessGuid">${ZERO_GUID}</Data>`);
+    expect(line).toContain(`/srv/{5d1a4e7c-${PROCESS}}.json`);
   });
 });
 

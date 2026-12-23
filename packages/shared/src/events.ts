@@ -63,6 +63,13 @@ export const utcTimestampSchema = z.iso.datetime();
 /** IPv4 or IPv6 address, normalized (no brackets, no zone). */
 export const ipAddressSchema = z.union([z.ipv4(), z.ipv6()]);
 
+/**
+ * The field that says that the command line of the parent process was completed, and holds
+ * what its source logged of it: Sysmon for Linux writes the first word and Ámbar takes the
+ * rest from the event of that process (S15b, ARCHITECTURE §4.7).
+ */
+export const PARENT_COMMAND_LINE_LOGGED = 'process.parent.command_line_logged';
+
 export const normalizedEventSchema = z.object({
   id: z.uuid(),
   ts: utcTimestampSchema,

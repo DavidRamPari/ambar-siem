@@ -2,11 +2,11 @@
  * Capture sanitizer (S14, PLAN phase 1 rule 5): turns what a shipper really sent into a
  * sample that can be committed to a public repository. User names, host names, domains,
  * SIDs, IP and MAC addresses, e-mail addresses, SSH key fingerprints, the journal's machine
- * and boot identifiers and the names in paths under a user's profile become placeholders.
- * The same value always becomes the
- * same placeholder within a run (`ana` is `user01` on every line and every host), so what
- * the events say about each other survives: one user signing in on two hosts, a brute
- * force from one address, two logins with one key.
+ * and boot identifiers, the machine's part of Sysmon's GUIDs and the names in paths under a
+ * user's profile become placeholders. The same value always becomes the same placeholder
+ * within a run (`ana` is `user01` on every line and every host), so what the events say
+ * about each other survives: one user signing in on two hosts, a brute force from one
+ * address, two logins with one key.
  *
  * Two passes over all the lines of a run:
  *
@@ -17,7 +17,8 @@
  *    (`C:\Users\<name>`, `/home/<name>`), in Sysmon's XML the `Data` elements by their
  *    name, as JSON keys, and `Computer`, and in a journal entry the identifiers of the
  *    machine, the boot, the journal file, a unit's invocation and a stream, by their keys
- *    and inside the cursor (S15-R02).
+ *    and inside the cursor (S15-R02). The GUIDs of Sysmon's processes teach what the
+ *    machine puts in all of them (S15b).
  * 2. `sanitize` first replaces what has a shape: key fingerprints, SIDs, e-mail, MAC and
  *    IP addresses. Then it replaces every occurrence of what was learned (a user name
  *    inside a command line or a rendered message) in the text between them. The order
@@ -31,6 +32,7 @@
  * What no format marks (a person's name in a free-text message) cannot be found by shape:
  * pass it with `extra`, and read the result before committing it (scripts/captures).
  */
+import { isUtf8 } from 'node:buffer';
 import { isIPv4, isIPv6 } from 'node:net';
 
 export const SANITIZED_KINDS = [
@@ -45,6 +47,7 @@ export const SANITIZED_KINDS = [
   'email',
   'fingerprint',
   'journalId',
+  'sysmonMachine',
   'extra',
 ] as const;
 export type SanitizedKind = (typeof SANITIZED_KINDS)[number];
@@ -211,6 +214,22 @@ const JOURNAL_ID = /^[0-9A-Fa-f]{32}$/;
 /** In a cursor (`s=<file>;i=...;b=<boot>;m=...;t=...;x=...`): the journal file and the boot. */
 const CURSOR_IDS = /(?:^|;)[sb]=([0-9A-Fa-f]{32})(?=;|$)/g;
 
+/** Keys and names of `Data` elements that hold the GUID Sysmon gives a process. */
+const PROCESS_GUID_KEYS: ReadonlySet<string> = new Set([
+  'processguid',
+  'parentprocessguid',
+  'sourceprocessguid',
+  'targetprocessguid',
+]);
+/**
+ * A GUID, up to the end of its first part. In Sysmon's that part is the machine's: on Linux
+ * the first eight digits of the machine ID (`linuxHelpers.cpp`), which S15-R02 keeps out of
+ * the journal's fields, and on Windows the last number of the computer's SID. The rest of it
+ * is a time and a number of the process. Logons have the same part in theirs (S15b).
+ */
+const GUID_START = /\{([0-9A-Fa-f]{8})(?=(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\})/g;
+const ZERO_GUID = '{00000000-0000-0000-0000-000000000000}';
+
 /** JSON keys whose values are distinguished names (`CN=Ana Torres,OU=IT,DC=corp,DC=pe`). */
 const DN_KEYS: ReadonlySet<string> = new Set([
   'membername',
@@ -241,21 +260,33 @@ const USER_AFTER: readonly RegExp[] = [
  */
 const CERT_KEY_ID = /\bID (.{1,128}?) \(serial \d{1,20}\) CA /g;
 
-/** `Mmm dd hh:mm:ss host ` or an RFC 3339 time and its host, after an optional `<PRI>`. */
+/**
+ * `Mmm dd hh:mm:ss host ` or an RFC 3339 time and its host, after an optional `<PRI>`. A
+ * program writes to `/dev/log` without a host, and journald keeps that line in `SYSLOG_RAW`
+ * when it had to change it: there the program comes next (`sshd[8159]:`), which is no host
+ * and was replaced as one (S15b).
+ */
 const SYSLOG_HEADER =
-  /^(?:<\d{1,3}>(?:1 )?)?(?:[A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d|\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:?\d\d)?) (\S+) /;
+  /^(?:<\d{1,3}>(?:1 )?)?(?:[A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d|\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:?\d\d)?) ([^\s[]*[^\s[:]) /;
 
 /** An access log line: `address ident user [time] "request" ...`; the user is the third. */
 const ACCESS_LOG = /^\S+ \S+ (\S+) \[[^\]]{1,64}\] "/;
 
 /**
  * `C:\Users\<name>` (backslashes doubled or not, as in JSON text) and Unix home folders.
- * A name ends at markup too: no folder name holds `<` or `>`.
+ * A name ends at markup too: no folder name holds `<` or `>`. What the text around it puts
+ * right after a name (`home=/home/ana, shell=...`) is taken off it (`PROFILE_NAME_END`).
  */
 const PROFILE_PATHS: readonly RegExp[] = [
   /[A-Za-z]:\\+Users\\+([^\\"/\s<>]+)/gi,
   /\/(?:home|Users)\/([^/"\\\s<>]+)/g,
 ];
+/**
+ * Punctuation that follows a name in a sentence or a list. Learned as part of the name it
+ * made two of one user, and took the comma out of `home=/home/ana, shell=/bin/bash`, which
+ * then was no longer the line that useradd writes (S15b).
+ */
+const PROFILE_NAME_END = `,;:.'`;
 const KEPT_PROFILES: ReadonlySet<string> = new Set([
   'public',
   'default',
@@ -266,8 +297,11 @@ const KEPT_PROFILES: ReadonlySet<string> = new Set([
 /**
  * `\\host\share` in a UNC path, also with JSON's doubled backslashes. Only the first
  * backslash of a run can start a match, so a long run is read once, not once per backslash.
+ * It does not go on from a word, and a host has two characters at least: `"x\\nx\\n\"` is
+ * what the logs make of `printf "x\nx\n"`, and the letter `n` taught as a host changed
+ * `head -n 10` (S15b).
  */
-const UNC_HOST = /(?<!\\)\\{2,}([A-Za-z0-9][A-Za-z0-9._-]{0,62})\\/g;
+const UNC_HOST = /(?<![\\\p{L}\p{N}_])\\{2,}([A-Za-z0-9][A-Za-z0-9._-]{1,62})\\/gu;
 
 /**
  * Sysmon's XML, which Sysmon for Linux writes to syslog and the journal (S15). From its
@@ -333,8 +367,12 @@ const HEX_COLON_RUN = /[0-9A-Fa-f:.]+/g;
 const EMAIL_LOCAL_CHARACTER = /[A-Za-z0-9._%+-]/;
 const EMAIL_DOMAIN_CHARACTER = /[A-Za-z0-9.-]/;
 const EMAIL_DOMAIN = /^[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$/;
-/** A JSON string literal; the alternatives are disjoint, so matching is linear. */
-const JSON_STRING = /"(?:[^"\\]|\\.)*"/g;
+/**
+ * A JSON string literal, or a list of small numbers: the bytes of a value that is not UTF-8,
+ * which is how journald writes one (S15b). The alternatives are disjoint, so matching is
+ * linear, and a list written inside a string is part of the string.
+ */
+const JSON_TEXT = /"(?:[^"\\]|\\.)*"|\[\d{1,3}(?:,\d{1,3})*\]/g;
 
 /**
  * `text` without the run of `characters` that ends it. A loop from the end: a pattern such
@@ -481,6 +519,7 @@ export class Sanitizer {
   private readonly extras = new Mapping((n) => `redacted${pad(n)}`);
   /** 32 hex digits, as a real one has, and plainly not one. */
   private readonly journalIds = new Mapping((n) => n.toString(16).padStart(32, '0'));
+  private readonly sysmonMachines = new Mapping((n) => n.toString(16).padStart(8, '0'));
   private readonly sids = new Map<string, string>();
   private readonly entraSids = new Map<string, string>();
   private readonly ipv4 = new Map<string, string>();
@@ -510,12 +549,19 @@ export class Sanitizer {
   /**
    * Second pass: the line with every learned name and every address replaced. In a JSON
    * line each string value is decoded first, so an escape (`\tana`) cannot hide a name,
-   * and written back with JSON's escapes; keys and numbers stay exactly as they were.
+   * and written back with JSON's escapes, and so is a value given as its bytes; keys and
+   * numbers stay exactly as they were.
    */
   sanitize(line: string): string {
     if (jsonObject(line) === undefined) return this.sanitizeText(line);
-    return line.replace(JSON_STRING, (literal: string, offset: number) => {
+    return line.replace(JSON_TEXT, (literal: string, offset: number) => {
       if (isKey(line, offset + literal.length)) return literal;
+      if (literal.startsWith('[')) {
+        const text = textOfBytes(JSON.parse(literal));
+        if (text === undefined) return literal;
+        const cleanText = this.sanitizeText(text);
+        return cleanText === text ? literal : JSON.stringify(bytesOfText(cleanText));
+      }
       const value = JSON.parse(literal) as string;
       const clean = this.sanitizeText(value);
       return clean === value ? literal : JSON.stringify(clean);
@@ -566,6 +612,7 @@ export class Sanitizer {
     const shapes: ReadonlyArray<(text: string) => Piece[]> = [
       (t) => this.cutSshFingerprints(t),
       (t) => this.cutHexFingerprints(t),
+      (t) => this.cutSysmonMachines(t),
       (t) => this.cutSids(t),
       (t) => this.cutEntraSids(t),
       (t) => this.cutEmails(t),
@@ -602,12 +649,15 @@ export class Sanitizer {
       return;
     }
     if (Array.isArray(value)) {
-      for (const item of value) this.learnJson(item, depth + 1);
+      const text = textOfBytes(value);
+      if (text !== undefined) this.learnText(text);
+      else for (const item of value) this.learnJson(item, depth + 1);
       return;
     }
     if (!isRecord(value)) return;
     for (const [key, item] of Object.entries(value)) {
-      if (typeof item === 'string') this.learnByName(key, item);
+      const text = typeof item === 'string' ? item : textOfBytes(item);
+      if (text !== undefined) this.learnByName(key, text);
       this.learnJson(item, depth + 1);
     }
   }
@@ -628,6 +678,10 @@ export class Sanitizer {
     } else if (k === 'cursor') {
       for (const match of value.matchAll(CURSOR_IDS)) {
         if (match[1] !== undefined) this.journalIds.of(match[1]);
+      }
+    } else if (PROCESS_GUID_KEYS.has(k) && value !== ZERO_GUID) {
+      for (const match of value.matchAll(GUID_START)) {
+        if (match[1] !== undefined) this.sysmonMachines.of(match[1]);
       }
     }
   }
@@ -663,8 +717,8 @@ export class Sanitizer {
     }
     for (const pattern of PROFILE_PATHS) {
       for (const match of text.matchAll(pattern)) {
-        const name = match[1];
-        if (name !== undefined && !KEPT_PROFILES.has(asciiLower(name))) this.learnUser(name);
+        const name = trimEnd(match[1] ?? '', PROFILE_NAME_END);
+        if (name !== '' && !KEPT_PROFILES.has(asciiLower(name))) this.learnUser(name);
       }
     }
     for (const match of text.matchAll(UNC_HOST)) {
@@ -791,6 +845,16 @@ export class Sanitizer {
       }
       this.count('fingerprint');
       return [fixed(placeholder)];
+    });
+  }
+
+  /** Only what a process taught: any other GUID (a provider's, a file's) stays as it is. */
+  private cutSysmonMachines(text: string): Piece[] {
+    return cut(text, GUID_START, (match) => {
+      const part = match[1] ?? '';
+      if (!this.sysmonMachines.has(part)) return undefined;
+      this.count('sysmonMachine');
+      return [fixed(`{${this.sysmonMachines.of(part)}`)];
     });
   }
 
@@ -939,6 +1003,45 @@ export class Sanitizer {
     const rest = used - PUBLIC_RANGES.length * 254;
     return `198.18.${Math.floor(rest / 254) % 256}.${(rest % 254) + 1}`;
   }
+}
+
+/** Where the bytes that are not UTF-8 go in `textOfBytes`: `0xff` is the lone `U+DCFF`. */
+const RAW_BYTE = 0xdc00;
+
+/**
+ * A list of bytes as text, or undefined when the value is not one. Nothing is lost: what is
+ * not UTF-8 becomes half of a surrogate pair, which no text has, and `bytesOfText` turns it
+ * back.
+ */
+function textOfBytes(value: unknown): string | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const items: readonly unknown[] = value;
+  if (!items.every((item) => Number.isInteger(item) && Number(item) >= 0 && Number(item) < 256)) {
+    return undefined;
+  }
+  const bytes = Buffer.from(items as number[]);
+  let text = '';
+  for (let at = 0; at < bytes.length;) {
+    const first = bytes[at] ?? 0;
+    const length = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+    const character = bytes.subarray(at, at + length);
+    if (character.length === length && isUtf8(character)) {
+      text += character.toString('utf8');
+      at += length;
+    } else {
+      text += String.fromCharCode(RAW_BYTE + first);
+      at += 1;
+    }
+  }
+  return text;
+}
+
+function bytesOfText(text: string): number[] {
+  return Array.from(text).flatMap((character) => {
+    const code = character.charCodeAt(0);
+    const isRaw = character.length === 1 && code >= RAW_BYTE + 0x80 && code <= RAW_BYTE + 0xff;
+    return isRaw ? [code - RAW_BYTE] : [...Buffer.from(character, 'utf8')];
+  });
 }
 
 /** The line's JSON object, or undefined when it is not one. */

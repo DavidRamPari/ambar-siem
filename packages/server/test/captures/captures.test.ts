@@ -2,10 +2,11 @@
  * Captures (S14, PLAN phase 1 rule 5): every capture listed in `scripts/captures/
  * captures.json` goes to the ingest endpoint exactly as the configuration of its host says
  * (the URI, the header, gzip NDJSON with `ack=stored`), becomes stored events and raises
- * the alerts it should. Captures are public: every address, SID, e-mail address and SSH key
- * fingerprint in them must be a placeholder.
+ * the alerts it should. Captures are public, and so are the recorded lines that the parser
+ * tests read: every address, SID, e-mail address, SSH key fingerprint and identifier of a
+ * machine in them must be a placeholder.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import {
@@ -24,6 +25,7 @@ import { createTestApp } from '../helpers/app.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 const CAPTURES_DIR = join(repoRoot, 'scripts/captures');
+const RECORDED_DIR = join(repoRoot, 'packages/server/test/parsers/recorded');
 
 const manifestSchema = z.strictObject({
   captures: z.array(
@@ -120,16 +122,21 @@ describe('captures through the ingest endpoint', () => {
       );
       expect(Number(events[0]?.count)).toBe(capture.expect.accepted);
       const { rows } = await db.pool.query<{ rule_title: string }>(
-        'SELECT DISTINCT rule_title FROM alerts ORDER BY rule_title',
+        'SELECT DISTINCT rule_title FROM alerts',
       );
-      expect(rows.map((row) => row.rule_title)).toEqual(capture.expect.alerts);
+      // Sorted here: PostgreSQL sorts by the language of the machine, and "SSH" comes before
+      // "Shell" in some and after it in others.
+      expect(rows.map((row) => row.rule_title).sort()).toEqual(capture.expect.alerts);
     },
   );
 });
 
 describe('captures are sanitized', () => {
-  const files = manifest.captures.map((capture) => capture.file);
-  const text = files.map((file) => linesOf(file).join('\n')).join('\n');
+  const files = [
+    ...manifest.captures.map((capture) => join(CAPTURES_DIR, capture.file)),
+    ...readdirSync(RECORDED_DIR).map((file) => join(RECORDED_DIR, file)),
+  ];
+  const text = files.map((file) => readFileSync(file, 'utf8')).join('\n');
 
   it('hold only documentation, private or loopback IPv4 addresses', () => {
     // As the sanitizer reads them: also before a dot that ends a sentence or a name.
@@ -172,10 +179,29 @@ describe('captures are sanitized', () => {
     }
   });
 
+  it("hold only placeholders for the machine's part of Sysmon's GUIDs (S15b)", () => {
+    // On Linux it is the start of the machine ID, and it is in every event.
+    const guids = text.matchAll(/Guid\\?">\{([0-9A-Fa-f]{8})-/gi);
+    const parts = new Set([...guids].map(([, part]) => part));
+    expect(parts).toEqual(new Set(['00000000', '00000001']));
+  });
+
   it('name hosts and users only with placeholders', () => {
     for (const capture of manifest.captures) expect(capture.host).toMatch(/^host\d{2}$/);
-    for (const [, user] of text.matchAll(/\bfor (?:invalid user )?(\S+) from\b/g)) {
-      expect(user).toMatch(/^(?:root|user\d{2})$/);
+    // The rest are names that every Linux has or that anybody tries: they say nothing.
+    const name = /^(?:root|admin|www-data|nobody|user\d{2})$/;
+    for (const pattern of [
+      /\b(?:Failed|Accepted) \w+ for (?:invalid user )?([\w.-]+)/g,
+      /\bInvalid user ([\w.-]+)/g,
+      /\bfor user ([\w.-]+)/g,
+      /\bsudo: +(\S+) : /g,
+      /\bUSER=([\w.-]+)/g,
+      /<Data Name=\\?"(?:User|ParentUser|SourceUser|TargetUser)\\?">([^<]+)</g,
+      /\/home\/([\w.-]+)/g,
+    ]) {
+      const names = new Set([...text.matchAll(pattern)].map(([, user]) => user));
+      expect(names.size, String(pattern)).toBeGreaterThan(0);
+      for (const user of names) if (user !== '-') expect(user).toMatch(name);
     }
   });
 });

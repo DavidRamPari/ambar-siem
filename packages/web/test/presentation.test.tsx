@@ -112,6 +112,8 @@ describe('timeline folding', () => {
     expect(whatKey({ action: 'ssh_login', outcome: 'success' })).toBe('signInSuccess');
     expect(whatKey({ action: 'http_request', outcome: 'failure' })).toBe('webError');
     expect(whatKey({ action: 'process_start', outcome: 'unknown' })).toBe('processStart');
+    expect(whatKey({ action: 'sudo_command_denied', outcome: 'failure' })).toBe('sudoDenied');
+    expect(whatKey({ action: 'group_members_set', outcome: 'success' })).toBe('groupMembersSet');
     expect(whatKey({ action: 'something_new', outcome: 'unknown' })).toBe('other');
   });
 
