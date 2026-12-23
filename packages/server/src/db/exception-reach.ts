@@ -19,6 +19,8 @@ interface AlertRow {
   rule_id: string;
   rule_type: string;
   group_key: string | null;
+  /** How many times its rule matched. */
+  count: number;
   open: boolean;
   total: string;
 }
@@ -63,7 +65,7 @@ export async function exceptionReach(
   const where = [`last_seen >= ${params.add(since)}`, `rule_type <> 'system'`];
   if (ruleId !== null) where.push(`lower(rule_id) = lower(${params.add(ruleId)})`);
   const { rows: alerts } = await pool.query<AlertRow>(
-    `SELECT id, rule_id, rule_type, group_key, status <> 'closed' AS open,
+    `SELECT id, rule_id, rule_type, group_key, count, status <> 'closed' AS open,
             count(*) OVER () AS total
        FROM alerts ${whereClause(where)}
       ORDER BY last_seen DESC, id DESC LIMIT ${params.add(MAX_REACH_ALERTS)}`,
@@ -78,10 +80,10 @@ export async function exceptionReach(
     open: 0,
     openIds: [],
   };
-  const look = ({ id, open }: AlertRow, views: readonly EventView[]): void => {
+  const look = ({ id, open }: AlertRow, views: readonly EventView[], whole = true): void => {
     if (views.length === 0) return;
     reach.looked += 1;
-    if (!views.every(holds)) return;
+    if (!whole || !views.every(holds)) return;
     reach.covered += 1;
     if (open) reach.openIds.push(id);
   };
@@ -98,10 +100,10 @@ export async function exceptionReach(
       some.map((alert) => alert.id),
     );
     for (const alert of some) {
-      look(
-        alert,
-        (events.get(alert.id) ?? []).map((event) => new EventView(event)),
-      );
+      const views = (events.get(alert.id) ?? []).map((event) => new EventView(event));
+      // An alert holds the events of its first hundred matches. One that counts more has
+      // matches that nobody can look at here: what they said is not known, so it is not covered.
+      look(alert, views, alert.count <= views.length);
     }
   }
   reach.open = reach.openIds.length;

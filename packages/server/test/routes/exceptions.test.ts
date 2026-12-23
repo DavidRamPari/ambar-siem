@@ -307,6 +307,26 @@ describe('exceptions API', () => {
       });
     });
 
+    it('does not take the first hundred events for all that an alert counts (S18-S31 review)', async () => {
+      // One alert of a hundred and twenty matches. It holds the events of the first hundred.
+      const many = (from: number, count: number, command: string) =>
+        Array.from({ length: count }, (_, i) =>
+          sudoLine(30 - (from + i) / 60, 'intern', 'app-01', command),
+        );
+      await ingest(...many(0, 100, '/usr/bin/id'), ...many(100, 20, '/usr/bin/passwd root'));
+      const [alert] = (await alerts(SUDO)).filter((a) => a.entities.hosts.includes('app-01'));
+      expect(alert).toMatchObject({ count: 120, status: 'new' });
+
+      const conditions = [
+        is('host.name', 'app-01'),
+        { field: 'sudo.command', kind: 'ends' as const, values: ['/id'] },
+      ];
+      // The twenty that it does not hold asked for something else: nobody can say it covers them.
+      expect(await reach({ conditions })).toEqual({ alerts: 4, looked: 4, covered: 0, open: 0 });
+      expect(await create({ conditions, closeOpen: true })).toMatchObject({ closed: 0 });
+      expect((await alerts(SUDO)).find(({ id }) => id === alert?.id)?.status).toBe('new');
+    });
+
     it('is said of a correlation, and of every rule', async () => {
       const ip = [is('source.ip', '10.0.0.9')];
       expect(await reach({ ruleId: BRUTE_FORCE, conditions: ip })).toMatchObject({
