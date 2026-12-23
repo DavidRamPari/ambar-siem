@@ -18,6 +18,15 @@ export function LicenseValue({ license }: { license: License | null }) {
   return <None feminine />;
 }
 
+/** Where a rule comes from: its page at SigmaHQ, or who wrote it when it is not from there. */
+export function RuleSource({ url, own }: { url: string | null; own: boolean }) {
+  const { t } = useTranslation();
+  if (url === null) return <span>{t(own ? 'rules.ownRule' : 'rules.noLink')}</span>;
+  return (
+    <ExternalLink href={url}>{t(own ? 'rules.viewOriginal' : 'rules.viewSource')}</ExternalLink>
+  );
+}
+
 /**
  * The rule behind an alert, with the attribution DRL 1.1 requires (CLAUDE.md): its author,
  * the link to the rule (at the top right, as in direction D) and the license, with what the
@@ -25,17 +34,10 @@ export function LicenseValue({ license }: { license: License | null }) {
  */
 export function RulePanel({ alert, rule }: { alert: Alert; rule: RuleMeta | null }) {
   const { t } = useTranslation();
+  // One that was written here and is not there any more: those of the repository have a licence.
+  const own = rule === null ? alert.license === null : rule.origin === 'own';
   return (
-    <Panel
-      title={t('alertDetail.rule.title')}
-      aside={
-        alert.ruleUrl ? (
-          <ExternalLink href={alert.ruleUrl}>{t('rules.viewSource')}</ExternalLink>
-        ) : (
-          <span>{t('rules.noLink')}</span>
-        )
-      }
-    >
+    <Panel title={t('alertDetail.rule.title')} aside={<RuleSource url={alert.ruleUrl} own={own} />}>
       {rule === null ? <p className="mb-3 text-muted">{t('alertDetail.rule.missing')}</p> : null}
       <DescriptionList
         items={[
@@ -54,8 +56,8 @@ export function RulePanel({ alert, rule }: { alert: Alert; rule: RuleMeta | null
             ? [
                 {
                   term: t('rules.fields.looksFor'),
-                  // The author's own words; rules are written in English.
-                  value: <span lang="en">{rule.description}</span>,
+                  // The author's own words, in English but in the rules that are written here.
+                  value: <span lang={own ? undefined : 'en'}>{rule.description}</span>,
                 },
               ]
             : []),

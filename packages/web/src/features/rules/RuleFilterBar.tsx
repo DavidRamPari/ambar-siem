@@ -1,4 +1,4 @@
-import { LEVELS } from '@centinela/shared';
+import { LEVELS, RULE_ORIGINS } from '@centinela/shared';
 import { clsx } from 'clsx';
 import { Search } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
@@ -68,8 +68,7 @@ export function RuleFilterBar({ filters }: { filters: RuleFilters }) {
         onChange={(origin) => update({ origin })}
         options={[
           { value: '', label: all },
-          { value: 'sigmahq', label: t('origins.sigmahq') },
-          { value: 'centinela', label: t('origins.centinela') },
+          ...RULE_ORIGINS.map((value) => ({ value, label: t(`origins.${value}`) })),
         ]}
       />
       <FilterSelect

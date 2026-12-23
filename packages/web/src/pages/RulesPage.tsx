@@ -1,11 +1,12 @@
 import type { RuleListItem } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { CircleX } from 'lucide-react';
+import { CircleX, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { flattenPages, useRulesList } from '../api/hooks';
 import { LevelPips, SeverityBadge, TechniqueChip } from '../components/ui/Badges';
+import { ButtonLink } from '../components/ui/Button';
 import { Truncate } from '../components/ui/Truncate';
 import { DataTable, TableSkeleton, type Column } from '../components/ui/DataTable';
 import { LoadMore } from '../components/ui/LoadMore';
@@ -17,7 +18,7 @@ import { EmptyState, ErrorState, RefreshFailed, Updating } from '../components/u
 import { Maturity } from '../features/rules/Maturity';
 import { RuleFilterBar } from '../features/rules/RuleFilterBar';
 import { readRuleFilters, ruleQueryParams } from '../features/rules/rule-filters';
-import { shortRulePath } from '../features/rules/rule-path';
+import { originAfter, rulePlace } from '../features/rules/rule-path';
 import { useFormat } from '../lib/format';
 import { useDocumentTitle } from '../lib/document-title';
 
@@ -50,7 +51,7 @@ export default function RulesPage() {
             {rule.title}
           </Link>
           <Truncate
-            text={shortRulePath(rule.path)}
+            text={rulePlace(rule)}
             mono
             className="hidden text-small text-muted @3xl:block"
           />
@@ -131,7 +132,15 @@ export default function RulesPage() {
 
   return (
     <section>
-      <PageHeader title={t('pages.rules.title')} description={t('pages.rules.description')} />
+      <PageHeader
+        title={t('pages.rules.title')}
+        description={t('pages.rules.description')}
+        actions={
+          <ButtonLink to="/rules/new" variant="primary" icon={Plus}>
+            {t('ruleEditor.newTitle')}
+          </ButtonLink>
+        }
+      />
       <RuleFilterBar key={`${filters.q ?? ''}|${filters.technique ?? ''}`} filters={filters} />
       {list.data === undefined ? (
         list.isError ? (
@@ -146,7 +155,12 @@ export default function RulesPage() {
           ) : null}
           <Updating active={list.isPlaceholderData}>
             {rules.length === 0 ? (
-              <EmptyState title={t('rules.empty')} description={t('rules.emptyHint')} />
+              // Nobody has written one yet, unless another filter hides it.
+              search === 'origin=own' ? (
+                <EmptyState title={t('rules.emptyOwn')} description={t('rules.emptyOwnHint')} />
+              ) : (
+                <EmptyState title={t('rules.empty')} description={t('rules.emptyHint')} />
+              )
             ) : (
               <>
                 <DataTable
@@ -220,7 +234,7 @@ function RuleCard({ rule }: { rule: RuleListItem }) {
         </span>
         <span className="text-right text-small text-muted">
           {state ? <span className="font-semibold text-fg">{state}, </span> : null}
-          {t(`origins.${rule.origin}`)}
+          {state ? originAfter(t, rule.origin) : t(`origins.${rule.origin}`)}
         </span>
       </span>
       <span className="line-clamp-2 font-bold text-fg">{rule.title}</span>

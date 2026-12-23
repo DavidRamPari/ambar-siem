@@ -1,6 +1,6 @@
-import type { RuleMeta } from '@centinela/shared';
+import type { OwnRuleInfo, RuleMeta } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { ChevronRight, CircleX, Power, Unplug } from 'lucide-react';
+import { CircleX, Pencil, Power, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { z } from 'zod';
@@ -8,7 +8,7 @@ import { ApiError } from '../api/client';
 import { useRule, useUpdateRule } from '../api/hooks';
 import { SeverityBadge } from '../components/ui/Badges';
 import { Breakable } from '../components/ui/Breakable';
-import { Button } from '../components/ui/Button';
+import { Button, ButtonLink } from '../components/ui/Button';
 import { CopyButton } from '../components/ui/CopyButton';
 import { Panel } from '../components/ui/Panel';
 import { CodeBlock } from '../components/ui/CodeBlock';
@@ -21,20 +21,25 @@ import { EmptyState, ErrorState, RefreshFailed } from '../components/ui/States';
 import { useToasts } from '../components/ui/toast-context';
 import { describeError } from '../lib/error-text';
 import { useSingleFlight } from '../lib/single-flight';
-import { LicenseValue } from '../features/alerts/RulePanel';
+import { LicenseValue, RuleSource } from '../features/alerts/RulePanel';
 import { RuleSummary } from '../features/alerts/AlertSummary';
 import { PlaybookPanel } from '../features/alerts/playbook/PlaybookPanel';
 import { usePlaybook } from '../features/alerts/playbook/use-playbook';
 import { RuleExceptions } from '../features/exceptions/RuleExceptions';
+import { DeleteRule } from '../features/rules/DeleteRule';
 import { HistoryPanel } from '../features/rules/HistoryPanel';
 import { Maturity } from '../features/rules/Maturity';
+import { RuleBreadcrumb } from '../features/rules/RuleBreadcrumb';
 import { RuleLevel } from '../features/rules/RuleLevel';
+import { originAfter } from '../features/rules/rule-path';
 import { isLanguage } from '../i18n';
 import { TechniqueList } from '../features/attack/TechniqueList';
 import { useDocumentTitle } from '../lib/document-title';
 import { useFormat } from '../lib/format';
 
 const ruleIdSchema = z.guid();
+
+const LINK = 'text-link underline decoration-transparent underline-offset-3 hover:decoration-link';
 
 export default function RuleDetailPage() {
   const params = useParams();
@@ -48,41 +53,11 @@ function RuleNotFound() {
   useDocumentTitle(t('ruleDetail.notFound'));
   return (
     <section>
-      <Breadcrumb />
+      <RuleBreadcrumb />
       <EmptyState title={t('ruleDetail.notFound')} />
     </section>
   );
 }
-
-/** "Rules › the rule's title": the way back to the list, and where the page sits. */
-function Breadcrumb({ current }: { current?: string }) {
-  const { t } = useTranslation();
-  return (
-    <nav aria-label={t('common.breadcrumb')}>
-      <ol className="flex min-w-0 items-center gap-1.5 text-small text-muted">
-        <li className="shrink-0">
-          <Link
-            to="/rules"
-            className="text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
-          >
-            {t('pages.rules.title')}
-          </Link>
-        </li>
-        {current ? (
-          <li className="flex min-w-0 items-center gap-1.5">
-            <ChevronRight aria-hidden="true" strokeWidth={1.8} className="size-3.5 shrink-0" />
-            <span aria-current="page" className="truncate">
-              {current}
-            </span>
-          </li>
-        ) : null}
-      </ol>
-    </nav>
-  );
-}
-
-const linkButtonClass =
-  'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-line-strong px-3.5 font-semibold text-fg transition-colors duration-100 hover:border-line-hover hover:bg-hover active:translate-y-px active:bg-pressed';
 
 /**
  * Rule detail (direction D): what the rule detects, its response guide and its YAML in the
@@ -102,7 +77,7 @@ function RuleDetail({ id }: { id: string }) {
     if (detail.isError) {
       return (
         <section>
-          <Breadcrumb />
+          <RuleBreadcrumb />
           <div className="mt-6">
             <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
           </div>
@@ -111,17 +86,17 @@ function RuleDetail({ id }: { id: string }) {
     }
     return <RuleDetailSkeleton />;
   }
-  const { rule, source, waiting } = detail.data;
+  const { rule, source, waiting, own } = detail.data;
   return (
     <section>
       <PageHeader
-        eyebrow={<Breadcrumb current={rule.title} />}
+        eyebrow={<RuleBreadcrumb current={rule.title} />}
         title={rule.title}
         description={
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
             <SeverityBadge level={rule.level} />
             <span className="text-small text-muted">
-              {t(`ruleTypes.${rule.type}`)}, {t(`origins.${rule.origin}`)}
+              {t(`ruleTypes.${rule.type}`)}, {originAfter(t, rule.origin)}
             </span>
             {rule.supported ? null : <UnsupportedBadge />}
             {waiting && rule.enabled ? <WaitingBadge /> : null}
@@ -129,12 +104,16 @@ function RuleDetail({ id }: { id: string }) {
         }
         actions={
           <>
-            <Link
+            <ButtonLink
               to={`/alerts?${new URLSearchParams({ ruleId: rule.id, range: '30d' }).toString()}`}
-              className={linkButtonClass}
             >
               {t('ruleDetail.viewAlerts')}
-            </Link>
+            </ButtonLink>
+            {own === null ? null : (
+              <ButtonLink icon={Pencil} to={`/rules/${rule.id}/edit`}>
+                {t('ruleEditor.editTitle')}
+              </ButtonLink>
+            )}
             <EnableButton rule={rule} />
           </>
         }
@@ -153,17 +132,35 @@ function RuleDetail({ id }: { id: string }) {
             omit={ALREADY_SAID}
             className="rounded-panel border border-line bg-raised px-4 py-4"
           />
-          <Panel title={t('ruleDetail.source')} aside={t('ruleDetail.sourceHint')}>
+          <Panel title={t('ruleDetail.source')} aside={<WhereItIsFrom id={rule.id} own={own} />}>
             <CodeBlock text={source} label={t('ruleDetail.source')} className="bg-code" />
           </Panel>
         </div>
         <div className={ASIDE}>
           <StatePanel rule={rule} waiting={waiting} />
           {raisesAlerts(rule) ? <RuleExceptions rule={rule} /> : null}
-          <AboutRule rule={rule} />
+          <AboutRule rule={rule} own={own} />
         </div>
       </div>
     </section>
+  );
+}
+
+/** Whose text it is, with the way to change one that is not from here: a copy. */
+function WhereItIsFrom({ id, own }: { id: string; own: OwnRuleInfo | null }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  if (own !== null) {
+    const { version, changedBy: who, changedAt } = own;
+    return t('ruleDetail.sourceOwn', { version, who, when: format.relative(changedAt) });
+  }
+  return (
+    <span className="flex flex-wrap gap-x-4">
+      {t('ruleDetail.sourceHint')}
+      <Link to={`/rules/new?from=${id}`} className={LINK}>
+        {t('ruleDetail.copy')}
+      </Link>
+    </span>
   );
 }
 
@@ -285,10 +282,7 @@ function StatePanel({ rule, waiting }: { rule: RuleMeta; waiting: boolean }) {
         {waiting && rule.enabled ? (
           <p className="text-fg">
             {t('ruleDetail.stateWaiting')}{' '}
-            <Link
-              to="/attack?view=coverage"
-              className="whitespace-nowrap text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
-            >
+            <Link to="/attack?view=coverage" className={`whitespace-nowrap ${LINK}`}>
               {t('ruleDetail.whatToConnect')}
             </Link>
           </p>
@@ -342,28 +336,38 @@ function EnableButton({ rule }: { rule: RuleMeta }) {
 
 /**
  * The rule itself: author, link and license (the attribution DRL 1.1 asks for), its dates
- * and the ids that name it.
+ * and the ids that name it. One that was written here says by whom, and can be deleted.
  */
-function AboutRule({ rule }: { rule: RuleMeta }) {
+function AboutRule({ rule, own }: { rule: RuleMeta; own: OwnRuleInfo | null }) {
   const { t } = useTranslation();
   const format = useFormat();
   const [written, modified] = [rule.date, rule.modified].map((date) => date && format.day(date));
+  const by = (who: string, at: string) => (
+    <time dateTime={at} title={format.dateTime(at)}>
+      {t('ruleEditor.versions.by', { who, when: format.relative(at) })}
+    </time>
+  );
+  const whoWrote = ({ version, createdBy, createdAt, changedBy, changedAt }: OwnRuleInfo) => [
+    { term: t('ruleDetail.writtenHere'), value: by(createdBy, createdAt) },
+    ...(version === 1
+      ? []
+      : [{ term: t('ruleDetail.lastChange'), value: by(changedBy, changedAt) }]),
+  ];
   return (
-    <Panel
-      title={t('ruleDetail.theRule')}
-      aside={
-        rule.url ? (
-          <ExternalLink href={rule.url}>{t('rules.viewSource')}</ExternalLink>
-        ) : (
-          <span>{t('rules.noLink')}</span>
-        )
-      }
-    >
+    <Panel title={t('ruleDetail.theRule')} aside={<RuleSource url={rule.url} own={own !== null} />}>
       <DescriptionList
         className={NARROW_KV}
         items={[
           { term: t('rules.fields.author'), value: rule.author ?? <None /> },
-          { term: t('rules.fields.license'), value: <LicenseValue license={rule.license} /> },
+          // Whoever writes a rule here gives it none, unless it is a copy.
+          ...(own !== null && rule.license === null
+            ? []
+            : [
+                {
+                  term: t('rules.fields.license'),
+                  value: <LicenseValue license={rule.license} />,
+                },
+              ]),
           { term: t('rules.table.status'), value: <Maturity status={rule.status} /> },
           {
             term: t('rules.fields.date'),
@@ -372,6 +376,7 @@ function AboutRule({ rule }: { rule: RuleMeta }) {
                 ? t('ruleDetail.dates', { date: written, modified })
                 : (written ?? modified ?? <None feminine />),
           },
+          ...(own === null ? [] : whoWrote(own)),
           {
             term: t('rules.fields.id'),
             value: (
@@ -394,16 +399,22 @@ function AboutRule({ rule }: { rule: RuleMeta }) {
                 },
               ]
             : []),
-          {
-            term: t('rules.fields.path'),
-            value: (
-              <span className="font-mono text-small [overflow-wrap:anywhere]">
-                <Breakable text={rule.path} />
-              </span>
-            ),
-          },
+          // It has no file: it is kept in the database.
+          ...(own === null
+            ? [
+                {
+                  term: t('rules.fields.path'),
+                  value: (
+                    <span className="font-mono text-small [overflow-wrap:anywhere]">
+                      <Breakable text={rule.path} />
+                    </span>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
+      {own === null ? null : <DeleteRule id={rule.id} />}
     </Panel>
   );
 }
@@ -428,7 +439,7 @@ function RuleDetailSkeleton() {
   return (
     <LoadingRegion label={t('ruleDetail.loading')}>
       <PageHeader
-        eyebrow={<Breadcrumb />}
+        eyebrow={<RuleBreadcrumb />}
         title={
           <span className="block">
             <SkeletonText className="w-[min(32rem,80%)]" />

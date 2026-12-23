@@ -5,6 +5,7 @@ import {
   type SearchEditor,
 } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { useEvent } from '../../api/hooks';
 import { Fragment, type ReactNode } from 'react';
 import { CodeBlock } from '../../components/ui/CodeBlock';
@@ -155,7 +156,15 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
       </section>
       <section>
         <h3 className={clsx(SECTION_TITLE, 'mb-1')}>{t('events.drawer.fields')}</h3>
-        <p className="mb-3 text-muted">{t('events.drawer.fieldsHint')}</p>
+        <p className="mb-3 text-muted">
+          {t('events.drawer.fieldsHint')}{' '}
+          <Link
+            to={`/rules/new?event=${event.id}`}
+            className="whitespace-nowrap text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+          >
+            {t('events.drawer.newRule')}
+          </Link>
+        </p>
         {typeof parentLogged === 'string' ? (
           <p className="mb-3 break-words text-muted">
             {t('events.drawer.parentCompleted', { logged: parentLogged })}
