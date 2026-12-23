@@ -33,7 +33,7 @@
       "response_steps": [
         "Confirme con el responsable del activo y con el equipo de seguridad si había una prueba autorizada en curso. Si no la había, escale el caso como robo activo de credenciales.",
         "Aísle el equipo de la red y conserve la memoria, el archivo sessionresume y los binarios o scripts de la herramienta para el análisis forense.",
-        "Considere comprometidas las credenciales del destino. Restablezca las cuentas afectadas, las privilegiadas y las de servicio. Si se volcaron controladores de dominio, planifique un doble reinicio de krbtgt.",
+        "Considere comprometidas las credenciales del destino. Restablezca las cuentas afectadas, las privilegiadas y las de servicio. Si se volcaron controladores de dominio, planifique un doble restablecimiento de krbtgt.",
         "Busque cualquier uso de los hashes volcados en todo el entorno, elimine las herramientas y la persistencia del atacante y luego restaure el equipo desde una línea base confiable."
       ],
       "severity_rationale": "El nivel alto se justifica porque este patrón exacto de nombre casi nunca aparece fuera de secretsdump de Impacket, una herramienta pensada para robar credenciales."

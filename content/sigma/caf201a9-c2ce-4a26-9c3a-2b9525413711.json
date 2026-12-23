@@ -14,7 +14,7 @@
     "es": {
       "summary": "Un proceso ejecutó una línea de comandos que usa la clase WMI Win32_NTEventlogFile con un método que borra, respalda, elimina, renombra o cambia permisos o propietario de un log de eventos de Windows.",
       "what_it_detects": "Eventos de creación de procesos donde CommandLine contiene 'Win32_NTEventlogFile' y además un método como .ClearEventLog(, .BackupEventlog(, .Delete(, .DeleteEx(, .Rename(, .TakeOwnerShip( o .ChangeSecurityPermissions(, normalmente desde PowerShell.",
-      "why_it_matters": "Borrar o manipular logs de eventos elimina evidencia y debilita la detección (eliminación de indicadores, T1070.001, y deterioro de defensas). Respaldar el log Security también puede servir para extraer información.",
+      "why_it_matters": "Borrar o manipular logs de eventos elimina evidencia y debilita la detección (borrado de registros de eventos de Windows, T1685.005, dentro del deterioro de defensas). Respaldar el log Security también puede servir para extraer información.",
       "triage_steps": [
         "Revise CommandLine completo: qué log se afecta (Security, System, Sysmon) y qué método se llama; ClearEventLog o Delete sobre Security es lo más grave.",
         "Identifique Image, ParentImage y User: ¿PowerShell lanzado por un script de administración conocido o por Office, wscript, cmd o un proceso inusual?",
@@ -40,7 +40,7 @@
     "en": {
       "summary": "A process ran a command line that uses the WMI class Win32_NTEventlogFile with a method that clears, backs up, deletes, renames or changes permissions or ownership of a Windows event log.",
       "what_it_detects": "Process creation events where CommandLine contains 'Win32_NTEventlogFile' plus a method such as .ClearEventLog(, .BackupEventlog(, .Delete(, .DeleteEx(, .Rename(, .TakeOwnerShip( or .ChangeSecurityPermissions(, usually from PowerShell.",
-      "why_it_matters": "Clearing or tampering with event logs destroys evidence and weakens detection (indicator removal, T1070.001, and defense impairment). Backing up the Security log can also be used to exfiltrate data.",
+      "why_it_matters": "Clearing or tampering with event logs destroys evidence and weakens detection (clearing Windows event logs, T1685.005, part of defense impairment). Backing up the Security log can also be used to exfiltrate data.",
       "triage_steps": [
         "Read the full CommandLine: which log is targeted (Security, System, Sysmon) and which method is called; ClearEventLog or Delete on Security is most serious.",
         "Check Image, ParentImage and User: PowerShell from a known admin script, or spawned by Office, wscript, cmd or another unusual parent?",

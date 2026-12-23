@@ -14,7 +14,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un intérprete de comandos o scripts (cmd, PowerShell, pwsh, wscript, cscript) se ejecutó con caracteres Unicode inusuales en su CommandLine. Esto puede indicar obfuscación para evadir detecciones basadas en cadenas.",
+      "summary": "Un intérprete de comandos o scripts (cmd, PowerShell, pwsh, wscript, cscript) se ejecutó con caracteres Unicode inusuales en su CommandLine. Esto puede indicar ofuscación para evadir detecciones basadas en cadenas.",
       "what_it_detects": "Eventos de creación de procesos donde Image termina en cmd.exe, powershell.exe, powershell_ise.exe, pwsh.exe, wscript.exe o cscript.exe, OriginalFileName coincide con ese binario y CommandLine contiene caracteres como ˣ, ˢ, ˪, ∕, ⁄, ―, —, espacio de no separación (U+00A0), ¯, ®, ¶ o el blanco Braille U+2800.",
       "why_it_matters": "Windows y muchos intérpretes normalizan o aceptan estos caracteres como guiones, barras o letras, así que un atacante puede escribir —EncodedCommand o ∕c y evitar firmas que buscan texto ASCII. Corresponde a ATT&CK T1027 (archivos o información ofuscados).",
       "triage_steps": [

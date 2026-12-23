@@ -35,7 +35,7 @@
         "Si no está autorizado, trátelo como compromiso del dominio: aísle el host de redes no esenciales sin detener el dominio y preserve evidencia de memoria y disco.",
         "Recolecte las copias de ntds.dit y colmenas como evidencia y solo después elimínelas de forma segura.",
         "Deshabilite o restablezca la cuenta que ejecutó el comando y revise sus inicios de sesión y cambios de privilegios recientes.",
-        "Planifique un restablecimiento total de credenciales: cuentas privilegiadas, de servicio y doble reinicio de krbtgt según la guía de Microsoft.",
+        "Planifique un restablecimiento total de credenciales: cuentas privilegiadas, de servicio y doble restablecimiento de krbtgt según la guía de Microsoft.",
         "Busque las mismas herramientas, rutas y persistencia en todos los DC y restrinja quién puede iniciar sesión en ellos."
       ],
       "severity_rationale": "El nivel alto es adecuado porque estos patrones casi no aparecen fuera del mantenimiento de DC y un volcado exitoso expone todas las credenciales del dominio."

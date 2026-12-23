@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Verifique la alerta con el hash, el firmante y la cadena de procesos padre. Trate los binarios desconocidos o sin firma como maliciosos hasta demostrar lo contrario.",
-        "Aísle el endpoint mediante el EDR y retire cualquier medio extraíble involucrado para su manejo forense.",
-        "Recolecte el contenido de la carpeta, la memoria y los artefactos de persistencia antes de eliminar nada; luego elimine el payload y sus entradas de persistencia.",
+        "Capture la memoria si es posible, aísle el endpoint mediante el EDR y retire cualquier medio extraíble involucrado para su manejo forense.",
+        "Recolecte el contenido de la carpeta y los artefactos de persistencia antes de eliminar nada; luego elimine el payload y sus entradas de persistencia.",
         "Bloquee el hash y los indicadores, búsquelos en todo el parque y restablezca las credenciales del usuario si se confirma robo o C2.",
         "Restaure el host a un estado confiable si es necesario y revise las políticas de medios extraíbles y de adjuntos."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Verify the alert with the hash, signer and parent chain. Treat unknown or unsigned binaries as malicious until proven otherwise.",
-        "Isolate the endpoint through EDR and remove any involved removable media for forensic handling.",
-        "Collect the folder contents, memory and persistence artifacts before you remove anything, then delete the payload and its persistence entries.",
+        "Capture memory if possible, then isolate the endpoint through EDR and remove any involved removable media for forensic handling.",
+        "Collect the folder contents and persistence artifacts before you remove anything, then delete the payload and its persistence entries.",
         "Block the hash and indicators, hunt for them across the fleet, and reset the user's credentials if theft or C2 is confirmed.",
         "Restore the host from a known-good state if needed, and review removable-media and attachment policies."
       ],
