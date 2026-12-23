@@ -16,6 +16,7 @@
 import type { EventCategory, FieldValue, LogSource, Outcome, SourceType } from '@centinela/shared';
 import {
   asciiLower,
+  DEFENDER_CHANNEL,
   POWERSHELL_PROVIDERS,
   SECURITY_CHANNEL,
   SECURITY_PROVIDER,
@@ -62,9 +63,20 @@ const SCRIPT_BLOCK: WindowsKind = {
   categories: ['ps_script'],
 };
 
+/**
+ * What Microsoft Defender says about a threat (S25): that it is there (1006, 1116), that it
+ * behaves like one (1015), what was done about it (1007, 1117) and that it could not be done
+ * (1008, 1118, 1119). All of them have its name and where it is, which is what the rules for an
+ * antivirus look at.
+ */
+export const DEFENDER_THREAT_IDS: ReadonlySet<number> = new Set([
+  1006, 1007, 1008, 1015, 1116, 1117, 1118, 1119,
+]);
+
 const SYSMON_PROVIDER_KEY = asciiLower(SYSMON_PROVIDER);
 const SYSMON_CHANNEL_KEY = asciiLower(SYSMON_CHANNEL);
 const SECURITY_PROVIDER_KEY = asciiLower(SECURITY_PROVIDER);
+const DEFENDER_CHANNEL_KEY = asciiLower(DEFENDER_CHANNEL);
 const POWERSHELL_PROVIDER_KEYS = new Set(POWERSHELL_PROVIDERS.map(asciiLower));
 
 /**
@@ -137,6 +149,14 @@ export function classify(source: WindowsSource, envelope: Envelope): Classificat
       break;
   }
   const logsources: LogSource[] = kind.categories.map((category) => windows({ category }));
+  if (
+    family === 'channel' &&
+    channel !== undefined &&
+    asciiLower(channel) === DEFENDER_CHANNEL_KEY &&
+    DEFENDER_THREAT_IDS.has(envelope.eventId)
+  ) {
+    logsources.push(windows({ category: 'antivirus' }));
+  }
   if (family === 'sysmon') logsources.push(windows({ service: 'sysmon' }));
   else if (family !== 'foreign') {
     for (const service of services) logsources.push(windows({ service }));

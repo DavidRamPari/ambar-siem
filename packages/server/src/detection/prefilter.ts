@@ -49,27 +49,38 @@ export function buildRulePlan(rules: readonly CompiledSigmaRule[], index: Litera
   };
 }
 
+/** Adds the positions of the rules that ask for one of these literals, each once. */
+function take(
+  { byLiteral, takenIn, turn }: RulePlan,
+  literals: ReadonlySet<number>,
+  positions: number[],
+): void {
+  for (const id of literals) {
+    const owners = byLiteral[id];
+    if (owners === undefined) continue;
+    for (const position of owners) {
+      if (takenIn[position] === turn) continue;
+      takenIn[position] = turn;
+      positions.push(position);
+    }
+  }
+}
+
 /** The rules of the plan that may match the event, in plan order. */
 export function selectRules(
   plan: RulePlan,
   view: EventView,
   index: LiteralIndex,
 ): readonly CompiledSigmaRule[] {
-  const { rules, byLiteral, takenIn } = plan;
+  const { rules, takenIn } = plan;
   if (plan.scan.length === 0) return rules;
   plan.turn = plan.turn === 0xffffffff ? 1 : plan.turn + 1;
   if (plan.turn === 1) takenIn.fill(0);
   const positions = plan.always.slice();
   for (const { slot, field } of plan.scan) {
-    for (const id of view.literals(index, slot, field)) {
-      const owners = byLiteral[id];
-      if (owners === undefined) continue;
-      for (const position of owners) {
-        if (takenIn[position] === plan.turn) continue;
-        takenIn[position] = plan.turn;
-        positions.push(position);
-      }
-    }
+    const each = field === null || !view.mapped ? null : view.each(slot, field);
+    if (each === null) take(plan, view.literals(index, slot, field), positions);
+    else for (const one of each) take(plan, one.literals(index, slot, field), positions);
   }
   positions.sort((a, b) => a - b);
   return positions.map((position) => rules[position] as CompiledSigmaRule);

@@ -10,7 +10,7 @@
  */
 import type { AlertWhy, MatchReason, ReasonKind, SaidPart } from '@centinela/shared';
 import { UnsupportedRuleError } from './errors.js';
-import { EventView, type MatchableEvent } from './event-view.js';
+import { EventView, fieldSlot, type MatchableEvent } from './event-view.js';
 import { parseRuleYaml, type RuleRecord } from './rules/ruleset.js';
 import type { ConditionNode } from './sigma/condition.js';
 import {
@@ -248,6 +248,7 @@ function stringReasons(
   plan: ModifierPlan,
   matched: readonly RuleScalar[],
   said: Said | null,
+  from: string[],
 ): MatchReason[] {
   const byKind = new Map<ReasonKind, { wanted: string[]; spans: Span[] }>();
   for (const value of matched) {
@@ -266,6 +267,7 @@ function stringReasons(
   }
   return [...byKind].map(([kind, { wanted, spans }]) => ({
     field: item.field,
+    from,
     kind,
     wanted,
     encoding: wanted.length === 0 ? null : encodingOf(plan),
@@ -275,17 +277,26 @@ function stringReasons(
 
 // ---- the parts of a rule ------------------------------------------------------------------------
 
-function reasonsOf(item: RuleItem, view: EventView): MatchReason[] {
+/** The event with the value of the field that the item is about, when it has several. */
+function withItsValue({ field, test }: RuleItem, view: EventView): EventView {
+  const each = field === null ? null : view.each(fieldSlot(field), field);
+  return each?.find(test) ?? view;
+}
+
+function reasonsOf(item: RuleItem, event: EventView): MatchReason[] {
   const plan = planModifiers(item.modifiers);
+  const view = withItsValue(item, event);
   const text = item.field === null ? view.message : view.text(item.field);
+  const from = item.field === null ? [] : [...(event.reading(item.field)?.from ?? [])];
   const said = saidOf(text);
   const matched = matchedValues(item, plan, view, said);
-  if (plan.type === 'string') return stringReasons(item, plan, matched, said);
+  if (plan.type === 'string') return stringReasons(item, plan, matched, said, from);
 
   const wanted = matched.slice(0, MAX_WANTED).map(String);
   const reason = (kind: ReasonKind, spans: readonly Span[]): MatchReason[] => [
     {
       field: item.field,
+      from,
       kind,
       wanted: kind === 'exists' || kind === 'absent' ? [] : wanted,
       encoding: null,

@@ -122,6 +122,7 @@ const BY_CHANNEL: ReadonlyMap<string, readonly string[]> = (() => {
 
 export const SYSMON_CHANNEL = 'Microsoft-Windows-Sysmon/Operational';
 export const SECURITY_CHANNEL = 'Security';
+export const DEFENDER_CHANNEL = 'Microsoft-Windows-Windows Defender/Operational';
 export const SYSMON_PROVIDER = 'Microsoft-Windows-Sysmon';
 export const SECURITY_PROVIDER = 'Microsoft-Windows-Security-Auditing';
 export const EVENTLOG_PROVIDER = 'Microsoft-Windows-Eventlog';

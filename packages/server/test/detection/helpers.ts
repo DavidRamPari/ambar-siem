@@ -5,7 +5,7 @@ import type { FieldValue, LogSource, NormalizedEvent } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import { expect } from 'vitest';
 import { stringify } from 'yaml';
-import { EventView } from '../../src/detection/event-view.js';
+import { EventView, type MatchableEvent } from '../../src/detection/event-view.js';
 import { buildRuleSet, type RuleSet } from '../../src/detection/rules/ruleset.js';
 import { compileDetection, createCompileCache } from '../../src/detection/sigma/compile.js';
 import type { LiteralIndex } from '../../src/detection/sigma/literal-index.js';
@@ -46,7 +46,11 @@ export interface MatchInput {
  * asks of a rule must be in every event that the rule matches.
  */
 export function matches(detection: Record<string, unknown>, input: MatchInput): boolean {
-  const event = { message: input.message ?? '', fields: input.fields ?? {} };
+  return matchesEvent(detection, { message: input.message ?? '', fields: input.fields ?? {} });
+}
+
+/** The same for an event as a parser gives it, whose fields the rules may call otherwise. */
+export function matchesEvent(detection: Record<string, unknown>, event: MatchableEvent): boolean {
   const plain = compileDetection(detection).matches(new EventView(event));
   const cache = createCompileCache();
   const compiled = compileDetection(detection, cache);
@@ -62,7 +66,10 @@ function meetsRequirement(requires: Requirement, view: EventView, index: Literal
   if (requires === null) return true;
   return [...requires].some((id) => {
     const owner = index.fieldOf(id);
-    return owner !== undefined && view.literals(index, owner.slot, owner.field).has(id);
+    if (owner === undefined) return false;
+    const { slot, field } = owner;
+    const each = (field === null ? null : view.each(slot, field)) ?? [view];
+    return each.some((one) => one.literals(index, slot, field).has(id));
   });
 }
 
