@@ -1,7 +1,7 @@
 /**
  * Ingest orchestrator (ARCHITECTURE §2.3, §6.2, §6.3). Per batch of up to 1,000 lines:
  * parse → reject timestamps that cannot be stored or lie too far in the future → assign
- * UUIDv7 ids and ingestedAt →
+ * UUIDv7 ids and ingestedAt → complete what a source left out (S15b) →
  * store, and reject the lines of the events the database refuses (S16-R09) → hand the
  * stored ones to the reorder buffer → evaluate what the buffer releases (detect → upsert
  * alerts → publish). Events wait in the buffer until the horizon passes them, so several
@@ -25,6 +25,7 @@ import type {
   AlertSink,
   CheckpointStore,
   Detector,
+  EventCompleter,
   EventReader,
   EventStore,
   IngestContext,
@@ -171,6 +172,8 @@ export interface PipelineComponents {
   checkpoints?: CheckpointStore;
   /** Reads stored events back when restoring a checkpoint. */
   eventReader?: EventReader;
+  /** Completes events with what earlier ones say, before they are stored (S15b). */
+  completer?: EventCompleter;
 }
 
 export interface RestoreSummary {
@@ -298,18 +301,25 @@ export interface OrchestratorOptions {
  * - `alert-publish`: telling the live view of alerts that are written (S11 review);
  * - `event-refusal-report`: telling `onEventWriteError` of refused events, when the rest
  *   of the batch is stored (S16-R17);
+ * - `event-completion`: looking among the stored events for what completes a new one, which
+ *   is stored as it came (S15b);
  * - `stream-counters`: adding a call's counts to its stream, after its events are stored
  *   (S16-R15). The stream then lacks that call's numbers, as it lacks those of every
  *   call that failed.
  */
 export type BackgroundWork =
-  'idle-release' | 'alert-publish' | 'event-refusal-report' | 'stream-counters';
+  | 'idle-release'
+  | 'alert-publish'
+  | 'event-refusal-report'
+  | 'event-completion'
+  | 'stream-counters';
 
 /** What the server's log says for each `BackgroundWork` that failed. */
 export const BACKGROUND_WORK_FAILED: Readonly<Record<BackgroundWork, string>> = {
   'idle-release': 'evaluating buffered events failed',
   'alert-publish': 'telling the live view of written alerts failed',
   'event-refusal-report': 'reporting the events the database refused failed',
+  'event-completion': 'looking for the parents of new processes failed; they are as logged',
   'stream-counters': "adding a call's counts to its stream failed; its events are stored",
 };
 
@@ -336,8 +346,8 @@ export function createOrchestrator(
   const timers = options.timers ?? defaultTimers;
   const idleMs = options.reorder?.idleMs ?? DEFAULT_REORDER_IDLE_MS;
   const maxFutureSkewMs = options.maxFutureSkewMs ?? DEFAULT_MAX_FUTURE_SKEW_MS;
-  const { parsers, eventStore, detector, alertSink, publisher, streams, checkpoints, eventReader } =
-    components;
+  const { parsers, eventStore, detector, alertSink, publisher } = components;
+  const { streams, checkpoints, eventReader, completer } = components;
 
   const buffer = new ReorderBuffer({
     windowMs: options.reorder?.windowMs ?? DEFAULT_REORDER_WINDOW_MS,
@@ -551,6 +561,7 @@ export function createOrchestrator(
     if (parsed.length > 0) {
       // Array.prototype.sort is stable, so equal timestamps keep their line order.
       const stored = [...parsed].sort((a, b) => a.item.time - b.item.time);
+      await completer?.complete(stored.map(({ item }) => item.event));
       // A connector stores its events with its position, in one transaction (S17).
       const refused = await (ctx.store ?? eventStore).insertMany(
         stored.map(({ item }) => item.event),

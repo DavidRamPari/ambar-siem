@@ -82,6 +82,11 @@ export function wordsOf(
   return [...words.values()];
 }
 
+/** All of these words, as the text of a `tsquery`. */
+export const allOf = (words: readonly IndexWord[]): string =>
+  // Letters and digits only, so there is nothing to escape inside the quotes.
+  words.map(({ text, whole }) => `'${text}'${whole ? '' : ':*'}`).join(' & ');
+
 // ---- what a text looks like ------------------------------------------------------------
 
 /** A `LIKE` pattern: `%` and `_` are its wildcards, and a backslash makes them plain. */
@@ -396,10 +401,7 @@ function neededBySaid(said: Said): Needed | undefined {
 
 /** The text of a `tsquery` for what needs nothing but words; undefined for anything else. */
 function wordsQuery(needed: Needed): string | undefined {
-  if (needed.kind === 'words') {
-    // Letters and digits only, so there is nothing to escape inside the quotes.
-    return needed.words.map(({ text, whole }) => `'${text}'${whole ? '' : ':*'}`).join(' & ');
-  }
+  if (needed.kind === 'words') return allOf(needed.words);
   if (needed.kind !== 'and' && needed.kind !== 'or') return undefined;
   const parts = needed.parts.flatMap((part) => wordsQuery(part) ?? []);
   if (parts.length < needed.parts.length) return undefined;

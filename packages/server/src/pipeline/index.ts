@@ -18,6 +18,7 @@ import { createCheckpointStore } from '../db/checkpoint.js';
 import { createEventDays, type EventDays } from '../db/event-days.js';
 import { createEventReader } from '../db/events-recovery.js';
 import { createEventStore } from '../db/events-write.js';
+import { createProcessStartReader } from '../db/process-starts.js';
 import { createStreamRegistry } from '../db/streams.js';
 import { createDetector } from '../detection/index.js';
 import { createParserRegistry } from '../parsers/index.js';
@@ -30,6 +31,7 @@ import {
   type Pipeline,
   type PipelineComponents,
 } from './orchestrator.js';
+import { createParentCommandLines } from './parent-command-lines.js';
 import { createRuleCatalog, type RuleCatalog } from './rule-catalog.js';
 import type { Detector } from './types.js';
 
@@ -94,6 +96,12 @@ export function createPipeline(options: PipelineOptions = {}): Pipeline {
   const eventReader =
     options.eventReader ?? (pool && options.checkpoint ? createEventReader(pool) : undefined);
   if (eventReader) components.eventReader = eventReader;
+  components.completer =
+    options.completer ??
+    createParentCommandLines({
+      ...(pool && { readStarts: createProcessStartReader(pool) }),
+      onError: (err) => options.onBackgroundError?.(err, 'event-completion'),
+    });
   const catalog = rules;
   return createOrchestrator(components, {
     ...options,

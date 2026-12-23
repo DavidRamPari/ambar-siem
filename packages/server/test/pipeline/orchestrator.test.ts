@@ -70,6 +70,44 @@ describe('pipeline orchestrator', () => {
     expect(new Set(stored.map((e) => e.id)).size).toBe(4);
   });
 
+  it('completes the events of a batch, oldest first, before they are stored (S15b)', async () => {
+    const eventStore = recordingStore();
+    const { detector, seen } = actionDetector();
+    const calls: string[][] = [];
+    const pipeline = createPipeline({
+      parsers: new Map([['linux_auth', fakeParser()]]),
+      eventStore,
+      detector,
+      completer: {
+        complete(events) {
+          calls.push(events.map((event) => event.user ?? ''));
+          for (const event of events) event.fields.before = calls.length;
+          return Promise.resolve();
+        },
+      },
+      batchSize: 2,
+    });
+    await pipeline.ingest(
+      [
+        '2026-10-21T03:12:05Z bob login',
+        '2026-10-21T03:12:01Z alice login',
+        'garbage',
+        '2026-10-21T03:12:07Z carol login',
+      ],
+      ctx,
+    );
+    await pipeline.drain();
+    expect(calls).toEqual([['alice', 'bob'], ['carol']]);
+    const before = (events: typeof seen) => events.map(({ user, fields }) => [user, fields.before]);
+    const expected = [
+      ['alice', 1],
+      ['bob', 1],
+      ['carol', 2],
+    ];
+    expect(before(eventStore.batches.flat())).toEqual(expected);
+    expect(before(seen)).toEqual(expected);
+  });
+
   it('splits input into batches, skips blank lines and strips CR', async () => {
     const { pipeline, eventStore } = testPipeline(2);
     const summary = await pipeline.ingest(

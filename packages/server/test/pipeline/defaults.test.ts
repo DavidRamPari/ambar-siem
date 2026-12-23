@@ -1,12 +1,17 @@
 /**
  * `createPipeline()` defaults once S4 is in: with a pool, alerts go to PostgreSQL and the
  * default detector honours `rule_state` (as `npm run ingest` relies on); the `prepare`
- * hook runs before any batch and is retried after a failure.
+ * hook runs before any batch and is retried after a failure. With a pool, too, a Linux
+ * process finds its parent among the stored events (S15b).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { saveRuleState } from '../../src/db/rule-state.js';
 import { createPipeline } from '../../src/pipeline/index.js';
-import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import type { IngestContext } from '../../src/pipeline/types.js';
+import { createTestDatabase, FIELDS, type TestDatabase } from '../helpers/db.js';
 import { RULES } from '../helpers/seed.js';
 import { actionDetector, ctx, fakeParser, recordingStore } from './fakes.js';
 
@@ -38,6 +43,80 @@ describe('pipeline defaults with a database', () => {
     const summary = await pipeline.ingest([SUDO(40)], { ...ctx, host: 'db-01' });
     expect(summary).toMatchObject({ accepted: 1, alertsCreated: 0, alertsUpdated: 0 });
     expect(await alertCount()).toBe(1);
+  });
+});
+
+describe('the parent of a Linux process, through the whole pipeline (S15b)', () => {
+  const lines = readFileSync(
+    join(import.meta.dirname, '../parsers/recorded/ubuntu-24.04-sysmon.log'),
+    'utf8',
+  ).split('\n');
+  const starting = (commandLine: string) => {
+    const line = lines.find((l) => l.includes(`<Data Name="CommandLine">${commandLine}`));
+    if (line === undefined) throw new Error(`no ${commandLine}`);
+    return line;
+  };
+  const git = starting('git -p help');
+  const shell = starting('/bin/sh -c sh -c');
+  const sysmon: IngestContext = {
+    ...ctx,
+    source: 'sysmon_linux',
+    host: 'host01',
+    receivedAt: new Date('2026-12-23T03:00:00Z'),
+  };
+
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  async function stored() {
+    const { rows } = await db.pool.query<{ parent: string; logged: string | null }>(
+      `SELECT ${FIELDS}->>'ParentCommandLine' AS parent,
+              ${FIELDS}->>'process.parent.command_line_logged' AS logged
+         FROM events ORDER BY ts DESC, id DESC LIMIT 1`,
+    );
+    return rows[0];
+  }
+  const titles = async () => {
+    const { rows } = await db.pool.query<{ rule_title: string }>('SELECT rule_title FROM alerts');
+    return rows.map(({ rule_title }) => rule_title);
+  };
+
+  it('stores the process as logged when the database does not answer for its parent', async () => {
+    const failed: string[] = [];
+    const query = Reflect.get(pg.Client.prototype, 'query') as (...args: unknown[]) => unknown;
+    const spy = vi.spyOn(pg.Client.prototype, 'query');
+    spy.mockImplementation(function (this: pg.Client, ...args: unknown[]) {
+      return typeof args[0] === 'string' && args[0].includes("e.action = 'process_start'")
+        ? Promise.reject(new Error('canceling statement due to statement timeout'))
+        : query.apply(this, args);
+    });
+    try {
+      const pipeline = createPipeline({
+        pool: db.pool,
+        onBackgroundError: (err, work) => failed.push(`${work}: ${(err as Error).message}`),
+      });
+      const summary = await pipeline.ingest([shell], sysmon);
+      await pipeline.drain();
+      expect(summary).toMatchObject({ accepted: 1, rejected: 0 });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(failed).toEqual(['event-completion: canceling statement due to statement timeout']);
+    expect(await stored()).toEqual({ parent: 'git', logged: null });
+    expect(await titles()).toEqual([]);
+  });
+
+  it('finds the parent that an earlier run stored, and the rule that reads it fires', async () => {
+    await createPipeline({ pool: db.pool }).ingest([git], sysmon);
+    // Another run: the server was restarted in between, and its memory is empty.
+    const pipeline = createPipeline({ pool: db.pool });
+    await pipeline.ingest([shell], sysmon);
+    await pipeline.drain();
+    expect(await stored()).toEqual({ parent: 'git -p help', logged: 'git' });
+    expect(await titles()).toEqual(['Shell Execution via Git - Linux']);
   });
 });
 

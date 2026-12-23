@@ -1,5 +1,9 @@
 import { clsx } from 'clsx';
-import type { NormalizedEvent, SearchEditor } from '@centinela/shared';
+import {
+  PARENT_COMMAND_LINE_LOGGED,
+  type NormalizedEvent,
+  type SearchEditor,
+} from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { useEvent } from '../../api/hooks';
 import type { ReactNode } from 'react';
@@ -52,6 +56,7 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
     value === undefined ? null : <ValueButtons field={field} value={value} {...narrow} />;
   const format = useFormat();
   const fields = Object.entries(event.fields).sort(([a], [b]) => a.localeCompare(b));
+  const parentLogged = event.fields[PARENT_COMMAND_LINE_LOGGED];
   return (
     <div className="flex flex-col gap-7">
       <section>
@@ -151,6 +156,11 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
       <section>
         <h3 className={clsx(SECTION_TITLE, 'mb-1')}>{t('events.drawer.fields')}</h3>
         <p className="mb-3 text-muted">{t('events.drawer.fieldsHint')}</p>
+        {typeof parentLogged === 'string' ? (
+          <p className="mb-3 break-words text-muted">
+            {t('events.drawer.parentCompleted', { logged: parentLogged })}
+          </p>
+        ) : null}
         <div className="relative overflow-x-auto">
           <table className="w-full text-left text-small">
             <caption className="sr-only">{t('events.drawer.fields')}</caption>

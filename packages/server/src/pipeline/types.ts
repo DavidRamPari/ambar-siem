@@ -120,6 +120,15 @@ export interface EventStore {
   ): Promise<readonly RefusedEvent[] | void>;
 }
 
+/** Puts in an event what its source left out and earlier events say (S15b, ARCHITECTURE §4.7). */
+export interface EventCompleter {
+  /**
+   * Changes the events of a batch, oldest first, before they are stored. It never rejects:
+   * an event that cannot be completed is stored as it came.
+   */
+  complete(events: readonly NormalizedEvent[]): Promise<void>;
+}
+
 /** Reads stored events back for the detector after a restart (ARCHITECTURE §6.3). */
 export interface EventReader {
   /** The events with these ids that still exist, in any order. */

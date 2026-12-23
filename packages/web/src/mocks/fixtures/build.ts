@@ -10,6 +10,7 @@
 import {
   LEVEL_WEIGHT,
   MAX_MESSAGE_LENGTH,
+  PARENT_COMMAND_LINE_LOGGED,
   createAttackIndex,
   techniquesFromTags,
   type Alert,
@@ -259,6 +260,8 @@ interface SysmonLinuxProcessInput {
   image: string;
   commandLine: string;
   parentImage: string;
+  /** Sysmon logs its first word; the rest is what Ámbar puts back (S15b). */
+  parentCommandLine: string;
 }
 
 interface JournaldSshInput {
@@ -592,6 +595,7 @@ class EventFactory {
       CurrentDirectory: '/opt/inventario',
       User: input.user,
       ParentImage: input.parentImage,
+      ParentCommandLine: input.parentCommandLine.replace(/ .*$/, ''),
     };
     const xml =
       '<Event><System><Provider Name="Linux-Sysmon"/><EventID>1</EventID>' +
@@ -627,11 +631,14 @@ class EventFactory {
           'process.pid': input.pid,
           'process.command_line': input.commandLine,
           'process.parent.executable': input.parentImage,
+          'process.parent.command_line': input.parentCommandLine,
+          [PARENT_COMMAND_LINE_LOGGED]: data.ParentCommandLine,
           EventID: 1,
           Provider_Name: 'Linux-Sysmon',
           Channel: 'Linux-Sysmon/Operational',
           Computer: input.host,
           ...data,
+          ParentCommandLine: input.parentCommandLine,
         }),
       },
       input.ts,
@@ -1536,6 +1543,7 @@ export function createMockDb({ seed = 42, now = Date.now() }: MockDbOptions = {}
     image: '/usr/bin/gzip',
     commandLine: 'gzip -9 /var/lib/inventario/export/stock.csv',
     parentImage: '/usr/bin/bash',
+    parentCommandLine: '/bin/bash /opt/inventario/bin/export-stock',
   });
 
   // Microsoft 365 (S17): a failed sign-in the connector read. Built after the others, so
