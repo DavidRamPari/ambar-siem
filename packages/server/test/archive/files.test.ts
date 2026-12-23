@@ -291,6 +291,24 @@ describe('the manifests of the folder', () => {
   });
 });
 
+describe('a manifest that says what the database cannot take (S18-S31 review)', () => {
+  it('is left out, so that it does not hide the others', async () => {
+    const good = await writeArchiveFile(dir, about(), pages([event(0)]), AT);
+    // PostgreSQL has no year 0000, and one statement notes every file.
+    await writeFile(
+      join(dir, 'events-0000-01-01.1.json'),
+      JSON.stringify({ format: 1, ...good, day: '0000-01-01' }),
+    );
+    await writeFile(
+      join(dir, 'events-2026-09-23.2.json'),
+      JSON.stringify({ format: 1, ...good, part: 2, archivedAt: '0000-01-01T00:00:00Z' }),
+    );
+    const wrong: string[] = [];
+    expect(await readManifests(dir, (name) => wrong.push(name))).toEqual([good]);
+    expect(wrong).toEqual(['events-0000-01-01.1.json', 'events-2026-09-23.2.json']);
+  });
+});
+
 describe('what is wrong with the archive', () => {
   it('is told by the code of the error, of the disk or of PostgreSQL', () => {
     const coded = (code: string) => Object.assign(new Error(code), { code });

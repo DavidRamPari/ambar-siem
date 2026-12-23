@@ -97,11 +97,15 @@ export async function readArchivedDays(
   const conditions: string[] = [];
   if (from !== undefined) conditions.push(`day >= ${params.add(from)}`);
   if (to !== undefined) conditions.push(`day <= ${params.add(to)}`);
+  // What a manifest says is noted as it is, and a manifest can be put in the folder: the
+  // sums are kept within what is a count for whoever reads the answer.
+  const most = params.add(Number.MAX_SAFE_INTEGER);
   const { rows } = await pool.query<DayRow>(
     `SELECT a.day::text AS day, a.events, a.bytes, a.stored_bytes, r.state, r.problem,
             r.keep_until
-       FROM (SELECT day, sum(events) AS events, sum(bytes) AS bytes,
-                    sum(stored_bytes) AS stored_bytes
+       FROM (SELECT day, least(sum(events), ${most}::bigint) AS events,
+                    least(sum(bytes), ${most}::bigint) AS bytes,
+                    least(sum(stored_bytes), ${most}::bigint) AS stored_bytes
                FROM event_archives ${whereClause(conditions)} GROUP BY day) a
        LEFT JOIN event_restores r ON r.day = a.day
       ORDER BY a.day`,

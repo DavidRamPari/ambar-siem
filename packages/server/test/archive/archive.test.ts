@@ -1,9 +1,24 @@
 /** Days of events that leave for the archive and come back (S22, `src/archive/index.ts`). */
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { normalizedEventSchema, type ArchivedDay, type NormalizedEvent } from '@centinela/shared';
+import {
+  archiveResponseSchema,
+  normalizedEventSchema,
+  type ArchivedDay,
+  type NormalizedEvent,
+} from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../../../loggen/src/prng.js';
@@ -994,6 +1009,39 @@ describe('somebody else who writes in the folder (S18-S31 review)', () => {
     expect(await stored()).toEqual([]);
     await rm(other, { recursive: true, force: true });
   }, 30_000);
+
+  it('cannot keep the server from knowing the folder with one manifest', async () => {
+    await store().insertMany(someEvents(20, 3));
+    await retain({ days: 10 });
+    const manifest = join(dir, `events-${nameOf(20)}.1.json`);
+    const said = JSON.parse(await readFile(manifest, 'utf8')) as Record<string, unknown>;
+    await writeFile(
+      join(dir, 'events-0000-01-01.1.json'),
+      JSON.stringify({ ...said, day: '0000-01-01' }),
+    );
+    // Another server, which knows nothing of the folder: an archive that moved.
+    await db.pool.query('TRUNCATE event_archives');
+    await another();
+    expect(await archive.read()).toMatchObject({ problem: null, days: [{ day: nameOf(20) }] });
+    expect(archive.failingSince()).toBeNull();
+  });
+
+  it('cannot break the list of the archive with numbers that are not counts', async () => {
+    const sha256 = 'a'.repeat(64);
+    const huge = Number.MAX_SAFE_INTEGER;
+    for (const part of [1, 2]) {
+      const said = { format: 1, day: nameOf(20), part, events: huge, bytes: huge, sha256 };
+      await writeFile(
+        join(dir, `events-${nameOf(20)}.${part}.json`),
+        JSON.stringify({ ...said, storedBytes: huge, archivedAt: NOW.toISOString() }),
+      );
+      await writeFile(join(dir, `events-${nameOf(20)}.${part}.ndjson.gz`), '');
+    }
+    await another();
+    // What the dashboard reads the answer with.
+    const { days: listed } = archiveResponseSchema.parse(await archive.read());
+    expect(listed).toMatchObject([{ day: nameOf(20), events: huge, bytes: huge }]);
+  });
 
   /** A file with its manifest, as whoever writes in the folder can make them. */
   const plant = (day: string, part: number, events: readonly NormalizedEvent[]) =>

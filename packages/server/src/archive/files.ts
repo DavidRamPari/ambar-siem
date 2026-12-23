@@ -74,7 +74,8 @@ const manifestSchema = z.object({
   bytes: z.number().int().min(0),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   storedBytes: z.number().int().min(0),
-  archivedAt: z.iso.datetime(),
+  // Not of the year 0000: PostgreSQL has none, and refuses every file noted with that one.
+  archivedAt: z.iso.datetime().refine((at) => !at.startsWith('0000')),
 });
 
 /** The archive cannot be written or read, and what is wrong with it. */
