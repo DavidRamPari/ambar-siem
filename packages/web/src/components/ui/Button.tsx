@@ -6,7 +6,8 @@
  */
 import { clsx } from 'clsx';
 import { LoaderCircle, type LucideIcon } from 'lucide-react';
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Link } from 'react-router';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
 
@@ -25,6 +26,10 @@ const DISABLED: Readonly<Record<ButtonVariant, string>> = {
   quiet: 'border-transparent text-disabled-fg',
   danger: 'border-transparent bg-disabled text-disabled-fg',
 };
+
+const SHAPE =
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-semibold transition-colors duration-100';
+const SIZES = { sm: 'h-8 px-2.5 text-small', md: 'h-10 px-3.5 text-body' } as const;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -53,8 +58,8 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={clsx(
-        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-semibold transition-colors duration-100',
-        size === 'sm' ? 'h-8 px-2.5 text-small' : 'h-10 px-3.5 text-body',
+        SHAPE,
+        SIZES[size],
         inactive
           ? clsx('cursor-not-allowed', DISABLED[variant])
           : clsx(VARIANTS[variant], loading ? 'cursor-progress' : 'active:translate-y-px'),
@@ -78,5 +83,25 @@ export function Button({
       ) : null}
       {children}
     </button>
+  );
+}
+
+/** A link to where something is done, with the look of a button: it opens in a tab as any link. */
+export function ButtonLink({
+  to,
+  variant = 'secondary',
+  icon: Icon,
+  children,
+}: {
+  to: string;
+  variant?: ButtonVariant;
+  icon?: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <Link to={to} className={clsx(SHAPE, SIZES.md, VARIANTS[variant], 'active:translate-y-px')}>
+      {Icon ? <Icon aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" /> : null}
+      {children}
+    </Link>
   );
 }
