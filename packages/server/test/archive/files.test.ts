@@ -197,7 +197,33 @@ describe('a file that is not as it was written', () => {
 
   it('reads the last line without its end', async () => {
     await writeFile(path, gzipSync(`${JSON.stringify(event(0))}\n${JSON.stringify(event(1))}`));
-    expect(await readAll(file)).toEqual([event(0), event(1)]);
+    expect(await readAll({ day: file.day, part: file.part })).toEqual([event(0), event(1)]);
+  });
+
+  it('is found when it is changed after it was checked (S18-S31 review)', async () => {
+    // Another file of events, as good as the first one, put in its place between the moment
+    // it is checked and the moment it is read: the events it lacks would be gone unnoticed.
+    const other = await mkdtemp(join(tmpdir(), 'other-'));
+    await writeArchiveFile(other, about(), pages(events(0, 150)), AT);
+    await checkArchiveFile(dir, file);
+    await rename(join(other, 'events-2026-09-23.1.ndjson.gz'), path);
+    await rm(other, { recursive: true, force: true });
+    const read: ArchivedEvent[] = [];
+    const reading = (async () => {
+      for await (const page of readArchiveFile(dir, file)) read.push(...page);
+    })();
+    expect(await failure(reading)).toBe(
+      'changed: events-2026-09-23.1.ndjson.gz is not the file that was written',
+    );
+    // Whoever reads it finds out at the end, and uses nothing before that.
+    expect(read).toHaveLength(150);
+  });
+
+  it('is the file that was written when more comes after its end', async () => {
+    // What is compared is what was read, all of it.
+    const bytes = await readFile(path);
+    await writeFile(path, Buffer.concat([bytes, bytes]));
+    expect(await failure(readAll(file))).toMatch(/^changed: /);
   });
 });
 

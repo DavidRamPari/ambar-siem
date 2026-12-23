@@ -284,15 +284,36 @@ function eventOf(line: string, { day, part }: FileId, at: number): ArchivedEvent
   return event.data;
 }
 
-/** The events of a file in order, some at a time. Rejects when one of them cannot be read. */
-export async function* readArchiveFile(dir: string, file: FileId): AsyncGenerator<ArchivedEvent[]> {
-  const handle = await openFile(dir, eventsName(file));
-  // An error of either stream reaches whoever reads the last one.
-  const text = pipe(handle.createReadStream(), createGunzip(), () => undefined);
+/**
+ * The events of a file in order, some at a time. Rejects when one of them cannot be read.
+ *
+ * With the SHA-256 that was noted for it, rejects at the end with an `ArchiveError` when what
+ * was read is not what was written: `checkArchiveFile` reads the file another time, and
+ * whoever writes in the folder can change it in between. So nothing that this gives is to be
+ * used before it ends.
+ */
+export async function* readArchiveFile(
+  dir: string,
+  file: FileId & { readonly sha256?: string },
+): AsyncGenerator<ArchivedEvent[]> {
+  const name = eventsName(file);
+  const handle = await openFile(dir, name);
+  const hash = createHash('sha256');
+  const seen = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      hash.update(chunk);
+      done(null, chunk);
+    },
+  });
+  // An error of any of the streams reaches whoever reads the last one.
+  const text = pipe(handle.createReadStream(), seen, createGunzip(), () => undefined);
   let read = 0;
   for await (const lines of linesOf(text.setEncoding('utf8'))) {
     yield lines.map((line, index) => eventOf(line, file, read + index + 1));
     read += lines.length;
+  }
+  if (file.sha256 !== undefined && hash.digest('hex') !== file.sha256) {
+    throw new ArchiveError('changed', `${name} is not the file that was written`);
   }
 }
 

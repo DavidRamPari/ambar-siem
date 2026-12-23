@@ -945,6 +945,41 @@ describe('somebody else who writes in the folder (S18-S31 review)', () => {
     expect(await bringBack(nameOf(19))).toMatchObject({ state: 'restored' });
     await archive.stop();
   }, 15_000);
+
+  it('cannot take an event out of a day by changing its file once it was checked', async () => {
+    const day = nameOf(20);
+    const name = `events-${day}.1.ndjson.gz`;
+    await store().insertMany([...someEvents(20, 30), event(20, 500, { host: 'intruder' })]);
+    await retain({ days: 10 });
+    // The same day without the event that tells on him, written as the server writes.
+    const other = await mkdtemp(join(tmpdir(), 'other-'));
+    async function* without() {
+      for await (const page of readArchiveFile(dir, { day, part: 1 })) {
+        yield page.filter((one) => one.host !== 'intruder');
+      }
+    }
+    await writeArchiveFile(other, { day, part: 1, storedBytes: 1 }, without(), NOW);
+    // It takes the place of the file when the load begins, which is after the check.
+    let waiting = false;
+    const pool = new Proxy(db.pool, {
+      get(target, key, receiver): unknown {
+        if (key !== 'query') return Reflect.get(target, key, receiver);
+        return async (...args: Parameters<typeof target.query>) => {
+          if (waiting && typeof args[0] === 'string' && args[0].includes("'^loading_")) {
+            waiting = false;
+            await rename(join(other, name), join(dir, name));
+          }
+          return target.query(...args);
+        };
+      },
+    });
+    await another(pool);
+    waiting = true;
+    expect(await bringBack(day)).toMatchObject({ state: 'failed', problem: 'changed' });
+    expect(waiting).toBe(false);
+    expect(await stored()).toEqual([]);
+    await rm(other, { recursive: true, force: true });
+  }, 30_000);
 });
 
 describe('without an archive', () => {
