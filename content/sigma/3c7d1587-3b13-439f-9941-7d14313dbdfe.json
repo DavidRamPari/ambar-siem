@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme el propósito con el responsable del script o valide que coincida con un repositorio interno conocido. Documente los casos benignos y ajuste la regla por Path o hash.",
-        "Si es malicioso, aísle el host mediante EDR y bloquee el dominio o la IP de descarga en el proxy y el firewall.",
-        "Recolecte el payload descargado, el script y los artefactos de memoria. Tras el análisis, elimine los archivos descargados y cualquier persistencia.",
+        "Si es malicioso, capture la memoria si es posible, aísle el host mediante EDR y bloquee el dominio o la IP de descarga en el proxy y el firewall.",
+        "Recolecte el payload descargado y el script. Tras el análisis, elimine los archivos descargados y cualquier persistencia.",
         "Restablezca las credenciales del usuario si se ejecutó código en su contexto, y busque el mismo patrón de CLSID en toda la flota."
       ],
       "severity_rationale": "El nivel medio es adecuado porque es un indicador sólido de download cradle, pero la automatización legítima también usa estos objetos COM, por lo que debe revisarse el contexto."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm intent with the script owner, or match the script to a known internal repository. Document benign cases and tune by Path or hash.",
-        "If malicious, isolate the host through EDR and block the download domain or IP at the proxy and firewall.",
-        "Collect the downloaded payload, the script and memory artifacts, then remove dropped files and any persistence after analysis.",
+        "If malicious, capture memory if possible, then isolate the host through EDR and block the download domain or IP at the proxy and firewall.",
+        "Collect the downloaded payload and the script, then remove dropped files and any persistence after analysis.",
         "Reset the user's credentials if code ran in their context, and hunt for the same CLSID pattern across the fleet."
       ],
       "severity_rationale": "Medium fits because this is a strong download-cradle indicator, but legitimate automation also uses these COM objects, so the context needs review."

@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme el propósito del script con su responsable o con el usuario. Agregue los scripts legítimos a una lista de permitidos por ruta, hash o firmante.",
-        "Si es malicioso o no tiene explicación, aísle el endpoint y bloquee la URL o el dominio en el proxy y el firewall.",
-        "Preserve los artefactos descargados, la memoria y los logs de PowerShell antes de remediar.",
+        "Si es malicioso o no tiene explicación, capture la memoria si es posible, aísle el endpoint y bloquee la URL o el dominio en el proxy y el firewall.",
+        "Preserve los artefactos descargados y los logs de PowerShell antes de remediar.",
         "Elimine los payloads y la persistencia. Restablezca las credenciales del usuario afectado si pudieron verse comprometidas.",
         "Busque en todo el entorno la misma URL, hash o contenido de script."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm the script's purpose with the owner or user. Allowlist known-good scripts by path, hash or signer.",
-        "If it is malicious or unexplained, isolate the endpoint and block the URL/domain at the proxy and firewall.",
-        "Collect the downloaded artifacts, memory and the PowerShell logs before you remediate.",
+        "If it is malicious or unexplained, capture memory if possible, then isolate the endpoint and block the URL/domain at the proxy and firewall.",
+        "Collect the downloaded artifacts and the PowerShell logs before you remediate.",
         "Remove the payloads and any persistence, then reset credentials for the affected user if they may be compromised.",
         "Hunt the environment for the same URL, hash or script content."
       ],

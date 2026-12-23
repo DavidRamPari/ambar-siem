@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del usuario o del host si un ticket de cambio o una herramienta aprobada explica la actividad.",
-        "Si no tiene explicación, aísle el host y deshabilite o restablezca las credenciales involucradas.",
         "Preserve la evidencia: recolecte memoria, los registros restantes, las transcripciones de PowerShell y el script antes de hacer cambios.",
+        "Si no tiene explicación, aísle el host y deshabilite o restablezca las credenciales involucradas.",
         "Use los datos reenviados al SIEM para reconstruir la línea de tiempo, encontrar la persistencia y eliminarla.",
         "Vuelva a habilitar el registro y ajuste su tamaño, y restrinja quién puede borrar registros de eventos."
       ],
@@ -63,8 +63,8 @@
       ],
       "response_steps": [
         "Confirm with the owner of the user or host whether a change ticket or approved tool explains the activity.",
-        "If it is not explained, isolate the host and disable or reset the credentials involved.",
         "Preserve evidence: collect memory, the remaining logs, PowerShell transcripts and the script source before you change anything.",
+        "If it is not explained, isolate the host and disable or reset the credentials involved.",
         "Use SIEM-forwarded data to rebuild the timeline and find persistence, then remove it.",
         "Re-enable and resize logging, and restrict who can clear event logs."
       ],
