@@ -261,7 +261,7 @@ const cases: SchemaCase[] = [
   {
     name: 'ruleDetailResponseSchema',
     schema: ruleDetailResponseSchema,
-    valid: { rule: validRule, source: 'title: Example\n', waiting: true },
+    valid: { rule: validRule, source: 'title: Example\n', waiting: true, own: null },
     invalid: [
       { rule: validRule, waiting: true },
       { rule: validRule, source: '' },
