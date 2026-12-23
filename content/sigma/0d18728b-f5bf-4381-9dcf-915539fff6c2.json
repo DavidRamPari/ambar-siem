@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Verifique que la consulta proviene de un proceso real del host y que no forma parte de un ejercicio autorizado.",
-        "Aísle el equipo mediante EDR y bloquee el dominio padre en los resolvers DNS y en los puntos de salida.",
-        "Antes de remediar, capture la memoria y el binario sospechoso; luego busque el mismo dominio y hash en todo el parque.",
+        "Capture la memoria y el binario sospechoso antes de aislar o remediar el equipo.",
+        "Aísle el equipo mediante EDR y bloquee el dominio padre en los resolvers DNS y en los puntos de salida; luego busque el mismo dominio y hash en todo el parque.",
         "Elimine la persistencia y el implante, restablezca las credenciales usadas en el equipo y reinstálelo si no puede confirmar que está limpio."
       ],
       "severity_rationale": "El nivel crítico corresponde porque estos formatos de consulta son propios de Cobalt Strike y rara vez son legítimos, por lo que indican con fuerza un canal C2 activo."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm that the query came from a real process on the host and is not part of an authorized exercise.",
-        "Isolate the host through EDR and block the parent domain at the DNS resolvers and egress points.",
-        "Capture memory and the suspect binary before you remediate, then hunt for the same domain and hash across the fleet.",
+        "Capture memory and the suspect binary before you isolate or remediate the host.",
+        "Isolate the host through EDR and block the parent domain at the DNS resolvers and egress points, then hunt for the same domain and hash across the fleet.",
         "Remove the persistence and the implant, reset credentials used on the host, and rebuild it if you cannot confirm it is clean."
       ],
       "severity_rationale": "Critical fits because these query formats are specific to Cobalt Strike and are rarely legitimate, so they strongly indicate an active C2 channel."

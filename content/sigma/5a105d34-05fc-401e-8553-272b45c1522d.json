@@ -34,7 +34,7 @@
       ],
       "response_steps": [
         "Confirme que no es una prueba autorizada; si no lo es, escale de inmediato a respuesta a incidentes.",
-        "Aísle de la red el host destino y, si se confirma malicioso, también el host de origen.",
+        "Capture la memoria del host destino y aíslelo de la red; si se confirma malicioso, aísle también el host de origen.",
         "Deshabilite o restablezca las credenciales de la cuenta usada en el inicio de sesión remoto y revise sus privilegios.",
         "Elimine el servicio y el payload maliciosos después de recolectar evidencia forense (imagen de memoria, binario, logs de eventos).",
         "Bloquee los indicadores de C2 identificados y busque el mismo hash, nombres de servicio y patrones de ImagePath en toda la flota."
@@ -59,7 +59,7 @@
       ],
       "response_steps": [
         "Confirm the activity is not an authorized test; if not, escalate to incident response immediately.",
-        "Isolate the target host and, if confirmed malicious, the source host from the network.",
+        "Capture memory on the target host, then isolate it from the network; if confirmed malicious, isolate the source host too.",
         "Disable or reset credentials of the account used for the remote logon and review its privileges.",
         "Remove the malicious service and payload after collecting forensic evidence (memory image, binary, event logs).",
         "Block identified C2 indicators and hunt for the same hash, service names and ImagePath patterns across the fleet."

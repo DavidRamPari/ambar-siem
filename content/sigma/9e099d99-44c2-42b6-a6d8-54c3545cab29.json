@@ -34,7 +34,7 @@
       "response_steps": [
         "Confirme que la actividad no está autorizada. Luego aísle el host con el EDR y conserve como evidencia la memoria y los archivos creados.",
         "Restablezca las contraseñas de las cuentas afectadas. Si se exportó un ticket de krbtgt, restablezca krbtgt dos veces.",
-        "Para MemSSP, elimine el SSP inyectado reiniciando el equipo y revise el valor Security Packages en HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa por si dejó persistencia.",
+        "Para MemSSP, una vez capturada la memoria, elimine el SSP inyectado reiniciando el equipo y revise el valor Security Packages en HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa por si dejó persistencia.",
         "Busque en toda la flota los mismos nombres de archivo y hashes. Si se confirma el compromiso, reinstale el equipo."
       ],
       "severity_rationale": "El nivel crítico corresponde porque el software legítimo casi nunca crea estos archivos, y su presencia significa que ya se robaron credenciales o se están recolectando."
@@ -59,7 +59,7 @@
       "response_steps": [
         "Confirm the activity is unauthorized, then isolate the host with EDR and keep memory and the created files as evidence.",
         "Reset passwords for the affected accounts. If a krbtgt ticket was exported, reset krbtgt twice.",
-        "For MemSSP, remove the injected SSP by rebooting and check the Security Packages registry value under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa for persistence.",
+        "For MemSSP, once memory is captured, remove the injected SSP by rebooting and check the Security Packages registry value under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa for persistence.",
         "Hunt for the same file names and hashes across the fleet. Re-image the host if the compromise is confirmed."
       ],
       "severity_rationale": "Critical fits because legitimate software almost never creates these files, and their presence means credentials have already been stolen or are being collected."

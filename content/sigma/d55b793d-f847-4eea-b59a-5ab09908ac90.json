@@ -28,8 +28,8 @@
         "Herramientas de soporte de Veeam o del proveedor que ejecutan comandos de inventario como whoami o tasklist."
       ],
       "response_steps": [
-        "Confirme con el equipo de respaldos si la actividad estaba autorizada. Si no lo estaba, aísle el servidor Veeam de la red conservando el acceso para análisis forense.",
-        "Capture memoria, los artefactos de proceso y los logs de SQL antes de hacer cambios.",
+        "Confirme con el equipo de respaldos si la actividad estaba autorizada. Si no lo estaba, capture memoria, los artefactos de proceso y los logs de SQL antes de hacer cambios.",
+        "Aísle el servidor Veeam de la red conservando el acceso para análisis forense.",
         "Deshabilite xp_cmdshell, rote las credenciales de SQL, de Veeam y las almacenadas en el servidor, y bloquee los indicadores de red identificados.",
         "Elimine la persistencia encontrada, aplique los parches de Veeam y verifique la integridad de los respaldos antes de restaurar el servicio."
       ],
@@ -52,8 +52,8 @@
         "Veeam or vendor support tooling that runs inventory commands such as whoami or tasklist."
       ],
       "response_steps": [
-        "Confirm with the backup team whether the activity was authorized. If it was not, isolate the Veeam server from the network but keep access for forensics.",
-        "Capture memory, process artifacts and SQL logs before making changes.",
+        "Confirm with the backup team whether the activity was authorized. If it was not, capture memory, process artifacts and SQL logs before making changes.",
+        "Isolate the Veeam server from the network but keep access for forensics.",
         "Disable xp_cmdshell, rotate SQL and Veeam credentials and any credentials stored on the server, and block the network indicators you identified.",
         "Remove any persistence you find, patch Veeam and verify backup integrity before restoring service."
       ],
