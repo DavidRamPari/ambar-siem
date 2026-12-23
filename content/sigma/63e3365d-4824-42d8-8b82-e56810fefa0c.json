@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "Se instaló un servicio de Windows cuyo ImagePath contiene la cadena '(Clipboard|i', un patrón de PowerShell ofuscado con el launcher 'Use Clip' de Invoke-Obfuscation. Trátelo como un servicio probablemente malicioso usado para ejecución o persistencia.",
-      "what_it_detects": "Event ID 7045 del log System generado por Service Control Manager (instalación de servicio) en el que el campo ImagePath contiene '(Clipboard|i'. La técnica 'Use Clip' envía un comando a clip.exe y luego PowerShell lee el portapapeles y lo ejecuta con Invoke-Expression, así que el comando real no queda visible en la línea de comandos del servicio.",
+      "what_it_detects": "Event ID 7045 del log System generado por Service Control Manager (instalación de servicio) en el que el campo ImagePath contiene '(Clipboard|i'. La técnica 'Use Clip' envía un comando a clip.exe y luego PowerShell lee el portapapeles y lo ejecuta con Invoke-Expression, así que el comando real no aparece en la línea de comandos de PowerShell.",
       "why_it_matters": "Los atacantes instalan servicios para ejecutar código como SYSTEM, moverse lateralmente (por ejemplo, con herramientas tipo PsExec) o mantener persistencia. La ofuscación (T1027) oculta el payload a la inspección de la línea de comandos y PowerShell (T1059.001) lo ejecuta. Un instalador legítimo no tiene motivo para hacer esto.",
       "triage_steps": [
         "Lea el ImagePath completo del evento 7045: identifique cmd /c, la cadena echo | clip y los parámetros de PowerShell. Reconstruya el comando oculto sin ejecutarlo.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A new Windows service was installed whose ImagePath contains the string '(Clipboard|i', a pattern of PowerShell obfuscated with Invoke-Obfuscation's 'Use Clip' launcher. Treat it as a likely malicious service used for execution or persistence.",
-      "what_it_detects": "System log Event ID 7045 from Service Control Manager (a service was installed) where the ImagePath field contains '(Clipboard|i'. The 'Use Clip' technique pipes a command into clip.exe, then has PowerShell read the clipboard and run it with Invoke-Expression, so the real command never shows up in the service command line.",
+      "what_it_detects": "System log Event ID 7045 from Service Control Manager (a service was installed) where the ImagePath field contains '(Clipboard|i'. The 'Use Clip' technique pipes a command into clip.exe, then has PowerShell read the clipboard and run it with Invoke-Expression, so the real command never shows up in the PowerShell command line.",
       "why_it_matters": "Attackers install services to run code as SYSTEM, to move laterally (for example with PsExec-style tools) or to stay persistent. Obfuscation (T1027) hides the payload from command-line inspection, and PowerShell (T1059.001) runs it. Legitimate installers have no reason to do this.",
       "triage_steps": [
         "Read the full ImagePath from the 7045 event: note the cmd /c, the echo | clip chain and the PowerShell flags. Rebuild the hidden command without running it.",

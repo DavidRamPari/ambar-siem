@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa revisando el payload decodificado y descartando una prueba autorizada.",
-        "Aísle el host y deshabilite o restablezca la cuenta que creó el servicio.",
-        "Detenga y elimine el servicio tras preservar el evento, la clave de registro y la memoria como evidencia.",
+        "Capture la memoria si es posible, aísle el host y deshabilite o restablezca la cuenta que creó el servicio.",
+        "Detenga y elimine el servicio tras preservar el evento y la clave de registro como evidencia.",
         "Bloquee dominios e IPs de C2 identificados y busque los mismos artefactos en toda la flota.",
         "Restablezca credenciales expuestas en el host y restaure a un estado confiable si hay persistencia."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness by reviewing the decoded payload and checking for an authorized test.",
-        "Isolate the host and disable or reset the account that created the service.",
-        "Stop and delete the malicious service after preserving the event, registry key and memory evidence.",
+        "Capture memory if possible, then isolate the host and disable or reset the account that created the service.",
+        "Stop and delete the malicious service after preserving the event and registry key as evidence.",
         "Block identified C2 domains/IPs and hunt for the same artifacts across the fleet.",
         "Reset credentials exposed on the host and restore from known-good state if persistence is found."
       ],

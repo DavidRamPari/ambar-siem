@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirmar con el responsable del sistema y el calendario del red team si la actividad estaba autorizada.",
-        "Si no lo estaba, aislar el host y deshabilitar la cuenta y el origen usados para crear el servicio.",
-        "Recolectar el binario del servicio, memoria y logs antes de eliminar el servicio con sc delete.",
+        "Si no lo estaba, capturar la memoria si es posible, aislar el host y deshabilitar la cuenta y el origen usados para crear el servicio.",
+        "Recolectar el binario del servicio y los logs antes de eliminar el servicio con sc delete.",
         "Asumir que las credenciales del host están comprometidas: restablecer contraseñas afectadas, incluidas cuentas de administrador local y de servicio.",
         "Buscar movimiento lateral desde la IP de origen y con las mismas credenciales; restaurar el host desde un estado confiable si es necesario."
       ],
@@ -57,9 +57,9 @@
       ],
       "response_steps": [
         "Confirm with the system owner and the red team schedule whether the activity was authorized.",
-        "If not authorized, isolate the host and disable the account and source used to create the service.",
-        "Collect the service binary, memory and event logs before removing the service with sc delete.",
-        "Assume credentials on the host are compromised: reset affected passwords, including local admin and service accounts, and review krbtgt exposure if a domain controller is involved.",
+        "If not authorized, capture memory if possible, then isolate the host and disable the account and source used to create the service.",
+        "Collect the service binary and event logs before removing the service with sc delete.",
+        "Assume credentials on the host are compromised: reset affected passwords, including local admin and service accounts.",
         "Hunt for lateral movement from the source IP and the same credentials, then restore the host from a known good state if needed."
       ],
       "severity_rationale": "High fits because these service names map almost only to offensive tools that run as SYSTEM and usually precede credential theft or lateral movement."

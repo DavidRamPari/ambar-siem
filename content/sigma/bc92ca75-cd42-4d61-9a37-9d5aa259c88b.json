@@ -16,12 +16,12 @@
   "playbook": {
     "es": {
       "summary": "Microsoft Defender Antivirus registró el Event ID 1009: se restauró un elemento de la cuarentena en este equipo. Un archivo que Defender consideró malicioso podría estar de nuevo en disco y ejecutable.",
-      "what_it_detects": "Cualquier evento del canal Windows Defender Operational con EventID 1009, que Defender genera al restaurar un elemento en cuarentena, ya sea desde la interfaz, con MpCmdRun -Restore o con PowerShell.",
+      "what_it_detects": "Cualquier evento del canal Windows Defender Operational con EventID 1009, que Defender genera al restaurar un elemento en cuarentena, ya sea desde la interfaz o con MpCmdRun -Restore.",
       "why_it_matters": "Restaurar archivos en cuarentena revierte una acción de protección. Un atacante o un usuario descuidado puede recuperar malware o herramientas bloqueadas. La regla lo asocia a la táctica de debilitamiento de defensas (ATT&CK T1685 según sus etiquetas).",
       "triage_steps": [
         "Revise el detalle del evento 1009: nombre de la amenaza, ruta del archivo restaurado, usuario que restauró y hora en el Computer que reporta.",
         "Busque la detección original (Event IDs 1116/1117) de la misma amenaza y ruta para entender por qué Defender la puso en cuarentena.",
-        "Identifique el origen: revise creación de procesos en el host +/- 15 minutos buscando MpCmdRun.exe -Restore, Restore-MpThreat o uso de Seguridad de Windows.",
+        "Identifique el origen: revise creación de procesos en el host +/- 15 minutos buscando MpCmdRun.exe -Restore o uso de Seguridad de Windows.",
         "Confirme si el usuario es un administrador autorizado y si existe un ticket o solicitud de cambio.",
         "Obtenga el hash del archivo restaurado, valide reputación y listas permitidas internas; busque ejecución, conexiones de red o persistencia posteriores.",
         "Revise alertas previas del mismo host y usuario, incluidas exclusiones o manipulación de Defender (5001, 5007)."
@@ -40,12 +40,12 @@
     },
     "en": {
       "summary": "Microsoft Defender Antivirus logged Event ID 1009: an item was restored from quarantine on this host. A file that Defender treated as malicious may be back on disk and executable.",
-      "what_it_detects": "Any Windows Defender Operational event with EventID 1009, which Defender writes when the antimalware platform restores a quarantined item, whether through the UI, MpCmdRun -Restore or PowerShell.",
+      "what_it_detects": "Any Windows Defender Operational event with EventID 1009, which Defender writes when the antimalware platform restores a quarantined item, whether through the UI or MpCmdRun -Restore.",
       "why_it_matters": "Restoring quarantined files undoes a protective action. Attackers or careless users can bring back malware or tools that Defender blocked. The rule maps this to the defense impairment tactic (ATT&CK T1685 in the rule tags).",
       "triage_steps": [
         "Read the 1009 event details: threat name, restored file path, user who performed the restore and timestamp on the reporting Computer.",
         "Find the original detection (Event IDs 1116/1117) for the same threat and path to learn why Defender quarantined it.",
-        "Identify who restored it: check process creation on the host within +/- 15 minutes for MpCmdRun.exe -Restore, Restore-MpThreat or Windows Security UI use.",
+        "Identify who restored it: check process creation on the host within +/- 15 minutes for MpCmdRun.exe -Restore or Windows Security UI use.",
         "Confirm whether the restoring user is an authorized administrator and if a ticket or change request exists.",
         "Hash the restored file and check reputation and internal allowlists; look for its execution, network connections or persistence after the restore.",
         "Check earlier alerts for the same host and user, including Defender exclusions or tampering events (5001, 5007)."

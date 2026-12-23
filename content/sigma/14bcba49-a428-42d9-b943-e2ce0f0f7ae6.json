@@ -46,7 +46,7 @@
       "triage_steps": [
         "Read the full ImagePath. Rebuild the format strings by hand: order the {N} pieces as listed after -f, and resolve the variables set with 'set'.",
         "Note the ServiceName, AccountName and StartType. Random service names and LocalSystem are typical of remote execution tools.",
-        "Check for logon events (4624 type 3) on the host in the +/- 15 minutes before the alert to find the source IP and account that installed the service.",
+        "Check for logon events (4624 type 3) on the host in the 15 minutes before the alert to find the source IP and account that installed the service.",
         "Review process creation on the host for cmd.exe and powershell.exe children of services.exe, and look at any network connections they made.",
         "Search other hosts for 7045 events with the same ServiceName or a similar ImagePath to find lateral movement.",
         "Look for earlier alerts for the same host and the same account."

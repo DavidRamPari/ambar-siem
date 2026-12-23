@@ -23,7 +23,7 @@
         "Revise ImagePath, ServiceName y AccountName del evento 7045; nombres aleatorios y echo hacia \\\\.\\pipe\\ son característicos de getsystem.",
         "Identifique la cuenta y el proceso que crearon el servicio: busque en Security 4697 y en el EDR la creación del servicio en +/- 15 minutos.",
         "Encuentre el proceso que creó el named pipe (Sysmon 17/18) y su proceso padre; suele ser un beacon o un proceso inyectado.",
-        "Para la variante rundll32, ubique la DLL indicada en ImagePath, obtenga el hash y verifique dónde se escribió y cuándo.",
+        "Para la variante rundll32, ubique la DLL indicada en ImagePath, obtenga el hash y verifique cuándo y quién la escribió.",
         "Revise la actividad posterior del host como SYSTEM: volcado de LSASS, nuevas cuentas, movimiento lateral y conexiones de red salientes.",
         "Busque eventos 7045 similares y alertas previas para el mismo host y usuario en todo el entorno."
       ],

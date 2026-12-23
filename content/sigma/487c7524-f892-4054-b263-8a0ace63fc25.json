@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirmar que el comando es malicioso decodificándolo y correlacionándolo con la actividad de procesos y de red.",
-        "Aislar el host y deshabilitar la cuenta usada para instalar el servicio si está comprometida.",
-        "Tras preservar la evidencia (logs, clave de registro del servicio y memoria si es posible), detener y eliminar el servicio y retirar los payloads o mecanismos de persistencia que haya dejado.",
+        "Capturar la memoria si es posible, aislar el host y deshabilitar la cuenta usada para instalar el servicio si está comprometida.",
+        "Tras preservar la evidencia (logs y clave de registro del servicio), detener y eliminar el servicio y retirar los payloads o mecanismos de persistencia que haya dejado.",
         "Restablecer las credenciales expuestas, buscar los mismos indicadores en todo el entorno y reincorporar el host solo cuando esté limpio."
       ],
       "severity_rationale": "El nivel alto se justifica porque un lanzador de PowerShell ofuscado instalado como servicio indica con fuerza una ejecución maliciosa con privilegios SYSTEM y tiene pocas explicaciones legítimas."
@@ -55,8 +55,8 @@
       ],
       "response_steps": [
         "Confirm the command is malicious by decoding it and correlating with process and network activity.",
-        "Isolate the host and disable the account used to install the service if it is compromised.",
-        "After preserving evidence (event logs, the service registry key, memory if possible), stop and delete the service and remove any dropped payloads or persistence.",
+        "Capture memory if possible, then isolate the host and disable the account used to install the service if it is compromised.",
+        "After preserving evidence (event logs and the service registry key), stop and delete the service and remove any dropped payloads or persistence.",
         "Reset exposed credentials, hunt across the environment for the same indicators, and return the host to service only once it is clean."
       ],
       "severity_rationale": "High fits because an obfuscated PowerShell launcher installed as a service strongly indicates malicious execution with SYSTEM privileges and has few legitimate explanations."
