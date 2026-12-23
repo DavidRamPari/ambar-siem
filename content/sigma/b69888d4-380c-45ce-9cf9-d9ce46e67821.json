@@ -32,7 +32,7 @@
         "Herramientas de seguridad, respaldo o sincronización que copian archivos junto con sus flujos."
       ],
       "response_steps": [
-        "Verifique: extraiga el flujo con Get-Content -Stream o streams.exe, calcule su hash y analícelo en un sandbox. No lo ejecute en el endpoint.",
+        "Verifique: liste los flujos con streams.exe, extraiga el que interesa con Get-Content -Stream, calcule su hash y analícelo en un sandbox. No lo ejecute en el endpoint.",
         "Si es malicioso, aísle el host y termine los procesos que se ejecutan desde el flujo.",
         "Elimine el flujo con Remove-Item -Stream solo después de guardar una copia como evidencia. Busque persistencia relacionada, como claves Run, tareas programadas y WMI.",
         "Restablezca las credenciales del usuario afectado si hay indicios de ejecución. Si el caso se confirma como benigno, cree una exclusión acotada por Image y ruta."
@@ -57,7 +57,7 @@
         "Security, backup or file-sync tools that copy files together with their streams."
       ],
       "response_steps": [
-        "Verify: dump the stream with Get-Content -Stream or streams.exe, then hash and analyze it in a sandbox. Do not run it on the endpoint.",
+        "Verify: list the streams with streams.exe, dump the one you need with Get-Content -Stream, then hash and analyze it in a sandbox. Do not run it on the endpoint.",
         "If it is malicious, isolate the host and kill any processes that run from the stream.",
         "Remove the stream with Remove-Item -Stream only after you have kept a copy as evidence. Hunt for related persistence such as Run keys, scheduled tasks and WMI.",
         "Reset credentials for the affected user if there are signs of execution. If the case is confirmed benign, add a narrowly scoped exclusion by Image and path."

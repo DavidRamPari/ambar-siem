@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable de la aplicación o del sistema si el subdominio y el proceso son legítimos. Si lo son, ajuste la regla con un filtro específico por Image y QueryName.",
-        "Si la actividad es maliciosa o sigue sin explicación, aísle el endpoint mediante el EDR y bloquee el subdominio en el DNS o en el proxy.",
-        "Recolecte el binario, su hash y la memoria del proceso, y luego elimine la persistencia y los archivos maliciosos que haya confirmado.",
+        "Si la actividad es maliciosa o sigue sin explicación, capture la memoria del proceso si es posible, aísle el endpoint mediante el EDR y bloquee el subdominio en el DNS o en el proxy.",
+        "Recolecte el binario y su hash, y luego elimine la persistencia y los archivos maliciosos que haya confirmado.",
         "Restablezca las credenciales del usuario afectado si es probable que haya habido exfiltración o robo de credenciales, reporte el sitio abusivo a Microsoft y vigile si la actividad se repite."
       ],
       "severity_rationale": "El nivel medio es adecuado porque muchas aplicaciones legítimas usan azurewebsites.net, pero un proceso que no es navegador y resuelve ese dominio merece una revisión rápida."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the app or system owner whether the subdomain and process are legitimate. If they are, tune the rule with a specific Image and QueryName filter.",
-        "If the activity is malicious or still unexplained, isolate the endpoint through EDR and block the subdomain at DNS or the proxy.",
-        "Collect the binary, its hash and process memory, then remove the persistence and the malicious files you confirmed.",
+        "If the activity is malicious or still unexplained, capture process memory if possible, then isolate the endpoint through EDR and block the subdomain at DNS or the proxy.",
+        "Collect the binary and its hash, then remove the persistence and the malicious files you confirmed.",
         "Reset credentials for the affected user if exfiltration or credential theft is likely, report the abusive site to Microsoft, and monitor for recurrence."
       ],
       "severity_rationale": "Medium fits because many legitimate apps use azurewebsites.net, but a non-browser process resolving it is worth a prompt review."

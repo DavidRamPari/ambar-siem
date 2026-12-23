@@ -43,7 +43,7 @@
       "severity_rationale": "La severidad media es adecuada porque estas herramientas suelen ser legítimas, pero una instalación no aprobada le da al atacante control remoto persistente de inmediato."
     },
     "en": {
-      "summary": "The Service Control Manager logged a new service install (7045) or a service state change (7036) for a known remote access tool such as TeamViewer, AnyDesk-like RMM agents, LogMeIn, VNC or Splashtop. Attackers often abuse these tools for persistent interactive access.",
+      "summary": "The Service Control Manager logged a new service install (7045) or a service state change (7036) for a known remote access tool such as TeamViewer, LogMeIn, VNC or Splashtop. Attackers often abuse these tools for persistent interactive access.",
       "what_it_detects": "System log events from Provider_Name 'Service Control Manager' with EventID 7045 or 7036 where ServiceName contains a known remote access tool name, for example TeamViewer, Atera, LogMeIn, chromoting, TightVNC, Zoho or SplashtopRemoteService.",
       "why_it_matters": "Legitimate remote access software gives attackers reliable remote control that blends in with IT activity. Installing it as a service provides persistence and SYSTEM-level execution (ATT&CK T1543.003 Windows Service, T1569.002 Service Execution).",
       "triage_steps": [
