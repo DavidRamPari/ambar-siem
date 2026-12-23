@@ -134,6 +134,11 @@ export interface EventStore {
 }
 export interface RefusedEvent { id: string; error: unknown }
 
+/** Puts in events what their source left out and earlier ones say (§4.7); never rejects. */
+export interface EventCompleter {
+  complete(events: readonly NormalizedEvent[]): Promise<void>;   // a batch, oldest first
+}
+
 /** Delivery streams (§8.1): provenance of every event, counters per stream. */
 export interface StreamRegistry {
   resolve(key: { kind: StreamKind; tokenId: string | null; source: SourceType; host: string }): Promise<string>;
@@ -454,23 +459,35 @@ Line formats: RFC 3164 `Oct 25 14:03:12 bastion-01 sshd[1234]: <message>` (no ye
 | sshd | `error: maximum authentication attempts exceeded for (invalid user )?U from IP port P ssh2 \[preauth\]` | `ssh_max_auth_exceeded` | failure | authentication | |
 | sshd | `Connection closed by (authenticating\|invalid) user U IP port P \[preauth\]`, `Connection (closed\|reset) by IP port P( \[preauth\])?` | `ssh_preauth_close` | unknown | session | |
 | sshd | `Received disconnect from IP port P:.*`, `Disconnected from (user U )?IP port P` | `ssh_disconnect` | unknown | session | |
+| sshd | `Disconnecting ((authenticating\|invalid) user U )?IP port P: R` | `ssh_disconnect` | failure | session | `ssh.reason=R` |
+| sshd | `Unable to negotiate with IP port P: R`, `banner exchange: Connection from IP port P: R` | `ssh_negotiation_failure` | failure | session | `ssh.reason=R` |
 | sshd | `pam_unix\(sshd:auth\): authentication failure; .* rhost=IP( +user=U)?` | `ssh_pam_auth_failure` | failure | authentication | |
 | any | `pam_unix\((S):session\): session opened for user U(\(uid=N\))? by .*` | `session_opened` | success | session | `session.service=S` |
 | any | `pam_unix\((S):session\): session closed for user U` | `session_closed` | success | session | `session.service=S` |
-| sudo | `U : TTY=T ; PWD=D ; USER=R ; COMMAND=C` | `sudo_command` | success | process | `sudo.*` |
-| sudo | `U : N incorrect password attempts? ; TTY=T ; PWD=D ; USER=R ; COMMAND=C` | `sudo_auth_failure` | failure | authentication | `sudo.*` |
-| sudo | `pam_unix\(sudo:auth\): authentication failure; .* user=U` | `sudo_auth_failure` | failure | authentication | |
-| sudo | `U : user NOT in sudoers ; TTY=T ; PWD=D ; USER=R ; COMMAND=C` | `sudo_not_in_sudoers` | failure | iam | `sudo.*` |
+| sudo | `U : KEYS` | `sudo_command` | success | process | `sudo.*` |
+| sudo | `U : N incorrect password attempts? ; KEYS` | `sudo_auth_failure` | failure | authentication | `sudo.*` |
+| sudo | `pam_unix\(sudo:auth\): authentication failure; .* user=U`, `... auth could not identify password for \[U\]` | `sudo_auth_failure` | failure | authentication | |
+| sudo | `U : user NOT in sudoers ; KEYS` | `sudo_not_in_sudoers` | failure | iam | `sudo.*` |
+| sudo | `U : <any other reason> ; KEYS` | `sudo_command_denied` | failure | iam | `sudo.*`, `sudo.reason` |
+| sudo | `U : \(command continued\) C` | `sudo_command_continued` | unknown | process | `sudo.command` |
 | useradd | `new user: name=U, UID=N, GID=N, home=H, shell=S(, from=.*)?` | `user_created` | success | iam | `user.id`, `group.id` |
 | useradd, groupadd | `new group: name=G, GID=N` | `group_created` | success | iam | `group.name` |
-| usermod, gpasswd | `add 'U' to (shadow )?group 'G'`, `user U added by \S+ to group G` | `user_added_to_group` | success | iam | `group.name` |
-| passwd | `pam_unix\(passwd:chauthtok\): password changed for U` | `password_changed` | success | iam | |
+| useradd, usermod, gpasswd | `add 'U' to (shadow )?group 'G'`, `user U added by \S+ to group G` | `user_added_to_group` | success | iam | `group.name` |
+| gpasswd | `members of group G set by \S+ to LIST` | `group_members_set` | success | iam | `group.name`, `group.members=LIST` |
+| userdel, usermod, gpasswd | `delete 'U' from (shadow )?group 'G'`, `user U removed by \S+ from group G` | `user_removed_from_group` | success | iam | `group.name` |
+| userdel | `delete user 'U'` | `user_deleted` | success | iam | |
+| userdel, groupdel | `removed (shadow )?group 'G' owned by '...'`, `group 'G' removed` | `group_deleted` | success | iam | `group.name` |
+| groupmod, gpasswd | `group changed in /etc/group \(group G/N, C\)`, `(administrators\|password) of group G (set\|changed\|removed) by \S+( to \S*)?` | `group_changed` | success | iam | `group.name`, `group.changes=C` |
+| usermod, chsh, chfn, chage | `(change\|lock\|unlock) user 'U' C`, `change user name 'U' to '...'`, `changed user 'U' C`, `changed password expiry for U` | `user_changed` | success | iam | `user.changes=C` |
+| passwd, chpasswd, usermod | `pam_unix\((ch)?passwd:chauthtok\): password changed for U`, `password for 'U' changed by '...'`, `change user 'U' password` | `password_changed` | success | iam | |
 | su | `\(to R\) U on \S+`, `Successful su for R by U` | `su_session` | success | authentication | `user.target.name=R` |
 | su | `FAILED SU \(to R\) U on \S+`, `pam_authenticate: Authentication failure` | `su_failure` | failure | authentication | `user.target.name=R` |
 | systemd-logind | `New session \S+ of user U\.` / `Removed session \S+\.` | `logind_session_new` / `logind_session_removed` | success | session | |
 | any | anything else | `other` | unknown | other | |
 
 `user` is the account the event is about (for sudo, the invoking user; the target goes to `sudo.target_user`).
+
+`KEYS` are `NAME=value` parts with ` ; ` between them: `HOST`, `TTY`, `PWD`, `USER`, `GROUP`, `ENV` and, always the last, `COMMAND`, which takes the rest of the line. `TTY` is there only when the command came from a terminal, so a web shell, a cron job or a script leaves none, and a refusal such as `unknown user X` has no `COMMAND` (S15b-02). The patterns are what Ubuntu 24.04 writes, recorded (`packages/server/test/parsers/recorded/`).
 
 ### 4.2 Web access logs (nginx and Apache)
 
@@ -664,6 +681,8 @@ Mapping (`event.ts`): `sysmonLinuxParts` takes the envelope (`EventID`, provider
 Fields: the event data under Sysmon's names (`Image`, `CommandLine`, `CurrentDirectory`, `User`, `ParentImage`, `DestinationIp`, `TargetFilename`, ...), by the rules of §4.4 (names that are not field names left out, the first value of a name winning, at most 256); from the envelope `EventID` and `Provider_Name` always, `Channel` and `Computer` when the data has none, `event.code` and `event.provider`, from which `db/logsources.ts` rebuilds the logsources; and the ECS-style keys of Sysmon on Windows. Values stay as logged: Sysmon writes `-` for a value it does not have, which the Sigma field keeps and the ECS-style key leaves out. `user` is `User` (a Linux account has no domain); `srcIp`/`srcPort` come from `SourceIp`/`SourcePort` for event 3, as on Windows. Time is `UtcTime`, else `SystemTime`, both UTC, else the syslog header's; `host` is `Computer`, else the header's host name, else the request's. `message` is the line.
 
 The parent process: when Sysmon cannot resolve the parent of a new process it writes the zero GUID and `-` in `ParentImage`, `ParentCommandLine` and `ParentUser`, and for the child of a thread other than the main one (a JVM's request threads, any multithreaded server) the thread's id in `ParentProcessId` (microsoft/SysmonForLinux#253). Centinela keeps what was logged and does not guess the parent, so a rule that tests `ParentImage` or `ParentCommandLine` cannot match such a child. `docs/DETECTION.md` explains the gap, and `npm run rules:report` lists the vendored Linux rules that read those fields.
+
+Of a parent that it does resolve, Sysmon 1.6.0 logs only the first word of the command line. The pipeline completes it (S15b-04, `packages/server/src/pipeline/parent-command-lines.ts`), in the events of `sysmon_linux` and `journald`, after they are parsed and before they are stored: `ParentCommandLine` and `process.parent.command_line` take the `CommandLine` of the event in which the parent started, when that event has the same source, host, GUID and process ID and its command line goes on from the logged word. `process.parent.command_line_logged` keeps what Sysmon wrote and says that the event was completed; `message` is not touched. The starts are in memory, up to 8,000,000 characters of names and command lines, the ones of ended processes leaving first and then those used longest ago. A parent that is not there is looked up once among the stored events (`db/process-starts.ts`), at most 200 for each batch of events, with a limit of two seconds; a search that fails leaves the events as logged, goes to `onBackgroundError` as `event-completion`, and none is made for a minute. So the rules see the same as the page of the event, and so does whoever reads it later.
 
 ### 4.8 journald (S15)
 

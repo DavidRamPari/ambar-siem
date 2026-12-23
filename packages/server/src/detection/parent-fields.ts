@@ -4,8 +4,8 @@
  * Sysmon for Linux logs a process started by a thread other than its parent's first with
  * that thread's id as `ParentProcessId`, finds no process for it, and writes `-` for
  * `ParentImage` and `ParentCommandLine` (microsoft/SysmonForLinux#253). Every child of a
- * Java service is such a process. A rule that reads those fields is then affected in one
- * of two ways, which the condition decides:
+ * Java service is such a process, and Sysmon knows other parents no better (S15b). A rule
+ * that reads those fields is then affected in one of two ways, which the condition decides:
  *
  * - in a selection the condition needs (not negated), the rule cannot match the process;
  * - in a filter (negated), the filter cannot exclude the process, so the rule can alert on
