@@ -5,6 +5,7 @@
  */
 import type { FieldTest, NormalizedEvent, Pattern, Search } from '@centinela/shared';
 import ipaddr from 'ipaddr.js';
+import { INSIDE_WORD_JS } from '../../src/db/word-marks.js';
 
 const escaped = (text: string) => text.replaceAll(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 
@@ -89,7 +90,8 @@ export function matches(search: Search, event: NormalizedEvent): boolean {
       const to = search.pattern.findLastIndex((piece) => !open(piece)) + 1;
       const [first] = search.pattern;
       const startsWord = typeof first === 'string' && /^[\p{L}\p{N}]/u.test(first);
-      const wordStart = '(?:^|[^\\p{L}\\p{N}\\u0300-\\u036f])';
+      // What takes no room, or is an accent apart from its letter, begins no word.
+      const wordStart = `(?:^|[^\\p{L}\\p{N}${INSIDE_WORD_JS}])`;
       const text = `${startsWord ? wordStart : ''}${source(search.pattern.slice(from, to))}`;
       const expression = new RegExp(text, 'isu');
       return saidBy(event).some((said) => expression.test(said));

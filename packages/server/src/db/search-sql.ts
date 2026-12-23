@@ -15,6 +15,7 @@ import type { PatternToken } from '../detection/sigma/pattern.js';
 import { fieldValueSql, originsOf, storedNames } from './event-field-sql.js';
 import { sourcesFor } from './logsources.js';
 import type { SqlParams } from './sql.js';
+import { INSIDE_WORD } from './word-marks.js';
 
 /** The expression of the `events_words` index: every word an event says (migration 012). */
 export const EVENT_WORDS = `event_words(e.source, e.host, e.category, e.action, e.outcome,
@@ -105,9 +106,10 @@ function likePattern(pattern: Pattern): string {
 /**
  * Where a word begins: at the start, or after what is not part of one. An accent written
  * apart from its letter, as macOS does in the names of files, is part of the word for the
- * index, and PostgreSQL's class of letters leaves it out.
+ * index, and so is a character that takes no room, like a zero-width space. PostgreSQL's
+ * class of letters leaves them out, and `INSIDE_WORD` has them.
  */
-const WORD_START = String.raw`(?:^|[^[:alnum:]\u0300-\u036f])`;
+export const WORD_START = `(?:^|[^[:alnum:]${INSIDE_WORD}])`;
 
 /** The pattern as a regular expression of PostgreSQL, from where a word begins. */
 function fromWordStart(pattern: Pattern): string {

@@ -25,6 +25,8 @@ const chance = (of: number) => random() < of;
 const HARD = [
   ...['1e5', '12e34', '0E9', 'e', 'E7', 'a', 'Z', '9', '10', 'abc', 'cmd', 'exe', 'null', 'true'],
   ...['ñ', 'É', 'ß', '«', '中', 'e\u0301', '…', '\u{1F600}', '\u00a0', 'ñandú'],
+  // What takes no room: a word does not begin after it (S18-S31 review).
+  ...['\u00ad', '\u200b', '\u200d', '\ufe0f', '\ufeff'],
   ...['x'.repeat(199), 'y'.repeat(200), 'z'.repeat(201), '7e1'.repeat(90), 'w'.repeat(2500)],
   ...[' ', ' ', ' ', '\t', '\n', '\\n', '\\', '\\\\', '"', "'", '\u0001', '\u007f'],
   ...'!#$%&()*+,-./:;<=>?@[]^_`{|}~',
