@@ -79,6 +79,7 @@ export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 
       rule: alert.ruleType === 'system' ? null : (rules.get(alert.ruleId)?.meta ?? null),
       monitor: alert.ruleType === 'system' ? (monitorMeta(alert.ruleId) ?? null) : null,
       events,
+      why: alert.ruleType === 'system' ? null : rules.why(alert.ruleId, events),
     };
     res.json(response);
   });

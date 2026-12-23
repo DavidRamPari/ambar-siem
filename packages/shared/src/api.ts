@@ -23,6 +23,7 @@ import {
   utcTimestampSchema,
 } from './events.js';
 import { ruleMetaSchema, ruleOriginSchema } from './rules.js';
+import { alertWhySchema } from './why.js';
 import { MAX_SEARCH_LENGTH } from './search.js';
 
 // ---------------------------------------------------------------------------
@@ -357,6 +358,11 @@ export const alertDetailResponseSchema = z.object({
   /** The monitor of a `system` alert (S14); null for alerts raised by rules. */
   monitor: monitorMetaSchema.nullable().default(null),
   events: z.array(normalizedEventSchema).max(MAX_ALERT_DETAIL_EVENTS),
+  /**
+   * Why the rule raised it (S21b); null for a monitor, and when the rule is not loaded or
+   * would not match the event any more.
+   */
+  why: alertWhySchema.nullable().default(null),
 });
 export type AlertDetailResponse = z.infer<typeof alertDetailResponseSchema>;
 

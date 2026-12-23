@@ -317,7 +317,13 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
     const { app } = createTestApp({ pool: db.pool });
     const res = await request(app).get(`/api/alerts/${created.alert.id}`).expect(200);
     const detail = alertDetailResponseSchema.parse(res.body);
-    expect(detail).toEqual({ alert: created.alert, rule: null, monitor: HOST_SILENT, events: [] });
+    expect(detail).toEqual({
+      alert: created.alert,
+      rule: null,
+      monitor: HOST_SILENT,
+      events: [],
+      why: null,
+    });
     expect(detail.alert).toMatchObject({
       ruleType: 'system',
       ruleTitle: 'A host stopped sending events',
