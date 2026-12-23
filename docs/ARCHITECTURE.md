@@ -438,13 +438,13 @@ Rule routing uses `logsources` (§5.2). Each parser sets them as follows:
 | `linux_auth`, any other program | `{product: linux, service: auth}` |
 | `nginx_access` | `{category: webserver}`, `{service: nginx}` |
 | `apache_access` | `{category: webserver}`, `{service: apache}` |
-| `windows_event`, Sysmon | the event ID's categories in the Sigma taxonomy (§4.4), then `{product: windows, service: sysmon}` |
+| `windows_event`, Sysmon | the event ID's categories in the Sigma taxonomy (§4.4), and `dns` for event 22 (S25), then `{product: windows, service: sysmon}` |
 | `windows_event`, Security | `{product: windows, service: security}`; event 4688 first `{product: windows, category: process_creation}` |
 | `windows_event`, PowerShell | event 4104 first `{product: windows, category: ps_script}`; then `{product: windows, service: powershell}` |
-| `windows_event`, any other channel | `{product: windows, service: <the channel's Sigma service>}`, or `{product: windows}` for a channel the taxonomy does not name or an event that names neither provider nor channel |
+| `windows_event`, any other channel | `{product: windows, service: <the channel's Sigma service>}`, or `{product: windows}` for a channel the taxonomy does not name or an event that names neither provider nor channel; what Microsoft Defender says about a threat first `{product: windows, category: antivirus}` (S25) |
 | `sysmon` | as `windows_event` for Sysmon; an event from another provider `{product: windows}`; an event that names neither provider nor channel is taken for Sysmon |
 | `syslog` | `{product: <configured for the sender>, service: <program>}`; for `linux`, then `{product: linux, service: auth}` for the `auth` and `authpriv` facilities and `{product: linux, service: syslog}` for the others (§4.5); without a product, `{service: <program>}` |
-| `fortigate` | `{product: fortigate, service: <type>}` for `traffic`, `event` and `utm`; `{product: fortigate}` for anything else (§4.6) |
+| `fortigate` | `{product: fortigate, service: <type>}` for `traffic`, `event` and `utm`; `{product: fortigate}` for anything else; then `{product: fortigate, category: <c>}` for the web filter, DNS, the antivirus and the traffic (S25, §4.6) |
 | `sysmon_linux` | `{product: linux, category: <c>}` for each Sigma category of the event ID (§4.4, §4.7), then `{product: linux, service: sysmon}` |
 | `journald` | Sysmon's entries as `sysmon_linux`; any other entry `{product: linux, service: <program>}`, then `{product: linux, service: auth}` for the `auth` and `authpriv` facilities and `{product: linux, service: syslog}` for the others, as a `linux` syslog sender (§4.5, §4.8) |
 | `m365_audit` | `{product: m365, service: audit}` for every record type (§4.9) |
@@ -592,7 +592,7 @@ Sysmon (`sysmon.ts`) has every event ID that the taxonomy gives a category. Each
 | 15 | `file_stream_create` | file | `create_stream_hash` |
 | 17, 18 | `pipe_create`, `pipe_connect` | file | `pipe_created` |
 | 19, 20, 21 | `wmi_filter_register`, `wmi_consumer_register`, `wmi_binding_register` | configuration | `wmi_event` |
-| 22 | `dns_query` | network | `dns_query` |
+| 22 | `dns_query` | network | `dns_query`, and `dns`, which is for any log of DNS (S25, §5.10) |
 | 23 | `file_delete` | file | `file_delete` |
 | 24 | `clipboard_change` | other | `clipboard_capture` |
 | 25 | `process_tampering` | process | `process_tampering` |
@@ -622,6 +622,8 @@ The Security log (`security.ts`): each event below has an `action`, a `category`
 `user.domain` and `user.id` come with the account. Event 4688 is also `{product: windows, category: process_creation}`, and every Security event gets the field names of pySigma's Windows audit pipeline next to its own, unless the data has them: `Image` (`NewProcessName`), `ParentImage` (`ParentProcessName`), `Details` (`NewValue`), `LogonId` (`SubjectLogonId`). SigmaHQ's process creation rules, written for Sysmon, read event 4688 as a backend with that pipeline would; fields that only Sysmon has (`OriginalFileName`, `Hashes`, `ParentCommandLine`, ...) stay absent, so items that need them do not match. Process ids in hexadecimal (`0x1cf4`) are read into `process.pid` and `process.parent.pid`.
 
 PowerShell: event 4104 (a script block) is `powershell_script_block` (category process) with `{product: windows, category: ps_script}`; the channels' other events are `other`, by service only.
+
+Microsoft Defender (S25): an event about a threat also has `{product: windows, category: antivirus}`. They are eight: that it is there (1006, 1116), that something behaves like one (1015), what was done about it (1007, 1117) and that it could not be done (1008, 1118, 1119). All of them name the threat and where it is.
 
 Fields (`fields.ts`): `EventData` keys become fields as Windows names them, with their spaces removed (`New Value` → `NewValue`, as SigmaHQ's rules write them); the children of the element under `UserData` (Winlogbeat's `user_data`, without `xml_name`) are added the same way. Keys that are not field names (`^[A-Za-z][A-Za-z0-9_]{0,127}$` once spaces are removed: dotted shipper keys, `@timestamp`, `#attributes`, `__proto__`) stay out, at most 256 per event, the first value of a name winning. From the envelope: `EventID` and `Provider_Name` always (they win over data of that name), `Computer` and `Channel` when the data has none (event 104 names the log it cleared in its own `Channel`), and `event.code`, `event.provider` and `winlog.channel`, from which `db/logsources.ts` rebuilds the logsources of a stored event, with Sysmon's `EventType`. An event stored before S13 has no `event.code` and keeps the logsources S5 gave it. Time is `UtcTime`, else `SystemTime`, `TimeCreated`, `@timestamp` or `winlog.time_created`, read as UTC; `host` is the computer, else the ingest context's. ECS-style keys are added next to the Sigma ones (§3.1).
 
@@ -662,7 +664,14 @@ Time: `eventtime` (epoch seconds, milliseconds, microseconds or nanoseconds, by 
 | any other `event` | `firewall_event` | other | unknown |
 | `type=utm` | `utm_<subtype>` | network | unknown |
 
-`user` is `user` (for traffic, also `unauthuser`); `source.ip` is `srcip`, `remip` for VPN logs, or the address in `ui` (`https(203.0.113.9)`). `destination.ip`, `destination.port`, `network.transport` (from `proto`) and `observer.vendor`, `observer.product`, `observer.name` and `observer.serial_number` are added. Logsources are `{product: fortigate, service: <type>}`, the shape SigmaHQ's seven FortiGate rules use (`service: event`). Traffic logs do not get `{category: firewall}`: SigmaHQ's generic firewall rules name their fields `src_ip` and `dst_port`, and mapping field names per source is S25's.
+`user` is `user` (for traffic, also `unauthuser`); `source.ip` is `srcip`, `remip` for VPN logs, or the address in `ui` (`https(203.0.113.9)`). `destination.ip`, `destination.port`, `network.transport` (from `proto`) and `observer.vendor`, `observer.product`, `observer.name` and `observer.serial_number` are added. Logsources are `{product: fortigate, service: <type>}`, the shape SigmaHQ's seven FortiGate rules use (`service: event`). A log that SigmaHQ has rules for no product about also has their category (S25), and the rules find its fields under the names that they use (§5.10):
+
+| Log | category |
+| --- | --- |
+| `type=utm`, `subtype=webfilter`; `type=traffic`, `subtype=http-transaction` | `proxy` |
+| `type=utm`, `subtype=dns`; `type=dns`, as FortiOS 6.0 writes it | `dns` |
+| `type=utm`, `subtype=virus`, when it names what was found (`virus`): a file that was too big to look at is no threat | `antivirus` |
+| any other `type=traffic` | `firewall` |
 
 ### 4.7 Sysmon for Linux (S15)
 
@@ -845,6 +854,7 @@ The page of a rule can look for it in what is stored: from before it was there, 
 - **What counts is what the condition needed.** Of an `or`, or of `1 of`, the parts that hold; of a selection with several alternatives, the first that matches. What a `not` leaves out is no reason: that the rule has exceptions, and the event is none of them, is said once (`exceptions`). A few rules have nothing but exceptions, and then there are no reasons to give.
 - **It is about one event,** the newest of the alert that the rule matches (`eventId`).
 - **A reason** has the field, or null for the whole line; how it is compared (`REASON_KINDS` in `packages/shared/src/why.ts`); what the rule looks for that is there, up to five values of a list; whether it is written in base64 or UTF-16; and what the event says, in parts: text, with a flag for what matched, or how many characters are left out. Of a long value it keeps 60 characters on each side of a match.
+- **When the log calls the field otherwise** (§5.10) the reason has both names, the one of the rule and those of the event (`from`), and of a field with several values it shows the one that matched (S25).
 - **Where it is in the value** comes from `locatePattern`, the same walk as `compilePattern` with the places kept, and from the first match of a regular expression. The few letters that change length in lower case, as `İ`, leave the reason without its place.
 - **For a correlation** it says what it counts, adds up or waits for: the number that it takes, of what, within how long, of which rules, and the fields that its events have in common with their values. The value of an alias is not there: which rule an event is of is not known here, and each has its own field for it.
 
@@ -865,6 +875,34 @@ An exception says what is normal here, so that a rule raises no alert for it. Pe
 **The noise** (`db/noise.ts`). `GET /api/noise` has the ten rules with the most alerts in the last 7, 30 or 90 days, of those that have more than one: how many of the closed ones were a false alarm or something normal, and the host, the user and the address that are in more than half of them.
 
 **The level.** A rule can have another level here than the one its author gave it (`rule_state.level`). Its alerts take it from then on, and those that exist keep theirs. `RuleMeta` has the two.
+
+### 5.10 What the rules call a field (S25)
+
+SigmaHQ's rules for a proxy, for DNS, for an antivirus and for a firewall are for no product. They ask for `c-useragent` or `query`, where FortiOS writes `agent` and `qname`. pySigma has a processing pipeline for each product, which writes a rule again with its names. Here a rule is compiled once and looks at the events of every source, so it is the event that answers to both names (`packages/server/src/detection/mapping.ts`).
+
+| Rules for | Log | The rule asks for | The log has |
+| --- | --- | --- | --- |
+| a proxy | FortiGate: web filter and HTTP transactions | `c-uri`, `cs-uri` | `url`. When that is only the path, as in older versions, also the whole address, with `hostname` and the scheme that `service` says |
+| | | `c-uri-stem`, `cs-uri-stem`, `c-uri-query`, `cs-uri-query`, `c-uri-extension` | that part of `url` |
+| | | `cs-host`, `cs-method`, `cs-referrer` | `hostname`, `httpmethod`, `referralurl` |
+| | | `c-useragent` | `agent`, or `useragent` |
+| | | `sc-status` | `statuscode`, which only the HTTP transactions have |
+| DNS | FortiGate: DNS filter | `query`, `record_type` | `qname`, `qtype` |
+| | | `answer` | each address in `ipaddr` |
+| DNS | Sysmon, event 22 | `query` | `QueryName` |
+| an antivirus | FortiGate: antivirus | `Signature`, `Filename` | `virus`, `filename` |
+| an antivirus | Microsoft Defender | `Signature` | `ThreatName` |
+| | | `Filename` | each place in `Path`, without the kind in front of it (`file:_`) |
+| a firewall | FortiGate: traffic, and its other three logs | `src_ip`, `src_port`, `dst_ip`, `dst_port` | `srcip`, `srcport`, `dstip`, `dstport` |
+
+- **Only the rules see these names.** An event is stored, searched and shown with those of its log. They are worked out when a rule looks, so what was stored before S25 has them too, and a rule can run over it (§5.7).
+- **Which ones an event has** depends on its source and on the category that its parser gave it (§4). A field that the event has under the name of the rule, whatever the case of its letters, is always that one.
+- **A field can have several values** (`EventView.each`). Some rules look for the whole address in `c-uri` and some for the path alone, and Defender writes in one text every place where a threat is. What a rule asks for has to hold for one of the values, with `|all` everything for the same one, and a filter leaves the event out when it holds for one. Elasticsearch and Splunk read a field with several values in the same way. `group-by`, `condition.field` and the exceptions (§5.9) take the first.
+- **What the log does not say is absent.** FortiOS writes an empty field for what it did not see, and that is not the same as a request without a user agent. The rule that looks for one, `proxy_ua_empty.yml`, finds nothing in these logs.
+- **The words of a value are words of the event,** all but the first and the last, which can be cut. So PostgreSQL finds what a rule needs by its words as for any other (`db/search-sql.ts`).
+- **Limits.** Of a text that is a list, as much as of any field (§5.6) and a hundred values.
+
+How many rules there are of each category, and what they ask for that none of these logs has, is in [rules-report.md](rules-report.md). `network/firewall/` is the only folder of SigmaHQ for these categories that is not here: it is one rule about every connection to ports like 80 (S25-05).
 
 ## 6. Correlation engine
 
