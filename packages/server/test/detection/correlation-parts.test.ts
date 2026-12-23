@@ -1,6 +1,7 @@
 /** The parts that correlations are made of since S24: percentiles, the agenda, saved windows. */
 import { describe, expect, it } from 'vitest';
 import { Agenda } from '../../src/detection/correlation/agenda.js';
+import { SilenceState, WindowState } from '../../src/detection/correlation/closing.js';
 import { windowsOf } from '../../src/detection/correlation/index.js';
 import { KEPT_NUMBERS, numberOf, Numbers } from '../../src/detection/correlation/numbers.js';
 import { MAX_KEPT } from '../../src/detection/correlation/settings.js';
@@ -129,6 +130,8 @@ describe('the agenda', () => {
         agenda.note(name);
       } else if (what < 8) {
         times.delete(name);
+        // Told or not, it is not given any more.
+        if (step % 2 === 0) agenda.forget(name);
       } else {
         const expected = first();
         expect(agenda.next).toBe(expected?.[1] ?? Infinity);
@@ -144,6 +147,37 @@ describe('the agenda', () => {
     agenda.clear();
     expect(agenda.next).toBe(Infinity);
     expect(agenda.take()).toBeUndefined();
+  });
+
+  it('keeps few notes more than the ones it was not told to forget (S18-S31 review)', () => {
+    const times = new Map<string, number>();
+    const agenda = new Agenda((name) => times.get(name) ?? Infinity);
+    const name = (i: number) => `n${String(i).padStart(6, '0')}`;
+    // A hundred at a time, each before the others and all at the same time.
+    for (let i = 500_000; i > 0; i -= 1) {
+      times.set(name(i), 10);
+      agenda.note(name(i));
+      times.delete(name(i + 100));
+      agenda.forget(name(i + 100));
+    }
+    expect(agenda.size).toBeLessThanOrEqual(2 * 100 + 1024);
+    for (let i = 1; i <= 100; i += 1) {
+      expect(agenda.next).toBe(10);
+      expect(agenda.take()).toBe(name(i));
+    }
+    expect(agenda.take()).toBeUndefined();
+    expect(agenda.size).toBe(0);
+    // One that was forgotten and came back, at the same time or at another, is given once.
+    times.set('a', 5);
+    agenda.note('a');
+    agenda.forget('a');
+    agenda.note('a');
+    times.set('b', 7);
+    agenda.note('b');
+    agenda.forget('b');
+    times.set('b', 3);
+    agenda.note('b');
+    expect([agenda.take(), agenda.take(), agenda.take()]).toEqual(['b', 'a', undefined]);
   });
 });
 
@@ -213,6 +247,32 @@ describe.each(KINDS)('the windows that %s decides', (_kind, correlation) => {
     state.clear();
     expect(state.groupCount).toBe(0);
     expect(state.nextEnd).toBe(Infinity);
+  });
+});
+
+describe.each(KINDS.slice(2))('the agenda of what %s decides (S18-S31 review)', (_kind, rule) => {
+  it('keeps no note of the groups that left for the new ones', () => {
+    const state = windows(rule);
+    if (!(state instanceof WindowState || state instanceof SilenceState)) {
+      throw new Error('time does not decide this one');
+    }
+    // All at one time of the detector's clock, and each name before the ones there are: the
+    // note of a group that left is never the first one, which is where the agenda looks.
+    const many = 4 * MAX_GROUPS_PER_CORRELATION;
+    for (let i = many; i > 0; i -= 1) state.add(match(0, `u${String(i).padStart(7, '0')}`));
+    expect(state.groupCount).toBe(MAX_GROUPS_PER_CORRELATION);
+    expect(state.notes).toBeLessThan(2.1 * MAX_GROUPS_PER_CORRELATION);
+    // The ones that stayed are still decided, each once and the lowest name first.
+    const [, lowest] = state.export() as Array<{ values: string[] }>;
+    expect(lowest?.values).toEqual(['u0099999']);
+    let decided = 0;
+    while (state.nextEnd !== Infinity) {
+      state.end();
+      decided += 1;
+    }
+    expect(decided).toBe(MAX_GROUPS_PER_CORRELATION);
+    expect(state.groupCount).toBe(0);
+    expect(state.notes).toBe(0);
   });
 });
 
