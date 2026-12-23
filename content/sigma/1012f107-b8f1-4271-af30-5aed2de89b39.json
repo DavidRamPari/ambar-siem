@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Valide con el responsable del sistema si el proceso hijo es legítimo. Si no lo es, trate el caso como un compromiso confirmado.",
-        "Aísle el endpoint de la red y bloquee las IPs de origen de RDP sospechosas en el perímetro.",
-        "Conserve la memoria y los artefactos. Elimine los mecanismos de persistencia y los binarios maliciosos identificados solo después de verificarlos.",
+        "Capture la memoria si es posible, aísle el endpoint de la red y bloquee las IPs de origen de RDP sospechosas en el perímetro.",
+        "Conserve los artefactos. Elimine los mecanismos de persistencia y los binarios maliciosos identificados solo después de verificarlos.",
         "Aplique los parches, habilite NLA y restrinja RDP a VPN o a un bastión. Rote las credenciales que se usaron en el host."
       ],
       "severity_rationale": "El nivel alto se justifica porque TermService casi nunca crea procesos fuera de la lista filtrada, y esto puede indicar ejecución remota de código como SYSTEM."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner whether the child process is legitimate. If it is not, treat the host as compromised.",
-        "Isolate the endpoint and block suspicious RDP source IPs at the perimeter.",
-        "Preserve memory and artifacts. Remove persistence and malicious binaries only after you have verified them.",
+        "Capture memory if possible, then isolate the endpoint and block suspicious RDP source IPs at the perimeter.",
+        "Preserve artifacts. Remove persistence and malicious binaries only after you have verified them.",
         "Patch the host, enable NLA, restrict RDP to VPN or a bastion, and rotate the credentials used on the host."
       ],
       "severity_rationale": "High fits because TermService almost never spawns processes outside the filtered list, so a hit may mean remote code execution as SYSTEM."

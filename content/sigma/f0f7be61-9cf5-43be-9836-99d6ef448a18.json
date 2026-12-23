@@ -19,7 +19,7 @@
       "why_it_matters": "Si se quita el EDR, el atacante puede ejecutar herramientas, moverse lateralmente o desplegar ransomware sin telemetría ni bloqueo. La regla está etiquetada como ATT&CK T1685 (debilitamiento de defensas). Su referencia es la prueba de Atomic Red Team para T1562.001, Disable or Modify Tools.",
       "triage_steps": [
         "Revise el CommandLine completo: ruta de WindowsSensor.exe, presencia de MAINTENANCE_TOKEN u otros parámetros, y si el binario está en una ruta esperada como Package Cache.",
-        "Identifique el usuario y el ParentImage. Un padre como cmd.exe, powershell.exe, psexesvc.exe o wmiprvse.exe ejecutado por una cuenta no administrativa resulta sospechoso.",
+        "Identifique el usuario y el ParentImage. Un padre como cmd.exe, powershell.exe, psexesvc.exe o wmiprvse.exe, o una cuenta no administrativa, resulta sospechoso.",
         "Confirme con el equipo de endpoint o con la consola de Falcon si había un ticket de cambio, una actualización o una desinstalación planificada para ese host.",
         "Verifique en la consola de Falcon si el sensor dejó de reportar y a qué hora, y si hubo intentos previos de alterar la protección contra manipulación (tamper protection).",
         "Pivotee sobre el mismo host entre 15 minutos antes y después: busque procesos hijos, descargas, volcado de credenciales, borrado de logs o creación de servicios.",

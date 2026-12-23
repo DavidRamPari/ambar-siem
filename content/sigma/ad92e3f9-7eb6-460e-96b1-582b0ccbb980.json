@@ -36,7 +36,7 @@
         "Elimine los artefactos y la persistencia que haya identificado. Restablezca las credenciales del usuario y revise las cuentas que se usaron en el host.",
         "Refuerce el UAC con el nivel \"Notificar siempre\", reduzca la membresía en el grupo de administradores locales y busque el mismo patrón en otros equipos."
       ],
-      "severity_rationale": "El nivel alto es adecuado porque la combinación exacta de parent en Temp, argumento -5 e integridad elevada casi no tiene usos legítimos e indica una escalada de privilegios exitosa."
+      "severity_rationale": "El nivel alto es adecuado porque la combinación exacta de un padre en Temp, argumento -5 e integridad elevada casi no tiene usos legítimos e indica una escalada de privilegios exitosa."
     },
     "en": {
       "summary": "A pkgmgr.exe process running from the user's Temp folder launched msconfig.exe with the -5 argument at High or System integrity. This is the pattern of UACMe method 55, a UAC bypass that modifies tokens through the msconfig GUI.",
