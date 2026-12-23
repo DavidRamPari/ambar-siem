@@ -33,8 +33,8 @@
         "Herramientas de seguridad o software con código compilado JIT que inspeccionan los handles del host. Confirme el binario, el firmante y que esté desplegado de forma autorizada."
       ],
       "response_steps": [
-        "Confirme que el proceso de origen no sea una herramienta de seguridad o diagnóstico aprobada y luego aísle el host mediante el EDR.",
-        "Capture la memoria del proceso de origen y los archivos de volcado antes de terminar el proceso o borrar los archivos.",
+        "Confirme que el proceso de origen no sea una herramienta de seguridad o diagnóstico aprobada. Luego capture la memoria de ese proceso si es posible y aísle el host mediante el EDR.",
+        "Recolecte los archivos de volcado antes de terminar el proceso o borrar los archivos.",
         "Termine el proceso malicioso y elimine su persistencia y los artefactos de volcado.",
         "Restablezca las contraseñas de las cuentas que iniciaron sesión en el host y rote las credenciales privilegiadas y de servicio. Si se expusieron administradores de dominio, evalúe restablecer krbtgt.",
         "Busque en todo el entorno el mismo hash, el mismo patrón de CallTrace y accesos 0x1440 a LSASS."
@@ -59,8 +59,8 @@
         "Security tools or software with JIT-compiled code that inspect handles on the host; confirm the binary, signer and deployment."
       ],
       "response_steps": [
-        "Confirm the source process is not an approved security or diagnostic tool, then isolate the host through EDR.",
-        "Capture memory of the source process and any dump files before you terminate it or delete them.",
+        "Confirm the source process is not an approved security or diagnostic tool, then capture its memory if possible and isolate the host through EDR.",
+        "Collect any dump files before you terminate the process or delete them.",
         "Terminate the malicious process, remove its persistence and the dump artifacts.",
         "Reset passwords for accounts that logged on to the host and rotate privileged and service credentials; consider resetting krbtgt if domain admins were exposed.",
         "Hunt across the environment for the same hash, CallTrace pattern and 0x1440 access to LSASS."

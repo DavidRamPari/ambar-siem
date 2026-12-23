@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirmar la intención maliciosa verificando APIs de carga y un callback decodificado; escalar como incidente si se confirma.",
-        "Aislar el endpoint vía EDR y bloquear las IP o dominios extraídos en proxy y firewall.",
         "Capturar memoria y logs de PowerShell antes de reiniciar; deshabilitar o restablecer credenciales del usuario afectado.",
+        "Aislar el endpoint vía EDR y bloquear las IP o dominios extraídos en proxy y firewall.",
         "Eliminar persistencia (tareas, servicios, claves Run, suscripciones WMI); luego reinstalar o restaurar el equipo y monitorear recurrencias."
       ],
       "severity_rationale": "Nivel alto adecuado porque este prólogo de shellcode casi nunca aparece en scripts legítimos e indica ejecución de código en memoria."
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm malicious intent by checking for loader APIs and a decoded callback; escalate as an incident if confirmed.",
-        "Isolate the endpoint through EDR and block any extracted IPs or domains at the proxy and firewall.",
         "Capture memory and the PowerShell logs before reboot; disable or reset credentials of the affected user.",
+        "Isolate the endpoint through EDR and block any extracted IPs or domains at the proxy and firewall.",
         "Remove persistence (tasks, services, Run keys, WMI subscriptions), then reimage or restore the host and monitor for recurrence."
       ],
       "severity_rationale": "High fits because this specific shellcode prologue almost never appears in legitimate scripts and indicates in-memory code execution."

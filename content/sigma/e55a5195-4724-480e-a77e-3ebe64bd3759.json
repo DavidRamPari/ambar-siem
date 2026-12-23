@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "Un script block de PowerShell contenía el patrón del launcher MSHTA de Invoke-Obfuscation: una variable de entorno definida con 'set', encadenada con '&&' a mshta que ejecuta VBScript para lanzar el comando guardado y cerrar la ventana.",
-      "what_it_detects": "Evento 4104 (Script Block Logging) cuyo ScriptBlockText contiene todos estos valores: 'set', '&&', 'mshta', 'vbscript:createobject', '.run' y '(window.close)'. Es la firma del launcher 'VAR+ MSHTA' de Invoke-Obfuscation, que oculta un comando de PowerShell en una variable de entorno y lo ejecuta mediante mshta.exe.",
+      "what_it_detects": "Evento 4104 (Script Block Logging) cuyo ScriptBlockText contiene todos estos valores: 'set', '&&', 'mshta', 'vbscript:createobject', '.run' y '(window.close)'. Es la firma del launcher MSHTA de Invoke-Obfuscation, que oculta un comando de PowerShell en una variable de entorno y lo ejecuta mediante mshta.exe.",
       "why_it_matters": "Los atacantes usan este launcher para ocultar payloads de PowerShell (T1027, ofuscación) y ejecutarlos de forma indirecta con mshta y WScript.Shell (T1059.001, PowerShell), lo que rompe la relación padre-hijo y evade detecciones simples de línea de comandos.",
       "triage_steps": [
         "Lea el ScriptBlockText completo; reconstruya bloques divididos con ScriptBlockId y MessageNumber, y decodifique el comando guardado en la variable de entorno.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A PowerShell script block contained the Invoke-Obfuscation MSHTA launcher pattern: an environment variable set with 'set', chained with '&&' to mshta running VBScript that executes the stored command and closes the window.",
-      "what_it_detects": "Event ID 4104 (Script Block Logging) where ScriptBlockText contains all of: 'set', '&&', 'mshta', 'vbscript:createobject', '.run' and '(window.close)'. This is the signature of the Invoke-Obfuscation 'VAR+ MSHTA' launcher, which hides a PowerShell command in an environment variable and launches it through mshta.exe.",
+      "what_it_detects": "Event ID 4104 (Script Block Logging) where ScriptBlockText contains all of: 'set', '&&', 'mshta', 'vbscript:createobject', '.run' and '(window.close)'. This is the signature of the Invoke-Obfuscation MSHTA launcher, which hides a PowerShell command in an environment variable and launches it through mshta.exe.",
       "why_it_matters": "Attackers use this launcher to hide PowerShell payloads (T1027, obfuscated files or information) and run them indirectly through mshta and WScript.Shell (T1059.001, PowerShell), breaking parent-child lineage and evading simple command-line detections.",
       "triage_steps": [
         "Read the full ScriptBlockText; rebuild split blocks using ScriptBlockId and MessageNumber, and decode the command stored in the environment variable.",

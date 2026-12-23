@@ -31,8 +31,8 @@
         "Algunos productos EDR o de seguridad que prueban el comportamiento de seclogon podrían activarla. Confírmelo con el responsable del producto antes de cerrar la alerta."
       ],
       "response_steps": [
-        "Trate la alerta como un probable robo de credenciales: aísle el host de la red cuando haya confirmado la actividad.",
-        "Recolecte un paquete de triage: árbol de procesos, memoria de los procesos sospechosos, archivos de volcado y registros de eventos relevantes.",
+        "Trate la alerta como un probable robo de credenciales: cuando haya confirmado la actividad, capture la memoria de los procesos sospechosos si es posible y aísle el host de la red.",
+        "Recolecte un paquete de triage: árbol de procesos, archivos de volcado y registros de eventos relevantes.",
         "Restablezca las credenciales de todas las cuentas con sesión en el host, primero las privilegiadas y de servicio. Si se expusieron administradores de dominio, evalúe un doble restablecimiento de krbtgt.",
         "Elimine las herramientas maliciosas, busque mecanismos de persistencia y busque los mismos indicadores en otros endpoints.",
         "Habilite la protección LSA (RunAsPPL) o Credential Guard y deshabilite seclogon donde no se necesite."
@@ -56,8 +56,8 @@
         "Some EDR or security products testing seclogon behavior may trigger it; confirm with the product owner before closing."
       ],
       "response_steps": [
-        "Treat the alert as likely credential theft: isolate the host from the network once the activity is confirmed.",
-        "Collect a triage package: process tree, memory of suspicious processes, any dump files and relevant event logs.",
+        "Treat the alert as likely credential theft: once the activity is confirmed, capture memory of suspicious processes if possible and isolate the host from the network.",
+        "Collect a triage package: process tree, any dump files and relevant event logs.",
         "Reset credentials of every account logged on to the host, prioritizing privileged and service accounts, and consider a double reset of krbtgt if domain admins were exposed.",
         "Remove the malicious tooling, look for persistence, and hunt for the same indicators on other endpoints.",
         "Enable LSA protection (RunAsPPL) or Credential Guard, and disable seclogon where it is not needed."

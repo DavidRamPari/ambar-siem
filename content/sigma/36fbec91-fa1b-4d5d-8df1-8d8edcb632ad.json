@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un script block de PowerShell creó un objeto COM de Office (normalmente Excel.Application) y llamó a RegisterXLL, que carga una DLL de complemento XLL en Excel. Esto permite ejecutar código nativo arbitrario y es una técnica conocida de persistencia en Office.",
       "what_it_detects": "Eventos de Script Block Logging de PowerShell (4104) cuyo ScriptBlockText contiene todas estas cadenas: 'new-object ', '-ComObject ', '.application' y '.RegisterXLL'.",
-      "why_it_matters": "Los archivos XLL son DLL que Excel carga como complementos. Al registrarlos por COM, su código se ejecuta dentro de Excel, y un complemento registrado así puede persistir entre reinicios. Corresponde a ATT&CK T1137.006 (Office Application Startup: Add-ins).",
+      "why_it_matters": "Los archivos XLL son DLL que Excel carga como complementos. Al registrarlos por COM, su código se ejecuta dentro de Excel. Corresponde a ATT&CK T1137.006 (Office Application Startup: Add-ins).",
       "triage_steps": [
         "Lea el ScriptBlockText completo y obtenga la ruta del XLL que se pasa a RegisterXLL. Reconstruya los scripts divididos en varias partes con ScriptBlockId y MessageNumber.",
         "Identifique el host y el usuario, el proceso que ejecutó el script (powershell.exe, pwsh u otro) y su proceso padre.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "A PowerShell script block created an Office COM object (typically Excel.Application) and called RegisterXLL, which loads an XLL add-in DLL into Excel. This can run arbitrary native code and is a known Office persistence method.",
       "what_it_detects": "PowerShell Script Block Logging events (4104) whose ScriptBlockText contains all of: 'new-object ', '-ComObject ', '.application' and '.RegisterXLL'.",
-      "why_it_matters": "XLL files are DLLs that Excel loads as add-ins. Registering one through COM runs its code inside Excel, and an add-in registered this way can survive restarts. This maps to ATT&CK T1137.006 (Office Application Startup: Add-ins).",
+      "why_it_matters": "XLL files are DLLs that Excel loads as add-ins. Registering one through COM runs its code inside Excel. This maps to ATT&CK T1137.006 (Office Application Startup: Add-ins).",
       "triage_steps": [
         "Read the full ScriptBlockText and get the XLL path passed to RegisterXLL. Rebuild multi-part scripts using ScriptBlockId and MessageNumber.",
         "Identify the host and user, and the hosting process (powershell.exe, pwsh, or something else) and its parent process.",

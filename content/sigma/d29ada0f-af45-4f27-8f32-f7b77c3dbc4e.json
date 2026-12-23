@@ -15,7 +15,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso fuera de las rutas confiables abrió un handle al proceso de Sysmon con acceso 0x1400, o el CallTrace del evento contiene el valor 'Ente'. Esto coincide con el patrón de SysmonEnte, una herramienta pública para atacar la integridad de Sysmon.",
+      "summary": "Un proceso fuera de las rutas confiables abrió un handle al proceso de Sysmon con acceso 0x1400, o el CallTrace del evento es igual a 'Ente'. Esto coincide con el patrón de SysmonEnte, una herramienta pública para atacar la integridad de Sysmon.",
       "what_it_detects": "Eventos de acceso a procesos (Sysmon EventID 10) donde TargetImage es Sysmon.exe, Sysmon64.exe o Sysmon64a.exe en C:\\Windows con GrantedAccess 0x1400 y el SourceImage no está en Program Files, System32, SysWOW64 ni es MsMpEng.exe de Defender, o cualquier evento con CallTrace igual a 'Ente'.",
       "why_it_matters": "SysmonEnte manipula el proceso de Sysmon para suprimir o alterar su telemetría sin detener el servicio. Esto deja ciego al SOC en el endpoint (deterioro de defensas, ATT&CK T1685.001) y suele preceder a actividad que el atacante quiere ocultar.",
       "triage_steps": [
