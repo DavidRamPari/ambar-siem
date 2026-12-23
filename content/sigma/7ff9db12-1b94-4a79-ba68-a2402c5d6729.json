@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la ejecución: correlacione la petición con la creación de procesos en el servidor y valide si el script es no autorizado.",
-        "Si se confirma, bloquee la IP de origen en el WAF o firewall y aísle el servidor o sáquelo del balanceador.",
-        "Preserve el webshell, los logs web y la memoria antes de eliminar el archivo. Luego determine cómo se cargó.",
+        "Si se confirma, bloquee la IP de origen en el WAF o firewall.",
+        "Preserve el webshell, los logs web y la memoria antes de aislar el servidor (o sacarlo del balanceador) y de eliminar el archivo. Luego determine cómo se cargó.",
         "Rote las credenciales accesibles por la cuenta del servicio web. Busque persistencia y movimiento lateral desde el host.",
         "Corrija la vulnerabilidad explotada, redespliegue código íntegro y monitoree nuevas peticiones a la ruta."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Confirm execution: match the request against process creation logs on the server and check whether the script file is unauthorized.",
-        "If confirmed, block the source IP at the WAF or firewall. Isolate the server or remove it from the load balancer.",
-        "Preserve the webshell file, web logs and memory before removing anything. Then delete the shell and find how it was uploaded.",
+        "If confirmed, block the source IP at the WAF or firewall.",
+        "Preserve the webshell file, web logs and memory before you isolate the server (or remove it from the load balancer) or remove anything. Then delete the shell and find how it was uploaded.",
         "Rotate credentials that the web service account can reach. Hunt for persistence and lateral movement from the host.",
         "Patch the exploited weakness, redeploy known-good application code and monitor the path for new requests."
       ],

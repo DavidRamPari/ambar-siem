@@ -30,11 +30,12 @@
       "false_positives": [
         "Actualizadores o instaladores de proveedores que descargan desde servidores por IP.",
         "Herramientas internas que apuntan a hosts con IPs públicas o fuera de RFC1918, como VMs en la nube direccionadas por IP.",
-        "Scripts administrativos o de prueba que usan bitsadmin contra servidores de laboratorio."
+        "Scripts administrativos o de prueba que usan bitsadmin contra servidores de laboratorio.",
+        "Nombres de host que empiezan con un dígito y no son una IP (la regla solo exceptúa 7-zip.org), por ejemplo 7.tlu.dl.delivery.mp.microsoft.com, de Windows Update."
       ],
       "response_steps": [
         "Confirme si el trabajo, la IP y el archivo son esperados. Si hace falta, consulte con el responsable del activo o del software.",
-        "Si es malicioso, registre los detalles del trabajo y luego cancélelo (bitsadmin /reset o Remove-BitsTransfer). Bloquee la IP y aísle el host si el payload se ejecutó.",
+        "Si es malicioso, registre los detalles del trabajo y luego cancélelo (bitsadmin /cancel o Remove-BitsTransfer). Bloquee la IP y aísle el host si el payload se ejecutó.",
         "Ponga en cuarentena el archivo descargado y elimine la persistencia asociada, incluidos los comandos de notificación de BITS.",
         "Busque la IP y el hash en toda la flota. Después restaure el host y restablezca las credenciales si pudieron quedar expuestas.",
         "Si es benigno, documéntelo y agregue una exclusión acotada para esa IP o URL específica."
@@ -43,7 +44,7 @@
     },
     "en": {
       "summary": "A BITS transfer job was created to download a file from a URL that uses a raw public IP address instead of a hostname. Attackers often stage payloads this way, so legitimate software rarely does it.",
-      "what_it_detects": "BITS-Client event 16403 (new transfer job) where RemoteName starts with http:// or https:// followed by a digit. Private, loopback and link-local ranges and 7-zip.org URLs are excluded.",
+      "what_it_detects": "BITS-Client event 16403 (new transfer job) where RemoteName contains http:// or https:// followed by a digit. Private, loopback and link-local ranges and 7-zip.org URLs are excluded.",
       "why_it_matters": "BITS Jobs (T1197) let attackers download payloads through a trusted Windows service that can retry and persist across reboots. This blends with normal traffic and gets around simple proxy or process-based controls.",
       "triage_steps": [
         "Read RemoteName: note the IP, port, path and file extension. Check reputation and ownership of the IP and whether it is in your proxy or firewall logs.",
@@ -57,11 +58,12 @@
       "false_positives": [
         "Vendor updaters or installers that download from servers by IP address.",
         "Internal tools pointing to hosts with public or non-RFC1918 IPs, such as cloud VMs addressed by IP.",
-        "Admin or test scripts using bitsadmin against lab servers."
+        "Admin or test scripts using bitsadmin against lab servers.",
+        "Hostnames that start with a digit and are not an IP (the rule only excludes 7-zip.org), for example 7.tlu.dl.delivery.mp.microsoft.com, used by Windows Update."
       ],
       "response_steps": [
         "Confirm whether the job, the IP and the downloaded file are expected, asking the asset or software owner if needed.",
-        "If malicious, cancel the job (bitsadmin /reset or Remove-BitsTransfer) after recording its details, block the IP, and isolate the host if the payload ran.",
+        "If malicious, cancel the job (bitsadmin /cancel or Remove-BitsTransfer) after recording its details, block the IP, and isolate the host if the payload ran.",
         "Quarantine the downloaded file and remove any persistence it created, including BITS notify commands.",
         "Hunt for the IP and hash across the fleet, then restore the host and reset credentials if they may be exposed.",
         "If benign, document it and add a narrow exclusion for the specific IP or URL."

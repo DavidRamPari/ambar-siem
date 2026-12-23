@@ -31,8 +31,8 @@
         "Sandboxes de análisis de malware o ejercicios de red team que reproducen el comportamiento de Azorult."
       ],
       "response_steps": [
+        "Antes de aislar o modificar nada, recolecte como evidencia el binario, los hashes, la memoria y las colmenas del registro.",
         "Aísle el endpoint de la red cuando confirme que el proceso que escribió en el registro y el binario del servicio no están autorizados.",
-        "Antes de modificar nada, recolecte como evidencia el binario, los hashes, la memoria y las colmenas del registro.",
         "Tras preservar la evidencia, deshabilite y elimine el servicio localNETService y los archivos maliciosos, y bloquee los hashes y los dominios o IP de C2 identificados.",
         "Restablezca contraseñas y revoque sesiones de las cuentas usadas en el equipo, incluidas las credenciales guardadas en el navegador, y revise wallets y datos sensibles posiblemente expuestos.",
         "Reinstale o restaure el equipo si es necesario y vigile la aparición del mismo nombre de servicio en otros hosts."
@@ -56,8 +56,8 @@
         "Malware analysis sandboxes or red-team exercises that replay Azorult behavior."
       ],
       "response_steps": [
+        "Collect the binary, hashes, memory and registry hives as evidence before you isolate or change anything.",
         "Isolate the endpoint from the network once the writing process and service binary are confirmed as unauthorized.",
-        "Collect the binary, hashes, memory and registry hives as evidence before you change anything.",
         "After evidence collection, disable and remove the localNETService service and malicious files, and block the hashes and any C2 domains or IPs found.",
         "Reset passwords and revoke sessions for accounts used on the host, including browser-saved credentials, and check wallets and sensitive data that may have been exposed.",
         "Reimage or restore the host if needed, then watch for the same service name on other hosts."

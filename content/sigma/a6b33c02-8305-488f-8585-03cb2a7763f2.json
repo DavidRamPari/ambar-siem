@@ -31,8 +31,8 @@
         "La regla no indica falsos positivos conocidos. La única causa legítima realista es un ejercicio autorizado de red team o pentest; confírmelo con el responsable del ejercicio."
       ],
       "response_steps": [
+        "Antes de aislar o limpiar nada, recolecte una imagen de memoria, el binario de WCE, la clave del servicio en el registro y los logs de eventos.",
         "Trate la alerta como un probable compromiso. Escálela y aísle el host tras confirmar la evidencia, salvo que una prueba autorizada explique la actividad.",
-        "Antes de limpiar nada, recolecte una imagen de memoria, el binario de WCE, la clave del servicio en el registro y los logs de eventos.",
         "Restablezca las contraseñas de todas las cuentas que iniciaron sesión en el host, empezando por las privilegiadas. Restablezca KRBTGT si se expusieron credenciales de administrador de dominio.",
         "Elimine el servicio WCESERVICE y el binario. Busque el mismo hash y el mismo nombre de servicio en todos los endpoints.",
         "Restaure el host a un estado confiable. Considere habilitar la protección de LSA (RunAsPPL) y Credential Guard."
@@ -56,8 +56,8 @@
         "The rule lists no known false positives. Authorized red team or penetration test activity is the only realistic benign cause, so confirm it with the engagement owner."
       ],
       "response_steps": [
+        "Collect a memory image, the WCE binary, the service registry key and the event logs before you isolate or clean anything.",
         "Treat the alert as a likely compromise. Escalate it and isolate the host after confirming the evidence, unless an authorized test explains the activity.",
-        "Collect a memory image, the WCE binary, the service registry key and the event logs before you clean anything.",
         "Reset passwords for every account that logged on to the host, prioritizing privileged ones. Reset the KRBTGT account if domain admin credentials were exposed.",
         "Remove the WCESERVICE service and the binary. Hunt for the same hash and service name across all endpoints.",
         "Restore the host from a known-good state. Consider enabling LSA protection (RunAsPPL) and Credential Guard."

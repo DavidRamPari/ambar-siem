@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se registró en un host Linux un comando que borra, trunca, bloquea o desactiva el historial de comandos del shell (bash_history, zsh_history). Esto suele indicar que alguien intenta ocultar lo que ejecutó.",
-      "what_it_detects": "Palabras clave en el log crudo de Linux (sudo, registro de comandos del shell, syslog) asociadas a manipular el historial: history -c/-w, export HISTFILESIZE=0, shopt -u history, y rm, shred, truncate, chattr +i, ln -sf /dev/null o cat /dev/null contra archivos *sh_history.",
+      "what_it_detects": "Palabras clave en el log crudo de Linux (sudo, registro de comandos del shell, syslog) asociadas a manipular el historial: history -c/-w, export HISTFILESIZE=0, shopt -ou/-uo history, y rm, shred, truncate, chattr +i, ln -sf /dev/null o cat /dev/null contra archivos *sh_history.",
       "why_it_matters": "Corresponde a ATT&CK T1070.003 (Indicator Removal: Clear Command History). Sin historial, los investigadores pierden el registro de lo que hizo el atacante. Esto suele ocurrir justo después de una intrusión, una escalada de privilegios o la instalación de malware, por ejemplo en campañas contra servidores Docker, Redis o Hadoop.",
       "triage_steps": [
         "Revise el campo message completo e identifique el comando exacto, el host, el usuario, el usuario destino (USER= en sudo), el TTY y el PID.",
@@ -43,7 +43,7 @@
     },
     "en": {
       "summary": "A Linux host logged a command that clears, truncates, locks or disables the shell command history (bash_history, zsh_history). This usually means someone is trying to hide what they ran.",
-      "what_it_detects": "Keywords in raw Linux log lines (sudo, shell command logging, syslog) tied to history tampering: history -c/-w, export HISTFILESIZE=0, shopt -u history, and rm, shred, truncate, chattr +i, ln -sf /dev/null or cat /dev/null against *sh_history files.",
+      "what_it_detects": "Keywords in raw Linux log lines (sudo, shell command logging, syslog) tied to history tampering: history -c/-w, export HISTFILESIZE=0, shopt -ou/-uo history, and rm, shred, truncate, chattr +i, ln -sf /dev/null or cat /dev/null against *sh_history files.",
       "why_it_matters": "This maps to ATT&CK T1070.003 (Indicator Removal: Clear Command History). Without the history, investigators lose the record of what an attacker did. It often follows an intrusion, a privilege escalation or a malware install, for example in campaigns against Docker, Redis or Hadoop servers.",
       "triage_steps": [
         "Read the full message field and note the exact command, host, user, target user (sudo USER=), TTY and PID.",
