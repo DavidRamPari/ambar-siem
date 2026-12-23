@@ -310,7 +310,7 @@ describe('room for one more group (S18-S31 review)', () => {
     expect(groups.size).toBe(MAX_GROUPS_PER_CORRELATION);
     expect(groups.keys().next().value).toBe(`g${left}`);
     // A map keeps the places of what it lost for a while: looking for its first entry from
-    // the beginning each time took 18 seconds here, and a tenth of a second does.
+    // the beginning each time took 10 seconds here, and a tenth of a second does.
     expect(took).toBeLessThan(2000);
   }, 120_000);
 
