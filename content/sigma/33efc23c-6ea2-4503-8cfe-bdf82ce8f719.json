@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso configuró el valor DumpType de LocalDumps de Windows Error Reporting (WER) en 2 (volcado completo), de forma global o para lsass.exe. Esto puede preparar un volcado completo de la memoria de LSASS mediante WER para robar credenciales.",
       "what_it_detects": "Eventos de escritura en el registro donde TargetObject contiene ...\\Windows Error Reporting\\LocalDumps\\DumpType o ...\\LocalDumps\\lsass.exe\\DumpType y Details es DWORD (0x00000002).",
-      "why_it_matters": "Un volcado completo de LSASS contiene credenciales como hashes NTLM y tickets Kerberos (T1003.001, memoria de LSASS). Técnicas como LSASS Shtinkering abusan de WER para generar el volcado sin acceder directamente a LSASS.",
+      "why_it_matters": "Un volcado completo de LSASS contiene credenciales como hashes NTLM y tickets Kerberos (T1003.001, memoria de LSASS). Técnicas como LSASS Shtinkering abusan de WER para que sea ese servicio el que escriba el volcado.",
       "triage_steps": [
         "Revise TargetObject: una clave específica para lsass.exe es mucho más sospechosa que la clave global de LocalDumps.",
         "Identifique el Image y el usuario que escribió el valor; reg.exe, powershell.exe o un binario desconocido en una ruta escribible por usuarios es una alerta.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "A process set the Windows Error Reporting (WER) LocalDumps DumpType value to 2 (full dump), either globally or for lsass.exe. This can prepare a full LSASS memory dump through WER for credential theft.",
       "what_it_detects": "Registry set events where TargetObject contains ...\\Windows Error Reporting\\LocalDumps\\DumpType or ...\\LocalDumps\\lsass.exe\\DumpType and Details equals DWORD (0x00000002).",
-      "why_it_matters": "A full LSASS dump contains credential material such as NTLM hashes and Kerberos tickets (T1003.001, LSASS Memory). Techniques like LSASS Shtinkering abuse WER to write this dump while avoiding direct LSASS access.",
+      "why_it_matters": "A full LSASS dump contains credential material such as NTLM hashes and Kerberos tickets (T1003.001, LSASS Memory). Techniques like LSASS Shtinkering abuse WER so that the service itself writes this dump.",
       "triage_steps": [
         "Check TargetObject: an lsass.exe-specific key is far more suspicious than the global LocalDumps key.",
         "Identify the Image and user that wrote the value; reg.exe, powershell.exe or an unknown binary from a user-writable path is a red flag.",

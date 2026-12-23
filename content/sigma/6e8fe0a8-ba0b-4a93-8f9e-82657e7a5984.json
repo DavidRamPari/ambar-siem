@@ -20,10 +20,10 @@
       "what_it_detects": "Eventos de carga de imagen de Sysmon (Event ID 7) en los que Image termina en \\BaaUpdate.exe e ImageLoaded es una .dll ubicada en rutas como Users\\Public, Windows\\Temp, AppData, ProgramData o Perflogs.",
       "why_it_matters": "Un atacante puede activar de forma remota la clase COM BDEUILauncher (CLSID ab93b6f1-be76-4185-a488-a9001b105b94), que se ejecuta como INTERACTIVE USER e inicia BaaUpdate.exe. Un registro COM secuestrado hace que cargue una DLL maliciosa. El código se ejecuta como el usuario con sesión iniciada, sin robar credenciales (T1021.003 DCOM, T1218 ejecución mediante binario firmado).",
       "triage_steps": [
-        "Anote del alerta el host, el usuario, la ruta de ImageLoaded, los campos Hashes, Signed y Signature, y el GUID del proceso BaaUpdate.exe.",
+        "Anote de la alerta el host, el usuario, la ruta de ImageLoaded, los campos Hashes, Signed y Signature, y el GUID del proceso BaaUpdate.exe.",
         "Revise la DLL: fecha de creación, reputación del hash, firmante y qué proceso la escribió en disco (Sysmon Event ID 11).",
         "Revise el proceso padre y la línea de comandos de BaaUpdate.exe. Si se inició por DCOM, el padre suele ser svchost.exe con DcomLaunch.",
-        "Busque cambios de registro en CLSID\\InprocServer32 bajo HKCU o HKCR en el host, desde 15 minutos antes hasta 15 minutos después del alerta (Sysmon Event ID 12 y 13).",
+        "Busque cambios de registro en CLSID\\InprocServer32 bajo HKCU o HKCR en el host, desde 15 minutos antes hasta 15 minutos después de la alerta (Sysmon Event ID 12 y 13).",
         "Identifique conexiones entrantes de RPC/DCOM (TCP 135 y puertos altos) y SMB en ese momento, junto con el host de origen y la cuenta que usó.",
         "Revise los procesos hijos, las conexiones de red y las escrituras de archivos de BaaUpdate.exe después de la carga de la DLL.",
         "Busque el mismo hash en otros endpoints y cargas de DLL de BaaUpdate.exe desde rutas inusuales. Revise también la regla relacionada 9f38c1db para este host."
