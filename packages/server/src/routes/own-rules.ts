@@ -12,6 +12,7 @@ import {
   type RuleDraftQuery,
   type RuleMeta,
   type RuleProblem,
+  type RuleRefusal,
   type RuleVersions,
 } from '@centinela/shared';
 import express, { Router } from 'express';
@@ -57,6 +58,13 @@ function refuseText(problems: readonly RuleProblem[]): HttpError {
   return new HttpError(400, 'The rule cannot run as it is written', errors);
 }
 
+const refuse = (why: RuleRefusal, detail: string, about: readonly string[] = [detail]) =>
+  new HttpError(
+    409,
+    detail,
+    about.map((message) => ({ path: why, message })),
+  );
+
 /**
  * Rules that are written in the dashboard (S30, ARCHITECTURE §5.12 and §9). A change is written
  * with its audit row in one transaction and then given to the engine, which applies it from the
@@ -95,8 +103,9 @@ export function createOwnRulesRouter({
   function refuseBreaking(id: string, source: string | null): void {
     const broken = rules.brokenBy(id, source);
     if (broken.length === 0) return;
-    const titles = broken.map(({ title }) => title).join(', ');
-    throw new HttpError(409, `Other rules look at this one and could not run: ${titles}`);
+    const titles = broken.map(({ title }) => title);
+    const detail = `Other rules look at this one and could not run: ${titles.join(', ')}`;
+    throw refuse('breaks', detail, titles);
   }
 
   /** As its text says, once the engine has it. */
@@ -118,7 +127,7 @@ export function createOwnRulesRouter({
     const meta = rules.get(asked)?.meta;
     if (meta === undefined) throw new HttpError(404, 'Rule not found');
     const rule = rules.own(asked);
-    if (rule === undefined) throw new HttpError(409, 'This rule is not one of the dashboard');
+    if (rule === undefined) throw refuse('not-own', 'This rule is not one of the dashboard');
     return { rule, id: meta.id, title: meta.title };
   }
 
@@ -128,7 +137,7 @@ export function createOwnRulesRouter({
     audit: Pick<AuditRecord, 'action' | 'ip' | 'details'>,
   ): Promise<void> {
     if (!(await writeVersion(client, version))) {
-      throw new HttpError(409, 'Somebody changed this rule meanwhile');
+      throw refuse('changed', 'Somebody changed this rule meanwhile');
     }
     await recordAudit(client, { ...audit, actor: version.writtenBy, target: version.id });
   }
@@ -191,7 +200,7 @@ export function createOwnRulesRouter({
     const rule = await inTurn(async () => {
       const { id, title } = await readable(source);
       if (rules.ownCount() >= MAX_OWN_RULES) {
-        throw new HttpError(409, `At most ${MAX_OWN_RULES} rules; delete one first`);
+        throw refuse('too-many', `At most ${MAX_OWN_RULES} rules; delete one first`);
       }
       await withTransaction(pool, async (client) => {
         // One more than the last when a rule with this id was deleted.
@@ -215,7 +224,7 @@ export function createOwnRulesRouter({
       await rules.ready();
       const { rule: current, id } = ownRule(asked);
       if (current.version !== before) {
-        throw new HttpError(409, 'Somebody changed this rule meanwhile');
+        throw refuse('changed', 'Somebody changed this rule meanwhile');
       }
       const { title } = await readable(source, id);
       if (source !== current.source) {

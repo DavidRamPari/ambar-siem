@@ -230,6 +230,14 @@ export const changedRuleBodySchema = z.strictObject({
 });
 export type ChangedRuleBody = z.infer<typeof changedRuleBodySchema>;
 
+/**
+ * Why a change is answered with `409`, as the `path` of its errors: the rule is of the
+ * repository, somebody changed it meanwhile, there are `MAX_OWN_RULES`, or other rules look at it
+ * and could not run any more, with an error for each one and its title.
+ */
+export const RULE_REFUSALS = ['not-own', 'changed', 'too-many', 'breaks'] as const;
+export type RuleRefusal = (typeof RULE_REFUSALS)[number];
+
 /** Who wrote a rule, and which of the texts that it has had is the one it has now. */
 export const ownRuleSchema = z.object({
   version: versionSchema,

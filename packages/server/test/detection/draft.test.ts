@@ -143,7 +143,7 @@ describe('drafts', () => {
     for (const [i, { content }] of entries.entries()) {
       if (i % 10 !== 0) continue;
       const compiled = ruleSet.rule(content.rule.id)?.compiled;
-      const fixture = content.fixtures.positive[0];
+      const fixture = content.fixtures?.positive[0];
       if (compiled?.kind !== 'sigma' || fixture === undefined) continue;
       const event: NormalizedEvent = {
         id: '01930f6e-8a4b-7c2d-9e1f-000000000001',

@@ -75,6 +75,10 @@ function signIn(user: string, minutesAgo = 1, ip = '203.0.113.9'): string {
   return `${ts} db-01 sshd[77]: Failed password for ${user} from ${ip} port 4022 ssh2`;
 }
 
+/** Why a change was not made: what the dashboard says in its language. */
+const refusal = ({ body }: { body: unknown }) =>
+  problemSchema.parse(body).errors?.map(({ path, message }) => [path, message]);
+
 describe('rules written in the dashboard', () => {
   let db: TestDatabase;
   let app: ReturnType<typeof createTestApp>['app'];
@@ -277,7 +281,8 @@ describe('rules written in the dashboard', () => {
     it('does not undo what somebody else changed meanwhile', async () => {
       await create();
       await change(rule({ word: 'deploy' }), 1).expect(200);
-      await change(rule({ word: 'oracle' }), 1).expect(409);
+      const late = await change(rule({ word: 'oracle' }), 1).expect(409);
+      expect(refusal(late)).toEqual([['changed', 'Somebody changed this rule meanwhile']]);
       expect((await detail()).source).toBe(rule({ word: 'deploy' }));
     });
 
@@ -316,7 +321,8 @@ describe('rules written in the dashboard', () => {
       await change(rule().replace('words:', 'worlds:'), 1).expect(400);
       const res = await change(rule({ id: OTHER }), 1).expect(400);
       expect(problemSchema.parse(res.body).errors?.[0]?.message).toBe(`line 2: id-changed (${ID})`);
-      await change(rule({ id: REPOSITORY }), 1, REPOSITORY).expect(409);
+      const others = await change(rule({ id: REPOSITORY }), 1, REPOSITORY).expect(409);
+      expect(refusal(others)).toEqual([['not-own', 'This rule is not one of the dashboard']]);
       await change(rule({ id: UNKNOWN }), 1, UNKNOWN).expect(404);
       expect((await detail()).source).toBe(rule());
     });
@@ -325,7 +331,7 @@ describe('rules written in the dashboard', () => {
       await create();
       await create(repeated());
       const res = await change(rule({ name: 'other-name' }), 1).expect(409);
-      expect(problemSchema.parse(res.body).detail).toContain('Someone insists with backup');
+      expect(refusal(res)).toEqual([['breaks', 'Someone insists with backup']]);
       expect((await detail(OTHER)).rule.supported).toBe(true);
       // By its id it can have any name.
       await change(repeated(ID), 1, OTHER).expect(200);
