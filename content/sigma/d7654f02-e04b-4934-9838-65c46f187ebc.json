@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Verifique con el dueño del sistema y el usuario si la ejecución está autorizada; documente el ticket o el alcance del ejercicio.",
-        "Si no está autorizada, aísle el endpoint de la red y bloquee las IP y puertos remotos observados en el firewall perimetral.",
-        "Termine el proceso tras preservar evidencia: hash, ruta del binario, volcado de memoria y conexiones activas.",
+        "Si no está autorizada, capture la memoria y las conexiones activas si es posible, aísle el endpoint de la red y bloquee las IP y puertos remotos observados en el firewall perimetral.",
+        "Termine el proceso tras preservar evidencia: hash y ruta del binario.",
         "Elimine el binario y cualquier persistencia asociada; restablezca las credenciales del usuario implicado y revise los movimientos laterales desde el host.",
         "Recupere el host desde una imagen confiable si hubo compromiso y agregue el hash a las listas de bloqueo del EDR."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Verify with the system owner and user whether the execution is authorized; record the ticket or engagement scope.",
-        "If unauthorized, isolate the endpoint and block the observed remote IPs and ports at the perimeter firewall.",
-        "Kill the process after preserving evidence: hash, binary path, memory dump and active connections.",
+        "If unauthorized, capture memory and active connections if possible, then isolate the endpoint and block the observed remote IPs and ports at the perimeter firewall.",
+        "Kill the process after preserving evidence: hash and binary path.",
         "Remove the binary and any persistence; reset the involved user's credentials and review lateral movement from the host.",
         "Rebuild the host from a trusted image if compromised and add the hash to EDR block lists."
       ],

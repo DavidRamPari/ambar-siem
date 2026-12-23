@@ -35,7 +35,7 @@
       "response_steps": [
         "Verifique con el equipo de seguridad si la ejecución pertenece a un ejercicio aprobado; si no, trate el evento como incidente.",
         "Aísle el endpoint de la red mediante el EDR y conserve el archivo de salida, el binario y la memoria para el análisis forense.",
-        "Considere comprometidas las credenciales enumeradas: restablezca contraseñas del usuario, revoque tokens en la nube y rote claves DPAPI expuestas.",
+        "Considere comprometidas las credenciales enumeradas: restablezca contraseñas del usuario, revoque tokens en la nube y rote los secretos protegidos con DPAPI que quedaron expuestos.",
         "Busque el vector de acceso inicial y la persistencia, elimine los artefactos verificados y restaure el host una vez limpio."
       ],
       "severity_rationale": "El nivel alto es adecuado porque Seatbelt casi no tiene uso legítimo fuera de pruebas de seguridad e indica reconocimiento activo tras un compromiso."
