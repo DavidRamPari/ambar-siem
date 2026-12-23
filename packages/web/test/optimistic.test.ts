@@ -68,6 +68,7 @@ describe('optimistic status changes', () => {
       rule: null,
       monitor: null,
       events: [],
+      why: null,
     });
     client.setQueryData(listKey, { items: [a, b], nextCursor: null });
     client.setQueryData(detailKey, detail(a));

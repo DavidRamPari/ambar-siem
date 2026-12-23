@@ -2,6 +2,7 @@ import {
   ALERT_STATUSES,
   LEVELS,
   SOURCE_TYPES,
+  alertDetailResponseSchema,
   alertSchema,
   normalizedEventSchema,
   ruleMetaSchema,
@@ -11,7 +12,13 @@ import { HOSTILE, createMockDb, sigmaSource } from '../src/mocks/fixtures/build'
 import { mockMonitor } from '../src/mocks/fixtures/monitors';
 import { SIGMAHQ_FIXTURE_RULES } from '../src/mocks/fixtures/sigma-rules';
 import { uuidv7, mulberry32 } from '../src/mocks/prng';
-import { attackMatrix, decodeCursor, encodeCursor, listEvents } from '../src/mocks/queries';
+import {
+  alertDetail,
+  attackMatrix,
+  decodeCursor,
+  encodeCursor,
+  listEvents,
+} from '../src/mocks/queries';
 
 const NOW = Date.parse('2026-10-25T12:00:00Z');
 
@@ -43,6 +50,24 @@ describe('mock fixtures', () => {
     expect(messages).toContain(HOSTILE.img);
     expect(db.events.some((e) => e.message.length === 8192)).toBe(true);
     expect(db.alerts.some((a) => a.entities.users.includes(HOSTILE.img))).toBe(true);
+  });
+
+  it('say why every alert of a rule was triggered, with what matched marked', () => {
+    for (const alert of db.alerts) {
+      const { why } = alertDetailResponseSchema.parse(alertDetail(db, alert.id));
+      if (alert.ruleType === 'system') {
+        expect(why).toBeNull();
+        continue;
+      }
+      expect(why?.type, alert.ruleTitle).toBe(alert.ruleType);
+      if (why?.type !== 'sigma') continue;
+      for (const { said } of why.reasons) {
+        expect(
+          said?.some((part) => 'text' in part && part.hit),
+          alert.ruleTitle,
+        ).toBe(true);
+      }
+    }
   });
 
   it('link every alert to existing events and rules, and a system alert to its monitor', () => {

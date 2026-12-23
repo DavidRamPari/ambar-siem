@@ -242,6 +242,37 @@ function find(value: string, segment: Segment, from: number, limit: number): num
   }
 }
 
+/** Where a text starts and ends in another. */
+export type Span = readonly [start: number, end: number];
+
+/**
+ * Where in `value` each fixed part of a pattern is, in order; null when the pattern does not
+ * match. It looks for them as `compilePattern` does, which decides whether a rule matches.
+ */
+export function locatePattern(tokens: readonly PatternToken[], value: string): Span[] | null {
+  const normalized = normalizeTokens(tokens);
+  if (normalized.length === 0) return value === '' ? [] : null;
+  const segments = toSegments(normalized);
+  const anchoredStart = normalized[0]?.kind !== 'any';
+  const anchoredEnd = normalized[normalized.length - 1]?.kind !== 'any';
+  const spans: Span[] = [];
+  let pos = 0;
+  for (const [index, segment] of segments.entries()) {
+    const { length } = segment.units;
+    const first = index === 0 && anchoredStart;
+    const last = index === segments.length - 1 && anchoredEnd;
+    let at: number;
+    if (first && last) at = value.length === length ? 0 : -1;
+    else if (first) at = 0;
+    else if (last) at = value.length - length;
+    else at = find(value, segment, pos, value.length);
+    if (at < pos || at + length > value.length || !matchAt(value, segment, at)) return null;
+    spans.push([at, at + length]);
+    pos = at + length;
+  }
+  return spans;
+}
+
 export type StringMatcher = (value: string) => boolean;
 
 /**

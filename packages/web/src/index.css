@@ -98,6 +98,7 @@
   --c-skeleton-hi: #eef1f5;
   --c-arrive: #e8f0fb;
   --c-code: #f3f5f8;
+  --c-mark: #f9dcb2;
   --c-chip: #f6f8fa;
   --c-sev-critical: #cf2f3d;
   --c-sev-high: #cb5a13;
@@ -171,6 +172,7 @@
   --c-skeleton-hi: #1c2531;
   --c-arrive: #13203a;
   --c-code: #080b0f;
+  --c-mark: #6b522d;
   --c-chip: #18202b;
   --c-sev-critical: #f2545e;
   --c-sev-high: #ef7b3b;
@@ -265,6 +267,7 @@
   --color-skeleton-hi: var(--c-skeleton-hi);
   --color-arrive: var(--c-arrive);
   --color-code: var(--c-code);
+  --color-mark: var(--c-mark);
   --color-chip: var(--c-chip);
   --color-sev-critical: var(--c-sev-critical);
   --color-sev-high: var(--c-sev-high);

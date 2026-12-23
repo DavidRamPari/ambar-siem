@@ -1394,7 +1394,7 @@ export function createMockDb({ seed = 42, now = Date.now() }: MockDbOptions = {}
       win(
         41,
         'C:\\Windows\\System32\\rundll32.exe',
-        'rundll32.exe javascript:"\\..\\mshtml,RunHTMLApplication ";alert(1)',
+        'rundll32.exe url.dll,FileProtocolHandler C:\\Users\\Public\\p.exe',
       ),
     ],
   });

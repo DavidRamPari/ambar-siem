@@ -37,13 +37,22 @@ describe('alerts API', () => {
     testEvent({ ts: ago(14 * MINUTE, T0) }),
     testEvent({ ts: ago(13 * MINUTE, T0) }),
   ];
+  const scan = testEvent({
+    ts: ago(3 * HOUR, T0),
+    source: 'nginx_access',
+    host: 'Web-01',
+    category: 'web',
+    action: 'http_request',
+    logsources: [{ category: 'webserver' }],
+    fields: { 'cs-user-agent': 'Mozilla/5.0 WPScan v3.8.25 (https://wpscan.com)' },
+  });
   /** Alerts by name, as created. */
   const alerts: Record<string, Alert> = {};
 
   beforeAll(async () => {
     db = await createTestDatabase();
     ({ app, deps } = createTestApp({ pool: db.pool }));
-    await createEventStore(db.pool).insertMany(timeline);
+    await createEventStore(db.pool).insertMany([...timeline, scan]);
     const sink = createPgAlertSink(db.pool);
     const seed = {
       bruteforce: testCandidate({
@@ -64,6 +73,7 @@ describe('alerts API', () => {
         rule: RULES.suspiciousAgent,
         host: 'Web-01',
         firstSeen: ago(3 * HOUR, T0),
+        eventIds: [scan.id],
         ips: ['192.0.2.10'],
         users: [],
       }),
@@ -174,11 +184,64 @@ describe('alerts API', () => {
       );
     });
 
+    it('says what made the rule match, and where it is in the event', async () => {
+      const res = await request(app)
+        .get(`/api/alerts/${id('recon')}`)
+        .expect(200);
+      expect(alertDetailResponseSchema.parse(res.body).why).toEqual({
+        type: 'sigma',
+        eventId: scan.id,
+        exceptions: false,
+        reasons: [
+          {
+            field: 'cs-user-agent',
+            kind: 'contains',
+            wanted: ['WPScan v'],
+            encoding: null,
+            said: [
+              { text: 'Mozilla/5.0 ', hit: false },
+              { text: 'WPScan v', hit: true },
+              { text: '3.8.25 (https://wpscan.com)', hit: false },
+            ],
+          },
+        ],
+      });
+    });
+
+    it('says what a correlation counts, with the rules it counts', async () => {
+      const res = await request(app)
+        .get(`/api/alerts/${id('bruteforce')}`)
+        .expect(200);
+      expect(alertDetailResponseSchema.parse(res.body).why).toEqual({
+        type: 'correlation',
+        counts: 'event_count',
+        atLeast: 10,
+        valueField: null,
+        withinMs: 5 * MINUTE,
+        same: [
+          { field: 'source.ip', value: '203.0.113.45' },
+          // The event of the test has no such field.
+          { field: 'host.name', value: null },
+        ],
+        rules: [
+          { id: '5ab518e4-b4bf-44a2-9874-a8e86a590287', title: 'SSH authentication failure' },
+        ],
+      });
+    });
+
+    it('has nothing to say when its events are gone', async () => {
+      // As after the days that events are kept, which are fewer than those of alerts.
+      const res = await request(app)
+        .get(`/api/alerts/${id('sudo')}`)
+        .expect(200);
+      expect(alertDetailResponseSchema.parse(res.body)).toMatchObject({ events: [], why: null });
+    });
+
     it('returns rule: null when the rule is no longer loaded', async () => {
       const res = await request(app)
         .get(`/api/alerts/${id('removed')}`)
         .expect(200);
-      expect(alertDetailResponseSchema.parse(res.body).rule).toBeNull();
+      expect(alertDetailResponseSchema.parse(res.body)).toMatchObject({ rule: null, why: null });
     });
 
     it('answers 404 for an unknown alert and 400 for an invalid id', async () => {

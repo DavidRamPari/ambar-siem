@@ -157,6 +157,18 @@ describe('formatting', () => {
     expect(createFormatters('es-419').day('2022/11/18')).toBe('2022/11/18');
   });
 
+  it('joins a list as the language does, in parts', () => {
+    const joined = (locale: string, ...values: string[]) =>
+      createFormatters(locale)
+        .list(values)
+        .map(({ value }) => value)
+        .join('');
+    expect(joined('en-US', 'a', 'b', 'c')).toBe('a, b, and c');
+    expect(joined('es-419', 'a', 'b', 'c')).toBe('a, b y c');
+    expect(createFormatters('en-US').list([' x '])).toEqual([{ type: 'element', value: ' x ' }]);
+    expect(createFormatters('en-US').list([])).toEqual([]);
+  });
+
   it('writes a span with the units of the language', () => {
     expect(createFormatters('en-US').span(109_000)).toBe('1m 49s');
     expect(createFormatters('es-419').span(109_000)).toBe('1 min 49 s');

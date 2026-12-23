@@ -527,6 +527,46 @@
       "count_one": "{{count}} event",
       "count_other": "{{count}} events, oldest first"
     },
+    "why": {
+      "title": "Why it was triggered",
+      "event": "Event of {{time}}",
+      "line": "The log line",
+      "kinds": {
+        "is": "is",
+        "contains": "contains",
+        "starts": "starts with",
+        "ends": "ends with",
+        "pattern": "has the form",
+        "regex": "matches the expression",
+        "network": "is in the network",
+        "lt": "is less than",
+        "lte": "is at most",
+        "gt": "is more than",
+        "gte": "is at least",
+        "exists": "is in the event",
+        "absent": "is not in the event, or is empty",
+        "same": "is the same as"
+      },
+      "encodings": {
+        "base64": "in base64",
+        "utf16": "in UTF-16"
+      },
+      "cut_one": "{{value}} character left out",
+      "cut_other": "{{value}} characters left out",
+      "exceptions": "The rule also has exceptions, and this event is none of them.",
+      "onlyExceptions": "The rule takes every event of this kind but a few exceptions, and this event is none of them.",
+      "counts": {
+        "event_count_one": "It is triggered by {{value}} or more events within {{span}}.",
+        "event_count_other": "It is triggered by {{value}} or more events within {{span}}.",
+        "value_count_one": "It is triggered by {{value}} or more different values of {{field}} within {{span}}.",
+        "value_count_other": "It is triggered by {{value}} or more different values of {{field}} within {{span}}.",
+        "temporal": "It is triggered when there are events of all these rules within {{span}}.",
+        "temporal_ordered": "It is triggered when there are events of these rules, in this order, within {{span}}."
+      },
+      "rules_one": "Rule",
+      "rules_other": "Rules",
+      "same": "The same in all"
+    },
     "rule": {
       "title": "The rule",
       "missing": "This rule is no longer loaded; the attribution below was stored with the alert."

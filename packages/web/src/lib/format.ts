@@ -31,6 +31,8 @@ export interface Formatters {
   span(ms: number): string;
   bytes(value: number): string;
   durationMs(value: number): string;
+  /** "a, b and c", in parts: the elements and what goes between them. */
+  list(values: readonly string[]): Array<{ type: 'element' | 'literal'; value: string }>;
 }
 
 export function createFormatters(locale: string): Formatters {
@@ -78,6 +80,7 @@ export function createFormatters(locale: string): Formatters {
   const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const units = ['B', 'kB', 'MB', 'GB'] as const;
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const list = new Intl.ListFormat(locale, { type: 'conjunction' });
 
   return {
     locale,
@@ -125,6 +128,7 @@ export function createFormatters(locale: string): Formatters {
     },
     durationMs: (value) =>
       value < 1000 ? `${number.format(Math.round(value))} ms` : `${seconds.format(value / 1000)} s`,
+    list: (values) => list.formatToParts(values),
   };
 }
 

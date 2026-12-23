@@ -340,6 +340,7 @@ describe('alert detail', () => {
       page.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual([
       'What happened',
+      'Why it was triggered',
       'Events that triggered it',
       'What to do next',
       'On this host',
