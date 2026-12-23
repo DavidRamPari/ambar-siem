@@ -23,6 +23,9 @@ These detection rules are copied unchanged from the SigmaHQ repository and are l
 | `linux/file_event/` | `rules/linux/file_event/` | 8 | Sysmon for Linux event ID 11 |
 | `web/webserver_generic/` | `rules/web/webserver_generic/` | 13 | web server access logs |
 | `web/product/` | `rules/web/product/` | 3 | Apache and nginx specific |
+| `web/proxy_generic/` | `rules/web/proxy_generic/` | 29 | FortiGate web filter and HTTP transactions (S25) |
+| `network/dns/` | `rules/network/dns/` | 8 | FortiGate DNS filter, Sysmon event ID 22 (S25) |
+| `category/antivirus/` | `rules/category/antivirus/` | 8 | threats that Microsoft Defender or the antivirus of a FortiGate found (S25) |
 | `windows/process_creation/` | `rules/windows/process_creation/` | 1,193 | Sysmon event ID 1, Security event 4688 |
 | `windows/builtin/` | `rules/windows/builtin/` | 328 | Windows event log channels by Sigma service (Security, System, Application, Windows Defender and the rest), plus one keyword rule for every Windows event |
 | `windows/create_remote_thread/` | `rules/windows/create_remote_thread/` | 11 | Sysmon event ID 8 |
@@ -48,12 +51,12 @@ These detection rules are copied unchanged from the SigmaHQ repository and are l
 | `windows/wmi_event/` | `rules/windows/wmi_event/` | 3 | Sysmon event IDs 19, 20 and 21 |
 | `network/fortinet/fortigate/` | `rules/network/fortinet/fortigate/` | 7 | FortiGate event logs over syslog (`fortigate`, S16): configuration changes |
 | `cloud/m365/audit/` | `rules/cloud/m365/audit/` | 4 | Microsoft 365 audit log (`m365_audit`, S17) |
-| `emerging-threats/` | `rules-emerging-threats/` | 430 | one threat each, by the year it was seen: those for a log that Ámbar reads |
-| **Total** | | **2,987** | |
+| `emerging-threats/` | `rules-emerging-threats/` | 461 | one threat each, by the year it was seen: those for a log that Ámbar reads |
+| **Total** | | **3,063** | |
 
 <!-- end of the folders -->
 
-Not included: `rules/windows/file/file_access/` and `rules/windows/file/file_rename/`, whose events come from an ETW provider that no shipper Centinela reads sends; the PowerShell folders other than script blocks (`powershell_classic/`, `powershell_module/`), which Centinela does not read yet (`docs/decisions/S13.md`); `rules/linux/auditd/`, since Centinela does not read auditd (`docs/decisions/S15.md`); the rules of `rules-emerging-threats/` for a log it does not read, such as a proxy's; and `rules-threat-hunting/`, whose rules are for a person who is looking for something and would raise an alert for much that is normal (`docs/decisions/S31.md`).
+Not included: `rules/windows/file/file_access/` and `rules/windows/file/file_rename/`, whose events come from an ETW provider that no shipper Centinela reads sends; the PowerShell folders other than script blocks (`powershell_classic/`, `powershell_module/`), which Centinela does not read yet (`docs/decisions/S13.md`); `rules/linux/auditd/`, since Centinela does not read auditd (`docs/decisions/S15.md`); `rules/network/firewall/`, one rule about every connection to ports like 80 (`docs/decisions/S25.md`); the rules of `rules-emerging-threats/` for a log it does not read, such as that of a Mac; and `rules-threat-hunting/`, whose rules are for a person who is looking for something and would raise an alert for much that is normal (`docs/decisions/S31.md`).
 
 ## Regression samples
 

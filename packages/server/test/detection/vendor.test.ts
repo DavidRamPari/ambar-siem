@@ -87,8 +87,8 @@ beforeEach(() => {
   write(upstream, upstreamPath(THREAT), rule('Exploit', WINDOWS, { level: 'critical' }));
   write(
     upstream,
-    'rules-emerging-threats/2026/Malware/x/proxy.yml',
-    rule('P', { category: 'proxy' }),
+    'rules-emerging-threats/2026/Malware/x/proc_creation_macos_x.yml',
+    rule('P', { product: 'macos', category: 'process_creation' }),
   );
   write(upstream, 'rules-threat-hunting/windows/hunt.yml', rule('H', WINDOWS));
   write(upstream, 'regression_data/pipelines/process_creation_fieldmapping.yml', 'fieldmappings:');
