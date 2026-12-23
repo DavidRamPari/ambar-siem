@@ -10,7 +10,12 @@
 import type { NormalizedEvent, RuleMeta } from '@centinela/shared';
 import type { AlertCandidate, Detector } from '../pipeline/types.js';
 import { correlationCandidate, eventRef, sigmaCandidate } from './candidates.js';
-import { CorrelationState, type CorrelationMatch } from './correlation/state.js';
+import { windowsOf } from './correlation/index.js';
+import type {
+  CorrelationFiring,
+  CorrelationMatch,
+  CorrelationWindows,
+} from './correlation/state.js';
 import { EventView, MEMO_UNKNOWN } from './event-view.js';
 import { correlationFingerprint, engineSnapshotSchema, type EngineSnapshot } from './snapshot.js';
 import { buildRulePlan, selectRules, type RulePlan } from './prefilter.js';
@@ -56,47 +61,90 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
     }
     return selectRules(plan, view, ruleSet.literals);
   };
-  const states = new Map<CompiledCorrelation, CorrelationState>(
-    ruleSet.correlations.map((rule) => [rule, new CorrelationState(rule)]),
+  const states = new Map<CompiledCorrelation, CorrelationWindows>(
+    ruleSet.correlations.map((rule) => [rule, windowsOf(rule)]),
   );
+  /** Those that time decides, in dependency order. */
+  const timed = [...states.values()].filter(({ rule }) => rule.decidedBy !== 'match');
   const disabled = new Set<string>();
   let watermark: number | null = null;
   let lastSweep = Number.NEGATIVE_INFINITY;
 
   const isEnabled = (meta: RuleMeta) => disabled.size === 0 || !disabled.has(meta.id.toLowerCase());
+  /** Whether it is enabled, with every rule it refers to, directly or not. */
+  const isWhole = (id: string): boolean => {
+    const record = ruleSet.rule(id);
+    if (!record || !isEnabled(record.meta)) return false;
+    return record.compiled?.kind !== 'correlation' || record.compiled.refs.every(isWhole);
+  };
+  /**
+   * The correlations that take no matches: those that are disabled, and those that time decides
+   * while one of their rules is, because what it does not say would look like a silence.
+   */
+  let resting: ReadonlySet<CompiledCorrelation> = new Set();
+  /** Forget what the ones that rest had. */
+  function rest(): void {
+    resting = new Set(
+      ruleSet.correlations.filter(({ meta, decidedBy }) =>
+        decidedBy === 'match' ? !isEnabled(meta) : !isWhole(meta.id),
+      ),
+    );
+    for (const correlation of resting) states.get(correlation)?.clear();
+  }
   // One memo for every event, cleared before each: its size grows with the whole rule set,
   // and allocating it per event cost more than evaluating the rules of a web request.
   const memo = ruleSet.memoSlots > 0 ? new Int8Array(ruleSet.memoSlots) : null;
 
-  function advance(time: number): void {
-    if (watermark === null || time > watermark) watermark = time;
+  function advance(time: number, out: AlertCandidate[]): void {
+    if (watermark === null || time > watermark) {
+      // Before anything that happened at this time: what ended until now ended without it.
+      settle(time, out);
+      watermark = time;
+    }
     if (watermark - lastSweep >= SWEEP_INTERVAL_MS) {
       lastSweep = watermark;
       for (const state of states.values()) state.evict(watermark);
     }
   }
 
+  /** Decide the windows that end up to `time`, each in its turn and at its own time. */
+  function settle(time: number, out: AlertCandidate[]): void {
+    for (;;) {
+      let first: CorrelationWindows | undefined;
+      for (const state of timed) {
+        if (state.nextEnd <= time && (!first || state.nextEnd < first.nextEnd)) first = state;
+      }
+      if (!first) return;
+      const at = first.nextEnd;
+      const firing = first.end();
+      if (firing) fire(firing, at, out);
+    }
+  }
+
+  /** An alert, and a match for the correlations that wait for this one. */
+  function fire(firing: CorrelationFiring, clock: number, out: AlertCandidate[]): void {
+    out.push(correlationCandidate(firing));
+    const { meta, consumers } = firing.rule;
+    if (consumers.length === 0) return;
+    const match: CorrelationMatch = {
+      ruleId: meta.id,
+      time: firing.time,
+      value: (field) => firing.groupValues.get(field),
+      events: firing.events,
+    };
+    deliver(consumers, match, clock, out);
+  }
+
   function deliver(
     consumers: readonly CompiledCorrelation[],
     match: CorrelationMatch,
+    clock: number,
     out: AlertCandidate[],
   ): void {
     for (const correlation of consumers) {
-      if (!isEnabled(correlation.meta)) continue;
-      const firing = states.get(correlation)?.add(match, watermark ?? match.time);
-      if (!firing) continue;
-      out.push(correlationCandidate(firing));
-      if (correlation.consumers.length > 0) {
-        deliver(
-          correlation.consumers,
-          {
-            ruleId: correlation.meta.id,
-            time: firing.time,
-            value: (field) => firing.groupValues.get(field),
-            events: firing.events,
-          },
-          out,
-        );
+      if (resting.has(correlation)) continue;
+      for (const firing of states.get(correlation)?.add(match, clock) ?? []) {
+        fire(firing, clock, out);
       }
     }
   }
@@ -111,11 +159,11 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       const own = Date.parse(event.ts);
       const time = detectionTime ?? own;
       if (Number.isNaN(time)) return [];
-      advance(time);
+      const out: AlertCandidate[] = [];
+      advance(time, out);
       memo?.fill(MEMO_UNKNOWN);
       const view = new EventView(event, memo ?? 0);
       const ref = eventRef(event, time, time === own ? event.ts : new Date(time).toISOString());
-      const out: AlertCandidate[] = [];
       for (const rule of rulesFor(view, ruleSet.router.route(event.logsources))) {
         if (!isEnabled(rule.meta) || !rule.detection.matches(view)) continue;
         if (!rule.meta.buildingBlock) out.push(sigmaCandidate(rule, event, view, ref));
@@ -123,6 +171,7 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
           deliver(
             rule.consumers,
             { ruleId: rule.meta.id, time, value: (field) => view.text(field), events: [ref] },
+            watermark ?? time,
             out,
           );
         }
@@ -132,13 +181,13 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
 
     flush(at: Date): AlertCandidate[] {
       const time = at.getTime();
+      const out: AlertCandidate[] = [];
       if (!Number.isNaN(time)) {
-        if (watermark === null || time > watermark) watermark = time;
-        lastSweep = watermark;
-        for (const state of states.values()) state.evict(watermark);
+        advance(time, out);
+        lastSweep = watermark ?? time;
+        for (const state of states.values()) state.evict(lastSweep);
       }
-      // Conditions are evaluated on every match, so nothing is ever pending.
-      return [];
+      return out;
     },
 
     snapshot(): EngineSnapshot {
@@ -158,18 +207,18 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
     restore(snapshot: unknown) {
       const saved = engineSnapshotSchema.parse(snapshot);
       const byId = new Map([...states.values()].map((state) => [state.rule.meta.id, state]));
+      const found = saved.correlations.flatMap(({ id, fingerprint, groups }) => {
+        const state = byId.get(id);
+        return state && correlationFingerprint(state.rule) === fingerprint
+          ? [state.read(groups)]
+          : [];
+      });
+      // All of them could be read, so from here nothing fails.
       for (const state of states.values()) state.clear();
-      let restored = 0;
-      let dropped = 0;
-      for (const correlation of saved.correlations) {
-        const state = byId.get(correlation.id);
-        if (state && correlationFingerprint(state.rule) === correlation.fingerprint) {
-          state.import(correlation.groups);
-          restored += 1;
-        } else {
-          dropped += 1;
-        }
-      }
+      for (const place of found) place();
+      rest();
+      const restored = found.length;
+      const dropped = saved.correlations.length - restored;
       watermark = saved.watermark;
       lastSweep = saved.lastSweep ?? Number.NEGATIVE_INFINITY;
       return { restored, dropped };
@@ -183,12 +232,9 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       const record = ruleSet.rule(id);
       if (!record) return false;
       const key = record.meta.id.toLowerCase();
-      if (enabled) {
-        disabled.delete(key);
-      } else {
-        disabled.add(key);
-        if (record.compiled?.kind === 'correlation') states.get(record.compiled)?.clear();
-      }
+      if (enabled) disabled.delete(key);
+      else disabled.add(key);
+      rest();
       return true;
     },
   };

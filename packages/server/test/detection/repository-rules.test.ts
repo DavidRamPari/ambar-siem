@@ -252,9 +252,9 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
         type,
         groupBy,
         timespanMs: minutes * 60_000,
-        gte,
-        gt: null,
-        valueField: field,
+        limits: gte === null ? {} : { gte },
+        valueFields: field === null ? [] : [field],
+        decidedBy: 'match',
         generate,
       });
       expect(compiled?.meta).toMatchObject({

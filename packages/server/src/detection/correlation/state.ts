@@ -1,5 +1,6 @@
 /**
- * Event-time sliding windows for one correlation rule (ARCHITECTURE §6).
+ * Event-time sliding windows for one correlation rule (ARCHITECTURE §6), decided by the match
+ * that completes them. `closing.ts` has the ones that are decided when time passes.
  *
  * Matches are grouped by the `group-by` values; a match missing a group-by field does not
  * take part. Each group keeps its matches sorted by event time within
@@ -15,9 +16,9 @@
  * an outage, would lose its windows between one request and the next.
  */
 import { MAX_ALERT_EVENTS } from '@centinela/shared';
-import type { GroupSnapshot } from '../snapshot.js';
+import { groupsSchema, type GroupSnapshot } from '../snapshot.js';
 import type { CompiledCorrelation } from '../types.js';
-import { meetsThreshold } from './settings.js';
+import { MAX_KEPT, meets } from './settings.js';
 
 /** An event that contributed to a match. */
 export interface EventRef {
@@ -49,14 +50,41 @@ export interface CorrelationFiring {
   groupValues: ReadonlyMap<string, string>;
   /** Contributing events, oldest first, at most 100 (the most recent ones). */
   events: EventRef[];
-  /** Time of the last contributing match. */
+  /** Time of the last one, or later when what fired is that nothing came until then. */
   time: number;
 }
 
+/** The windows of one correlation, whatever decides them. */
+export interface CorrelationWindows {
+  readonly rule: CompiledCorrelation;
+  /** Number of live groups. */
+  readonly groupCount: number;
+  /**
+   * Offer a match. `clock` is the detector's clock (the newest detection time it has seen);
+   * it is the match's own time unless the match arrived late.
+   */
+  add(match: CorrelationMatch, clock?: number): readonly CorrelationFiring[];
+  /** On the detector's clock, when time alone decides a group next; Infinity if it never does. */
+  readonly nextEnd: number;
+  /** Decide the group whose time comes first; null when its condition does not hold. */
+  end(): CorrelationFiring | null;
+  /** Drop what cannot be decided any more at `watermark`. */
+  evict(watermark: number): void;
+  clear(): void;
+  /** The live groups as plain data, in creation order (see `detection/snapshot.ts`). */
+  export(): unknown[];
+  /**
+   * Read saved groups, and return what puts them in the place of the ones there are. Throws
+   * when they are not what `export` gives.
+   */
+  read(groups: unknown): () => void;
+}
+
+/** Nothing fired, which is what nearly every match does. */
+export const NONE: readonly CorrelationFiring[] = [];
+
 /** Events older than this relative to their group's newest match are ignored. */
 export const LATE_TOLERANCE_MS = 60_000;
-/** Bound on the matches one group keeps (oldest dropped first). */
-export const MAX_ENTRIES_PER_GROUP = 1000;
 /** Bound on the groups one correlation keeps (oldest-created dropped first). */
 export const MAX_GROUPS_PER_CORRELATION = 100_000;
 
@@ -74,6 +102,65 @@ interface Group {
   /** The detector's clock when the group last took a match; never before `newest`. */
   seen: number;
   entries: Entry[];
+}
+
+function valuesOf(match: CorrelationMatch, fields: readonly string[]): string[] | null {
+  const values: string[] = [];
+  for (const field of fields) {
+    const value = match.value(field);
+    if (value === undefined) return null;
+    values.push(value);
+  }
+  return values;
+}
+
+/**
+ * What a match says for a correlation: the values of its group and what is counted, one text
+ * when several fields make it. Null when it lacks any of them and does not take part.
+ */
+export function readMatch(
+  rule: CompiledCorrelation,
+  match: CorrelationMatch,
+): { group: string[]; value: string | undefined } | null {
+  const fields = rule.fieldsOf.get(match.ruleId);
+  if (fields === undefined) return null;
+  const group = valuesOf(match, fields.groupBy);
+  if (group === null) return null;
+  if (fields.values.length === 0) return { group, value: undefined };
+  const values = valuesOf(match, fields.values);
+  if (values === null) return null;
+  return { group, value: values.length === 1 ? values[0] : JSON.stringify(values) };
+}
+
+export function firingOf(
+  rule: CompiledCorrelation,
+  values: readonly string[],
+  events: EventRef[],
+  time: number,
+): CorrelationFiring {
+  const pairs = rule.groupBy.map((field, i): [string, string] => [field, values[i] ?? '']);
+  return {
+    rule,
+    groupKey:
+      pairs.length === 0 ? null : pairs.map(([field, value]) => `${field}=${value}`).join(','),
+    groupValues: new Map(pairs),
+    events,
+    time,
+  };
+}
+
+/** Keep a map of groups in its bounds before one more is added: the oldest goes. */
+export function makeRoom(groups: Map<string, unknown>): void {
+  if (groups.size < MAX_GROUPS_PER_CORRELATION) return;
+  const oldest = groups.keys().next();
+  if (!oldest.done) groups.delete(oldest.value);
+}
+
+/** Each event once, oldest first, and the newest when they are more than an alert can hold. */
+export function newestEvents(events: readonly EventRef[]): EventRef[] {
+  if (events.length === 1) return [...events];
+  const byId = new Map(events.map((event) => [event.id, event]));
+  return [...byId.values()].sort((a, b) => a.time - b.time).slice(-MAX_ALERT_EVENTS);
 }
 
 /** Insert keeping entries sorted by time; equal times keep arrival order. */
@@ -99,39 +186,51 @@ function orderedSequenceStart(entries: readonly Entry[], refs: readonly string[]
   return step === refs.length ? start : -1;
 }
 
-/** Contributing events of the entries: oldest first, unique, the most recent 100. */
-export function mergeEvents(entries: readonly Entry[]): EventRef[] {
-  const seen = new Set<string>();
-  const events: EventRef[] = [];
-  for (const entry of entries) {
-    for (const event of entry.events) {
-      if (seen.has(event.id)) continue;
-      seen.add(event.id);
-      events.push(event);
+/**
+ * The longest run of the listed rules, in their order and with some of them missing or not:
+ * how many they are and where it starts, as late as it can.
+ */
+function longestSequence(
+  entries: readonly Entry[],
+  refs: readonly string[],
+): { length: number; start: number } {
+  /** For each rule of the list, the best run that ends in it. */
+  const best = refs.map(() => ({ length: 0, start: -1 }));
+  const better = (a: { length: number; start: number }, b: { length: number; start: number }) =>
+    b.length > a.length || (b.length === a.length && b.start > a.start) ? b : a;
+  entries.forEach(({ ruleId }, at) => {
+    // Backwards, so an entry is not two steps of the same run.
+    for (let step = refs.length - 1; step >= 0; step -= 1) {
+      if (refs[step] !== ruleId) continue;
+      const before = best.slice(0, step).reduce(better, { length: 0, start: at });
+      const run = { length: before.length + 1, start: before.length === 0 ? at : before.start };
+      best[step] = better(best[step] ?? run, run);
     }
-  }
-  events.sort((a, b) => a.time - b.time);
-  return events.length > MAX_ALERT_EVENTS ? events.slice(-MAX_ALERT_EVENTS) : events;
+  });
+  return best.reduce(better, { length: 0, start: -1 });
 }
 
-export class CorrelationState {
+export class CorrelationState implements CorrelationWindows {
   readonly rule: CompiledCorrelation;
+  readonly nextEnd = Number.POSITIVE_INFINITY;
   private readonly groups = new Map<string, Group>();
 
   constructor(rule: CompiledCorrelation) {
     this.rule = rule;
   }
 
-  /** Number of live groups (for tests and diagnostics). */
   get groupCount(): number {
     return this.groups.size;
+  }
+
+  end(): null {
+    return null;
   }
 
   clear(): void {
     this.groups.clear();
   }
 
-  /** The live groups as plain data, in creation order (see `detection/snapshot.ts`). */
   export(): GroupSnapshot[] {
     return [...this.groups.values()].map((group) => ({
       values: [...group.values],
@@ -147,55 +246,36 @@ export class CorrelationState {
   }
 
   /**
-   * Replace the groups with saved ones. The bounds on groups and on matches per group
-   * hold whatever the snapshot says (the newest are kept), and groups that do not have
-   * one value per `group-by` field or have no matches are skipped.
+   * The bounds on groups and on matches per group hold whatever was saved (the newest are
+   * kept), and groups that do not have one value per `group-by` field or have no matches are
+   * skipped.
    */
-  import(groups: readonly GroupSnapshot[]): void {
-    this.groups.clear();
-    const kept = groups.slice(-MAX_GROUPS_PER_CORRELATION);
-    for (const saved of kept) {
-      if (saved.values.length !== this.rule.groupBy.length || saved.entries.length === 0) continue;
-      const entries: Entry[] = saved.entries
-        .slice(-MAX_ENTRIES_PER_GROUP)
-        .map((entry) => ({
-          ruleId: entry.ruleId,
-          time: entry.time,
-          value: entry.value,
-          events: entry.events.map((event) => ({ ...event })),
-        }))
-        .sort((a, b) => a.time - b.time);
-      this.groups.set(JSON.stringify(saved.values), {
-        values: [...saved.values],
-        newest: saved.newest,
-        seen: Math.max(saved.seen, saved.newest),
-        entries,
-      });
-    }
+  read(saved: unknown): () => void {
+    const kept = groupsSchema.parse(saved).slice(-MAX_GROUPS_PER_CORRELATION);
+    return () => {
+      this.groups.clear();
+      for (const { values, newest, seen, entries: all } of kept) {
+        if (values.length !== this.rule.groupBy.length || all.length === 0) continue;
+        const entries: Entry[] = all
+          .slice(-MAX_KEPT)
+          .map(({ ruleId, time, value, events }) => ({ ruleId, time, value, events }))
+          .sort((a, b) => a.time - b.time);
+        const group = { values, newest, seen: Math.max(seen, newest), entries };
+        this.groups.set(JSON.stringify(values), group);
+      }
+    };
   }
 
-  /**
-   * Offer a match. `clock` is the detector's clock (the newest detection time it has seen);
-   * it is the match's own time unless the match arrived late.
-   */
-  add(match: CorrelationMatch, clock: number = match.time): CorrelationFiring | null {
+  add(match: CorrelationMatch, clock: number = match.time): readonly CorrelationFiring[] {
     const { rule } = this;
-    const values: string[] = [];
-    for (const field of rule.groupBy) {
-      const value = match.value(field);
-      if (value === undefined) return null;
-      values.push(value);
-    }
-    const value = rule.valueField === null ? undefined : match.value(rule.valueField);
-    if (rule.type === 'value_count' && value === undefined) return null;
+    const said = readMatch(rule, match);
+    if (said === null) return NONE;
+    const { group: values, value } = said;
 
     const key = JSON.stringify(values);
     let group = this.groups.get(key);
     if (group === undefined) {
-      if (this.groups.size >= MAX_GROUPS_PER_CORRELATION) {
-        const oldest = this.groups.keys().next();
-        if (!oldest.done) this.groups.delete(oldest.value);
-      }
+      makeRoom(this.groups);
       group = {
         values,
         newest: Number.NEGATIVE_INFINITY,
@@ -204,14 +284,14 @@ export class CorrelationState {
       };
       this.groups.set(key, group);
     }
-    if (match.time < group.newest - LATE_TOLERANCE_MS) return null;
+    if (match.time < group.newest - LATE_TOLERANCE_MS) return NONE;
 
     const entry: Entry = { ruleId: match.ruleId, time: match.time, value, events: match.events };
     if (rule.type === 'value_count') {
       // Keep only the newest match per distinct value: the count is the number of entries.
       const same = group.entries.findIndex((e) => e.value === value);
       if (same !== -1) {
-        if ((group.entries[same]?.time ?? 0) > match.time) return null;
+        if ((group.entries[same]?.time ?? 0) > match.time) return NONE;
         group.entries.splice(same, 1);
       }
     }
@@ -225,42 +305,36 @@ export class CorrelationState {
       expired += 1;
     }
     if (expired > 0) group.entries.splice(0, expired);
-    if (group.entries.length > MAX_ENTRIES_PER_GROUP) {
-      group.entries.splice(0, group.entries.length - MAX_ENTRIES_PER_GROUP);
+    if (group.entries.length > MAX_KEPT) {
+      group.entries.splice(0, group.entries.length - MAX_KEPT);
     }
 
     const contributing = this.evaluate(group.entries);
-    if (contributing === null) return null;
+    if (contributing === null) return NONE;
     this.groups.delete(key);
-    const groupValues = new Map(rule.groupBy.map((field, i) => [field, values[i] ?? '']));
-    return {
-      rule,
-      groupKey:
-        rule.groupBy.length === 0
-          ? null
-          : rule.groupBy.map((field, i) => `${field}=${values[i] ?? ''}`).join(','),
-      groupValues,
-      events: mergeEvents(contributing),
-      time: contributing.reduce((latest, e) => Math.max(latest, e.time), Number.NEGATIVE_INFINITY),
-    };
+    const time = contributing.reduce((latest, e) => Math.max(latest, e.time), -Infinity);
+    const events = newestEvents(contributing.flatMap((e) => e.events));
+    return [firingOf(rule, values, events, time)];
   }
 
   /** The entries that make the condition hold, or null when it does not. */
   private evaluate(entries: Entry[]): Entry[] | null {
-    const { rule } = this;
-    switch (rule.type) {
-      case 'event_count':
-      case 'value_count':
-        return meetsThreshold(rule, entries.length) ? entries : null;
-      case 'temporal': {
-        const seen = new Set(entries.map((e) => e.ruleId));
-        return rule.refs.every((ref) => seen.has(ref)) ? entries : null;
-      }
-      case 'temporal_ordered': {
-        const start = orderedSequenceStart(entries, rule.refs);
-        return start === -1 ? null : entries.slice(start);
-      }
+    const { type, refs, limits } = this.rule;
+    const waitsForAll = Object.keys(limits).length === 0;
+    if (type === 'temporal') {
+      const seen = new Set(entries.map((e) => e.ruleId));
+      const holds = waitsForAll ? refs.every((ref) => seen.has(ref)) : meets(limits, seen.size);
+      return holds ? entries : null;
     }
+    if (type === 'temporal_ordered' && waitsForAll) {
+      const start = orderedSequenceStart(entries, refs);
+      return start === -1 ? null : entries.slice(start);
+    }
+    if (type === 'temporal_ordered') {
+      const { length, start } = longestSequence(entries, refs);
+      return meets(limits, length) ? entries.slice(start) : null;
+    }
+    return meets(limits, entries.length) ? entries : null;
   }
 
   /** Drop the groups that took their last match more than one timespan before `watermark`. */
