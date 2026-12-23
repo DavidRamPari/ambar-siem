@@ -179,7 +179,11 @@ function AlertView({
           />
         ) : null}
         <Panel
-          title={t('alertDetail.timeline.title')}
+          title={t(
+            why?.type === 'correlation' && why.silence
+              ? 'alertDetail.timeline.beforeSilence'
+              : 'alertDetail.timeline.title',
+          )}
           aside={system ? undefined : t('alertDetail.timeline.count', { count: events.length })}
         >
           {system ? (

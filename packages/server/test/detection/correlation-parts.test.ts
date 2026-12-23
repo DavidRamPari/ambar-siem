@@ -1,0 +1,223 @@
+/** The parts that correlations are made of since S24: percentiles, the agenda, saved windows. */
+import { describe, expect, it } from 'vitest';
+import { Agenda } from '../../src/detection/correlation/agenda.js';
+import { windowsOf } from '../../src/detection/correlation/index.js';
+import { KEPT_NUMBERS, numberOf, Numbers } from '../../src/detection/correlation/numbers.js';
+import { MAX_KEPT } from '../../src/detection/correlation/settings.js';
+import {
+  MAX_GROUPS_PER_CORRELATION,
+  type CorrelationMatch,
+} from '../../src/detection/correlation/state.js';
+import { MAX_STEPS, PARTS, TallyState } from '../../src/detection/correlation/tally.js';
+import { correlationRule, ruleSetFrom, sigmaRule } from './helpers.js';
+
+const RULE_ID = '47b3bbd4-1bf7-48cc-84ab-995362aaa75a';
+const MINUTE = 60_000;
+
+function windows(correlation: Record<string, unknown>) {
+  const ruleSet = ruleSetFrom({
+    'centinela/a.yml': sigmaRule({
+      id: RULE_ID,
+      detection: { s: { 'event.action': 'a' }, condition: 's' },
+    }),
+    'correlation/x.yml': correlationRule({
+      name: 'x',
+      correlation: { rules: [RULE_ID], 'group-by': ['user'], timespan: '10m', ...correlation },
+    }),
+  });
+  const [compiled] = ruleSet.correlations;
+  if (!compiled) throw new Error('the correlation was not compiled');
+  return windowsOf(compiled);
+}
+
+const match = (time: number, user = 'ana', bytes = '1'): CorrelationMatch => ({
+  ruleId: RULE_ID,
+  time,
+  value: (field) => ({ user, bytes })[field],
+  events: [{ id: `${user} ${time}`, ts: new Date(time).toISOString(), time, host: 'h' }],
+});
+
+const KINDS: Array<[string, Record<string, unknown>]> = [
+  ['a match', { type: 'event_count', condition: { gte: 500 } }],
+  ['a sum', { type: 'value_sum', condition: { gte: 1e9, field: 'bytes' } }],
+  ['a window', { type: 'value_percentile', condition: { gt: 5, percentile: 90, field: 'bytes' } }],
+  ['a silence', { type: 'event_count', condition: { eq: 0 } }],
+];
+
+describe('the number that a field says', () => {
+  it.each([
+    ['12', 12],
+    [' -0.5 ', -0.5],
+    ['+3.', 3],
+    ['.25', 0.25],
+    ['1e3', 1000],
+    ['007', 7],
+    [`0.${'0'.repeat(300)}1`, 1e-301],
+    [`9${'0'.repeat(500)}`, Number.MAX_SAFE_INTEGER],
+    ['-1e999', -Number.MAX_SAFE_INTEGER],
+  ])('%s is %d', (text, number) => {
+    expect(numberOf(text)).toBe(number);
+  });
+
+  it.each([undefined, '', ' ', '-', '.', 'e5', '1e', '0x10', '1,5', '1 2', 'NaN', 'Infinity'])(
+    '%s is none',
+    (text) => {
+      expect(numberOf(text)).toBeNull();
+    },
+  );
+});
+
+describe('percentiles', () => {
+  const POINTS = [0, 1, 5, 25, 50, 75, 95, 99, 99.9, 100];
+  /** Numbers in orders that are known to be hard, and one like the sizes of web responses. */
+  const orders: Record<string, (i: number, n: number) => number> = {
+    'going up': (i) => i,
+    'going down': (i, n) => n - i,
+    'from both ends': (i, n) => (i % 2 === 0 ? i : 2 * n - i),
+    'mixed up': (i, n) => (i * 7_919) % n,
+    'a few big ones': (i) => 1 / (1 - ((i * 0.618_033_988_75) % 1)),
+    'all the same': () => 5,
+  };
+
+  it('are exact up to a thousand numbers', () => {
+    const numbers = new Numbers();
+    for (let i = KEPT_NUMBERS; i > 0; i -= 1) numbers.add(i);
+    expect(numbers.percentile(0)).toBe(1);
+    expect(numbers.percentile(50)).toBe(500.5);
+    expect(numbers.percentile(90)).toBeCloseTo(900.1, 9);
+    expect(numbers.percentile(100)).toBe(1000);
+  });
+
+  it.each(Object.keys(orders))('are within one percent of 200,000 numbers %s', (name) => {
+    const count = 200_000;
+    const all = Array.from({ length: count }, (_, i) => orders[name]?.(i, count) ?? 0);
+    const numbers = new Numbers();
+    for (const number of all) numbers.add(number);
+    const sorted = all.toSorted((a, b) => a - b);
+    for (const p of POINTS) {
+      const place = (p / 100) * (count - 1);
+      const low = sorted[Math.max(0, Math.floor(place - count / 100))] ?? NaN;
+      const high = sorted[Math.min(count - 1, Math.ceil(place + count / 100))] ?? NaN;
+      const answer = numbers.percentile(p);
+      expect(answer, `percentile ${p}`).toBeGreaterThanOrEqual(low);
+      expect(answer, `percentile ${p}`).toBeLessThanOrEqual(high);
+    }
+    const levels = numbers.export();
+    expect(levels.flat().length).toBeLessThan(10 * KEPT_NUMBERS);
+    expect(levels.reduce((sum, level, n) => sum + level.length * 2 ** n, 0)).toBe(count);
+  });
+});
+
+describe('the agenda', () => {
+  it('gives each one at its time, whatever moved meanwhile', () => {
+    let state = 7;
+    const random = (n: number) => {
+      state = (state * 48_271) % 2_147_483_647;
+      return state % n;
+    };
+    const times = new Map<string, number>();
+    const agenda = new Agenda((name) => times.get(name) ?? Infinity);
+    let now = 0;
+    const taken: string[] = [];
+    const first = () => [...times].sort(([a, at], [b, bt]) => at - bt || (a < b ? -1 : 1))[0];
+    for (let step = 0; step < 20_000; step += 1) {
+      const name = `n${random(200)}`;
+      const what = random(10);
+      if (what < 7) {
+        times.set(name, now + random(1000));
+        agenda.note(name);
+      } else if (what < 8) {
+        times.delete(name);
+      } else {
+        const expected = first();
+        expect(agenda.next).toBe(expected?.[1] ?? Infinity);
+        expect(agenda.take()).toBe(expected?.[0]);
+        if (expected) {
+          times.delete(expected[0]);
+          now = Math.max(now, expected[1]);
+          taken.push(expected[0]);
+        }
+      }
+    }
+    expect(taken.length).toBeGreaterThan(3000);
+    agenda.clear();
+    expect(agenda.next).toBe(Infinity);
+    expect(agenda.take()).toBeUndefined();
+  });
+});
+
+describe('many matches of one group', () => {
+  it('are joined, and leave the sum at most a five hundredth of the timespan late', () => {
+    const state = windows({ type: 'value_sum', condition: { gte: 1e12, field: 'bytes' } });
+    expect(state).toBeInstanceOf(TallyState);
+    const timespan = 10 * MINUTE;
+    for (let time = 1; time <= 3 * timespan; time += 50) state.add(match(time));
+    const [group] = state.export() as Array<{ steps: { matches: number; sum: number }[] }>;
+    expect(group?.steps.length).toBeLessThanOrEqual(MAX_STEPS);
+    const kept = group?.steps.reduce((sum, step) => sum + step.sum, 0) ?? 0;
+    const inWindow = timespan / 50;
+    expect(kept).toBeGreaterThanOrEqual(inWindow);
+    expect(kept).toBeLessThanOrEqual(inWindow * (1 + 1 / PARTS) + 1);
+  });
+});
+
+describe.each(KINDS)('the windows that %s decides', (_kind, correlation) => {
+  it('can be saved and read, and are the same', () => {
+    const state = windows(correlation);
+    for (let i = 0; i < 1500; i += 1) {
+      state.add(match(i * 1000, `u${i % 7}`, String((i * 31) % 97)));
+    }
+    expect(state.groupCount).toBe(7);
+    const saved: unknown = JSON.parse(JSON.stringify(state.export()));
+    const other = windows(correlation);
+    other.read(saved)();
+    expect(other.groupCount).toBe(7);
+    expect(other.nextEnd).toBe(state.nextEnd);
+    expect(other.export()).toEqual(state.export());
+    // Nothing is shared between the two.
+    for (let i = 1500; i < 1600; i += 1) state.add(match(i * 1000, `u${i % 7}`));
+    expect(JSON.parse(JSON.stringify(other.export()))).toEqual(saved);
+  });
+
+  it('are not replaced by something else', () => {
+    const state = windows(correlation);
+    state.add(match(0));
+    const before = state.export();
+    for (const wrong of [null, {}, [1], [{ values: ['ana'] }], [{ values: 'ana' }]]) {
+      expect(() => state.read(wrong)).toThrow();
+    }
+    expect(state.export()).toEqual(before);
+  });
+
+  it('leaves out the saved groups of another shape of rule', () => {
+    const state = windows(correlation);
+    state.add(match(0));
+    const other = windows({ ...correlation, 'group-by': ['user', 'bytes'] });
+    other.read(state.export())();
+    expect(other.groupCount).toBe(0);
+  });
+
+  it('are at most a hundred thousand groups', () => {
+    const state = windows(correlation);
+    for (let i = 0; i < MAX_GROUPS_PER_CORRELATION + 10; i += 1) state.add(match(i, `u${i}`));
+    expect(state.groupCount).toBe(MAX_GROUPS_PER_CORRELATION);
+    const [oldest] = state.export() as Array<{ values: string[] }>;
+    expect(oldest?.values).toEqual(['u10']);
+    // The agenda does not stop at the ones that left.
+    if (state.nextEnd !== Infinity) {
+      const firings = Array.from({ length: 20 }, () => state.end());
+      expect(firings.filter((firing) => firing !== null).length).toBeLessThanOrEqual(20);
+      expect(state.groupCount).toBe(MAX_GROUPS_PER_CORRELATION - 20);
+    }
+    state.clear();
+    expect(state.groupCount).toBe(0);
+    expect(state.nextEnd).toBe(Infinity);
+  });
+});
+
+it('a group keeps a thousand matches one by one', () => {
+  const state = windows({ type: 'event_count', condition: { gte: MAX_KEPT } });
+  for (let i = 1; i < MAX_KEPT; i += 1) expect(state.add(match(i))).toEqual([]);
+  expect(state.add(match(MAX_KEPT))).toHaveLength(1);
+  expect(state.groupCount).toBe(0);
+});

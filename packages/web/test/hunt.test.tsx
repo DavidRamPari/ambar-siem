@@ -172,11 +172,33 @@ describe('a rule over the stored events', () => {
     expect(screen.queryByRole('region', { name: 'In the stored events' })).toBeNull();
   });
 
+  it('says since when there is nothing, for a rule that waits for a silence', async () => {
+    const rule = ruleWith((count) => count > 5);
+    const event = mockDb().events.find((one) => one.srcIp !== undefined);
+    if (!event) throw new Error('fixture missing');
+    const t = new Date(Date.parse(event.ts) + 3_600_000).toISOString();
+    leaveHunt(rule, {
+      matches: 1,
+      alerts: 1,
+      found: [{ t, silentSince: event.ts, events: 1, event }],
+    });
+    for (const [language, since] of [
+      ['en', /nothing since /],
+      ['es', /nada desde /],
+    ] as const) {
+      const { unmount } = open(rule, language);
+      const item = await (await panel(language)).findByRole('listitem');
+      expect(item).toHaveTextContent(since);
+      expect(item.querySelector('time')).toHaveAttribute('datetime', t);
+      unmount();
+    }
+  });
+
   it('shows what a log says as text, and has nothing axe complains of', async () => {
     const event = mockDb().events.find((one) => one.message.includes(HOSTILE.script));
     if (!event) throw new Error('fixture missing');
     const rule = ruleWith((count) => count > 5);
-    const found = [{ t: event.ts, events: 3, event }];
+    const found = [{ t: event.ts, silentSince: event.ts, events: 3, event }];
     const states = [{}, { state: 'running', endedAt: null }, { state: 'failed' }] as const;
     for (const language of ['en', 'es'] as const) {
       for (const changes of states) {

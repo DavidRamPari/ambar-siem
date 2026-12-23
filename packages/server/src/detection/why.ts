@@ -42,7 +42,7 @@ import {
   type Span,
 } from './sigma/pattern.js';
 import { compileRegex } from './sigma/regex.js';
-import type { CompiledCorrelation } from './types.js';
+import { LIMITS, type CompiledCorrelation } from './types.js';
 
 export interface MatchWhy {
   reasons: MatchReason[];
@@ -385,14 +385,24 @@ function correlationWhy(
   last: MatchableEvent | undefined,
 ): AlertWhy {
   const view = last === undefined ? null : new EventView(last);
-  const least = Math.max(rule.gte ?? 0, rule.gt === null ? 0 : rule.gt + 1);
+  /** The value of a field that is the same one in the events of every rule. */
+  const valueOf = (field: string, i: number): string | null => {
+    const names = new Set([...rule.fieldsOf.values()].map(({ groupBy }) => groupBy[i]));
+    const [name = field] = names;
+    return names.size > 1 ? null : (view?.text(name) ?? null);
+  };
   return {
     type: 'correlation',
     counts: rule.type,
-    atLeast: rule.gte === null && rule.gt === null ? null : Math.max(1, least),
-    valueField: rule.valueField,
+    limits: LIMITS.flatMap((is) => {
+      const number = rule.limits[is];
+      return number === undefined ? [] : [{ is, number }];
+    }),
+    percentile: rule.percentile,
+    valueField: rule.valueFields.length === 0 ? null : rule.valueFields.join(' + '),
     withinMs: rule.timespanMs,
-    same: rule.groupBy.map((field) => ({ field, value: view?.text(field) ?? null })),
+    silence: rule.decidedBy === 'silence',
+    same: rule.groupBy.map((field, i) => ({ field, value: valueOf(field, i) })),
     rules: rule.refs.flatMap((id) => {
       const title = titleOf(id);
       return title === undefined ? [] : [{ id, title }];

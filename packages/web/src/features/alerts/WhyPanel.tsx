@@ -160,10 +160,47 @@ function Said({ parts }: { parts: readonly SaidPart[] }) {
 
 // ---- a correlation ---------------------------------------------------------------------
 
+/** The number that it takes: "10 or more", "between 101 and 200". */
+function useAmount({ counts, limits }: CorrelationWhy): { amount: string; count: number } {
+  const { t } = useTranslation();
+  const format = useFormat();
+  // How many events there are is a whole number, so more than 20 is 21 or more.
+  const whole = !['value_sum', 'value_avg', 'value_median', 'value_percentile'].includes(counts);
+  const asked = limits.map(({ is, number }) => {
+    if (whole && is === 'gt') return { is: 'gte' as const, number: number + 1 };
+    if (whole && is === 'lt') return { is: 'lte' as const, number: number - 1 };
+    return { is, number };
+  });
+  const [low, high] = [asked.find(({ is }) => is === 'gte'), asked.find(({ is }) => is === 'lte')];
+  const phrases =
+    asked.length === 2 && low && high
+      ? [
+          t('alertDetail.why.limits.between', {
+            low: format.number(low.number),
+            high: format.number(high.number),
+          }),
+        ]
+      : asked.map(({ is, number }) =>
+          t(`alertDetail.why.limits.${is}`, { value: format.number(number) }),
+        );
+  const amount = format
+    .list(phrases)
+    .map(({ value }) => value)
+    .join('');
+  // "1 or more events", but "at most 1 event".
+  return { amount, count: asked.every(({ is }) => is === 'gte') ? 2 : (asked.at(-1)?.number ?? 2) };
+}
+
+function sentenceOf({ counts, limits, silence }: CorrelationWhy) {
+  if (silence) return 'silence';
+  const waits = counts === 'temporal' || counts === 'temporal_ordered';
+  return waits && limits.length > 0 ? (`${counts}_some` as const) : counts;
+}
+
 function Counted({ why }: { why: CorrelationWhy }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const count = why.atLeast ?? 1;
+  const { amount, count } = useAmount(why);
   const links = why.rules.map(({ id, title }) => (
     <li key={id}>
       <Link to={`/rules/${id}`} className={LINK}>
@@ -174,9 +211,10 @@ function Counted({ why }: { why: CorrelationWhy }) {
   return (
     <>
       <p className="mb-3">
-        {t(`alertDetail.why.counts.${why.counts}`, {
+        {t(`alertDetail.why.counts.${sentenceOf(why)}`, {
           count,
-          value: format.number(count),
+          amount,
+          percentile: format.number(why.percentile ?? 50),
           field: why.valueField,
           span: format.span(why.withinMs),
         })}

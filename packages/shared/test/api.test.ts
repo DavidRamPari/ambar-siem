@@ -186,9 +186,11 @@ const cases: SchemaCase[] = [
       {
         type: 'correlation',
         counts: 'event_count',
-        atLeast: 0,
+        limits: [{ is: 'about', number: 10 }],
+        percentile: null,
         valueField: null,
         withinMs: 300_000,
+        silence: false,
         same: [],
         rules: [],
       },

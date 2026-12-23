@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { addsUp } from './correlation/settings.js';
 import type { CompiledCorrelation } from './types.js';
 
 /**
@@ -14,10 +15,10 @@ import type { CompiledCorrelation } from './types.js';
  * would fail there, when the window fires, so it is refused here.
  */
 const MAX_DATE_MS = 8_640_000_000_000_000;
-const timeSchema = z.number().min(-MAX_DATE_MS).max(MAX_DATE_MS);
+export const timeSchema = z.number().min(-MAX_DATE_MS).max(MAX_DATE_MS);
 const timestampSchema = z.string().refine((ts) => !Number.isNaN(Date.parse(ts)), 'not a date');
 
-const eventRefSchema = z.object({
+export const eventRefSchema = z.object({
   id: z.string(),
   ts: timestampSchema,
   time: timeSchema,
@@ -42,14 +43,19 @@ const groupSchema = z.object({
   entries: z.array(entrySchema),
 });
 export type GroupSnapshot = z.infer<typeof groupSchema>;
+/** The groups of a correlation that each match decides; the others have shapes of their own. */
+export const groupsSchema = z.array(groupSchema);
 
 const correlationSnapshotSchema = z.object({
   /** Rule id. */
   id: z.string(),
   /** `correlationFingerprint` of the rule when the snapshot was taken. */
   fingerprint: z.string(),
-  /** In creation order (the order in which a full correlation drops groups). */
-  groups: z.array(groupSchema),
+  /**
+   * In creation order (the order in which a full correlation drops groups). What each one is
+   * depends on what decides the correlation, so its windows read them (`correlation/`).
+   */
+  groups: z.array(z.unknown()),
 });
 export type CorrelationSnapshot = z.infer<typeof correlationSnapshotSchema>;
 
@@ -67,14 +73,30 @@ export type EngineSnapshot = z.infer<typeof engineSnapshotSchema>;
  * different rule and is dropped instead of restored.
  */
 export function correlationFingerprint(rule: CompiledCorrelation): string {
+  const { gt = null, gte = null, ...others } = rule.limits;
+  const [valueField = null, ...moreFields] = rule.valueFields;
+  const aliases = [...rule.fieldsOf].filter(
+    ([, { groupBy, values }]) =>
+      groupBy.join('\n') !== rule.groupBy.join('\n') ||
+      values.join('\n') !== rule.valueFields.join('\n'),
+  );
+  // What S24 added is there only when a rule uses it, so the windows that an earlier version
+  // saved are still those of the same rule.
+  const adds = addsUp(rule);
+  const added = [others, moreFields, rule.percentile, aliases, adds];
+  const used =
+    Object.keys(others).length + moreFields.length + aliases.length > 0 ||
+    rule.percentile !== null ||
+    adds;
   const shape = [
     rule.type,
     rule.refs,
     rule.groupBy,
     rule.timespanMs,
-    rule.gt,
-    rule.gte,
-    rule.valueField,
+    gt,
+    gte,
+    valueField,
+    ...(used ? [added] : []),
   ];
   return createHash('sha256').update(JSON.stringify(shape)).digest('hex').slice(0, 32);
 }
