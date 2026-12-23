@@ -269,6 +269,20 @@ describe('a day that leaves and comes back', () => {
     30_000,
   );
 
+  it('is written again when its file was changed while it was back (S18-S31 review)', async () => {
+    await store().insertMany(someEvents(20, 30));
+    const before = await stored();
+    await retain({ days: 10 });
+    await bringBack(nameOf(20), 3);
+    // The disk, or somebody, changed it: the database is the only place that has the day now.
+    await writeFile(join(dir, `events-${nameOf(20)}.1.ndjson.gz`), 'not what was written');
+    await archive.release({ from: nameOf(20), to: nameOf(20) }, ASKER);
+    expect(await retain({})).toMatchObject([{ day: nameOf(20), reason: 'restored', events: 30 }]);
+    expect(await files()).toEqual([`events-${nameOf(20)}.2.ndjson.gz`]);
+    expect(await bringBack(nameOf(20))).toMatchObject({ state: 'restored', problem: null });
+    expect(await stored()).toEqual(before);
+  }, 30_000);
+
   it('takes with it the events that it got while it was back', async () => {
     await store().insertMany(someEvents(20, 30));
     await retain({ days: 10 });
