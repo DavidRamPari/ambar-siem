@@ -542,6 +542,7 @@
       "title": "Why it was triggered",
       "event": "Event of {{time}}",
       "line": "The log line",
+      "from": "({{fields}} in the log)",
       "kinds": {
         "is": "is",
         "contains": "contains",
@@ -947,9 +948,11 @@
       "command": "Command",
       "parent": "Program that opened it",
       "parentCommand": "Command of that program",
+      "threat": "Threat found",
       "file": "File",
       "registry": "Registry key",
       "service": "Service or task",
+      "domain": "Domain asked for",
       "destination": "Destination",
       "url": "Address asked for",
       "agent": "Browser it claims to be"

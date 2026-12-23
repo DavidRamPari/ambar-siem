@@ -228,6 +228,7 @@ function reasonFor({ field, kind, oneOf, allOf }: MockReason, event: NormalizedE
   if (wanted.length === 0 || !wanted.every(holds)) return null;
   const reason: MatchReason = {
     field,
+    from: [],
     kind,
     wanted: [...wanted],
     encoding: null,

@@ -72,13 +72,14 @@ export function Reasons({
 }
 
 function Reason({
-  reason: { field, kind, wanted, encoding, said },
+  reason: { field, from, kind, wanted, encoding, said },
   narrow,
 }: {
   reason: MatchReason;
   narrow: boolean;
 }) {
   const { t } = useTranslation();
+  const format = useFormat();
   return (
     <li
       className={clsx(
@@ -94,6 +95,16 @@ function Reason({
             <Breakable text={field} />
           </span>
         )}{' '}
+        {from.length === 0 ? null : (
+          <span className="text-muted">
+            {t('alertDetail.why.from', {
+              fields: format
+                .list(from)
+                .map(({ value }) => value)
+                .join(''),
+            })}{' '}
+          </span>
+        )}
         <span className="text-muted">{t(`alertDetail.why.kinds.${kind}`)}</span>{' '}
         <Values values={wanted} />
         {encoding === null ? null : (
