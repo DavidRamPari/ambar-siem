@@ -9,6 +9,7 @@
 .vscode
 .idea
 samples
+archive
 tools
 .env
 .env.*

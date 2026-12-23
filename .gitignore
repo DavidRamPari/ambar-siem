@@ -11,6 +11,9 @@ coverage/
 .env.*
 !.env.example
 
+# Events that left the database, with EVENT_ARCHIVE_DIR=./archive
+/archive/
+
 # Generated demo data (regenerate with `npm run loggen`)
 samples/*
 !samples/README.md
