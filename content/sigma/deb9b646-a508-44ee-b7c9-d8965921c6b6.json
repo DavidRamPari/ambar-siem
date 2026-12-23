@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme la intención decodificando el comando y validando con el dueño del host o del script si se trata de una tarea conocida.",
-        "Si es malicioso, aísle el endpoint y bloquee las URLs, dominios o IP identificados en el comando.",
         "Recolecte evidencia: memoria del proceso, logs 4104, archivos descargados y mecanismos de persistencia creados.",
+        "Si es malicioso, aísle el endpoint y bloquee las URLs, dominios o IP identificados en el comando.",
         "Restablezca las credenciales del usuario afectado si hubo ejecución exitosa y elimine artefactos y persistencia verificados.",
         "Documente las excepciones legítimas confirmadas con filtros por script o ruta específicos, nunca por usuario completo."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm intent by deobfuscating the command and checking with the host or script owner whether it is a known task.",
-        "If malicious, isolate the endpoint and block URLs, domains or IPs found in the command.",
         "Collect evidence: process memory, 4104 logs, downloaded files and any persistence created.",
+        "If malicious, isolate the endpoint and block URLs, domains or IPs found in the command.",
         "Reset the affected user's credentials if execution succeeded, and remove verified artifacts and persistence.",
         "Document confirmed benign cases with narrow script or path filters, never whole-user exclusions."
       ],

@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se creó un proceso cuya línea de comandos contiene el cmdlet IEX (Invoke-Expression) codificado en base64, en ASCII o en UTF-16LE. Suele indicar ejecución ofuscada de código PowerShell, a menudo un stager de descarga.",
-      "what_it_detects": "Eventos de creación de procesos en Windows donde CommandLine contiene variantes en base64 de 'IEX (New', 'IEX ([' o \"IEX(('\" en cualquier offset, o en UTF-16LE (formato de -EncodedCommand), sin distinguir mayúsculas.",
+      "what_it_detects": "Eventos de creación de procesos en Windows donde CommandLine contiene variantes en base64 de 'IEX (New', 'IEX ([' o \"IEX(('\" en cualquier offset, o en UTF-16LE (formato de -EncodedCommand). Solo cubre IEX e iex, no mezclas como IeX.",
       "why_it_matters": "IEX ejecuta texto como código. Si además se codifica en base64, alguien quiso ocultar ese código a la revisión y a los controles por firma. Es un patrón habitual en droppers y frameworks de post-explotación (ATT&CK T1059.001, PowerShell).",
       "triage_steps": [
         "Decodifique el base64 de CommandLine (UTF-16LE si es -EncodedCommand o -enc) y anote las URL, IP, rutas o cadenas FromBase64String/Reflection que aparezcan.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A process was started whose command line contains the IEX (Invoke-Expression) cmdlet encoded in base64, either ASCII or UTF-16LE. This usually means obfuscated PowerShell execution, often a download stager.",
-      "what_it_detects": "Windows process creation events where CommandLine contains base64 forms of 'IEX (New', 'IEX ([' or \"IEX(('\" at any offset, or in UTF-16LE (the -EncodedCommand format). Matching is case-insensitive.",
+      "what_it_detects": "Windows process creation events where CommandLine contains base64 forms of 'IEX (New', 'IEX ([' or \"IEX(('\" at any offset, or in UTF-16LE (the -EncodedCommand format). Only IEX and iex are covered, not mixed case such as IeX.",
       "why_it_matters": "IEX runs text as code. Base64-encoding it means someone wanted to hide that code from review and from signature-based controls. Droppers and post-exploitation frameworks commonly do this (ATT&CK T1059.001, PowerShell).",
       "triage_steps": [
         "Decode the base64 in CommandLine (as UTF-16LE for -EncodedCommand/-enc). Note any URLs, IPs, paths, FromBase64String or Reflection calls.",

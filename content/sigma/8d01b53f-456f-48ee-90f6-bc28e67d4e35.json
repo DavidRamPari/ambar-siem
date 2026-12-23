@@ -20,7 +20,7 @@
         "Revise Image y ParentImage: un padre de Office, navegador, wscript, mshta, WmiPrvSE o un servicio es especialmente sospechoso.",
         "Identifique el usuario y el host. Confirme si el usuario suele ejecutar PowerShell y si el equipo es una estación de trabajo o un servidor.",
         "Revise los procesos hijos y las conexiones de red del mismo host en una ventana de +/- 15 minutos, buscando descargas o beaconing.",
-        "Consulte los eventos 4104 (Script Block Logging) del host para ver el código ya desobfuscado.",
+        "Consulte los eventos 4104 (Script Block Logging) del host para ver el código ya desofuscado.",
         "Busque la misma cadena base64 o el mismo hash del padre en otros hosts y revise alertas anteriores del usuario y del host."
       ],
       "false_positives": [

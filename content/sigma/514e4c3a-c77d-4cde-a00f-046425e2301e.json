@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó PowerShell 7 (pwsh.exe) con Set-Service y un SecurityDescriptor SDDL que niega permisos (DCLCWPDTSD) sobre un servicio. Es una técnica conocida para ocultar un servicio de sc.exe, Get-Service y otras herramientas.",
-      "what_it_detects": "Procesos de creación cuyo Image termina en \\pwsh.exe u OriginalFileName es pwsh.dll, con un CommandLine que contiene 'Set-Service ', la cadena de permisos de denegación 'DCLCWPDTSD' y el parámetro -SecurityDescriptorSddl o su alias -sd.",
+      "what_it_detects": "Eventos de creación de procesos cuyo Image termina en \\pwsh.exe u OriginalFileName es pwsh.dll, con un CommandLine que contiene 'Set-Service ', la cadena de permisos de denegación 'DCLCWPDTSD' y el parámetro -SecurityDescriptorSddl o su alias -sd.",
       "why_it_matters": "Un atacante con privilegios puede aplicar ACE de denegación a usuarios interactivos, de servicio y administradores para que un servicio malicioso no pueda listarse, detenerse ni eliminarse. Así obtiene persistencia oculta. Corresponde a T1574.011 (abuso de permisos del registro de servicios).",
       "triage_steps": [
         "Extraiga del CommandLine el nombre del servicio (-Name) y el SDDL completo. Confirme si hay ACE de denegación (D;;DCLCWPDTSD) para IU, SU o BA.",
