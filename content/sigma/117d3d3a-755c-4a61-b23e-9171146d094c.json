@@ -25,7 +25,7 @@
         "Verifique si el Image es un binario firmado y conocido o si está en rutas como %TEMP%, %APPDATA% o Downloads; obtenga su hash y consulte reputación.",
         "Revise en el mismo host, +/- 15 minutos, procesos, conexiones de red y otros archivos creados por ese proceso o su padre.",
         "Obtenga una copia de VbaProject.OTM y analice el código VBA buscando Application_NewMailEx, Shell, CreateObject o WScript.",
-        "Revise las claves de registro de seguridad de macros de Outlook (Level, LoadMacroProviderOnBoot) del usuario por cambios recientes.",
+        "Revise las claves de registro de seguridad de macros de Outlook (Level, LoadMacroProviderOnBoot) del usuario en busca de cambios recientes.",
         "Busque alertas previas del mismo usuario y host, y la misma escritura de VbaProject.OTM en otros endpoints."
       ],
       "false_positives": [
@@ -37,7 +37,7 @@
         "Confirme con el usuario y el equipo de TI si existe un despliegue o restauración legítimo antes de actuar.",
         "Si es malicioso, aísle el endpoint y ponga en cuarentena el binario que escribió el archivo.",
         "Respalde VbaProject.OTM como evidencia y luego elimínelo o renómbrelo; revierta cambios en el registro de seguridad de macros.",
-        "Revise el buzón por correos con disparadores, restablezca credenciales del usuario y busque la misma actividad en otros hosts."
+        "Busque en el buzón correos con disparadores, restablezca credenciales del usuario y busque la misma actividad en otros hosts."
       ],
       "severity_rationale": "El nivel alto es adecuado porque es raro que un proceso distinto de Outlook escriba este archivo y el hallazgo apunta directamente a persistencia con capacidad de ejecución remota."
     },

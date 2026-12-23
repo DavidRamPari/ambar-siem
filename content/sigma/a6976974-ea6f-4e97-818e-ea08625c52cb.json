@@ -27,7 +27,7 @@
         "Busque el mismo patrón de TargetFilename o el mismo hash del ZIP en otros hosts y revise alertas previas de este usuario y host."
       ],
       "false_positives": [
-        "La regla no indica ninguno. Se esperan casi ninguno: el software legítimo normalmente no crea carpetas .lnk con sufijo CLSID en Startup.",
+        "La regla no indica ninguno. No se espera casi ninguno: el software legítimo normalmente no crea carpetas .lnk con sufijo CLSID en Startup.",
         "Ejercicios de red team o investigaciones de seguridad que reproducen la técnica RipZip."
       ],
       "response_steps": [

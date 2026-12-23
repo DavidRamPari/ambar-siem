@@ -32,8 +32,8 @@
         "Un administrador que exporta buzones a una ruta con una extensión inusual, por ejemplo durante pruebas. Confirme la solicitud con el equipo de mensajería."
       ],
       "response_steps": [
-        "Verifique el contenido del archivo antes de actuar. Si es malicioso, aísle el servidor Exchange o bloquee su publicación externa.",
-        "Conserve el archivo, los logs de IIS y de Exchange y una imagen de memoria; luego elimine el webshell y las solicitudes de exportación (Remove-MailboxExportRequest).",
+        "Verifique el contenido del archivo antes de actuar. Si es malicioso, conserve el archivo, los logs de IIS y de Exchange y una imagen de memoria; luego aísle el servidor Exchange o bloquee su publicación externa.",
+        "Elimine el webshell y las solicitudes de exportación (Remove-MailboxExportRequest).",
         "Quite las asignaciones del rol Mailbox Import Export que no estén autorizadas, restablezca las credenciales comprometidas y busque otros webshells en las rutas web.",
         "Aplique los parches acumulativos de Exchange y busque movimiento lateral o indicios de ransomware antes de volver a exponer el servicio."
       ],
@@ -56,8 +56,8 @@
         "An administrator exporting mailboxes to a path with an unusual extension, for example during testing. Confirm the request with the messaging team."
       ],
       "response_steps": [
-        "Verify the file contents before acting. If malicious, isolate the Exchange server or block its external publishing.",
-        "Preserve the file, IIS and Exchange logs, and a memory image. Then remove the webshell and the export requests (Remove-MailboxExportRequest).",
+        "Verify the file contents before acting. If malicious, preserve the file, IIS and Exchange logs, and a memory image, then isolate the Exchange server or block its external publishing.",
+        "Remove the webshell and the export requests (Remove-MailboxExportRequest).",
         "Remove unauthorized Mailbox Import Export role assignments, reset compromised credentials and hunt for other webshells in web paths.",
         "Apply Exchange cumulative updates and hunt for lateral movement or ransomware precursors before re-exposing the service."
       ],

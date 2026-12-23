@@ -37,7 +37,7 @@
         "Recolecte el archivo volcado, su hash, las demás hives exportadas y el binario creador antes de borrar nada.",
         "Cambie las contraseñas de todas las cuentas locales del host, incluida Administrator, y verifique si se reutilizan en otros equipos.",
         "Busque pass-the-hash o inicios de sesión con esas cuentas locales en otros hosts y elimine herramientas y persistencia del atacante.",
-        "Implemente LAPS o equivalente si hay contraseñas locales compartidas y corrija las ACL de shadow copies si hay exposición a CVE-2021-36934."
+        "Implemente LAPS o equivalente si hay contraseñas locales compartidas. Si hay exposición a CVE-2021-36934, aplique el parche y elimine las shadow copies antiguas."
       ],
       "severity_rationale": "El nivel high es adecuado porque exportar la hive SAM a estas ubicaciones rara vez es legítimo y expone directamente hashes de credenciales reutilizables."
     },
@@ -64,7 +64,7 @@
         "Collect the dump file, its hash, related hive exports and the creating binary before deleting anything.",
         "Rotate passwords of all local accounts on the host, including the built-in Administrator, and check for reuse of those passwords elsewhere.",
         "Hunt for pass-the-hash or logons with those local accounts on other hosts, and remove the attacker's tooling and persistence.",
-        "Deploy LAPS or equivalent if local passwords are shared, and fix shadow copy ACLs if CVE-2021-36934 exposure is found."
+        "Deploy LAPS or equivalent if local passwords are shared. If CVE-2021-36934 exposure is found, apply the patch and delete the old shadow copies."
       ],
       "severity_rationale": "High fits because exporting the SAM hive to these locations is rarely legitimate and directly exposes reusable local credential hashes."
     }

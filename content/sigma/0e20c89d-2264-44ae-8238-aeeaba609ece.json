@@ -55,7 +55,7 @@
       "false_positives": [
         "Restoring a user environment or roaming profile from a backup or a domain controller.",
         "Synchronization of corporate templates or add-ins by IT tools, logon scripts or Group Policy.",
-        "Legitimate add-in installers that drop .dotm or .xlam-like templates into startup folders."
+        "Legitimate add-in installers that drop templates into startup folders."
       ],
       "response_steps": [
         "Confirm with IT or the user whether the file is expected; keep a copy and the hash as evidence.",
