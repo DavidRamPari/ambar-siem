@@ -48,12 +48,14 @@ function family(record: RuleRecord, ruleSet: RuleSet, seen = new Set<RuleRecord>
   return [record, ...others];
 }
 
-/** Those that raise no alerts of their own while the rule is on. */
+/** Of the rules that there are, those that raise no alerts of their own because this one is on. */
 function silencedBy({ compiled }: RuleRecord, ruleSet: RuleSet): TitledRule[] {
   if (compiled?.kind !== 'correlation' || compiled.generate) return [];
   return [...new Set(compiled.refs)].flatMap((id) => {
     const other = ruleSet.rule(id);
     if (other?.compiled?.kind !== 'sigma') return [];
+    // A correlation of the repository already decides whether it does, and is always there.
+    if (other.compiled.consumers.some(({ meta }) => meta.origin !== 'own')) return [];
     return [{ id: other.meta.id, title: other.meta.title }];
   });
 }
@@ -118,7 +120,7 @@ export function createRuleReader({
         ...checked,
         rule: record.meta,
         logs: { arrive: !coverage.waits(record.meta.id), feeds: [...new Set(feeds)] },
-        silences: silencedBy(record, ruleSet),
+        silences: silencedBy(record, known.ruleSet),
       };
     },
   };

@@ -469,6 +469,9 @@ describe('rules written in the dashboard', () => {
       expect(
         (await check(repeated().replace('    type:', '    generate: true\n    type:'))).silences,
       ).toEqual([]);
+      // It already raises none of its own: a correlation of the repository looks at it.
+      const { problems, silences: none } = await check(repeated('centinela-ssh-auth-failure'));
+      expect([problems, none]).toEqual([[], []]);
     });
 
     it('does not take the rule that is being changed for another', async () => {
