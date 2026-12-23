@@ -61,7 +61,7 @@ centinela/
   docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY
   data/mitre-attack/           compact ATT&CK tactics and techniques (from mitre/cti)
   rules/
-    sigma/                     vendored SigmaHQ subset (DRL 1.1) + regression samples
+    sigma/                     vendored SigmaHQ subset (DRL 1.1) + regression samples, written by `npm run rules:update` (S31)
     centinela/                 Centinela's own Sigma rules (base rules, building blocks)
     correlation/               Centinela's correlation rules (Sigma correlation format)
   content/sigma/               AI-generated playbooks and fixtures per rule (tools/content-pack)
@@ -74,7 +74,7 @@ centinela/
         pipeline/              interfaces and orchestrator (S0, finalized in S4)
         parsers/               linux_auth, nginx/apache access, windows/ (sysmon, windows_event; S1, S5, S13), syslog/, fortigate/ (S16), sysmon-linux/, journald (S15), m365/ (S17)
         ingest/                HTTP router and CLI (S1)
-        detection/             loader, compiler, matcher, correlation, alerts (S2)
+        detection/             loader, compiler, matcher, correlation, alerts (S2); vendor/, what is taken from SigmaHQ (S31)
         db/                    migration runner, events-write (S1), queries and alert sink (S4)
         routes/                REST handlers (S0 stubs, S4 real)
         realtime/              SSE hub (S4)
@@ -413,7 +413,8 @@ export interface RuleMeta {
   falsepositives: string[];
   origin: 'sigmahq' | 'centinela';
   path: string;                   // repo-relative
-  url: string | null;             // https://github.com/SigmaHQ/sigma/blob/<commit>/rules/<path below rules/sigma>
+  url: string | null;             // https://github.com/SigmaHQ/sigma/blob/<commit>/rules/<path below rules/sigma>,
+                                  // or rules-emerging-threats/ for what is in emerging-threats/ (S31)
   license: 'DRL-1.1' | 'MIT';
   supported: boolean;
   unsupportedReason: string | null;
@@ -747,6 +748,7 @@ Reference semantics: the Sigma specification (https://github.com/SigmaHQ/sigma-s
 - Required: `title`, `id` (UUID), `logsource` (not for correlations), `detection` with `condition` (or `correlation`).
 - Skip `status: deprecated` and `status: unsupported`.
 - Metadata per §3.3. Rules are compiled once at startup; reloading is out of scope.
+- `npm run rules:update` brings a newer version of the SigmaHQ rules (S31, [DETECTION.md](DETECTION.md#updating-the-sigmahq-rules)). It takes the folders that `detection/vendor/folders.ts` lists and, of `rules-emerging-threats/`, the rules whose logsource some parser gives (`parsers/given.ts`).
 
 ### 5.2 Logsource routing
 
@@ -1400,7 +1402,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
 | `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, alerts }] }] }` |
 | `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
-| `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice } }`; `404` when the rule is unknown or has no playbook |
+| `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice }, ruleChanged }`, where `ruleChanged` is the day of the rule's `modified` when it is after `generated.at`, and null otherwise (S31); `404` when the rule is unknown or has no playbook |
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
 | `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
 | `POST /api/rules/:id/hunt/stop` | stop it, and keep what it found | — | `{ hunt }` |

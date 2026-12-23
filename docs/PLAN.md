@@ -850,3 +850,33 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S26.** Exceptions as Sigma filters, to share them between installations; somebody else who has to agree with one (S32); and saying on an alert which exception was near.
+
+---
+
+## S31 — Updating SigmaHQ as a routine
+
+**Depends on.** S9 for the lint, S7 for the guides and their test events, and every parser for what a rule can be for. It runs before S25 and S27 to S30 ([decisions/S31.md](decisions/S31.md)).
+
+**Owns.** `rules/sigma/` and `rules/lint-baseline.json`; `content/sigma/`; `detection/vendor/`, `detection/cli/update.ts` and `parsers/given.ts` in `packages/server/src/`; the note about a newer rule in `features/alerts/playbook/`; `docs/decisions/S31.md`; and, in the two READMEs, the sentences that say how many rules there are.
+
+**Goal.** Bringing the rules up to date is a matter of minutes, says what it changes, and is reviewed like code. The first update brings the rules about recent threats.
+
+**Build.**
+
+1. A command that downloads SigmaHQ, copies what Ámbar takes with its regression samples, and writes which version it is.
+2. What changed, in words: new, gone, moved, of another level, looking for something else.
+3. The report, the lint and the test events of the guides, run after it.
+4. The rules of `rules-emerging-threats/` for a log that Ámbar reads, and those of Microsoft 365's audit log.
+5. Guides for the rules that have none, from the public dataset of this project, and a note on the page when a rule is newer than its guide.
+
+**Acceptance.**
+
+- The rules are the files of SigmaHQ, byte by byte, and running the command again changes nothing.
+- It stops before writing anything when the license, a folder or a file is not what it was.
+- Every vendored rule is for a log that some parser gives.
+- The lint's baseline has nothing that SigmaHQ fixed.
+- The regression samples that passed still pass, the 24 scenarios of the demo are detected, and its ordinary traffic raises no alert that is high or critical.
+- What it costs the engine is measured.
+- No gate drops.
+
+**Not in S31.** The rules for hunting, writing again the test events of the rules that changed, and telling an installation which rules an update changed.
