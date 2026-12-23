@@ -33,8 +33,12 @@ export const MAX_BACKLOG_DAYS = 35;
  */
 const LOCK_TIMEOUT_MS = 3000;
 
-/** Key of the advisory lock that makes processes change the days one at a time. */
-export const EVENT_DAYS_LOCK_KEY = 0x6576656e74646179n; // "eventday" in ASCII
+/**
+ * Key, in SQL, of the advisory lock that makes processes change the days one at a time. Such
+ * locks are for a whole database and the days of another schema are other tables, so each
+ * schema has its own. The number is "eventday" in ASCII.
+ */
+export const EVENT_DAYS_LOCK = `hashtextextended(current_schema()::text, ${0x6576656e74646179n})`;
 
 export const startOfDay = (ms: number): number => Math.floor(ms / DAY_MS) * DAY_MS;
 /** `2026-12-22`. */
@@ -61,7 +65,7 @@ export function isLockFailure(err: unknown): boolean {
 export function changeDays<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
   return withTransaction(pool, async (client) => {
     await client.query(`SET LOCAL lock_timeout = ${LOCK_TIMEOUT_MS}`);
-    await client.query('SELECT pg_advisory_xact_lock($1)', [EVENT_DAYS_LOCK_KEY.toString()]);
+    await client.query(`SELECT pg_advisory_xact_lock(${EVENT_DAYS_LOCK})`);
     return fn(client);
   });
 }

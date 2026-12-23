@@ -7,7 +7,7 @@ import {
   DAY_MS,
   dayName,
   dayTable,
-  EVENT_DAYS_LOCK_KEY,
+  EVENT_DAYS_LOCK,
   readEventDays,
   type RetentionPolicy,
 } from '../src/db/event-days.js';
@@ -157,7 +157,7 @@ describe('the retention runner', () => {
   it('runs every interval, and a failure waits for the next one', async () => {
     await fill(4, 0);
     const other = await db.pool.connect();
-    await other.query('SELECT pg_advisory_lock($1)', [EVENT_DAYS_LOCK_KEY.toString()]);
+    await other.query(`SELECT pg_advisory_lock(${EVENT_DAYS_LOCK})`);
     try {
       make({ days: 2 }, 50).start();
       await vi.waitFor(() => expect(said('in use by a long search').length).toBeGreaterThan(0), {
@@ -165,7 +165,7 @@ describe('the retention runner', () => {
       });
       expect(await names()).toContain('2026-12-18');
     } finally {
-      await other.query('SELECT pg_advisory_unlock($1)', [EVENT_DAYS_LOCK_KEY.toString()]);
+      await other.query(`SELECT pg_advisory_unlock(${EVENT_DAYS_LOCK})`);
       other.release();
     }
     await vi.waitFor(async () => expect(await names()).not.toContain('2026-12-18'), {
