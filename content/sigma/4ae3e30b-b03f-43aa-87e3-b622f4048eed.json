@@ -20,7 +20,7 @@
       "triage_steps": [
         "Revise CommandLine: identifique la URL completa, su dominio, la extensión del archivo solicitado y si apunta a un dominio corporativo (SharePoint, OneDrive) o externo.",
         "Examine ParentImage y la línea de comandos del padre: explorer.exe, Teams o el navegador son habituales; cmd.exe, powershell.exe, wscript.exe o mshta.exe son sospechosos.",
-        "Verifique el usuario y si esa persona suele abrir documentos remotos; contraste con earlier alerts del mismo usuario o host.",
+        "Verifique el usuario y si esa persona suele abrir documentos remotos; contraste con alertas previas del mismo usuario o host.",
         "Busque en el mismo host, +/- 15 minutos, archivos nuevos en INetCache o Content.MSO y procesos hijo de la aplicación de Office.",
         "Consulte logs de proxy, DNS y firewall para la URL: reputación del dominio, IP de destino, tamaño y tipo de contenido descargado.",
         "Si obtiene el archivo descargado, calcule su hash y revíselo en su plataforma de threat intelligence o sandbox.",

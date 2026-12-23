@@ -23,7 +23,7 @@
         "Analiza ParentImage y el usuario: un servicio Java/Tomcat o un componente de VMware Horizon como padre sugiere explotación de una aplicación expuesta.",
         "Busca conexiones de red salientes desde node.exe hacia el destino extraído en el mismo host, +/- 15 minutos, en los logs de firewall, proxy o EDR.",
         "Enumera los procesos hijos de node.exe (cmd.exe, powershell.exe, whoami, net.exe) y los comandos que ejecutaron después.",
-        "Consulta los logs de la aplicación web del host por cadenas de explotación (por ejemplo ${jndi:) en la misma ventana de tiempo.",
+        "Busca en los logs de la aplicación web del host cadenas de explotación (por ejemplo ${jndi:) en la misma ventana de tiempo.",
         "Revisa si hay alertas previas para el mismo host, usuario o IP de destino, y si el mismo CommandLine aparece en otros equipos."
       ],
       "false_positives": [
@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirma con el dueño del sistema que no hay pruebas autorizadas; si no las hay, trata el evento como compromiso activo.",
-        "Aísla el endpoint desde el EDR y bloquea la IP o dominio de destino en el perímetro.",
-        "Termina el proceso node.exe y sus hijos después de preservar memoria, CommandLine y artefactos relevantes.",
+        "Captura la memoria si es posible, aísla el endpoint desde el EDR y bloquea la IP o dominio de destino en el perímetro.",
+        "Termina el proceso node.exe y sus hijos después de preservar el CommandLine y los artefactos relevantes.",
         "Identifica el vector de entrada (por ejemplo Log4j en VMware Horizon), aplica los parches y busca persistencia como cuentas nuevas, servicios o tareas programadas.",
         "Rota las credenciales de la cuenta del servicio afectado y recupera el host desde una imagen confiable si se confirma la intrusión."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Ask the system owner whether any authorized testing is running. If none is, treat the event as an active compromise.",
-        "Isolate the endpoint through EDR and block the destination IP or domain at the perimeter.",
-        "Preserve memory, the CommandLine and related artifacts, then kill node.exe and its child processes.",
+        "Capture memory if possible, then isolate the endpoint through EDR and block the destination IP or domain at the perimeter.",
+        "Preserve the CommandLine and related artifacts, then kill node.exe and its child processes.",
         "Find the entry vector (for example Log4j in VMware Horizon), patch it, and hunt for persistence such as new accounts, services or scheduled tasks.",
         "Rotate credentials for the affected service account. If the intrusion is confirmed, rebuild the host from a trusted image."
       ],

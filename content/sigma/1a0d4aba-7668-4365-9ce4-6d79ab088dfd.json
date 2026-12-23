@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Antes de escalar, confirme que la actividad no forma parte de una prueba autorizada.",
-        "Si es maliciosa, aísle el endpoint desde el EDR y bloquee la IP decodificada en el perímetro.",
-        "Recolecte el binario del proceso padre, su hash y, si sospecha de un implante, la memoria. Busque el mismo hash en otros equipos.",
+        "Si es maliciosa, capture la memoria si sospecha de un implante, aísle el endpoint desde el EDR y bloquee la IP decodificada en el perímetro.",
+        "Recolecte el binario del proceso padre y su hash. Busque el mismo hash en otros equipos.",
         "Restablezca las credenciales del usuario involucrado, elimine la persistencia y, si el equipo está comprometido, reinstálelo. Después, vigile si la actividad se repite."
       ],
       "severity_rationale": "El nivel alto es adecuado porque hacer ping a una IP en hexadecimal casi nunca es legítimo e indica una ofuscación deliberada por parte de un operador en el equipo."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Verify the activity is not part of an authorized test before escalating.",
-        "If it is malicious, isolate the endpoint through EDR and block the decoded IP at the perimeter.",
-        "Collect the parent process binary, its hash, and memory if an implant is suspected. Hunt for the same hash on other hosts.",
+        "If it is malicious, capture memory if an implant is suspected, then isolate the endpoint through EDR and block the decoded IP at the perimeter.",
+        "Collect the parent process binary and its hash. Hunt for the same hash on other hosts.",
         "Reset credentials for the involved user, remove persistence, and reimage the host if it is compromised. Then monitor for recurrence."
       ],
       "severity_rationale": "High fits because hex-encoded ping targets are almost never legitimate and point to deliberate obfuscation by an operator on the host."

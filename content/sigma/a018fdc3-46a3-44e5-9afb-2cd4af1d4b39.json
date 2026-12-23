@@ -33,7 +33,7 @@
         "Si el hash o el comportamiento confirman actividad maliciosa, aísle el endpoint con el EDR y termine el proceso.",
         "Elimine el correo de todos los buzones afectados y bloquee el remitente, los dominios y el hash.",
         "Restablezca las credenciales del usuario si hay indicios de robo de credenciales o de movimiento lateral.",
-        "Elimine la persistencia y los artefactos identificados, y reimagine el equipo si no puede garantizar su limpieza.",
+        "Elimine la persistencia y los artefactos identificados, y reinstale el equipo si no puede garantizar su limpieza.",
         "Bloquee la ejecución desde carpetas temporales de Outlook con AppLocker o WDAC, y avise al usuario."
       ],
       "severity_rationale": "El nivel high es adecuado porque es muy raro que algo legítimo se ejecute desde Content.Outlook, y cuando ocurre suele indicar que se ejecutó un adjunto de phishing."

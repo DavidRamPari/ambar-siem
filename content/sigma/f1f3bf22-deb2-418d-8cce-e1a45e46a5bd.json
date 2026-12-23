@@ -32,9 +32,9 @@
       ],
       "response_steps": [
         "Verifique con el responsable de la cuenta y del host de origen si la actividad fue autorizada antes de actuar.",
-        "Si no está autorizada, aísle el host destino y, si hay evidencia, también el host de origen.",
+        "Si no está autorizada, capture la memoria si es posible, aísle el host destino y, si hay evidencia, también el host de origen.",
         "Deshabilite o restablezca las credenciales de la cuenta usada y revise sus sesiones activas.",
-        "Termine los procesos hijos maliciosos tras recopilar evidencia (árbol de procesos, hashes, memoria si es posible) y elimine la persistencia encontrada.",
+        "Termine los procesos hijos maliciosos tras recopilar evidencia (árbol de procesos, hashes) y elimine la persistencia encontrada.",
         "Considere restringir DCOM remoto y el acceso de administración lateral mediante firewall o GPO, y monitoree reincidencias."
       ],
       "severity_rationale": "Nivel alto porque este patrón casi nunca aparece en uso legítimo y suele indicar ejecución remota de comandos con credenciales comprometidas."
@@ -58,9 +58,9 @@
       ],
       "response_steps": [
         "Verify with the account owner and source host owner whether the activity was authorized before acting.",
-        "If unauthorized, isolate the destination host and, where evidence supports it, the source host.",
+        "If unauthorized, capture memory if possible, then isolate the destination host and, where evidence supports it, the source host.",
         "Disable or reset the credentials used and review their active sessions.",
-        "Collect evidence (process tree, hashes, memory if possible), then kill malicious child processes and remove any persistence found.",
+        "Collect evidence (process tree, hashes), then kill malicious child processes and remove any persistence found.",
         "Consider restricting remote DCOM and lateral admin access via firewall or GPO, and monitor for recurrence."
       ],
       "severity_rationale": "High because this pattern rarely appears in legitimate use and usually indicates remote command execution with compromised credentials."

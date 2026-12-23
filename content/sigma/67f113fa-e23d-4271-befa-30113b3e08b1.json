@@ -33,9 +33,9 @@
       ],
       "response_steps": [
         "Confirme la actividad con el usuario y el dueño del sistema; descarte pruebas autorizadas antes de escalar.",
-        "Si es malicioso, aísle el endpoint desde el EDR y finalice mshta.exe y sus procesos hijos.",
+        "Si es malicioso, capture la memoria si es posible, aísle el endpoint desde el EDR y finalice mshta.exe y sus procesos hijos.",
         "Bloquee los dominios, URLs e IP observados en el proxy, DNS y firewall; busque el mismo indicador en toda la flota.",
-        "Elimine la persistencia y artefactos encontrados tras preservar evidencia (memoria, archivos, hashes).",
+        "Elimine la persistencia y artefactos encontrados tras preservar evidencia (archivos, hashes).",
         "Restablezca las credenciales del usuario si hubo ejecución de payload y considere bloquear mshta.exe con WDAC o AppLocker donde no se necesite."
       ],
       "severity_rationale": "El nivel alto es adecuado porque ejecutar JavaScript inline mediante mshta casi nunca es legítimo y es una técnica habitual de ejecución inicial y evasión."
@@ -60,9 +60,9 @@
       ],
       "response_steps": [
         "Confirm the activity with the user and system owner; rule out authorized testing before escalating.",
-        "If malicious, isolate the endpoint via EDR and terminate mshta.exe and its child processes.",
+        "If malicious, capture memory if possible, then isolate the endpoint via EDR and terminate mshta.exe and its child processes.",
         "Block observed domains, URLs and IPs at proxy, DNS and firewall; hunt for the same indicator fleet-wide.",
-        "Remove persistence and artifacts after preserving evidence (memory, files, hashes).",
+        "Remove persistence and artifacts after preserving evidence (files, hashes).",
         "Reset the user's credentials if a payload ran, and consider blocking mshta.exe with WDAC or AppLocker where not needed."
       ],
       "severity_rationale": "High fits because running inline JavaScript through mshta is almost never legitimate and is a common initial execution and defense-evasion technique."
