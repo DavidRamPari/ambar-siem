@@ -11,8 +11,11 @@ import { SqlParams, toCount, whereClause } from './sql.js';
 
 /** The alerts that are looked at, the newest. */
 export const MAX_REACH_ALERTS = 500;
-/** Alerts whose events, a hundred each at most, are in memory at the same time. */
-const AT_ONCE = 50;
+/**
+ * Alerts whose events, a hundred each at most, are in memory at the same time. An event can
+ * be 72,000 characters, so five alerts are up to 100 MiB; with fifty, one request took 850.
+ */
+const AT_ONCE = 5;
 
 interface AlertRow {
   id: string;
