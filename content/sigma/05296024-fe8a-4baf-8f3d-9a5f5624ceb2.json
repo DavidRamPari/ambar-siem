@@ -34,8 +34,8 @@
         "Una coincidencia por IMPHASH puede abarcar una compilación relacionada; confirme con el hash completo del archivo antes de cerrar."
       ],
       "response_steps": [
-        "Confirme la coincidencia del hash y la ruta del archivo, y luego aísle el equipo de la red mediante el EDR.",
-        "Recolecte el archivo del driver, una imagen de memoria y los logs relevantes antes de hacer cambios.",
+        "Confirme la coincidencia del hash y la ruta del archivo, y recolecte el archivo del driver, una imagen de memoria y los logs relevantes antes de hacer cambios.",
+        "Luego aísle el equipo de la red mediante el EDR.",
         "Deshabilite y elimine el servicio y el driver solo después de preservar la evidencia y de que se apruebe el cambio.",
         "Restablezca las credenciales usadas en el equipo y busque movimiento lateral; reinstale el equipo si se confirma el compromiso del kernel.",
         "Habilite la lista de bloqueo de drivers vulnerables de Microsoft o WDAC para bloquear este hash en toda la organización."
@@ -61,8 +61,8 @@
         "An IMPHASH match can sometimes cover a related build; confirm with the full file hash before closing."
       ],
       "response_steps": [
-        "Confirm the hash match and file path, then isolate the host from the network through EDR.",
-        "Collect the driver file, memory image and relevant logs before making changes.",
+        "Confirm the hash match and file path, then collect the driver file, memory image and relevant logs before making changes.",
+        "Then isolate the host from the network through EDR.",
         "Disable and remove the related service and driver file only after evidence is preserved and the change is approved.",
         "Reset credentials used on the host and hunt for lateral movement; reimage if kernel compromise is confirmed.",
         "Enable the Microsoft vulnerable driver blocklist or WDAC to block this hash fleet-wide."

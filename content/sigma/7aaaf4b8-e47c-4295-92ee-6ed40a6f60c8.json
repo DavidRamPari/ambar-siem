@@ -34,8 +34,8 @@
         "Pruebas de seguridad o investigación autorizadas en laboratorio o en ejercicios de red team."
       ],
       "response_steps": [
-        "Si ningún software aprobado lo explica, aísle el equipo y trate el caso como posible manipulación del EDR.",
-        "Preserve el archivo del driver, la clave de registro de su servicio y, si es posible, una imagen de memoria antes de eliminar nada.",
+        "Si ningún software aprobado lo explica, preserve el archivo del driver, la clave de registro de su servicio y, si es posible, una imagen de memoria antes de eliminar nada.",
+        "Luego aísle el equipo y trate el caso como posible manipulación del EDR.",
         "Tras verificar, detenga y elimine el servicio y el driver maliciosos, y confirme que las herramientas de seguridad funcionen correctamente.",
         "Restablezca las credenciales usadas en el equipo si hay indicios de manipulación del kernel o de acceso a credenciales.",
         "Active la lista de bloqueo de drivers vulnerables de Microsoft, HVCI o WDAC, y actualice o retire el software de fabricantes que incluya drivers vulnerables."
@@ -61,8 +61,8 @@
         "Approved security testing or research done in a lab or red team exercise."
       ],
       "response_steps": [
-        "If there is no approved software explanation, isolate the host and treat it as a possible EDR-tampering incident.",
-        "Preserve the driver file, its service registry key and, if possible, a memory image before removing anything.",
+        "If there is no approved software explanation, preserve the driver file, its service registry key and, if possible, a memory image before removing anything.",
+        "Then isolate the host and treat it as a possible EDR-tampering incident.",
         "After verification, stop and delete the malicious service and driver, then confirm that security tooling is running correctly.",
         "Reset credentials used on the host if there are signs of kernel tampering or credential access.",
         "Enable the Microsoft vulnerable driver blocklist, HVCI or WDAC, and update or remove vendor software that ships vulnerable drivers."

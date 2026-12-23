@@ -24,7 +24,7 @@
         "Si el archivo sessionresume todavía existe, ábralo. Puede mostrar cuál era el destino y qué cuentas se estaban volcando.",
         "Revise en este equipo, desde 15 minutos antes hasta 15 minutos después del evento, las conexiones salientes SMB, RPC o DRSUAPI hacia controladores de dominio u otros servidores.",
         "En los controladores de dominio afectados, busque en la misma ventana eventos de replicación de directorio (4662 con GUID de replicación), acceso remoto al registro o servicios nuevos.",
-        "Busque alertas previas para el mismo equipo y usuario, incluidos otros indicadores de Impacket: la regla relacionada similar, servicios tipo PsExec o actividad de wmiexec."
+        "Busque alertas previas para el mismo equipo y usuario, incluidos otros indicadores de Impacket: servicios tipo PsExec o actividad de wmiexec."
       ],
       "false_positives": [
         "La regla no indica ninguno. Las pruebas de penetración o ejercicios de red team autorizados que usan secretsdump de Impacket la activan, así que confirme que coincidan con el alcance y el horario aprobados.",
@@ -48,7 +48,7 @@
         "Open the sessionresume file if it still exists. It can show which target and which accounts were being dumped.",
         "Check this host from 15 minutes before to 15 minutes after the event for outbound SMB, RPC or DRSUAPI connections to domain controllers or other servers.",
         "On the targeted domain controllers, look for directory replication events (4662 with replication GUIDs), remote registry access or new services in the same window.",
-        "Search for earlier alerts for the same host and user, including other Impacket indicators such as the related similar rule, PsExec-style services or wmiexec activity."
+        "Search for earlier alerts for the same host and user, including other Impacket indicators such as PsExec-style services or wmiexec activity."
       ],
       "false_positives": [
         "The rule lists none. Authorized penetration tests or red-team exercises that use Impacket secretsdump will trigger it, so confirm against the approved test scope and time window.",

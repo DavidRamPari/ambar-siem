@@ -17,7 +17,7 @@
     "es": {
       "summary": "WerFault.exe creó un archivo cuyo nombre hace referencia a LSASS, probablemente un volcado de memoria de ese proceso. Ese volcado contiene credenciales y es un paso habitual de robo de credenciales.",
       "what_it_detects": "Eventos de creación de archivos en los que Image es C:\\Windows\\System32\\WerFault.exe y TargetFilename contiene '\\lsass' o 'lsass.exe', por ejemplo un archivo .dmp con el nombre lsass.exe.",
-      "why_it_matters": "La memoria de LSASS guarda hashes, tickets Kerberos y a veces contraseñas en texto claro (ATT&CK T1003.001). Herramientas como nanodump pueden hacer que el binario confiable de Windows Error Reporting escriba el volcado, lo que evita abrir LSASS directamente.",
+      "why_it_matters": "La memoria de LSASS guarda hashes, tickets Kerberos y a veces contraseñas en texto claro (ATT&CK T1003.001). Herramientas como nanodump pueden hacer que el binario confiable de Windows Error Reporting escriba el volcado.",
       "triage_steps": [
         "Registre el host, la ruta de TargetFilename, el tamaño y la hora del archivo. Indique si está en una carpeta de WER o en una ubicación inusual, como Temp o un perfil de usuario.",
         "Busque la creación del proceso WerFault.exe y revise su CommandLine, su ParentImage y el usuario. Son sospechosos los parámetros de silent process exit o de crash que apunten al PID de LSASS.",
@@ -41,7 +41,7 @@
     "en": {
       "summary": "WerFault.exe created a file whose name refers to LSASS, most likely a memory dump of the LSASS process. Such a dump holds credential material and is a common credential theft step.",
       "what_it_detects": "File creation events where Image is C:\\Windows\\System32\\WerFault.exe and TargetFilename contains '\\lsass' or 'lsass.exe', for example a .dmp file named after lsass.exe.",
-      "why_it_matters": "LSASS memory holds password hashes, Kerberos tickets and sometimes cleartext credentials (ATT&CK T1003.001). Tools such as nanodump can make the trusted Windows Error Reporting binary write the dump, which avoids opening LSASS directly.",
+      "why_it_matters": "LSASS memory holds password hashes, Kerberos tickets and sometimes cleartext credentials (ATT&CK T1003.001). Tools such as nanodump can make the trusted Windows Error Reporting binary write the dump.",
       "triage_steps": [
         "Record the host, the TargetFilename path, file size and timestamp. Note whether the file is in a WER folder or an unusual location such as Temp or a user profile.",
         "Find the WerFault.exe process creation event: review its CommandLine, ParentImage and user. Silent process exit or crash flags that point to the LSASS PID are suspicious.",

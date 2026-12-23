@@ -31,8 +31,8 @@
         "Una personalización aprobada por los administradores e implementada a través de la aplicación web. Confírmela con los registros de cambios."
       ],
       "response_steps": [
-        "Si el archivo es malicioso, aísle el servidor Exchange o bloquee su acceso externo, y bloquee las IP del atacante en el perímetro.",
-        "Preserve el archivo, los logs de IIS y la memoria antes de eliminar nada. Después ponga en cuarentena el web shell y cualquier otro implante que encuentre.",
+        "Si el archivo es malicioso, preserve el archivo, los logs de IIS y la memoria; luego aísle el servidor Exchange o bloquee su acceso externo, y bloquee las IP del atacante en el perímetro.",
+        "Ponga en cuarentena el web shell y cualquier otro implante que encuentre.",
         "Aplique las actualizaciones y mitigaciones de seguridad vigentes de Exchange, restablezca las credenciales usadas en el servidor y busque movimiento lateral desde él.",
         "Reconstruya el servidor o restáurelo a un estado confiable si el compromiso es profundo, y luego monitoréelo de cerca."
       ],
@@ -55,8 +55,8 @@
         "An administrator-approved customization deployed through the web application. Confirm it against change records."
       ],
       "response_steps": [
-        "If the file is malicious, isolate the Exchange server or block its external access, and block the attacker source IPs at the perimeter.",
-        "Preserve the file, IIS logs and memory before you remove anything. Then quarantine the web shell and any other implants you find.",
+        "If the file is malicious, preserve the file, IIS logs and memory, then isolate the Exchange server or block its external access, and block the attacker source IPs at the perimeter.",
+        "Quarantine the web shell and any other implants you find.",
         "Apply the current Exchange security updates and mitigations, reset credentials used on the server, and look for lateral movement from it.",
         "Rebuild the server or restore it from a known-good state if it was deeply compromised, then monitor it closely."
       ],

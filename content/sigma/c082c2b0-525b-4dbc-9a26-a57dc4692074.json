@@ -24,7 +24,7 @@
         "Revise el árbol de procesos: identifique el ParentImage y el CommandLine completo de finger.exe. Busque cmd.exe, powershell.exe o explorer.exe lanzado desde el cuadro Ejecutar (patrón ClickFix).",
         "Busque salida redirigida a cmd o a un archivo batch, como 'finger usuario@host | cmd', y procesos hijos iniciados en +/- 15 minutos.",
         "Revise los logs de red en busca de conexiones salientes por TCP 79 hacia las IP resueltas. Verifique la reputación y la antigüedad del dominio.",
-        "Revise la clave RunMRU y el historial del navegador para encontrar comandos pegados. Identifique el sitio que llevó al usuario a pegarlos.",
+        "Revise la clave RunMRU y el historial del portapapeles o del navegador para encontrar comandos pegados. Identifique el sitio que llevó al usuario a pegarlos.",
         "Busque en el entorno otros hosts que hayan consultado el mismo QueryName o ejecutado finger.exe, y revise alertas previas de este usuario y host."
       ],
       "false_positives": [
