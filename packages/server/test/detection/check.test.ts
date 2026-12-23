@@ -275,6 +275,15 @@ describe('checking a rule', () => {
     expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
   });
 
+  it('refuses one that is longer than anybody writes, even if it costs nothing', () => {
+    const said = (length: number) => {
+      const text = put("contains: ' -enc '", `re: '^${'a'.repeat(length - 1)}'`);
+      return problems(text).map(({ code }) => code);
+    };
+    expect(said(2_000)).toEqual([]);
+    expect(said(2_001)).toEqual(['too-much']);
+  });
+
   it('stops at the first expression that is too much, however many there are', () => {
     // Each takes a tenth of a second and leaves almost nothing in the memory: all of them would
     // keep the server from the logs for minutes, and this test from ending.

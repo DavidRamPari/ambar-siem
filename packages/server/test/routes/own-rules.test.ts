@@ -1,4 +1,5 @@
 import {
+  MAX_OWN_RULES,
   auditPageSchema,
   exceptionCreatedSchema,
   problemSchema,
@@ -162,6 +163,12 @@ describe('rules written in the dashboard', () => {
       });
     });
 
+    it('waits for its logs as any other, from the moment that it is kept', async () => {
+      await request(app).get('/api/rules').expect(200);
+      await create(rule().replace('product: linux', 'product: windows').replace('sshd', 'sysmon'));
+      expect(await detail()).toMatchObject({ waiting: true });
+    });
+
     it('is among the others, by who wrote it', async () => {
       await create();
       const res = await request(app).get('/api/rules?origin=own').expect(200);
@@ -201,6 +208,20 @@ describe('rules written in the dashboard', () => {
       ]);
       expect((await request(app).get('/api/rules?origin=own')).body).toMatchObject({ items: [] });
       expect(await audit('rule.create')).toEqual([]);
+    });
+
+    it('takes as many as there can be, and not one more', async () => {
+      const many = Array.from({ length: MAX_OWN_RULES }, (_, n) => {
+        const id = `5a5a5a5a-0000-4000-8000-${String(n).padStart(12, '0')}`;
+        return { id, source: rule({ id, name: `rule-${n}`, word: `user${n}` }) };
+      });
+      await db.pool.query(
+        `INSERT INTO own_rules (rule_id, version, source, written_by, written_at)
+         SELECT id, 1, source, 'ana', now() FROM jsonb_to_recordset($1::jsonb) AS t (id text, source text)`,
+        [JSON.stringify(many)],
+      );
+      const res = await request(app).post('/api/rules').send({ source: rule() }).expect(409);
+      expect(refusal(res)?.map(([path]) => path)).toEqual(['too-many']);
     });
 
     it('refuses a second one with the same id', async () => {
@@ -456,10 +477,19 @@ describe('rules written in the dashboard', () => {
       expect(before.logs?.feeds.length).toBeGreaterThan(0);
 
       ({ app } = createTestApp({ pool: db.pool }));
-      await ingest(signIn('backup'));
+      const ts = new Date(Date.now() - 30_000).toISOString().replace('Z', '+00:00');
+      const what = 'TTY=pts/0 ; PWD=/home/ana ; USER=root ; COMMAND=/usr/bin/id';
+      await ingest(signIn('backup'), `${ts} db-01 sudo:      ana : ${what}`);
       const after = await check(rule());
       expect(after.logs).toMatchObject({ arrive: true });
       expect(after.fields).toContain('source.ip');
+      // The other line is of the same file, and of a program that this rule does not look at.
+      const [sudo, sshd] = await events();
+      const others = Object.keys(sudo?.fields ?? {}).filter(
+        (key) => !(key in (sshd?.fields ?? {})),
+      );
+      expect(others.length).toBeGreaterThan(0);
+      expect(after.fields).not.toEqual(expect.arrayContaining(others));
     });
 
     it('says which rules it silences', async () => {
@@ -520,6 +550,34 @@ describe('rules written in the dashboard', () => {
       await ingest(...[50, 49, 48, 20].map((minutes) => signIn('backup', minutes)));
       const res = await tryWith(repeated(), { kind: 'recent' }).expect(200);
       expect(ruleTrySchema.parse(res.body)).toMatchObject({ matched: 1, examples: [] });
+    });
+
+    it('counts what a correlation finds inside the period, and not what its rules do', async () => {
+      await create();
+      const all = repeated().replace('timespan: 5m', 'timespan: 5m\n    generate: true');
+      const week = 7 * 24 * 60;
+      // The first three are whole before it, near enough to be read with it.
+      const before = [week + 4, week + 3, week + 2].map((minutes) => signIn('backup', minutes));
+      await ingest(...before, ...[50, 49, 48].map((minutes) => signIn('backup', minutes)));
+      const res = await tryWith(all, { kind: 'recent' }).expect(200);
+      expect(ruleTrySchema.parse(res.body)).toMatchObject({ hours: 168, matched: 1 });
+    });
+
+    it('shows the closest of the events of its logs, and none of others', async () => {
+      const ts = new Date(Date.now() - 30_000).toISOString().replace('Z', '+00:00');
+      const cron = `${ts} db-01 CRON[9]: pam_unix(cron:session): session opened for user root(uid=0)`;
+      const close = rule().replace(
+        /words:[^]*condition: words/,
+        'who:\n        user.name: backup\n        source.ip: 203.0.113.9\n    condition: who',
+      );
+      const look = async () => {
+        const res = await tryWith(close, { kind: 'recent' }).expect(200);
+        return ruleTrySchema.parse(res.body).examples.map(({ event }) => event.srcIp);
+      };
+      await ingest(cron);
+      expect(await look()).toEqual([]);
+      await ingest(signIn('root', 40), signIn('root', 30, '198.51.100.4'));
+      expect(await look()).toEqual(['203.0.113.9']);
     });
 
     it('goes over a line, or says why it cannot be read', async () => {

@@ -141,8 +141,15 @@ describe('drafts', () => {
       license: 'DRL-1.1',
     });
     // Without them it cannot be kept.
-    const without = (text ?? '').replace(`${record?.meta.author}, `, '');
-    expect(errorsOf(without).map(({ code }) => code)).toEqual(['attribution']);
+    const without = [
+      (text ?? '').replace(`${record?.meta.author}, `, ''),
+      (text ?? '').replace(/^license: .*\n/m, ''),
+      (text ?? '').replace(record?.meta.url ?? '', 'https://example.com'),
+    ];
+    for (const one of without) {
+      expect(one).not.toBe(text);
+      expect(new Set(errorsOf(one).map(({ code }) => code))).toEqual(new Set(['attribution']));
+    }
   });
 
   it('writes a rule that matches the event that it begins with', () => {
