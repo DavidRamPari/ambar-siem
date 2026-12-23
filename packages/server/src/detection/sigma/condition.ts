@@ -55,6 +55,9 @@ export function tokenizeCondition(text: string): Token[] {
   return tokens;
 }
 
+/** Parentheses and `not` inside each other. Nobody writes this many, and each takes some stack. */
+const MAX_DEPTH = 100;
+
 const KEYWORDS = new Set(['and', 'or', 'not', 'of', 'them']);
 const QUANTIFIERS = new Set(['1', 'any', 'all']);
 
@@ -84,6 +87,7 @@ export function identifierPatternMatches(pattern: string, name: string): boolean
 export function parseCondition(text: string, identifiers: readonly string[]): ConditionNode {
   const tokens = tokenizeCondition(text);
   let pos = 0;
+  let depth = 0;
 
   const peek = (): Token | undefined => tokens[pos];
   const isWord = (token: Token | undefined, lower: string) =>
@@ -111,11 +115,17 @@ export function parseCondition(text: string, identifiers: readonly string[]): Co
   }
 
   function parseNot(): ConditionNode {
+    depth += 1;
+    if (depth > MAX_DEPTH) return fail('too many parentheses');
+    let node: ConditionNode;
     if (isWord(peek(), 'not')) {
       pos += 1;
-      return { op: 'not', arg: parseNot() };
+      node = { op: 'not', arg: parseNot() };
+    } else {
+      node = parsePrimary();
     }
-    return parsePrimary();
+    depth -= 1;
+    return node;
   }
 
   function parseQuantifier(quantifier: string): ConditionNode {

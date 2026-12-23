@@ -13,3 +13,4 @@ export * from './search.js';
 export * from './why.js';
 export * from './archive.js';
 export * from './coverage.js';
+export * from './own-rules.js';

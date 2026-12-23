@@ -71,6 +71,14 @@ const REGEX_FLAGS: Readonly<Record<string, keyof RegexFlags>> = {
   dotall: 'dotAll',
 };
 
+/** All that a rule can write after the name of a field. */
+export const MODIFIERS: readonly string[] = [
+  ...STRING_TRANSFORMS,
+  ...NUMERIC_OPERATORS,
+  ...Object.keys(REGEX_FLAGS),
+  ...['re', 'cidr', 'exists', 'fieldref', 'all', 'cased'],
+];
+
 type ValueType = 'string' | 're' | 'cidr' | 'exists' | 'numeric' | 'fieldref';
 
 export interface ModifierPlan {
