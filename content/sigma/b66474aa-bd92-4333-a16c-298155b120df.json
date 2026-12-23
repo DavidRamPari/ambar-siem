@@ -20,7 +20,7 @@
       "why_it_matters": "Colibri Loader usó esta técnica: deja un ejecutable llamado Get-Variable.exe en una carpeta incluida en PATH (por ejemplo %LOCALAPPDATA%\\Microsoft\\WindowsApps). Al iniciar PowerShell, el orden de búsqueda de comandos ejecuta ese binario. Corresponde a Scheduled Task (T1053.005) y PowerShell (T1059.001) con fines de persistencia.",
       "triage_steps": [
         "Revise CommandLine, Image y el usuario del evento; confirme que PowerShell se lanzó sin -File, -Command ni -EncodedCommand.",
-        "Identifique la tarea programada responsable: consulte el evento 4698/106 de TaskScheduler y revise C:\\Windows\\System32\\Tasks buscando la acción con esa línea de comandos.",
+        "Identifique la tarea programada responsable: consulte el evento 4698 de Security o el 106 de TaskScheduler y revise C:\\Windows\\System32\\Tasks buscando la acción con esa línea de comandos.",
         "Busque Get-Variable.exe u otros ejecutables con nombres de cmdlets en %LOCALAPPDATA%\\Microsoft\\WindowsApps y en las demás carpetas del PATH del usuario.",
         "Revise los procesos hijos de ese powershell.exe en el mismo host dentro de +/- 15 minutos, especialmente binarios ubicados en perfiles de usuario.",
         "Obtenga el hash de cualquier binario sospechoso y consulte su reputación; revise la firma digital y la fecha de creación.",

@@ -31,7 +31,7 @@
         "Herramientas internas de desarrollo, empaquetado o pruebas que copian DLL del sistema a carpetas de usuario; verifique con el equipo responsable."
       ],
       "response_steps": [
-        "Confirme la malicia mediante hash, firma y proceso creador antes de actuar; preserve una copia de la DLL para análisis.",
+        "Confirme que es malicioso mediante hash, firma y proceso creador antes de actuar; preserve una copia de la DLL para análisis.",
         "Si se confirma, aísle el endpoint y finalice los procesos de Teams u OneDrive que hayan cargado la DLL.",
         "Elimine o ponga en cuarentena la DLL y cualquier otro artefacto relacionado; busque el mismo hash o ruta en otros equipos.",
         "Restablezca las credenciales del usuario afectado y revise persistencias adicionales; reinstale Teams u OneDrive si su integridad es dudosa."

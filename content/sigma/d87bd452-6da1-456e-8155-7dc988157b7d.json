@@ -14,10 +14,10 @@
     "es": {
       "summary": "Un proceso se creó con una línea de comandos que llama a la función ShellExec_RunDLL de shell32.dll para lanzar otra herramienta o una ruta sospechosa. Esta técnica de ejecución indirecta se observó en la campaña Raspberry Robin.",
       "what_it_detects": "Eventos process_creation cuyo CommandLine contiene 'ShellExec_RunDLL' y además alguno de estos valores: \\Desktop\\, \\Temp\\, \\Users\\Public\\, comspec, iex, Invoke-, msiexec, odbcconf o regsvr32.",
-      "why_it_matters": "ShellExec_RunDLL deja que rundll32 lance cualquier programa, así el proceso hijo queda colgado de un binario firmado por Microsoft. Es ejecución por proxy de binario del sistema (Rundll32) para evadir defensas. Raspberry Robin la usó para lanzar msiexec y descargar payloads.",
+      "why_it_matters": "ShellExec_RunDLL deja que rundll32 lance cualquier programa, así el proceso hijo queda colgado de un binario firmado por Microsoft. Es ejecución por proxy de binario del sistema (Rundll32) para evadir defensas. Raspberry Robin la usó para lanzar odbcconf.exe, que cargaba su DLL maliciosa.",
       "triage_steps": [
         "Lea el CommandLine completo: identifique el programa que se lanza (msiexec, regsvr32, odbcconf, cmd, PowerShell) y sus argumentos, URLs o rutas.",
-        "Revise ParentImage y la cadena de procesos. Que explorer.exe abra un LNK desde una unidad USB, o que el padre sea cmd.exe, encaja con Raspberry Robin.",
+        "Revise ParentImage y la cadena de procesos. Que explorer.exe abra un LNK desde una unidad USB, o que el padre sea fodhelper.exe, encaja con Raspberry Robin.",
         "Identifique los procesos hijos que creó rundll32.exe en el mismo host dentro de +/- 15 minutos, sobre todo msiexec con URLs remotas.",
         "Revise las conexiones de red del host en la misma ventana: dominios poco comunes, URLs cortas o puertos no estándar en las solicitudes de msiexec.",
         "Obtenga el hash de los archivos que se referencian en \\Temp\\, \\Users\\Public\\ o \\Desktop\\ y consúltelo en sus fuentes de inteligencia.",
@@ -39,10 +39,10 @@
     "en": {
       "summary": "A process was started with a command line that calls the shell32.dll ShellExec_RunDLL function to launch another tool or a suspicious path. The Raspberry Robin campaign used this indirect execution technique.",
       "what_it_detects": "process_creation events whose CommandLine contains 'ShellExec_RunDLL' plus at least one of: \\Desktop\\, \\Temp\\, \\Users\\Public\\, comspec, iex, Invoke-, msiexec, odbcconf or regsvr32.",
-      "why_it_matters": "ShellExec_RunDLL lets rundll32 launch any program, so the child process hangs off a Microsoft-signed binary. This is system binary proxy execution through Rundll32, used to evade defenses. Raspberry Robin used it to start msiexec and download payloads.",
+      "why_it_matters": "ShellExec_RunDLL lets rundll32 launch any program, so the child process hangs off a Microsoft-signed binary. This is system binary proxy execution through Rundll32, used to evade defenses. Raspberry Robin used it to start odbcconf.exe, which loaded its malicious DLL.",
       "triage_steps": [
         "Read the full CommandLine: identify the program being launched (msiexec, regsvr32, odbcconf, cmd, PowerShell) and its arguments, URLs or paths.",
-        "Review ParentImage and the process chain. explorer.exe opening a LNK from a USB drive, or cmd.exe as the parent, fits Raspberry Robin.",
+        "Review ParentImage and the process chain. explorer.exe opening a LNK from a USB drive, or fodhelper.exe as the parent, fits Raspberry Robin.",
         "List the child processes rundll32.exe created on the same host within +/- 15 minutes, especially msiexec with remote URLs.",
         "Check the host's network connections in the same window: rare domains, short URLs or non-standard ports in msiexec requests.",
         "Hash any files referenced in \\Temp\\, \\Users\\Public\\ or \\Desktop\\ and check the hashes against threat intelligence.",

@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se usó schtasks.exe para crear una tarea programada que se ejecuta como SYSTEM y lanza un archivo desde C:\\Users\\<usuario>\\AppData\\Local. Es un patrón típico de persistencia y escalamiento de privilegios de malware como QBot.",
       "what_it_detects": "Ejecuciones de schtasks.exe cuyo CommandLine contiene /Create, /RU, /TR, una ruta C:\\Users\\...\\AppData\\Local\\ y la cuenta 'NT AUTHORITY\\SYSTEM' o ' SYSTEM '. Se excluye la tarea TVInstallRestore del instalador de TeamViewer.",
-      "why_it_matters": "Si un binario ubicado en una carpeta que el usuario puede escribir se ejecuta como SYSTEM, el atacante obtiene persistencia y el máximo privilegio local (ATT&CK T1053.005, tarea programada). Cualquier usuario podría reemplazar ese archivo.",
+      "why_it_matters": "Si un binario ubicado en una carpeta que el usuario puede escribir se ejecuta como SYSTEM, el atacante obtiene persistencia y el máximo privilegio local (ATT&CK T1053.005, tarea programada). Además, el dueño del perfil puede reemplazar ese archivo sin ser administrador.",
       "triage_steps": [
         "Revise el CommandLine: nombre de la tarea (/TN), binario de /TR, disparador (/SC) y cuenta de /RU.",
         "Identifique ParentImage y la cadena completa de procesos: ¿la tarea la creó cmd, PowerShell, un documento de Office o un proceso que corre desde AppData?",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "schtasks.exe created a scheduled task that runs as SYSTEM and launches a file from C:\\Users\\<user>\\AppData\\Local. Malware such as QBot uses this pattern for persistence and privilege escalation.",
       "what_it_detects": "schtasks.exe executions whose CommandLine contains /Create, /RU, /TR, a C:\\Users\\...\\AppData\\Local\\ path and the account 'NT AUTHORITY\\SYSTEM' or ' SYSTEM '. The TeamViewer installer's TVInstallRestore task is excluded.",
-      "why_it_matters": "A binary in a user-writable folder that runs as SYSTEM gives the attacker persistence and the highest local privilege (ATT&CK T1053.005, Scheduled Task). Any user could also replace that file.",
+      "why_it_matters": "A binary in a user-writable folder that runs as SYSTEM gives the attacker persistence and the highest local privilege (ATT&CK T1053.005, Scheduled Task). The profile's owner can also replace that file without admin rights.",
       "triage_steps": [
         "Review the CommandLine: task name (/TN), the /TR binary, the trigger (/SC) and the /RU account.",
         "Identify ParentImage and the full process tree: was the task created by cmd, PowerShell, an Office document or a process running from AppData?",

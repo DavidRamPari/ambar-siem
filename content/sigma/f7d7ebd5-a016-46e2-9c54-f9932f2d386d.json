@@ -20,7 +20,7 @@
       "triage_steps": [
         "Revise CommandLine: identifique -L o -R, el host y puerto de destino, el usuario SSH y el servidor remoto (IP o dominio).",
         "Valide la ruta de Image: ssh.exe legítimo suele estar en C:\\Windows\\System32\\OpenSSH; otra ubicación o un hash desconocido es sospechoso.",
-        "Examine ParentImage y la cadena de procesos: cmd.exe, powershell.exe o un proceso de oficina como padre requieren mayor atención.",
+        "Examine ParentImage y la cadena de procesos: cmd.exe, powershell.exe o un proceso de Office como padre requieren mayor atención.",
         "Identifique al usuario y confirme si es administrador o personal de TI con motivo legítimo para usar túneles SSH.",
         "Revise conexiones de red salientes del host hacia el servidor SSH (puerto 22 u otro) y su reputación.",
         "Busque inicios de sesión RDP (Event ID 4624 tipo 10, 1149) desde 127.0.0.1 o ::1 en el mismo host +/- 15 minutos.",

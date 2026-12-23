@@ -32,7 +32,7 @@
         "Instaladores que usan esentutl.exe para copiar archivos que incluyen scripts."
       ],
       "response_steps": [
-        "Confirme la malicia con la línea de comandos, el contenido del archivo y la cadena de procesos antes de actuar.",
+        "Confirme que es malicioso con la línea de comandos, el contenido del archivo y la cadena de procesos antes de actuar.",
         "Si es malicioso, aísle el endpoint y ponga en cuarentena el script tras conservar una copia y su hash.",
         "Bloquee URL, dominios y hashes relacionados; busque el mismo TargetFilename o hash en otros equipos.",
         "Elimine la persistencia creada por el script, restablezca credenciales expuestas y restaure el equipo a un estado confiable si es necesario."

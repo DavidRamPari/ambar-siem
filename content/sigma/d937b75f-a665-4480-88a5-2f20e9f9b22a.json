@@ -20,7 +20,7 @@
       "triage_steps": [
         "Revise el CommandLine: identifique el servicio objetivo y el nuevo binPath o comando de falla. Anote cualquier ejecutable en rutas escribibles por usuarios, como Users, Public, Temp o AppData.",
         "Identifique el User y el ParentImage. Un padre cmd.exe o powershell.exe de una sesión interactiva o remota es más sospechoso que un agente de gestión conocido.",
-        "Verifique si el cambio se aplicó: busque cambios en el registro HKLM\\SYSTEM\\CurrentControlSet\\Services\\<nombre>\\ImagePath o FailureCommand, o los eventos 7040/7045 de ese servicio.",
+        "Verifique si el cambio se aplicó: busque cambios en el registro HKLM\\SYSTEM\\CurrentControlSet\\Services\\<nombre>\\ImagePath o FailureCommand.",
         "Busque en el mismo host, en +/- 15 minutos, sc start/stop, reinicios del servicio o procesos nuevos iniciados por services.exe con integridad SYSTEM.",
         "Calcule el hash del binario referenciado y revise su reputación, firmante y fecha de creación. Averigüe también quién lo escribió en el disco.",
         "Revise la DACL del servicio (sc sdshow <nombre>) para confirmar si los usuarios no administradores pueden modificar su configuración.",
@@ -46,7 +46,7 @@
       "triage_steps": [
         "Read the CommandLine: find the target service name and the new binPath or failure command. Note any executable in user-writable paths such as Users, Public, Temp or AppData.",
         "Identify the User and ParentImage. A cmd.exe or powershell.exe parent from an interactive or remote session is more suspicious than a known management agent.",
-        "Check whether the change succeeded: look for registry changes to HKLM\\SYSTEM\\CurrentControlSet\\Services\\<name>\\ImagePath or FailureCommand, or event 7040/7045 for that service.",
+        "Check whether the change succeeded: look for registry changes to HKLM\\SYSTEM\\CurrentControlSet\\Services\\<name>\\ImagePath or FailureCommand.",
         "Look on the same host within +/- 15 minutes for sc start/stop, service restarts, or new processes started by services.exe with SYSTEM integrity.",
         "Hash the referenced binary and check its reputation, signer and creation time. Also find out who wrote it to disk.",
         "Check the service's DACL (sc sdshow <name>) to confirm whether non-admins have write access to its configuration.",

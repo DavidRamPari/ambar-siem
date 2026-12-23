@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Verifique la legitimidad del archivo (firma, proveedor, ticket de cambio) antes de actuar.",
-        "Si es malicioso, aísle el endpoint, termine el proceso rundll32 y preserve el archivo DLL/CPL y la memoria para análisis.",
+        "Si es malicioso, aísle el endpoint, preserve el archivo DLL/CPL y la memoria para análisis y después termine el proceso rundll32.",
         "Elimine el archivo y los mecanismos de persistencia asociados; bloquee el hash y los dominios o IP contactados.",
         "Restablezca las credenciales del usuario afectado si hay indicios de robo de credenciales y busque el mismo IOC en toda la flota."
       ],
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Check that the file is legitimate (signature, vendor, change ticket) before acting.",
-        "If it is malicious, isolate the endpoint, kill the rundll32 process, and keep the DLL/CPL file and a memory capture for analysis.",
+        "If it is malicious, isolate the endpoint, keep the DLL/CPL file and a memory capture for analysis, then kill the rundll32 process.",
         "Remove the file and any related persistence. Block the hash and any contacted domains or IPs.",
         "If credential theft is suspected, reset the user's credentials. Hunt for the same IOCs across the fleet."
       ],

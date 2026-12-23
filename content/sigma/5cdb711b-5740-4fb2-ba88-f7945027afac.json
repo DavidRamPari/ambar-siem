@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del sistema o el equipo de TI si la ejecución desde ese recurso está autorizada y documentada.",
-        "Si no es legítima, aísle el endpoint y bloquee el host o IP del servidor UNC en firewall y proxy, incluido el tráfico SMB/WebDAV saliente.",
         "Preserve la DLL, la memoria del proceso y los eventos relevantes antes de cualquier limpieza.",
+        "Si no es legítima, aísle el endpoint y bloquee el host o IP del servidor UNC en firewall y proxy, incluido el tráfico SMB/WebDAV saliente.",
         "Elimine mecanismos de persistencia creados por el proceso y restablezca las credenciales del usuario afectado si hubo exposición.",
         "Busque la misma ruta UNC y el mismo hash en todo el entorno y documente los indicadores."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Ask the system owner or IT whether running code from that share is authorized and documented.",
-        "If it is not legitimate, isolate the endpoint and block the UNC host or IP at the firewall and proxy, including outbound SMB and WebDAV.",
         "Preserve the DLL, process memory and relevant events before you clean anything up.",
+        "If it is not legitimate, isolate the endpoint and block the UNC host or IP at the firewall and proxy, including outbound SMB and WebDAV.",
         "Remove any persistence the process created. Reset the user's credentials if they may have been exposed.",
         "Search the whole environment for the same UNC path and hash, and record the indicators."
       ],
