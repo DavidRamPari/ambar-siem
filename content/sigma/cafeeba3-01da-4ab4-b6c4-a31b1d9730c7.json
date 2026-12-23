@@ -32,7 +32,7 @@
         "Scripts de despliegue o migración de impresoras documentados que usan PrintBrm.exe con archivos ZIP."
       ],
       "response_steps": [
-        "Confirme con el usuario o el equipo de impresión si la ejecución estaba autorizada y en un ventana de cambio.",
+        "Confirme con el usuario o el equipo de impresión si la ejecución estaba autorizada y en una ventana de cambio.",
         "Si no se puede justificar, aísle el endpoint y preserve el ZIP, el contenido extraído y los ADS para su análisis.",
         "Bloquee la IP o el recurso compartido remoto involucrado y busque el mismo hash o las mismas rutas en otros hosts.",
         "Elimine los artefactos maliciosos confirmados, restablezca credenciales si hubo uso indebido y considere restringir PrintBrm.exe en estaciones de trabajo con AppLocker o WDAC."

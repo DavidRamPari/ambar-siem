@@ -34,7 +34,7 @@
         "Confirme con el responsable del host o el equipo de red team si la ejecución estaba autorizada.",
         "Si no lo estaba, aísle el endpoint, preserve el binario, la memoria y las salidas generadas.",
         "Restablezca las credenciales de los usuarios afectados, credenciales guardadas, claves RDP/KeePass y revoque los certificados expuestos.",
-        "Si se usó backupkey o /pvk:, escale como compromiso de dominio; la rotación de la clave de respaldo DPAPI requiere un plan formal."
+        "Si se usó backupkey o /pvk:, escale como compromiso de dominio: Microsoft no ofrece un método soportado para rotar la clave de respaldo DPAPI y recomienda migrar a un dominio nuevo."
       ],
       "severity_rationale": "Nivel alto porque es una herramienta ofensiva conocida con escaso uso legítimo y cuyo éxito expone secretos de usuarios o del dominio."
     },
@@ -58,7 +58,7 @@
         "Confirm with the host owner or red team whether the execution was authorized.",
         "If not, isolate the endpoint and preserve the binary, memory and any output files.",
         "Reset affected user passwords and saved credentials, rotate RDP/KeePass secrets and revoke exposed certificates.",
-        "If backupkey or /pvk: was used, escalate as a domain compromise; rotating the DPAPI backup key needs a formal plan."
+        "If backupkey or /pvk: was used, escalate as a domain compromise: Microsoft offers no supported way to rotate the DPAPI backup key and recommends migrating to a new domain."
       ],
       "severity_rationale": "High fits because this is a known offensive tool with little legitimate use, and success exposes user or domain secrets."
     }

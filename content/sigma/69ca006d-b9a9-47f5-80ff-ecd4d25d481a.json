@@ -34,7 +34,7 @@
         "Si no hay autorización documentada, trate el evento como incidente y aísle el endpoint de la red.",
         "Deshabilite temporalmente o restablezca la cuenta involucrada y revise sus sesiones activas.",
         "Ponga en cuarentena el binario tras preservar una copia y su hash para análisis forense.",
-        "Busque el hash y el OriginalFileName en toda la flota y revise los DCs por consultas anómalas.",
+        "Busque el hash y el OriginalFileName en toda la flota y revise si hay consultas anómalas en los DCs.",
         "Erradique persistencia o implantes encontrados y restaure el equipo antes de reconectarlo."
       ],
       "severity_rationale": "El nivel high es adecuado porque TruffleSnout es una herramienta ofensiva sin uso administrativo legítimo y su ejecución indica reconocimiento activo de AD."

@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del host o con el equipo de red team si la ejecución estaba autorizada.",
-        "Si no lo estaba, aísle el endpoint y bloquee en el firewall o proxy la IP o el dominio remotos del túnel.",
-        "Preserve el binario, la memoria y los logs antes de terminar el proceso y eliminar el archivo.",
+        "Si no lo estaba, capture la memoria si es posible, aísle el endpoint y bloquee en el firewall o proxy la IP o el dominio remotos del túnel.",
+        "Preserve el binario y los logs antes de terminar el proceso y eliminar el archivo.",
         "Restablezca las credenciales del usuario afectado y revise si hubo movimiento lateral a través del túnel.",
         "Busque el mismo hash y el mismo valor de Product en toda la flota y restaure el equipo desde una base confiable si se confirma el compromiso."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the host owner or the red team whether the execution was authorized.",
-        "If it was not, isolate the endpoint and block the remote tunnel IP or domain at the firewall or proxy.",
-        "Preserve the binary, memory and logs before killing the process and deleting the file.",
+        "If it was not, capture memory if possible, then isolate the endpoint and block the remote tunnel IP or domain at the firewall or proxy.",
+        "Preserve the binary and logs before killing the process and deleting the file.",
         "Reset the affected user's credentials and check for lateral movement through the tunnel.",
         "Hunt for the same hash and Product value across the fleet; rebuild the host from a trusted baseline if compromise is confirmed."
       ],

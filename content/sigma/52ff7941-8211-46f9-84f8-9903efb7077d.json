@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del equipo y el equipo de seguridad si hay un ejercicio autorizado; si no lo hay, trátelo como incidente.",
-        "Aísle el endpoint y suspenda o revoque las credenciales del usuario implicado tras validar la actividad.",
-        "Preserve evidencia (binario, memoria del proceso hijo, eventos) antes de terminar procesos o eliminar archivos.",
+        "Capture la memoria del proceso hijo si es posible, aísle el endpoint y suspenda o revoque las credenciales del usuario implicado tras validar la actividad.",
+        "Preserve evidencia (binario, eventos) antes de terminar procesos o eliminar archivos.",
         "Elimine la herramienta y los mecanismos de persistencia encontrados; busque el mismo hash en toda la flota.",
         "Restablezca contraseñas si el hijo corrió con privilegios elevados y monitoree el host para detectar recurrencia."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Ask the host owner and security team whether an authorized exercise is running. If not, treat it as an incident.",
-        "Isolate the endpoint and suspend or revoke the involved user's credentials once the activity is validated.",
-        "Preserve evidence (binary, child process memory, events) before you kill processes or delete files.",
+        "Capture the child process memory if possible, then isolate the endpoint and suspend or revoke the involved user's credentials once the activity is validated.",
+        "Preserve evidence (binary, events) before you kill processes or delete files.",
         "Remove the tool and any persistence you find, then hunt for the same hash across the fleet.",
         "Reset credentials if the child ran with elevated privileges, and watch the host for recurrence."
       ],
