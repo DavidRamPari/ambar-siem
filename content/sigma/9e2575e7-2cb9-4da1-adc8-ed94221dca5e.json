@@ -43,7 +43,7 @@
     "en": {
       "summary": "A new Windows Firewall rule was added for an executable in a folder commonly used for malware staging, such as Temp, Users\\Public or PerfLogs. Rules with Action Block are excluded, so this rule most likely allows traffic.",
       "what_it_detects": "Windows Firewall with Advanced Security events 2004, 2071 or 2097 where ApplicationPath contains a suspicious folder (PerfLogs, Temp, Tmp, Users\\Public, Windows\\Tasks, Windows\\Temp, AppData\\Local\\Temp) and Action is not 2 (Block).",
-      "why_it_matters": "Attackers add firewall exceptions so implants can accept inbound connections or reach command and control without being blocked. This weakens host defenses (tagged ATT&CK T1686.003, firewall modification) and often follows initial execution from a temporary or public folder.",
+      "why_it_matters": "Attackers add firewall exceptions so implants can accept inbound connections or reach command and control without being blocked. This weakens host defenses (tagged ATT&CK T1686.003, firewall modification).",
       "triage_steps": [
         "Read ApplicationPath, RuleName, Direction, Protocol, LocalPorts, RemotePorts and Profiles. Inbound allow rules on any port or all profiles carry the most risk.",
         "Identify ModifyingUser and ModifyingApplication. Check whether netsh.exe, PowerShell, an installer or an unknown binary created the rule.",

@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirme con el titular de la cuenta y con TI si la sesión y el túnel estaban autorizados.",
-        "Si no lo estaban, cierre la sesión, aísle el equipo mediante el EDR y deshabilite o restablezca las credenciales de la cuenta afectada.",
+        "Si no lo estaban, registre los procesos y conexiones activos, cierre la sesión, aísle el equipo mediante el EDR y deshabilite o restablezca las credenciales de la cuenta afectada.",
         "Elimine binarios de túnel, reglas portproxy y persistencia solo después de preservar evidencia (binarios, hash, líneas de comando, conexiones).",
         "Identifique el extremo externo del túnel, bloquéelo y determine qué otros equipos lo contactaron antes de restablecer el acceso normal."
       ],
@@ -58,7 +58,7 @@
       ],
       "response_steps": [
         "Confirm with the account owner and IT whether the session and tunnel were authorized.",
-        "If unauthorized, log off the session, isolate the host through EDR and disable or reset the affected account's credentials.",
+        "If unauthorized, record the running processes and connections, log off the session, isolate the host through EDR and disable or reset the affected account's credentials.",
         "Remove tunnelling binaries, portproxy rules and persistence only after collecting evidence (binaries, hashes, command lines, network connections).",
         "Find the external endpoint of the tunnel, block it, and scope other hosts that contacted it before restoring normal access."
       ],

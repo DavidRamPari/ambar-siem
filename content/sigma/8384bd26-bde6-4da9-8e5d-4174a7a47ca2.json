@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Antes de actuar, confirme qué proceso hizo la consulta y si el uso está autorizado.",
-        "Si no está autorizado o es sospechoso, aísle el equipo desde el EDR y bloquee los dominios de gateway y las IP resueltas en DNS y en el proxy.",
-        "Recolecte el binario, los artefactos de persistencia y la memoria. Elimine el malware o el software Tor no aprobado y restablezca las credenciales que pudieran estar expuestas.",
+        "Si no está autorizado o es sospechoso, recolecte la memoria, el binario y los artefactos de persistencia; luego aísle el equipo desde el EDR y bloquee los dominios de gateway y las IP resueltas en DNS y en el proxy.",
+        "Elimine el malware o el software Tor no aprobado y restablezca las credenciales que pudieran estar expuestas.",
         "Si encuentra cifrado de archivos, restaure desde respaldos confiables. Después, agregue los dominios de gateway a listas de bloqueo monitoreadas."
       ],
       "severity_rationale": "El nivel alto es adecuado porque un endpoint corporativo casi nunca tiene un motivo legítimo para resolver nombres onion o Tor2Web, y estas consultas son típicas del C2 de malware y del ransomware."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm the requesting process and whether the use is authorized before you take any action.",
-        "If it is unauthorized or suspicious, isolate the host through EDR and block the gateway domains and resolved IPs at the DNS and proxy layers.",
-        "Collect the binary, persistence artifacts and memory. Remove the malware or unapproved Tor software and reset credentials that may be exposed.",
+        "If it is unauthorized or suspicious, collect memory, the binary and persistence artifacts, then isolate the host through EDR and block the gateway domains and resolved IPs at the DNS and proxy layers.",
+        "Remove the malware or unapproved Tor software and reset credentials that may be exposed.",
         "Restore from known-good backups if encryption is found. Then add the gateway domains to monitored blocklists."
       ],
       "severity_rationale": "High fits because business endpoints rarely have a legitimate reason to resolve onion or Tor2Web names, and these lookups are typical of malware C2 and ransomware."

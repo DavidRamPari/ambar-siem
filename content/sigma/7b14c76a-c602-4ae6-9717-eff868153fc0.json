@@ -22,7 +22,7 @@
       "triage_steps": [
         "Confirme el EventID, el valor de FilterName o ProviderContextName, el host, la hora y el ChangeType (agregado o eliminado).",
         "Identifique el ProcessId y el usuario del evento; correlacione con eventos 4688 o Sysmon 1 para obtener la imagen, el CommandLine, el proceso padre y el hash.",
-        "Revise el mismo host +/- 15 minutos: nuevos procesos con SYSTEM, eventos 4624/4672, uso de runas o shells creados por procesos no habituales.",
+        "Revise el mismo host +/- 15 minutos: nuevos procesos con SYSTEM, eventos 4624/4672 y shells creados por procesos no habituales.",
         "Verifique si el binario está firmado, su ruta (Temp, Downloads, perfiles de usuario) y busque el hash en las demás endpoints.",
         "Pivote por el usuario: inicios de sesión recientes, origen RDP o remoto y alertas previas para la misma cuenta o host.",
         "Busque acciones posteriores con privilegios: acceso a LSASS, creación de servicios o tareas, cambios en las cuentas locales."

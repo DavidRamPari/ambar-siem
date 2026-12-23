@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del activo o con TI si la imagen es esperada. Documente el hash y la ruta.",
-        "Si es desconocida o maliciosa, aísle el host desde el EDR y detenga o deshabilite el servicio o driver que la carga.",
-        "Preserve el archivo y la memoria antes de eliminar nada. Elimine la imagen y su persistencia solo cuando el análisis confirme que es maliciosa.",
+        "Si es desconocida o maliciosa, preserve el archivo y la memoria; luego aísle el host desde el EDR y detenga o deshabilite el servicio o driver que la carga.",
+        "Elimine la imagen y su persistencia solo cuando el análisis confirme que es maliciosa.",
         "Restablezca las credenciales usadas en el host. Si el kernel pudo verse comprometido, reconstruya el equipo y luego bloquee el hash mediante la política de control de aplicaciones."
       ],
       "severity_rationale": "El nivel alto es adecuado porque en equipos administrados la carga de código sin firma debería ser rara y suele implicar manipulación privilegiada, mientras que las causas legítimas son pocas y fáciles de identificar."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm with the asset owner or IT whether the image is expected. Document the hash and path.",
-        "If it is unknown or malicious, isolate the host through EDR and stop or disable the service or driver that loads the image.",
-        "Preserve the file and memory before you remove anything. Remove the image and its persistence only after analysis confirms it is malicious.",
+        "If it is unknown or malicious, preserve the file and memory, then isolate the host through EDR and stop or disable the service or driver that loads the image.",
+        "Remove the image and its persistence only after analysis confirms it is malicious.",
         "Reset credentials used on the host. If the kernel may be compromised, rebuild the host, then block the hash with application control policy."
       ],
       "severity_rationale": "High fits because unsigned code loading should be rare on managed systems and often means privileged tampering, while legitimate causes are few and can be identified."

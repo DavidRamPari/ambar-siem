@@ -34,7 +34,7 @@
         "Confirme con el responsable del activo si el driver y la configuración de firmas relajada están aprobados y documentados.",
         "Si no están aprobados, aísle el host de la red. Capture una imagen de memoria antes de reiniciar, porque un implante de kernel podría no sobrevivir al reinicio.",
         "Deshabilite el servicio del driver y recolecte el .sys y los artefactos relacionados para su análisis.",
-        "Si se confirma que el driver es malicioso, reinstale el host desde una imagen limpia. Después de una limpieza, la persistencia en el kernel no es confiable.",
+        "Si se confirma que el driver es malicioso, reinstale el host desde una imagen limpia. Con persistencia en el kernel, una limpieza no deja el equipo confiable.",
         "Vuelva a activar la validación de firmas y Secure Boot. Restablezca las credenciales usadas en el host y busque el hash en toda la flota."
       ],
       "severity_rationale": "El nivel alto es adecuado porque un driver sin firmar en el kernel da control total del sistema y rara vez es legítimo en producción."

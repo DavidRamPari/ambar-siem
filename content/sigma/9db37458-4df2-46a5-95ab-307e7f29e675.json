@@ -32,8 +32,8 @@
         "Pruebas autorizadas de red team o de validación de detecciones; confírmelas con el responsable antes de cerrar."
       ],
       "response_steps": [
-        "Escale como incidente. Aísle el servidor Exchange o restrinja su exposición a Internet tras coordinar con el equipo de mensajería.",
-        "Preserve evidencia: copias del log, archivos .aspx sospechosos con sus hashes, logs de IIS y memoria si es posible.",
+        "Escale como incidente y preserve evidencia: copias del log, archivos .aspx sospechosos con sus hashes, logs de IIS y memoria si es posible.",
+        "Aísle el servidor Exchange o restrinja su exposición a Internet tras coordinar con el equipo de mensajería.",
         "Restaure ExternalUrl a su valor legítimo y elimine los archivos de webshell solo después de recolectar la evidencia.",
         "Restablezca las credenciales de la cuenta que ejecutó el cmdlet y de las cuentas privilegiadas expuestas en el servidor.",
         "Aplique las actualizaciones de seguridad de Exchange pendientes y busque la misma actividad en otros servidores Exchange."
@@ -58,8 +58,8 @@
         "Authorized red team or detection validation tests. Confirm with the test owner before closing."
       ],
       "response_steps": [
-        "Escalate as an incident. Work with the messaging team to isolate the Exchange server or restrict its internet exposure.",
-        "Preserve evidence: log copies, suspicious .aspx files and their hashes, IIS logs and, if possible, memory.",
+        "Escalate as an incident and preserve evidence: log copies, suspicious .aspx files and their hashes, IIS logs and, if possible, memory.",
+        "Work with the messaging team to isolate the Exchange server or restrict its internet exposure.",
         "After collecting evidence, set ExternalUrl back to its legitimate value and remove the web shell files.",
         "Reset credentials for the account that ran the cmdlet and for privileged accounts exposed on the server.",
         "Install pending Exchange security updates and check other Exchange servers for the same activity."
