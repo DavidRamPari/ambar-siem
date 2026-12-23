@@ -28,7 +28,7 @@ import { CENTINELA_FIXTURE_RULES, centinelaRuleSource } from './centinela-rules'
 import { SIGMAHQ_FIXTURE_RULES } from './sigma-rules';
 
 /** Commit of the vendored SigmaHQ subset (rules/sigma/README.md). */
-export const SIGMAHQ_COMMIT = '05d1031f537e830b76da53bae2400c5814c89165';
+export const SIGMAHQ_COMMIT = '7e5653f48a85fd2e12f79f2ead7451776e49dce0';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
