@@ -5,8 +5,10 @@
  *
  * Field names are found without regard to ASCII case, so a rule's `CommandLine` matches an
  * event key `commandline`: shippers rename keys. A key with the rule's exact spelling
- * wins; otherwise the first key in the event's own order that differs only by ASCII case.
- * Only A to Z fold: `İ` or the Kelvin sign never stand for `i` or `k`.
+ * wins; otherwise, of the keys that differ only by ASCII case, the one that sorts first, so
+ * capitals before small letters. Not the first in the event's own order: PostgreSQL gives
+ * the keys back in another one, and the same event would say one thing when it arrives and
+ * another when it is read. Only A to Z fold: `İ` or the Kelvin sign never stand for `i` or `k`.
  *
  * Field names used by rules get a numeric slot at compile time, so the per-event caches
  * are plain arrays. `memo` holds the results of shared predicates (identical selections
@@ -79,7 +81,7 @@ export class EventView {
   /** Per slot + 1 (`message` is slot -1): ids of the indexed literals the value matches. */
   private literalSets: Array<ReadonlySet<number> | undefined> = [];
   private literalIndex: LiteralIndex | null = null;
-  /** The event's keys in its own order, read on the first miss. */
+  /** The event's keys, read on the first miss. */
   private keys: readonly string[] | undefined;
 
   /**
@@ -100,15 +102,17 @@ export class EventView {
   }
 
   /**
-   * The event's key for `field` without regard to ASCII case, if it has one. Most misses
-   * are fields the event does not have; comparing lengths first keeps them cheap.
+   * The event's key for `field` without regard to ASCII case, if it has one: the first in
+   * code-unit order when it has several. Most misses are fields the event does not have;
+   * comparing lengths first keeps them cheap.
    */
   private keyFor(field: string): string | undefined {
     this.keys ??= Object.keys(this.event.fields);
+    let found: string | undefined;
     for (const key of this.keys) {
-      if (asciiEqualIgnoringCase(key, field)) return key;
+      if (asciiEqualIgnoringCase(key, field) && (found === undefined || key < found)) found = key;
     }
-    return undefined;
+    return found;
   }
 
   /** Present and not null. */

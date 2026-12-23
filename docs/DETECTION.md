@@ -33,7 +33,7 @@ A rule applies to an event when, for one of the event's `logsources`, every key 
 
 - Strings compare case-insensitively. `*` matches any run of characters and `?` one; `\*`, `\?` and `\\` are literal; a backslash before anything else is a literal backslash, so Windows paths need no escaping (pySigma's `SigmaString`).
 - No regular expression is ever built from a rule value: wildcard patterns compile to equality, `startsWith`, `endsWith`, `includes` or a segment matcher that is linear per segment.
-- Field names match without regard to ASCII case (since S11), because shippers rename keys: a rule's `CommandLine` finds an event key `commandline`. A key with the rule's exact spelling wins; otherwise the first key in the event's own order. Only A to Z fold. The same holds for `fieldref`, `group-by` and `condition.field`, and for `npm run rules:lint`. A missing field never matches a non-null value; `null` matches a missing, null or empty field.
+- Field names match without regard to ASCII case (since S11), because shippers rename keys: a rule's `CommandLine` finds an event key `commandline`. A key with the rule's exact spelling wins; otherwise the one that sorts first among those that differ only in case (capitals before small letters), whatever the order of the event's keys. Only A to Z fold. The same holds for `fieldref`, `group-by` and `condition.field`, and for `npm run rules:lint`. A missing field never matches a non-null value; `null` matches a missing, null or empty field.
 - Keyword lists (values without a field) are case-insensitive substring searches of the raw `message`.
 - Every field value is cut to 8,192 characters before matching.
 

@@ -157,6 +157,7 @@ describe('what PostgreSQL writes otherwise than the engine reads it (S18-S31 rev
     ['a dash of any kind', { 'Size|windash|contains': '-10' }],
     ['plain', { Size: 4624 }],
     ['text', { Size: 'e+21' }],
+    ['named twice', { 'CommandLine|contains': 'evil' }],
   ];
   const own = ruleSetFrom(
     Object.fromEntries(
@@ -172,20 +173,31 @@ describe('what PostgreSQL writes otherwise than the engine reads it (S18-S31 rev
   const numbers = sizes.map((Size, n) =>
     makeEvent({ ts: new Date(NOW_MS - DAY_MS + n * 1000).toISOString(), fields: { Size } }),
   );
+  // Two names of one field: PostgreSQL gives the keys back in an order of its own.
+  const named: Array<Record<string, string>> = [
+    { commandLine: 'benign', Commandline: 'evil' },
+    { Commandline: 'evil', commandLine: 'benign' },
+    { COMMANDLINE: 'benign', commandline: 'evil' },
+    { commandline: 'evil', COMMANDLINE: 'benign' },
+    { commandline: 'evil' },
+  ];
+  const twice = named.map((fields, n) =>
+    makeEvent({ ts: new Date(NOW_MS - DAY_MS + 60_000 + n * 1000).toISOString(), fields }),
+  );
   let db: TestDatabase;
   beforeAll(async () => {
     db = await createTestDatabase();
     const days = createEventDays(db.pool, { now: () => NOW_MS });
-    expect(await createEventStore(db.pool, days).insertMany(numbers)).toBeUndefined();
+    const store = createEventStore(db.pool, days);
+    expect(await store.insertMany([...numbers, ...twice])).toBeUndefined();
   });
   afterAll(() => db.cleanup());
 
-  it.each(asked)('a number is not left out: %s', async (name) => {
+  /** The events that a rule of `own` matches as they arrive, and as they are read back. */
+  async function both(name: string, events: readonly NormalizedEvent[]) {
     const id = own.rules.find(({ meta }) => meta.name === name)?.meta.id ?? '';
-    const sizeOf = (ids: readonly string[]) =>
-      ids.map((eventId) => numbers.find((event) => event.id === eventId)?.fields.Size);
     const engine = createEngine(own);
-    const live = numbers.flatMap((event) =>
+    const live = events.flatMap((event) =>
       engine.process(event).flatMap((found) => (found.rule.id === id ? found.eventIds : [])),
     );
     const plan = planHunt(own, id);
@@ -207,8 +219,22 @@ describe('what PostgreSQL writes otherwise than the engine reads it (S18-S31 rev
       },
       () => undefined,
     );
+    const place = (ids: readonly string[]) =>
+      ids.map((eventId) => events.findIndex((event) => event.id === eventId));
+    return { live: place(live), stored: place(stored), given };
+  }
+
+  it('an event with two names for a field is read the same way live and stored', async () => {
+    const { live, stored } = await both('named twice', twice);
+    // Of the names that differ only in their case, the first in order: capitals come first.
+    expect(live).toEqual([0, 1, 4]);
+    expect(stored).toEqual(live);
+  });
+
+  it.each(asked.slice(0, -1))('a number is not left out: %s', async (name) => {
+    const { live, stored, given } = await both(name, numbers);
     expect(live).not.toHaveLength(0);
-    expect(sizeOf(stored)).toEqual(sizeOf(live));
+    expect(stored.map((n) => sizes[n])).toEqual(live.map((n) => sizes[n]));
     // A number that both write alike is still looked for by its words.
     if (name === 'plain') expect(given).toBe(1);
   });
