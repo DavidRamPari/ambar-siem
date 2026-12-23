@@ -38,6 +38,7 @@ export const ruleHeaderSchema = z.object({
   status: z.string().optional(),
   description: optionalText,
   author: optionalText,
+  license: optionalText,
   references: textList,
   date: optionalText,
   modified: optionalText,

@@ -29,6 +29,11 @@ export const SWEEP_INTERVAL_MS = 60_000;
 
 export interface DetectionEngine extends Detector {
   readonly ruleSet: RuleSet;
+  /**
+   * The rules from the next event on, in the place of those there were (S30). What was decided
+   * here about each one stays, and so do the windows of the correlations that ask for the same.
+   */
+  setRules(ruleSet: RuleSet): void;
   /** Every rule with its current `enabled` flag and level, in path order. */
   rules(): RuleMeta[];
   /** Enable or disable a rule by id; false when the id is unknown. */
@@ -60,8 +65,9 @@ export interface EngineOptions {
   prefilter?: boolean;
 }
 
-export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): DetectionEngine {
+export function createEngine(initial: RuleSet, options: EngineOptions = {}): DetectionEngine {
   const prefilter = options.prefilter ?? true;
+  let ruleSet = initial;
   /** Plans per routed rule list (the router returns the same array for the same shape). */
   const plans = new WeakMap<readonly CompiledSigmaRule[], RulePlan>();
   const rulesFor = (view: EventView, routed: readonly CompiledSigmaRule[]) => {
@@ -73,11 +79,9 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
     }
     return selectRules(plan, view, ruleSet.literals);
   };
-  const states = new Map<CompiledCorrelation, CorrelationWindows>(
-    ruleSet.correlations.map((rule) => [rule, windowsOf(rule)]),
-  );
+  let states: ReadonlyMap<CompiledCorrelation, CorrelationWindows>;
   /** Those that time decides, in dependency order. */
-  const timed = [...states.values()].filter(({ rule }) => rule.decidedBy !== 'match');
+  let timed: readonly CorrelationWindows[];
   const disabled = new Set<string>();
   const levels = new Map<string, Level>();
   const exceptions = new Exceptions();
@@ -101,7 +105,17 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
    * while one of their rules is, because what it does not say would look like a silence.
    */
   let resting: ReadonlySet<CompiledCorrelation> = new Set();
-  /** Forget what the ones that rest had. */
+  /** The rules that only feed correlations. */
+  let silent: ReadonlySet<CompiledSigmaRule> = new Set();
+  /**
+   * A correlation that is off still keeps its rules silent: they are written for it. One that is
+   * written here can be for any rule (S30), which is as it was while that one is off.
+   */
+  const isSilent = ({ consumers }: CompiledSigmaRule): boolean => {
+    const those = consumers.filter(({ meta }) => meta.origin !== 'own' || isEnabled(meta));
+    return those.length > 0 && those.every(({ generate }) => !generate);
+  };
+  /** See again which ones rest, and forget what they had. */
   function rest(): void {
     resting = new Set(
       ruleSet.correlations.filter(({ meta, decidedBy }) =>
@@ -109,10 +123,45 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       ),
     );
     for (const correlation of resting) states.get(correlation)?.clear();
+    silent = new Set(ruleSet.sigma.filter(isSilent));
   }
   // One memo for every event, cleared before each: its size grows with the whole rule set,
   // and allocating it per event cost more than evaluating the rules of a web request.
-  const memo = ruleSet.memoSlots > 0 ? new Int8Array(ruleSet.memoSlots) : null;
+  let memo: Int8Array | null;
+  let arrivals: ArrivalReader;
+
+  function use(next: RuleSet): void {
+    ruleSet = next;
+    states = new Map(next.correlations.map((rule) => [rule, windowsOf(rule)]));
+    timed = [...states.values()].filter(({ rule }) => rule.decidedBy !== 'match');
+    memo = next.memoSlots > 0 ? new Int8Array(next.memoSlots) : null;
+    arrivals = createArrivalReader(next.sigma.map(({ logsource }) => logsource));
+  }
+
+  /** The windows of the correlations that there are now, as they were saved, and how many. */
+  function place(saved: EngineSnapshot['correlations']): number {
+    const byId = new Map([...states.values()].map((state) => [state.rule.meta.id, state]));
+    const found = saved.flatMap(({ id, fingerprint, groups }) => {
+      const state = byId.get(id);
+      return state && correlationFingerprint(state.rule) === fingerprint
+        ? [state.read(groups)]
+        : [];
+    });
+    // All of them could be read, so from here nothing fails.
+    for (const state of states.values()) state.clear();
+    for (const put of found) put();
+    rest();
+    return found.length;
+  }
+
+  const save = (): EngineSnapshot['correlations'] =>
+    [...states.values()]
+      .filter((state) => state.groupCount > 0)
+      .map((state) => ({
+        id: state.rule.meta.id,
+        fingerprint: correlationFingerprint(state.rule),
+        groups: state.export(),
+      }));
 
   function advance(time: number, out: AlertCandidate[]): void {
     if (watermark === null || time > watermark) {
@@ -176,9 +225,19 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
     }
   }
 
+  use(initial);
+  rest();
+
   return {
-    ruleSet,
-    arrivals: createArrivalReader(ruleSet.sigma.map(({ logsource }) => logsource)),
+    get ruleSet() {
+      return ruleSet;
+    },
+    setRules(next) {
+      const saved = save();
+      use(next);
+      place(saved);
+    },
+    arrivals: (logsources) => arrivals(logsources),
     get watermark() {
       return watermark;
     },
@@ -194,7 +253,7 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       const ref = eventRef(event, time, time === own ? event.ts : new Date(time).toISOString());
       for (const rule of rulesFor(view, ruleSet.router.route(event.logsources))) {
         if (!isEnabled(rule.meta) || !rule.detection.matches(view)) continue;
-        if (!rule.meta.buildingBlock && !exceptions.leavesOut(rule.meta.id, time, () => view)) {
+        if (!silent.has(rule) && !exceptions.leavesOut(rule.meta.id, time, () => view)) {
           out.push(atLevel(sigmaCandidate(rule, event, view, ref)));
         }
         if (rule.consumers.length > 0) {
@@ -220,44 +279,25 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       return out;
     },
 
-    snapshot(): EngineSnapshot {
-      return {
-        watermark,
-        lastSweep: Number.isFinite(lastSweep) ? lastSweep : null,
-        correlations: [...states.values()]
-          .filter((state) => state.groupCount > 0)
-          .map((state) => ({
-            id: state.rule.meta.id,
-            fingerprint: correlationFingerprint(state.rule),
-            groups: state.export(),
-          })),
-      };
-    },
+    snapshot: () => ({
+      watermark,
+      lastSweep: Number.isFinite(lastSweep) ? lastSweep : null,
+      correlations: save(),
+    }),
 
     restore(snapshot: unknown) {
       const saved = engineSnapshotSchema.parse(snapshot);
-      const byId = new Map([...states.values()].map((state) => [state.rule.meta.id, state]));
-      const found = saved.correlations.flatMap(({ id, fingerprint, groups }) => {
-        const state = byId.get(id);
-        return state && correlationFingerprint(state.rule) === fingerprint
-          ? [state.read(groups)]
-          : [];
-      });
-      // All of them could be read, so from here nothing fails.
-      for (const state of states.values()) state.clear();
-      for (const place of found) place();
-      rest();
-      const restored = found.length;
-      const dropped = saved.correlations.length - restored;
+      const restored = place(saved.correlations);
       watermark = saved.watermark;
       lastSweep = saved.lastSweep ?? Number.NEGATIVE_INFINITY;
-      return { restored, dropped };
+      return { restored, dropped: saved.correlations.length - restored };
     },
 
     rules() {
-      return ruleSet.rules.map(({ meta }) => {
+      return ruleSet.rules.map(({ meta, compiled }) => {
         const level = levels.get(meta.id.toLowerCase());
-        const own = { ...meta, enabled: isEnabled(meta) };
+        const buildingBlock = compiled?.kind === 'sigma' && silent.has(compiled);
+        const own = { ...meta, enabled: isEnabled(meta), buildingBlock };
         return level === undefined ? own : { ...own, level, authorLevel: meta.level };
       });
     },

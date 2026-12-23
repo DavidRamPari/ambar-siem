@@ -43,6 +43,8 @@ export interface CompiledDetection {
   requires: Requirement;
   /** Search identifiers in declaration order. */
   identifiers: readonly string[];
+  /** The fields that it asks for, each once, as they are written. */
+  fields: readonly string[];
   /** Result of each search identifier for an event (used to explain golden-test failures). */
   explain(view: EventView): Array<{ name: string; matched: boolean }>;
 }
@@ -57,8 +59,11 @@ export interface CompileCache {
   readonly literals: LiteralIndex;
 }
 
-export function createCompileCache(): CompileCache {
-  return { slots: 0, predicates: new Map(), literals: new LiteralIndex() };
+/** `from` is what other rules took already, for the ones that are added to those. */
+export function createCompileCache(
+  from: Pick<CompileCache, 'slots' | 'literals'> = { slots: 0, literals: new LiteralIndex() },
+): CompileCache {
+  return { ...from, predicates: new Map() };
 }
 
 function memoized(
@@ -206,6 +211,15 @@ function conditionRequirement(
   }
 }
 
+/** The maps of a selection, which are what names fields. */
+const mapsOf = (selection: unknown): Array<Record<string, unknown>> =>
+  (Array.isArray(selection) ? (selection as unknown[]) : [selection]).filter(isPlainObject);
+
+function fieldsOf(selections: readonly unknown[]): string[] {
+  const keys = selections.flatMap(mapsOf).flatMap((map) => Object.keys(map));
+  return [...new Set(keys.flatMap((key) => splitDetectionKey(key).field ?? []))];
+}
+
 export function compileDetection(
   detection: Record<string, unknown>,
   cache?: CompileCache,
@@ -241,6 +255,7 @@ export function compileDetection(
     matches: matches.test,
     requires: matches.requires,
     identifiers,
+    fields: fieldsOf(identifiers.map((name) => detection[name])),
     explain: (view) =>
       identifiers.map((name) => ({ name, matched: selections.get(name)?.test(view) ?? false })),
   };

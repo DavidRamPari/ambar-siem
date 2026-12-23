@@ -39,7 +39,7 @@ export function valueText(value: string | number | boolean): string {
   return text.length > MAX_MATCH_LENGTH ? text.slice(0, MAX_MATCH_LENGTH) : text;
 }
 
-const slots = new Map<string, number>();
+let slots = new Map<string, number>();
 const NO_LITERALS: ReadonlySet<number> = new Set();
 
 /** `text` with A to Z lower-cased and every other character kept. */
@@ -70,6 +70,24 @@ export function fieldSlot(name: string): number {
     slots.set(name, slot);
   }
   return slot;
+}
+
+/**
+ * Slots that are given apart: what `run` compiles gives none to the names of the rules that are
+ * kept, and can only be used in another `run` of the same ones. For the rules that somebody is
+ * still writing, of which each letter could be another name (S30).
+ */
+export function slotsApart(): <T>(run: () => T) => T {
+  const own = new Map(slots);
+  return (run) => {
+    const kept = slots;
+    slots = own;
+    try {
+      return run();
+    } finally {
+      slots = kept;
+    }
+  };
 }
 
 /** Memo states: not computed yet, true, false. */

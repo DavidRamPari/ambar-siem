@@ -16,7 +16,8 @@ import { buildRuleSet, type RuleSet } from './rules/ruleset.js';
 
 export type { DetectionEngine } from './engine.js';
 export type { ExceptionInForce } from './exceptions.js';
-export type { LoadError, RuleRecord, RuleSet } from './rules/ruleset.js';
+export { OWN_FOLDER } from './rules/meta.js';
+export { addRules, type LoadError, type RuleRecord, type RuleSet } from './rules/ruleset.js';
 
 export interface DetectorOptions {
   /** Absolute path of the `rules/` folder. */
@@ -50,6 +51,7 @@ export function createDetector(options: DetectorOptions): DetectionEngine {
     get ruleSet() {
       return get().ruleSet;
     },
+    setRules: (ruleSet) => get().setRules(ruleSet),
     get watermark() {
       return get().watermark;
     },
