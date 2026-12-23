@@ -169,6 +169,29 @@ describe('the days that left the database', () => {
     expect(days.getByText(/The log of the server says which one\./)).toBeVisible();
   });
 
+  it('are what an alert is about when they cannot leave for an hour', async () => {
+    const user = userEvent.setup();
+    const silent = mockDb().alerts.find(({ ruleType }) => ruleType === 'system');
+    if (!silent) throw new Error('fixture missing');
+    const id = '019b4d5e-0000-7000-8000-000000000022';
+    mockDb().alerts.push({
+      ...silent,
+      id,
+      ruleId: 'centinela-archive-stuck',
+      ruleTitle: 'The archive of events is not working',
+      host: null,
+      groupKey: null,
+      dedupKey: 'centinela-archive-stuck',
+      techniques: [],
+      tactics: [],
+      entities: { ips: [], users: [], hosts: [] },
+    });
+    const { router } = renderApp({ path: `/alerts/${id}`, language: 'es' });
+    expect(await screen.findByText(/Ámbar no puede escribir los días de eventos/)).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Abrir la página de eventos' }));
+    expect(router.state.location.pathname).toBe('/events');
+  });
+
   it('are said beside what a rule would have found, since it does not look at them', async () => {
     const user = userEvent.setup();
     const rule = mockDb().rules.find(({ supported }) => supported);

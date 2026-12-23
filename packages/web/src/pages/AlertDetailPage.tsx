@@ -205,7 +205,7 @@ function AlertView({
         {system ? (
           <>
             <div className={PANEL}>
-              <MonitorNext />
+              <MonitorNext monitorId={alert.ruleId} />
             </div>
             <MonitorPanel alert={alert} monitor={monitor} />
           </>

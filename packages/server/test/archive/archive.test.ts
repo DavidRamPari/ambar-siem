@@ -439,9 +439,14 @@ describe('an archive that cannot be written', () => {
     await expect(retain({ days: 10 })).rejects.toThrow('ENOENT');
     expect(await days()).toContain(nameOf(20));
     expect(await archive.read()).toEqual({ enabled: true, problem: 'missing', days: [] });
+    expect(archive.failingSince()).toEqual(NOW);
+    clock = new Date(NOW.getTime() + 10 * 60_000);
+    await expect(retain({ days: 10 })).rejects.toThrow('ENOENT');
+    expect(archive.failingSince()).toEqual(NOW);
     await mkdir(dir);
     expect(await retain({ days: 10 })).toHaveLength(1);
     expect(await archive.read()).toMatchObject({ problem: null });
+    expect(archive.failingSince()).toBeNull();
   });
 
   it('is not the empty folder that a disk leaves when it is not mounted', async () => {
@@ -474,6 +479,7 @@ describe('an archive that cannot be written', () => {
     await retain({});
     await retain({});
     expect(await archive.read()).toEqual({ enabled: true, problem: 'missing', days: [] });
+    expect(archive.failingSince()).toEqual(NOW);
     expect(said('the archive cannot be used')).toHaveLength(1);
     await rename(`${dir}-disk`, dir);
     await retain({});
@@ -498,6 +504,7 @@ describe('an archive that cannot be written', () => {
     expect(await days()).toContain(nameOf(20));
     expect(await files()).toHaveLength(2);
     expect(await archive.read()).toMatchObject({ problem: 'unreadable' });
+    expect(archive.failingSince()).toBeNull();
     // Once, not every ten minutes.
     await retain({ days: 10 });
     const errors = said('a day cannot be archived');

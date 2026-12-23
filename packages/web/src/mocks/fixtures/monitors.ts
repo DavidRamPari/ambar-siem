@@ -16,6 +16,20 @@ export const MOCK_MONITORS: readonly MonitorMeta[] = [
     techniques: ['T1685'],
     tactics: ['defense-impairment'],
   },
+  {
+    id: 'centinela-archive-stuck',
+    level: 'medium',
+    title: {
+      en: 'The archive of events is not working',
+      es: 'El archivo de eventos no funciona',
+    },
+    description: {
+      en: 'For more than an hour Ámbar has not been able to write the days of events that should leave its database, so they stay in it and it grows. If its disk fills, no more events are stored. The disk of the archive may be full or not mounted, or the server may have lost its permissions on the folder. The Events page says which of them it is, and the log of the server says more.',
+      es: 'Desde hace más de una hora Ámbar no puede escribir los días de eventos que deberían salir de su base de datos, así que se quedan ahí y la base crece. Si su disco se llena, ya no se guarda ningún evento. El disco del archivo puede estar lleno o sin montar, o el servidor pudo perder los permisos sobre la carpeta. La página de Eventos dice cuál es el caso, y el registro del servidor dice más.',
+    },
+    techniques: [],
+    tactics: [],
+  },
 ];
 
 export function mockMonitor(id: string): MonitorMeta | null {

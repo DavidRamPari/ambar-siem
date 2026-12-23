@@ -132,6 +132,7 @@ const monitors = createMonitorRunner({
   pool,
   sink: createPgAlertSink(pool),
   publisher: hub,
+  archive,
   onError: (err) => logger.error({ err }, 'monitor run failed; monitors wait again'),
   onGap: (gapMs) =>
     logger.warn(

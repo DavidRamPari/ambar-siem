@@ -590,7 +590,9 @@
       "missing": "This monitor is no longer part of Ámbar; the attribution below was stored with the alert.",
       "noEvents": "A monitor raised this alert because something stopped happening, so there are no events to show.",
       "hostsLink": "Open the hosts page",
-      "hostsHint": "Check the host there, or give it no limit if its silence is expected."
+      "hostsHint": "Check the host there, or give it no limit if its silence is expected.",
+      "archiveLink": "Open the events page",
+      "archiveHint": "What is wrong with the archive is said there. Fix it before the disk of the database fills."
     },
     "timesIn": "{{times}} in {{span}}"
   },

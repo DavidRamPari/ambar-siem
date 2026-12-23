@@ -590,7 +590,9 @@
       "missing": "Este monitor ya no forma parte de Ámbar; la atribución de abajo se guardó con la alerta.",
       "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
-      "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal."
+      "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal.",
+      "archiveLink": "Abrir la página de eventos",
+      "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos."
     },
     "timesIn": "{{times}} en {{span}}"
   },

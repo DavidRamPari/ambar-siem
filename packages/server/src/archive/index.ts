@@ -77,6 +77,8 @@ export interface Asker {
 export interface EventArchive {
   /** Null when there is no archive. */
   readonly dir: string | null;
+  /** Since when nothing can leave the database; null when it can. */
+  failingSince(): Date | null;
   /** What there is of a range of days, and how it is. */
   read(range?: ArchiveQuery): Promise<ArchiveResponse>;
   /** Bring back the archived days of a range; returns how many it has. */
@@ -126,9 +128,13 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
   const { pool, dir, log, now = () => new Date(), busyRetryMs = BUSY_RETRY_MS } = options;
   const stopping = new AbortController();
   /** What is wrong with the days that should have left the database and are still in it. */
-  const problems = new Map<string, ArchiveProblem>();
+  const problems = new Map<string, { problem: ArchiveProblem; since: Date }>();
   /** In the place of a day, for what is wrong with the folder. */
   const FOLDER = '';
+  const noteProblem = (day: string, err: unknown): void => {
+    const since = problems.get(day)?.since ?? now();
+    problems.set(day, { problem: problemOf(err), since });
+  };
 
   /** Runs `work`, and again after a while when it fails for something that `passes`. */
   async function retry<T>(
@@ -233,7 +239,7 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
     work: (folder: string) => Promise<T | null>,
   ): Promise<T | null> {
     // Read whole to find it, it would be read again every time. The next start tries again.
-    if (dir === null || problems.get(day) === 'unreadable') return null;
+    if (dir === null || problems.get(day)?.problem === 'unreadable') return null;
     try {
       await checkFolder(dir);
       const result = await work(dir);
@@ -246,7 +252,7 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
         return null;
       }
       if (isLockFailure(err)) throw err;
-      problems.set(day, problemOf(err));
+      noteProblem(day, err);
       if (problemOf(err) !== 'unreadable') throw err;
       log.error({ err, day }, 'a day cannot be archived, and stays in the database');
       return null;
@@ -330,7 +336,7 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
           'the archive cannot be used; days of events stay in the database until it can',
         );
       }
-      problems.set(FOLDER, problemOf(err));
+      noteProblem(FOLDER, err);
     });
   }
 
@@ -404,9 +410,18 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
   return {
     dir,
 
+    failingSince() {
+      // A day that cannot be read does not hold the others.
+      const since = [...problems.values()].flatMap((one) =>
+        one.problem === 'unreadable' ? [] : [one.since.getTime()],
+      );
+      return since.length === 0 ? null : new Date(Math.min(...since));
+    },
+
     async read(range) {
       const days = await readArchivedDays(pool, range);
-      return { enabled: dir !== null, problem: [...problems.values()].at(-1) ?? null, days };
+      const problem = [...problems.values()].at(-1)?.problem ?? null;
+      return { enabled: dir !== null, problem, days };
     },
 
     async restore(range, keepDays, { actor, ip }) {
