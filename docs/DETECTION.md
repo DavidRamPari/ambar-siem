@@ -200,11 +200,13 @@ How it works is in [ARCHITECTURE.md](ARCHITECTURE.md#59-exceptions-and-levels-s2
 
 ## Performance
 
-A Windows process-creation event is routed to 1,193 rules. Evaluating each one costs about 1 ms per event, about 900 events per second (measured in S2 before the measures below). Three measures, all in `packages/server/src/detection/`:
+A Windows process-creation event is routed to 1,368 rules, and evaluating each one costs 1.5 ms per event. Three measures, all in `packages/server/src/detection/`, leave that at a twentieth:
 
 1. **Shared predicates.** Identical selections and detection items across rules compile once and are evaluated at most once per event.
-2. **A literal index.** Every case-insensitive literal pattern (`v`, `v*`, `*v`, `*v*`) of each field goes into one index per rule set: a map, a trie, a reversed trie and an Aho–Corasick automaton ([`sigma/literal-index.ts`](../packages/server/src/detection/sigma/literal-index.ts)). Each field value is scanned once per event.
-3. **The prefilter.** Each rule gets a set of literals of which at least one must match for it to be true, derived from its condition: AND keeps its smallest child set, OR takes the union, NOT and non-literal items give none ([`prefilter.ts`](../packages/server/src/detection/prefilter.ts)). Only rules whose requirement matched are evaluated, plus the 50 rules with no requirement (24 Windows process-creation rules, 11 PowerShell script block rules, 9 in other Windows folders, 5 Linux built-in rules and 1 Linux process-creation rule). The prefilter only skips rules that cannot match: the tests compare its results with exhaustive evaluation on both benchmark mixes, and every modifier test runs with and without the cache.
+2. **A literal index.** Every case-insensitive literal pattern (`v`, `v*`, `*v`, `*v*`) of each field goes into one index per rule set: a map, a trie, a reversed trie and an Aho–Corasick automaton ([`sigma/literal-index.ts`](../packages/server/src/detection/sigma/literal-index.ts)). Each field value is scanned once per event. The tries are flat arrays ([`sigma/trie.ts`](../packages/server/src/detection/sigma/trie.ts)): the hashes that rules look for make 240,000 nodes.
+3. **The prefilter.** Each rule gets a set of literals of which at least one must match for it to be true, derived from its condition: AND keeps the set that is least likely to be met, by the length of its texts, OR takes the union, and NOT gives none ([`sigma/requirement.ts`](../packages/server/src/detection/sigma/requirement.ts)). A pattern with wildcards inside gives its longest fixed text, and a regular expression the texts that every match of it has ([`sigma/pieces.ts`](../packages/server/src/detection/sigma/pieces.ts)). Only rules whose requirement is met are evaluated, plus the 9 that have none, such as the one for a program without a path. Of the 1,368, about 16 are left for an event of the benchmark, and of the 89 for a web request, 2 or 3.
+
+The prefilter only skips rules that cannot match. The tests compare its results with exhaustive evaluation on both benchmark mixes, check it for every rule that matches one of the 11,621 test events of the guides, for every example in the tests of the modifiers, and for regular expressions made at random with a text that they match.
 
 ### Benchmark
 
@@ -213,17 +215,15 @@ A Windows process-creation event is routed to 1,193 rules. Evaluating each one c
 - **Linux/web mix:** real auth.log and nginx lines through the parsers, mostly routine traffic plus brute force, scanning and SQL injection.
 - **Windows mix:** Sysmon process creation, nine routine processes for each SigmaHQ regression sample.
 
-Run on 2026-12-21 for version 0.2.0 (`npm run bench -- --events 200000`, the median of three runs), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.30 GHz), 7 GiB of memory and Node.js 22.23.5:
+Run on 2026-12-23 (`npm run bench -- --events 200000`, the median of three runs), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.10 GHz), 7 GiB of memory and Node.js 22.23.5:
 
 ```text
-npm run bench: 2570 Sigma rules and 9 correlation rules compiled in 1.84 s (node v22.23.5)
-linux/web mix                200,000 events in 1.86 s = 107,653 events/s (41,329 alert candidates)
-windows process_creation mix 200,000 events in 34.89 s = 5,732 events/s (38,748 alert candidates)
+npm run bench: 3003 Sigma rules and 9 correlation rules compiled in 3.67 s (node v22.23.5)
+linux/web mix                200,000 events in 1.98 s = 101,222 events/s (41,329 alert candidates)
+windows process_creation mix 200,000 events in 15.12 s = 13,224 events/s (39,036 alert candidates)
 ```
 
-The other two runs gave 98,456 and 110,058 events per second on the Linux/web mix and 5,948 and 5,624 on the Windows mix. Against version 0.1.0 (1,240 Sigma rules and 5 correlation rules), measured on 2026-12-16 on two CPUs with three runs each, alternating between the two versions: the Windows mix went from 7,840, 7,508 and 8,115 events per second to 6,082, 6,532 and 6,662, about 18% slower with twice the rules, and the Linux/web mix from 104,254, 106,846 and 98,056 to 109,127, 117,546 and 103,828.
-
-On two CPUs, before and after S13 added 1,178 rules (`npm run bench -- --events 200000`, three runs each, alternating between the two versions): the Windows mix went from 8,561, 8,877 and 8,739 events per second to 7,370, 7,357 and 7,519, and the Linux/web mix from 111,703, 102,225 and 107,791 to 108,128, 125,608 and 121,185. Routing keeps the new rules away from these events, except one: SigmaHQ's keyword rule for Mimikatz, whose logsource is every Windows event, so the raw message of every Windows event is now searched for its 20 keywords. Without that rule the Windows mix runs as before. Compiling the rules takes about 1.5 s instead of 1 s. Doubling the rules also doubled the per-event memo of shared predicates, which the engine allocated for every event; that alone made every event, Linux and web ones included, about 15% slower, so the engine now clears one memo per event instead ([decisions/S13.md](decisions/S13.md), S13-15).
+The machine is shared and the runs differ: the other two gave 83,685 and 130,813 events per second on the Linux/web mix, and 11,682 and 15,570 on the Windows mix. Run in turns with them, the version before S31, with its 2,570 Sigma rules, gave a median of 74,282 on the first (58,923 and 85,027) and of 4,468 on the second (4,070 and 5,301). With the new rules and the engine as it was, the two went down to about two thirds and three quarters of that; what changed is in [decisions/S31.md](decisions/S31.md), S31-08. How the engine did with each group of rules before is in [decisions/S13.md](decisions/S13.md), S13-13.
 
 The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 203,605 lines at 8,611 events per second on the same VM, with the database on the same machine. Demo ingestion is bound by the database writes, not by detection.
 

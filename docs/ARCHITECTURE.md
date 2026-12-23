@@ -822,6 +822,7 @@ Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `mo
 - Compile `|re` patterns with a linear-time engine (`re2-wasm`). Patterns RE2 cannot express (backreferences, lookaround) make the rule unsupported. If `re2-wasm` proves unusable, fall back to native `RegExp` with a 4,096-character input cap per field plus a static ReDoS check, and record the decision.
 - Truncate every field value to 8,192 characters before matching (`message` is already truncated at ingest).
 - Precompute lower-cased patterns at compile time; lower-case event values once per event (cache per field).
+- Run a regex only where it can match: the texts that every match of it has are read from the pattern (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from a pattern asks for nothing.
 - Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
 
 ### 5.7 A rule over the stored events (S21)
