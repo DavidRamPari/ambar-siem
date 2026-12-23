@@ -5,6 +5,7 @@ import { windowsOf } from '../../src/detection/correlation/index.js';
 import { KEPT_NUMBERS, numberOf, Numbers } from '../../src/detection/correlation/numbers.js';
 import { MAX_KEPT } from '../../src/detection/correlation/settings.js';
 import {
+  makeRoom,
   MAX_GROUPS_PER_CORRELATION,
   type CorrelationMatch,
 } from '../../src/detection/correlation/state.js';
@@ -212,6 +213,47 @@ describe.each(KINDS)('the windows that %s decides', (_kind, correlation) => {
     state.clear();
     expect(state.groupCount).toBe(0);
     expect(state.nextEnd).toBe(Infinity);
+  });
+});
+
+describe('room for one more group (S18-S31 review)', () => {
+  it('is made as fast after many have left as after the first', () => {
+    const groups = new Map<string, number>();
+    for (let i = 0; i < MAX_GROUPS_PER_CORRELATION; i += 1) groups.set(`g${i}`, i);
+    const left = 1.5 * MAX_GROUPS_PER_CORRELATION;
+    const started = performance.now();
+    for (let i = MAX_GROUPS_PER_CORRELATION; i < MAX_GROUPS_PER_CORRELATION + left; i += 1) {
+      makeRoom(groups);
+      groups.set(`g${i}`, i);
+    }
+    const took = performance.now() - started;
+    expect(groups.size).toBe(MAX_GROUPS_PER_CORRELATION);
+    expect(groups.keys().next().value).toBe(`g${left}`);
+    // A map keeps the places of what it lost for a while: looking for its first entry from
+    // the beginning each time took 18 seconds here, and a tenth of a second does.
+    expect(took).toBeLessThan(2000);
+  }, 120_000);
+
+  it('goes on after the map was emptied, and takes the oldest of the ones that came back', () => {
+    const groups = new Map<string, number>();
+    const fill = (from: number) => {
+      for (let i = from; i < from + MAX_GROUPS_PER_CORRELATION + 3; i += 1) {
+        makeRoom(groups);
+        groups.set(`g${i}`, i);
+      }
+    };
+    fill(0);
+    expect(groups.keys().next().value).toBe('g3');
+    groups.clear();
+    fill(1000);
+    expect(groups.keys().next().value).toBe('g1003');
+    // One that left by itself and came back is as new as any other.
+    groups.delete('g1003');
+    groups.set('g1003', 0);
+    makeRoom(groups);
+    expect(groups.has('g1003')).toBe(true);
+    expect(groups.has('g1004')).toBe(false);
+    expect(groups.size).toBe(MAX_GROUPS_PER_CORRELATION - 1);
   });
 });
 

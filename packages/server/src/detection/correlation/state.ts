@@ -149,11 +149,35 @@ export function firingOf(
   };
 }
 
-/** Keep a map of groups in its bounds before one more is added: the oldest goes. */
-export function makeRoom(groups: Map<string, unknown>): void {
-  if (groups.size < MAX_GROUPS_PER_CORRELATION) return;
-  const oldest = groups.keys().next();
-  if (!oldest.done) groups.delete(oldest.value);
+/**
+ * Where the oldest group of each map is. A map keeps the place of every entry it lost until it
+ * is made again, and a new iterator passes over all of them to get to its first entry: with
+ * a hundred thousand groups, and the oldest one leaving for each new one, that was most of
+ * the work of a match. This one stays where it got to, so each place is passed once.
+ */
+const oldestOf = new WeakMap<Map<string, unknown>, MapIterator<string>>();
+
+/**
+ * Keep a map of groups in its bounds before one more is added: the oldest goes, and its key
+ * is what this returns.
+ */
+export function makeRoom(groups: Map<string, unknown>): string | undefined {
+  if (groups.size < MAX_GROUPS_PER_CORRELATION) return undefined;
+  // An iterator that got to the end stays there: the second one starts again.
+  for (let tries = 0; tries < 2; tries += 1) {
+    let keys = oldestOf.get(groups);
+    if (keys === undefined) {
+      keys = groups.keys();
+      oldestOf.set(groups, keys);
+    }
+    const oldest = keys.next();
+    if (!oldest.done) {
+      groups.delete(oldest.value);
+      return oldest.value;
+    }
+    oldestOf.delete(groups);
+  }
+  return undefined;
 }
 
 /** Each event once, oldest first, and the newest when they are more than an alert can hold. */
