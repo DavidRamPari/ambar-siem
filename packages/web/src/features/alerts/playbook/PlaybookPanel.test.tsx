@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { currentSearch, renderApp } from '../../../../test/render';
 import { server } from '../../../../test/setup';
 import { mockDb } from '../../../mocks/handlers';
-import { MOCK_HOSTILE_STEP, MOCK_RULE_WITHOUT_PLAYBOOK } from './mock';
+import { MOCK_HOSTILE_STEP, MOCK_RULE_WITHOUT_PLAYBOOK, mockPlaybook } from './mock';
 
 function sigmaAlert() {
   const db = mockDb();
@@ -84,6 +84,22 @@ describe('PlaybookPanel', () => {
     expect(
       within(await sectionOf('Playbook')).getByRole('heading', { name: 'Triage steps' }),
     ).toBeInTheDocument();
+  });
+
+  it('says when the rule is newer than the playbook', async () => {
+    const alert = sigmaAlert();
+    const rule = mockDb().rules.find((r) => r.id === alert.ruleId);
+    const playbook = rule && mockPlaybook(rule, 'es');
+    server.use(
+      http.get('/api/rules/:id/playbook', () =>
+        HttpResponse.json({ ...playbook, ruleChanged: '2026-11-29' }),
+      ),
+    );
+    renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
+    const card = await sectionOf('Guía de respuesta');
+    expect(
+      await within(card).findByText(/^La regla cambió el 29 nov 2026, después de escribirse/),
+    ).toBeVisible();
   });
 
   it('shows an empty state for rules without a playbook', async () => {
