@@ -4,18 +4,13 @@
  * The explanation goes into the failures file, where `tools/content-pack repair` sends it
  * to the model, so it names fields and modifiers the way the rule writes them.
  *
- * Items are compiled again here without the rule set's shared cache, with the same
- * functions the engine uses (`compileDetectionItem`), so each item can be evaluated on its
- * own. The engine's own verdict always decides pass or fail; this module only explains it.
+ * Each item is evaluated on its own (`detection/sigma/parts.ts`). The engine's own verdict
+ * always decides pass or fail; this module only explains it.
  */
 import type { EventView } from '../detection/event-view.js';
 import { parseRuleYaml } from '../detection/rules/ruleset.js';
-import { parseCondition, type ConditionNode } from '../detection/sigma/condition.js';
-import {
-  compileDetectionItem,
-  splitDetectionKey,
-  type DetectionItem,
-} from '../detection/sigma/modifiers.js';
+import type { ConditionNode } from '../detection/sigma/condition.js';
+import { evaluate, isPlainObject, ruleParts, type RuleParts } from '../detection/sigma/parts.js';
 
 export interface ItemResult {
   /** `field|modifier|...` as written in the rule, or `keywords` for a value list. */
@@ -39,61 +34,9 @@ export interface Explanation {
   blame: Array<{ name: string; wanted: boolean }>;
 }
 
-interface ItemExplainer {
-  key: string;
-  field: string | null;
-  item: DetectionItem;
-}
-
-interface SelectionExplainer {
-  name: string;
-  alternatives: ItemExplainer[][];
-}
-
 export interface RuleExplainer {
   condition: string;
   explain(view: EventView, expected: boolean): Explanation;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function mapItems(map: Record<string, unknown>): ItemExplainer[] {
-  return Object.entries(map).map(([key, value]) => {
-    const { field, modifiers } = splitDetectionKey(key);
-    return { key, field, item: compileDetectionItem(field, modifiers, value) };
-  });
-}
-
-function keywordItems(values: unknown): ItemExplainer[] {
-  return [{ key: 'keywords', field: null, item: compileDetectionItem(null, [], values) }];
-}
-
-function selectionExplainer(name: string, value: unknown): SelectionExplainer {
-  if (isPlainObject(value)) return { name, alternatives: [mapItems(value)] };
-  if (Array.isArray(value)) {
-    const list = value as unknown[];
-    const maps = list.filter(isPlainObject);
-    const keywords = list.filter((entry) => !isPlainObject(entry));
-    const alternatives = maps.map(mapItems);
-    if (keywords.length > 0) alternatives.unshift(keywordItems(keywords));
-    return { name, alternatives };
-  }
-  return { name, alternatives: [keywordItems(value)] };
-}
-
-function evaluate(node: ConditionNode, results: ReadonlyMap<string, boolean>): boolean {
-  switch (node.op) {
-    case 'ref':
-      return results.get(node.name) ?? false;
-    case 'not':
-      return !evaluate(node.arg, results);
-    case 'and':
-      return node.args.every((arg) => evaluate(arg, results));
-    case 'or':
-      return node.args.some((arg) => evaluate(arg, results));
-  }
 }
 
 /**
@@ -130,21 +73,13 @@ export function createRuleExplainer(source: string): RuleExplainer | null {
   if ('error' in parsed || !isPlainObject(parsed.doc)) return null;
   const detection = parsed.doc['detection'];
   if (!isPlainObject(detection)) return null;
-  const raw = detection['condition'];
-  const conditions = (Array.isArray(raw) ? (raw as unknown[]) : [raw]).filter(
-    (c): c is string => typeof c === 'string',
-  );
-  const identifiers = Object.keys(detection).filter((key) => key !== 'condition');
-  let trees: ConditionNode[];
-  let selections: SelectionExplainer[];
+  let parts: RuleParts;
   try {
-    trees = conditions.map((text) => parseCondition(text, identifiers));
-    selections = identifiers.map((name) => selectionExplainer(name, detection[name]));
+    parts = ruleParts(detection);
   } catch {
     return null;
   }
-  const tree: ConditionNode = trees.length === 1 && trees[0] ? trees[0] : { op: 'or', args: trees };
-  const condition = conditions.join(' or ');
+  const { condition, tree, selections } = parts;
 
   return {
     condition,
@@ -152,10 +87,10 @@ export function createRuleExplainer(source: string): RuleExplainer | null {
       const results = new Map<string, boolean>();
       const selectionResults = selections.map(({ name, alternatives }) => {
         const evaluated = alternatives.map((items) =>
-          items.map(({ key, field, item }) => ({
-            key,
+          items.map((item) => ({
+            key: item.key,
             matched: item.test(view),
-            missing: field !== null && !view.has(field),
+            missing: item.field !== null && !view.has(item.field),
           })),
         );
         const matched = evaluated.some((items) => items.every((item) => item.matched));
