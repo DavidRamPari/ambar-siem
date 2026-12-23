@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Antes de actuar, confirmar que es malicioso mediante la reputación del hash, la firma, la cadena de procesos padre y la reputación del destino.",
-        "Si es malicioso, aislar el host con el EDR y bloquear el dominio y la IP de destino en el proxy y el firewall.",
-        "Recolectar el binario y la memoria o los artefactos de triage. Después de preservar la evidencia, eliminar el archivo y cualquier mecanismo de persistencia.",
+        "Si es malicioso, capturar la memoria si es posible, aislar el host con el EDR y bloquear el dominio y la IP de destino en el proxy y el firewall.",
+        "Recolectar el binario y los artefactos de triage. Después de preservar la evidencia, eliminar el archivo y cualquier mecanismo de persistencia.",
         "Si existe la posibilidad de robo de credenciales, restablecer las del usuario afectado. Buscar el mismo hash y el mismo destino en todo el parque de equipos.",
         "Si resulta benigno, documentarlo y agregar una exclusión acotada a la ruta exacta de Image y al firmante, no a toda la carpeta."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness with hash reputation, signature, parent chain and destination reputation before acting.",
-        "If malicious, isolate the host with EDR and block the destination domain and IP at the proxy and firewall.",
-        "Collect the binary and memory or triage artifacts, then remove the file and any persistence after evidence is preserved.",
+        "If malicious, capture memory if possible, then isolate the host with EDR and block the destination domain and IP at the proxy and firewall.",
+        "Collect the binary and triage artifacts, then remove the file and any persistence after evidence is preserved.",
         "Reset credentials of the affected user if theft is possible, and hunt for the same hash and destination across the fleet.",
         "If benign, document it and add a narrow exclusion on exact Image path plus signer, not the whole folder."
       ],

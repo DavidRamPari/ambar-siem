@@ -21,7 +21,7 @@
       "triage_steps": [
         "Lea el ScriptBlockText completo y anote el espacio de nombres y las IP de NameServers. Verifique si son servidores DNS corporativos o de VPN aprobados.",
         "Identifique el usuario, el host y el proceso que ejecutó el script, por ejemplo powershell.exe o un agente de gestión. Luego revise su proceso padre.",
-        "En el host, ejecute Get-DnsClientNrptRule o revise el registro en HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\\DnsPolicyConfig para listar las reglas activas.",
+        "En el host, ejecute Get-DnsClientNrptRule o revise el registro en HKLM\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters\\DnsPolicyConfig (reglas locales) y en HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\\DnsPolicyConfig (reglas de GPO) para listar las reglas activas.",
         "Valide si el cambio corresponde a una GPO, a DirectAccess, a Always On VPN o a un ticket de cambio aprobado.",
         "Revise el mismo host en una ventana de +/- 15 minutos en busca de otros bloques de script, descargas, servicios nuevos o cambios de DNS.",
         "Busque las mismas IP de NameServers y el mismo espacio de nombres en otros hosts. Revise alertas previas del usuario o del host."
@@ -45,7 +45,7 @@
       "triage_steps": [
         "Read the full ScriptBlockText and note the namespace and the NameServers IPs. Check whether those servers are your approved corporate or VPN DNS servers.",
         "Identify the user, host and process that ran the script, such as powershell.exe or a management agent. Then review its parent process.",
-        "Run Get-DnsClientNrptRule on the host, or check the registry under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\\DnsPolicyConfig, to list the active rules.",
+        "Run Get-DnsClientNrptRule on the host, or check the registry under HKLM\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters\\DnsPolicyConfig (local rules) and HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\\DnsPolicyConfig (GPO rules), to list the active rules.",
         "Check whether the change matches a known GPO, DirectAccess or Always On VPN deployment, or an approved change ticket.",
         "Pivot on the same host within +/- 15 minutes for other script blocks, downloads, new services or DNS configuration changes.",
         "Search for the same NameServers IPs and namespace on other hosts. Check for earlier alerts for this user or host."

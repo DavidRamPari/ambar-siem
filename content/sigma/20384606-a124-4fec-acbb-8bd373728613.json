@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Valide la actividad con la memoria del proceso y la reputación del destino antes de actuar.",
-        "Si se confirma que es maliciosa, aísle el endpoint y bloquee la IP o el dominio de destino en el perímetro.",
-        "Capture la memoria y los artefactos, y luego finalice el proceso y elimine los mecanismos de persistencia identificados.",
+        "Si se confirma que es maliciosa, capture la memoria si es posible, aísle el endpoint y bloquee la IP o el dominio de destino en el perímetro.",
+        "Recolecte los artefactos y luego finalice el proceso y elimine los mecanismos de persistencia identificados.",
         "Restablezca las credenciales del usuario afectado y busque el mismo patrón en todo el parque.",
         "Restaure el equipo desde una imagen limpia si no puede garantizar que la erradicación fue completa."
       ],
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Before acting, verify the activity using process memory and the destination's reputation.",
-        "If it is confirmed malicious, isolate the endpoint and block the destination IP or domain at the perimeter.",
-        "Capture memory and artifacts, then end the process and remove any persistence you found.",
+        "If it is confirmed malicious, capture memory if possible, then isolate the endpoint and block the destination IP or domain at the perimeter.",
+        "Collect the artifacts, then end the process and remove any persistence you found.",
         "Reset the affected user's credentials and hunt for the same pattern across the fleet.",
         "Reimage the host if you cannot be sure the cleanup was complete."
       ],

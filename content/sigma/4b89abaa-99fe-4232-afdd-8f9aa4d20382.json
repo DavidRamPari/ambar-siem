@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verifique el proceso y el destino. Si la actividad es benigna, documéntela y ajuste la regla con una exclusión acotada de Image más DestinationIp.",
-        "Si es maliciosa o no está clara, aísle el endpoint mediante el EDR y bloquee la DestinationIp/dominio en el firewall y el proxy.",
-        "Recolecte el binario, la memoria y los artefactos de persistencia antes de detener el proceso o eliminar cualquier cosa.",
+        "Si es maliciosa o no está clara, capture la memoria si es posible, aísle el endpoint mediante el EDR y bloquee la DestinationIp/dominio en el firewall y el proxy.",
+        "Recolecte el binario y los artefactos de persistencia antes de detener el proceso o eliminar cualquier cosa.",
         "Erradique el malware y su persistencia, restablezca las credenciales del usuario afectado y busque los mismos indicadores en toda la flota.",
         "Restaure el equipo a un estado confiable y mantenga el monitoreo para detectar nuevos callbacks."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Verify the process and destination. If the activity is benign, document it and tune with a narrow Image plus DestinationIp exclusion.",
-        "If it is malicious or unclear, isolate the endpoint through EDR and block the DestinationIp/domain at the firewall and proxy.",
-        "Collect the binary, memory and persistence artifacts before stopping the process or removing anything.",
+        "If it is malicious or unclear, capture memory if possible, then isolate the endpoint through EDR and block the DestinationIp/domain at the firewall and proxy.",
+        "Collect the binary and persistence artifacts before stopping the process or removing anything.",
         "Eradicate the malware and its persistence, reset credentials for the affected user, and hunt for the same indicators across the fleet.",
         "Restore the host from a known-good state and keep monitoring for renewed callbacks."
       ],

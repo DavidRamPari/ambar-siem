@@ -31,8 +31,8 @@
         "Herramientas de distribución de software que instalan perfiles CM y descargan agendas telefónicas o actualizaciones desde endpoints públicos."
       ],
       "response_steps": [
-        "Confirme si el INF y el destino son maliciosos. Si lo son, aísle el endpoint y bloquee la IP o el dominio de destino en el proxy y el firewall.",
-        "Antes de eliminar cualquier cosa, preserve el INF, los payloads descargados y la memoria. Obtenga los hash para determinar el alcance.",
+        "Confirme si el INF y el destino son maliciosos. Si lo son, capture la memoria si es posible, aísle el endpoint y bloquee la IP o el dominio de destino en el proxy y el firewall.",
+        "Antes de eliminar cualquier cosa, preserve el INF y los payloads descargados. Obtenga los hash para determinar el alcance.",
         "Elimine el INF malicioso, los payloads y la persistencia. Restablezca las credenciales del usuario afectado si hubo elevación o acceso a credenciales.",
         "Restrinja cmstp.exe con AppLocker o WDAC donde no sea necesario. Si el host fue comprometido, restáurelo a un estado confiable."
       ],
@@ -55,8 +55,8 @@
         "Software deployment tools that install CM profiles and fetch phone books or updates from public endpoints."
       ],
       "response_steps": [
-        "Confirm whether the INF and destination are malicious. If they are, isolate the endpoint and block the destination IP or domain at the proxy and firewall.",
-        "Preserve the INF, downloaded payloads and memory before you remove anything. Collect hashes for scoping.",
+        "Confirm whether the INF and destination are malicious. If they are, capture memory if possible, then isolate the endpoint and block the destination IP or domain at the proxy and firewall.",
+        "Preserve the INF and downloaded payloads before you remove anything. Collect hashes for scoping.",
         "Remove the malicious INF, payloads and persistence. Reset credentials for the affected user if elevation or credential access happened.",
         "Restrict cmstp.exe with AppLocker or WDAC where it is not needed. Restore the host from a known-good state if it was compromised."
       ],

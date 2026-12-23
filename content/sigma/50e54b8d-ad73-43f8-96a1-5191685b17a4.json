@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Valide con el dueño del equipo o el equipo de desarrollo si la compilación era esperada y si el destino es legítimo.",
-        "Si no hay justificación, aísle el endpoint y bloquee la IP o el dominio de destino en el proxy y el firewall.",
-        "Conserve el archivo de proyecto, la memoria del proceso y los logs antes de terminar msbuild.exe. Después termine el proceso y elimine los artefactos de persistencia identificados.",
+        "Si no hay justificación, capture la memoria del proceso si es posible, aísle el endpoint y bloquee la IP o el dominio de destino en el proxy y el firewall.",
+        "Conserve el archivo de proyecto y los logs antes de terminar msbuild.exe. Después termine el proceso y elimine los artefactos de persistencia identificados.",
         "Restablezca las credenciales del usuario afectado y busque el mismo IOC en otros hosts.",
         "Restrinja MSBuild con WDAC o AppLocker en equipos que no lo necesitan."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Ask the device owner or the development team whether the build was expected and whether the destination is legitimate.",
-        "If there is no valid reason for the activity, isolate the endpoint and block the destination IP or domain at the proxy and firewall.",
-        "Preserve the project file, process memory and logs before killing msbuild.exe. Then kill the process and remove any persistence artifacts you found.",
+        "If there is no valid reason for the activity, capture process memory if possible, then isolate the endpoint and block the destination IP or domain at the proxy and firewall.",
+        "Preserve the project file and logs before killing msbuild.exe. Then kill the process and remove any persistence artifacts you found.",
         "Reset the affected user's credentials and search other hosts for the same IOC.",
         "Restrict MSBuild with WDAC or AppLocker on hosts that do not need it."
       ],

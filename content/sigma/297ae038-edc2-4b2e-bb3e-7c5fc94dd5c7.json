@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Valide con el usuario o el responsable del sistema si la actividad es esperada; si es legítima, documente y ajuste la regla por ruta exacta y hash.",
-        "Si es sospechosa, aísle el endpoint y bloquee la URL o el contenido específico en el proxy, sin bloquear el dominio completo sin evaluar el impacto.",
-        "Recolecte el binario, la memoria del proceso y el contenido descargado del servicio para analizar posibles direcciones de C2.",
+        "Si es sospechosa, recolecte el binario, la memoria del proceso y el contenido descargado del servicio para analizar posibles direcciones de C2.",
+        "Luego aísle el endpoint y bloquee la URL o el contenido específico en el proxy, sin bloquear el dominio completo sin evaluar el impacto.",
         "Elimine la persistencia y los artefactos confirmados, restablezca credenciales expuestas y busque los indicadores obtenidos en toda la flota.",
         "Reporte el contenido malicioso al proveedor del servicio para su retiro y restaure el equipo desde una imagen limpia si se confirma el compromiso."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the user or system owner whether the activity is expected; if legitimate, document it and tune by exact path and hash.",
-        "If suspicious, isolate the endpoint and block the specific URL or content at the proxy; avoid blocking the whole domain without assessing impact.",
-        "Collect the binary, process memory and the retrieved content to extract possible C2 addresses.",
+        "If suspicious, collect the binary, process memory and the retrieved content to extract possible C2 addresses.",
+        "Then isolate the endpoint and block the specific URL or content at the proxy; avoid blocking the whole domain without assessing impact.",
         "Remove confirmed persistence and artifacts, reset exposed credentials and hunt for the derived indicators fleet-wide.",
         "Report malicious content to the service provider for takedown and reimage the host if compromise is confirmed."
       ],

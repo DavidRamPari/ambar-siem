@@ -23,7 +23,7 @@
         "Identifique el usuario y el host; verifique si la cuenta es de un administrador autorizado o de un servicio de despliegue.",
         "Ubique el proceso que lo lanzó (Sysmon 1 o 4688): proceso padre de powershell.exe, CommandLine, argumentos codificados y Path del script.",
         "Revise el mismo host en +/- 15 minutos: descargas, servicios nuevos, tareas programadas, exclusiones de Defender o eventos de manipulación.",
-        "Consulte el estado de Defender y el log Microsoft-Windows-Defender/Operational por cambios en la protección en tiempo real.",
+        "Consulte el estado de Defender y busque en el log Microsoft-Windows-Defender/Operational cambios en la protección en tiempo real.",
         "Busque el mismo ScriptBlockText o hash del script en otros hosts y alertas previas del mismo usuario."
       ],
       "false_positives": [
