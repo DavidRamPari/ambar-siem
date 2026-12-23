@@ -7,7 +7,7 @@
  */
 import { pipeline } from 'node:stream/promises';
 import type { ArchivedEvent } from '@centinela/shared';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient, QueryResultRow } from 'pg';
 import { from as copyFrom } from 'pg-copy-streams';
 import { ArchiveError } from '../archive/files.js';
 import { firstIdOf } from '../pipeline/event-ids.js';
@@ -162,7 +162,8 @@ export async function loadDay(
   return withClient(pool, async (client) => {
     const { rows: found } = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
     const process = { client, pid: found[0]?.pid };
-    const run = (text: string) => queryUntil(pool, process, signal, text);
+    const run = <R extends QueryResultRow>(text: string) =>
+      queryUntil<R>(pool, process, signal, text);
     // None of these takes parameters; both dates come from `toISOString`. The condition on
     // `ts` is what the table has to promise to be put in its place without being read again.
     await run(
@@ -170,6 +171,23 @@ export async function loadDay(
          CONSTRAINT ${table}_day CHECK (ts >= '${from}' AND ts < '${to}'))`,
     );
     await pipeline(rows(), client.query(copyFrom(copyInto(table))), { signal });
+    // An event never changes, so two files that have it say the same. When they do not, one
+    // of them was not written by a server: whoever writes in the folder could tell an event
+    // another way with a file of his own, which is read before the one that has it.
+    // Only the events that are there twice are read again, each by its place: comparing every
+    // row with every other would take hours for a large day.
+    const { rows: told } = await run<{ id: string }>(
+      `WITH copies AS MATERIALIZED (
+         SELECT id, array_agg(ctid) AS places FROM ${table} GROUP BY id HAVING count(*) > 1
+       )
+       SELECT c.id FROM copies c
+        WHERE (SELECT count(DISTINCT e) FROM ${table} e WHERE e.ctid = ANY (c.places)) > 1
+        LIMIT 1`,
+    );
+    if (told[0] !== undefined) {
+      const what = `the files of ${dayName(startMs)} tell the event ${told[0].id} in two ways`;
+      throw new ArchiveError('changed', what);
+    }
     await run(`DELETE FROM ${table} a USING ${table} b WHERE a.id = b.id AND a.ctid > b.ctid`);
     // PostgreSQL builds the indexes that a table lacks when it becomes part of a divided one,
     // and leaves them when it stops being so. Built at once they take less than event by event.
@@ -207,13 +225,21 @@ export function placeDay(
     const files = await readDayFiles(client, day);
     if (files.map((file) => file.part).join() !== loaded.parts.join()) return 'incomplete';
     if (!(await noteRestored(client, day, loaded.events, now))) return 'unwanted';
+    // What the database has of an event stays, and what a file says of the same one goes: the
+    // file is a copy, and it can be one that somebody put in the folder.
     if (await hasDay(client, startMs)) {
       await client.query(`ALTER TABLE events DETACH PARTITION ${table}`);
+      await client.query(`DELETE FROM ${loading} a USING ${table} b WHERE a.id = b.id`);
       await client.query(`INSERT INTO ${loading} SELECT * FROM ${table} ON CONFLICT DO NOTHING`);
       await client.query(`DROP TABLE ${table}`);
     }
     // Taken before looking for events to move, so none of that day can arrive in between.
     await client.query('LOCK TABLE events_other IN ACCESS EXCLUSIVE MODE');
+    await client.query(
+      `DELETE FROM ${loading} a USING events_other b
+        WHERE b.ts >= $1 AND b.ts < $2 AND a.id = b.id`,
+      [from, to],
+    );
     await client.query(
       `WITH moved AS (DELETE FROM events_other WHERE ts >= $1 AND ts < $2 RETURNING *)
        INSERT INTO ${loading} SELECT * FROM moved ON CONFLICT DO NOTHING`,

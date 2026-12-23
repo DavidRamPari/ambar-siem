@@ -994,6 +994,65 @@ describe('somebody else who writes in the folder (S18-S31 review)', () => {
     expect(await stored()).toEqual([]);
     await rm(other, { recursive: true, force: true });
   }, 30_000);
+
+  /** A file with its manifest, as whoever writes in the folder can make them. */
+  const plant = (day: string, part: number, events: readonly NormalizedEvent[]) =>
+    writeArchiveFile(
+      dir,
+      { day, part, storedBytes: 1 },
+      (async function* () {
+        yield await Promise.resolve(events.map((one) => ({ ...one, streamId: null })));
+      })(),
+      NOW,
+    );
+
+  it('cannot tell an event another way with a file of his own beside the one that has it', async () => {
+    const day = nameOf(20);
+    const attack = event(20, 7000, { host: 'web-01', message: 'the attack' });
+    await store().insertMany([...someEvents(20, 5), attack]);
+    await alertWith([attack]);
+    await retain({ days: 10 });
+    // The day came back once and got one more event: its file is the second one since then.
+    await bringBack(day);
+    await store().insertMany([event(20, 9000, { host: 'late' })]);
+    await archive.release({ from: day, to: day }, ASKER);
+    await retain({});
+    expect(await files()).toEqual([`events-${day}.2.ndjson.gz`]);
+    // What an alert holds stays in the database.
+    const before = await stored();
+    expect(before).toHaveLength(1);
+
+    await plant(day, 1, [{ ...attack, message: 'nothing to see' }]);
+    // The server takes for its own what it finds in the folder when it starts.
+    await another();
+    expect(await bringBack(day)).toMatchObject({ state: 'failed', problem: 'changed' });
+    expect(await stored()).toEqual(before);
+  }, 30_000);
+
+  it.each(['its day', 'no day of its own'])(
+    'cannot change an event that the database has, in %s',
+    async (where) => {
+      const day = nameOf(20);
+      await store().insertMany(someEvents(20, 5));
+      await retain({ days: 10 });
+      // An event of the day that arrives when it has left: the database has it, and no file.
+      const late = event(20, 500, { host: 'laptop', message: 'what happened' });
+      const retentionDays = where === 'its day' ? null : 10;
+      const kept = createEventDays(db.pool, { now: () => clock.getTime(), retentionDays });
+      await createEventStore(db.pool, kept).insertMany([late]);
+      const before = await stored();
+      expect(before).toHaveLength(1);
+      expect((await days()).includes(day)).toBe(where === 'its day');
+
+      await plant(day, 2, [{ ...late, message: 'nothing happened' }]);
+      await another();
+      expect(await bringBack(day)).toMatchObject({ state: 'restored' });
+      const after = await stored();
+      expect(after).toHaveLength(6);
+      expect(after).toEqual(expect.arrayContaining(before));
+    },
+    30_000,
+  );
 });
 
 describe('without an archive', () => {
