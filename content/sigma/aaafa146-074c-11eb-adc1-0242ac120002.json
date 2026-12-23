@@ -15,7 +15,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se inició un proceso con argumentos típicos de Hydra: las opciones de usuario y contraseña junto con los marcadores ^USER^/^PASS^ que Hydra usa para atacar formularios web de login. Es probable que alguien esté adivinando contraseñas en línea desde este equipo.",
+      "summary": "Se inició un proceso con argumentos típicos de Hydra: las opciones -u y -p junto con los marcadores ^USER^/^PASS^ que Hydra usa para atacar formularios web de login. Es probable que alguien esté adivinando contraseñas en línea desde este equipo.",
       "what_it_detects": "Eventos de creación de procesos cuyo CommandLine contiene '-u ' y '-p ' y además al menos uno de los marcadores literales '^USER^' o '^PASS^', que THC-Hydra inserta en las plantillas de solicitudes de login.",
       "why_it_matters": "Hydra prueba contraseñas contra servicios de red y formularios web (ATT&CK T1110 Brute Force, T1110.001 Password Guessing). Si acierta alguna, el atacante obtiene credenciales válidas para moverse lateralmente o entrar a aplicaciones.",
       "triage_steps": [
@@ -40,7 +40,7 @@
       "severity_rationale": "El nivel alto es adecuado porque estos marcadores junto con opciones de credenciales casi no aparecen fuera de Hydra, y adivinar contraseñas activamente puede dar credenciales válidas en poco tiempo."
     },
     "en": {
-      "summary": "A process started with Hydra-style arguments: the user and password flags plus the ^USER^/^PASS^ placeholders Hydra uses in web login form attacks. Someone is likely running online password guessing from this host.",
+      "summary": "A process started with Hydra-style arguments: the -u and -p flags plus the ^USER^/^PASS^ placeholders Hydra uses in web login form attacks. Someone is likely running online password guessing from this host.",
       "what_it_detects": "Process creation events where CommandLine contains both '-u ' and '-p ' and at least one of the literal placeholders '^USER^' or '^PASS^', which THC-Hydra puts into login request templates.",
       "why_it_matters": "Hydra guesses passwords against network services and web forms (ATT&CK T1110 Brute Force, T1110.001 Password Guessing). If a guess works, the attacker gets valid credentials for lateral movement or access to applications.",
       "triage_steps": [

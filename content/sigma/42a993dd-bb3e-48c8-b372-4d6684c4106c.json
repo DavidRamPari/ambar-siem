@@ -20,7 +20,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó CrackMapExec en el endpoint, o un binario cuya línea de comandos coincide con combinaciones de opciones típicas de esta herramienta. Esto suele indicar movimiento lateral, validación de credenciales o ejecución remota contra otros equipos de la red.",
-      "what_it_detects": "Procesos cuyo Image termina en \\crackmapexec.exe, o cuyo CommandLine contiene combinaciones de opciones de CrackMapExec: -M pe_inject, --local-auth con -u y -x/-p/-H, módulos smb o mssql con -u, -p/-H, -M, -o o -d, o barridos de subredes 10./192.168. con /24. Detecta la herramienta aunque se haya renombrado el binario.",
+      "what_it_detects": "Procesos cuyo Image termina en \\crackmapexec.exe, o cuyo CommandLine contiene una de estas combinaciones de CrackMapExec: -M pe_inject; --local-auth con -u y -x; --local-auth con -u, -p y -H 'NTHASH'; smb con -u, -p y --local-auth; smb con -u, -H, -M y -o; mssql con -u, -p, -M y -d; o --local-auth con -u y -p más ' 10.', ' 192.168.' y '/24 ' a la vez. Detecta la herramienta aunque se haya renombrado el binario.",
       "why_it_matters": "CrackMapExec automatiza la prueba de credenciales y hashes NTLM (T1110), la ejecución remota de comandos vía WMI, tareas programadas, cmd o PowerShell (T1047, T1053, T1059), la inyección de payloads y la enumeración de políticas de contraseñas (T1201). Si un ataque tiene éxito, puede comprometer muchos equipos con rapidez.",
       "triage_steps": [
         "Revise Image y CommandLine: identifique el módulo (smb, mssql), los objetivos (IP o subred), el usuario indicado con -u y si usa contraseña (-p) o hash (-H).",
@@ -47,7 +47,7 @@
     },
     "en": {
       "summary": "CrackMapExec, or a binary whose command line matches typical CrackMapExec flag combinations, ran on this endpoint. This usually means credential validation, lateral movement or remote execution against other hosts.",
-      "what_it_detects": "Processes whose Image ends with \\crackmapexec.exe, or whose CommandLine contains CrackMapExec flag combinations: -M pe_inject, --local-auth with -u plus -x/-p/-H, smb or mssql modules with -u, -p/-H, -M, -o or -d, or 10./192.168. /24 subnet sweeps. It still catches the tool when the binary has been renamed.",
+      "what_it_detects": "Processes whose Image ends with \\crackmapexec.exe, or whose CommandLine contains one of these CrackMapExec combinations: -M pe_inject; --local-auth with -u and -x; --local-auth with -u, -p and -H 'NTHASH'; smb with -u, -p and --local-auth; smb with -u, -H, -M and -o; mssql with -u, -p, -M and -d; or --local-auth with -u and -p plus ' 10.', ' 192.168.' and '/24 ' together. It still catches the tool when the binary has been renamed.",
       "why_it_matters": "CrackMapExec automates password and NTLM hash spraying (T1110), remote command execution through WMI, scheduled tasks, cmd or PowerShell (T1047, T1053, T1059), payload injection and password policy discovery (T1201). If an attack works, many hosts can be compromised quickly.",
       "triage_steps": [
         "Read Image and CommandLine: note the module (smb, mssql), the targets (IP or subnet), the -u user, and whether a password (-p) or hash (-H) is used.",

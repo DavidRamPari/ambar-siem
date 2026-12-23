@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso cmd.exe se ejecutó con el patrón de línea de comandos típico de wmiexec, dcomexec, smbexec o atexec de Impacket. Lo más probable es que alguien esté ejecutando comandos de forma remota en este host con credenciales válidas.",
       "what_it_detects": "Eventos de creación de procesos en los que cmd.exe se ejecuta con /Q /c y redirige la salida a \\\\127.0.0.1\\ADMIN$ o C$ (2>&1) desde WmiPrvSE.exe, mmc.exe, explorer.exe o services.exe. También detecta cmd.exe /C con salida redirigida a Windows\\Temp cuando el padre es svchost.exe -k netsvcs o taskeng.exe (atexec).",
-      "why_it_matters": "Impacket permite moverse lateralmente con credenciales o hashes robados mediante WMI (T1047), DCOM, servicios SMB o tareas programadas (T1021.003). Normalmente se ejecuta como SYSTEM o como administrador y suele aparecer antes del robo de credenciales o del despliegue de ransomware.",
+      "why_it_matters": "Impacket permite moverse lateralmente con credenciales o hashes robados mediante WMI (T1047), DCOM (T1021.003), servicios SMB o tareas programadas. Normalmente se ejecuta como SYSTEM o como administrador y suele aparecer antes del robo de credenciales o del despliegue de ransomware.",
       "triage_steps": [
         "Revise CommandLine: identifique el comando ejecutado (whoami, tasklist, net, reg save, etc.) y el archivo de salida (__<timestamp>, __output o .tmp en Windows\\Temp).",
         "Confirme ParentImage o ParentCommandLine para saber qué módulo se usó: WmiPrvSE=wmiexec, mmc/explorer=dcomexec, services=smbexec, svchost netsvcs/taskeng=atexec.",
@@ -44,7 +44,7 @@
     "en": {
       "summary": "cmd.exe ran with a command-line pattern typical of Impacket's wmiexec, dcomexec, smbexec or atexec. Most likely someone is running commands on this host remotely with valid credentials.",
       "what_it_detects": "Process creation events where cmd.exe runs with /Q /c and redirects output (2>&1) to \\\\127.0.0.1\\ADMIN$ or C$, with WmiPrvSE.exe, mmc.exe, explorer.exe or services.exe as parent. It also catches cmd.exe /C writing output to Windows\\Temp when the parent is svchost.exe -k netsvcs or taskeng.exe (atexec).",
-      "why_it_matters": "Impacket lets attackers move laterally with stolen passwords or hashes through WMI (T1047), DCOM, SMB services or scheduled tasks (T1021.003). It usually runs as SYSTEM or an admin and often comes before credential theft or ransomware.",
+      "why_it_matters": "Impacket lets attackers move laterally with stolen passwords or hashes through WMI (T1047), DCOM (T1021.003), SMB services or scheduled tasks. It usually runs as SYSTEM or an admin and often comes before credential theft or ransomware.",
       "triage_steps": [
         "Read CommandLine: note the command executed (whoami, tasklist, net, reg save, etc.) and the output file (__<timestamp>, __output or a .tmp in Windows\\Temp).",
         "Check ParentImage or ParentCommandLine to identify the module: WmiPrvSE=wmiexec, mmc/explorer=dcomexec, services=smbexec, svchost netsvcs/taskeng=atexec.",

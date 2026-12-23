@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa decodificando el payload y validando el destino de red antes de actuar.",
-        "Aísle el endpoint mediante el EDR y bloquee en el proxy y el firewall los dominios o IP de C2 identificados.",
-        "Termine los procesos de PowerShell maliciosos, elimine la persistencia encontrada y conserve memoria y artefactos para análisis forense.",
+        "Capture la memoria si es posible, aísle el endpoint mediante el EDR y bloquee en el proxy y el firewall los dominios o IP de C2 identificados.",
+        "Conserve los artefactos para análisis forense y luego termine los procesos de PowerShell maliciosos y elimine la persistencia encontrada.",
         "Restablezca las credenciales del usuario afectado y de las cuentas usadas en el host; revise si hubo movimiento lateral.",
         "Reincorpore el host a la red solo después de limpiarlo o reinstalarlo, y vigile si la actividad reaparece."
       ],
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm malicious activity by decoding the payload and validating the network destination before acting.",
-        "Isolate the endpoint via EDR and block identified C2 domains or IPs at the proxy and firewall.",
-        "Kill malicious PowerShell processes, remove discovered persistence and preserve memory and artifacts for forensics.",
+        "Capture memory if possible, then isolate the endpoint via EDR and block identified C2 domains or IPs at the proxy and firewall.",
+        "Preserve artifacts for forensics, then kill malicious PowerShell processes and remove discovered persistence.",
         "Reset credentials of the affected user and accounts used on the host; check for lateral movement.",
         "Return the host to the network only after cleaning or reimaging, and monitor for recurrence."
       ],

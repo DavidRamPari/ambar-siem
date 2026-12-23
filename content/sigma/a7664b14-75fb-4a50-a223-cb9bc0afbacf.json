@@ -31,10 +31,10 @@
         "Investigadores de seguridad que hacen pruebas en dominios de laboratorio. Confirme que el host realmente pertenece a un laboratorio aislado."
       ],
       "response_steps": [
-        "Confirme que no se trata de una prueba autorizada. Si no lo es, aísle el host de origen y deshabilite o restablezca la cuenta que ejecutó la herramienta.",
+        "Confirme que no se trata de una prueba autorizada. Si no lo es, capture la memoria si es posible, aísle el host de origen y deshabilite o restablezca la cuenta que ejecutó la herramienta.",
         "Una vez verificado, revierta los cambios en AD: limpie las entradas RBCD y KeyCredentialLink, quite a los miembros agregados a grupos y restablezca las contraseñas modificadas.",
         "Revoque los certificados emitidos mediante el relay. Rote las contraseñas LAPS y los secretos SMB que hayan quedado expuestos.",
-        "Recolecte el binario, la memoria y los logs para el análisis forense. Busque el mismo hash y los mismos flags en todos los endpoints.",
+        "Recolecte el binario y los logs para el análisis forense. Busque el mismo hash y los mismos flags en todos los endpoints.",
         "Endurezca el entorno: exija firma LDAP y channel binding, active EPA en la inscripción web de AD CS, exija la firma SMB y restrinja el acceso DCOM."
       ],
       "severity_rationale": "El nivel alto se justifica porque la herramienta no tiene ningún uso administrativo legítimo y un relay exitoso puede escalar privilegios en Active Directory en poco tiempo."
@@ -57,10 +57,10 @@
         "Security researchers testing in lab domains. Confirm the host really belongs to an isolated lab."
       ],
       "response_steps": [
-        "Confirm the activity is not an authorized test. If it is not, isolate the source host and disable or reset the account that ran the tool.",
+        "Confirm the activity is not an authorized test. If it is not, capture memory if possible, then isolate the source host and disable or reset the account that ran the tool.",
         "Once confirmed, undo the AD changes: clear RBCD and KeyCredentialLink entries, remove added group members and reset any changed passwords.",
         "Revoke certificates issued through the relay. Rotate the LAPS passwords and any SMB secrets that were exposed.",
-        "Collect the binary, memory and logs for forensics. Hunt for the same hash and flags across all endpoints.",
+        "Collect the binary and logs for forensics. Hunt for the same hash and flags across all endpoints.",
         "Harden the environment: enforce LDAP signing and channel binding, turn on EPA on AD CS web enrollment, require SMB signing and restrict DCOM access."
       ],
       "severity_rationale": "High fits because the tool has no legitimate administrative use and successful relaying can quickly lead to privilege escalation in Active Directory."

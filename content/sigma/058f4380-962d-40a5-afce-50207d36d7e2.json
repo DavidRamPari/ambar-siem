@@ -19,7 +19,7 @@
     "es": {
       "summary": "Se inició un proceso con una línea de comandos que coincide con las plantillas de ejecución remota o de PowerShell de CrackMapExec (CME). Normalmente significa que alguien ejecutó comandos de forma remota en este host vía SMB, WMI o el Programador de tareas.",
       "what_it_detects": "Eventos de creación de procesos cuyo CommandLine contiene patrones de CME: estilo wmiexec 'cmd.exe /Q /c ... 1> \\\\host\\share\\archivo 2>&1', estilo atexec 'cmd.exe /C ... > \\\\share o archivo en \\Temp\\ 2>&1' y los lanzadores de PowerShell de CME ('-exec bypass -noni -nop -w 1 -C' o '-noni -nop -w 1 -enc').",
-      "why_it_matters": "CME (S0106) es un framework de post-explotación que usa credenciales válidas para el movimiento lateral. Ejecuta comandos mediante WMI (T1047), tareas programadas (T1053), cmd (T1059.003) y PowerShell (T1059.001), y suele preceder al robo de credenciales o al despliegue de ransomware.",
+      "why_it_matters": "CME (S0488) es un framework de post-explotación que usa credenciales válidas para el movimiento lateral. Ejecuta comandos mediante WMI (T1047), tareas programadas (T1053), cmd (T1059.003) y PowerShell (T1059.001), y suele preceder al robo de credenciales o al despliegue de ransomware.",
       "triage_steps": [
         "Lea el CommandLine completo. Identifique el comando ejecutado (whoami, ipconfig, net, reg save, acceso a lsass) y la ruta de salida: un share ADMIN$/C$ o Windows\\Temp.",
         "Revise ParentImage. WmiPrvSE.exe indica wmiexec, y svchost.exe o taskeng.exe indica atexec. Explorer o un shell de usuario es inusual para CME.",
@@ -45,7 +45,7 @@
     "en": {
       "summary": "A process started with a command line that matches the CrackMapExec (CME) templates for remote command execution or PowerShell launching. This usually means someone ran commands on this host remotely over SMB, WMI or Task Scheduler.",
       "what_it_detects": "Process creation events whose CommandLine contains CME patterns: wmiexec-style 'cmd.exe /Q /c ... 1> \\\\host\\share\\file 2>&1', atexec-style 'cmd.exe /C ... > \\\\share or \\Temp\\ file 2>&1', and CME's PowerShell launchers ('-exec bypass -noni -nop -w 1 -C' or '-noni -nop -w 1 -enc').",
-      "why_it_matters": "CME (S0106) is a post-exploitation framework that uses valid credentials for lateral movement. It runs commands through WMI (T1047), scheduled tasks (T1053), cmd (T1059.003) and PowerShell (T1059.001), and this often comes right before credential dumping or ransomware deployment.",
+      "why_it_matters": "CME (S0488) is a post-exploitation framework that uses valid credentials for lateral movement. It runs commands through WMI (T1047), scheduled tasks (T1053), cmd (T1059.003) and PowerShell (T1059.001), and this often comes right before credential dumping or ransomware deployment.",
       "triage_steps": [
         "Read the full CommandLine. Note the command that ran (whoami, ipconfig, net, reg save, lsass access) and the output path: an ADMIN$/C$ share or Windows\\Temp.",
         "Check ParentImage. WmiPrvSE.exe points to wmiexec, and svchost.exe or taskeng.exe points to atexec. Explorer or a user shell is unusual for CME.",

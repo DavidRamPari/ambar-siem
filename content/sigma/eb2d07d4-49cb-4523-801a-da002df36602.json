@@ -19,7 +19,7 @@
       "why_it_matters": "EDRSilencer crea filtros de Windows Filtering Platform (WFP) que bloquean el tráfico saliente de los procesos EDR. El agente sigue en ejecución, pero la consola deja de recibir telemetría y alertas (ATT&CK T1685, debilitamiento de defensas).",
       "triage_steps": [
         "Revise Image, OriginalFileName, Description y el hash. Si Image no coincide con OriginalFileName, el binario fue renombrado para evadir detección.",
-        "Lea el CommandLine: 'blockedr', 'block <ruta>', 'unblockall', 'unblock' o 'list' muestran si se bloqueó el EDR, se revirtió el bloqueo o solo se consultó.",
+        "Lea el CommandLine: 'blockedr', 'block <ruta>', 'unblockall' o 'unblock' muestran si se bloqueó el EDR o se revirtió el bloqueo.",
         "Identifique ParentImage y el usuario. Normalmente requiere privilegios de administrador; confirme cómo los obtuvo esa cuenta.",
         "Revise en la consola EDR la última comunicación del host. Si hay un hueco de telemetría desde la hora de la alerta, el bloqueo funcionó.",
         "Busque eventos 5447 (cambio de filtro WFP) y 5157 (conexión bloqueada) en el log de Security, o ejecute 'netsh wfp show filters' de forma remota.",
@@ -32,9 +32,9 @@
       ],
       "response_steps": [
         "Confirme con el equipo responsable que no se trata de una prueba autorizada. Si no se confirma, escale como incidente de alta prioridad.",
-        "Aísle el host por red. Si el EDR está silenciado, aplique el aislamiento por firewall perimetral o switch.",
+        "Capture la memoria si es posible y aísle el host por red. Si el EDR está silenciado, aplique el aislamiento por firewall perimetral o switch.",
         "Elimine los filtros WFP maliciosos (EDRSilencer unblockall o netsh/PowerShell) después de documentarlos, y confirme que el agente vuelve a reportar.",
-        "Recolecte el binario y la memoria. Restablezca las credenciales de la cuenta usada y busque persistencia antes de devolver el host a producción."
+        "Recolecte el binario. Restablezca las credenciales de la cuenta usada y busque persistencia antes de devolver el host a producción."
       ],
       "severity_rationale": "Es alta porque ejecutar una herramienta diseñada para cegar el EDR casi nunca es legítimo y deja al host sin visibilidad."
     },
@@ -44,7 +44,7 @@
       "why_it_matters": "EDRSilencer adds Windows Filtering Platform (WFP) filters that block outbound traffic from EDR processes. The agent keeps running, but the console stops receiving telemetry and alerts (ATT&CK T1685, defense impairment).",
       "triage_steps": [
         "Check Image, OriginalFileName, Description and the hash. If Image and OriginalFileName don't match, the binary was renamed to evade detection.",
-        "Read the CommandLine: 'blockedr', 'block <path>', 'unblockall', 'unblock' or 'list' show whether the EDR was blocked, the block was undone, or filters were only listed.",
+        "Read the CommandLine: 'blockedr', 'block <path>', 'unblockall' or 'unblock' show whether the EDR was blocked or the block was undone.",
         "Identify the ParentImage and the user. The tool normally needs admin rights, so confirm how that account got them.",
         "Check the host's last check-in in the EDR console. A telemetry gap starting at the alert time means the block worked.",
         "Look for Security events 5447 (WFP filter change) and 5157 (connection blocked), or run 'netsh wfp show filters' remotely.",
@@ -57,9 +57,9 @@
       ],
       "response_steps": [
         "Confirm with the owning team that this is not an authorized test. If you can't confirm it, escalate as a high-priority incident.",
-        "Isolate the host. If the EDR is silenced, contain it at the perimeter firewall or the switch.",
+        "Capture memory if possible, then isolate the host. If the EDR is silenced, contain it at the perimeter firewall or the switch.",
         "Document the malicious WFP filters, then remove them (EDRSilencer unblockall or netsh/PowerShell). Confirm the agent reports again.",
-        "Collect the binary and memory. Reset credentials for the account used and check for persistence before returning the host to service."
+        "Collect the binary. Reset credentials for the account used and check for persistence before returning the host to service."
       ],
       "severity_rationale": "High fits because a tool built to blind the EDR is rarely run legitimately and leaves the host without visibility."
     }

@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la actividad con el dueño del activo o con el equipo de red team. Si no está autorizada, trátela como un incidente.",
-        "Aísle el endpoint desde el EDR y bloquee las URLs, dominios o IPs extraídos del payload.",
-        "Recolecte la memoria, los logs de PowerShell y los artefactos descargados. Busque persistencia (tareas programadas, claves Run, servicios).",
+        "Capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee las URLs, dominios o IPs extraídos del payload.",
+        "Recolecte los logs de PowerShell y los artefactos descargados. Busque persistencia (tareas programadas, claves Run, servicios).",
         "Restablezca las credenciales del usuario afectado y restaure el equipo desde una imagen limpia si se confirma el compromiso."
       ],
       "severity_rationale": "El nivel high se justifica porque este patrón de ofuscación casi nunca aparece en la administración legítima y suele preceder a la descarga y ejecución de malware."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Check with the asset owner or the red team that the activity was authorized. If it was not, handle it as an incident.",
-        "Isolate the endpoint through EDR and block the URLs, domains or IPs found in the payload.",
-        "Collect memory, PowerShell logs and any downloaded artifacts. Hunt for persistence such as scheduled tasks, Run keys and services.",
+        "Capture memory if possible, then isolate the endpoint through EDR and block the URLs, domains or IPs found in the payload.",
+        "Collect PowerShell logs and any downloaded artifacts. Hunt for persistence such as scheduled tasks, Run keys and services.",
         "If compromise is confirmed, reset the user's credentials and reimage the host from a clean image."
       ],
       "severity_rationale": "High fits because this obfuscation pattern almost never shows up in legitimate administration and usually comes right before malware is downloaded and run."
