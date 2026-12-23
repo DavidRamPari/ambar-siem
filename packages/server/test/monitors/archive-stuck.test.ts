@@ -90,7 +90,11 @@ describe('centinela-archive-stuck: with the database and an injected clock', () 
     expect(await monitors.runOnce()).toBe(1);
 
     const { app } = createTestApp({ pool: db.pool });
-    const list = await request(app).get('/api/alerts').expect(200);
+    // With the days of this clock: without them the list is of the last 24 hours of the real one.
+    const list = await request(app)
+      .get('/api/alerts')
+      .query({ from: at(0).toISOString(), to: at(7 * HOUR).toISOString() })
+      .expect(200);
     const { items } = alertsPageSchema.parse(list.body);
     expect(items).toMatchObject([
       { ruleId: ARCHIVE_STUCK.id, ruleType: 'system', host: null, count: 1 },
