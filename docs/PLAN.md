@@ -880,6 +880,35 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 ---
 
+## S29 — What the connected sources can see
+
+**Depends on.** S12 for the delivery streams, S14 for the hosts, S25 and S31 for what a rule can be for, and S50 for the page of ATT&CK ([decisions/S29.md](decisions/S29.md)). It runs before S27 and S28.
+
+**Owns.** `detection/arrivals.ts` and `detection/coverage.ts`, `db/arrivals.ts`, the feeds in `parsers/given.ts` and migration 018 in `packages/server/`; `coverage.ts` in `packages/shared/src/`; `features/attack/` in the dashboard, and what it adds to the list of rules and to the page of one; `docs/decisions/S29.md`.
+
+**Goal.** The page of ATT&CK says what can be detected today with what is connected, and what to connect for the rest.
+
+**Build.**
+
+1. What each host sends, in the words of the rules, with the last day of each thing.
+2. For every rule, whether anything that it looks at arrives.
+3. The view of coverage counts the rules that have logs, and draws apart the techniques whose rules have none.
+4. What to connect: how many rules and techniques each log would open, first what is missing in the hosts that already send.
+5. On the page of a rule and in the list, that it has nothing to look at, and a filter to find them.
+
+**Acceptance.**
+
+- The matrix changes when a source is connected and when it stops sending.
+- What somebody writes in a log does not make what is stored grow.
+- Every rule of the repository has something to connect, and with all of it connected none waits.
+- What it costs to ingest is measured.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S29.** What each host lacks, on the page of hosts; an alert when a log stops arriving from a host that goes on sending others; and how complete each log is.
+
+---
+
 ## S31 — Updating SigmaHQ as a routine
 
 **Depends on.** S9 for the lint, S7 for the guides and their test events, and every parser for what a rule can be for. It runs before S25 and S27 to S30 ([decisions/S31.md](decisions/S31.md)).
