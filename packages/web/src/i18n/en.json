@@ -705,7 +705,6 @@
       "fieldsHint": "The view that detection rules match against.",
       "parentCompleted": "Of the parent's command line, Sysmon logged only “{{logged}}”. Ámbar took the rest from the event in which that process started.",
       "loading": "Loading the event…",
-      "actions": "Search and copy",
       "copyField": "Copy the value of {{field}}"
     },
     "empty": {

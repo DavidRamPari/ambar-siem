@@ -6,7 +6,7 @@ import {
 } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { useEvent } from '../../api/hooks';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { CodeBlock } from '../../components/ui/CodeBlock';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { DescriptionList } from '../../components/ui/DescriptionList';
@@ -161,53 +161,78 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
             {t('events.drawer.parentCompleted', { logged: parentLogged })}
           </p>
         ) : null}
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left text-small">
-            <caption className="sr-only">{t('events.drawer.fields')}</caption>
-            <thead className="text-muted">
-              <tr className="border-b border-line">
-                <th scope="col" className="py-2 pr-4 font-bold">
-                  {t('events.drawer.field')}
-                </th>
-                <th scope="col" className="py-2 font-bold">
-                  {t('events.drawer.value')}
-                </th>
-                <th scope="col" className="py-2 pl-2">
-                  <span className="sr-only">{t('events.drawer.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {fields.map(([key, value]) => (
-                <tr key={key} className="border-b border-line align-top">
-                  <th
-                    scope="row"
-                    className="whitespace-nowrap py-1.5 pr-4 font-mono font-normal text-muted"
-                  >
-                    {key}
-                  </th>
-                  <td className="break-all py-1.5 font-mono text-fg">
-                    {value === null ? 'null' : String(value)}
-                  </td>
-                  <td className="py-0.5 pl-2 whitespace-nowrap">
-                    {value === null ? null : (
-                      <span className="flex items-center justify-end gap-1">
-                        <ValueButtons field={key} value={value} {...narrow} />
-                        <CopyButton
-                          value={String(value)}
-                          label={t('events.drawer.copyField', { field: key })}
-                        />
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <FieldsTable fields={fields} narrow={narrow} />
       </section>
     </div>
   );
+}
+
+/**
+ * The fields and their values. The values are what is read here and some are very long, so
+ * the names give way: they have less room, and break between their words. The buttons come
+ * after the value, as in the list above, and take room in its last line only.
+ */
+function FieldsTable({
+  fields,
+  narrow,
+}: {
+  fields: Array<[string, NormalizedEvent['fields'][string]]>;
+  narrow: Narrow;
+}) {
+  const { t } = useTranslation();
+  return (
+    <table className="w-full table-fixed text-left text-small">
+      <caption className="sr-only">{t('events.drawer.fields')}</caption>
+      <thead className="text-muted">
+        <tr className="border-b border-line">
+          <th scope="col" className="w-2/5 py-2 pr-4 font-bold">
+            {t('events.drawer.field')}
+          </th>
+          <th scope="col" className="py-2 font-bold">
+            {t('events.drawer.value')}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {fields.map(([key, value]) => (
+          <tr key={key} className="border-b border-line align-top">
+            <th
+              scope="row"
+              className="py-1.5 pr-4 font-mono font-normal [overflow-wrap:anywhere] text-muted"
+            >
+              <BreakableName name={key} />
+            </th>
+            <td className="py-1.5 font-mono break-all text-fg">
+              {value === null ? (
+                'null'
+              ) : (
+                <>
+                  <span className="mr-1">{String(value)}</span>
+                  <span className="-my-1.5 inline-flex items-center gap-1 align-middle">
+                    <ValueButtons field={key} value={value} {...narrow} />
+                    <CopyButton
+                      value={String(value)}
+                      label={t('events.drawer.copyField', { field: key })}
+                    />
+                  </span>
+                </>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** A name such as `process.parent.command_line` or `CurrentDirectory`, which may go on below. */
+function BreakableName({ name }: { name: string }) {
+  return name.split(/(?<=[._])|(?<=[a-z])(?=[A-Z])/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
 }
 
 /** Section titles of direction D's panels: small, bold, secondary text. */

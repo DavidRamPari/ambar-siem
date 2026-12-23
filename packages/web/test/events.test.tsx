@@ -192,6 +192,9 @@ describe('events page', () => {
     ).toBeInTheDocument();
     const row = within(dialog).getByRole('rowheader', { name: 'ParentCommandLine' }).closest('tr');
     expect(row).toHaveTextContent('/bin/bash /opt/inventario/bin/export-stock');
+    // The buttons are beside the value, in its cell: a column of their own left it no room.
+    const cell = within(row as HTMLElement).getByRole('cell');
+    expect(within(cell).getAllByRole('button')).toHaveLength(3);
     // What the machine wrote is still what it wrote.
     const raw = within(dialog).getByText(/^\d{4}-.*sysmon: <Event>/);
     expect(raw).toHaveTextContent('<Data Name="ParentCommandLine">/bin/bash</Data>');
