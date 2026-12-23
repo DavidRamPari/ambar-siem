@@ -218,14 +218,14 @@ The prefilter only skips rules that cannot match. The tests compare its results 
 Run on 2026-12-23 (`npm run bench -- --events 200000`, the median of three runs), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.10 GHz), 7 GiB of memory and Node.js 22.23.5:
 
 ```text
-npm run bench: 3003 Sigma rules and 9 correlation rules compiled in 3.67 s (node v22.23.5)
-linux/web mix                200,000 events in 1.98 s = 101,222 events/s (41,329 alert candidates)
-windows process_creation mix 200,000 events in 15.12 s = 13,224 events/s (39,036 alert candidates)
+npm run bench: 3003 Sigma rules and 9 correlation rules compiled in 2.51 s (node v22.23.5)
+linux/web mix                200,000 events in 1.55 s = 128,690 events/s (41,329 alert candidates)
+windows process_creation mix 200,000 events in 15.45 s = 12,949 events/s (39,036 alert candidates)
 ```
 
-The machine is shared and the runs differ: the other two gave 83,685 and 130,813 events per second on the Linux/web mix, and 11,682 and 15,570 on the Windows mix. Run in turns with them, the version before S31, with its 2,570 Sigma rules, gave a median of 74,282 on the first (58,923 and 85,027) and of 4,468 on the second (4,070 and 5,301). With the new rules and the engine as it was, the two went down to about two thirds and three quarters of that; what changed is in [decisions/S31.md](decisions/S31.md), S31-08. How the engine did with each group of rules before is in [decisions/S13.md](decisions/S13.md), S13-13.
+The machine is shared and the runs differ: the other two gave 110,200 and 139,185 events per second on the Linux/web mix, and 12,432 and 14,306 on the Windows mix. Run in turns with them, the version before S31, with its 2,570 Sigma rules, gave a median of 83,603 on the first (63,655 and 90,700) and of 4,582 on the second (4,144 and 5,021). With the new rules and the engine as it was, the two went down to about two thirds and three quarters of that; what changed is in [decisions/S31.md](decisions/S31.md), S31-08. How the engine did with each group of rules before is in [decisions/S13.md](decisions/S13.md), S13-13.
 
-The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 204,337 lines at 6,285 events per second on the same VM and the same day, with the database on the same machine. In turns with this version, the one before S31 did it at 6,127 to 6,351; version 0.2.0, on a better day of the machine, at 8,611. Demo ingestion is bound by the database writes, not by detection.
+The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 204,428 lines at 6,807 events per second on the same VM and the same day, with the database on the same machine (the median of three runs, from 6,196 to 6,857). In turns with this version, the one before S31 did it at 6,358 to 6,967; version 0.2.0, on a better day of the machine, at 8,611. Demo ingestion is bound by the database writes, not by detection.
 
 ## How detection quality is measured
 
