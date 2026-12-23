@@ -35,7 +35,7 @@
         "Si no está aprobado, preserve la DLL, su hash y el registro de eventos antes de modificar algo.",
         "Deshabilite el agente con Disable-TransportAgent; tras confirmar que es malicioso, desinstálelo y reinicie MSExchangeTransport.",
         "Restablezca las credenciales de la cuenta ejecutora y revise sus roles RBAC de Exchange.",
-        "Determine el alcance: busque el mismo agente o hash en otros servidores Exchange y revise el flujo de correo por posible exfiltración.",
+        "Determine el alcance: busque el mismo agente o hash en otros servidores Exchange y revise el flujo de correo en busca de exfiltración.",
         "Recupere validando la lista de agentes contra una línea base conocida y monitoree reinstalaciones."
       ],
       "severity_rationale": "Medium es adecuado porque la acción otorga persistencia potente en servidores de correo, pero existen instalaciones legítimas de proveedores que deben descartarse primero."

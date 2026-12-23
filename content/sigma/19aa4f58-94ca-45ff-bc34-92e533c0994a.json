@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Un cliente envió peticiones HTTP a un servidor web con el user agent por defecto de una herramienta conocida de escaneo, fuzzing o explotación (por ejemplo sqlmap, Nikto, gobuster o Nmap NSE). Suele indicar reconocimiento activo o un intento de explotación contra la aplicación.",
-      "what_it_detects": "Peticiones registradas por el servidor web cuyo campo cs-user-agent contiene la firma por defecto de commix, feroxbuster, ffuf, gobuster, Nikto, Nmap Scripting Engine, Recon-ng, sqlmap, WhatWeb, Wfuzz, WPScan o zgrab.",
+      "what_it_detects": "Peticiones registradas por el servidor web cuyo campo cs-user-agent contiene la firma por defecto de commix, feroxbuster, ffuf, gobuster, Nikto, Nmap Scripting Engine, Recon-ng, sqlmap, WhatWeb, Wfuzz, WPScan o zgrab, o la cadena 'GIS - AppSec Team - Project Vision'.",
       "why_it_matters": "Estas herramientas enumeran directorios, identifican tecnologías y prueban inyecciones SQL o de comandos. Suelen preceder a la explotación de una aplicación expuesta a Internet (ATT&CK T1190, Exploit Public-Facing Application). Herramientas como sqlmap y commix también explotan de forma activa.",
       "triage_steps": [
         "Identifique la IP de origen (c-ip), la herramienta indicada en cs-user-agent, el host virtual y la ventana de tiempo de la actividad.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A client sent HTTP requests to a web server using the default user agent of a known scanning, fuzzing or exploitation tool such as sqlmap, Nikto, gobuster or Nmap NSE. This usually means active reconnaissance or an exploitation attempt against the application.",
-      "what_it_detects": "Web server requests where cs-user-agent contains the default signature of commix, feroxbuster, ffuf, gobuster, Nikto, Nmap Scripting Engine, Recon-ng, sqlmap, WhatWeb, Wfuzz, WPScan or zgrab.",
+      "what_it_detects": "Web server requests where cs-user-agent contains the default signature of commix, feroxbuster, ffuf, gobuster, Nikto, Nmap Scripting Engine, Recon-ng, sqlmap, WhatWeb, Wfuzz, WPScan or zgrab, or the string 'GIS - AppSec Team - Project Vision'.",
       "why_it_matters": "These tools enumerate content, fingerprint technologies and test for SQL or command injection. This activity often comes before exploitation of an Internet-facing application (ATT&CK T1190, Exploit Public-Facing Application). Tools such as sqlmap and commix can also exploit flaws directly.",
       "triage_steps": [
         "Identify the source IP (c-ip), the tool named in cs-user-agent, the virtual host and the time window of the activity.",
