@@ -21,6 +21,7 @@ import { compareOrderKeys } from '../../src/pipeline/reorder.js';
 import { repoRoot } from '../../src/paths.js';
 import { corpus } from '../db/event-corpus.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { makeEvent, ruleSetFrom, sigmaRule } from './helpers.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const START_MS = Date.parse('2026-12-17T00:00:00Z');
@@ -142,5 +143,73 @@ describe('a rule over the stored events', () => {
         .map(({ meta }) => `${meta.path}: ${source}`),
     );
     expect(leftOut).toEqual([]);
+  });
+});
+
+describe('what PostgreSQL writes otherwise than the engine reads it (S18-S31 review)', () => {
+  const linux = { product: 'linux', service: 'auth' };
+  const asked: Array<[name: string, selection: Record<string, unknown>]> = [
+    ['big', { Size: 1e21 }],
+    ['small', { Size: 1e-7 }],
+    ['its end', { 'Size|endswith': 'e+300' }],
+    ['its start', { 'Size|startswith': '-2.5e' }],
+    ['a part', { 'Size|contains': '5e-1' }],
+    ['a dash of any kind', { 'Size|windash|contains': '-10' }],
+    ['plain', { Size: 4624 }],
+    ['text', { Size: 'e+21' }],
+  ];
+  const own = ruleSetFrom(
+    Object.fromEntries(
+      asked.map(([name, s], n) => [
+        `centinela/n${n}.yml`,
+        sigmaRule({ name, logsource: linux, detection: { s, condition: 's' } }),
+      ]),
+    ),
+  );
+  // Numbers that JavaScript writes with an exponent and PostgreSQL with all their digits, the
+  // same ones as text, and others that both write alike.
+  const sizes = [1e21, 1e-7, 1.5e300, -2.5e-10, 4624, 46240, 0.5, '1e+21', '1e-7', 'e+21'];
+  const numbers = sizes.map((Size, n) =>
+    makeEvent({ ts: new Date(NOW_MS - DAY_MS + n * 1000).toISOString(), fields: { Size } }),
+  );
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+    const days = createEventDays(db.pool, { now: () => NOW_MS });
+    expect(await createEventStore(db.pool, days).insertMany(numbers)).toBeUndefined();
+  });
+  afterAll(() => db.cleanup());
+
+  it.each(asked)('a number is not left out: %s', async (name) => {
+    const id = own.rules.find(({ meta }) => meta.name === name)?.meta.id ?? '';
+    const sizeOf = (ids: readonly string[]) =>
+      ids.map((eventId) => numbers.find((event) => event.id === eventId)?.fields.Size);
+    const engine = createEngine(own);
+    const live = numbers.flatMap((event) =>
+      engine.process(event).flatMap((found) => (found.rule.id === id ? found.eventIds : [])),
+    );
+    const plan = planHunt(own, id);
+    if (!plan) throw new Error(`no plan for ${name}`);
+    const stored: string[] = [];
+    let given = 0;
+    await readWanted(
+      db.pool,
+      plan.wanted,
+      { fromMs: NOW_MS - 2 * DAY_MS, toMs: NOW_MS },
+      new AbortController().signal,
+      (page) => {
+        given += page.length;
+        for (const event of page) {
+          for (const found of plan.engine.process(event)) {
+            if (found.rule.id === id) stored.push(...found.eventIds);
+          }
+        }
+      },
+      () => undefined,
+    );
+    expect(live).not.toHaveLength(0);
+    expect(sizeOf(stored)).toEqual(sizeOf(live));
+    // A number that both write alike is still looked for by its words.
+    if (name === 'plain') expect(given).toBe(1);
   });
 });

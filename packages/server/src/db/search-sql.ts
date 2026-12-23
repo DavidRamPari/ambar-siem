@@ -394,11 +394,28 @@ function patternOfRule(tokens: readonly PatternToken[]): Pattern {
   return pieces;
 }
 
+/** A number as JavaScript writes the ones that are very big or very small: `-2.5e-10`. */
+const WITH_EXPONENT = /^-?\d(?:\.\d+)?e[+-]\d+$/i;
+/** What every part of one is made of. */
+const OF_A_NUMBER = /^[\d.e+-]*$/i;
+
+/**
+ * Whether a number with an exponent can be what passes the pattern of a rule. The engine reads
+ * a number of an event as JavaScript writes it, `1e+21`, and PostgreSQL has it with all its
+ * digits, `1000000000000000000000`: the words of the index are others, so such a pattern is
+ * not looked for by its words.
+ */
+function takesNumberWithExponent(tokens: readonly PatternToken[]): boolean {
+  const said = tokens.map((token) => (token.kind === 'text' ? token.text : '')).join('');
+  const whole = tokens.every((token) => token.kind === 'text');
+  return whole ? WITH_EXPONENT.test(said) : OF_A_NUMBER.test(said);
+}
+
 /** The words of what the events of a rule say (S21). */
 function neededBySaid(said: Said): Needed | undefined {
-  return said.kind === 'like'
-    ? neededWords(wordsOf(patternOfRule(said.pattern), { start: false, end: false }))
-    : neededTogether(said.kind, said.parts.map(neededBySaid));
+  if (said.kind !== 'like') return neededTogether(said.kind, said.parts.map(neededBySaid));
+  if (takesNumberWithExponent(said.pattern)) return undefined;
+  return neededWords(wordsOf(patternOfRule(said.pattern), { start: false, end: false }));
 }
 
 /** The text of a `tsquery` for what needs nothing but words; undefined for anything else. */
