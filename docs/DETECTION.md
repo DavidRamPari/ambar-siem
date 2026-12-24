@@ -249,17 +249,17 @@ The prefilter only skips rules that cannot match. The tests compare its results 
 - **Linux/web mix:** real auth.log and nginx lines through the parsers, mostly routine traffic plus brute force, scanning and SQL injection.
 - **Windows mix:** Sysmon process creation, nine routine processes for each SigmaHQ regression sample.
 
-Run on 2026-12-23 (`npm run bench -- --events 200000`, the median of three runs), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.10 GHz), 7 GiB of memory and Node.js 22.23.5:
+Run on 2026-12-24 for version 0.3.0 (`npm run bench -- --events 200000`, the median of three runs for each mix), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.30 GHz), 7 GiB of memory and Node.js 22.23.5:
 
 ```text
-npm run bench: 3003 Sigma rules and 9 correlation rules compiled in 2.51 s (node v22.23.5)
-linux/web mix                200,000 events in 1.55 s = 128,690 events/s (41,329 alert candidates)
-windows process_creation mix 200,000 events in 15.45 s = 12,949 events/s (39,036 alert candidates)
+npm run bench: 3083 Sigma rules and 9 correlation rules compiled in 2.02 s (node v22.23.5)
+linux/web mix                200,000 events in 1.48 s = 134,807 events/s (41,329 alert candidates)
+windows process_creation mix 200,000 events in 9.25 s = 21,626 events/s (39,036 alert candidates)
 ```
 
-The machine is shared and the runs differ: the other two gave 110,200 and 139,185 events per second on the Linux/web mix, and 12,432 and 14,306 on the Windows mix. Run in turns with them, the version before S31, with its 2,570 Sigma rules, gave a median of 83,603 on the first (63,655 and 90,700) and of 4,582 on the second (4,144 and 5,021). With the new rules and the engine as it was, the two went down to about two thirds and three quarters of that; what changed is in [decisions/S31.md](decisions/S31.md), S31-08. How the engine did with each group of rules before is in [decisions/S13.md](decisions/S13.md), S13-13.
+The machine is shared and the runs differ: the other two gave 134,348 and 144,605 events per second on the Linux/web mix, and 19,653 and 23,639 on the Windows mix. Run in turns with them, version 0.2.0, with its 2,570 Sigma rules, gave a median of 93,819 on the first (88,106 and 104,421) and of 5,994 on the second (5,392 and 6,498). Ámbar goes over 513 more rules in less time for two reasons: it asks first for the texts that few events have ([decisions/S31.md](decisions/S31.md), S31-08), and the expressions run on an engine of its own ([decisions/S30c.md](decisions/S30c.md)). How the engine did with each group of rules before is in [decisions/S13.md](decisions/S13.md), S13-13.
 
-The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 204,428 lines at 6,807 events per second on the same VM and the same day, with the database on the same machine (the median of three runs, from 6,196 to 6,857). In turns with this version, the one before S31 did it at 6,358 to 6,967; version 0.2.0, on a better day of the machine, at 8,611. Demo ingestion is bound by the database writes, not by detection.
+The full pipeline is slower than the engine: `npm run demo` stores every event and alert in PostgreSQL in batches of 1,000, and ingested its 205,142 lines at 8,373 events per second on the same VM and the same day, with the database on the same machine (the median of three runs, from 7,892 to 8,700). Demo ingestion is bound by the database writes, not by detection.
 
 ## How detection quality is measured
 
