@@ -452,6 +452,28 @@ A day of 35 hosts arrived, as fast as it could, while the larger of the two was 
 
 Those rows are to be compared with each other: they were measured one after another. The 35 hosts write four events a second.
 
+## Who the alerts are about (S28)
+
+Each delivery leaves in the inventory the hosts and the accounts that it brings ([ARCHITECTURE.md](ARCHITECTURE.md#811-the-inventory-s28-migration-020) §8.11). A day of 35 hosts, 345,451 events in deliveries of an hour, went in with it and without it, one after the other and some times each:
+
+| | Events a second |
+| --- | ---: |
+| Without it | 7,850, 7,370, 7,790 and 7,190 |
+| With it | 7,700, 7,130 and 7,340 |
+
+It is about two in a hundred, less than what there is between one time and the next.
+
+The points of risk are added up each time that somebody asks for them. Every one of these alerts is open, of the last thirty days, and names a host, a user and two addresses:
+
+| Open alerts | The list | The page of a host | The names of an alert |
+| ---: | ---: | ---: | ---: |
+| 100 | 6 ms | 5 ms | 3 ms |
+| 1,000 | 35 ms | 14 ms | 6 ms |
+| 10,000 | 0.31 s | 89 ms | 46 ms |
+| 50,000 | 1.8 s | 0.45 s | 0.28 s |
+
+Whoever has ten thousand alerts without looking at them has another problem before that one. If somebody needs it, the points can be kept with each alert, as the levels are.
+
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
