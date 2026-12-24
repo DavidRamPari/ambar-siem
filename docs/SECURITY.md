@@ -164,7 +164,7 @@ Whoever is signed in can write rules, change them and delete them (S30, [ARCHITE
 - **A rule decides what gets noticed.** A new one is off. Somebody reads it, tries it and turns it on, and each of those things can be done by another person.
 - **A correlation can silence others.** The rules that it counts raise no alerts of their own while it is on, unless it has `generate: true`. The editor names them before it is kept.
 - **Every text is kept,** with who wrote it and when, also those of a rule that was deleted. The page where a rule is changed shows them, and any of them can be used again. To see what was deleted: `SELECT rule_id, written_by, written_at FROM own_rules WHERE source IS NULL`.
-- **Expressions run against what an attacker writes.** One that would take too long, or too much memory, is refused with its line. One that is accepted can still take up to a second for a line made on purpose.
+- **Expressions run against what an attacker writes.** One that can take too long is refused with its line. One that is accepted can still take some seconds for a line made on purpose, and the server does nothing else meanwhile. What makes it worse is a counted repetition after something short, like `a.{1,97}b`. After a longer text, like `powershell.{1,97}b`, it takes a third of a second.
 - **They are in the database,** so they are in its backups. A folder with the files of the repository does not have them.
 
 ## Audit log
