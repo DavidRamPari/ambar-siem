@@ -13,7 +13,7 @@ import {
   type UnreadableConnector,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
-import { HOSTILE } from '../../mocks/fixtures/build';
+import { HOSTILE, withMarkup } from '../../mocks/fixtures/build';
 import { MOCK_USERNAME, audit, mockSignedIn } from '../auth/mocks';
 
 const MINUTE = 60_000;
@@ -67,7 +67,10 @@ function initialConnectors(now = Date.now()): ConnectorSummary[] {
       // Server text, rendered as text: it holds no markup Centinela would ever write.
       lastError: {
         code: 'auth_failed',
-        message: `token request refused (HTTP 401) invalid_client (AADSTS7000215) ${HOSTILE.script}`,
+        message: withMarkup(
+          'token request refused (HTTP 401) invalid_client (AADSTS7000215)',
+          HOSTILE.script,
+        ),
         at: at(4),
       },
       progress: [{ contentType: 'Audit.AzureActiveDirectory', readThrough: at(3 * 24 * 60) }],

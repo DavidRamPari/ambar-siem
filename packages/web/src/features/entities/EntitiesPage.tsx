@@ -210,7 +210,7 @@ function SearchField({ q, onSearch }: { q: string; onSearch: (q: string) => void
     <form
       role="search"
       onSubmit={submit}
-      className="flex min-w-0 flex-1 items-end gap-2 sm:max-w-md"
+      className="flex min-w-0 flex-1 basis-72 items-end gap-2 sm:max-w-md"
     >
       <span className="min-w-0 flex-1">
         <TextField

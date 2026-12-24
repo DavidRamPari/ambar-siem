@@ -14,7 +14,7 @@ import {
   type HostSummary,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
-import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES } from '../../mocks/fixtures/build';
+import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES, withMarkup } from '../../mocks/fixtures/build';
 import { MOCK_USERNAME, addMockToken, audit, mockSignedIn } from '../auth/mocks';
 
 const MINUTE = 60_000;
@@ -58,7 +58,7 @@ function initialHosts(now = Date.now()): HostSummary[] {
       lagSeconds: 60,
       declared: true,
       // Analysts type notes; they render as text like log content.
-      note: `Standby database ${HOSTILE.script}`,
+      note: withMarkup('Standby database', HOSTILE.script),
       status: 'silent',
     }),
     host({

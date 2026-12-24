@@ -23,6 +23,7 @@ import {
   type RuleMeta,
 } from '@centinela/shared';
 import attackData from '../../../../../data/mitre-attack/enterprise-attack.min.json';
+import { IS_DEMO } from '../../demo/is-demo';
 import { int, mulberry32, pick, uuidv7, type Rng } from '../prng';
 import { CENTINELA_FIXTURE_RULES, centinelaRuleSource } from './centinela-rules';
 import { SIGMAHQ_FIXTURE_RULES } from './sigma-rules';
@@ -64,6 +65,11 @@ export interface MockDb {
 export interface MockDbOptions {
   seed?: number;
   now?: number;
+  /**
+   * Ordinary events, on the last day and on each of the five before it. The tests want few of
+   * them; with many, the demo on the web looks like a company on any day.
+   */
+  ordinary?: { readonly today: number; readonly before: number };
 }
 
 // ---------------------------------------------------------------------------
@@ -994,7 +1000,19 @@ export const HOSTILE = {
   sqli: "' OR 1=1--",
 } as const;
 
-export function createMockDb({ seed = 42, now = Date.now() }: MockDbOptions = {}): MockDb {
+/**
+ * What somebody of the company wrote, with markup after it for the tests. The demo on the web
+ * leaves that out, since a visitor would take it for a mistake of the page. What an attacker
+ * writes in a log is in both.
+ */
+export const withMarkup = (text: string, markup: string): string =>
+  IS_DEMO ? text : `${text} ${markup}`;
+
+export function createMockDb({
+  seed = 42,
+  now = Date.now(),
+  ordinary = { today: 150, before: 6 },
+}: MockDbOptions = {}): MockDb {
   const rng = mulberry32(seed);
   const attack = createAttackIndex(attackData);
   const { rules, sources } = buildRules(attack);
@@ -1003,8 +1021,8 @@ export function createMockDb({ seed = 42, now = Date.now() }: MockDbOptions = {}
   const alerts: Array<{ alert: Alert; eventIds: string[] }> = [];
   const alert = (input: AlertInput) => alerts.push(makeAlert(rng, rules, input));
 
-  background(f, rng, now - 24 * HOUR, now - MINUTE, 150);
-  background(f, rng, now - 6 * 24 * HOUR, now - 25 * HOUR, 30);
+  background(f, rng, now - 24 * HOUR, now - MINUTE, ordinary.today);
+  background(f, rng, now - 6 * 24 * HOUR, now - 25 * HOUR, 5 * ordinary.before);
 
   // ssh-bruteforce: root/admin from 203.0.113.45.
   const brute = Array.from({ length: 12 }, (_, i) =>

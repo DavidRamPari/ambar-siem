@@ -36,3 +36,23 @@ describe('hidden tables', () => {
     expect(offending).toEqual([]);
   });
 });
+
+describe('on a phone, where there is less room than text (S51-06)', () => {
+  it('a search that shares its row goes to the next one before it is too narrow', () => {
+    // The one of the risk page was left with 12 px to write in, and its button off the screen.
+    const searches = Object.values(sources).flatMap((text) =>
+      Array.from(text.matchAll(/role="search"[^>]*?className="([^"]*)"/g), ([, names]) => names),
+    );
+    expect(searches.length).toBeGreaterThan(1);
+    expect(searches.filter((names) => /\bflex-1\b(?!.*\bbasis-)/.test(names ?? ''))).toEqual([]);
+  });
+
+  it('a choice is as tall as its text, which can take two lines', () => {
+    const fields = sources['../src/components/ui/Fields.tsx'];
+    expect(fields).toContain("compact ? 'min-h-7 px-2.5 py-0.5' : 'min-h-8 px-3 py-1'");
+  });
+
+  it('the hint of the search of events is one line, without half of a second one', () => {
+    expect(sources['../src/features/events/SearchBox.tsx']).toContain('placeholder:truncate');
+  });
+});

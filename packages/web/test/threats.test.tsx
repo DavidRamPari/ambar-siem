@@ -229,7 +229,7 @@ describe('a list that is there', () => {
   it('is searched by how an entry begins, and what a list says is text', async () => {
     const { user, dialog, container } = await openList();
     expect(await dialog.findByText('203.0.113.0/24')).toBeVisible();
-    expect(dialog.getByText(/Botnet <b>Sirena<\/b>/)).toBeVisible();
+    expect(dialog.getByText(/Botnet Sirena <b>vieja<\/b>/)).toBeVisible();
     expect(container.querySelector('b')).toBeNull();
     await user.type(dialog.getByRole('searchbox', { name: /^Look for one/ }), 'PAGOS');
     await waitFor(() => expect(dialog.queryByText('203.0.113.0/24')).toBeNull());
@@ -278,7 +278,7 @@ describe('what the lists say of an address', () => {
     if (line === undefined) throw new Error('the alert says nothing of the lists');
     expect(line).toHaveTextContent(`${threat!.seen} is in 203.0.113.0/24, a network of the list`);
     expect(within(line).getByRole('link', { name: GOOD })).toHaveAttribute('href', '/threats');
-    expect(line).toHaveTextContent('Botnet <b>Sirena</b>');
+    expect(line).toHaveTextContent('Botnet Sirena <b>vieja</b>');
     expect(line.querySelector('b')).toBeNull();
   });
 

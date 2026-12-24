@@ -8,13 +8,19 @@ import { linkPreviewTags, parsePublicUrl } from './meta.js';
 
 export function linkPreview(): Plugin {
   let origin: string | undefined;
+  let base: string | undefined;
   return {
     name: 'centinela:link-preview',
     configResolved(config) {
       origin = parsePublicUrl(config.env.VITE_PUBLIC_URL);
+      base = config.base;
     },
     transformIndexHtml(): HtmlTagDescriptor[] {
-      return linkPreviewTags(origin).map((attrs) => ({ tag: 'meta', attrs, injectTo: 'head' }));
+      return linkPreviewTags(origin, base).map((attrs) => ({
+        tag: 'meta',
+        attrs,
+        injectTo: 'head',
+      }));
     },
   };
 }
