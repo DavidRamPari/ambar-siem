@@ -69,7 +69,7 @@ export function mockPlaybook(rule: RuleMeta, lang: PlaybookLanguage): PlaybookRe
     rule: { title: rule.title, author: rule.author, url: rule.url, license: rule.license },
     generated: {
       tool: 'content-pack/1',
-      model: 'claude-opus-5-5',
+      model: 'a-model',
       at: '2026-10-26T02:47:30+00:00',
       review: 'unreviewed',
       notice: 'AI-generated content. Review it before relying on it.',
