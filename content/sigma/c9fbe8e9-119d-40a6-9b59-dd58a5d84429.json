@@ -30,7 +30,6 @@
       "false_positives": [
         "Administradores o soporte técnico que inician un equipo en Modo seguro para diagnóstico y después eliminan el valor safeboot.",
         "Herramientas de despliegue, imágenes de sistema o arranque dual que eliminan o importan entradas BCD.",
-        "Configuración de depuración de kernel o por red hecha por desarrolladores de drivers.",
         "Scripts de reparación que eliminan entradas de arranque obsoletas tras migrar un disco."
       ],
       "response_steps": [
@@ -58,7 +57,6 @@
       "false_positives": [
         "Administrators or support staff booting a machine into Safe Mode for troubleshooting, then removing the safeboot value afterwards.",
         "OS deployment, imaging or dual-boot tools that delete or import BCD entries.",
-        "Network or kernel debugging setups configured by developers or driver engineers.",
         "Repair scripts that remove stale boot entries after a disk migration."
       ],
       "response_steps": [
