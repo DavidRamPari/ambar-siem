@@ -10,6 +10,9 @@ services:
     image: postgres:16
     # Room in the lock table for searches over a year of days (docs/ARCHITECTURE.md §8.5).
     command: ['postgres', '-c', 'max_locks_per_transaction=512']
+    # Where the processes of one search leave their work for each other. Docker gives 64 MB,
+    # which a few searches over tens of millions of events fill at once: then they fail.
+    shm_size: 256mb
     environment:
       POSTGRES_USER: centinela
       POSTGRES_PASSWORD: centinela

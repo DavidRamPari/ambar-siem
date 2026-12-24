@@ -345,13 +345,15 @@ describe('loadConfig', () => {
       const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
         services: {
           server: { environment: Record<string, string> };
-          postgres: { command: string[] };
+          postgres: { command: string[]; shm_size: string };
         };
       };
       const handed = compose.services.server.environment;
       expect(handed['EVENT_RETENTION_DAYS']).toBe('${EVENT_RETENTION_DAYS:-}');
       expect(handed['EVENT_RETENTION_GB']).toBe('${EVENT_RETENTION_GB:-}');
       expect(compose.services.postgres.command).toContain('max_locks_per_transaction=512');
+      // The 64 MB of Docker are not enough for several searches over 31 million events (S18-06).
+      expect(compose.services.postgres.shm_size).toBe('256mb');
     });
   });
 
