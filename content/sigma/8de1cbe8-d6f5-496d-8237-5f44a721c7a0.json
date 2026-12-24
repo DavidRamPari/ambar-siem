@@ -20,7 +20,7 @@
       "triage_steps": [
         "Revise ParentImage y su línea de comandos: ¿es un binario firmado y esperado, o un ejecutable en AppData, Temp, Downloads o una imagen ISO montada?",
         "Revise CommandLine de whoami (/all, /priv, /groups) y el usuario que lo ejecutó; SYSTEM o una cuenta de servicio aumentan la sospecha.",
-        "Reconstruya el árbol de procesos: el abuelo del padre, por ejemplo un adjunto de correo, w3wp.exe, sqlservr.exe o un servicio.",
+        "Reconstruya el árbol de procesos, incluido el abuelo, por ejemplo un adjunto de correo, w3wp.exe, sqlservr.exe o un servicio.",
         "Obtenga el hash del proceso padre y consúltelo en su plataforma de threat intel o en el inventario de software aprobado.",
         "Revise el mismo host +/- 15 minutos: otros comandos de reconocimiento (net, ipconfig, systeminfo, nltest), conexiones de red salientes y archivos nuevos.",
         "Busque ejecuciones del mismo ParentImage o hash en otros endpoints y alertas anteriores para el mismo host o usuario."

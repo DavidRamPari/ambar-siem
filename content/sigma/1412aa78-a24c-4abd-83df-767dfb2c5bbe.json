@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el usuario y el responsable del servidor si el recurso WebDAV y la acción eran esperados.",
-        "Si es malicioso, aísle el endpoint y bloquee el host y dominio WebDAV en proxy, firewall y DNS.",
-        "Recolecte el LNK o script, el árbol de procesos y memoria; termine procesos maliciosos y elimine la persistencia tras revisarla.",
+        "Si es malicioso, capture la memoria y copie el LNK o script si es posible; luego aísle el endpoint y bloquee el host y dominio WebDAV en proxy, firewall y DNS.",
+        "Recolecte el árbol de procesos; termine procesos maliciosos y elimine la persistencia tras revisarla.",
         "Restablezca credenciales del usuario si se ejecutó código o pudieron exponerse, y busque los mismos indicadores en toda la flota.",
         "Evalúe deshabilitar el servicio WebClient o bloquear el manejador search-ms donde WebDAV no sea necesario."
       ],
@@ -44,7 +44,7 @@
     "en": {
       "summary": "Explorer started a script interpreter or shell (cmd, PowerShell, wscript, cscript, mshta) with a command line that points to a WebDAV path (\\DavWWWRoot\\). This usually means a user opened an LNK or script hosted on a remote WebDAV server.",
       "what_it_detects": "Process creation events where ParentImage ends with \\explorer.exe, Image is cmd.exe, cscript.exe, mshta.exe, powershell.exe, pwsh.exe or wscript.exe, and CommandLine contains \\DavWWWRoot\\, the path Windows uses for WebDAV resources mounted through the WebClient service.",
-      "why_it_matters": "Phishing campaigns use search-ms or WebDAV links to show remote files that look local. Double-clicking a hosted LNK runs code from an attacker server. This is user execution (T1204) and often PowerShell execution (T1059.001), leading to malware download or initial access.",
+      "why_it_matters": "Phishing campaigns use search-ms or WebDAV links to show remote files that look local. Double-clicking a hosted LNK runs code from an attacker server. This is user execution (T1204) and often PowerShell execution (T1059.001).",
       "triage_steps": [
         "Read CommandLine: identify the WebDAV host (name or IP, @SSL, port) and the file or script referenced after \\DavWWWRoot\\.",
         "Check whether that host is a sanctioned corporate WebDAV/SharePoint server or an unknown external address.",
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the user and the server owner whether the WebDAV resource and the action were expected.",
-        "If malicious, isolate the endpoint and block the WebDAV host and domain at proxy, firewall and DNS.",
-        "Collect the LNK/script, process tree and memory; kill malicious processes and remove persistence after review.",
+        "If malicious, capture memory and copy the LNK/script if possible, then isolate the endpoint and block the WebDAV host and domain at proxy, firewall and DNS.",
+        "Collect the process tree; kill malicious processes and remove persistence after review.",
         "Reset the user's credentials if code ran or credentials may have been exposed, and hunt for the same indicators across the fleet.",
         "Consider disabling the WebClient service or blocking search-ms handlers where WebDAV is not needed."
       ],

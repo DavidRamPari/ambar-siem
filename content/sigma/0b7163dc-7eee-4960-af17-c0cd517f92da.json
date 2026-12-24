@@ -23,7 +23,7 @@
         "Analice ParentImage y la cadena de procesos: cmd.exe o powershell.exe lanzados por Office, navegador o un servicio web son anómalos.",
         "Valide el usuario que ejecutó el proceso y si su rol incluye administración de servicios en ese host.",
         "Pivote en el mismo host +/- 15 minutos: otros comandos wmic, sc.exe, net stop, vssadmin, borrado de logs o creación de servicios.",
-        "Si se usó /node:, revise el equipo remoto por eventos 7036/7040 y por logons de tipo 3 de la misma cuenta.",
+        "Si se usó /node:, busque en el equipo remoto los eventos 7036/7040 y los logons de tipo 3 de la misma cuenta.",
         "Busque alertas previas para el mismo usuario, host o hash de la cadena de procesos padre."
       ],
       "false_positives": [

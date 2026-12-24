@@ -38,7 +38,7 @@
         "Restaure el tipo de inicio original de los servicios afectados, reinícielos y compruebe que el EDR y los respaldos vuelven a funcionar.",
         "Recolecte el script o binario padre, busque la misma línea de comandos en toda la flota y escale el caso como posible incidente previo a un ransomware."
       ],
-      "severity_rationale": "Medium es adecuado porque es un indicio frecuente de evasión de defensas previa a un ransomware, pero los administradores también lo usan de forma legítima, así que el contexto define la gravedad."
+      "severity_rationale": "Medium es adecuado porque es un indicio frecuente de debilitamiento de defensas previo a un ransomware, pero los administradores también lo usan de forma legítima, así que el contexto define la gravedad."
     },
     "en": {
       "summary": "WMIC was used to set a Windows service's startup type to Disabled or Manual. Attackers do this to stop security, backup or recovery services from starting again.",

@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario y su responsable si la acción fue autorizada antes de actuar.",
-        "Si no está autorizada, aísle el host origen y el destino del endpoint y deshabilite o restablezca la cuenta usada.",
+        "Si no está autorizada, aísle los equipos de origen y de destino y deshabilite o restablezca la cuenta usada.",
         "Elimine procesos, servicios o archivos creados en el destino tras documentarlos y preservar evidencia.",
         "Restrinja WinRM a hosts de administración autorizados y revise el alcance del movimiento lateral en otros equipos."
       ],

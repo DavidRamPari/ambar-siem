@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Verifique con el usuario o con el responsable del equipo de desarrollo si la sesión de diagnóstico fue legítima antes de actuar.",
-        "Si el binario lanzado es desconocido o malicioso, aísle el endpoint y termine el proceso. Conserve el archivo y la memoria como evidencia.",
+        "Si el binario lanzado es desconocido o malicioso, aísle el endpoint, conserve el archivo y la memoria como evidencia y luego termine el proceso.",
         "Ponga el hash en cuarentena, bloquéelo en el EDR y búsquelo en otros hosts de la organización.",
         "Revise si hay mecanismos de persistencia y credenciales comprometidas. Restablezca las credenciales del usuario si corresponde y restaure el host desde una imagen limpia si se confirma la intrusión."
       ],
@@ -55,7 +55,7 @@
       ],
       "response_steps": [
         "Check with the user or the development team owner that the diagnostics session was legitimate before you act.",
-        "If the launched binary is unknown or malicious, isolate the endpoint and kill the process. Keep the file and memory as evidence.",
+        "If the launched binary is unknown or malicious, isolate the endpoint, keep the file and memory as evidence, then kill the process.",
         "Quarantine the hash, block it in EDR and hunt for it on other hosts.",
         "Check for persistence and compromised credentials. Reset the user's credentials if needed, and reimage the host from a clean image if the intrusion is confirmed."
       ],
