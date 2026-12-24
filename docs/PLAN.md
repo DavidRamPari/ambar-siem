@@ -913,7 +913,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Depends on.** S21 for running a rule over what is stored, S21b for the parts of a rule, S24 for correlations, S26 for the exceptions of a rule, S29 for what arrives, and S9 for the lint ([decisions/S30.md](decisions/S30.md)). It runs before S27 and S28.
 
-**Owns.** `detection/check.ts`, `check-text.ts`, `draft.ts`, `suggest.ts`, `tried.ts`, `sigma/re2.ts` and `sigma/regex-cost.ts`, `rule-check.ts`, `trials.ts`, `db/own-rules.ts`, `db/newest-events.ts`, `routes/own-rules.ts` and migration 019 in `packages/server/`; `own-rules.ts` in `packages/shared/src/`; `features/rules/` in the dashboard, and what it adds to the pages of a rule, of an event and of the audit log; `docs/decisions/S30.md`; and, in `CLAUDE.md`, the sentence that says where rules come from.
+**Owns.** `detection/check.ts`, `check-text.ts`, `draft.ts`, `suggest.ts`, `tried.ts`, `sigma/re2.ts` (gone since S30c), `rule-check.ts`, `trials.ts`, `db/own-rules.ts`, `db/newest-events.ts`, `routes/own-rules.ts` and migration 019 in `packages/server/`; `own-rules.ts` in `packages/shared/src/`; `features/rules/` in the dashboard, and what it adds to the pages of a rule, of an event and of the audit log; `docs/decisions/S30.md`; and, in `CLAUDE.md`, the sentence that says where rules come from.
 
 **Goal.** An analyst writes a rule for what happens in their organization, sees what it would have found, and turns it on, without touching the installation.
 

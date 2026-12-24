@@ -1085,7 +1085,7 @@
       "exists": "“exists” only takes true or false.",
       "number": "“{{detail}}” has to be a number.",
       "time": "That part of a date cannot be this: {{detail}}.",
-      "regex": "The regular expression has something that the engine does not take (it is RE2: no lookahead or backreferences). {{detail}}",
+      "regex": "“{{detail}}” cannot be read in the regular expression. Its syntax is that of RE2, with no lookahead or backreferences.",
       "timeframe": "“timeframe” belongs to old rules. To count within a time, write a correlation rule.",
       "condition": "The condition cannot be read: {{detail}}",
       "condition-name": "The condition names “{{detail}}”, which is not in “detection:”.",

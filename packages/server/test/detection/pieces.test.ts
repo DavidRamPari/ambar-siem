@@ -1,7 +1,7 @@
-import { RE2 } from 're2-wasm';
 import { describe, expect, it } from 'vitest';
 import { applyWindash, lowerTokens, parseSigmaString } from '../../src/detection/sigma/pattern.js';
 import { piecesOfPattern, piecesOfRegex } from '../../src/detection/sigma/pieces.js';
+import { compileRegex, type RegexFlags } from '../../src/detection/sigma/regex.js';
 
 const NO_FLAGS = { ignoreCase: false, multiline: false, dotAll: false };
 const IGNORE_CASE = { ...NO_FLAGS, ignoreCase: true };
@@ -27,6 +27,9 @@ describe('piecesOfPattern', () => {
 });
 
 describe('piecesOfRegex', () => {
+  const piecesOf = (pattern: string, flags: RegexFlags) =>
+    piecesOfRegex(compileRegex(pattern, flags).tree);
+
   it.each<[string, readonly string[] | null]>([
     ['ping\\s+-n.{6,64}echo EEEE\\s?>\\s?', ['echo eeee']],
     ['\\\\AppData\\\\Local\\\\Temp\\\\dat[0-9A-Z]{4}\\.tmp', ['\\appdata\\local\\temp\\dat']],
@@ -55,24 +58,26 @@ describe('piecesOfRegex', () => {
     ['(?<name>abcd)', ['abcd']],
     ['[a-f0-9]{64}', null],
     ['', null],
-    // What this does not read has no pieces, though RE2 takes it.
-    ['\\x41bcdef', null],
-    ['\\Qa.b.c\\Edef', null],
+    // However a character is written.
+    ['\\x41bc\\u{64}ef', ['abcdef']],
+    ['\\Qa.b.c\\Edef', ['a.b.cdef']],
+    ['[Rr][Uu][Nn]dll\\.', ['rundll.']],
+    ['abc[dé]efg', ['abc']],
   ])('%s', (pattern, expected) => {
-    expect(() => new RE2(pattern, 'u')).not.toThrow();
-    expect(piecesOfRegex(pattern, NO_FLAGS)).toEqual(expected);
+    expect(piecesOf(pattern, NO_FLAGS)).toEqual(expected);
   });
 
-  it('leaves out the s when case does not matter, for RE2 takes ſ for one', () => {
-    expect(new RE2('shutdown', 'ui').test('\u017fhutdown')).toBe(true);
+  it('leaves out the s when case does not matter, for ſ is one of them', () => {
+    expect(compileRegex('shutdown', IGNORE_CASE).test('\u017fhutdown')).toBe(true);
     expect('\u017fhutdown'.toLowerCase().includes('shutdown')).toBe(false);
-    expect(piecesOfRegex('shutdown', IGNORE_CASE)).toEqual(['hutdown']);
-    expect(piecesOfRegex('(?i)shutdown', NO_FLAGS)).toEqual(['hutdown']);
-    expect(piecesOfRegex('(?si:shutdown)', NO_FLAGS)).toEqual(['hutdown']);
-    expect(piecesOfRegex('shutdown', NO_FLAGS)).toEqual(['shutdown']);
-    // The Kelvin sign is a k for both.
-    expect(new RE2('kelvin', 'ui').test('\u212aelvin')).toBe(true);
+    expect(piecesOf('shutdown', IGNORE_CASE)).toEqual(['hutdown']);
+    expect(piecesOf('(?i)shutdown', NO_FLAGS)).toEqual(['hutdown']);
+    expect(piecesOf('(?si:shutdown)', NO_FLAGS)).toEqual(['hutdown']);
+    expect(piecesOf('shutdown', NO_FLAGS)).toEqual(['shutdown']);
+    // The lower case of the kelvin sign is a k.
+    expect(compileRegex('kelvin', IGNORE_CASE).test('\u212aelvin')).toBe(true);
     expect('\u212aelvin'.toLowerCase()).toBe('kelvin');
+    expect(piecesOf('kelvin', IGNORE_CASE)).toEqual(['kelvin']);
   });
 
   it('gives texts that are in whatever the expression matches', () => {
@@ -141,14 +146,13 @@ describe('piecesOfRegex', () => {
     };
     let matched = 0;
     let known = 0;
-    // RE2 keeps what it compiles, and it has room for some hundreds of these.
-    for (let round = 0; round < 400; round += 1) {
+    for (let round = 0; round < 2_000; round += 1) {
       const [pattern, text] = make(2);
       const ignoreCase = next(2) === 0;
       const flags = ignoreCase ? IGNORE_CASE : NO_FLAGS;
-      const pieces = piecesOfRegex(pattern, flags);
-      const re = new RE2(pattern, ignoreCase ? 'ui' : 'u');
-      // In capitals, with the two letters beyond ASCII that RE2 takes for an s and a k.
+      const pieces = piecesOf(pattern, flags);
+      const re = compileRegex(pattern, flags);
+      // In capitals, with the two letters beyond ASCII that are an s and a k.
       const value = ignoreCase
         ? text.toUpperCase().replaceAll('S', '\u017f').replaceAll('K', '\u212a')
         : text;
@@ -165,7 +169,7 @@ describe('piecesOfRegex', () => {
       }
     }
     // Most of the texts match (a place can fail), and many of the expressions say something.
-    expect(matched).toBeGreaterThan(600);
-    expect(known).toBeGreaterThan(200);
+    expect(matched).toBeGreaterThan(3_000);
+    expect(known).toBeGreaterThan(1_000);
   });
 });

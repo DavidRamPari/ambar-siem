@@ -32,7 +32,7 @@
 **Security by design.** Log lines are written by the people Ámbar watches, so the [threat model](docs/THREAT_MODEL.md) treats every field as hostile:
 
 - _Hostile log content_ is rendered as text only (`dangerouslySetInnerHTML` is banned by a lint rule), under a strict Content Security Policy, and stored with parameterized SQL only.
-- _ReDoS:_ rule regexes run on RE2 against values cut to 8,192 characters, parser regexes are anchored without nested quantifiers, and no regex is ever built from log content.
+- _ReDoS:_ rule regexes run on an engine of its own, in a time that depends only on the length of the text, which is cut to 8,192 characters; parser regexes are anchored without nested quantifiers, and no regex is ever built from log content.
 - _Brute force:_ argon2id passwords, a per-IP lockout after 5 failures for 15 minutes, rate limits on sign-in and ingest, and at most 4 password checks at once.
 - _CSRF:_ a double-submit token bound to the session plus `SameSite=Strict` cookies.
 - _Spoofed client addresses:_ `X-Forwarded-For` is believed only from the proxies `TRUST_PROXY` names, and `TRUST_PROXY=true` is refused.
