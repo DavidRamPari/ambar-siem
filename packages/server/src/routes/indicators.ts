@@ -15,6 +15,7 @@ import {
 import { Router, type Request } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import {
   bringIndicators,
   createIndicatorList,
@@ -68,14 +69,14 @@ export function createIndicatorsRouter({
     return list;
   };
 
-  router.get('/indicators/lists', async (_req, res) => {
+  router.get('/indicators/lists', allow('viewer'), async (_req, res) => {
     const response: IndicatorLists = { items: await listIndicatorLists(pool, new Date()) };
     res.json(response);
   });
 
-  router.post('/indicators/lists', async (req, res) => {
+  router.post('/indicators/lists', allow('analyst'), async (req, res) => {
     const draft = validate(indicatorListCreateBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const at = new Date();
     const list = await withTransaction(pool, async (client) => {
       const made = await createIndicatorList(client, draft, actor, at);
@@ -94,10 +95,10 @@ export function createIndicatorsRouter({
     res.status(201).json(list);
   });
 
-  router.patch('/indicators/lists/:id', async (req, res) => {
+  router.patch('/indicators/lists/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(indicatorListParamsSchema, req.params, 'path');
     const patch = validate(indicatorListPatchBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const now = new Date();
     const list = await withTransaction(pool, async (client) => {
       const before = found(await lockIndicatorList(client, id, now));
@@ -122,9 +123,9 @@ export function createIndicatorsRouter({
     res.json(list);
   });
 
-  router.delete('/indicators/lists/:id', async (req, res) => {
+  router.delete('/indicators/lists/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(indicatorListParamsSchema, req.params, 'path');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     await withTransaction(pool, async (client) => {
       const { name, counts } = found(await lockIndicatorList(client, id, new Date()));
       await deleteIndicatorList(client, id);
@@ -140,11 +141,11 @@ export function createIndicatorsRouter({
     res.status(204).end();
   });
 
-  router.post('/indicators/lists/:id/file', async (req, res) => {
+  router.post('/indicators/lists/:id/file', allow('analyst'), async (req, res) => {
     const { id } = validate(indicatorListParamsSchema, req.params, 'path');
     const { mode, apply } = validate(indicatorFileQuerySchema, req.query, 'query');
     if (!req.is(TEXT)) throw new HttpError(415, 'A list is sent as text');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const at = new Date();
     const reader = new ListReader(at);
     let brought: Brought;
@@ -188,7 +189,7 @@ export function createIndicatorsRouter({
     res.json(response);
   });
 
-  router.get('/indicators/lists/:id/indicators', async (req, res) => {
+  router.get('/indicators/lists/:id/indicators', allow('viewer'), async (req, res) => {
     const { id } = validate(indicatorListParamsSchema, req.params, 'path');
     const query = validate(indicatorsQuerySchema, req.query, 'query');
     found(await readIndicatorList(pool, id, new Date()));

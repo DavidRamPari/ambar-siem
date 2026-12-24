@@ -13,6 +13,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { alertCountsByRule } from '../db/alerts.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
@@ -67,7 +68,7 @@ function decodeRuleCursor(cursor: string): string | undefined {
 export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules'>): Router {
   const router = Router();
 
-  router.get('/rules', async (req, res) => {
+  router.get('/rules', allow('viewer'), async (req, res) => {
     const query = validate(rulesQuerySchema, req.query, 'query');
     const coverage = await rules.coverage();
     const waits = (rule: RuleMeta) => coverage.waits(rule.id);
@@ -95,7 +96,7 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
     res.json(response);
   });
 
-  router.get('/rules/:id', async (req, res) => {
+  router.get('/rules/:id', allow('viewer'), async (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
     const coverage = await rules.coverage();
     const rule = rules.get(id);
@@ -110,7 +111,7 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
     res.json(response);
   });
 
-  router.patch('/rules/:id', async (req, res) => {
+  router.patch('/rules/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
     const body = validate(rulePatchBodySchema, req.body, 'body');
     await rules.ready();
@@ -119,7 +120,7 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
     if (!rule) throw new HttpError(404, 'Rule not found');
     // Written after the change: the rule catalog owns the rule_state write (S6-07).
     await recordAudit(pool, {
-      actor: authOf(res).session.username,
+      actor: authOf(res).session.account.username,
       action: 'rule.update',
       target: rule.id,
       ip: clientIp(req),

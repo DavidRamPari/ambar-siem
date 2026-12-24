@@ -8,6 +8,7 @@ import {
 } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import { Router } from 'express';
+import { allow } from '../auth/roles.js';
 import { alertCountsByTechnique } from '../db/alerts.js';
 import type { AppDeps } from '../deps.js';
 import { validate } from '../http/validate.js';
@@ -73,13 +74,13 @@ let attackIndex: AttackIndex | undefined;
  */
 export function createAttackRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules'>): Router {
   const router = Router();
-  router.get('/coverage', async (_req, res) => {
+  router.get('/coverage', allow('viewer'), async (_req, res) => {
     const coverage = await rules.coverage();
     const response: CoverageResponse = coverage.summary(rules.list());
     res.json(response);
   });
 
-  router.get('/attack', async (req, res) => {
+  router.get('/attack', allow('viewer'), async (req, res) => {
     const query = validate(attackQuerySchema, req.query, 'query');
     const coverage = await rules.coverage();
     const alertCounts = await alertCountsByTechnique(pool, resolveTimeRange(query));

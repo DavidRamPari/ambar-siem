@@ -1646,7 +1646,17 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/archive` | days in the archive (S22, §8.8) | `from`, `to` (UTC days, both included) | `ArchiveResponse`: `{ enabled, problem, days: [{ day, events, bytes, storedBytes, state, until, problem }] }`. `state` is `archived`, `waiting`, `restoring`, `restored` or `failed`. `problem` is `missing`, `changed`, `unreadable`, `no_space`, `denied` or `error`: outside, why days that should leave are still in the database; in a day, why it could not be brought back |
 | `POST /api/archive/restore` | bring days back | body `{ from, to, keepDays }`, at most 400 days, to stay 1 to 365; `404` when the archive has none of them, `409` when the server keeps no archive | `202` with `ArchiveResponse` |
 | `POST /api/archive/release` | let them go before their time, or stop them from coming | body `{ from, to }` | `ArchiveResponse` |
-| `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password }` | `SessionInfo` (`204` for logout) |
+| `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password, code? }`; `401` says in the `path` of its errors when it is the code that is missing or not right (S32, §12.1) | `SessionInfo` (`204` for logout): the account, its role and what it has to do first |
+| `POST /api/auth/password` | another password for one's own account (S32) | body `{ current, password }`; `400` with why it is not taken, `409` for the account of the configuration | `SessionInfo`, of a new session |
+| `POST /api/auth/second-factor/draft` | a secret for an authenticator app; keeps nothing (S32) | body `{ password }` | `{ secret, uri, draft }` |
+| `POST /api/auth/second-factor` | turn the second factor on, or change the phone | body `{ draft, code }` | `{ codes }`, ten recovery codes, once |
+| `POST /api/auth/second-factor/off` | turn it off | body `{ password, code }`; `409` where the configuration asks for it | `204` |
+| `POST /api/auth/recovery-codes` | other recovery codes in the place of those of before | body `{ password }` | `{ codes }` |
+| `GET /api/accounts` | the accounts of the people who use the dashboard (S32) | — | `{ items: Account[] }`, those that are disabled last |
+| `POST /api/accounts` | a new account | body `{ username, name?, role }`; `409` for a user name taken, whatever its capitals, or past 200 | `201 { account, temporaryPassword }` (the password shown once, good for a week) |
+| `PATCH /api/accounts/:id` | another name, another role, disabled or enabled again; takes effect at once | body `{ name?, role?, disabled? }`; `409` for the role of one's own account or of the one of the configuration | `Account` |
+| `POST /api/accounts/:id/password` | another temporary password | `409` for one's own account or the one of the configuration | `{ account, temporaryPassword }` |
+| `POST /api/accounts/:id/second-factor/off` | for whoever lost the phone and the codes | `409` for one's own | `Account` |
 | `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (newest 200, revoked included, never secrets) |
 | `POST /api/tokens` | create an ingest token (S6) | body `{ label, sources?, hosts? }` (scope, S11) | `201 { token: IngestToken, secret }` (secret shown once) |
 | `POST /api/tokens/:id/revoke` | revoke an ingest token (S6) | — | `IngestToken` |
@@ -1670,6 +1680,16 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `PATCH /api/connectors/:id` | turn it on or off, change its settings, replace its secret (S17) | body `{ enabled?, settings?, credentials? }`; the name cannot change; `503` for credentials without `CONNECTOR_SECRET_KEY` | `ConnectorSummary` |
 | `DELETE /api/connectors/:id` | remove a connector (S17); its events stay | — | `204` |
 | `POST /api/connectors/:id/test` | ask the source for a token and its subscriptions with the stored credentials (S17); changes nothing; `409` while a test of it runs | — | `ConnectorTestResult`: `{ ok, error, subscriptions, checkedAt }` |
+
+**Who may do what (S32, §12.1).** Each role can do all that the one before it can. A request that needs more is answered `403` with `role` in the `path` of its errors, before its body is read. The server does not start with a route that says nothing of its role, and a test compares this table with the routes and tries each one with each role.
+
+| Role | What it adds | Endpoints |
+| --- | --- | --- |
+| `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
+| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
+| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test` |
+
+`GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` needs a token, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
 Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many`, or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
 

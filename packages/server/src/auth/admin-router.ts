@@ -24,18 +24,19 @@ import { clientIp } from '../security/client-ip.js';
 import { decodeAuditCursor, listAudit, recordAudit } from './audit.js';
 import { authOf } from './guard.js';
 import { MAX_ACTIVE_TOKENS, createToken, listTokens, revokeToken } from './ingest-tokens.js';
+import { allow } from './roles.js';
 
 export function createAdminRouter({ pool }: { pool: Pool }): Router {
   const router = Router();
 
-  router.get('/tokens', async (_req, res) => {
+  router.get('/tokens', allow('admin'), async (_req, res) => {
     const response: IngestTokenList = { items: await listTokens(pool) };
     res.json(response);
   });
 
-  router.post('/tokens', async (req, res) => {
+  router.post('/tokens', allow('admin'), async (req, res) => {
     const { label, sources, hosts } = validate(ingestTokenCreateBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const result = await withTransaction(pool, async (client) => {
       const created = await createToken(client, { label, createdBy: actor, sources, hosts });
       if (created.ok) {
@@ -56,9 +57,9 @@ export function createAdminRouter({ pool }: { pool: Pool }): Router {
     res.status(201).json(response);
   });
 
-  router.post('/tokens/:id/revoke', async (req, res) => {
+  router.post('/tokens/:id/revoke', allow('admin'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const result = await withTransaction(pool, async (client) => {
       const revoked = await revokeToken(client, id, actor);
       if (revoked.ok && revoked.changed) {
@@ -76,7 +77,7 @@ export function createAdminRouter({ pool }: { pool: Pool }): Router {
     res.json(result.token);
   });
 
-  router.get('/audit', async (req, res) => {
+  router.get('/audit', allow('admin'), async (req, res) => {
     const query = validate(auditQuerySchema, req.query, 'query');
     const afterSeq = query.cursor === undefined ? undefined : decodeAuditCursor(query.cursor);
     if (query.cursor !== undefined && afterSeq === undefined) {

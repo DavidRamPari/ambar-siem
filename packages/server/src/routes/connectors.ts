@@ -29,6 +29,7 @@ import { Router } from 'express';
 import { v7 as uuidv7 } from 'uuid';
 import { recordAudit, type JsonValue } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { TestInProgressError, toSummary } from '../connectors/index.js';
 import {
   ConnectorUnreadableError,
@@ -97,7 +98,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
     return toSummary(connector, { available, eventsStored: stored.get(connector.name) ?? 0 });
   }
 
-  router.get('/connectors', async (_req, res) => {
+  router.get('/connectors', allow('viewer'), async (_req, res) => {
     const [rows, stored] = await Promise.all([listConnectors(pool), eventsStoredByName(pool)]);
     const response: ConnectorList = {
       items: rows.connectors.map((connector) =>
@@ -114,10 +115,10 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
     res.json(response);
   });
 
-  router.post('/connectors', async (req, res) => {
+  router.post('/connectors', allow('admin'), async (req, res) => {
     const body = validate(connectorCreateBodySchema, req.body, 'body');
     if (connectors === undefined || !connectors.available) throw new HttpError(503, KEY_MISSING);
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const ip = clientIp(req);
     const now = new Date();
     const id = uuidv7();
@@ -156,7 +157,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
     res.status(201).json(await summaryOf(pool, created));
   });
 
-  router.patch('/connectors/:id', async (req, res) => {
+  router.patch('/connectors/:id', allow('admin'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const body = validate(connectorPatchBodySchema, req.body, 'body');
     if (body.credentials !== undefined && (connectors === undefined || !connectors.available)) {
@@ -171,7 +172,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
       body.credentials === undefined || connectors === undefined
         ? undefined
         : connectors.seal({ id, kind: existing.kind }, body.credentials);
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const updated = await withTransaction(pool, async (client) => {
       const found = await updateConnector(client, id, {
         ...(body.enabled === undefined ? {} : { enabled: body.enabled }),
@@ -198,9 +199,9 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
     res.json(await summaryOf(pool, updated));
   });
 
-  router.delete('/connectors/:id', async (req, res) => {
+  router.delete('/connectors/:id', allow('admin'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const removed = await withTransaction(pool, async (client) => {
       // By what names it, not through its settings: a row that cannot be read can still
       // be removed (S17-R16).
@@ -219,7 +220,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
     res.status(204).end();
   });
 
-  router.post('/connectors/:id/test', async (req, res) => {
+  router.post('/connectors/:id/test', allow('admin'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     if (connectors === undefined || !connectors.available) throw new HttpError(503, KEY_MISSING);
     const connector = await readableConnector(pool, id);

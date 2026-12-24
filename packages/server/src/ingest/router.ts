@@ -27,6 +27,7 @@ import express, {
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
 import type { Auth } from '../auth/index.js';
+import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError, problem, sendProblem } from '../http/problem.js';
 import { validate } from '../http/validate.js';
@@ -242,7 +243,7 @@ function auditUpload(deps: AppDeps): AfterIngest {
   return async (req, res, summary) => {
     const { query } = res.locals.ingest as IngestLocals;
     await recordAudit(deps.pool, {
-      actor: authOf(res).session.username,
+      actor: authOf(res).session.account.username,
       action: 'ingest.upload',
       ip: clientIp(req),
       details: {
@@ -291,6 +292,7 @@ export function createIngestRouter(
     createRateLimiter(rateLimits.upload, RATE_LIMITED),
     auth.requireSession(),
     auth.requireCsrf,
+    allow('analyst'),
     checkRequest,
     textBody,
     runPipeline(deps, 'upload', auditUpload(deps)),

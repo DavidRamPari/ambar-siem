@@ -6,6 +6,7 @@
  */
 import { playbookQuerySchema, ruleIdParamsSchema, type PlaybookResponse } from '@centinela/shared';
 import { Router } from 'express';
+import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
@@ -22,7 +23,7 @@ export function changedAfter(modified: string | null, writtenAt: string): string
 export function createPlaybookRouter({ config, rules }: Pick<AppDeps, 'config' | 'rules'>): Router {
   const router = Router();
 
-  router.get('/rules/:id/playbook', (req, res) => {
+  router.get('/rules/:id/playbook', allow('viewer'), (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
     const { lang } = validate(playbookQuerySchema, req.query, 'query');
     const rule = rules.get(id);

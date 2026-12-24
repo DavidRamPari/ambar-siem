@@ -20,6 +20,7 @@ import { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { triageAlerts } from '../db/alerts.js';
 import { exceptionReach } from '../db/exception-reach.js';
 import {
@@ -101,14 +102,14 @@ export function createExceptionsRouter({
     }
   }
 
-  router.get('/exceptions', async (req, res) => {
+  router.get('/exceptions', allow('viewer'), async (req, res) => {
     const query = validate(exceptionsQuerySchema, req.query, 'query');
     const stored = await listExceptions(pool, query);
     const response: ExceptionList = { items: stored.map(titled) };
     res.json(response);
   });
 
-  router.post('/exceptions/reach', async (req, res) => {
+  router.post('/exceptions/reach', allow('analyst'), async (req, res) => {
     const { ruleId, conditions } = validate(exceptionReachBodySchema, req.body, 'body');
     await rules.ready();
     const body = { ruleId: checkScope(ruleId, conditions), conditions };
@@ -120,7 +121,7 @@ export function createExceptionsRouter({
     res.json(response);
   });
 
-  router.post('/exceptions', async (req, res) => {
+  router.post('/exceptions', allow('analyst'), async (req, res) => {
     const body = validate(exceptionBodySchema, req.body, 'body');
     await rules.ready();
     const { conditions, reason, days, closeOpen } = body;
@@ -130,7 +131,7 @@ export function createExceptionsRouter({
     const { openIds } = closeOpen
       ? await exceptionReach(pool, { ruleId, conditions }, since, (id) => rules.groupBy(id))
       : { openIds: [] };
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const until = daysAfter(now, days);
     const { exception, closed } = await withTransaction(pool, async (client) => {
       await checkRoom(client, now);
@@ -175,10 +176,10 @@ export function createExceptionsRouter({
   });
 
   /** A new reason, or some days more from now. What it looks for is never changed. */
-  router.patch('/exceptions/:id', async (req, res) => {
+  router.patch('/exceptions/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const { reason, days } = validate(exceptionPatchBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const now = new Date();
     const changed = await withTransaction(pool, async (client) => {
       const before = await lockException(client, id, now);
@@ -209,9 +210,9 @@ export function createExceptionsRouter({
   });
 
   /** It leaves out nothing more. Ending one that was ended changes nothing. */
-  router.post('/exceptions/:id/end', async (req, res) => {
+  router.post('/exceptions/:id/end', allow('analyst'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const now = new Date();
     const ended = await withTransaction(pool, async (client) => {
       const before = await lockException(client, id, now);
@@ -231,7 +232,7 @@ export function createExceptionsRouter({
     res.json(ended);
   });
 
-  router.get('/noise', async (req, res) => {
+  router.get('/noise', allow('viewer'), async (req, res) => {
     const { days } = validate(noiseQuerySchema, req.query, 'query');
     await rules.ready();
     const now = new Date();

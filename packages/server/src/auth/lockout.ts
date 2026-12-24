@@ -1,12 +1,12 @@
 /**
- * Temporary lockout after repeated failed sign-ins, per client IP, in memory.
+ * Temporary lockout after repeated failed sign-ins, in memory.
  *
- * `maxFailures` failures within `lockoutMs` lock the client for `lockoutMs` from the last
- * failure; a successful sign-in clears its record. Locked clients are refused before the
- * password is checked, so they cost no argon2 work. At most `maxEntries` clients are
- * tracked (oldest dropped first), so many source addresses cannot exhaust memory. State is
- * per process and resets on restart; the argon2 cost and the `/api/auth` rate limit still
- * bound guessing (docs/THREAT_MODEL.md).
+ * `maxFailures` failures of one key within `lockoutMs` lock it for `lockoutMs` from the last
+ * failure; a success clears its record. Whoever is locked is refused before the password is
+ * checked, so they cost no argon2 work. At most `maxEntries` keys are tracked (oldest dropped
+ * first), so many source addresses cannot exhaust memory. State is per process and resets on
+ * restart; the argon2 cost and the `/api/auth` rate limit still bound guessing
+ * (docs/THREAT_MODEL.md).
  */
 
 export interface LockoutOptions {
@@ -96,5 +96,40 @@ export function createLoginLockout({
     get size() {
       return entries.size;
     },
+  };
+}
+
+/** Failed sign-ins of one client as any account, for each one that locks it as a single one. */
+const CLIENT_FACTOR = 4;
+
+/**
+ * The two counts of a sign-in (S32): of one client as one account, and of one client as any. A
+ * success clears only the first. With one count for the client, whoever has an account could
+ * clear it by signing in with their own, and go on guessing the password of another.
+ */
+export interface SignInLockout {
+  /** The state of the client, and with a user name also as that account. */
+  check(client: string, username?: string): LockoutState;
+  recordFailure(client: string, username: string): LockoutState;
+  recordSuccess(client: string, username: string): void;
+}
+
+export function createSignInLockout(options: LockoutOptions): SignInLockout {
+  const clients = createLoginLockout({
+    ...options,
+    maxFailures: options.maxFailures * CLIENT_FACTOR,
+  });
+  const accounts = createLoginLockout(options);
+  const keyOf = (client: string, username: string) => `${client} ${username.toLowerCase()}`;
+  const either = (first: LockoutState, second: LockoutState) => (first.locked ? first : second);
+  return {
+    check: (client, username) =>
+      either(
+        clients.check(client),
+        username === undefined ? { locked: false } : accounts.check(keyOf(client, username)),
+      ),
+    recordFailure: (client, username) =>
+      either(clients.recordFailure(client), accounts.recordFailure(keyOf(client, username))),
+    recordSuccess: (client, username) => accounts.recordSuccess(keyOf(client, username)),
   };
 }

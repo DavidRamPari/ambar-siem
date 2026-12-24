@@ -8,11 +8,12 @@
  * local cookie names (`cookieMode`); a request that says `X-Forwarded-Proto: https`, or any
  * request to a production app, gets the `__Host-` names.
  */
-import { CSRF_HEADER, SESSION_COOKIE } from '@centinela/shared';
+import { CSRF_HEADER, SESSION_COOKIE, type Role } from '@centinela/shared';
 import argon2 from 'argon2';
 import type { Pool } from 'pg';
 import request from 'supertest';
-import { sessionStoreFor } from '../../src/auth/index.js';
+import { accountForSignIn, createAccount } from '../../src/auth/accounts.js';
+import { configurationAccountWriter, sessionStoreFor } from '../../src/auth/index.js';
 import type { Config } from '../../src/config.js';
 import { HOST_COOKIES, LOCAL_COOKIES, type CookieMode } from '../../src/security/cookies.js';
 import { csrfTokenFor } from '../../src/security/csrf.js';
@@ -53,12 +54,43 @@ export function testCookieMode(config: Config): CookieMode {
   return config.isProduction ? HOST_COOKIES : LOCAL_COOKIES;
 }
 
-export async function createSignedInSession(config: Config, pool: Pool): Promise<SignedIn> {
-  const { token } = await sessionStoreFor(config, pool).create({
-    username: config.admin.username,
-    ip: null,
-    userAgent: 'vitest',
+/** An account of the dashboard that has chosen its password, `TEST_PASSWORD`. */
+export async function createTestAccount(
+  pool: Pool,
+  { username, role }: { username: string; role: Role },
+): Promise<string> {
+  const created = await createAccount(pool, {
+    username,
+    name: '',
+    role,
+    passwordHash: TEST_PASSWORD_HASH,
+    createdBy: TEST_USERNAME,
   });
+  if (!created.ok) throw new Error(`no account: ${created.reason}`);
+  await pool.query('UPDATE accounts SET temporary_until = NULL WHERE id = $1', [
+    created.account.id,
+  ]);
+  return created.account.id;
+}
+
+/** Signs in as the admin of the configuration, or as an account that there is. */
+export async function createSignedInSession(
+  config: Config,
+  pool: Pool,
+  username: string = config.admin.username,
+): Promise<SignedIn> {
+  await configurationAccountWriter(config, pool)();
+  const account = await accountForSignIn(pool, username);
+  const started =
+    account &&
+    (await sessionStoreFor(config, pool).create({
+      accountId: account.id,
+      passwordVersion: account.passwordVersion,
+      ip: null,
+      userAgent: 'vitest',
+    }));
+  if (started === undefined) throw new Error(`no session for ${username}`);
+  const { token } = started;
   return signedInHeaders(token, csrfTokenFor(config.sessionSecret, token), testCookieMode(config));
 }
 

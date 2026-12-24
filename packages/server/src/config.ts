@@ -80,6 +80,10 @@ const intVar = (min: number, max: number, fallback: number) =>
     z.coerce.number<string | undefined>().int().min(min).max(max).default(fallback),
   );
 
+/** Whose accounts have to sign in with a code besides the password (S32). */
+export const SECOND_FACTOR_POLICIES = ['nobody', 'administrators', 'everybody'] as const;
+export type SecondFactorPolicy = (typeof SECOND_FACTOR_POLICIES)[number];
+
 const ADMIN_USERNAME_PATTERN = /^[\x21-\x7e]{1,128}$/;
 
 /** Where `npm run countries:update` leaves the database of countries (S28). */
@@ -140,6 +144,7 @@ const envSchema = z
         .optional(),
     ),
     SESSION_SECRET: optionalString,
+    REQUIRE_SECOND_FACTOR: optionalString.pipe(z.enum(SECOND_FACTOR_POLICIES).default('nobody')),
     RATE_LIMIT_INGEST_PER_MINUTE: intVar(1, 100_000, 120),
     RATE_LIMIT_UPLOAD_PER_MINUTE: intVar(1, 10_000, 30),
     RATE_LIMIT_AUTH_PER_MINUTE: intVar(1, 10_000, 30),
@@ -271,8 +276,13 @@ export interface Config {
     /** True when the development password hash is in use (never in production). */
     usingDevPassword: boolean;
   };
-  /** Keys the session id hashes and CSRF tokens; changing it signs everyone out. */
+  /**
+   * Keys the session id hashes and CSRF tokens, and seals the second factors; changing it signs
+   * everyone out and makes the second factors unreadable (S32).
+   */
   sessionSecret: string;
+  /** Whose accounts have to turn on the second factor before anything else (S32). */
+  secondFactor: SecondFactorPolicy;
   /**
    * One-minute windows. `ingest` is per token (S11); `upload` and `auth` are per client IP,
    * and `auth` also limits requests to `/api/ingest` without a valid token, per client IP.
@@ -283,7 +293,10 @@ export interface Config {
    * how many of them one token may hold before its next is answered `429` (S11, S11-09).
    */
   ingest: { maxPending: number; maxPendingPerToken: number };
-  /** Temporary lockout: `maxFailures` failed sign-ins from one client lock it for `lockoutMs`. */
+  /**
+   * Temporary lockout: `maxFailures` failed sign-ins from one client as one account lock the two
+   * for `lockoutMs`, and four times as many as any account lock the client (S32).
+   */
   login: { maxFailures: number; lockoutMs: number };
   /** Sessions end after `idleMs` without requests, and at the latest after `maxAgeMs`. */
   session: { idleMs: number; maxAgeMs: number };
@@ -368,6 +381,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         (parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH) === DEV_ADMIN_PASSWORD_HASH,
     },
     sessionSecret: parsed.SESSION_SECRET ?? DEV_SESSION_SECRET,
+    secondFactor: parsed.REQUIRE_SECOND_FACTOR,
     rateLimits: {
       ingest: perMinute(parsed.RATE_LIMIT_INGEST_PER_MINUTE),
       upload: perMinute(parsed.RATE_LIMIT_UPLOAD_PER_MINUTE),

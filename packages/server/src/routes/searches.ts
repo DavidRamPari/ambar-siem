@@ -8,6 +8,7 @@ import {
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { deleteSavedSearch, listSavedSearches, saveSearch } from '../db/saved-searches.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
@@ -20,19 +21,19 @@ import { searchProblem } from './query.js';
 export function createSearchesRouter({ pool }: Pick<AppDeps, 'pool'>): Router {
   const router = Router();
 
-  router.get('/searches', async (_req, res) => {
+  router.get('/searches', allow('viewer'), async (_req, res) => {
     const response: SavedSearchList = { items: await listSavedSearches(pool) };
     res.json(response);
   });
 
-  router.post('/searches', async (req, res) => {
+  router.post('/searches', allow('analyst'), async (req, res) => {
     const body = validate(savedSearchBodySchema, req.body, 'body');
     const parsed = parseSearch(body.q);
     if (!parsed.ok) {
       const message = searchProblem(parsed.error);
       throw new HttpError(400, 'Invalid body', [{ path: 'q', message }]);
     }
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const saved = await withTransaction(pool, async (client) => {
       const result = await saveSearch(client, body, actor);
       if (typeof result !== 'string') {
@@ -53,9 +54,9 @@ export function createSearchesRouter({ pool }: Pick<AppDeps, 'pool'>): Router {
     res.status(201).json(saved);
   });
 
-  router.delete('/searches/:id', async (req, res) => {
+  router.delete('/searches/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const deleted = await withTransaction(pool, async (client) => {
       const search = await deleteSavedSearch(client, id);
       if (search !== undefined) {

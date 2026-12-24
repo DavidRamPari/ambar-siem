@@ -7,6 +7,7 @@ import {
 import { Router, type Request } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { readHunt } from '../db/hunts.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
@@ -31,11 +32,11 @@ export function createHuntsRouter({
     hunt: await readHunt(pool, rule.id),
   });
 
-  router.get('/rules/:id/hunt', async (req, res) => {
+  router.get('/rules/:id/hunt', allow('viewer'), async (req, res) => {
     res.json(await lastOf(ruleOf(req)));
   });
 
-  router.post('/rules/:id/hunt', async (req, res) => {
+  router.post('/rules/:id/hunt', allow('analyst'), async (req, res) => {
     const rule = ruleOf(req);
     const { from, to, utcOffset } = validate(huntBodySchema, req.body, 'body');
     const result = await hunts.start({
@@ -43,7 +44,7 @@ export function createHuntsRouter({
       from: new Date(from),
       to: new Date(to),
       utcOffset,
-      actor: authOf(res).session.username,
+      actor: authOf(res).session.account.username,
       ip: clientIp(req),
     });
     if (result === 'unknown') throw new HttpError(409, 'The engine cannot run this rule');
@@ -52,11 +53,11 @@ export function createHuntsRouter({
   });
 
   /** Stops it, and keeps what it found. One that ended meanwhile is left as it is. */
-  router.post('/rules/:id/hunt/stop', async (req, res) => {
+  router.post('/rules/:id/hunt/stop', allow('analyst'), async (req, res) => {
     const rule = ruleOf(req);
     if (await hunts.stop(rule.id)) {
       await recordAudit(pool, {
-        actor: authOf(res).session.username,
+        actor: authOf(res).session.account.username,
         action: 'hunt.stop',
         target: rule.id,
         ip: clientIp(req),

@@ -31,6 +31,7 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       return;
     }
     if (err instanceof HttpError) {
+      if (err.headers !== undefined) res.set(err.headers);
       sendProblem(res, problem(err.status, err.detail, err.errors));
       return;
     }
