@@ -30,8 +30,7 @@ import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { ListReader, MAX_LIST_LINE, type ListEntry } from '../indicators/read-list.js';
-import { readLines } from '../ingest/lines.js';
+import { ListReader, readList } from '../indicators/read-list.js';
 import { clientIp } from '../security/client-ip.js';
 
 const NOT_FOUND = 'There is no such list';
@@ -54,10 +53,6 @@ async function* limited(req: Request): AsyncGenerator<Buffer> {
     if (bytes > MAX_LIST_FILE_BYTES) throw new HttpError(413, 'The file is too long');
     yield chunk;
   }
-}
-
-async function* entriesOf(req: Request, reader: ListReader): AsyncGenerator<ListEntry> {
-  for await (const line of readLines(limited(req), MAX_LIST_LINE)) yield* reader.read(line);
 }
 
 /** Lists of threat indicators (S27, ARCHITECTURE §5.13 and §9). */
@@ -156,7 +151,7 @@ export function createIndicatorsRouter({
     try {
       brought = await withTransaction(pool, async (client) => {
         const { name } = found(await lockIndicatorList(client, id, at));
-        const entries = entriesOf(req, reader);
+        const entries = readList(limited(req), reader);
         const result = await bringIndicators(client, id, entries, { mode, by: actor, at });
         if (result === 'full') {
           throw new HttpError(409, `All of the lists together can have ${MAX_INDICATORS}`);

@@ -10,12 +10,14 @@
  * A list is written by somebody else, so nothing in it is trusted: a line has a limit, a value is
  * one of the kinds or it is left out, and what is left out is counted and told.
  */
+import { setImmediate } from 'node:timers/promises';
 import {
   MAX_INDICATOR_EXAMPLES,
   isStorable,
   type IndicatorProblem,
   type IndicatorProblemCode,
 } from '@centinela/shared';
+import { readLines } from '../ingest/lines.js';
 import { readIndicator, type IndicatorValue } from './read-value.js';
 
 export interface ListEntry extends IndicatorValue {
@@ -212,6 +214,25 @@ export class ListReader {
     const said = saidBy(cells);
     // The last line of some lists says how many there are.
     return said.values.length === 0 ? undefined : said;
+  }
+}
+
+/** Lines read before anything else that waits in the server has its turn: some 5 ms of them. */
+export const LINES_AT_ONCE = 400;
+
+/**
+ * What a file has, as it arrives. Lines that are already here do not let anything else run
+ * between them, and a list can have a million: the events and the dashboard cannot wait for it.
+ */
+export async function* readList(
+  chunks: AsyncIterable<Buffer | string>,
+  reader: ListReader,
+): AsyncGenerator<ListEntry> {
+  let lines = 0;
+  for await (const line of readLines(chunks, MAX_LIST_LINE)) {
+    yield* reader.read(line);
+    lines += 1;
+    if (lines % LINES_AT_ONCE === 0) await setImmediate();
   }
 }
 

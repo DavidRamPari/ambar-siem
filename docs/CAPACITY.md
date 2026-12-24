@@ -495,6 +495,16 @@ A day of 35 hosts, 345,451 events in deliveries of an hour, went in with the com
 
 The difference is less than the one between two runs of the same. A profile of the server says that comparing takes 2 µs of the 60 of each event. How many entries there are hardly changes it: each value is one place of a table.
 
+With the 345,451 events stored, looking for what is new in a list among them:
+
+| List | Time | Events that had something of it |
+| --- | ---: | ---: |
+| 154,426 addresses, as [IPsum](https://github.com/stamparm/ipsum) published them that day | 0.8 s | 0 |
+| A network and two files that the demo has | 1.3 s | 2,834 |
+| 995,732 entries | 2.1 s | 0 |
+
+While a list of 600,000 entries went in through nginx, which took 23 s, deliveries of 50 events went on arriving: half of them took less than 26 ms, and the longest 137 ms.
+
 ## Ninety days of 35 hosts (S18)
 
 The size that the phase aims at, on a small machine: a laptop with a Core i5-8365U of 2019, in a container with two of its cores, 3 GB of memory and an SSD ([decisions/S18.md](decisions/S18.md#s18-06--ninety-days-of-35-hosts-on-a-laptop-2026-12-24-s18)). Everywhere else in this document the events fit in memory. Here nine of every ten have to come from the disk.

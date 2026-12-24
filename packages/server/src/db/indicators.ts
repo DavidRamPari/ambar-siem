@@ -5,6 +5,7 @@
  */
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { setImmediate } from 'node:timers/promises';
 import {
   DEFAULT_TENANT_ID,
   MAX_INDICATORS,
@@ -399,11 +400,15 @@ export async function readIndicators(
   const sql = `COPY (SELECT i.kind, i.value FROM indicators i JOIN indicator_lists l ON l.id = i.list_id
     WHERE ${inForce(at)}${pending ? ` AND ${PENDING}` : ''}) TO STDOUT`;
   await withClient(pool, async (client) => {
+    let rows = 0;
     // What a value can be has none of the marks that this format writes in another way.
     for await (const line of readLines(client.query(copyTo(sql)))) {
       const tab = line.indexOf('\t');
       const kind = indicatorKindSchema.parse(line.slice(0, tab));
       onIndicator({ kind, value: line.slice(tab + 1) });
+      rows += 1;
+      // As in `readList`: there can be millions, and the events do not wait for them.
+      if (rows % ROWS_AT_ONCE === 0) await setImmediate();
     }
   });
 }

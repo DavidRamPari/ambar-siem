@@ -1,6 +1,12 @@
 /** Lists of indicators as people publish them (S27, ARCHITECTURE §5.13). */
 import { describe, expect, it } from 'vitest';
-import { cellsOf, ListReader, MAX_INDICATOR_NOTE } from '../../src/indicators/read-list.js';
+import {
+  LINES_AT_ONCE,
+  ListReader,
+  MAX_INDICATOR_NOTE,
+  cellsOf,
+  readList,
+} from '../../src/indicators/read-list.js';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
 
@@ -158,6 +164,36 @@ describe('what cannot be used', () => {
     expect(link('https://a.example/<b>')).toBe('https://a.example/%3Cb%3E');
     expect(notes('evil.example \u0000')).toEqual([null]);
     expect(notes(`evil.example ${'z'.repeat(1_000)}`)[0]).toHaveLength(MAX_INDICATOR_NOTE);
+  });
+});
+
+describe('a file', () => {
+  async function* chunksOf(...parts: string[]) {
+    for (const part of parts) yield await Promise.resolve(Buffer.from(part));
+  }
+
+  it('is read as it arrives, with lines that are cut anywhere', async () => {
+    const entries: string[] = [];
+    const chunks = chunksOf('81.2.69.1\nevil.exa', 'mple # it', ' is\r\n81.2.', '69.2');
+    for await (const { value } of readList(chunks, new ListReader(NOW))) entries.push(value);
+    expect(entries).toEqual(['81.2.69.1', 'evil.example', '81.2.69.2']);
+  });
+
+  it('lets everything else have its turn, also when all of it is already here', async () => {
+    const turns = 10;
+    let others = 0;
+    let reading = true;
+    const other = () => {
+      others += 1;
+      if (reading) setImmediate(other);
+    };
+    setImmediate(other);
+    const whole = chunksOf('81.2.69.1\n'.repeat(turns * LINES_AT_ONCE));
+    let entries = 0;
+    for await (const _ of readList(whole, new ListReader(NOW))) entries += 1;
+    reading = false;
+    expect(entries).toBe(turns * LINES_AT_ONCE);
+    expect(others).toBeGreaterThanOrEqual(turns - 1);
   });
 });
 
