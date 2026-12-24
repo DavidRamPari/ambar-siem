@@ -33,7 +33,7 @@
         "Valide con el usuario y el equipo de TI si el script es legítimo; si es conocido, documente y agregue un filtro específico por ruta o hash.",
         "Si es malicioso, aísle el endpoint desde el EDR y conserve el script, la DLL/MSI y la memoria del proceso como evidencia.",
         "Bloquee los hashes, URL y dominios identificados en el proxy, el EDR y el gateway de correo; busque los mismos indicadores en otros hosts.",
-        "Elimine los artefactos y la persistencia una vez documentados, restablezca las credenciales del usuario y reimagine el equipo si se confirma la ejecución del payload.",
+        "Elimine los artefactos y la persistencia una vez documentados, restablezca las credenciales del usuario y reinstale el equipo si se confirma la ejecución del payload.",
         "Evalúe cambiar la asociación de archivos .js/.vbs a Notepad o restringir Windows Script Host para usuarios estándar."
       ],
       "severity_rationale": "Es nivel medio porque la cadena de procesos es típica de malware de acceso inicial, aunque algunos scripts administrativos y de terceros pueden generar el mismo patrón."

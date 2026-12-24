@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se escribió el valor de registro BGInfo\\Database, que define dónde BgInfo guarda los resultados que recopila. Puede indicar un uso administrativo legítimo o un intento de recolectar y exfiltrar información del sistema.",
       "what_it_detects": "Eventos registry_set cuyo TargetObject termina en \\Software\\Winternals\\BGInfo\\Database. Este valor contiene la ruta de la base de datos (archivo, Access o SQL) donde BgInfo de Sysinternals registra la información del equipo.",
-      "why_it_matters": "BgInfo puede ejecutar consultas WMI y scripts personalizados. Si un atacante apunta la base de datos a un recurso compartido o ruta que controla, los resultados se guardan ahí y facilitan la exfiltración. Es una modificación del registro (T1112) usada para persistencia y evasión.",
+      "why_it_matters": "BgInfo puede ejecutar consultas WMI y scripts personalizados. Si un atacante apunta la base de datos a un recurso compartido o ruta que controla, los resultados se guardan ahí y facilitan la exfiltración. Es una modificación del registro (T1112) usada para persistencia y debilitamiento de defensas.",
       "triage_steps": [
         "Revisar Details para ver la ruta configurada: ¿es local, un recurso compartido UNC interno aprobado o un host externo o desconocido?",
         "Identificar Image y el usuario que escribió el valor; confirmar si fue Bginfo.exe, reg.exe, powershell.exe o un proceso inesperado.",

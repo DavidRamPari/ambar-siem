@@ -15,7 +15,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso escribió un valor no vacío en una clave Classes de 32 bits (Wow6432Node) que el Explorador de Windows u otros hosts COM cargan automáticamente, como un shell extension handler o un CLSID de instancia.",
+      "summary": "Un proceso escribió un valor no vacío en una clave Classes de 32 bits (Wow6432Node) que el Explorador de Windows u otros hosts COM cargan automáticamente, como una extensión de shell o un CLSID de instancia.",
       "what_it_detects": "Eventos de registro donde TargetObject contiene \\Software\\Wow6432Node\\Classes y una subclave ASEP conocida (ShellEx ContextMenu, PropertySheet, DragDrop, CopyHook, ColumnHandlers, ExtShellFolderViews o claves CLSID Instance), excluyendo Details '(Empty)'.",
       "why_it_matters": "Las extensiones de shell y las instancias COM registradas cargan DLL en Explorer u otros procesos, lo que da persistencia sigilosa y ejecución en un proceso confiable (ATT&CK T1547.001, ejecución automática por registro).",
       "triage_steps": [

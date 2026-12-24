@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso escribió una excepción habilitada por aplicación en la clave de registro heredada AuthorizedApplications\\List del Firewall de Windows. El ejecutable indicado podría tener acceso de red que el firewall normalmente bloquearía.",
       "what_it_detects": "Eventos de registro SetValue donde TargetObject contiene tanto \\Services\\SharedAccess\\Parameters\\FirewallPolicy\\ como \\AuthorizedApplications\\List, y Details contiene ':Enabled:'. Esto cubre excepciones nuevas y excepciones deshabilitadas que se vuelven a activar.",
-      "why_it_matters": "Malware como troyanos del estilo Zbot se agrega a los programas permitidos del firewall para escuchar conexiones o llegar a su servidor de comando y control sin avisos. Esto debilita las defensas del equipo (deterioro de defensas, etiquetado como T1686.003).",
+      "why_it_matters": "El malware, como los troyanos del estilo Zbot, se agrega a los programas permitidos del firewall para escuchar conexiones o llegar a su servidor de comando y control sin avisos. Esto debilita las defensas del equipo (deterioro de defensas, etiquetado como T1686.003).",
       "triage_steps": [
         "Obtenga de TargetObject y Details la ruta del ejecutable autorizado y su nombre visible. Anote el perfil (StandardProfile o DomainProfile).",
         "Identifique el proceso que escribió el valor (Image) y el usuario. Revise firma, ruta, hash y la cadena de ParentImage.",
