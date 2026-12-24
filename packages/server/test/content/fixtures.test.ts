@@ -57,6 +57,11 @@ describe.each(PACKS)('content/$name fixtures (regression)', ({ name, rules, minF
     ).toBe(validation.contentFiles);
   });
 
+  // SigmaHQ brings rules without one, and those are listed in content/README.md.
+  it.runIf(name === 'centinela')('every rule of its own has a guide', () => {
+    expect(validation.missing).toEqual([]);
+  });
+
   it.skipIf(!present)('every fixture not listed as a known failure passes', () => {
     const known = failureKeys(baseline);
     const broken = validation.evaluated.flatMap((rule) =>

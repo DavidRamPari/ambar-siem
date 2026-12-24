@@ -1,0 +1,134 @@
+{
+  "rule": {
+    "id": "139ddcb3-ba90-4407-b0b1-1838131ce8e7",
+    "title": "DNS Query to Wildcard DNS Services - Network",
+    "level": "medium",
+    "status": "experimental",
+    "author": "MahirAli Khan",
+    "path": "network/dns/net_dns_wildcard_dns_service.yml",
+    "url": "https://github.com/SigmaHQ/sigma/blob/7e5653f48a85fd2e12f79f2ead7451776e49dce0/rules/network/dns/net_dns_wildcard_dns_service.yml",
+    "license": "DRL-1.1",
+    "techniques": [
+      "T1071.004",
+      "T1568"
+    ],
+    "folder": "rules"
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un equipo preguntó por un nombre de un servicio que convierte en dirección lo que se escribe en el propio nombre, como 10.0.0.1.nip.io. Lo usan los desarrolladores, y también quien quiere un nombre para su servidor sin registrar un dominio.",
+      "what_it_detects": "Consultas de DNS vistas en la red, por un firewall o un servidor de DNS, cuyo nombre (query) termina en .nip.io, .sslip.io, .traefik.me, .xip.io, .1u.ms o .backname.io.",
+      "why_it_matters": "Con estos servicios un atacante apunta un nombre a cualquier dirección en un momento y sin dejar sus datos en un registro de dominios. Sirven para recibir órdenes de un programa malicioso o para alojar una página de phishing (MITRE ATT&CK T1071.004 y T1568).",
+      "triage_steps": [
+        "Lea la dirección que va dentro del nombre. Si es privada (10.x, 192.168.x, 127.x) casi siempre es una prueba local; si es pública, averigüe de quién es.",
+        "Identifique el equipo que preguntó por su source.ip. Si el registro es de un servidor de DNS que pregunta por otros, busque en él quién lo pidió.",
+        "Pregunte a quien usa ese equipo si trabaja con contenedores, Kubernetes o un servidor web local.",
+        "Busque conexiones del mismo equipo a esa dirección después de la consulta.",
+        "Busque el mismo nombre en los demás equipos."
+      ],
+      "false_positives": [
+        "Desarrolladores que prueban un sitio local con nip.io o sslip.io sin tocar su archivo hosts.",
+        "Un clúster de Kubernetes de pruebas, o un sistema de integración que crea un entorno para cada cambio con un nombre de estos."
+      ],
+      "response_steps": [
+        "Si es de un desarrollador, cree una excepción para su equipo o para ese nombre, con su motivo y una fecha de fin.",
+        "Si nadie lo reconoce, bloquee la dirección que lleva el nombre y aísle el equipo de la red.",
+        "Revise el programa que hizo la consulta: su ruta, cuándo llegó y qué más hizo.",
+        "Si nadie los necesita en la organización, bloquee estos servicios en el DNS."
+      ],
+      "severity_rationale": "Nivel medio: en una empresa donde nadie programa es raro, y en una de desarrollo es de todos los días. La dirección que lleva el nombre decide."
+    },
+    "en": {
+      "summary": "A machine asked for a name of a service that turns what is written in the name itself into an address, such as 10.0.0.1.nip.io. Developers use it, and so does whoever wants a name for their server without registering a domain.",
+      "what_it_detects": "DNS queries seen on the network, by a firewall or a DNS server, whose name (query) ends in .nip.io, .sslip.io, .traefik.me, .xip.io, .1u.ms or .backname.io.",
+      "why_it_matters": "With these services an attacker points a name to any address in a moment and without leaving their details in a domain registry. They serve to give orders to malware or to host a phishing page (MITRE ATT&CK T1071.004 and T1568).",
+      "triage_steps": [
+        "Read the address inside the name. If it is private (10.x, 192.168.x, 127.x) it is almost always a local test; if it is public, find out whose it is.",
+        "Identify the machine that asked by its source.ip. If the record is of a DNS server that asks for others, look in it for who wanted it.",
+        "Ask whoever uses that machine whether they work with containers, Kubernetes or a local web server.",
+        "Look for connections of the same machine to that address after the query.",
+        "Look for the same name in the other machines."
+      ],
+      "false_positives": [
+        "Developers who test a local site with nip.io or sslip.io without touching their hosts file.",
+        "A test Kubernetes cluster, or an integration system that creates an environment for each change with one of these names."
+      ],
+      "response_steps": [
+        "If it belongs to a developer, create an exception for their machine or for that name, with its reason and an end date.",
+        "If nobody recognizes it, block the address that the name carries and isolate the machine from the network.",
+        "Review the program that asked: its path, when it arrived and what else it did.",
+        "If nobody needs them in the organization, block these services in the DNS."
+      ],
+      "severity_rationale": "Medium: in a company where nobody writes programs it is rare, and in one that develops software it is everyday. The address that the name carries decides."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A machine asks for a name that carries a public address, in the DNS filter of a FortiGate",
+        "event": {
+          "@timestamp": "2026-12-24T14:20:10Z",
+          "type": "utm",
+          "subtype": "dns",
+          "devname": "fw-01",
+          "srcip": "10.20.1.43",
+          "qname": "panel.203.0.113.9.sslip.io",
+          "qtype": "A",
+          "query": "panel.203.0.113.9.sslip.io",
+          "record_type": "A"
+        }
+      },
+      {
+        "description": "A test server asks for a name of its own cluster",
+        "event": {
+          "@timestamp": "2026-12-24T14:21:44Z",
+          "type": "utm",
+          "subtype": "dns",
+          "devname": "fw-01",
+          "srcip": "10.20.9.5",
+          "qname": "grafana.10.20.9.5.traefik.me",
+          "qtype": "A",
+          "query": "grafana.10.20.9.5.traefik.me",
+          "record_type": "A"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The page of the service itself, which carries no address",
+        "event": {
+          "@timestamp": "2026-12-24T14:22:00Z",
+          "type": "utm",
+          "subtype": "dns",
+          "devname": "fw-01",
+          "srcip": "10.20.1.43",
+          "qname": "sslip.io",
+          "qtype": "A",
+          "query": "sslip.io",
+          "record_type": "A"
+        }
+      },
+      {
+        "description": "A name of another domain",
+        "event": {
+          "@timestamp": "2026-12-24T14:23:00Z",
+          "type": "utm",
+          "subtype": "dns",
+          "devname": "fw-01",
+          "srcip": "10.20.1.43",
+          "qname": "www.example.org",
+          "qtype": "A",
+          "query": "www.example.org",
+          "record_type": "A"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:20:53+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

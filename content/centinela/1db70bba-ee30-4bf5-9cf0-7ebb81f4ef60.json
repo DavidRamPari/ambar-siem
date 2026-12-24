@@ -1,0 +1,138 @@
+{
+  "rule": {
+    "id": "1db70bba-ee30-4bf5-9cf0-7ebb81f4ef60",
+    "title": "File of a threat list",
+    "level": "critical",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/threat/threat_indicator_file.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1204.002"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "En un equipo se ejecutó, se cargó o se escribió un archivo que está en una lista de amenazas. Es el mismo archivo, byte por byte.",
+      "what_it_detects": "Eventos con el hash de un archivo (MD5, SHA-1 o SHA-256) que está en una lista. El hash está en threat.indicator.value y la lista en threat.feed.name. El evento dice qué pasó con el archivo y dónde está.",
+      "why_it_matters": "Dos archivos distintos no tienen el mismo hash por casualidad. Si la lista es buena, el archivo es el que ella dice (MITRE ATT&CK T1204.002).",
+      "triage_steps": [
+        "Vea en el evento si el archivo solo se escribió, si se cargó o si llegó a ejecutarse, y con qué usuario.",
+        "Lea la ruta del archivo y qué programa lo trajo: un navegador, un adjunto o una herramienta de administración.",
+        "Si se ejecutó, siga su proceso: qué otros procesos abrió, a dónde se conectó y qué archivos o tareas dejó.",
+        "Busque el mismo hash en los demás equipos.",
+        "Compruebe si el antivirus lo vio y qué hizo con él.",
+        "Si es una herramienta que también usan los administradores, confirme con el área de TI si es suya."
+      ],
+      "false_positives": [
+        "Una muestra que alguien estudia a propósito, y el archivo de prueba EICAR.",
+        "Una herramienta legítima que también usan los atacantes, cuando una lista la tiene."
+      ],
+      "response_steps": [
+        "Aísle el equipo de la red sin apagarlo, para no perder lo que hay en la memoria.",
+        "Guarde una copia del archivo en un sitio seguro antes de borrarlo.",
+        "Detenga el proceso y quite el archivo y lo que dejó para volver a arrancar: tareas programadas, servicios y claves de inicio.",
+        "Cambie las contraseñas de quienes usaron ese equipo.",
+        "Averigüe cómo entró y cierre esa puerta: el mensaje, la descarga o el acceso remoto.",
+        "Si no se sabe todo lo que hizo, instale el equipo de nuevo."
+      ],
+      "severity_rationale": "Nivel crítico: es el mismo archivo que alguien ya identificó como peligroso, y estuvo en el equipo."
+    },
+    "en": {
+      "summary": "A file that is in a list of threats ran, was loaded or was written on a machine. It is the same file, byte by byte.",
+      "what_it_detects": "Events with the hash of a file (MD5, SHA-1 or SHA-256) that is in a list. The hash is in threat.indicator.value and the list in threat.feed.name. The event says what happened with the file and where it is.",
+      "why_it_matters": "Two different files do not have the same hash by chance. If the list is good, the file is the one that it says (MITRE ATT&CK T1204.002).",
+      "triage_steps": [
+        "See in the event whether the file was only written, was loaded or got to run, and with which user.",
+        "Read the path of the file and which program brought it: a browser, an attachment or an administration tool.",
+        "If it ran, follow its process: which other processes it opened, where it connected and which files or tasks it left.",
+        "Look for the same hash in the other machines.",
+        "Check whether the antivirus saw it and what it did with it.",
+        "If it is a tool that administrators use too, confirm with IT whether it is theirs."
+      ],
+      "false_positives": [
+        "A sample that somebody studies on purpose, and the EICAR test file.",
+        "A legitimate tool that attackers also use, when a list has it."
+      ],
+      "response_steps": [
+        "Isolate the machine from the network without turning it off, so that what is in memory is not lost.",
+        "Keep a copy of the file in a safe place before deleting it.",
+        "Stop the process and remove the file and what it left to start again: scheduled tasks, services and startup keys.",
+        "Change the passwords of whoever used that machine.",
+        "Find out how it got in and close that door: the message, the download or the remote access.",
+        "If it is not known everything that it did, install the machine again."
+      ],
+      "severity_rationale": "Critical: it is the same file that somebody already identified as dangerous, and it was on the machine."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A file of a list runs from the downloads folder (Sysmon 1)",
+        "event": {
+          "@timestamp": "2026-12-24T16:00:05Z",
+          "event.action": "process_created",
+          "host.name": "ws-0142",
+          "user.name": "ana.quispe",
+          "Image": "C:\\Users\\ana.quispe\\Downloads\\factura.exe",
+          "Hashes": "SHA256=3F8A1C0DE5B7429680AA5D1C4E7B9F20D3C6A8E1F4B2975C0D6E3A8B1F7C4D92",
+          "threat.indicator.type": "file",
+          "threat.indicator.value": "3f8a1c0de5b7429680aa5d1c4e7b9f20d3c6a8e1f4b2975c0d6e3a8b1f7c4d92",
+          "threat.enrichments.matched.field": "Hashes",
+          "threat.feed.name": "Bots",
+          "message": "Process Create: factura.exe"
+        }
+      },
+      {
+        "description": "The antivirus of a firewall sees the file in a download",
+        "event": {
+          "@timestamp": "2026-12-24T16:02:44Z",
+          "event.action": "firewall_traffic",
+          "host.name": "fw-01",
+          "filename": "factura.exe",
+          "analyticscksum": "3f8a1c0de5b7429680aa5d1c4e7b9f20d3c6a8e1f4b2975c0d6e3a8b1f7c4d92",
+          "threat.indicator.type": "file",
+          "threat.indicator.value": "3f8a1c0de5b7429680aa5d1c4e7b9f20d3c6a8e1f4b2975c0d6e3a8b1f7c4d92",
+          "threat.enrichments.matched.field": "analyticscksum",
+          "threat.feed.name": "Bots",
+          "message": "virus analyticscksum=\"3f8a1c0de5b7429680aa5d1c4e7b9f20d3c6a8e1f4b2975c0d6e3a8b1f7c4d92\""
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A program whose hash no list has",
+        "event": {
+          "@timestamp": "2026-12-24T16:05:00Z",
+          "event.action": "process_created",
+          "host.name": "ws-0142",
+          "Image": "C:\\Windows\\System32\\notepad.exe",
+          "Hashes": "SHA256=B1946AC92492D2347C6235B4D2611184B1946AC92492D2347C6235B4D2611184",
+          "message": "Process Create: notepad.exe"
+        }
+      },
+      {
+        "description": "The machine asked for a name of the list, and another rule says so",
+        "event": {
+          "@timestamp": "2026-12-24T16:06:00Z",
+          "event.action": "dns_query",
+          "host.name": "ws-0142",
+          "dns.question.name": "pagos-seguros.example",
+          "threat.indicator.type": "domain",
+          "threat.indicator.value": "pagos-seguros.example",
+          "threat.enrichments.matched.field": "dns.question.name",
+          "threat.feed.name": "Bots",
+          "message": "Dns query: pagos-seguros.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

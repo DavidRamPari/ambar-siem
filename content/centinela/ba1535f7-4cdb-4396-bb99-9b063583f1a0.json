@@ -1,0 +1,73 @@
+{
+  "rule": {
+    "id": "ba1535f7-4cdb-4396-bb99-9b063583f1a0",
+    "title": "Microsoft 365 sign-in after many failures for the account",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/m365_bruteforce_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001",
+      "T1078.004"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una cuenta que recibía muchos intentos fallidos inició sesión con éxito en la media hora siguiente. O alguien acertó la contraseña, o el dueño entró durante el ataque.",
+      "what_it_detects": "Una correlación temporal_ordered: primero centinela-m365-bruteforce y después centinela-m365-signin-success, de la misma cuenta (user.name) y el mismo conector (host.name), en 30 minutos. Quien se equivoca un par de veces y luego entra no la dispara.",
+      "why_it_matters": "Si fue el atacante, ya está en el correo y en los archivos de esa persona (MITRE ATT&CK T1110.001 y T1078.004). Lo primero que suele hacer es asegurarse la vuelta: una regla de reenvío, su propio segundo factor o una aplicación con permisos.",
+      "triage_steps": [
+        "Compare la source.ip del inicio correcto con las de los fallos. Si es la misma, o de la misma red, trate la cuenta como tomada.",
+        "Compárela también con las que esa cuenta usó en las semanas anteriores.",
+        "Llame al usuario y pregúntele si entró a esa hora. No le escriba a ese correo.",
+        "Busque todo lo que hizo user.name desde entonces: reglas de buzón, reenvíos, métodos de segundo factor y roles.",
+        "Compruebe si la cuenta tiene segundo factor y si se pidió en ese inicio."
+      ],
+      "false_positives": [
+        "El dueño que entra mientras otra persona prueba contraseñas contra su cuenta.",
+        "Un teléfono con la contraseña vieja que falla muchas veces, hasta que el usuario la corrige."
+      ],
+      "response_steps": [
+        "Bloquee el inicio de sesión de la cuenta y cierre todas sus sesiones. Con cambiar solo la contraseña, las que ya estaban abiertas pueden seguir un rato.",
+        "Cambie la contraseña y registre otra vez el segundo factor con el usuario.",
+        "Quite las reglas de buzón, los reenvíos y los permisos de aplicaciones que el usuario no reconozca.",
+        "Vea qué mensajes y archivos se abrieron, y avise a quien corresponda.",
+        "Busque las mismas direcciones en las demás cuentas."
+      ],
+      "severity_rationale": "Nivel alto: puede ser una cuenta tomada en este momento. No es crítico porque el dueño también pudo entrar durante el ataque."
+    },
+    "en": {
+      "summary": "An account that was getting many failed attempts signed in within the next half hour. Either somebody guessed the password, or the owner signed in during the attack.",
+      "what_it_detects": "A temporal_ordered correlation: first centinela-m365-bruteforce and then centinela-m365-signin-success, for the same account (user.name) and the same connector (host.name), within 30 minutes. Whoever gets it wrong a couple of times and then signs in does not fire it.",
+      "why_it_matters": "If it was the attacker, they are already in the mail and the files of that person (MITRE ATT&CK T1110.001 and T1078.004). What they often do first is to make sure of coming back: a forwarding rule, a second factor of their own or an application with permissions.",
+      "triage_steps": [
+        "Compare the source.ip of the successful sign-in with those of the failures. If it is the same, or of the same network, treat the account as taken over.",
+        "Compare it also with the ones that the account used in the weeks before.",
+        "Call the user and ask whether they signed in at that time. Do not write to that mailbox.",
+        "Look for everything that user.name did since: inbox rules, forwarding, second-factor methods and roles.",
+        "Check whether the account has a second factor and whether it was asked for in that sign-in."
+      ],
+      "false_positives": [
+        "The owner signing in while somebody else tries passwords against their account.",
+        "A phone with the old password that fails many times, until the user corrects it."
+      ],
+      "response_steps": [
+        "Block sign-in for the account and end all its sessions. Changing the password alone can leave the open ones working for a while.",
+        "Change the password and register the second factor again with the user.",
+        "Remove the inbox rules, the forwarding and the application permissions that the user does not recognize.",
+        "See which messages and files were opened, and tell whoever has to know.",
+        "Look for the same addresses in the other accounts."
+      ],
+      "severity_rationale": "High: it may be an account that is being taken over right now. It is not critical because the owner may also have signed in during the attack."
+    }
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

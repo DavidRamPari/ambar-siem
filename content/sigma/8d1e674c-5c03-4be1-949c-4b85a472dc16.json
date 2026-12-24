@@ -1,0 +1,130 @@
+{
+  "rule": {
+    "id": "8d1e674c-5c03-4be1-949c-4b85a472dc16",
+    "title": "Microsoft Office Application Loading Task Scheduler DLL",
+    "level": "medium",
+    "status": "experimental",
+    "author": "Saksham Bhattarai, Swachchhanda Shrawan Poudel (Nextron Systems)",
+    "path": "windows/image_load/image_load_office_taskschd_dll_load.yml",
+    "url": "https://github.com/SigmaHQ/sigma/blob/7e5653f48a85fd2e12f79f2ead7451776e49dce0/rules/windows/image_load/image_load_office_taskschd_dll_load.yml",
+    "license": "DRL-1.1",
+    "techniques": [
+      "T1053.005",
+      "T1204.002"
+    ],
+    "folder": "rules"
+  },
+  "playbook": {
+    "es": {
+      "summary": "Word, Excel u otro programa de Office cargó taskschd.dll, la biblioteca con la que se crean tareas programadas. Un documento normal no la necesita; una macro que quiere volver a ejecutarse, sí.",
+      "what_it_detects": "Cargas de módulos que registra Sysmon (evento 7) donde ImageLoaded termina en \\taskschd.dll, o cuyo OriginalFileName es taskschd.dll, y el programa (Image) es de Office: winword.exe, excel.exe, powerpnt.exe, outlook.exe, eqnedt32.exe y otros.",
+      "why_it_matters": "Las macros de documentos maliciosos crean una tarea programada para seguir en el equipo después de cerrar el documento (MITRE ATT&CK T1053.005 y T1204.002). La carga de la biblioteca llega justo antes de crearla.",
+      "triage_steps": [
+        "Busque qué documento estaba abierto: la línea de comando del proceso de Office (evento 1 de Sysmon) suele llevar su nombre.",
+        "Averigüe de dónde vino: un adjunto, una descarga o una carpeta compartida.",
+        "Busque tareas programadas nuevas en ese equipo en los minutos siguientes: el evento 4698 de Seguridad, o archivos nuevos en C:\\Windows\\System32\\Tasks.",
+        "Mire qué procesos abrió Office después, sobre todo powershell.exe, cmd.exe, wscript.exe o mshta.exe.",
+        "Pregunte al usuario si el documento le pidió habilitar el contenido."
+      ],
+      "false_positives": [
+        "Un complemento o una macro de la empresa que programa tareas a propósito, por ejemplo para actualizar un informe."
+      ],
+      "response_steps": [
+        "Si el documento es sospechoso, aísle el equipo y guarde una copia del documento.",
+        "Exporte la tarea que se creó y después bórrela, junto con el programa al que apunta.",
+        "Busque el mismo documento en los buzones y en las carpetas de los demás, y quítelo.",
+        "Cambie la contraseña del usuario si algo llegó a ejecutarse.",
+        "Bloquee con una directiva las macros de los archivos que vienen de internet, si todavía no lo están."
+      ],
+      "severity_rationale": "Nivel medio: es raro en un documento normal, pero cargar la biblioteca no prueba que se creara una tarea."
+    },
+    "en": {
+      "summary": "Word, Excel or another Office program loaded taskschd.dll, the library that scheduled tasks are created with. An ordinary document does not need it; a macro that wants to run again does.",
+      "what_it_detects": "Module loads recorded by Sysmon (event 7) where ImageLoaded ends in \\taskschd.dll, or whose OriginalFileName is taskschd.dll, and the program (Image) is one of Office: winword.exe, excel.exe, powerpnt.exe, outlook.exe, eqnedt32.exe and others.",
+      "why_it_matters": "The macros of malicious documents create a scheduled task to stay on the machine after the document is closed (MITRE ATT&CK T1053.005 and T1204.002). The load of the library comes right before creating it.",
+      "triage_steps": [
+        "Look for the document that was open: the command line of the Office process (Sysmon event 1) often has its name.",
+        "Find out where it came from: an attachment, a download or a shared folder.",
+        "Look for new scheduled tasks on that machine in the next minutes: Security event 4698, or new files in C:\\Windows\\System32\\Tasks.",
+        "See which processes Office opened afterwards, above all powershell.exe, cmd.exe, wscript.exe or mshta.exe.",
+        "Ask the user whether the document asked them to enable the content."
+      ],
+      "false_positives": [
+        "An add-in or a macro of the company that schedules tasks on purpose, for example to refresh a report."
+      ],
+      "response_steps": [
+        "If the document is suspicious, isolate the machine and keep a copy of the document.",
+        "Export the task that was created and then delete it, together with the program that it points to.",
+        "Look for the same document in the mailboxes and folders of the others, and remove it.",
+        "Change the password of the user if anything got to run.",
+        "Block with a policy the macros of files that come from the internet, if they are not blocked yet."
+      ],
+      "severity_rationale": "Medium: it is rare in an ordinary document, but loading the library does not prove that a task was created."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "Word loads the library with a document from the downloads open",
+        "event": {
+          "@timestamp": "2026-12-24T15:30:02Z",
+          "EventID": 7,
+          "Computer": "ws-0142.andes-retail.example",
+          "Image": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE",
+          "ImageLoaded": "C:\\Windows\\System32\\taskschd.dll",
+          "OriginalFileName": "taskschd.dll",
+          "Signed": "true",
+          "User": "ANDES\\ana.quispe"
+        }
+      },
+      {
+        "description": "Excel loads it under another name",
+        "event": {
+          "@timestamp": "2026-12-24T15:32:40Z",
+          "EventID": 7,
+          "Computer": "ws-0187.andes-retail.example",
+          "Image": "C:\\Program Files (x86)\\Microsoft Office\\Office16\\EXCEL.EXE",
+          "ImageLoaded": "C:\\Users\\Public\\apoyo.dll",
+          "OriginalFileName": "taskschd.dll",
+          "Signed": "true",
+          "User": "ANDES\\luis.mamani"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The console of the scheduled tasks loads it, as it always does",
+        "event": {
+          "@timestamp": "2026-12-24T15:40:00Z",
+          "EventID": 7,
+          "Computer": "ws-0142.andes-retail.example",
+          "Image": "C:\\Windows\\System32\\mmc.exe",
+          "ImageLoaded": "C:\\Windows\\System32\\taskschd.dll",
+          "OriginalFileName": "taskschd.dll",
+          "Signed": "true",
+          "User": "ANDES\\admin"
+        }
+      },
+      {
+        "description": "Word loads another library of Windows",
+        "event": {
+          "@timestamp": "2026-12-24T15:41:00Z",
+          "EventID": 7,
+          "Computer": "ws-0142.andes-retail.example",
+          "Image": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE",
+          "ImageLoaded": "C:\\Windows\\System32\\msxml6.dll",
+          "OriginalFileName": "MSXML6.dll",
+          "Signed": "true",
+          "User": "ANDES\\ana.quispe"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:20:53+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}
