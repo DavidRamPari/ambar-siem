@@ -38,7 +38,7 @@
         "Restablezca contraseñas de las cuentas con sesión en el host e invalide tickets Kerberos; si es un controlador de dominio, evalúe la rotación de krbtgt.",
         "Considere habilitar LSA Protection (RunAsPPL) y Credential Guard, y vigile el uso de las credenciales expuestas."
       ],
-      "severity_rationale": "Es crítica porque un LSASS que genera otro LSASS prácticamente no tiene explicación legítima y implica robo de credenciales en curso."
+      "severity_rationale": "Es crítica porque un LSASS que genera otro LSASS prácticamente no tiene explicación legítima e implica robo de credenciales en curso."
     },
     "en": {
       "summary": "A lsass.exe process was created by another lsass.exe in System32. This almost always means LSASS was cloned so its memory can be dumped for credentials without touching the original process.",

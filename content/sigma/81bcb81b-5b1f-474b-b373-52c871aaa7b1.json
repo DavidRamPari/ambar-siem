@@ -39,7 +39,7 @@
         "Busque y elimine el script o binario que lanzó sc.exe y cualquier persistencia asociada.",
         "Si la actividad es legítima y recurrente, cree una exclusión acotada por usuario, ParentImage y nombre de servicio."
       ],
-      "severity_rationale": "Nivel bajo porque detener servicios es muy común en administración; solo gana relevancia al correlacionarse con el servicio afectado, el contexto del proceso o otras alertas."
+      "severity_rationale": "Nivel bajo porque detener servicios es muy común en administración; solo gana relevancia al correlacionarse con el servicio afectado, el contexto del proceso u otras alertas."
     },
     "en": {
       "summary": "sc.exe was run with the \"stop\" argument to stop a local or remote Windows service. Usually administrative, but also used to disable defenses, backups or databases before an attack.",

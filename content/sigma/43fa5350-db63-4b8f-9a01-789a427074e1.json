@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó rundll32 con una llamada por ordinal en formato inusual (signo, ceros a la izquierda o valor mayor a 16 bits). Este formato suele usarse para ocultar qué función de la DLL se invoca.",
       "what_it_detects": "Procesos rundll32 (por Image, OriginalFileName o CommandLine) cuyo CommandLine contiene '#+', '#-', '#0', '#655' o '#656'. Así se escriben ordinales con signo, con ceros a la izquierda o que exceden 16 bits y dan la vuelta (65560 = ordinal 24).",
-      "why_it_matters": "Los atacantes usan rundll32 para ejecutar payloads en DLL con un binario firmado de Windows. Ofuscar el ordinal evade firmas que buscan exportaciones o ordinales conocidos (T1027.010, ofuscación de línea de comandos).",
+      "why_it_matters": "Los atacantes usan rundll32 para ejecutar payloads en DLL con un binario firmado de Windows. Ofuscar el ordinal evade firmas que buscan exportaciones u ordinales conocidos (T1027.010, ofuscación de línea de comandos).",
       "triage_steps": [
         "Revise el CommandLine completo: identifique la DLL, su ruta (Temp, AppData, ProgramData, recursos compartidos) y normalice el ordinal real (quite ceros y signo, reste 65536 si corresponde).",
         "Calcule el hash de la DLL, verifique su firma y consulte la reputación en sus fuentes de inteligencia.",

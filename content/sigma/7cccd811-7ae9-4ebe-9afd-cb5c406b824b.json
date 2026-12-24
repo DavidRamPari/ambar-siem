@@ -19,7 +19,7 @@
       "why_it_matters": "Los atacantes descargan y usan herramientas legítimas como PsExec, ProcDump o PsLoggedOn (ATT&CK T1588.002, Obtain Capabilities: Tool) para el movimiento lateral, el volcado de LSASS o el reconocimiento. Aceptar la EULA en silencio permite usarlas desde scripts sin dejar una ventana visible.",
       "triage_steps": [
         "Identifique el binario en Image y en OriginalFileName, y compruebe la firma y el hash. Tenga en cuenta que el nombre puede estar cambiado.",
-        "Lea la CommandLine completa: destinos remotos (\\\\host), volcado de lsass (-ma lsass.exe), -s/-d para ejecutar como SYSTEM o cuentas pasadas con -u.",
+        "Lea la CommandLine completa: destinos remotos (\\\\host), volcado de lsass (-ma lsass.exe), -s para ejecutar como SYSTEM, -d para no esperar al proceso o cuentas pasadas con -u.",
         "Revise ParentImage y ParentCommandLine: una consola de administración es esperable, pero Office, w3wp.exe o un script en Temp resultan sospechosos.",
         "Valide si el usuario y el host pertenecen al equipo de TI y si existe un cambio o ticket que justifique la actividad.",
         "Busque procesos hijos y en el host de destino eventos del servicio PSEXESVC (7045) e inicios de sesión de tipo 3 en una ventana de +/- 15 minutos.",
@@ -45,7 +45,7 @@
       "why_it_matters": "Attackers obtain and abuse legitimate tools such as PsExec, ProcDump or PsLoggedOn (ATT&CK T1588.002, Obtain Capabilities: Tool) for lateral movement, LSASS dumping or reconnaissance. Accepting the EULA silently lets them run these tools from scripts without a visible dialog.",
       "triage_steps": [
         "Identify the binary from Image and OriginalFileName, and check the signature and hash. The file may have been renamed.",
-        "Read the full CommandLine. Look for remote targets (\\\\host), lsass dumping (-ma lsass.exe), -s/-d to run as SYSTEM, or credentials passed with -u.",
+        "Read the full CommandLine. Look for remote targets (\\\\host), lsass dumping (-ma lsass.exe), -s to run as SYSTEM, -d to run without waiting, or credentials passed with -u.",
         "Review ParentImage and ParentCommandLine. An admin console is expected; Office, w3wp.exe or a script in Temp is suspicious.",
         "Check whether the user and host belong to IT staff and whether a change or ticket covers the activity.",
         "Look for child processes. On target hosts, look for PSEXESVC service installs (7045) and type 3 logons within +/- 15 minutes.",
