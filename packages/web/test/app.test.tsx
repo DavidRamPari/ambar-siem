@@ -53,7 +53,7 @@ describe('app shell', () => {
     ).toEqual([
       ['Overview', 'Alerts', 'Risk'],
       ['Events', 'ATT&CK', 'Rules', 'Exceptions'],
-      ['Hosts', 'Connectors', 'Ingest', 'Security'],
+      ['Hosts', 'Connectors', 'Threat lists', 'Ingest', 'Security'],
     ]);
     for (const name of ['Watch', 'Investigate', 'Configure']) {
       expect(within(nav).getByRole('heading', { name })).toBeInTheDocument();
@@ -80,6 +80,7 @@ describe('app shell', () => {
       'Exceptions',
       'Hosts',
       'Connectors',
+      'Threat lists',
       'Ingest',
       'Security',
     ]) {

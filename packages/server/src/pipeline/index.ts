@@ -131,6 +131,7 @@ export function createPipeline(options: PipelineOptions = {}): Pipeline {
   return createOrchestrator(components, {
     ...options,
     prepare: async () => {
+      await options.prepare?.();
       await catalog?.ready();
       await indicators?.ready();
     },
