@@ -288,11 +288,11 @@ SigmaHQ ships recorded Windows events that each rule must match. Every event in 
 
 ### Content-pack fixtures
 
-Every playbook in the content pack comes with positive and negative test events written by the generator. `npm run content:validate` runs each one through the engine (positives must match, negatives must not), and `npm test` holds the result as a regression baseline:
+Every playbook in the content pack comes with positive and negative test events, written by the generator or, for fifteen rules, in the session that wrote the playbook. `npm run content:validate` runs each one through the engine (positives must match, negatives must not), and `npm test` holds the result as a regression baseline:
 
-- SigmaHQ rules: **11,898 of 11,916 fixtures pass (99.8%)** for 3,054 rules ([content-pack-report.md](content-pack-report.md)). The other 18 were right for the rule they were written for, which SigmaHQ has changed since ([decisions/S31.md](decisions/S31.md), S31-05). One fixture that could never pass, because its rule asked for a `CommandLine` that equals `RunWizard` and also contains a GUID, led to the [rule lint](#rule-lint); this project reported it, SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)), and it passes since S31.
-- Centinela's rules: **52 of 52 fixtures pass** for the 13 detection rules written before S17; their 7 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
-- Every SigmaHQ rule but seven has a playbook, and every Centinela rule up to S16 ([content/README.md](../content/README.md)). The five Microsoft 365 rules and two correlations of S17 have none yet: the content pack is regenerated outside the build sessions.
+- SigmaHQ rules: **11,914 of 11,932 fixtures pass (99.8%)** for 3,058 rules ([content-pack-report.md](content-pack-report.md)). The other 18 were right for the rule they were written for, which SigmaHQ has changed since ([decisions/S31.md](decisions/S31.md), S31-05). One fixture that could never pass, because its rule asked for a `CommandLine` that equals `RunWizard` and also contains a GUID, led to the [rule lint](#rule-lint); this project reported it, SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)), and it passes since S31.
+- Centinela's rules: **94 of 94 fixtures pass** for the 22 detection rules; the 9 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
+- Every SigmaHQ rule but three has a playbook, and so does every Centinela rule, which a test holds ([content/README.md](../content/README.md), [decisions/S52.md](decisions/S52.md)).
 
 ### Rule lint
 
