@@ -36,7 +36,7 @@ export const playbookResponseSchema = z.object({
     title: z.string(),
     author: z.string().nullable(),
     url: z.string().nullable(),
-    license: licenseSchema,
+    license: licenseSchema.nullable(),
   }),
   generated: z.object({
     tool: z.string(),

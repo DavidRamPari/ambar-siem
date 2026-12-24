@@ -909,6 +909,39 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 ---
 
+## S30 — Rules written in the dashboard
+
+**Depends on.** S21 for running a rule over what is stored, S21b for the parts of a rule, S24 for correlations, S26 for the exceptions of a rule, S29 for what arrives, and S9 for the lint ([decisions/S30.md](decisions/S30.md)). It runs before S27 and S28.
+
+**Owns.** `detection/check.ts`, `check-text.ts`, `draft.ts`, `suggest.ts`, `tried.ts`, `sigma/re2.ts` and `sigma/hostile.ts`, `rule-check.ts`, `trials.ts`, `db/own-rules.ts`, `db/newest-events.ts`, `routes/own-rules.ts` and migration 019 in `packages/server/`; `own-rules.ts` in `packages/shared/src/`; `features/rules/` in the dashboard, and what it adds to the pages of a rule, of an event and of the audit log; `docs/decisions/S30.md`; and, in `CLAUDE.md`, the sentence that says where rules come from.
+
+**Goal.** An analyst writes a rule for what happens in their organization, sees what it would have found, and turns it on, without touching the installation.
+
+**Build.**
+
+1. The rules of the dashboard next to those of the repository: the engine takes them while it runs, and a correlation goes on with what it had counted.
+2. What is wrong with a text, all of it at once, each thing with its line and in the words of a person.
+3. Beginning from nothing, from an event or from another rule.
+4. Trying a rule before anybody keeps it: with the last days, with an event or with a line, and what is missing for it to match.
+5. Changing it, with all the texts that it has had and who wrote each one, and deleting it.
+6. Limits for what a rule can cost, since its expressions run against what an attacker writes.
+
+**Acceptance.**
+
+- A rule with an error cannot be kept, and so cannot be enabled.
+- The check and the engine agree on every rule of the repository.
+- What is tried changes nothing of what is running, and is not written down.
+- Two people who change a rule at once do not lose what either wrote.
+- An alert of a copy of a SigmaHQ rule says who its author is and links to it.
+- The threat model says what changes now that rules do not come only from the repository.
+- Texts made to break the server are answered in a second or two, and it goes on.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S30.** Bringing many rules at once from files, taking them out as files, tests that stay with a rule, and somebody else having to approve one.
+
+---
+
 ## S31 — Updating SigmaHQ as a routine
 
 **Depends on.** S9 for the lint, S7 for the guides and their test events, and every parser for what a rule can be for. It runs before S25 and S27 to S30 ([decisions/S31.md](decisions/S31.md)).

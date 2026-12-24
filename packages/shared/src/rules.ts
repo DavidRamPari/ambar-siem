@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { levelSchema, licenseSchema, ruleTypeSchema, techniqueIdSchema } from './alerts.js';
 import { logSourceSchema } from './events.js';
 
-export const RULE_ORIGINS = ['sigmahq', 'centinela'] as const;
+/** `own`: written in the dashboard (S30). */
+export const RULE_ORIGINS = ['sigmahq', 'centinela', 'own'] as const;
 export const ruleOriginSchema = z.enum(RULE_ORIGINS);
 export type RuleOrigin = z.infer<typeof ruleOriginSchema>;
 
@@ -28,10 +29,14 @@ export const ruleMetaSchema = z.object({
   logsource: logSourceSchema.nullable(),
   falsepositives: z.array(z.string()),
   origin: ruleOriginSchema,
-  /** Repository-relative path, e.g. `rules/sigma/linux/builtin/lnx_shellshock.yml`. */
+  /**
+   * Repository-relative path, e.g. `rules/sigma/linux/builtin/lnx_shellshock.yml`. One that is
+   * written in the dashboard is in no file, and has one that nothing else has.
+   */
   path: z.string().min(1),
   url: z.url().nullable(),
-  license: licenseSchema,
+  /** Null for a rule that is written here and does not say it. */
+  license: licenseSchema.nullable(),
   supported: z.boolean(),
   unsupportedReason: z.string().nullable(),
   buildingBlock: z.boolean(),

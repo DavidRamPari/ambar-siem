@@ -60,6 +60,18 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     es: () => `${firstRule().title} · Ámbar`,
   },
   {
+    name: 'new rule',
+    path: () => '/rules/new',
+    en: () => 'New rule · Ámbar',
+    es: () => 'Nueva regla · Ámbar',
+  },
+  {
+    name: 'rule to change',
+    path: () => `/rules/${firstRule().id}/edit`,
+    en: () => 'Change the rule · Ámbar',
+    es: () => 'Cambiar la regla · Ámbar',
+  },
+  {
     name: 'exceptions',
     path: () => '/exceptions',
     en: () => 'Exceptions · Ámbar',

@@ -184,6 +184,21 @@ export async function changeException(
   return written(rows, now);
 }
 
+/** Ends those of a rule that is no more, and says how many they were. */
+export async function endExceptionsOf(
+  client: PoolClient,
+  ruleId: string,
+  endedBy: string,
+  now: Date,
+): Promise<number> {
+  const { rowCount } = await client.query(
+    `UPDATE rule_exceptions SET ended_by = $2, ended_at = $3
+      WHERE lower(rule_id) = lower($1) AND ended_at IS NULL`,
+    [ruleId, endedBy, now],
+  );
+  return rowCount ?? 0;
+}
+
 /** Adds what they left out, in the transaction that writes the alerts there were meanwhile. */
 export async function countLeftOut(client: PoolClient, leftOut: readonly LeftOut[]): Promise<void> {
   await client.query(

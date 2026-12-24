@@ -16,11 +16,20 @@ export function formatDetails(details: AuditEntry['details']): string {
     .join(' ');
 }
 
+/** One that is deleted has no page to go to. */
+const OF_A_RULE: ReadonlySet<string> = new Set<AuditAction>([
+  'rule.create',
+  'rule.edit',
+  'rule.update',
+  'hunt.start',
+  'hunt.stop',
+]);
+
 /** Alerts and rules link to their pages; other targets are plain ids. */
 export function targetLink(entry: AuditEntry): string | undefined {
   if (!entry.target) return undefined;
   if (entry.action === 'alert.triage') return `/alerts/${encodeURIComponent(entry.target)}`;
-  if (['rule.update', 'hunt.start', 'hunt.stop'].includes(entry.action)) {
+  if (OF_A_RULE.has(entry.action)) {
     return `/rules/${encodeURIComponent(entry.target)}`;
   }
   if (entry.action.startsWith('exception.')) return '/exceptions';

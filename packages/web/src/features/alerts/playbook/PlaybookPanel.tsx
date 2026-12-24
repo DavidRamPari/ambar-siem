@@ -88,9 +88,7 @@ export function PlaybookPanel({
             title={t(
               origin === 'centinela' ? 'playbook.empty.centinelaTitle' : 'playbook.empty.title',
             )}
-            description={t(
-              origin === 'centinela' ? 'playbook.empty.centinela' : 'playbook.empty.sigmahq',
-            )}
+            description={t(`playbook.empty.${origin ?? 'sigmahq'}`)}
           />
         </div>
       ) : (

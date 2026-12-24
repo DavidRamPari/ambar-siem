@@ -170,7 +170,8 @@ export interface AlertRuleInfo {
   tactics: string[];
   author: string | null;
   url: string | null;
-  license: License;
+  /** Null for a rule that is written here and does not say it (S30). */
+  license: License | null;
 }
 
 export interface AlertCandidate {

@@ -411,11 +411,12 @@ export interface RuleMeta {
   tactics: string[];              // derived from techniques via data/mitre-attack
   logsource: LogSource | null;
   falsepositives: string[];
-  origin: 'sigmahq' | 'centinela';
-  path: string;                   // repo-relative
+  origin: 'sigmahq' | 'centinela' | 'own'; // own: written in the dashboard (S30, §5.12)
+  path: string;                   // repo-relative; an own rule has no file, and this is made of its id
   url: string | null;             // https://github.com/SigmaHQ/sigma/blob/<commit>/rules/<path below rules/sigma>,
-                                  // or rules-emerging-threats/ for what is in emerging-threats/ (S31)
-  license: 'DRL-1.1' | 'MIT';
+                                  // or rules-emerging-threats/ for what is in emerging-threats/ (S31);
+                                  // of an own rule that is a copy, the link of the rule it comes from
+  license: 'DRL-1.1' | 'MIT' | null; // null: an own rule that is not a copy of one of SigmaHQ
   supported: boolean;
   unsupportedReason: string | null;
   buildingBlock: boolean;         // referenced by a correlation with generate: false
@@ -756,7 +757,7 @@ Reference semantics: the Sigma specification (https://github.com/SigmaHQ/sigma-s
 - One YAML document per file (`yaml` package, `uniqueKeys: true`); multi-document files are unsupported.
 - Required: `title`, `id` (UUID), `logsource` (not for correlations), `detection` with `condition` (or `correlation`).
 - Skip `status: deprecated` and `status: unsupported`.
-- Metadata per §3.3. Rules are compiled once at startup; reloading is out of scope.
+- Metadata per §3.3. The rules of the repository are compiled once, at startup. The ones that are written in the dashboard are added to them then, and again each time that one of them changes (S30, §5.12).
 - `npm run rules:update` brings a newer version of the SigmaHQ rules (S31, [DETECTION.md](DETECTION.md#updating-the-sigmahq-rules)). It takes the folders that `detection/vendor/folders.ts` lists and, of `rules-emerging-threats/`, the rules whose logsource some parser gives (`parsers/given.ts`).
 
 ### 5.2 Logsource routing
@@ -833,6 +834,8 @@ Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `mo
 - Precompute lower-cased patterns at compile time; lower-case event values once per event (cache per field).
 - Run a regex only where it can match: the texts that every match of it has are read from the pattern (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from a pattern asks for nothing.
 - Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
+- The memory of RE2 is 16 MB and nothing gives it back. When it is full another one is started, and the expressions are compiled again in it as they are used (`sigma/re2.ts`, S30-10).
+- Linear is not cheap. An expression that somebody writes in the dashboard is refused when it takes too long to compile or to look at the worst texts that are known (§5.12).
 
 ### 5.7 A rule over the stored events (S21)
 
@@ -924,6 +927,46 @@ A rule finds nothing when no log of the kind that it asks for arrives, and nothi
 - **What it does not say.** That something arrives is not that all of it does: a configuration of Sysmon that leaves out a folder sends processes all the same.
 - **By hand.** What somebody uploads and what the command line reads counts, because the rules look at it. It is of no machine, and the page says so.
 - **In the matrix,** `waiting` is how many of the rules of a technique have nothing to look at. The view of coverage colors a cell by the others, and one whose rules all wait is drawn apart.
+
+### 5.12 Rules written in the dashboard (S30)
+
+Until S30 a rule was a file of the repository, and writing one meant changing the installation. Now somebody who is signed in writes it in the dashboard: from nothing, from an event, or as a copy of another rule. It is the text of a Sigma rule, it runs on the same engine as the others, and it is kept in the database (§8.10). `routes/own-rules.ts` has the requests.
+
+**What is wrong with a text** (`detection/check.ts`, `check-text.ts`). `POST /api/rules/check` answers with a list of problems. Each one has a code, what it is about as it is written, its line and, when it is a word that looks like another, what was probably meant. The dashboard says it in its language, with one sentence for each code, and the server never sends sentences.
+
+- **An error** is what stops the engine from reading or running the rule. A text with one is not kept, so there is no rule that is on and cannot run because of how it is written. The check and the engine agree on every rule of the repository, and a test says so.
+- **A warning** is what is probably a mistake and does not stop the rule: a key that Sigma does not have, a selection that the condition does not use, a field that neither the last events of those logs nor other rules have, logs that nothing brings, and what `npm run rules:lint` looks for ([DETECTION.md](DETECTION.md#rule-lint)).
+- **What the engine understands** goes with it when there is no error: its level and techniques, whether its logs arrive (§5.11), and which rules would raise no alerts of their own because of it.
+
+**What it would find** (`trials.ts`, `detection/tried.ts`). `POST /api/rules/try` runs a text that nobody has kept, and writes nothing down. It takes the events of the last days, one event, or a line that somebody pastes. With the last days it looks at an hour, then at a day and then at a week, and answers with the longest one that there was time for in four seconds. When nothing matches it shows the event that comes closest, with each thing that the rule asks for next to what the event says there. A rule can be tried before it has a title.
+
+**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its expressions go in another memory of RE2 and its field names in another table, and both go away with it. Each pause of whoever writes leaves nothing behind.
+
+**What it may cost.** The rules look at texts that an attacker chooses, and nothing can stop RE2 once it looks at one. So the expressions of a rule have limits, and one that goes over them is an error:
+
+| Limit | Value | The most that a rule of SigmaHQ needs |
+| --- | ---: | ---: |
+| Time to compile them all | 0.5 s | 0.04 s |
+| Memory of RE2 to compile them all | 2 MB | 0.3 MB |
+| Length of one | 2,000 characters | 130 |
+| Time with its worst text, all of them added | 1 s | 0.2 s |
+
+The worst texts have the most characters that a rule looks at (8,192): two at random where the expression seems to match again and again, and up to nine that repeat something without end (`sigma/hostile.ts`). They are looked at from the beginning, twice as much each time, and it stops as soon as the next step would not end in time. What each expression took is remembered, so whoever goes on writing does not wait again.
+
+**Keeping one.**
+
+- A new rule is **off**. Somebody turns it on, which is another request and another row of the audit log.
+- A change counts from the next event on, and a rule that was on stays on. What a correlation had counted stays when it still asks for the same, and is forgotten when it does not (`correlationFingerprint`).
+- A change says from which version it was begun. When that is not the last one it is refused with `409`, so nobody undoes what another person did without knowing.
+- A change or a deletion that would leave another rule unable to run is refused, and the answer names them.
+- Deleting a rule ends its exceptions and forgets its state and its last hunt. Its alerts stay, with the author and the licence that they had.
+- The changes go one at a time in the server. If the database stops answering right after one, the engine cannot read it: the answer is `503`, the change is stored all the same, and the pipeline reads it before its next batch.
+
+**Next to the rules of the repository.** `addRules` makes a new rule set from the one that was compiled at startup and the own rules, which takes 9 ms with one and 255 ms with the 500 that there can be. When a version of Ámbar brings a rule with the id of an own one, the own one is the one that runs. A name that two rules have is that of the repository. A rule that could run and cannot any more, because a newer version of Ámbar came with other rules, stays: the list shows it as one that does not run, and the log names it.
+
+**Correlations.** An own correlation can count what any rule finds. The rules that it refers to raise no alerts of their own only while it is on (D-010 with S30-05), because it was somebody here who decided it, and turning it off leaves everything as it was.
+
+**A copy of a rule of SigmaHQ** begins with what the DRL 1.1 asks to keep: its author, a link to it and the licence, and `related` with its id. While `related` says that it is made from that rule, taking away any of the other three is an error (`attribution`), so its alerts say whose rule it was.
 
 ## 6. Correlation engine
 
@@ -1437,6 +1480,21 @@ No row is ever deleted, and only the reason, the end and the numbers change (S26
 
 Going down from migration 017 brings back the alerts that they left out, for what happens from then on. The rows of the audit log stay.
 
+### 8.10 Rules written in the dashboard (S30, migration 019)
+
+```sql
+CREATE TABLE own_rules (
+  tenant_id uuid NOT NULL, rule_id text NOT NULL, -- in lower case
+  version integer NOT NULL,     -- 1, 2, 3...; with the two before, the primary key
+  source text,                  -- the YAML as somebody wrote it; null: it was deleted then
+  written_by text NOT NULL, written_at timestamptz NOT NULL
+);
+```
+
+One row for each text that a rule has had, and the last one is the rule. No row is ever changed or deleted, so what a rule looked for when it raised an alert can always be known. Two changes at the same moment ask for the same version, and the primary key lets one in. A rule with the id of one that was deleted goes on from its last version. At most 500 are there at the same time, of 60,000 characters each.
+
+Whether it is on and its level are in `rule_state`, as for any other. Going down from migration 019 leaves an installation without these rules. Their alerts stay, and the rows of the audit log too.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1459,8 +1517,15 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
-| `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string, waiting: boolean }` (YAML text) |
+| `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string, waiting: boolean, own }` (YAML text). `own` is null for one of the repository; for one of the dashboard, `{ version, createdBy, createdAt, changedBy, changedAt }` (S30) |
 | `PATCH /api/rules/:id` | enable or disable; the level of its alerts (S26, §5.9) | body `{ enabled?, level? }`, one of them at least; `level: null` gives back the one of its author | `RuleMeta` |
+| `GET /api/rules/new` | the text to begin a rule with (S30, §5.12) | `from` (a rule to copy) or `event` (one that it has to match), not both; `language` (`en`, the default, or `es`), for its comments | `{ source }`; `404` when the rule or the event is not there |
+| `POST /api/rules/check` | what is wrong with a text, and what it would do (S30) | body `{ source, id? }`; `id` when it is another text for that rule | `{ problems: [{ severity, code, detail, suggestion, line }], rule: RuleMeta, logs: { arrive, feeds }, silences: [{ id, title }], fields }`; `rule` and `logs` null while there is an error |
+| `POST /api/rules/try` | what a text would find; keeps nothing (S30) | body `{ source, id?, with }`; `with` is `{ kind: 'recent' }`, `{ kind: 'event', id }` or `{ kind: 'line', source, text }` | `{ hours, matched, times, examples: [{ event, matched, otherLogs, parts }] }`, five at most; `400` when the text has an error other than having no title, or the line cannot be read (`with.text`) |
+| `POST /api/rules` | keep a new rule, off (S30) | body `{ source }`, 60,000 characters at most; `400` with each error (`line 7: modifier (contain)`), `409` past the 500 | `201 RuleMeta` |
+| `PUT /api/rules/:id` | another text for a rule of the dashboard (S30) | body `{ source, version }`, the version that was being changed; `409` below | `RuleMeta` |
+| `DELETE /api/rules/:id` | delete a rule of the dashboard (S30) | `409` below | `204` |
+| `GET /api/rules/:id/versions` | the texts that a rule of the dashboard has had (S30) | — | `{ items: [{ version, source, writtenBy, writtenAt }] }`, the newest first; `source` null when it was deleted then |
 | `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
 | `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, waiting, alerts }] }] }`; `waiting`: those of `rules` that have nothing to look at (S29) |
 | `GET /api/coverage` | what the rules have to look at, and what to connect (S29, §5.11) | — | `{ rules: { enabled, waiting }, techniques: { withRules, seen }, feeds: [{ feed, rules, waiting, techniques, arrives, machines: { sending, without }, missing: [{ logsource, rules }] }], unknown }`, the feeds that more rules wait for first |
@@ -1491,6 +1556,8 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `PATCH /api/connectors/:id` | turn it on or off, change its settings, replace its secret (S17) | body `{ enabled?, settings?, credentials? }`; the name cannot change; `503` for credentials without `CONNECTOR_SECRET_KEY` | `ConnectorSummary` |
 | `DELETE /api/connectors/:id` | remove a connector (S17); its events stay | — | `204` |
 | `POST /api/connectors/:id/test` | ask the source for a token and its subscriptions with the stored credentials (S17); changes nothing; `409` while a test of it runs | — | `ConnectorTestResult`: `{ ok, error, subscriptions, checkedAt }` |
+
+Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many`, or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
 
 Connectors (S17, §2.6): every route is behind the dashboard session, and changes behind CSRF too. `POST` validates the body, seals the credentials with the new connector's id, and in one transaction checks the bound of 20 and the name, inserts the row and records `connector.create` with the kind, name and settings; a name taken by a request at the same moment is `409` too. `PATCH` records `connector.update` with what changed, and `credentials: 'replaced'` for a new secret, never the secret; a different `tenantId` is `409` (S17-12), the name cannot be sent (`400`), and any change makes the connector due at once. `DELETE` records `connector.delete`; the events stay. A stored connector whose kind or settings this version cannot read is not among `items`: `GET` names it in `unreadable` with its id, name, kind as stored and last change, and nothing else of what is stored for it; `PATCH` and the test answer `409` for it, and `DELETE` removes it, by what names it and not through its settings (S17-R16). The test asks for a token and the subscriptions with the stored credentials and records nothing: its answer has `ok`, the error (`code`, a message in Centinela's words, the time) and the subscriptions enabled; a second test of the same connector while one runs is `409`. Without `CONNECTOR_SECRET_KEY`, `GET` answers with `available: false`, while `POST`, the test and a `PATCH` with credentials answer `503` with the reason; `PATCH` without credentials and `DELETE` still work. Validation errors name the field and never repeat the secret. The audit actions are `connector.create`, `connector.update` and `connector.delete`.
 

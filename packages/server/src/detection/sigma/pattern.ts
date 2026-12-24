@@ -75,6 +75,13 @@ export function parseSigmaString(raw: string): PatternToken[] {
   return normalizeTokens(tokens);
 }
 
+/**
+ * A text as a rule writes it to look for just that: `*` and `?` are not wildcards. A backslash is
+ * doubled where it would mean something else and, as SigmaHQ does, in `\\\\server`.
+ */
+export const writeLiteral = (text: string): string =>
+  text.replace(/\\+(?=[*?])|\\{2,}/g, '$&$&').replace(/[*?]/g, '\\$&');
+
 /** A pattern made only of literal text (no wildcard or dash class). */
 export function isPlain(tokens: readonly PatternToken[]): boolean {
   return tokens.every((t) => t.kind === 'text');

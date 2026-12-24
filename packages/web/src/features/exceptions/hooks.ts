@@ -10,9 +10,9 @@ import {
   type ExceptionReachBody,
 } from '@centinela/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { api, apiRequest } from '../../api/client';
 import { ALERT_DEPENDENT_KEYS, queryKeys } from '../../api/hooks';
+import { useSettled } from '../../lib/use-settled';
 
 const ROOT = ['exceptions'] as const;
 const NOISE = ['noise'] as const;
@@ -36,15 +36,6 @@ export function useNoise(days: number) {
 
 /** Typing a value asks once it stops, not at every letter. */
 const REACH_DELAY_MS = 400;
-
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(value), ms);
-    return () => window.clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
 
 /** What an exception would have done in the last days; nothing is asked without conditions. */
 export function useReach(body: ExceptionReachBody | null) {

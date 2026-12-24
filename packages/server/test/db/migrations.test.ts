@@ -12,6 +12,7 @@ import { createEventStore } from '../../src/db/events-write.js';
 import { createException, exceptionsInForce } from '../../src/db/exceptions.js';
 import { readHunt, writeNewHunt } from '../../src/db/hunts.js';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
+import { ownRules, versionsOf, writeVersion } from '../../src/db/own-rules.js';
 import { loadRuleState, saveRuleState } from '../../src/db/rule-state.js';
 import { withTransaction } from '../../src/db/sql.js';
 import { createStreamRegistry } from '../../src/db/streams.js';
@@ -55,6 +56,7 @@ describe('migrations', () => {
       'hunts',
       'ingest_streams',
       'ingest_tokens',
+      'own_rules',
       'pgmigrations',
       'rule_exceptions',
       'rule_state',
@@ -933,5 +935,47 @@ describe('migration 018: what each stream sends (S29)', () => {
     expect(await recentSenders(db.pool, new Date())).toEqual([
       { ...before, arrivals: ['linux_logs linux|sshd|'] },
     ]);
+  });
+});
+
+describe('migration 019: rules written in the dashboard (S30)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const id = 'b3a1f0c2-0000-4000-8000-000000000001';
+  const version = (version: number, source: string | null) =>
+    withTransaction(db.pool, (client) =>
+      writeVersion(client, { id, version, source, writtenBy: 'ana', writtenAt: new Date(version) }),
+    );
+
+  it('keeps every text of a rule, and one of two that ask for the same version', async () => {
+    expect(await version(1, 'one')).toBe(true);
+    expect(await version(2, 'two')).toBe(true);
+    expect(await version(2, 'another')).toBe(false);
+    expect(await ownRules(db.pool)).toMatchObject([{ id, version: 2, source: 'two' }]);
+    expect(await version(3, null)).toBe(true);
+    expect(await ownRules(db.pool)).toEqual([]);
+    expect((await versionsOf(db.pool, id.toUpperCase())).map((v) => v.source)).toEqual([
+      null,
+      'two',
+      'one',
+    ]);
+  });
+
+  it('goes down with them, but not with what the audit log says of them', async () => {
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', action: 'rule.create', target: id }),
+    );
+    await downPast(db, '019_own-rules');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('own_rules') AS rules, count(*)::int AS said
+         FROM audit_log WHERE action = 'rule.create'`,
+    );
+    expect(rows).toEqual([{ rules: null, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['019_own-rules']);
+    expect(await versionsOf(db.pool, id)).toEqual([]);
   });
 });
