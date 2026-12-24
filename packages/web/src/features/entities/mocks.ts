@@ -29,7 +29,7 @@ import {
   type RiskReason,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
-import type { MockDb } from '../../mocks/fixtures/build';
+import { HOSTILE, withMarkup, type MockDb } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
 import { MOCK_USERNAME, audit } from '../auth/mocks';
 import { mockThreats } from '../threats/mocks';
@@ -52,7 +52,7 @@ const initial = (): Map<string, Said> =>
         name: 'db-01',
         importance: 'critical',
         owner: 'Lucía Rojas',
-        note: 'Clientes y ventas <img src=x onerror=alert(1)>',
+        note: withMarkup('Clientes y ventas', HOSTILE.img),
       },
     ],
     ['host web-02', { name: 'web-02', importance: 'low', owner: null, note: null }],

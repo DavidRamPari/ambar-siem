@@ -19,7 +19,7 @@ import {
   type RuleException,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
-import type { MockDb } from '../../mocks/fixtures/build';
+import { HOSTILE, withMarkup, type MockDb } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
 import { audit, MOCK_USERNAME } from '../auth/mocks';
 
@@ -72,7 +72,7 @@ const first = (): RuleException[] => [
     ruleId: NOT_IN_SUDOERS,
     ruleTitle: null,
     conditions: [{ field: 'host.name', kind: 'is', values: ['db-01', 'db-02'] }],
-    reason: '<img src=x onerror=alert(1)>',
+    reason: withMarkup('Mudanza de las bases de datos.', HOSTILE.img),
     createdBy: 'ana',
     createdAt: iso(-60),
     until: iso(30),

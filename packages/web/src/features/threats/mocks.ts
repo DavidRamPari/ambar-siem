@@ -18,6 +18,7 @@ import {
   type KnownThreat,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
+import { withMarkup } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
 import { audit, MOCK_USERNAME } from '../auth/mocks';
 
@@ -81,7 +82,7 @@ const first = (): Mock[] => [
     1,
     'Bots que prueban contraseñas',
     [
-      indicator('address', '203.0.113.0/24', 'Botnet <b>Sirena</b>'),
+      indicator('address', '203.0.113.0/24', withMarkup('Botnet Sirena', '<b>vieja</b>')),
       indicator('address', '198.51.100.77', 'Escáner'),
       indicator('domain', 'pagos-seguros.example', 'Phishing'),
       indicator('file', '44d88612fea8a8f36de82e1278abb02f'),

@@ -41,6 +41,7 @@ describe('the demo on the web', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   const ask = (path: string, init?: RequestInit) =>
@@ -94,6 +95,24 @@ describe('the demo on the web', () => {
     const nobody = '00000000-0000-4000-8000-000000000000';
     expect((await ask(`/api/rules/${nobody}/playbook?lang=en`)).status).toBe(404);
     expect(host).not.toHaveBeenCalled();
+  });
+
+  it('has no markup in what people wrote, which the tests put there', async () => {
+    vi.stubEnv('VITE_ONLINE_DEMO', 'true');
+    vi.resetModules();
+    (await import('../src/demo/start')).startDemo();
+    const written = [
+      'hosts',
+      'connectors',
+      'inventory',
+      'exceptions?state=past',
+      'entities/address/203.0.113.77',
+    ];
+    for (const path of written) {
+      const res = await ask(`/api/${path}`);
+      expect(res.status, path).toBe(200);
+      expect(await res.text(), path).not.toMatch(/<\w/);
+    }
   });
 
   it('lets anybody in again', async () => {

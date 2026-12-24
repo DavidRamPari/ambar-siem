@@ -23,6 +23,7 @@ import {
   type RuleMeta,
 } from '@centinela/shared';
 import attackData from '../../../../../data/mitre-attack/enterprise-attack.min.json';
+import { IS_DEMO } from '../../demo/is-demo';
 import { int, mulberry32, pick, uuidv7, type Rng } from '../prng';
 import { CENTINELA_FIXTURE_RULES, centinelaRuleSource } from './centinela-rules';
 import { SIGMAHQ_FIXTURE_RULES } from './sigma-rules';
@@ -998,6 +999,14 @@ export const HOSTILE = {
   img: '<img src=x onerror=alert(1)>',
   sqli: "' OR 1=1--",
 } as const;
+
+/**
+ * What somebody of the company wrote, with markup after it for the tests. The demo on the web
+ * leaves that out, since a visitor would take it for a mistake of the page. What an attacker
+ * writes in a log is in both.
+ */
+export const withMarkup = (text: string, markup: string): string =>
+  IS_DEMO ? text : `${text} ${markup}`;
 
 export function createMockDb({
   seed = 42,
