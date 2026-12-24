@@ -57,7 +57,10 @@ let guides = 0;
 for (const [id, real] of [...ownIds, ...sigmaIds]) {
   const stored = real === undefined ? undefined : pack.get(real);
   if (!stored) continue;
-  await writeFile(join(out, 'playbooks', `${id}.json`), JSON.stringify(stored));
+  // Which model wrote each one is for whoever works on them, in `content/`. The page says that
+  // it was AI.
+  const guide = { ...stored, generated: { ...stored.generated, model: 'AI' } };
+  await writeFile(join(out, 'playbooks', `${id}.json`), JSON.stringify(guide));
   guides += 1;
 }
 process.stdout.write(`\nThe demo is in ${out}, for ${base}, with ${guides} guides.\n`);
