@@ -47,6 +47,7 @@ import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
 import { WhyPanel } from '../features/alerts/WhyPanel';
 import { useTriage } from '../features/alerts/use-triage';
 import { PlaybookPanel } from '../features/alerts/playbook/PlaybookPanel';
+import { useCan } from '../features/auth/hooks';
 import { isLanguage } from '../i18n';
 import { useFormat } from '../lib/format';
 import { usePhone } from '../lib/media';
@@ -163,6 +164,7 @@ function AlertView({
   const { alert, rule, monitor, events, why, about, countries, threats } = data;
   const system = alert.ruleType === 'system';
   const triage = useTriage(alert);
+  const can = useCan('analyst');
 
   return (
     <section>
@@ -210,7 +212,7 @@ function AlertView({
         <div className={BESIDE}>
           <div className="flex flex-col gap-4 xl:sticky xl:top-6">
             <TriagePanel triage={triage} />
-            {rule ? <AlertException alert={alert} /> : null}
+            {rule && can ? <AlertException alert={alert} /> : null}
             {alert.host && !system ? (
               <OnThisHost
                 alert={alert}

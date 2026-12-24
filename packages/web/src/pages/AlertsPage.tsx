@@ -29,6 +29,7 @@ import { useFreshAlerts } from '../features/live/live-context';
 import { LivePill } from '../features/live/LiveIndicator';
 import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
+import { useCan } from '../features/auth/hooks';
 import { useMediaQuery, WIDE_QUERY } from '../lib/media';
 import { useParamUpdater } from '../lib/search-params';
 import { fillBuckets, seriesQuery, writeTimeRange } from '../lib/time-range';
@@ -67,6 +68,7 @@ export default function AlertsPage() {
   const bulk = useBulkUpdateAlerts();
   const flight = useSingleFlight();
   const fresh = useFreshAlerts();
+  const can = useCan('analyst');
   const alerts = flattenPages(list.data);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [selectionKey, setSelectionKey] = useState(search);
@@ -136,33 +138,35 @@ export default function AlertsPage() {
     );
   }
 
+  const selection: Column<Alert> = {
+    id: 'select',
+    header: (
+      <Checkbox
+        aria-label={t('alerts.table.selectAll')}
+        checked={allSelected}
+        indeterminate={!allSelected && visibleSelected.length > 0}
+        onChange={() => setSelected(allSelected ? new Set() : new Set(alerts.map((a) => a.id)))}
+      />
+    ),
+    cell: (alert) => (
+      <Checkbox
+        aria-label={t('alerts.table.select', { title: alert.ruleTitle })}
+        checked={selected.has(alert.id)}
+        onChange={() => toggle(alert.id)}
+      />
+    ),
+    // A checkbox has no baseline to share with the row's text: it is placed by its top.
+    className: 'w-10 pr-0 align-top',
+    headerClassName: 'align-middle',
+    skeleton: () => (
+      <span className="flex h-[1lh] items-center">
+        <Skeleton className="size-[18px] rounded-badge" />
+      </span>
+    ),
+  };
   const columns: Array<Column<Alert>> = [
-    {
-      id: 'select',
-      header: (
-        <Checkbox
-          aria-label={t('alerts.table.selectAll')}
-          checked={allSelected}
-          indeterminate={!allSelected && visibleSelected.length > 0}
-          onChange={() => setSelected(allSelected ? new Set() : new Set(alerts.map((a) => a.id)))}
-        />
-      ),
-      cell: (alert) => (
-        <Checkbox
-          aria-label={t('alerts.table.select', { title: alert.ruleTitle })}
-          checked={selected.has(alert.id)}
-          onChange={() => toggle(alert.id)}
-        />
-      ),
-      // A checkbox has no baseline to share with the row's text: it is placed by its top.
-      className: 'w-10 pr-0 align-top',
-      headerClassName: 'align-middle',
-      skeleton: () => (
-        <span className="flex h-[1lh] items-center">
-          <Skeleton className="size-[18px] rounded-badge" />
-        </span>
-      ),
-    },
+    // Alerts are ticked to acknowledge them together.
+    ...(can ? [selection] : []),
     {
       id: 'level',
       header: t('alerts.table.level'),

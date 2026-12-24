@@ -15,6 +15,7 @@ import { useToasts } from '../../components/ui/toast-context';
 import { useErrorText } from '../../lib/error-text';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { useCan } from '../auth/hooks';
 import { useDeleteSearch, useSavedSearches, useSaveSearch } from './hooks';
 
 /** What is open under the box: the name for a new one, or the list. */
@@ -36,10 +37,11 @@ export function SavedSearchButtons({
   const format = useFormat();
   const saved = useSavedSearches().data?.items ?? [];
   const known = saved.some((search) => search.q === q);
+  const can = useCan('analyst');
   const toggle = (next: SavedView) => onView(view === next ? undefined : next);
   return (
     <>
-      {q !== '' && !known ? (
+      {q !== '' && !known && can ? (
         <Button
           icon={Save}
           aria-expanded={view === 'save'}
@@ -192,6 +194,7 @@ function SavedRow({
   const { t } = useTranslation();
   const { push } = useToasts();
   const remove = useDeleteSearch();
+  const can = useCan('analyst');
   const [asking, setAsking] = useState(false);
   return (
     <li className="flex items-center gap-2 border-b border-line py-0.5 last:border-b-0">
@@ -226,7 +229,7 @@ function SavedRow({
             {t('events.saved.cancel')}
           </Button>
         </>
-      ) : (
+      ) : can ? (
         <button
           type="button"
           aria-label={t('events.saved.delete', { name: search.name })}
@@ -236,7 +239,7 @@ function SavedRow({
         >
           <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-4" />
         </button>
-      )}
+      ) : null}
     </li>
   );
 }

@@ -10,6 +10,7 @@ import { SeverityBadge } from '../../components/ui/Badges';
 import { Button } from '../../components/ui/Button';
 import { useFormat } from '../../lib/format';
 import { PRESET_MS, RANGE_PRESETS } from '../../lib/time-range';
+import { useCan } from '../auth/hooks';
 
 const TITLE =
   'font-bold text-fg underline decoration-transparent underline-offset-3 hover:decoration-line-strong';
@@ -17,6 +18,7 @@ const LINK = 'text-link underline decoration-transparent underline-offset-3 hove
 
 export function NoiseTable({ noise, onAdd }: { noise: Noise; onAdd: (rule: NoiseRule) => void }) {
   const { t } = useTranslation();
+  const can = useCan('analyst');
   return (
     <div className="@container">
       <ul aria-label={t('exceptions.noise.title')} className="flex flex-col divide-y divide-line">
@@ -28,7 +30,7 @@ export function NoiseTable({ noise, onAdd }: { noise: Noise; onAdd: (rule: Noise
             <NoisyRule rule={rule} noise={noise} />
             <Often rule={rule} />
             {/* A rule that is not there any more has nothing to leave out. */}
-            {rule.level === null ? null : (
+            {rule.level === null || !can ? null : (
               <Button size="sm" icon={Plus} className="w-fit" onClick={() => onAdd(rule)}>
                 {t('exceptions.add')}{' '}
                 <span className="sr-only">

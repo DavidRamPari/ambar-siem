@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, RefreshFailed } from '../../components/ui/State
 import { Truncate } from '../../components/ui/Truncate';
 import { useDocumentTitle } from '../../lib/document-title';
 import { useFormat } from '../../lib/format';
+import { Can } from '../auth/access';
 import { useThreatLists } from './hooks';
 import { ListDrawer } from './ListDrawer';
 import { NewListDrawer } from './NewListDrawer';
@@ -91,9 +92,11 @@ export default function ThreatListsPage() {
         title={t('pages.threats.title')}
         description={t('pages.threats.description')}
         actions={
-          <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
-            {t('threats.add')}
-          </Button>
+          <Can role="analyst">
+            <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
+              {t('threats.add')}
+            </Button>
+          </Can>
         }
       />
       {items === undefined ? (

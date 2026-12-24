@@ -26,6 +26,7 @@ import { Button, ButtonLink } from '../../components/ui/Button';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { SelectField, TextArea, TextField } from '../../components/ui/Fields';
+import { None } from '../../components/ui/None';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Panel } from '../../components/ui/Panel';
 import { LoadingRegion, Skeleton, SkeletonLines, SkeletonText } from '../../components/ui/Skeleton';
@@ -34,6 +35,7 @@ import { useDocumentTitle } from '../../lib/document-title';
 import { useFormat } from '../../lib/format';
 import { usePhone } from '../../lib/media';
 import { useSingleFlight } from '../../lib/single-flight';
+import { useCan } from '../auth/hooks';
 import { KnownThreats } from '../threats/KnownThreats';
 import { useEntity, useSayOfEntity } from './hooks';
 import { entityPath, eventsPath } from './links';
@@ -374,25 +376,11 @@ function Others({ detail: { entity, alerts } }: { detail: EntityDetail }) {
   );
 }
 
-/** What is known of it, and what an analyst says. */
+/** What is known of it, and what the organization says, which an analyst changes. */
 function About({ entity }: { entity: Entity }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const say = useSayOfEntity(entity.kind, entity.name);
-  const flight = useSingleFlight();
-  const [importance, setImportance] = useState(entity.importance);
-  const [owner, setOwner] = useState(entity.owner ?? '');
-  const [note, setNote] = useState(entity.note ?? '');
-  const changed =
-    importance !== entity.importance ||
-    owner.trim() !== (entity.owner ?? '') ||
-    note.trim() !== (entity.note ?? '');
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (changed) flight.run(() => say.mutateAsync({ importance, owner, note }));
-  }
-
+  const can = useCan('analyst');
   const when = (iso: string) => (
     <time dateTime={iso} title={format.dateTime(iso)}>
       {format.relative(iso)}
@@ -412,43 +400,81 @@ function About({ entity }: { entity: Entity }) {
           ]}
         />
       )}
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <SelectField
-          label={t('entities.importance.label')}
-          value={importance}
-          onChange={(event) => {
-            const chosen = IMPORTANCES.find((item) => item === event.target.value);
-            if (chosen) setImportance(chosen);
-          }}
-          options={IMPORTANCES.map((value) => ({
-            value,
-            label: t(`entities.importance.${value}`),
-          }))}
-        />
-        <TextField
-          label={t('entities.page.owner')}
-          value={owner}
-          maxLength={MAX_ENTITY_OWNER_LENGTH}
-          onChange={(event) => setOwner(event.target.value)}
-        />
-        <TextArea
-          label={t('entities.page.note')}
-          value={note}
-          rows={3}
-          maxLength={MAX_ENTITY_NOTE_LENGTH}
-          onChange={(event) => setNote(event.target.value)}
-        />
-        {say.isError ? <ErrorState error={say.error} /> : null}
-        <div className="flex items-center gap-3">
-          <Button type="submit" variant="primary" loading={flight.busy} disabled={!changed}>
-            {t('entities.page.save')}
-          </Button>
-          <span role="status" className="text-small text-muted">
-            {say.isSuccess && !changed ? t('entities.page.saved') : null}
-          </span>
-        </div>
-      </form>
+      {can ? <SayForm entity={entity} /> : <Said entity={entity} />}
     </Panel>
+  );
+}
+
+function Said({ entity }: { entity: Entity }) {
+  const { t } = useTranslation();
+  return (
+    <DescriptionList
+      items={[
+        {
+          term: t('entities.importance.label'),
+          value: t(`entities.importance.${entity.importance}`),
+        },
+        { term: t('entities.page.owner'), value: entity.owner ?? <None /> },
+        { term: t('entities.page.note'), value: entity.note ?? <None feminine /> },
+      ]}
+    />
+  );
+}
+
+function SayForm({ entity }: { entity: Entity }) {
+  const { t } = useTranslation();
+  const say = useSayOfEntity(entity.kind, entity.name);
+  const flight = useSingleFlight();
+  const [importance, setImportance] = useState(entity.importance);
+  const [owner, setOwner] = useState(entity.owner ?? '');
+  const [note, setNote] = useState(entity.note ?? '');
+  const changed =
+    importance !== entity.importance ||
+    owner.trim() !== (entity.owner ?? '') ||
+    note.trim() !== (entity.note ?? '');
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (changed) flight.run(() => say.mutateAsync({ importance, owner, note }));
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      <SelectField
+        label={t('entities.importance.label')}
+        value={importance}
+        onChange={(event) => {
+          const chosen = IMPORTANCES.find((item) => item === event.target.value);
+          if (chosen) setImportance(chosen);
+        }}
+        options={IMPORTANCES.map((value) => ({
+          value,
+          label: t(`entities.importance.${value}`),
+        }))}
+      />
+      <TextField
+        label={t('entities.page.owner')}
+        value={owner}
+        maxLength={MAX_ENTITY_OWNER_LENGTH}
+        onChange={(event) => setOwner(event.target.value)}
+      />
+      <TextArea
+        label={t('entities.page.note')}
+        value={note}
+        rows={3}
+        maxLength={MAX_ENTITY_NOTE_LENGTH}
+        onChange={(event) => setNote(event.target.value)}
+      />
+      {say.isError ? <ErrorState error={say.error} /> : null}
+      <div className="flex items-center gap-3">
+        <Button type="submit" variant="primary" loading={flight.busy} disabled={!changed}>
+          {t('entities.page.save')}
+        </Button>
+        <span role="status" className="text-small text-muted">
+          {say.isSuccess && !changed ? t('entities.page.saved') : null}
+        </span>
+      </div>
+    </form>
   );
 }
 

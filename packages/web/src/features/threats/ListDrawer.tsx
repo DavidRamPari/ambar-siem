@@ -18,6 +18,8 @@ import { useToasts } from '../../components/ui/toast-context';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { useSettled } from '../../lib/use-settled';
+import { Can } from '../auth/access';
+import { useCan } from '../auth/hooks';
 import { BringFile } from './BringFile';
 import { useChangeList, useDeleteList, useIndicators } from './hooks';
 import { bodyOf, draftOf } from './drafts';
@@ -33,13 +35,19 @@ export function ListDrawer({ list, onClose }: { list: IndicatorList; onClose: ()
     <Drawer eyebrow={t('pages.threats.title')} title={list.name} onClose={onClose}>
       <div className="flex flex-1 flex-col gap-7">
         <Facts list={list} />
-        <BringFile list={list} />
+        <Can role="analyst">
+          <BringFile list={list} />
+        </Can>
         {has ? <Indicators id={list.id} /> : null}
-        <Said key={list.id} list={list} />
+        <Can role="analyst">
+          <Said key={list.id} list={list} />
+        </Can>
         <DrawerFooter>
           <div className="flex justify-between gap-2">
             <Button onClick={onClose}>{t('common.close')}</Button>
-            <Delete list={list} onDone={onClose} />
+            <Can role="analyst">
+              <Delete list={list} onDone={onClose} />
+            </Can>
           </div>
         </DrawerFooter>
       </div>
@@ -52,6 +60,7 @@ function Facts({ list }: { list: IndicatorList }) {
   const format = useFormat();
   const change = useChangeList(list.id);
   const flight = useSingleFlight();
+  const can = useCan('analyst');
   const { lookBack, counts, matches, goodUntil } = list;
   const sentences = [
     matches === 0
@@ -96,7 +105,7 @@ function Facts({ list }: { list: IndicatorList }) {
       <Checkbox
         label={t('threats.facts.enabled')}
         checked={list.enabled}
-        disabled={flight.busy}
+        disabled={flight.busy || !can}
         onChange={(event) => {
           const enabled = event.target.checked;
           void flight.run(() => change.mutateAsync({ enabled }));

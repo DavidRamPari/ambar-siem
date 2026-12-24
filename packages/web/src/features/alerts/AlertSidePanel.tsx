@@ -31,6 +31,7 @@ import { describeError } from '../../lib/error-text';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { isLanguage } from '../../i18n';
+import { useCan } from '../auth/hooks';
 import { eventExcerpt } from '../events/gist';
 import { AlertSummary } from './AlertSummary';
 import { OnThisHost } from './OnThisHost';
@@ -275,10 +276,11 @@ function PanelActions({ alert }: { alert: Alert }) {
   const update = useUpdateAlert(alert.id);
   const flight = useSingleFlight();
   const { push } = useToasts();
+  const can = useCan('analyst');
   return (
     <div className="flex flex-col gap-2 border-t border-line px-5 py-4">
       <div className="flex flex-wrap gap-2">
-        {alert.status === 'new' ? (
+        {alert.status === 'new' && can ? (
           <Button
             variant="primary"
             icon={CheckCheck}
