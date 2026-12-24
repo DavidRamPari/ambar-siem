@@ -20,7 +20,7 @@
       "why_it_matters": "ftp.exe es un LOLBin: los scripts con -s: pueden incluir el comando '!' para lanzar cmd.exe u otros programas. Esto permite ejecución indirecta de comandos (T1202) y ejecución mediante intérprete (T1059), evadiendo controles basados en listas de binarios.",
       "triage_steps": [
         "Revise CommandLine e identifique la ruta del script indicado tras -s:. Rutas en Temp, Public, AppData o Downloads aumentan la sospecha.",
-        "Si el alerta es por ParentImage, examine Image y CommandLine del hijo: cmd.exe, powershell.exe, rundll32.exe o mshta.exe son muy sospechosos.",
+        "Si la alerta es por ParentImage, examine Image y CommandLine del hijo: cmd.exe, powershell.exe, rundll32.exe o mshta.exe son muy sospechosos.",
         "Obtenga el contenido del script desde el endpoint y busque líneas que empiecen con '!', comandos get/put o hosts remotos.",
         "Analice el proceso padre de ftp.exe y la cadena completa de procesos; un padre como Office, wscript o un navegador indica posible acceso inicial.",
         "Correlacione en el mismo host +/- 15 minutos: creación del script, conexiones de red salientes por TCP 21 y archivos descargados.",

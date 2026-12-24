@@ -35,7 +35,7 @@
         "Confirme con el responsable del host o con el equipo de cambios si la modificación estaba autorizada; si no, escale como incidente.",
         "Si hay indicadores de ransomware, aísle el endpoint de la red y deshabilite o restablezca las credenciales de la cuenta usada.",
         "Restaure la configuración segura (fsutil behavior set SymlinkEvaluation R2L:0 R2R:0) tras documentar el estado y preservar evidencia.",
-        "Elimine los artefactos maliciosos identificados, revise los shares accesibles por cambios masivos y recupere desde respaldos si hubo cifrado."
+        "Elimine los artefactos maliciosos identificados, busque cambios masivos de archivos en los shares accesibles y recupere desde respaldos si hubo cifrado."
       ],
       "severity_rationale": "El nivel medium es adecuado porque el cambio es poco común y está ligado a ransomware, aunque los administradores pueden hacerlo legítimamente, así que se requiere contexto para escalar."
     },

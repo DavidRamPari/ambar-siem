@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirme con el dueño del cambio o con el administrador si la acción estaba autorizada. Documente la evidencia antes de actuar.",
-        "Si no está autorizada, exporte la ACL actual del objeto con dsacls y, tras validarlo, quite la ACE agregada con dsacls /R.",
+        "Si no está autorizada, exporte la ACL actual del objeto con dsacls y, tras validarlo, quite la ACE agregada con dsacls /R, que borra todas las ACE de esa cuenta sobre el objeto, también las legítimas.",
         "Deshabilite o restablezca la cuenta que recibió los permisos y la que ejecutó el comando si hay indicios de compromiso.",
         "Aísle el endpoint de origen y busque herramientas o persistencia adicionales; revise otros objetos de AD con ACE similares.",
         "Vigile AdminSDHolder y los grupos privilegiados, y restrinja quién puede ejecutar dsacls en estaciones que no son de administración."
@@ -60,7 +60,7 @@
       ],
       "response_steps": [
         "Confirm authorization with the change owner or admin, and preserve the evidence before acting.",
-        "If unauthorized, export the object's current ACL with dsacls. Once verified, remove the added ACE with dsacls /R.",
+        "If unauthorized, export the object's current ACL with dsacls. Once verified, remove the added ACE with dsacls /R, which deletes all of that trustee's ACEs on the object, legitimate ones included.",
         "Disable or reset the trustee account, and the executing account if compromise is indicated.",
         "Isolate the source endpoint, hunt for more tooling or persistence, and audit other AD objects for similar ACEs.",
         "Monitor AdminSDHolder and privileged groups, and restrict dsacls use to admin workstations."
