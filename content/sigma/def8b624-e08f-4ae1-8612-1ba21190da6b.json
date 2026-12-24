@@ -60,7 +60,7 @@
       "response_steps": [
         "Confirm the activity with the user or system owner and record the business reason.",
         "If it is not authorized, isolate the host and stop the process that created the session.",
-        "Reset the outbound account's password, or rotate it twice for krbtgt-style exposure, and revoke its active sessions.",
+        "Reset the outbound account's password and revoke its active sessions.",
         "Hunt for lateral movement with the outbound account on target hosts and remove any persistence you find.",
         "If the usage is legitimate and recurring, document a tuned exclusion by account and process."
       ],

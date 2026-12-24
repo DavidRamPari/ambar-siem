@@ -33,8 +33,8 @@
         "Personal de TI que prueba Quick Assist en equipos de administración o de laboratorio."
       ],
       "response_steps": [
-        "Si la sesión no está verificada, pida al usuario que cierre Quick Assist y aísle el equipo de la red mientras investiga.",
-        "Recolecte datos volátiles y el árbol de procesos, e identifique los archivos o herramientas que se hayan dejado durante la sesión.",
+        "Si la sesión no está verificada, pida al usuario que cierre Quick Assist, recolecte los datos volátiles y aísle el equipo de la red mientras investiga.",
+        "Recolecte el árbol de procesos e identifique los archivos o herramientas que se hayan dejado durante la sesión.",
         "Elimine las herramientas y la persistencia del atacante solo después de confirmar que son maliciosas. Restablezca las credenciales del usuario si quedaron expuestas.",
         "Bloquee o desinstale Quick Assist donde la organización no lo necesite, y recuerde a los usuarios cómo reconocer a quien se hace pasar por la mesa de ayuda."
       ],
@@ -58,8 +58,8 @@
         "IT staff testing Quick Assist on admin or lab workstations."
       ],
       "response_steps": [
-        "If the session is unverified, have the user close Quick Assist and disconnect the host from the network while you investigate.",
-        "Collect volatile data and the process tree, and identify any files or tools dropped during the session.",
+        "If the session is unverified, have the user close Quick Assist, collect volatile data, then disconnect the host from the network while you investigate.",
+        "Collect the process tree, and identify any files or tools dropped during the session.",
         "Remove the attacker's tools and persistence only after you confirm they are malicious. Reset the user's credentials if they were exposed.",
         "Block or uninstall Quick Assist where the organization does not need it, and remind users how to recognize help desk impersonation."
       ],
