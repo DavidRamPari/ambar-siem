@@ -262,6 +262,14 @@ describe('checking a rule', () => {
     expect(problems(GOOD, OTHER).map(short)).toEqual([['id-changed', 2, OTHER, null]]);
   });
 
+  it('knows what a part of a date can be', () => {
+    const text = put("CommandLine|contains: ' -enc '", 'UtcTime|hour: 24');
+    expect(problems(text).map(({ code, detail }) => [code, detail])).toContainEqual([
+      'time',
+      'hour: 24',
+    ]);
+  });
+
   it('refuses expressions that need too much memory', () => {
     // Two that are different, or the engine would need them once.
     const long = (n: number) =>

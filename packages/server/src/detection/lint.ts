@@ -235,7 +235,8 @@ export function checkDetectionItem(
   product: string | null = null,
 ): ItemIssue[] {
   const plan = planOf(modifiers);
-  if (plan === null || plan.type !== 'string') return [];
+  // What is never there is always different.
+  if (plan === null || plan.type !== 'string' || plan.negated) return [];
   const only = (transform: string) =>
     plan.transforms.length === 1 && plan.transforms[0] === transform;
   const how: Comparison = {

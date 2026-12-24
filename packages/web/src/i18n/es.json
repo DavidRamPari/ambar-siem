@@ -599,7 +599,17 @@
         "gte": "es como mínimo",
         "exists": "está en el evento",
         "absent": "no está en el evento o está vacío",
-        "same": "es igual que"
+        "same": "es igual que",
+        "contains-field": "contiene lo que hay en",
+        "starts-field": "empieza con lo que hay en",
+        "ends-field": "termina en lo que hay en",
+        "minute": "tiene el minuto",
+        "hour": "tiene la hora",
+        "day": "tiene el día",
+        "week": "tiene la semana",
+        "month": "tiene el mes",
+        "year": "tiene el año",
+        "not": "no es"
       },
       "encodings": {
         "base64": "en base64",
@@ -1074,6 +1084,7 @@
       "network": "«{{detail}}» no es una red. Se escribe como 10.0.0.0/8 o 2001:db8::/32.",
       "exists": "«exists» solo admite true o false.",
       "number": "«{{detail}}» tiene que ser un número.",
+      "time": "Esa parte de una fecha no puede ser esto: {{detail}}.",
       "regex": "La expresión regular usa algo que el motor no admite (es RE2: sin lookahead ni referencias). {{detail}}",
       "timeframe": "«timeframe» es de las reglas antiguas. Para contar dentro de un tiempo, escribe una regla de correlación.",
       "condition": "La condición no se entiende: {{detail}}",

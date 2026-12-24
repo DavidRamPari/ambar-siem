@@ -5,9 +5,9 @@
  *
  * - string transforms (`contains`, `startswith`, `endswith`, `windash`, the UTF-16
  *   encoders, `base64`, `base64offset`) rewrite the value pattern;
- * - type modifiers (`re`, `cidr`, `exists`, `lt`/`lte`/`gt`/`gte`, `fieldref`) change what
- *   the value means and must come before any transform;
- * - `all` (every value must match) and `cased` (case-sensitive) are flags.
+ * - type modifiers (`re`, `cidr`, `exists`, `lt`/`lte`/`gt`/`gte`, `fieldref`, the parts of a
+ *   date) change what the value means and must come before any transform;
+ * - `all` (every value must match), `cased` (case-sensitive) and `neq` (the opposite) are flags.
  */
 import ipaddr from 'ipaddr.js';
 import { UnsupportedRuleError } from '../errors.js';
@@ -37,6 +37,7 @@ import {
 import type { LiteralIndex, LiteralShape } from './literal-index.js';
 import { piecesOfPattern, piecesOfRegex, type Pieces } from './pieces.js';
 import { compileRegex, type CompiledRegex, type RegexFlags } from './regex.js';
+import { isTimeUnit, TIME_LIMITS, TIME_UNITS, timePart, type TimeUnit } from './time-part.js';
 import { requireAll, requireAny, type Requirement } from './requirement.js';
 
 export type RuleScalar = string | number | boolean | null;
@@ -62,6 +63,8 @@ const STRING_TRANSFORMS = new Set([
 ]);
 
 const NUMERIC_OPERATORS = new Set(['lt', 'lte', 'gt', 'gte']);
+/** How the value of another field can be in this one. */
+const OF_REFERENCE = new Set(['contains', 'startswith', 'endswith']);
 const REGEX_FLAGS: Readonly<Record<string, keyof RegexFlags>> = {
   i: 'ignoreCase',
   ignorecase: 'ignoreCase',
@@ -76,16 +79,21 @@ export const MODIFIERS: readonly string[] = [
   ...STRING_TRANSFORMS,
   ...NUMERIC_OPERATORS,
   ...Object.keys(REGEX_FLAGS),
-  ...['re', 'cidr', 'exists', 'fieldref', 'all', 'cased'],
+  ...TIME_UNITS,
+  ...['re', 'cidr', 'exists', 'fieldref', 'all', 'cased', 'neq'],
 ];
 
-type ValueType = 'string' | 're' | 'cidr' | 'exists' | 'numeric' | 'fieldref';
+type ValueType = 'string' | 're' | 'cidr' | 'exists' | 'numeric' | 'fieldref' | 'time';
 
 export interface ModifierPlan {
   type: ValueType;
   numericOperator: string | null;
+  /** Which part of a date is compared. */
+  timeUnit: TimeUnit | null;
   transforms: string[];
   all: boolean;
+  /** The item passes when all of the rest does not. */
+  negated: boolean;
   cased: boolean;
   regexFlags: RegexFlags;
 }
@@ -95,8 +103,10 @@ export function planModifiers(modifiers: readonly string[]): ModifierPlan {
   const plan: ModifierPlan = {
     type: 'string',
     numericOperator: null,
+    timeUnit: null,
     transforms: [],
     all: false,
+    negated: false,
     cased: false,
     regexFlags: { ignoreCase: false, multiline: false, dotAll: false },
   };
@@ -106,11 +116,23 @@ export function planModifiers(modifiers: readonly string[]): ModifierPlan {
       plan.all = true;
     } else if (modifier === 'cased') {
       plan.cased = true;
+    } else if (modifier === 'neq') {
+      plan.negated = true;
     } else if (STRING_TRANSFORMS.has(modifier)) {
-      if (plan.type !== 'string') {
+      const inReference =
+        plan.type === 'fieldref' && OF_REFERENCE.has(modifier) && plan.transforms.length === 0;
+      if (plan.type !== 'string' && !inReference) {
         throw new UnsupportedRuleError('modifier:incompatible', `${plan.type}|${modifier}`);
       }
       plan.transforms.push(modifier);
+    } else if (plan.type === 'time' && NUMERIC_OPERATORS.has(modifier)) {
+      if (plan.numericOperator !== null) {
+        throw new UnsupportedRuleError(
+          'modifier:incompatible',
+          `${plan.numericOperator}|${modifier}`,
+        );
+      }
+      plan.numericOperator = modifier;
     } else if (Object.hasOwn(REGEX_FLAGS, modifier) && plan.type === 're') {
       const flag = REGEX_FLAGS[modifier];
       if (flag !== undefined) plan.regexFlags[flag] = true;
@@ -119,6 +141,7 @@ export function planModifiers(modifiers: readonly string[]): ModifierPlan {
       modifier === 'cidr' ||
       modifier === 'exists' ||
       modifier === 'fieldref' ||
+      isTimeUnit(modifier) ||
       NUMERIC_OPERATORS.has(modifier)
     ) {
       if (plan.type !== 'string' || plan.transforms.length > 0) {
@@ -128,6 +151,9 @@ export function planModifiers(modifiers: readonly string[]): ModifierPlan {
       if (NUMERIC_OPERATORS.has(modifier)) {
         plan.type = 'numeric';
         plan.numericOperator = modifier;
+      } else if (isTimeUnit(modifier)) {
+        plan.type = 'time';
+        plan.timeUnit = modifier;
       } else {
         plan.type = modifier as ValueType;
       }
@@ -304,7 +330,7 @@ export function saidByItem(
   rawValue: unknown,
 ): Said | null {
   const plan = planModifiers(modifiers);
-  if (plan.type !== 'string') return null;
+  if (plan.type !== 'string' || plan.negated) return null;
   const parts = toValueList(rawValue).map((value) =>
     value === null
       ? null
@@ -468,6 +494,15 @@ function compare(operator: string, left: number, right: number): boolean {
   }
 }
 
+/** Whether what another field says is in this one, where the rule asks for it. */
+function isIn(other: string | undefined, own: string, where: string | undefined): boolean {
+  if (where === undefined) return other === own;
+  // Nothing is in everything.
+  if (other === undefined || other === '') return false;
+  if (where === 'startswith') return own.startsWith(other);
+  return where === 'endswith' ? own.endsWith(other) : own.includes(other);
+}
+
 /**
  * Compile one detection item. `key` is `field|mod|...`; an empty field (`'|all'`) or
  * `field: null` means a keyword item matched against `message`. A field with several values
@@ -479,17 +514,19 @@ export function compileDetectionItem(
   rawValue: unknown,
   literalIndex?: LiteralIndex,
 ): DetectionItem {
-  const item = compileForOneValue(field, modifiers, rawValue, literalIndex);
+  const { negated } = planModifiers(modifiers);
+  // What is not there tells nothing of an event that passes.
+  const index = negated ? undefined : literalIndex;
+  const item = compileForOneValue(field, modifiers, rawValue, index);
   if (field === null) return item;
   const slot = fieldSlot(field);
   const { test } = item;
-  return {
-    ...item,
-    test: (view) => {
-      const each = view.mapped ? view.each(slot, field) : null;
-      return each === null ? test(view) : each.some(test);
-    },
+  const passes = (view: EventView): boolean => {
+    const each = view.mapped ? view.each(slot, field) : null;
+    return each === null ? test(view) : each.some(test);
   };
+  // As in pySigma, the opposite of all of it: a field that is not there is different too.
+  return negated ? { ...item, test: (view) => !passes(view) } : { ...item, test: passes };
 }
 
 function compileForOneValue(
@@ -509,6 +546,7 @@ function compileForOneValue(
   if (keyword && plan.type !== 'string' && plan.type !== 're') {
     throw new UnsupportedRuleError('modifier:keyword', plan.type);
   }
+  if (keyword && plan.negated) throw new UnsupportedRuleError('modifier:keyword', 'neq');
 
   const literals = literalIndex === undefined ? null : { index: literalIndex, slot, field };
   const requirement = (ofValues: readonly Requirement[]) =>
@@ -566,7 +604,12 @@ function compileForOneValue(
         throw new UnsupportedRuleError('modifier:exists-value', String(expected));
       }
       const name = field ?? '';
-      return { field, test: (view) => view.has(name) === expected, requires: null };
+      // Whatever it has, also nothing: the specification asks only whether it is there.
+      return {
+        field,
+        test: (view) => (view.value(name) !== undefined) === expected,
+        requires: null,
+      };
     }
     case 'numeric': {
       const operator = plan.numericOperator ?? 'gte';
@@ -597,7 +640,32 @@ function compileForOneValue(
         test: (view) => {
           const own = lower(view);
           if (own === undefined) return false;
-          return combine(refs, plan.all, (ref) => view.lower(ref) === own);
+          return combine(refs, plan.all, (ref) => isIn(view.lower(ref), own, plan.transforms[0]));
+        },
+        requires: null,
+      };
+    }
+    case 'time': {
+      const unit = plan.timeUnit ?? 'hour';
+      const operator = plan.numericOperator;
+      const [least, most] = TIME_LIMITS[unit];
+      const wanted = values.map((value) => {
+        const number = toNumber(value);
+        if (number === undefined || !Number.isInteger(number) || number < least || number > most) {
+          throw new UnsupportedRuleError('modifier:time-value', `${unit}: ${String(value)}`);
+        }
+        return number;
+      });
+      return {
+        field,
+        test: (view) => {
+          const part = timePart(raw(view), unit);
+          return (
+            part !== undefined &&
+            combine(wanted, plan.all, (number) =>
+              operator === null ? part === number : compare(operator, part, number),
+            )
+          );
         },
         requires: null,
       };

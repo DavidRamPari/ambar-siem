@@ -132,6 +132,15 @@ describe('single-event candidates', () => {
   });
 });
 
+describe('a rule with neq', () => {
+  it('is looked at though the event has nothing of what it names', () => {
+    const detection = { s: { 'user.name|neq': ['root', 'ana'] }, condition: 's' };
+    const engine = createEngine(ruleSetFrom({ 'centinela/others.yml': sigmaRule({ detection }) }));
+    const seen = (user: string) => engine.process(makeEvent({ ts: at(0), user })).length;
+    expect([seen('bob'), seen('root'), seen('ana')]).toEqual([1, 0, 0]);
+  });
+});
+
 describe('enable and disable', () => {
   it('a disabled rule produces nothing until enabled again', () => {
     const engine = createEngine(ruleSet);

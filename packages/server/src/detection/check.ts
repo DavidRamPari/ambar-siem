@@ -109,6 +109,7 @@ const CODES: ReadonlyMap<string, RuleProblemCode> = new Map([
   ['modifier:cidr-value', 'network'],
   ['modifier:exists-value', 'exists'],
   ['modifier:numeric-value', 'number'],
+  ['modifier:time-value', 'time'],
   ['regex:not-re2', 'regex'],
   ['condition:missing', 'missing'],
   ['condition:syntax', 'condition'],

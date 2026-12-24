@@ -276,6 +276,18 @@ describe('whyMatched', () => {
   });
 });
 
+describe('what Sigma 2.1 adds', () => {
+  const said = (key: string, value: unknown, text: FieldValue) =>
+    field(key, value, text)?.map(([, kind, wanted]) => [kind, wanted]);
+
+  it('is said as the rule asks for it', () => {
+    expect(said('User|neq', ['root', 'ana'], 'bob')).toEqual([['not', ['root', 'ana']]]);
+    expect(said('UtcTime|hour', [22, 23], '2026-12-23 22:15:19')).toEqual([['hour', ['22']]]);
+    expect(said('UtcTime|hour|gte', 20, '2026-12-23 22:15:19')).toEqual([['hour', ['≥ 20']]]);
+    expect(said('A|fieldref|contains', 'A', 'x')).toEqual([['contains-field', ['A']]]);
+  });
+});
+
 describe('whyAlert', () => {
   const GIT_ID = '47b3bbd4-1bf7-48cc-84ab-995362aaa75a';
   const git = sigmaRule({
