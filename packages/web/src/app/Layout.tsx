@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { Search } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useMatch } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useMatch } from 'react-router';
 import { Lockup } from '../components/brand/Wordmark';
 import { Mark } from '../components/brand/Mark';
 import { LoadingState } from '../components/ui/States';
@@ -83,6 +83,8 @@ function Shell() {
       </main>
 
       {actionsAtFoot ? null : <BottomBar newAlerts={newAlerts} />}
+      {/* Another page opens at its top, and going back returns to where one was. */}
+      <ScrollRestoration />
     </div>
   );
 }

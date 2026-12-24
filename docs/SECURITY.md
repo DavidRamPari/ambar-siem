@@ -142,7 +142,7 @@ Events are kept until you say otherwise (S19, [ARCHITECTURE.md](ARCHITECTURE.md)
 - **What stays.** The events an alert holds, as long as the alert does, and yesterday and today, whatever they take.
 - **A mistake can still be stopped.** When the server starts it says in its log which days it is going to remove and does nothing for ten minutes. After that, without an archive, they are gone: only a backup brings them back. If every day from before today is past the retention, because the server was off for that long or its clock is wrong, it waits three days instead.
 - **What was removed is on record.** Each day is a row in the audit log (`events.expire`) with how many events left and why.
-- **Your own PostgreSQL.** The server's user has to own its tables, since it makes one a day; the user that runs the migrations does. To keep more than three months, raise `max_locks_per_transaction`: the server's log gives the value. The bundled one is set for two years.
+- **Your own PostgreSQL.** The server's user has to own its tables, since it makes one a day; the user that runs the migrations does. To keep more than three months, raise `max_locks_per_transaction`: the server's log gives the value. In a container of its own it needs more shared memory than Docker gives (`--shm-size=256m`), or searches fail once there are tens of millions of events. The bundled one has both.
 - **The first start of this version** divides the stored events by day and then indexes what they say (S20) before it listens: about three minutes per million events, with free disk for a second copy of them. Shippers wait and send what they kept, and Docker shows the server as `starting` meanwhile.
 
 ### Keep what leaves

@@ -1,14 +1,21 @@
 /** The limits of what searches take of the database (S20, ARCHITECTURE §8.7). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  createSearchReaders,
+  createSearches,
   SearchAbandoned,
-  StatementTimeout,
+  SearchTimeout,
   TooManySearches,
+  type Reader,
+  type RunSearch,
 } from '../../src/db/search-reader.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 const PLENTY = { ms: 30_000, atOnce: 4, waiting: 40 };
+
+/** Searches of one statement each. */
+const statementsOf = (run: RunSearch): Reader => ({
+  query: (text, values) => run((db) => db.query(text, values)),
+});
 
 describe('what searches read through', () => {
   let db: TestDatabase;
@@ -35,18 +42,18 @@ describe('what searches read through', () => {
   };
 
   it('answers like the pool when it is in time, and fails like it when it is wrong', async () => {
-    const reader = createSearchReaders(db.pool, PLENTY)();
+    const reader = statementsOf(createSearches(db.pool, PLENTY)());
     const { rows } = await reader.query<{ n: number }>('SELECT $1::int AS n', [7]);
     expect(rows).toEqual([{ n: 7 }]);
     const wrong = reader.query('SELECT nothing_here');
     await expect(wrong).rejects.toMatchObject({ code: '42703' });
-    await expect(wrong).rejects.not.toThrow(StatementTimeout);
+    await expect(wrong).rejects.not.toThrow(SearchTimeout);
   });
 
   it('gives a statement up when its time runs out, and the connection serves the next', async () => {
-    const reader = createSearchReaders(db.pool, { ...PLENTY, ms: 50 })();
+    const reader = statementsOf(createSearches(db.pool, { ...PLENTY, ms: 50 })());
     const slow = reader.query('SELECT pg_sleep($1)', [10]);
-    await expect(slow).rejects.toThrow(StatementTimeout);
+    await expect(slow).rejects.toThrow(SearchTimeout);
     await expect(slow).rejects.toMatchObject({ ms: 50 });
     // The limit belonged to that statement: the pool hands the same connection out again.
     const { rows } = await db.pool.query<{ limit: string }>(
@@ -56,8 +63,40 @@ describe('what searches read through', () => {
     expect(db.pool.idleCount).toBe(db.pool.totalCount);
   });
 
+  it('has one limit for all the statements of a search', async () => {
+    const run = createSearches(db.pool, { ...PLENTY, ms: 1500 })();
+    let ended = 0;
+    const slow = run(async (reader) => {
+      // Each of them would be in time on its own.
+      for (; ended < 100; ended += 1) await reader.query('SELECT pg_sleep(0.2)');
+    });
+    await expect(slow).rejects.toMatchObject({ name: 'SearchTimeout', ms: 1500 });
+    expect(ended).toBeLessThan(8);
+    // When its time is over it does not begin another.
+    const late = run(async (reader) => {
+      await new Promise((resolve) => setTimeout(resolve, 1600));
+      await reader.query('INSERT INTO nowhere VALUES (1)');
+    });
+    await expect(late).rejects.toThrow(SearchTimeout);
+  });
+
+  it('gives a search its turn until its last statement', async () => {
+    const run = createSearches(db.pool, { ...PLENTY, atOnce: 1 })();
+    const ended: string[] = [];
+    const search = (name: string) =>
+      run(async (reader) => {
+        for (const part of [1, 2, 3]) {
+          await reader.query('SELECT 1');
+          ended.push(`${name}${part}`);
+        }
+      });
+    await Promise.all([search('a'), search('b')]);
+    expect(ended).toEqual(['a1', 'a2', 'a3', 'b1', 'b2', 'b3']);
+  });
+
   it('runs a few at the same moment, and the others in the order they came', async () => {
-    const reader = createSearchReaders(db.pool, { ms: 30_000, atOnce: 2, waiting: 3 })();
+    const limits = { ms: 30_000, atOnce: 2, waiting: 3 };
+    const reader = statementsOf(createSearches(db.pool, limits)());
     const ended: string[] = [];
     let most = 0;
     const search = async (name: string) => {
@@ -83,7 +122,8 @@ describe('what searches read through', () => {
   });
 
   it('stops a statement that nobody waits for any more, and no other', async () => {
-    const readerFor = createSearchReaders(db.pool, PLENTY);
+    const searches = createSearches(db.pool, PLENTY);
+    const readerFor = (signal?: AbortSignal) => statementsOf(searches(signal));
     const left = new AbortController();
     const abandoned = readerFor(left.signal).query(`SELECT pg_sleep(30), 'abandoned' AS name`);
     const other = readerFor().query(`SELECT pg_sleep(0.5), 'other' AS name`);
@@ -100,7 +140,8 @@ describe('what searches read through', () => {
   });
 
   it('never starts one whose client left while it waited', async () => {
-    const readerFor = createSearchReaders(db.pool, { ms: 30_000, atOnce: 1, waiting: 5 });
+    const searches = createSearches(db.pool, { ms: 30_000, atOnce: 1, waiting: 5 });
+    const readerFor = (signal?: AbortSignal) => statementsOf(searches(signal));
     const left = new AbortController();
     const first = readerFor().query('SELECT pg_sleep(0.2)');
     const second = readerFor(left.signal).query('INSERT INTO nowhere VALUES (1)');
@@ -112,7 +153,7 @@ describe('what searches read through', () => {
   });
 
   it('does not wait for a client that left before asking', async () => {
-    const gone = createSearchReaders(db.pool, PLENTY)(AbortSignal.abort());
+    const gone = statementsOf(createSearches(db.pool, PLENTY)(AbortSignal.abort()));
     await expect(gone.query('SELECT pg_sleep(30)')).rejects.toThrow(SearchAbandoned);
   });
 });

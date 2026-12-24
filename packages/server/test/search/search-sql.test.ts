@@ -10,8 +10,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../loggen/src/prng.js';
 import { originsOf } from '../../src/db/event-field-sql.js';
 import { storedName } from '../../src/db/event-fields.js';
+import { newestSql, readNewest, type Sought, type Way } from '../../src/db/event-search.js';
 import { createEventStore } from '../../src/db/events-write.js';
-import { neededFor, searchConditions, WEB_NAMES, wordsOf } from '../../src/db/search-sql.js';
+import { askedInSearch, neededFor, WEB_NAMES, wordsOf } from '../../src/db/search-sql.js';
 import { SqlParams } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from '../db/event-corpus.js';
@@ -218,12 +219,34 @@ describe('a search in SQL and in memory', () => {
 
   async function inDatabase(search: Search) {
     const params = new SqlParams();
-    const conditions = searchConditions(search, params);
+    const { exact, indexed } = askedInSearch(search);
+    const conditions = indexed ? [indexed(params), exact(params)] : [exact(params)];
     const { rows } = await db.pool.query<{ id: string }>(
       `SELECT e.id FROM events e WHERE ${conditions.join(' AND ')}`,
       params.values,
     );
-    return { found: new Set(rows.map(({ id }) => id)), indexed: conditions.length > 1 };
+    return { found: new Set(rows.map(({ id }) => id)), indexed: indexed !== undefined };
+  }
+
+  /** The first page of a search, by one way or the other (S20-13), and the one there should be. */
+  async function firstPages(search: Search, inMemory: readonly NormalizedEvent[]) {
+    const limit = 1 + Math.floor(random() * 40);
+    // Looking at few of them it goes by the index, and looking at all, from the newest.
+    const lookAt = pick([1, 30, 100_000]);
+    const always = { from: new Date(0), to: new Date(Date.UTC(2100, 0, 1)), search };
+    const read = async (way: Way, part: Sought) => {
+      const params = new SqlParams();
+      const sql = newestSql(way, 'e.id', part, params, limit);
+      const { rows } = await db.pool.query<{ id: string }>(sql, params.values);
+      return { found: rows.length, value: rows.map(({ id }) => id) };
+    };
+    const newest = inMemory
+      .map(({ ts, id }) => `${new Date(ts).toISOString()} ${id}`)
+      .sort()
+      .reverse()
+      .slice(0, limit)
+      .map((place) => place.split(' ')[1]);
+    return { found: await readNewest(db.pool, always, limit, read, lookAt), newest };
   }
 
   it('finds the same events, whatever is asked', { timeout: 600_000 }, async () => {
@@ -247,6 +270,10 @@ describe('a search in SQL and in memory', () => {
         missed: [],
         extra: [],
       });
+      if (asked % 4 === 0) {
+        const { found, newest } = await firstPages(parsed.search, inMemory);
+        expect({ text, found }).toEqual({ text, found: newest });
+      }
     }
     // Most searches find something, and most have an index to begin with.
     expect(some / asked).toBeGreaterThan(0.6);
