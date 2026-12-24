@@ -7,6 +7,8 @@ const page = (load: () => Promise<{ default: ComponentType }>) => lazy(() => loa
 export const OverviewPage = page(() => import('../pages/OverviewPage'));
 export const AlertsPage = page(() => import('../pages/AlertsPage'));
 export const AlertDetailPage = page(() => import('../pages/AlertDetailPage'));
+export const EntitiesPage = page(() => import('../features/entities/EntitiesPage'));
+export const EntityPage = page(() => import('../features/entities/EntityPage'));
 export const EventsPage = page(() => import('../pages/EventsPage'));
 export const AttackPage = page(() => import('../pages/AttackPage'));
 export const RulesPage = page(() => import('../pages/RulesPage'));

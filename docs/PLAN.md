@@ -880,6 +880,38 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 ---
 
+## S28 — Who the alerts are about
+
+**Depends on.** S14 for the hosts, S21b for the page of an alert, S26 for the audit of what an analyst decides, and S50 for the design ([decisions/S28.md](decisions/S28.md)). It runs after S30 and before S27.
+
+**Owns.** `entities.ts` in `packages/shared/src/`; `context/`, `db/entities.ts`, `db/entity-directory.ts`, `routes/entities.ts` and migration 020 in `packages/server/`, with what `pipeline/` and `routes/alerts.ts` need for them; `features/entities/` in the dashboard, and what it adds to the page of an alert; `docs/decisions/S28.md`; §7.2 and §8.11 of the architecture.
+
+**Goal.** Whoever opens the dashboard knows which host, user or address to look at first, and why.
+
+**Build.**
+
+1. The inventory: what each delivery brings, and what the organization says of it: how important it is, who answers for it and a note.
+2. The points of each one, as a sum that anybody can do by hand from its open alerts.
+3. A page with those that add up to most, and one for each, with the sum open and its alerts.
+4. In an alert, who it is about, with its importance and its points.
+5. The country and the network of an address, without asking anybody.
+6. The inventory in and out as a file, in English or in Spanish.
+
+**Acceptance.**
+
+- The sum of the page is the one of the server, and closing an alert takes its points away.
+- Who tries passwords with a thousand names adds none to the list of users.
+- A host that makes names up takes the place of no other.
+- A file goes in whole or not at all, and says before what it would change.
+- No address leaves the machine to know its country, and whose data it is is said where it is shown.
+- What it costs to ingest is measured, and so is the list with many alerts.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S28.** Reading Active Directory or Entra ID (S41), the level of an alert by the importance of its host, telling somebody when the points go over so many (S36), and how they were each day.
+
+---
+
 ## S29 — What the connected sources can see
 
 **Depends on.** S12 for the delivery streams, S14 for the hosts, S25 and S31 for what a rule can be for, and S50 for the page of ATT&CK ([decisions/S29.md](decisions/S29.md)). It runs before S27 and S28.

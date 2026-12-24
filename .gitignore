@@ -14,6 +14,9 @@ coverage/
 # Events that left the database, with EVENT_ARCHIVE_DIR=./archive
 /archive/
 
+# The database of countries (`npm run countries:update`)
+/data/countries.mmdb*
+
 # Generated demo data (regenerate with `npm run loggen`)
 samples/*
 !samples/README.md

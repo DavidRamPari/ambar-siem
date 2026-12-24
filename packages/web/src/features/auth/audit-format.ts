@@ -1,4 +1,5 @@
-import type { AuditAction, AuditEntry } from '@centinela/shared';
+import { ENTITY_KINDS, type AuditAction, type AuditEntry } from '@centinela/shared';
+import { entityPath } from '../entities/links';
 
 type Underscored<S extends string> = S extends `${infer Head}.${infer Tail}`
   ? `${Head}_${Tail}`
@@ -33,5 +34,9 @@ export function targetLink(entry: AuditEntry): string | undefined {
     return `/rules/${encodeURIComponent(entry.target)}`;
   }
   if (entry.action.startsWith('exception.')) return '/exceptions';
+  if (entry.action === 'entity.update') {
+    const kind = ENTITY_KINDS.find((item) => item === entry.details['kind']);
+    return kind && entityPath(kind, entry.target);
+  }
   return undefined;
 }

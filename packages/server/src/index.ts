@@ -5,7 +5,9 @@ import { isDevPassword } from './auth/password.js';
 import { ConfigError, DEV_ADMIN_PASSWORD, loadConfig, type Config } from './config.js';
 import { createConnectors } from './connectors/index.js';
 import { loadContentPack } from './content/pack.js';
+import { createCountries } from './context/countries.js';
 import { createPgAlertSink } from './db/alert-sink.js';
+import { createEntityDirectory } from './db/entity-directory.js';
 import { createEventDays } from './db/event-days.js';
 import { createPool } from './db/pool.js';
 import { createDetector } from './detection/index.js';
@@ -60,8 +62,14 @@ const eventDays = createEventDays(pool, {
   onError: (err, day) =>
     logger.warn({ err, day }, 'could not make the table of a day; its events are stored apart'),
 });
+// The hosts and users that appear in what arrives (ARCHITECTURE §8.11).
+const directory = createEntityDirectory(pool, {
+  onFull: (host) =>
+    logger.warn({ host }, 'too many different names; the inventory takes no more new ones from it'),
+});
 const pipeline = createPipeline({
   pool,
+  directory,
   detector,
   rules,
   publisher: hub,
@@ -103,7 +111,21 @@ const hunts = createHunts({
 hunts.recover().catch((err: unknown) => logger.warn({ err }, 'hunts left halfway not ended yet'));
 // The days that left the database (ARCHITECTURE §8.8), and the way back.
 const archive = createEventArchive({ pool, dir: config.archiveDir, log: logger });
-const app = createApp({ config, logger, pool, pipeline, rules, hunts, archive, hub, connectors });
+const countries = createCountries(config.countryDatabase, {
+  onError: (err) => logger.warn({ err }, 'the database of countries cannot be read'),
+});
+const app = createApp({
+  config,
+  logger,
+  pool,
+  pipeline,
+  rules,
+  hunts,
+  archive,
+  hub,
+  connectors,
+  countries,
+});
 
 // Compile the rules and load their persisted flags now rather than on the first request.
 rules.ready().then(

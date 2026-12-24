@@ -14,6 +14,7 @@ import {
   type GenerationResult,
 } from '@centinela/loggen';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { findEntities, listEntities, riskReasons } from '../../src/db/entities.js';
 import { checkScenarios, type ScenarioResult } from '../../src/db/ground-truth.js';
 import { createDetector } from '../../src/detection/index.js';
 import { repoRoot } from '../../src/paths.js';
@@ -136,6 +137,44 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
     report(`${background.length} high/critical alerts from background traffic`);
     const titles = background.map((row) => row.rule_title).join(', ');
     expect(background.length, titles).toBeLessThanOrEqual(MAX_BACKGROUND_HIGH);
+  });
+
+  describe('the alerts under who they are about (S28)', () => {
+    const now = new Date(Date.parse(DEFAULT_START) + 3 * 24 * 60 * 60 * 1000);
+    const nowhere = () => ({ network: 'documentation' as const, country: null });
+    const everyone = { show: 'all' as const, offset: 0, limit: 200 };
+
+    it('has each scenario together under its host, with its users and addresses', async () => {
+      const ruleIds = new Map(
+        results.map(({ id, rules }) => [id, rules.map(({ ruleId }) => ruleId)]),
+      );
+      expect(sample.groundTruth.scenarios).toHaveLength(24);
+      for (const { id, host } of sample.groundTruth.scenarios) {
+        const reasons = await riskReasons(db.pool, now, { kind: 'host', name: host });
+        const missing = ruleIds
+          .get(id)
+          ?.filter((ruleId) => !reasons.some((reason) => reason.ruleId === ruleId));
+        expect(missing, id).toEqual([]);
+        const [entity] = await findEntities(db.pool, now, [{ kind: 'host', name: host }], nowhere);
+        expect(entity?.points, id).toBe(reasons.reduce((sum, { points }) => sum + points, 0));
+      }
+    });
+
+    it('lists the people who were there, and none of the names that were only tried', async () => {
+      const users = await listEntities(db.pool, now, { kind: 'user', ...everyone }, nowhere);
+      const names = users.items.map(({ name }) => name);
+      expect(names).toEqual(
+        expect.arrayContaining(['deploy', 'intern', 'inventario', 'j.mamani', 'm.condori']),
+      );
+      const { rows } = await db.pool.query<{ name: string }>(
+        `SELECT DISTINCT user_name AS name FROM events WHERE user_name IS NOT NULL`,
+      );
+      // The sprays of the demo try names such as oracle, postgres and administrador.
+      expect(rows.length).toBeGreaterThan(names.length + 10);
+      for (const tried of ['oracle', 'postgres', 'administrador', 'root', 'SYSTEM']) {
+        expect(names).not.toContain(tried);
+      }
+    });
   });
 
   it('links each alert to stored events', async () => {

@@ -323,6 +323,11 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
       monitor: HOST_SILENT,
       events: [],
       why: null,
+      // Who it is about, which nobody has said anything of yet.
+      about: [
+        expect.objectContaining({ kind: 'host', name: 'web-06', openAlerts: 1, stated: false }),
+      ],
+      countries: null,
     });
     expect(detail.alert).toMatchObject({
       ruleType: 'system',

@@ -27,6 +27,9 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
   return [
     { name: 'sign-in', path: '/login', auth: 'signed-out' },
     { name: 'overview', path: '/' },
+    { name: 'risk', path: '/risk' },
+    { name: 'addresses at risk', path: '/risk?kind=address' },
+    { name: 'one host', path: '/risk/host/db-01' },
     { name: 'alerts', path: '/alerts?range=30d' },
     { name: 'alert', path: `/alerts/${alert.id}` },
     { name: 'events', path: '/events' },

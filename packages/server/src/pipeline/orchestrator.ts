@@ -17,6 +17,7 @@
 import { performance } from 'node:perf_hooks';
 import type { Alert, NormalizedEvent } from '@centinela/shared';
 import { z } from 'zod';
+import { SeenNames } from '../context/seen.js';
 import { createEventIds, type EventIds } from './event-ids.js';
 import { ReorderBuffer, type Buffered } from './reorder.js';
 import type {
@@ -25,6 +26,7 @@ import type {
   AlertSink,
   CheckpointStore,
   Detector,
+  EntityDirectory,
   EventCompleter,
   EventReader,
   EventStore,
@@ -175,6 +177,8 @@ export interface PipelineComponents {
   eventReader?: EventReader;
   /** Completes events with what earlier ones say, before they are stored (S15b). */
   completer?: EventCompleter;
+  /** The inventory of hosts and users (S28). */
+  directory?: EntityDirectory;
 }
 
 export interface RestoreSummary {
@@ -316,6 +320,7 @@ export type BackgroundWork =
   | 'event-refusal-report'
   | 'event-completion'
   | 'stream-counters'
+  | 'entity-directory'
   | 'left-out-counters';
 
 /** What the server's log says for each `BackgroundWork` that failed. */
@@ -325,6 +330,7 @@ export const BACKGROUND_WORK_FAILED: Readonly<Record<BackgroundWork, string>> = 
   'event-refusal-report': 'reporting the events the database refused failed',
   'event-completion': 'looking for the parents of new processes failed; they are as logged',
   'stream-counters': "adding a call's counts to its stream failed; its events are stored",
+  'entity-directory': 'noting the hosts and users of a call failed; its events are stored',
   'left-out-counters': 'writing down what exceptions left out failed; it waits for the next write',
 };
 
@@ -352,7 +358,7 @@ export function createOrchestrator(
   const idleMs = options.reorder?.idleMs ?? DEFAULT_REORDER_IDLE_MS;
   const maxFutureSkewMs = options.maxFutureSkewMs ?? DEFAULT_MAX_FUTURE_SKEW_MS;
   const { parsers, eventStore, detector, alertSink, publisher } = components;
-  const { streams, checkpoints, eventReader, completer } = components;
+  const { streams, checkpoints, eventReader, completer, directory } = components;
 
   const buffer = new ReorderBuffer({
     windowMs: options.reorder?.windowMs ?? DEFAULT_REORDER_WINDOW_MS,
@@ -537,6 +543,8 @@ export function createOrchestrator(
     newestEventTime: number | undefined;
     /** What the accepted events are for the rules (S29). */
     arrivals: Set<string>;
+    /** The hosts and users of the accepted events (S28). */
+    names: SeenNames;
   }
 
   async function processBatch(
@@ -630,6 +638,7 @@ export function createOrchestrator(
         state.newestEventTime = eventTime;
       }
       for (const key of detector.arrivals?.(item.event.logsources) ?? []) state.arrivals.add(key);
+      if (directory) state.names.add(item.event);
     }
 
     const late = await admit(
@@ -663,6 +672,7 @@ export function createOrchestrator(
       newest: undefined,
       newestEventTime: undefined,
       arrivals: new Set(),
+      names: new SeenNames(ctx.host),
     };
     if (streams) {
       state.streamId = await streams.resolve({
@@ -714,6 +724,11 @@ export function createOrchestrator(
       } catch (err) {
         options.onBackgroundError?.(err, 'stream-counters');
       }
+    }
+    try {
+      await directory?.note(state.names, ctx.receivedAt);
+    } catch (err) {
+      options.onBackgroundError?.(err, 'entity-directory');
     }
     summary.durationMs = Math.round((performance.now() - started) * 100) / 100;
     return summary;

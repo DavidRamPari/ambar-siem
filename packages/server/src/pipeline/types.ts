@@ -84,6 +84,21 @@ export interface StreamRegistry {
   record(id: string, counts: StreamCounts): Promise<void>;
 }
 
+/** A name in what arrives (S28): a host, or an account that got in or ran something. */
+export interface SeenName {
+  kind: 'host' | 'user';
+  /** As the event writes it. */
+  name: string;
+  /** Who answers for the name: the host of the event, or who sent it when it is a host. */
+  by: string;
+}
+
+/** The inventory of hosts and users, as the pipeline writes it (ARCHITECTURE §8.11). */
+export interface EntityDirectory {
+  /** Note the names of one call, received at `at`. */
+  note(names: Iterable<SeenName>, at: Date): Promise<void>;
+}
+
 export type ParseResult =
   { ok: true; event: Omit<NormalizedEvent, 'id' | 'ingestedAt'> } | { ok: false; reason: string };
 
