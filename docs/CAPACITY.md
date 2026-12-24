@@ -18,7 +18,7 @@ The second column is worked out from the first. The rows are loads of the same t
 
 - **Disk.** A million events take 0.95 GB once their day has ended, three quarters of it rows and one quarter indexes. The day in course takes a tenth more.
 - **Ingest.** Between 8,000 and 8,600 events per second with everything included, as fast with two million events stored as with none. Seven tenths of that time go to storing them, and most of it to writing down their words.
-- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs. A part of a word, which no index helps, takes half a second for each day. The Overview and Hosts take longer because they count every event of their range: 0.44 s for 30 days of seven hosts.
+- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs, and under a tenth of a second in [ninety days of 35 hosts](#ninety-days-of-35-hosts-s18) that do not fit in memory. A part of a word, which no index helps, takes half a second for each day. The Overview and Hosts take longer because they count every event of their range: 0.44 s for 30 days of seven hosts.
 - **Archive.** With one, the days that leave the database take a tenth of that in files. A day of 35 hosts comes back in 40 seconds.
 - **The disk runs out long before the speed.** An organization of 35 hosts like the demo's writes about 345,000 events a day, four a second, and the server takes that whole day in under a minute.
 
@@ -452,18 +452,67 @@ A day of 35 hosts arrived, as fast as it could, while the larger of the two was 
 
 Those rows are to be compared with each other: they were measured one after another. The 35 hosts write four events a second.
 
+## Ninety days of 35 hosts (S18)
+
+The size that the phase aims at, on a small machine: a laptop with a Core i5-8365U of 2019, in a container with two of its cores, 3 GB of memory and an SSD ([decisions/S18.md](decisions/S18.md#s18-06--ninety-days-of-35-hosts-on-a-laptop-2026-12-24-s18)). Everywhere else in this document the events fit in memory. Here nine of every ten have to come from the disk.
+
+| | |
+| --- | ---: |
+| Events that went in | 31,051,291 |
+| Events a second, with everything and with the pauses that kept the laptop cool | 5,900 |
+| Disk they took, with their indexes | 30.4 GB |
+| A million events | 0.98 GB |
+| Days that the retention took away, each to its file | 10 |
+| Each of them | 18 s |
+| The ten files | 290 MB |
+| Events left to search | 27,706,247 in 27.1 GB |
+
+Everything that the dashboard asks for, over the 80 days that were left:
+
+| Asked for (median of five) | Before S20-13 | Now |
+| --- | ---: | ---: |
+| Events, last 24 hours | | 9.6 ms |
+| Events, failed, last 7 days | 19 ms | 21 ms |
+| Events, a quiet host, last 24 hours | 6.8 ms | 11 ms |
+| Events, a host with no events, whole period | 32 ms | 51 ms |
+| Events, a rare user, whole period | | 14 ms |
+| Events, a rare address, whole period | | 11 ms |
+| Events, a common word (session), whole period | 454 ms | 39 ms |
+| Events, an uncommon word (deploy), whole period | 285 ms | 25 ms |
+| Events, a rare word (sekurlsa), whole period | 18 ms | 32 ms |
+| Events, a word that is nowhere, whole period | 11 ms | 37 ms |
+| Events, a field (`LogonType:7`), whole period | 167 s | 31 ms |
+| Events, a program (`process.name:certutil.exe`), whole period | 26 ms | 22 ms |
+| Events, `failure not ip:10.0.0.0/8 not user:(root or admin)`, last 7 days | 706 ms | 24 ms |
+| Events, part of a word (`*katz*`), last 24 hours | | 2.5 s |
+| The six fields beside the events, last 24 hours and last 30 days | | 280 ms |
+| Events over time, last 24 hours | | 66 ms |
+| Events over time, last 30 days | | 1.3 s |
+| Events over time, `outcome:success`, last 30 days | 26 s | 12.5 s |
+| Overview, last 24 hours | | 143 ms |
+| Overview, last 7 days | | 0.88 s |
+| Overview, last 30 days | | 4.0 s |
+| ATT&CK matrix, last 30 days | | 15 ms |
+| Alerts, last 30 days | | 5.2 ms |
+| Events of one alert | | 14 ms |
+| Hosts | | 184 ms |
+
+- **A page of events takes less than a tenth of a second,** whatever is looked for, when an index knows it. The slowest took almost three minutes, because PostgreSQL chose to read the events one by one ([S20-13](decisions/S20.md#s20-13--which-way-is-shorter-is-looked-at-and-not-guessed-2026-12-24-s20)). What was already fast pays from 2 to 26 ms for the look at the newest thousand events that says which way to go. The rows without a number before did not change.
+- **What has to read many events takes seconds.** A part of a word reads its day, 345,000 events. Counting thirty days of something that nearly every event says reads ten million, which are 10 GB, from the disk. The Overview of thirty days counts them too, by their indexes.
+- **PostgreSQL needs more shared memory than Docker gives,** or the Overview of thirty days fails ([S18-06](decisions/S18.md#s18-06--ninety-days-of-35-hosts-on-a-laptop-2026-12-24-s18)).
+
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
 - **Disk.** Under 1 GB per million events, indexes included. It was 1.66 GB when this was written and is 0.95 since S20b.
-- **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is already met with two million events.
+- **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. On a laptop with 3 GB of memory for them, every page of events and everything about the last 24 hours and the last 7 days is, but for a part of a word (2.5 s). What counts thirty days is not: 1.3 s for the chart, 4 for the Overview and 12.5 for the chart of what nearly every event says. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is met for all that an index knows.
 - **Retention.** A day removed in under a second while events keep arriving, and its disk given back. Met by S19.
 - **Ingest.** It was to be no slower than in S18, and it is not: side by side, the server takes in an eighth fewer events a second than before the search language. It is two thousand times what 35 hosts write, so an event found by anything it says is worth more (S20b-05).
 
 ## What is not measured
 
-- **10 and 100 million events.** This machine has no room for them (S18-03). The command needs only `--days` and `--sites`.
-- **A slow disk.** Both databases fit in the machine's memory, so no number here has to wait for one. The first run of each search comes closest.
+- **100 million events.** They ask for 100 GB of disk. The command needs only `--days` and `--sites`.
+- **A disk that spins.** Where the events do not fit in memory, they come from an SSD.
 - **Several people at once in the rest of the dashboard.** Searches were measured while events arrive; the Overview and Hosts were not.
 - **A real organization.** The lab's own installation can be measured with `--reuse` on a copy of its database.
 
