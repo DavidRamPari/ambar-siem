@@ -27,11 +27,11 @@
       ],
       "false_positives": [
         "El campo falsepositives de la regla indica 'Unknown'; no se conocen usos legítimos frecuentes.",
-        "Ordinales legítimos entre 655 y 6569 o 65500-65699 en alguna DLL de terceros, que coinciden con '#655' o '#656'.",
+        "Ordinales legítimos que empiezan por 655 o 656 (655, 656, 6550-6569 o 65500-65535) en alguna DLL de terceros, que coinciden con '#655' o '#656'.",
         "Rutas o nombres de archivo con '#-', '#+' o '#0' en el CommandLine de software interno o instaladores."
       ],
       "response_steps": [
-        "Confirme la malicia: analice la DLL en sandbox y valide la exportación invocada con el ordinal normalizado.",
+        "Confirme que es maliciosa: analice la DLL en sandbox y valide la exportación invocada con el ordinal normalizado.",
         "Si se confirma, aísle el endpoint desde el EDR y preserve la DLL, la memoria y los registros relevantes.",
         "Bloquee el hash de la DLL y los dominios o IPs contactados; busque el indicador en otros hosts.",
         "Elimine la DLL y los mecanismos de persistencia asociados (tareas, claves Run, servicios) tras documentarlos.",
@@ -53,7 +53,7 @@
       ],
       "false_positives": [
         "The rule's falsepositives field says 'Unknown'; no common legitimate use is known.",
-        "Legitimate ordinals such as 655-6569 or 65500-65699 in a third-party DLL, which match '#655' or '#656'.",
+        "Legitimate ordinals that start with 655 or 656 (655, 656, 6550-6569 or 65500-65535) in a third-party DLL, which match '#655' or '#656'.",
         "Paths or file names containing '#-', '#+' or '#0' in internal software or installer command lines."
       ],
       "response_steps": [

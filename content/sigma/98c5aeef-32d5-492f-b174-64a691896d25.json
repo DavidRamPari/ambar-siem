@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Confirme con el responsable del host o con el equipo de cambios si la modificación estaba autorizada.",
-        "Si es maliciosa, aísle el endpoint y preserve evidencia: el SDDL original (sc sdshow ejecutado como SYSTEM), la clave del registro y el binario del servicio.",
+        "Si es maliciosa, aísle el endpoint y preserve evidencia: el SDDL actual (sc sdshow ejecutado como SYSTEM), la clave del registro y el binario del servicio.",
         "Restaure un SDDL estándar o elimine el servicio malicioso solo después de recolectar evidencia. Puede requerir contexto SYSTEM si hay denegaciones para BA.",
         "Restablezca las credenciales usadas, busque otros mecanismos de persistencia y aplique la búsqueda de IOC en toda la flota."
       ],

@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Valide la instalación con el responsable de TI o del MSP antes de actuar. Si está autorizada, documéntela y considere una exclusión limitada al servidor aprobado.",
-        "Si no está autorizada, aísle el endpoint de la red y bloquee el servidor SimpleHelp remoto en el firewall o en el proxy.",
-        "Preserve evidencia (carpeta JWrapper, logs del servicio, memoria) y luego detenga y desinstale el servicio.",
+        "Si no está autorizada, capture la memoria si es posible, aísle el endpoint de la red y bloquee el servidor SimpleHelp remoto en el firewall o en el proxy.",
+        "Preserve evidencia (carpeta JWrapper, logs del servicio) y luego detenga y desinstale el servicio.",
         "Restablezca las credenciales expuestas, busque otros mecanismos de persistencia y recupere el host desde una imagen confiable si hubo actividad posterior."
       ],
       "severity_rationale": "El nivel medio es adecuado porque la herramienta es legítima y de uso frecuente, aunque también sirve como canal de C2 persistente si nadie la autorizó."
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Check the install with the IT or MSP owner before acting. If it is authorized, document it and consider a narrow exclusion for the approved server.",
-        "If it is unauthorized, isolate the endpoint and block the remote SimpleHelp server at the firewall or proxy.",
-        "Preserve evidence (JWrapper folder, service logs, memory), then stop and uninstall the service.",
+        "If it is unauthorized, capture memory if possible, then isolate the endpoint and block the remote SimpleHelp server at the firewall or proxy.",
+        "Preserve evidence (JWrapper folder, service logs), then stop and uninstall the service.",
         "Reset exposed credentials, hunt for other persistence, and rebuild the host from a trusted image if there was follow-on activity."
       ],
       "severity_rationale": "Medium fits because the tool is legitimate and common, but it also gives an attacker a persistent C2 channel when no one authorized it."

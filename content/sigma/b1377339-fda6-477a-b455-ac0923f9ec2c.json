@@ -23,7 +23,7 @@
         "Verifique el User y el host: ¿es una cuenta de TI autorizada o SYSTEM ejecutado por un instalador conocido?",
         "Obtenga el hash y la firma digital del binario AnyDesk; confirme que es AnyDesk legítimo y si su instalación fue aprobada.",
         "Busque en el mismo host, +/- 15 minutos, descargas de anydesk.exe, ejecuciones con --install o --start-with-win, creación de servicios y cuentas nuevas.",
-        "Revise los logs de AnyDesk (ad.trace, connection_trace.txt en %ProgramData%\\AnyDesk) para ver conexiones entrantes y sus IDs de origen.",
+        "Revise los logs de AnyDesk (ad.trace en %AppData%\\AnyDesk; ad_svc.trace y connection_trace.txt en %ProgramData%\\AnyDesk) para ver conexiones entrantes y sus IDs de origen.",
         "Busque el mismo CommandLine o contraseña en otros endpoints y alertas previas para el mismo usuario o host."
       ],
       "false_positives": [
@@ -49,7 +49,7 @@
         "Check the User and the host. Is this an authorized IT account, or SYSTEM running under a known installer?",
         "Get the hash and digital signature of the AnyDesk binary. Confirm it is genuine AnyDesk and that its installation was approved.",
         "On the same host within +/- 15 minutes, look for anydesk.exe downloads, runs with --install or --start-with-win, new services and new accounts.",
-        "Review the AnyDesk logs (ad.trace and connection_trace.txt in %ProgramData%\\AnyDesk) for inbound connections and their source IDs.",
+        "Review the AnyDesk logs (ad.trace in %AppData%\\AnyDesk; ad_svc.trace and connection_trace.txt in %ProgramData%\\AnyDesk) for inbound connections and their source IDs.",
         "Search other endpoints for the same CommandLine or password, and check earlier alerts for the same user or host."
       ],
       "false_positives": [

@@ -32,7 +32,7 @@
         "Aplicaciones por usuario instaladas en AppData\\Roaming que registran sus propias extensiones."
       ],
       "response_steps": [
-        "Confirme la malicia revisando el hash, la firma y el comportamiento de la DLL antes de actuar.",
+        "Confirme que es maliciosa revisando el hash, la firma y el comportamiento de la DLL antes de actuar.",
         "Si se confirma, aísle el endpoint con el EDR y finalice el proceso regsvr32 y sus hijos.",
         "Preserve la DLL y artefactos relacionados para análisis; luego elimínelos y revise persistencia (Run keys, tareas programadas, registros COM).",
         "Restablezca credenciales del usuario afectado si hubo ejecución exitosa y busque el mismo hash en otros hosts.",

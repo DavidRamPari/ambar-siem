@@ -24,6 +24,7 @@
         "Busque el mismo hash y FileVersion en otros endpoints y revise alertas previas para este host y este usuario."
       ],
       "false_positives": [
+        "AnyDesk 8.0.10 a 8.0.14: son posteriores a la 8.0.8 y ya llevan el certificado nuevo, pero coinciden con el prefijo '8.0.1' de la regla.",
         "Instalaciones legítimas de AnyDesk antiguas que no se actualizaron después de la revocación del certificado.",
         "Copias portables de AnyDesk usadas por soporte técnico o proveedores externos autorizados.",
         "Imágenes de sistema o paquetes de software desactualizados que despliegan una versión anterior a 8.0.8."
@@ -49,6 +50,7 @@
         "Hunt for the same hash and FileVersion on other endpoints and check earlier alerts for this host and user."
       ],
       "false_positives": [
+        "AnyDesk 8.0.10 to 8.0.14: they are newer than 8.0.8 and already carry the new certificate, but they match the rule's '8.0.1' prefix.",
         "Legitimate older AnyDesk installs that were never updated after the certificate revocation.",
         "Portable AnyDesk copies used by authorized helpdesk staff or third-party vendors.",
         "Outdated system images or software packages that deploy a version older than 8.0.8."

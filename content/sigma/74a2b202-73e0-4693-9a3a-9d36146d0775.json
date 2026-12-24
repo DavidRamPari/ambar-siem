@@ -20,7 +20,7 @@
       "triage_steps": [
         "Confirme si MeshCentral está autorizado en este endpoint. Verifique la ruta de ParentImage, la firma y el hash de meshagent.exe contra el inventario de TI.",
         "Revise la CommandLine del shell hijo y busque codificación (-enc), descargas, IEX, comandos de reconocimiento (whoami, net, nltest) o la creación de usuarios.",
-        "Identifique el abuelo de meshagent.exe (normalmente services.exe) y la fecha de instalación del servicio, para detectar instalaciones recientes o hechas por un usuario.",
+        "Identifique el padre de meshagent.exe (normalmente services.exe) y la fecha de instalación del servicio, para detectar instalaciones recientes o hechas por un usuario.",
         "Revise los procesos hijos del cmd o PowerShell en el mismo host durante +/- 15 minutos, incluidos los binarios nuevos que se hayan escrito en disco.",
         "Identifique el servidor MeshCentral al que se conecta el agente (archivo .msh, conexiones de red) y compárelo con los servidores aprobados.",
         "Busque alertas anteriores para este host y para el usuario, y busque meshagent.exe en otros endpoints."

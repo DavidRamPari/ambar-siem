@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Verifique con el administrador o dueño del host si la tarea y la URL son autorizadas antes de actuar.",
-        "Si es maliciosa, aísle el endpoint y bloquee el dominio o IP en proxy, DNS y firewall.",
-        "Exporte la definición de la tarea como evidencia y luego elimínela; capture memoria si es posible.",
+        "Si es maliciosa, capture la memoria si es posible, aísle el endpoint y bloquee el dominio o IP en proxy, DNS y firewall.",
+        "Exporte la definición de la tarea como evidencia y luego elimínela.",
         "Busque otras formas de persistencia (Run keys, servicios, WMI) y rote las credenciales del usuario afectado.",
         "Escanee el host con EDR, revise movimiento lateral y restaure desde una imagen confiable si hubo compromiso confirmado."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the administrator or host owner whether the task and URL are authorized before acting.",
-        "If malicious, isolate the endpoint and block the domain or IP at proxy, DNS and firewall.",
-        "Export the task definition as evidence, then delete it; capture memory if possible.",
+        "If malicious, capture memory if possible, then isolate the endpoint and block the domain or IP at proxy, DNS and firewall.",
+        "Export the task definition as evidence, then delete it.",
         "Check for other persistence (Run keys, services, WMI) and rotate the affected user's credentials.",
         "Run an EDR scan, review lateral movement and rebuild from a trusted image if compromise is confirmed."
       ],

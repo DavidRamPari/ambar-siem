@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Valide con el dueño del sistema o del software si el binario renombrado es esperado; si lo es, documente una exclusión por ruta y hash.",
-        "Si no es legítimo, aísle el endpoint y bloquee los dominios o IPs vistos en CommandLine.",
-        "Recolecte el binario, los archivos descargados o subidos y la memoria del proceso para análisis antes de eliminar nada.",
+        "Si no es legítimo, capture la memoria del proceso si es posible, aísle el endpoint y bloquee los dominios o IPs vistos en CommandLine.",
+        "Recolecte el binario y los archivos descargados o subidos para análisis antes de eliminar nada.",
         "Erradique los artefactos y mecanismos de persistencia identificados, y restablezca credenciales del usuario si hubo exfiltración posible.",
         "Busque el mismo indicador en toda la flota y recupere el equipo desde una línea base confiable si hubo compromiso."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Validate with the system or software owner whether the renamed binary is expected; if so, document an exclusion by path and hash.",
-        "If not legitimate, isolate the endpoint and block domains or IPs seen in CommandLine.",
-        "Collect the binary, downloaded or uploaded files and process memory for analysis before deleting anything.",
+        "If not legitimate, capture process memory if possible, then isolate the endpoint and block domains or IPs seen in CommandLine.",
+        "Collect the binary and downloaded or uploaded files for analysis before deleting anything.",
         "Remove identified artifacts and persistence, and reset the user's credentials if exfiltration was possible.",
         "Hunt for the same indicator fleet-wide and restore the host from a trusted baseline if compromise is confirmed."
       ],

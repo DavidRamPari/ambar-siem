@@ -14,13 +14,13 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se inició en un endpoint Windows un proceso cuyos metadatos PE corresponden a GoTo Opener o a cualquier binario firmado por LogMeIn, Inc. Puede ser soporte técnico legítimo o un canal de control remoto no autorizado.",
+      "summary": "Se inició en un endpoint Windows un proceso cuyos metadatos PE corresponden a GoTo Opener o a cualquier binario de LogMeIn, Inc. Puede ser soporte técnico legítimo o un canal de control remoto no autorizado.",
       "what_it_detects": "Eventos de creación de procesos donde Description o Product es exactamente 'GoTo Opener', o Company es 'LogMeIn, Inc.'. La condición sobre Company también captura otros productos de LogMeIn, como Rescue o LogMeIn Pro.",
       "why_it_matters": "Los atacantes usan software legítimo de escritorio remoto (ATT&CK T1219.002, Remote Desktop Software) para obtener control interactivo. Este tráfico suele pasar el control de aplicaciones y el proxy porque parece soporte técnico normal.",
       "triage_steps": [
         "Revise Image, CommandLine, Description, Product y Company para identificar qué producto de LogMeIn/GoTo se ejecutó y desde qué ruta (Downloads, Temp o AppData resultan sospechosas).",
         "Verifique la firma digital y el hash del binario; compárelos con versiones oficiales y con reputación interna.",
-        "Analice ParentImage: un navegador, cliente de correo o script sugiere descarga iniciada por el usuario; un proceso de Office o PowerShell es más sospechoso.",
+        "Analice ParentImage: un navegador o cliente de correo sugiere descarga iniciada por el usuario; un proceso de Office, PowerShell o un intérprete de scripts es más sospechoso.",
         "Confirme con el usuario y con la mesa de ayuda si existía un ticket o sesión de soporte autorizada en ese horario.",
         "Revise el mismo host +/- 15 minutos: procesos hijos del cliente remoto (cmd, powershell), nuevos servicios, creación de usuarios o herramientas de volcado de credenciales.",
         "Pivote en conexiones de red del proceso hacia dominios de GoTo/LogMeIn y revise si otros hosts o el mismo usuario ejecutaron la herramienta recientemente.",
