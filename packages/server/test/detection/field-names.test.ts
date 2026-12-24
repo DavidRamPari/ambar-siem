@@ -1,7 +1,7 @@
 /**
  * Field names without regard to ASCII case (ARCHITECTURE §5.3, S11): shippers rename keys,
  * so a rule's `CommandLine` must find an event key `commandline`. The exact spelling wins;
- * otherwise the first key in the event's own order; only A to Z fold.
+ * otherwise the key that sorts first, whatever the order of the event's keys; only A to Z fold.
  */
 import { join } from 'node:path';
 import type { NormalizedEvent } from '@centinela/shared';
@@ -24,10 +24,14 @@ describe('the event view', () => {
     expect(lower.text('ParentImage')).toBeUndefined();
   });
 
-  it('prefers the exact spelling, then the first key in the event order', () => {
+  it('prefers the exact spelling, then the key that sorts first (S18-S31 review)', () => {
     expect(view({ commandline: 'first', CommandLine: 'exact' }).text('CommandLine')).toBe('exact');
-    expect(view({ COMMANDLINE: 'first', commandline: 'second' }).text('CommandLine')).toBe('first');
-    expect(view({ commandline: 'first', COMMANDLINE: 'second' }).text('CommandLine')).toBe('first');
+    // The same whatever the order of the keys, which the database does not keep.
+    for (const name of ['CommandLine', 'commandLINE']) {
+      expect(view({ COMMANDLINE: 'capitals', commandline: 'small' }).text(name)).toBe('capitals');
+      expect(view({ commandline: 'small', COMMANDLINE: 'capitals' }).text(name)).toBe('capitals');
+      expect(view({ commandLine: 'b', Commandline: 'a', commandline: 'c' }).text(name)).toBe('a');
+    }
   });
 
   it('folds A to Z only', () => {

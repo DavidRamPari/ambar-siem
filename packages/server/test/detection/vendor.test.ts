@@ -239,6 +239,32 @@ describe('what is not taken', () => {
     expect(plan).toThrow('is neither a file nor a folder');
   });
 
+  it('what a link leads to, where a folder or the file of field names should be (S18-S31 review)', () => {
+    // What is outside the repository of SigmaHQ, and would be copied among the rules.
+    const outside = join(scratch, `outside-${runs}`);
+    write(outside, 'config.json', '{"auths":{"registry.example":{"auth":"c2VjcmV0"}}}');
+    write(outside, 'windows/key.yml', rule('Key', WINDOWS));
+    write(outside, `${CREATED.slice(0, -4)}/config.json`, '{"auths":{}}');
+    const samples = `regression_data/${upstreamPath(CREATED.slice(0, -4))}`;
+    const mapping = 'regression_data/pipelines/process_creation_fieldmapping.yml';
+    const links: Array<[path: string, to: string]> = [
+      [samples, outside],
+      [mapping, join(outside, 'config.json')],
+      ['rules/web/product', join(outside, 'windows')],
+      ['rules-emerging-threats', outside],
+      ['regression_data/rules', outside],
+    ];
+    for (const [path, to] of links) {
+      const kept = join(scratch, `kept-${runs}`);
+      execFileSync('mv', [join(upstream, path), kept]);
+      symlinkSync(to, join(upstream, path));
+      expect(plan, path).toThrow('is a link, or below one');
+      rmSync(join(upstream, path));
+      execFileSync('mv', [kept, join(upstream, path)]);
+    }
+    expect([...plan().files.keys()].filter((path) => path.includes('config'))).toEqual([]);
+  });
+
   it('leaves everything as it was when it stops', () => {
     update();
     const before = listRuleFiles(rulesDir);

@@ -165,9 +165,29 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
     throw new ArchiveError('missing', `${folder} does not have ${eventsName(newest)}`);
   }
 
-  /** Whether the files of a day are where they were: somebody can have removed them by hand. */
-  async function hasFiles(folder: string, files: readonly ArchiveFile[]): Promise<boolean> {
-    for (const file of files) if (!(await hasArchiveFile(folder, file))) return false;
+  /**
+   * Whether the files of a day are where they were and as they were written: somebody can have
+   * removed them by hand, and a disk, or whoever writes in the folder, can have changed them.
+   * The day in the database is about to leave on their word, and it may be the only copy.
+   */
+  async function hasFiles(
+    folder: string,
+    files: readonly ArchiveFile[],
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    for (const file of files) {
+      try {
+        await checkArchiveFile(folder, file, signal);
+      } catch (err) {
+        const problem = err instanceof ArchiveError ? err.problem : null;
+        if (problem !== 'missing' && problem !== 'changed') throw err;
+        log.warn(
+          { err, day: file.day, part: file.part },
+          'a file of a day that is back is gone or was changed; the day is written again',
+        );
+        return false;
+      }
+    }
     return files.length > 0;
   }
 
@@ -189,7 +209,7 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
     const files = await readDayFiles(pool, day);
     const back = (await readAskedDays(pool)).find((asked) => asked.day === day && asked.until);
     const events = await countEvents(pool, table);
-    const inFiles = events === back?.events && (await hasFiles(folder, files));
+    const inFiles = events === back?.events && (await hasFiles(folder, files, signal));
     if (events === 0 || inFiles) return { events, file: null, replaces: [] };
     const part = await nextPart(folder, day, files);
     const pages = readStoredEvents(pool, table, signal);

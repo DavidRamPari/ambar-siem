@@ -10,8 +10,13 @@ import {
   type FieldValue,
 } from './events.js';
 
-/** A UTC day, `2026-09-23`: events are kept, and leave, by days of the time they say. */
-export const eventDaySchema = z.iso.date();
+/**
+ * A UTC day, `2026-09-23`: events are kept, and leave, by days of the time they say. Not of
+ * the year 0000, which is a date for ISO 8601 and none for PostgreSQL.
+ */
+export const eventDaySchema = z.iso.date().refine((day) => !day.startsWith('0000'), {
+  message: 'must be a day of the year 0001 or later',
+});
 
 /** The most days that can be asked for at once, a little more than a year. */
 export const MAX_RESTORE_DAYS = 400;

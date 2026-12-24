@@ -16,6 +16,7 @@
  * an outage, would lose its windows between one request and the next.
  */
 import { MAX_ALERT_EVENTS } from '@centinela/shared';
+import { oldestKey } from '../../oldest-key.js';
 import { groupsSchema, type GroupSnapshot } from '../snapshot.js';
 import type { CompiledCorrelation } from '../types.js';
 import { MAX_KEPT, meets } from './settings.js';
@@ -149,11 +150,15 @@ export function firingOf(
   };
 }
 
-/** Keep a map of groups in its bounds before one more is added: the oldest goes. */
-export function makeRoom(groups: Map<string, unknown>): void {
-  if (groups.size < MAX_GROUPS_PER_CORRELATION) return;
-  const oldest = groups.keys().next();
-  if (!oldest.done) groups.delete(oldest.value);
+/**
+ * Keep a map of groups in its bounds before one more is added: the oldest goes, and its key
+ * is what this returns.
+ */
+export function makeRoom(groups: Map<string, unknown>): string | undefined {
+  if (groups.size < MAX_GROUPS_PER_CORRELATION) return undefined;
+  const oldest = oldestKey(groups);
+  if (oldest !== undefined) groups.delete(oldest);
+  return oldest;
 }
 
 /** Each event once, oldest first, and the newest when they are more than an alert can hold. */

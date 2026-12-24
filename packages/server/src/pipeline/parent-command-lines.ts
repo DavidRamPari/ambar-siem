@@ -28,6 +28,7 @@ import {
   type NormalizedEvent,
   type SourceType,
 } from '@centinela/shared';
+import { oldestKey } from '../oldest-key.js';
 import type { EventCompleter } from './types.js';
 
 /** What names a process: Sysmon's GUID and the process ID, on one host, through one source. */
@@ -145,10 +146,8 @@ class CommandLines {
   }
 
   private removeOldest(from: Map<string, string>): void {
-    for (const name of from.keys()) {
-      this.remove(from, name);
-      return;
-    }
+    const name = oldestKey(from);
+    if (name !== undefined) this.remove(from, name);
   }
 
   private remove(from: Map<string, string>, name: string): void {

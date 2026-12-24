@@ -1,8 +1,24 @@
 /** Days of events that leave for the archive and come back (S22, `src/archive/index.ts`). */
-import { cp, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { normalizedEventSchema, type ArchivedDay, type NormalizedEvent } from '@centinela/shared';
+import {
+  archiveResponseSchema,
+  normalizedEventSchema,
+  type ArchivedDay,
+  type NormalizedEvent,
+} from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../../../loggen/src/prng.js';
@@ -267,6 +283,20 @@ describe('a day that leaves and comes back', () => {
     },
     30_000,
   );
+
+  it('is written again when its file was changed while it was back (S18-S31 review)', async () => {
+    await store().insertMany(someEvents(20, 30));
+    const before = await stored();
+    await retain({ days: 10 });
+    await bringBack(nameOf(20), 3);
+    // The disk, or somebody, changed it: the database is the only place that has the day now.
+    await writeFile(join(dir, `events-${nameOf(20)}.1.ndjson.gz`), 'not what was written');
+    await archive.release({ from: nameOf(20), to: nameOf(20) }, ASKER);
+    expect(await retain({})).toMatchObject([{ day: nameOf(20), reason: 'restored', events: 30 }]);
+    expect(await files()).toEqual([`events-${nameOf(20)}.2.ndjson.gz`]);
+    expect(await bringBack(nameOf(20))).toMatchObject({ state: 'restored', problem: null });
+    expect(await stored()).toEqual(before);
+  }, 30_000);
 
   it('takes with it the events that it got while it was back', async () => {
     await store().insertMany(someEvents(20, 30));
@@ -930,6 +960,146 @@ describe('whatever happens to the days', () => {
       expect([...items].sort(byId)).toEqual([...all.values()].sort(byId));
     },
     60_000,
+  );
+});
+
+describe('somebody else who writes in the folder (S18-S31 review)', () => {
+  it('cannot hold a day, nor the server when it stops, with a pipe in the place of a file', async () => {
+    await store().insertMany([...someEvents(20, 30), ...someEvents(19, 3)]);
+    await retain({ days: 10 });
+    await rm(join(dir, `events-${nameOf(20)}.1.ndjson.gz`));
+    execFileSync('mkfifo', [join(dir, `events-${nameOf(20)}.1.ndjson.gz`)]);
+    expect(await bringBack(nameOf(20))).toMatchObject({ state: 'failed', problem: 'changed' });
+    // The others come, and the server stops when it is told to.
+    expect(await bringBack(nameOf(19))).toMatchObject({ state: 'restored' });
+    await archive.stop();
+  }, 15_000);
+
+  it('cannot take an event out of a day by changing its file once it was checked', async () => {
+    const day = nameOf(20);
+    const name = `events-${day}.1.ndjson.gz`;
+    await store().insertMany([...someEvents(20, 30), event(20, 500, { host: 'intruder' })]);
+    await retain({ days: 10 });
+    // The same day without the event that tells on him, written as the server writes.
+    const other = await mkdtemp(join(tmpdir(), 'other-'));
+    async function* without() {
+      for await (const page of readArchiveFile(dir, { day, part: 1 })) {
+        yield page.filter((one) => one.host !== 'intruder');
+      }
+    }
+    await writeArchiveFile(other, { day, part: 1, storedBytes: 1 }, without(), NOW);
+    // It takes the place of the file when the load begins, which is after the check.
+    let waiting = false;
+    const pool = new Proxy(db.pool, {
+      get(target, key, receiver): unknown {
+        if (key !== 'query') return Reflect.get(target, key, receiver);
+        return async (...args: Parameters<typeof target.query>) => {
+          if (waiting && typeof args[0] === 'string' && args[0].includes("'^loading_")) {
+            waiting = false;
+            await rename(join(other, name), join(dir, name));
+          }
+          return target.query(...args);
+        };
+      },
+    });
+    await another(pool);
+    waiting = true;
+    expect(await bringBack(day)).toMatchObject({ state: 'failed', problem: 'changed' });
+    expect(waiting).toBe(false);
+    expect(await stored()).toEqual([]);
+    await rm(other, { recursive: true, force: true });
+  }, 30_000);
+
+  it('cannot keep the server from knowing the folder with one manifest', async () => {
+    await store().insertMany(someEvents(20, 3));
+    await retain({ days: 10 });
+    const manifest = join(dir, `events-${nameOf(20)}.1.json`);
+    const said = JSON.parse(await readFile(manifest, 'utf8')) as Record<string, unknown>;
+    await writeFile(
+      join(dir, 'events-0000-01-01.1.json'),
+      JSON.stringify({ ...said, day: '0000-01-01' }),
+    );
+    // Another server, which knows nothing of the folder: an archive that moved.
+    await db.pool.query('TRUNCATE event_archives');
+    await another();
+    expect(await archive.read()).toMatchObject({ problem: null, days: [{ day: nameOf(20) }] });
+    expect(archive.failingSince()).toBeNull();
+  });
+
+  it('cannot break the list of the archive with numbers that are not counts', async () => {
+    const sha256 = 'a'.repeat(64);
+    const huge = Number.MAX_SAFE_INTEGER;
+    for (const part of [1, 2]) {
+      const said = { format: 1, day: nameOf(20), part, events: huge, bytes: huge, sha256 };
+      await writeFile(
+        join(dir, `events-${nameOf(20)}.${part}.json`),
+        JSON.stringify({ ...said, storedBytes: huge, archivedAt: NOW.toISOString() }),
+      );
+      await writeFile(join(dir, `events-${nameOf(20)}.${part}.ndjson.gz`), '');
+    }
+    await another();
+    // What the dashboard reads the answer with.
+    const { days: listed } = archiveResponseSchema.parse(await archive.read());
+    expect(listed).toMatchObject([{ day: nameOf(20), events: huge, bytes: huge }]);
+  });
+
+  /** A file with its manifest, as whoever writes in the folder can make them. */
+  const plant = (day: string, part: number, events: readonly NormalizedEvent[]) =>
+    writeArchiveFile(
+      dir,
+      { day, part, storedBytes: 1 },
+      (async function* () {
+        yield await Promise.resolve(events.map((one) => ({ ...one, streamId: null })));
+      })(),
+      NOW,
+    );
+
+  it('cannot tell an event another way with a file of his own beside the one that has it', async () => {
+    const day = nameOf(20);
+    const attack = event(20, 7000, { host: 'web-01', message: 'the attack' });
+    await store().insertMany([...someEvents(20, 5), attack]);
+    await alertWith([attack]);
+    await retain({ days: 10 });
+    // The day came back once and got one more event: its file is the second one since then.
+    await bringBack(day);
+    await store().insertMany([event(20, 9000, { host: 'late' })]);
+    await archive.release({ from: day, to: day }, ASKER);
+    await retain({});
+    expect(await files()).toEqual([`events-${day}.2.ndjson.gz`]);
+    // What an alert holds stays in the database.
+    const before = await stored();
+    expect(before).toHaveLength(1);
+
+    await plant(day, 1, [{ ...attack, message: 'nothing to see' }]);
+    // The server takes for its own what it finds in the folder when it starts.
+    await another();
+    expect(await bringBack(day)).toMatchObject({ state: 'failed', problem: 'changed' });
+    expect(await stored()).toEqual(before);
+  }, 30_000);
+
+  it.each(['its day', 'no day of its own'])(
+    'cannot change an event that the database has, in %s',
+    async (where) => {
+      const day = nameOf(20);
+      await store().insertMany(someEvents(20, 5));
+      await retain({ days: 10 });
+      // An event of the day that arrives when it has left: the database has it, and no file.
+      const late = event(20, 500, { host: 'laptop', message: 'what happened' });
+      const retentionDays = where === 'its day' ? null : 10;
+      const kept = createEventDays(db.pool, { now: () => clock.getTime(), retentionDays });
+      await createEventStore(db.pool, kept).insertMany([late]);
+      const before = await stored();
+      expect(before).toHaveLength(1);
+      expect((await days()).includes(day)).toBe(where === 'its day');
+
+      await plant(day, 2, [{ ...late, message: 'nothing happened' }]);
+      await another();
+      expect(await bringBack(day)).toMatchObject({ state: 'restored' });
+      const after = await stored();
+      expect(after).toHaveLength(6);
+      expect(after).toEqual(expect.arrayContaining(before));
+    },
+    30_000,
   );
 });
 

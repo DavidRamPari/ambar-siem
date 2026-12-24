@@ -78,6 +78,16 @@ describe('/api/archive', () => {
     await request(app).get('/api/archive').query({ from: '2026-02-30' }).expect(400);
   });
 
+  it('answers 400 for a day that PostgreSQL has no name for (S18-S31 review)', async () => {
+    await request(app).get('/api/archive').query({ from: '0000-01-01' }).expect(400);
+    const range = { from: '0000-01-01', to: '0000-12-31' };
+    await request(app)
+      .post('/api/archive/restore')
+      .send({ ...range, keepDays: 7 })
+      .expect(400);
+    await request(app).post('/api/archive/release').send(range).expect(400);
+  });
+
   it('brings back the days of a range and lets them go, and the audit log has who did it', async () => {
     const range = { from: nameOf(30), to: nameOf(30) };
     const answer = await request(app)

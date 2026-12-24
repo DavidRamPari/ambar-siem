@@ -313,6 +313,24 @@ describe('the command line of a parent, for Sysmon for Linux', () => {
       expect(children.map(parentOf)).toEqual(['node', 'node job-1.js']);
     });
 
+    it('forgets the oldest as fast when it has been full for long (S18-S31 review)', async () => {
+      // As many as fit, of the shortest: 8 million characters are some 130,000 of these.
+      const parents = createParentCommandLines();
+      const batch = (from: number) =>
+        Array.from({ length: 1000 }, (_, i) => start({ n: from + i, commandLine: 'sh -c id' }));
+      for (let n = 0; n < 120_000; n += 1000) await parents.complete(batch(n));
+      // Every one more has the oldest forgotten, and to find it the places of those that left
+      // before were passed over each time: up to 160,000 of them, then few, then many again.
+      // These 300,000 took 30 seconds, a thousand of them from 3 ms to 226, and take one.
+      const started = performance.now();
+      for (let n = 120_000; n < 420_000; n += 1000) await parents.complete(batch(n));
+      expect(performance.now() - started).toBeLessThan(6000);
+      const child = start(shell, { n: 419_999, commandLine: 'sh -c id' });
+      const old = start(shell, { n: 10, commandLine: 'sh -c id' });
+      await parents.complete([child, old]);
+      expect([child, old].map(parentOf)).toEqual(['sh -c id', 'sh']);
+    }, 60_000);
+
     it('does not count one process twice', async () => {
       const parents = createParentCommandLines({ maxCharacters: 4 * size(a) });
       for (let i = 0; i < 50; i += 1) await parents.complete([start(a)]);
