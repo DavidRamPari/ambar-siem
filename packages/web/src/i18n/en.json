@@ -26,6 +26,7 @@
     "ingest": "Ingest",
     "hosts": "Hosts",
     "connectors": "Connectors",
+    "threats": "Threat lists",
     "security": "Security",
     "groups": {
       "watch": "Watch",
@@ -150,7 +151,11 @@
         "exception_update": "Exception changed",
         "exception_end": "Exception ended",
         "entity_update": "Inventory changed",
-        "entity_import": "Inventory loaded from a file"
+        "entity_import": "Inventory loaded from a file",
+        "indicators_create": "Threat list added",
+        "indicators_update": "Threat list changed",
+        "indicators_import": "File brought to a threat list",
+        "indicators_delete": "Threat list deleted"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
@@ -340,6 +345,10 @@
     "m365": {
       "name": "Microsoft 365",
       "what": "Sign-ins and changes to the accounts of the organization."
+    },
+    "threat_lists": {
+      "name": "Threat lists",
+      "what": "Addresses, names and files that others found in attacks. Bring one from a file."
     }
   },
   "outcomes": {
@@ -383,6 +392,10 @@
     "risk": {
       "title": "Risk",
       "description": "Which host, user or address to look at first: those whose open alerts add up to the most points."
+    },
+    "threats": {
+      "title": "Threat lists",
+      "description": "Addresses, names and files that somebody calls dangerous. Every event is compared with them when it arrives."
     },
     "events": {
       "title": "Events",
@@ -901,7 +914,8 @@
       "go": {
         "hosts": "See the hosts",
         "add": "Add a host",
-        "connectors": "See the connectors"
+        "connectors": "See the connectors",
+        "lists": "Bring a list"
       },
       "loading": "Loading what to connect…"
     }
@@ -1955,5 +1969,130 @@
   "tabTitles": {
     "alert": "Alert",
     "rule": "Rule"
+  },
+  "threats": {
+    "add": "Add a list",
+    "loading": "Loading the lists",
+    "empty": "There are no lists yet",
+    "emptyHint": "Bring one from a file, with addresses, names of sites or hashes of files. Ámbar compares each event with it, and looks for it in what is already stored.",
+    "taken": "Another list has that name.",
+    "saved": "List saved",
+    "nothing": "Nothing yet",
+    "about": "About the list",
+    "events_one": "{{value}} event",
+    "events_other": "{{value}} events",
+    "last": "the last one {{when}}",
+    "count": {
+      "address_one": "{{value}} address",
+      "address_other": "{{value}} addresses",
+      "domain_one": "{{value}} name",
+      "domain_other": "{{value}} names",
+      "file_one": "{{value}} file",
+      "file_other": "{{value}} files"
+    },
+    "table": {
+      "name": "List",
+      "has": "What it has",
+      "found": "What it found",
+      "brought": "Last brought",
+      "state": "State"
+    },
+    "state": {
+      "on": "On",
+      "off": "Off",
+      "empty": "It has nothing yet",
+      "past": "Past its date",
+      "tooMany": "It finds too much",
+      "failed": "The search stopped; it starts again soon",
+      "waiting": "About to look in what is stored",
+      "running": "Looking in what is stored: {{percent}}%"
+    },
+    "new": {
+      "title": "New list",
+      "about": "Give it a name first. What it has comes next, from a file.",
+      "next": "Next"
+    },
+    "fields": {
+      "name": "Name",
+      "nameHint": "Each alert says it.",
+      "origin": "Where it comes from",
+      "originHint": "The address of the page, or who made it.",
+      "terms": "Terms of use",
+      "termsHint": "Many lists are free only for some uses. Write what theirs say.",
+      "days": "Good for how many days",
+      "daysHint": "After that nothing is compared with it until you bring it again. Leave it empty for no end."
+    },
+    "facts": {
+      "noMatches": "No event has had anything of it yet.",
+      "matches_one": "{{value}} event has had something of it.",
+      "matches_other": "{{value}} events have had something of it.",
+      "looked_one": "It was looked for in the {{value}} event stored since {{from}}.",
+      "looked_other": "It was looked for in the {{value}} events stored since {{from}}.",
+      "tooMany": "It was in {{value}} events of the past, so the search stopped. It probably has an address or a name that you use yourself. Take it out of the file, or turn the list off.",
+      "until": "It is good until {{date}}.",
+      "expired_one": "{{value}} of its entries is past its date.",
+      "expired_other": "{{value}} of its entries are past their date.",
+      "origin": "It comes from",
+      "enabled": "Compare the events with this list"
+    },
+    "bring": {
+      "title": "Bring what it has",
+      "again": "Bring a newer file",
+      "how": "One in each line: an address, a network, the name of a site or the hash of a file. CSV with a row of titles works too, and so do the files that most lists publish.",
+      "paste": "Paste it here",
+      "choose": "Choose a file",
+      "another": "Another file",
+      "mode": "What happens with what it had",
+      "modes": {
+        "replace": "In the place of what it has",
+        "add": "Added to what it has"
+      },
+      "look": "See what it has",
+      "apply": "Use it",
+      "tooLong": "The file is too long. The most is {{size}}.",
+      "done": "List updated: {{name}}",
+      "nothing": "There is nothing in it that can be used.",
+      "same": "The list has all of it already.",
+      "plan": "New: {{added}}. They leave: {{removed}}.",
+      "left": "Some lines cannot be used and stay out:",
+      "lines_one": "{{value}} line:",
+      "lines_other": "{{value}} lines:",
+      "example": "Line {{line}}:"
+    },
+    "problems": {
+      "url": "a whole web address, with its page. The same site can have pages that do no harm.",
+      "not-public": "an address of a private network, which is of anybody.",
+      "wide": "a network or a name so wide that it would take in half of the internet.",
+      "one-word": "a name of a single word, which is not one of the internet.",
+      "empty-file": "the hash that every empty file has.",
+      "unknown": "not an address, nor a name, nor a hash.",
+      "expired": "its date has already passed."
+    },
+    "inside": {
+      "title": "What it has",
+      "search": "Look for one by how it begins",
+      "none": "It has nothing that begins like that.",
+      "until": "Until {{date}}."
+    },
+    "delete": {
+      "ask": "Delete the list",
+      "sure": "The list does not come back. Its alerts stay.",
+      "yes": "Delete",
+      "done": "List deleted: {{name}}",
+      "failed": "It could not be deleted. Try again."
+    },
+    "known": {
+      "label": "In the threat lists",
+      "title": "In a threat list",
+      "isIn": "is in the list",
+      "under": {
+        "address": "is in {{value}}, a network of the list",
+        "domain": "is under {{value}}, a name of the list"
+      },
+      "since": "There since {{date}}.",
+      "more": "What it says"
+    },
+    "save": "Save",
+    "cancel": "Cancel"
   }
 }

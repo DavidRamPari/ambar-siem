@@ -26,6 +26,7 @@
     "ingest": "Ingesta",
     "hosts": "Hosts",
     "connectors": "Conectores",
+    "threats": "Listas de amenazas",
     "security": "Seguridad",
     "groups": {
       "watch": "Vigilar",
@@ -150,7 +151,11 @@
         "exception_update": "Excepción modificada",
         "exception_end": "Excepción terminada",
         "entity_update": "Inventario cambiado",
-        "entity_import": "Inventario cargado de un archivo"
+        "entity_import": "Inventario cargado de un archivo",
+        "indicators_create": "Lista de amenazas agregada",
+        "indicators_update": "Lista de amenazas cambiada",
+        "indicators_import": "Archivo cargado en una lista de amenazas",
+        "indicators_delete": "Lista de amenazas eliminada"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -340,6 +345,10 @@
     "m365": {
       "name": "Microsoft 365",
       "what": "Inicios de sesión y cambios en las cuentas de la organización."
+    },
+    "threat_lists": {
+      "name": "Listas de amenazas",
+      "what": "Direcciones, nombres y archivos que otros encontraron en ataques. Trae una desde un archivo."
     }
   },
   "outcomes": {
@@ -383,6 +392,10 @@
     "risk": {
       "title": "Riesgo",
       "description": "Qué host, usuario o dirección mirar primero: los que más puntos juntan con sus alertas abiertas."
+    },
+    "threats": {
+      "title": "Listas de amenazas",
+      "description": "Direcciones, nombres y archivos que alguien considera peligrosos. Cada evento se compara con ellos al llegar."
     },
     "events": {
       "title": "Eventos",
@@ -901,7 +914,8 @@
       "go": {
         "hosts": "Ver hosts",
         "add": "Agregar un host",
-        "connectors": "Ver conectores"
+        "connectors": "Ver conectores",
+        "lists": "Traer una lista"
       },
       "loading": "Cargando qué conectar…"
     }
@@ -1955,5 +1969,130 @@
   "tabTitles": {
     "alert": "Alerta",
     "rule": "Regla"
+  },
+  "threats": {
+    "add": "Agregar una lista",
+    "loading": "Cargando las listas",
+    "empty": "Todavía no hay listas",
+    "emptyHint": "Trae una desde un archivo, con direcciones, nombres de sitios o hashes de archivos. Ámbar compara cada evento con ella y la busca en lo que ya está guardado.",
+    "taken": "Otra lista ya tiene ese nombre.",
+    "saved": "Lista guardada",
+    "nothing": "Nada todavía",
+    "about": "Sobre la lista",
+    "events_one": "{{value}} evento",
+    "events_other": "{{value}} eventos",
+    "last": "el último, {{when}}",
+    "count": {
+      "address_one": "{{value}} dirección",
+      "address_other": "{{value}} direcciones",
+      "domain_one": "{{value}} nombre",
+      "domain_other": "{{value}} nombres",
+      "file_one": "{{value}} archivo",
+      "file_other": "{{value}} archivos"
+    },
+    "table": {
+      "name": "Lista",
+      "has": "Qué tiene",
+      "found": "Qué encontró",
+      "brought": "Se trajo",
+      "state": "Estado"
+    },
+    "state": {
+      "on": "Activa",
+      "off": "Apagada",
+      "empty": "Aún no tiene nada",
+      "past": "Ya venció",
+      "tooMany": "Encuentra demasiado",
+      "failed": "La búsqueda se detuvo; pronto empieza de nuevo",
+      "waiting": "Por buscar en lo guardado",
+      "running": "Buscando en lo guardado: {{percent}} %"
+    },
+    "new": {
+      "title": "Lista nueva",
+      "about": "Primero ponle un nombre. Lo que tiene viene después, de un archivo.",
+      "next": "Siguiente"
+    },
+    "fields": {
+      "name": "Nombre",
+      "nameHint": "Aparece en cada alerta.",
+      "origin": "De dónde viene",
+      "originHint": "La dirección de su página, o quién la hizo.",
+      "terms": "Condiciones de uso",
+      "termsHint": "Muchas listas son gratis solo para algunos usos. Anota lo que dicen las suyas.",
+      "days": "Cuántos días sirve",
+      "daysHint": "Después no se compara nada con ella hasta que la traigas de nuevo. Déjalo vacío si no vence."
+    },
+    "facts": {
+      "noMatches": "Ningún evento ha tenido algo de ella todavía.",
+      "matches_one": "{{value}} evento ha tenido algo de ella.",
+      "matches_other": "{{value}} eventos han tenido algo de ella.",
+      "looked_one": "Se buscó en el {{value}} evento guardado desde el {{from}}.",
+      "looked_other": "Se buscó en los {{value}} eventos guardados desde el {{from}}.",
+      "tooMany": "Estaba en {{value}} eventos del pasado, así que la búsqueda se detuvo. Es probable que tenga una dirección o un nombre que tú mismo usas. Quítalo del archivo o apaga la lista.",
+      "until": "Sirve hasta el {{date}}.",
+      "expired_one": "{{value}} de sus entradas ya venció.",
+      "expired_other": "{{value}} de sus entradas ya vencieron.",
+      "origin": "Viene de",
+      "enabled": "Comparar los eventos con esta lista"
+    },
+    "bring": {
+      "title": "Trae lo que tiene",
+      "again": "Trae un archivo más nuevo",
+      "how": "Uno por línea: una dirección, una red, el nombre de un sitio o el hash de un archivo. También sirve un CSV con una fila de títulos, y los archivos que publican la mayoría de las listas.",
+      "paste": "Pégalo aquí",
+      "choose": "Elegir un archivo",
+      "another": "Otro archivo",
+      "mode": "Qué pasa con lo que tenía",
+      "modes": {
+        "replace": "En lugar de lo que tiene",
+        "add": "Se suma a lo que tiene"
+      },
+      "look": "Ver qué tiene",
+      "apply": "Usarlo",
+      "tooLong": "El archivo es demasiado largo. Lo máximo es {{size}}.",
+      "done": "Lista actualizada: {{name}}",
+      "nothing": "No tiene nada que se pueda usar.",
+      "same": "La lista ya tiene todo esto.",
+      "plan": "Nuevos: {{added}}. Salen: {{removed}}.",
+      "left": "Algunas líneas no se pueden usar y quedan fuera:",
+      "lines_one": "{{value}} línea:",
+      "lines_other": "{{value}} líneas:",
+      "example": "Línea {{line}}:"
+    },
+    "problems": {
+      "url": "una dirección web completa, con su página. El mismo sitio puede tener páginas que no hacen daño.",
+      "not-public": "una dirección de una red privada, que es de cualquiera.",
+      "wide": "una red o un nombre tan amplio que abarcaría medio internet.",
+      "one-word": "un nombre de una sola palabra, que no es de internet.",
+      "empty-file": "el hash que tiene todo archivo vacío.",
+      "unknown": "no es una dirección, ni un nombre, ni un hash.",
+      "expired": "su fecha ya pasó."
+    },
+    "inside": {
+      "title": "Lo que tiene",
+      "search": "Busca uno por cómo empieza",
+      "none": "No tiene nada que empiece así.",
+      "until": "Hasta el {{date}}."
+    },
+    "delete": {
+      "ask": "Eliminar la lista",
+      "sure": "La lista no se puede recuperar. Sus alertas se quedan.",
+      "yes": "Eliminar",
+      "done": "Lista eliminada: {{name}}",
+      "failed": "No se pudo eliminar. Inténtalo otra vez."
+    },
+    "known": {
+      "label": "En las listas de amenazas",
+      "title": "En una lista de amenazas",
+      "isIn": "está en la lista",
+      "under": {
+        "address": "está en {{value}}, una red de la lista",
+        "domain": "está bajo {{value}}, un nombre de la lista"
+      },
+      "since": "Está ahí desde el {{date}}.",
+      "more": "Lo que dice"
+    },
+    "save": "Guardar",
+    "cancel": "Cancelar"
   }
 }

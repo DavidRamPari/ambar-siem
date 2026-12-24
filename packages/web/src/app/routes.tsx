@@ -23,6 +23,7 @@ import {
   RuleDetailPage,
   RulesPage,
   SecurityPage,
+  ThreatListsPage,
 } from './lazy-pages';
 import { PageError } from './PageError';
 
@@ -75,6 +76,7 @@ export const routes: RouteObject[] = [
           { path: 'ingest', element: <IngestPage /> },
           { path: 'hosts', element: <HostsPage /> },
           { path: 'connectors', element: <ConnectorsPage /> },
+          { path: 'threats', element: <ThreatListsPage /> },
           { path: 'security', element: <SecurityPage /> },
           { path: 'more', element: <MorePage /> },
           { path: '*', element: <NotFoundPage /> },

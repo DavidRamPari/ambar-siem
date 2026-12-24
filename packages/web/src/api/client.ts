@@ -115,7 +115,7 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   params?: QueryParams;
   json?: unknown;
-  text?: string;
+  text?: string | Blob;
   signal?: AbortSignal;
   /** Default true. False for the sign-in calls, whose `401` is an answer, not a lost session. */
   notifyUnauthorized?: boolean;
@@ -131,7 +131,7 @@ export async function apiRequest<T extends z.ZodType>(
   const csrf =
     method === 'GET' ? undefined : (readCookie(CSRF_COOKIE) ?? readCookie(LOCAL_CSRF_COOKIE));
   if (csrf) headers[CSRF_HEADER] = csrf;
-  let body: string | undefined;
+  let body: string | Blob | undefined;
   if (options.json !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(options.json);
