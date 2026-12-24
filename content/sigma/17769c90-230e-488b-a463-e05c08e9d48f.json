@@ -38,7 +38,7 @@
         "Restablece credenciales de la cuenta implicada si hay indicios de compromiso y revisa persistencia en el host.",
         "Considera bloquear cambios locales de exclusiones mediante Tamper Protection o políticas centralizadas."
       ],
-      "severity_rationale": "Medio es adecuado porque la acción debilita directamente el antivirus, pero también es una tarea administrativa habitual que requiere contexto para confirmar malicia."
+      "severity_rationale": "Medio es adecuado porque la acción debilita directamente el antivirus, pero también es una tarea administrativa habitual que requiere contexto para confirmar que es maliciosa."
     },
     "en": {
       "summary": "A process ran with a command line that uses Add-MpPreference or Set-MpPreference to add Microsoft Defender Antivirus exclusions. This may be legitimate admin work or an attacker preparing to run malware unscanned.",

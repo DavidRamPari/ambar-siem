@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Verifica con el dueño del host o el usuario si la ejecución era esperada y documenta la justificación.",
-        "Si hay indicios de reverse shell o una IP externa, aísla el endpoint y bloquea la IP o el dominio de destino en el perímetro.",
-        "Termina el proceso perl.exe y sus procesos hijo solo después de capturar la línea de comandos, el árbol de procesos y las conexiones activas.",
+        "Si hay indicios de reverse shell o una IP externa, anota las conexiones activas de perl.exe, aísla el endpoint y bloquea la IP o el dominio de destino en el perímetro.",
+        "Termina el proceso perl.exe y sus procesos hijo solo después de capturar la línea de comandos y el árbol de procesos.",
         "Busca persistencia (tareas programadas, servicios, claves Run) y archivos creados por la sesión. Restablece las credenciales del usuario afectado si es necesario.",
         "Si es legítimo y recurrente, crea una exclusión acotada por ParentImage, usuario y host, nunca solo por Image."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Ask the host owner or user whether the run was expected, and document the justification.",
-        "If you see signs of a reverse shell or an external IP, isolate the endpoint and block the destination IP or domain at the perimeter.",
-        "Kill perl.exe and its children only after you have captured the command line, the process tree and active connections.",
+        "If you see signs of a reverse shell or an external IP, record perl.exe's active connections, then isolate the endpoint and block the destination IP or domain at the perimeter.",
+        "Kill perl.exe and its children only after you have captured the command line and the process tree.",
         "Hunt for persistence (scheduled tasks, services, Run keys) and files the session dropped. Reset the user's credentials if needed.",
         "If the activity is legitimate and recurring, add a narrow exclusion scoped by ParentImage, user and host, never by Image alone."
       ],

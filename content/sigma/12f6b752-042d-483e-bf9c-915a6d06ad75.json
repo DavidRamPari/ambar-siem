@@ -29,7 +29,7 @@
       "false_positives": [
         "Administradores que apagan el firewall temporalmente para diagnosticar problemas de conectividad.",
         "Scripts de aprovisionamiento, imágenes doradas o laboratorios que desactivan el firewall durante la configuración.",
-        "Instaladores de software o herramientas de soporte de proveedores que lo apagan por error de diseño."
+        "Instaladores de software o herramientas de soporte de proveedores que lo apagan por diseño."
       ],
       "response_steps": [
         "Valide la actividad con el usuario o el propietario del sistema antes de actuar.",

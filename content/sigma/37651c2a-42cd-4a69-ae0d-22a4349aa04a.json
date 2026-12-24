@@ -36,7 +36,7 @@
         "Bloquee el hash y el origen de descarga; busque el mismo paquete en toda la flota.",
         "Restrinja la instalación de paquetes sin firmar mediante políticas (AppLocker/WDAC) en equipos que no sean de desarrollo."
       ],
-      "severity_rationale": "Media porque el uso de -AllowUnsigned es poco común y evita la validación de firmas, pero tiene usos legítimos de prueba que requieren contexto para confirmar malicia."
+      "severity_rationale": "Media porque el uso de -AllowUnsigned es poco común y evita la validación de firmas, pero tiene usos legítimos de prueba que requieren contexto para confirmar que es malicioso."
     },
     "en": {
       "summary": "PowerShell (powershell.exe or pwsh.exe) ran Add-AppxPackage or its alias Add-AppPackage with -AllowUnsigned, an attempt to install an unsigned AppX/MSIX package.",

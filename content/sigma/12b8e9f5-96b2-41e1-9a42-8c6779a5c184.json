@@ -13,7 +13,7 @@
   "playbook": {
     "es": {
       "summary": "El servicio PDQDeployRunner inició un proceso hijo sospechoso: un LOLBin, un binario en una ruta escribible o una línea de comandos con codificación, descargas o PowerShell oculto. Puede ser un despliegue legítimo o un abuso de PDQ Deploy para ejecutar código de forma remota.",
-      "what_it_detects": "Eventos de creación de procesos donde ParentImage contiene '\\PDQDeployRunner-' y el hijo cumple al menos una condición: Image termina en un binario como cmd.exe, certutil.exe, mshta.exe, rundll32.exe o wmic.exe; Image está en ProgramData, Users\\Public, Windows\\TEMP o AppData\\Local\\Temp; o CommandLine contiene -enc, -w hidden, DownloadString, FromBase64String, http, iex o Invoke-.",
+      "what_it_detects": "Eventos de creación de procesos donde ParentImage contiene '\\PDQDeployRunner-' y el hijo cumple al menos una condición: Image termina en un binario como cmd.exe, certutil.exe, mshta.exe, rundll32.exe o wmic.exe; Image está en ProgramData, Users\\Public, Windows\\TEMP o AppData\\Local\\Temp; o CommandLine contiene -decode, -enc, -encodedcommand, -w hidden, DownloadString, FromBase64String, http, iex o Invoke-.",
       "why_it_matters": "PDQ Deploy ejecuta paquetes con privilegios elevados en muchos equipos a la vez. Si un atacante obtiene acceso a la consola o a sus credenciales, puede usarlo para la ejecución remota masiva de payloads (táctica Execution de ATT&CK) y mezclarse con la administración normal.",
       "triage_steps": [
         "Revise Image, CommandLine y ParentImage del evento. Decodifique cualquier contenido en Base64 y anote las URL, los dominios y los archivos referenciados.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "The PDQDeployRunner service spawned a suspicious child process: a LOLBin, a binary in a writable path, or a command line with encoding, downloads or hidden PowerShell. This may be a legitimate deployment or PDQ Deploy abused to run code remotely.",
-      "what_it_detects": "Process creation events where ParentImage contains '\\PDQDeployRunner-' and the child matches at least one condition: Image ends with a binary such as cmd.exe, certutil.exe, mshta.exe, rundll32.exe or wmic.exe; Image is under ProgramData, Users\\Public, Windows\\TEMP or AppData\\Local\\Temp; or CommandLine contains -enc, -w hidden, DownloadString, FromBase64String, http, iex or Invoke-.",
+      "what_it_detects": "Process creation events where ParentImage contains '\\PDQDeployRunner-' and the child matches at least one condition: Image ends with a binary such as cmd.exe, certutil.exe, mshta.exe, rundll32.exe or wmic.exe; Image is under ProgramData, Users\\Public, Windows\\TEMP or AppData\\Local\\Temp; or CommandLine contains -decode, -enc, -encodedcommand, -w hidden, DownloadString, FromBase64String, http, iex or Invoke-.",
       "why_it_matters": "PDQ Deploy runs packages with high privileges on many machines at once. An attacker who gets into the console or its credentials can use it for mass remote execution of payloads (ATT&CK Execution tactic) that blends in with normal administration.",
       "triage_steps": [
         "Review the Image, CommandLine and ParentImage fields. Decode any Base64 content and note the URLs, domains and files it references.",

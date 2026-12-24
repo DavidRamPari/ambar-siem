@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verifique con el usuario o el responsable del script si la descarga era esperada y si el origen es confiable.",
-        "Si es malicioso o no tiene explicación, aísle el endpoint y bloquee la URL, dominio o IP en proxy y firewall.",
-        "Recolecte el archivo descargado, los logs de PowerShell y la memoria si es posible antes de limpiar; ponga el payload en cuarentena.",
+        "Si es malicioso o no tiene explicación, capture la memoria si es posible, aísle el endpoint y bloquee la URL, dominio o IP en proxy y firewall.",
+        "Recolecte el archivo descargado y los logs de PowerShell antes de limpiar; ponga el payload en cuarentena.",
         "Elimine persistencia y archivos dejados, restablezca credenciales del usuario si se sospecha abuso, luego restaure el equipo y manténgalo en monitoreo."
       ],
       "severity_rationale": "Medium es adecuado porque el patrón es común en cradles de malware, pero también aparece en scripts administrativos e instaladores legítimos, por lo que el contexto decide."
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Verify with the user or the script owner whether the download was expected and the source is trusted.",
-        "If malicious or unexplained, isolate the endpoint and block the URL, domain or IP at the proxy and firewall.",
-        "Collect the downloaded file, PowerShell logs and memory if available before cleanup; quarantine the payload.",
+        "If malicious or unexplained, capture memory if possible, then isolate the endpoint and block the URL, domain or IP at the proxy and firewall.",
+        "Collect the downloaded file and PowerShell logs before cleanup; quarantine the payload.",
         "Remove persistence and dropped files, reset credentials of the affected user if misuse is suspected, then restore the host and keep monitoring it."
       ],
       "severity_rationale": "Medium fits because this pattern is common in malware cradles but also appears in legitimate admin and installer scripts, so context decides."
