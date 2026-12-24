@@ -986,7 +986,7 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 A list of indicators has addresses, networks, names of the internet and hashes of files (MD5, SHA-1 or SHA-256) that somebody calls dangerous (`packages/server/src/indicators/`, [decisions/S27.md](decisions/S27.md)). Every event is compared with the lists that are on, before it is stored.
 
-**What of an event is compared** (`values.ts`), in the order in which it matters: the hashes of files (`Hashes` of Sysmon, `analyticscksum` and `filehash` of FortiOS), the names (`dns.question.name`, `destination.domain`, and `hostname` and `qname` of FortiOS), what a name led to (`QueryResults`), where the machine goes (`destination.ip`) and who asked (`source.ip`). An address is also in each network that has it, and a name is under each of those that it ends with.
+**What of an event is compared** (`values.ts`), in the order in which it matters: the hashes of files (`Hashes` of Sysmon without `IMPHASH`, which many files share, and `analyticscksum` and `filehash` of FortiOS), the names (`dns.question.name`, `destination.domain`, and `hostname` and `qname` of FortiOS), what a name led to (`QueryResults`), where the machine goes (`destination.ip`) and who asked (`source.ip`). An address is also in each network that has it, and a name is under each of those that it ends with.
 
 **What the event says then.** The first of those that a list has is written in the event:
 
@@ -1003,7 +1003,7 @@ An event with `threat.indicator.value` also has the logsource `{ category: threa
 
 **When a list changes** the server reads all of them again, in the background, and the new table takes the place of the other between two events. It asks once a minute whether one changed, for what another process did.
 
-**Looking back** (`look-back.ts`). What is new in the lists is looked for in what was stored before, from today to the past. For each day PostgreSQL gives the different values of the fields above, the filter says which may be new indicators, and only the events with those are read. What is found is written in the stored event, and the same rules raise the alert, in an engine of its own with their levels and their exceptions. An event that already says something of a list is not looked at again. A list that is in 10,000 events of the past is left, and the page says so. Correlations do not see these events: their time is over.
+**Looking back** (`look-back.ts`). What is new in the lists is looked for in what was stored before, from today to the past. For each day PostgreSQL gives the different values of the fields above, the filter says which may be new indicators, and only the events with those are read. What is found is written in the stored event, and the same rules raise the alert, in an engine of its own with their levels and their exceptions. An event that already says something of a list is not looked at again. A list that is in 10,000 events of the past is left, the page says so, and the others go on. Correlations do not see these events: their time is over.
 
 ## 6. Correlation engine
 

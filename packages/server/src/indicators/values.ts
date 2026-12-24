@@ -23,7 +23,7 @@ export interface EventValue {
 
 type Event = Pick<NormalizedEvent, 'fields' | 'srcIp'>;
 
-/** Every hash that Sysmon wrote of a file, `SHA256=...,MD5=...`, or one alone. */
+/** Every hash that Sysmon wrote of a file, `MD5=...,SHA256=...,IMPHASH=...`, or one alone. */
 const HASHES = ['Hashes', 'analyticscksum', 'filehash'] as const;
 /** The name that was asked for, or the one of whom the machine talked to. */
 const DOMAINS = ['dns.question.name', 'destination.domain', 'hostname', 'qname'] as const;
@@ -50,7 +50,10 @@ export function valuesOf(event: Event): EventValue[] {
   };
   for (const field of HASHES) {
     for (const part of (textOf(event, field) ?? '').split(',')) {
-      add('file', readHash(part.slice(part.indexOf('=') + 1)), field);
+      // The hash of what a program imports is not the one of its file, and many files share it.
+      if (!/^\s*imphash=/i.test(part)) {
+        add('file', readHash(part.slice(part.indexOf('=') + 1)), field);
+      }
     }
   }
   for (const field of DOMAINS) add('domain', readDomain(textOf(event, field) ?? ''), field);
@@ -60,8 +63,8 @@ export function valuesOf(event: Event): EventValue[] {
     if (other !== undefined) add('domain', readDomain(other), ANSWERS);
     else if (answer.trim() !== '') add('address', normalizeIp(answer), ANSWERS);
   }
-  const destination = textOf(event, 'destination.ip');
-  if (destination !== undefined) add('address', normalizeIp(destination), 'destination.ip');
+  // The parsers write these two in the one way that the lists do.
+  add('address', textOf(event, 'destination.ip'), 'destination.ip');
   add('address', event.srcIp, 'source.ip');
   return found;
 }

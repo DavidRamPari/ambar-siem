@@ -116,6 +116,19 @@ describe('an event', () => {
     ]);
   });
 
+  it('has the hashes of its file, and not the one of what the program imports', () => {
+    const [md5, sha256, imports] = ['ab'.repeat(16), 'cd'.repeat(32), 'ef'.repeat(16)];
+    const Hashes = `MD5=${md5.toUpperCase()},SHA256=${sha256},IMPHASH=${imports}`;
+    expect(valuesOf(event({ fields: { Hashes } }))).toEqual([
+      { kind: 'file', value: md5, field: 'Hashes' },
+      { kind: 'file', value: sha256, field: 'Hashes' },
+    ]);
+    // What the antivirus of a FortiGate says has no name before it.
+    expect(valuesOf(event({ fields: { analyticscksum: sha256 } }))).toEqual([
+      { kind: 'file', value: sha256, field: 'analyticscksum' },
+    ]);
+  });
+
   it('cannot say of itself that it is in a list', async () => {
     const { matcher } = matcherWith();
     const one = event({ fields: { [THREAT_FIELDS.value]: 'x', [THREAT_FIELDS.list]: 'Mine' } });

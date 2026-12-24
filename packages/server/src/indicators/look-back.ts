@@ -54,26 +54,32 @@ const pretended = ({ field, value }: DayValue): Pick<NormalizedEvent, 'fields' |
 
 /**
  * One look at everything that is stored, for all of the lists that wait for one. Answers whether
- * it has to be asked again, because a list that had too much was left and the others go on.
+ * one of them changed meanwhile, and so waits for another look.
  */
 export async function lookBack(
   { pool, engine, sink, publisher, log, now = () => new Date(), maxMatches }: LookBackOptions,
   signal: AbortSignal,
 ): Promise<boolean> {
   const started = now();
-  const lists = await listsToLookFor(pool, started);
+  let lists = await listsToLookFor(pool, started);
   if (lists.length === 0) return false;
-  const filter = new IndicatorFilter();
-  await readIndicators(pool, started, (indicator) => filter.add(indicator), { pending: true });
+  let filter = await readFilter();
   const days = filter.size === 0 ? [] : await daysWithEvents(pool);
   const detector = engine();
   const byName = new Map(lists.map((list) => [list.name, list]));
   const found = new Map(lists.map(({ id }) => [id, 0]));
   let looked = 0;
 
+  /** What waits to be looked for. A list that was left does not wait any more. */
+  async function readFilter(): Promise<IndicatorFilter> {
+    const pending = new IndicatorFilter();
+    await readIndicators(pool, started, (indicator) => pending.add(indicator), { pending: true });
+    return pending;
+  }
+
   const oldest = days.at(-1) ?? started.getTime();
-  const note = (doneMs: number, state: 'running' | 'done') =>
-    noteLookBack(pool, lists, {
+  const note = (those: ListToLookFor[], doneMs: number, state: 'running' | 'done' | 'too-many') =>
+    noteLookBack(pool, those, {
       state,
       from: new Date(oldest),
       to: started,
@@ -81,7 +87,7 @@ export async function lookBack(
       events: looked,
       found,
     });
-  await note(started.getTime(), 'running');
+  await note(lists, started.getTime(), 'running');
 
   /** The events of a day that are in a list: they say so from now on, and raise their alerts. */
   async function take(dayMs: number, events: NormalizedEvent[]): Promise<ListToLookFor[]> {
@@ -116,37 +122,40 @@ export async function lookBack(
     return lists.filter(({ id }) => (found.get(id) ?? 0) >= (maxMatches ?? MAX_PAST_MATCHES));
   }
 
-  for (const dayMs of days) {
-    signal.throwIfAborted();
+  /** Looks at a day. Answers with the lists that have too much, and then the day is not over. */
+  async function look(dayMs: number): Promise<ListToLookFor[]> {
     const wanted: DayValue[] = [];
-    looked += await readDayValues(pool, dayMs, signal, (values) => {
+    const events = await readDayValues(pool, dayMs, signal, (values) => {
       wanted.push(...values.filter((value) => candidatesOf(filter, pretended(value)).length > 0));
     });
     let over: ListToLookFor[] = [];
-    await readEventsWith(pool, dayMs, wanted, signal, async (events) => {
-      over = await take(dayMs, events);
+    await readEventsWith(pool, dayMs, wanted, signal, async (some) => {
+      over = await take(dayMs, some);
       return over.length === 0;
     });
-    if (over.length > 0) {
-      const names = over.map(({ name }) => name);
-      log.warn({ lists: names }, 'lists that have too much of what is normal here; look at them');
-      await noteLookBack(pool, over, {
-        state: 'too-many',
-        from: new Date(oldest),
-        to: started,
-        done: new Date(dayMs),
-        events: looked,
-        found,
-      });
-      return true;
-    }
-    await note(Math.min(dayMs, started.getTime()), 'running');
+    if (over.length === 0) looked += events;
+    return over;
   }
-  await note(oldest, 'done');
+
+  for (const dayMs of days) {
+    signal.throwIfAborted();
+    for (let over = await look(dayMs); over.length > 0; over = await look(dayMs)) {
+      const left = over;
+      const names = left.map(({ name }) => name);
+      log.warn({ lists: names }, 'lists that have too much of what is normal here; look at them');
+      await note(left, dayMs, 'too-many');
+      // The others go on where they were.
+      lists = lists.filter((list) => !left.includes(list));
+      filter = await readFilter();
+    }
+    if (lists.length === 0) break;
+    await note(lists, Math.min(dayMs, started.getTime()), 'running');
+  }
+  await note(lists, oldest, 'done');
   const matches = [...found.values()].reduce((sum, times) => sum + times, 0);
   const seconds = Math.round((now().getTime() - started.getTime()) / 1000);
   log.info(
-    { lists: lists.length, days: days.length, events: looked, matches, seconds },
+    { lists: byName.size, days: days.length, events: looked, matches, seconds },
     'looked for what is new in the lists among the stored events',
   );
   // One that changed meanwhile waits for another look.

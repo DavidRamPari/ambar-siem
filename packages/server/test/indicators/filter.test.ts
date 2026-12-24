@@ -1,5 +1,6 @@
 /** Whether a value may be in a list, from memory (S27, ARCHITECTURE §5.13). */
 import { describe, expect, it } from 'vitest';
+import { networkOf } from '../../src/context/addresses.js';
 import { IndicatorFilter } from '../../src/indicators/filter.js';
 import { candidatesOf } from '../../src/indicators/matcher.js';
 
@@ -35,6 +36,24 @@ describe('the filter', () => {
     expect(filter.networksOf('not an address')).toEqual([]);
   });
 
+  it('does not look for an address of the inside of a network, whatever the lists have', () => {
+    const filter = filterOf(
+      ['address', '172.0.0.0/8'],
+      ['address', '10.0.0.0/8'],
+      ['address', '127.0.0.0/8'],
+      ['address', '192.168.0.0/16'],
+      ['address', 'fc00::/7'],
+      ['address', 'fe80::/10'],
+    );
+    const inside = ['10.1.2.3', '127.0.0.1', '172.16.0.1', '172.31.255.255', '192.168.1.10'];
+    for (const address of [...inside, 'fd12::1', 'fe80::1', 'febf::1']) {
+      expect(filter.networksOf(address), address).toEqual([]);
+      expect(networkOf(address), address).not.toBe('public');
+    }
+    expect(filter.networksOf('172.15.0.1')).toEqual([8]);
+    expect(filter.networksOf('172.32.0.1')).toEqual([8]);
+  });
+
   it('knows a name and those that are under it, and nothing that only ends the same', () => {
     const filter = filterOf(['domain', 'evil.example'], ['domain', 'c2.evil.example']);
     expect(filter.domainsOf('evil.example')).toEqual(['evil.example']);
@@ -58,7 +77,8 @@ describe('the filter', () => {
     const part = () => random(256);
     const addresses = Array.from(
       { length: 20_000 },
-      () => `${1 + random(220)}.${part()}.${part()}.${part()}`,
+      // Of the internet, all of them.
+      () => `${20 + random(80)}.${part()}.${part()}.${part()}`,
     );
     const names = Array.from(
       { length: 20_000 },

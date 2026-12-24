@@ -11,7 +11,7 @@
 import { THREAT_FIELDS, type NormalizedEvent } from '@centinela/shared';
 import type { ListMatches } from '../db/indicators.js';
 import type { EventCompleter } from '../pipeline/types.js';
-import { IndicatorFilter, wordsOf } from './filter.js';
+import { IndicatorFilter } from './filter.js';
 import { firstOf, type IndicatorValue } from './read-value.js';
 import { valuesOf, withIndicatorLogsource, type EventValue } from './values.js';
 
@@ -57,8 +57,8 @@ export interface IndicatorMatcher extends EventCompleter {
 }
 
 /** What an address is in the lists as: itself, or one of its networks. */
-const written = (address: string, length: number, bits: number): string =>
-  length === bits ? address : `${firstOf(address, length)}/${length}`;
+const written = (address: string, length: number): string =>
+  length === (address.includes(':') ? 128 : 32) ? address : `${firstOf(address, length)}/${length}`;
 
 /** What of an event may be in the lists, first what says most. */
 export const candidatesOf = (
@@ -73,8 +73,7 @@ export function candidatesIn(filter: IndicatorFilter, values: readonly EventValu
     const as = (found: string): Candidate => ({ seen, listed: { kind, value: found } });
     if (kind === 'file') return filter.hasFile(value) ? [as(value)] : [];
     if (kind === 'domain') return filter.domainsOf(value).map(as);
-    const bits = (wordsOf(value)?.length ?? 1) * 32;
-    return filter.networksOf(value).map((length) => as(written(value, length, bits)));
+    return filter.networksOf(value).map((length) => as(written(value, length)));
   });
 }
 
