@@ -36,6 +36,7 @@ import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import type { EventValue } from '../indicators/values.js';
 import { normalizeIp } from '../parsers/common.js';
 import { clientIp } from '../security/client-ip.js';
 
@@ -116,7 +117,8 @@ async function checkRoom(client: PoolClient): Promise<void> {
 export function createEntitiesRouter({
   pool,
   countries = NO_COUNTRIES,
-}: Pick<AppDeps, 'pool' | 'countries'>): Router {
+  indicators,
+}: Pick<AppDeps, 'pool' | 'countries' | 'indicators'>): Router {
   const router = Router();
   const facts = (address: string) => addressFacts(address, countries);
 
@@ -144,16 +146,20 @@ export function createEntitiesRouter({
   router.get('/entities/:kind/:name', async (req, res) => {
     const name = nameOf(req.params);
     const now = new Date();
-    const [entity, reasons, alerts] = await Promise.all([
+    const isAddress = name.kind === 'address';
+    const value: EventValue = { kind: 'address', value: name.name, field: 'source.ip' };
+    const [entity, reasons, alerts, threats] = await Promise.all([
       read(pool, name),
       riskReasons(pool, now, name),
       alertsOfEntity(pool, now, name),
+      isAddress ? indicators?.known([value]) : undefined,
     ]);
     const response: EntityDetail = {
       entity,
       reasons,
       alerts,
       countries: entity.address?.country ? countries.source() : null,
+      threats: threats ?? [],
     };
     res.json(response);
   });

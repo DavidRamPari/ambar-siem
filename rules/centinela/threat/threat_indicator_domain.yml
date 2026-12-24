@@ -1,0 +1,22 @@
+title: Name of a threat list looked up
+id: b2f6bd1f-c672-4e77-9c14-1913aa53faa2
+name: centinela-threat-indicator-domain
+status: experimental
+description: A machine asked for a name that one of the lists of threat indicators calls dangerous, or visited it. A name of a list also stands for those under it. The list is in threat.feed.name and what it has in threat.indicator.value.
+references:
+    - https://attack.mitre.org/techniques/T1071/
+author: DavidRamPari
+date: 2026-12-24
+tags:
+    - attack.command-and-control
+    - attack.t1071
+logsource:
+    category: threat_indicator
+detection:
+    selection:
+        threat.indicator.type: domain
+    condition: selection
+falsepositives:
+    - A site that was used by an attacker and was cleaned since
+    - Programs that look at links before anybody opens them, such as those that protect the mail
+level: high

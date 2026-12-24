@@ -34,6 +34,7 @@ import { useDocumentTitle } from '../../lib/document-title';
 import { useFormat } from '../../lib/format';
 import { usePhone } from '../../lib/media';
 import { useSingleFlight } from '../../lib/single-flight';
+import { KnownThreats } from '../threats/KnownThreats';
 import { useEntity, useSayOfEntity } from './hooks';
 import { entityPath, eventsPath } from './links';
 import { AddressPlace, CountryCredit, EntityTags, RiskPoints } from './parts';
@@ -126,6 +127,11 @@ function EntityView({ kind, name }: { kind: EntityKind; name: string }) {
           ) : (
             <div className={COLUMNS}>
               <div className="flex flex-col gap-4">
+                {detail.data.threats.length > 0 ? (
+                  <Panel title={t('threats.known.title')}>
+                    <KnownThreats threats={detail.data.threats} />
+                  </Panel>
+                ) : null}
                 <Reasons detail={detail.data} />
                 <WhatHappened detail={detail.data} />
               </div>

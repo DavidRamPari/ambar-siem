@@ -3,11 +3,12 @@
  *
  * - correlations: `ruleId|groupKey`;
  * - single-event rules: `ruleId|host|entity`, where the entity is the first present of
- *   `source.ip`, `user.name` and `Image`, otherwise empty.
+ *   `source.ip`, `user.name` and `Image`, otherwise empty. For the rules about threat
+ *   indicators it is what the list has (S27): the same address is one alert, whoever asked.
  *
  * Suppression (folding a candidate into an open alert with the same key) is the sink's job.
  */
-import type { NormalizedEvent } from '@centinela/shared';
+import { THREAT_FIELDS, THREAT_INDICATOR_CATEGORY, type NormalizedEvent } from '@centinela/shared';
 import type { AlertCandidate } from '../pipeline/types.js';
 import type { CorrelationFiring, EventRef } from './correlation/state.js';
 import type { EventView } from './event-view.js';
@@ -54,7 +55,8 @@ export function sigmaCandidate(
   ref: EventRef,
 ): AlertCandidate {
   let entity = '';
-  for (const field of DEDUP_ENTITY_FIELDS) {
+  const aboutIndicators = rule.logsource.category?.toLowerCase() === THREAT_INDICATOR_CATEGORY;
+  for (const field of aboutIndicators ? [THREAT_FIELDS.value] : DEDUP_ENTITY_FIELDS) {
     const value = view.text(field);
     if (value !== undefined) {
       entity = value;

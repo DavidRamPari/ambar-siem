@@ -20,6 +20,7 @@ export const IngestPage = page(() => import('../pages/IngestPage'));
 export const HostsPage = page(() => import('../features/hosts/HostsPage'));
 export const ConnectorsPage = page(() => import('../features/connectors/ConnectorsPage'));
 export const ExceptionsPage = page(() => import('../features/exceptions/ExceptionsPage'));
+export const ThreatListsPage = page(() => import('../features/threats/ThreatListsPage'));
 export const LoginPage = page(() => import('../features/auth/LoginPage'));
 export const SecurityPage = page(() => import('../features/auth/SecurityPage'));
 export const MorePage = page(() => import('./MorePage'));

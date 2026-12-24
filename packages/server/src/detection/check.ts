@@ -7,6 +7,8 @@
 import {
   LEVELS,
   MAX_RULE_TITLE_LENGTH,
+  THREAT_FIELDS,
+  THREAT_INDICATOR_CATEGORY,
   type LogSource,
   type RuleProblem,
   type RuleProblemCode,
@@ -333,6 +335,10 @@ function checkLogs(logsource: LogSource, findings: Findings): void {
   findings.warn('logsource', ['logsource'], Object.values(logsource).join(', '));
 }
 
+/** Those that every event of a logsource has, whatever the rules ask for (S27). */
+const alwaysIn = ({ category }: LogSource): string[] =>
+  category?.toLowerCase() === THREAT_INDICATOR_CATEGORY ? Object.values(THREAT_FIELDS) : [];
+
 /** The fields of the events of a logsource, those that more rules ask for first. */
 export function fieldsFor(ruleSet: RuleSet, logsource: LogSource, except?: string): string[] {
   const wanted = logsourceKey(logsource);
@@ -348,7 +354,8 @@ export function fieldsFor(ruleSet: RuleSet, logsource: LogSource, except?: strin
   }
   const byRules = ([a, one]: [string, number], [b, other]: [string, number]) =>
     other - one || (a < b ? -1 : 1);
-  return [...rules].sort(byRules).map(([key]) => spelled.get(key) ?? key);
+  const asked = [...rules].sort(byRules).map(([key]) => spelled.get(key) ?? key);
+  return [...new Set([...asked, ...alwaysIn(logsource)])];
 }
 
 /** The names that the events of a source answer to for a category of rules (S25). */

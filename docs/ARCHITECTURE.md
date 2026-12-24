@@ -982,6 +982,29 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **A copy of a rule of SigmaHQ** begins with what the DRL 1.1 asks to keep: its author, a link to it and the licence, and `related` with its id. While `related` says that it is made from that rule, taking away any of the other three is an error (`attribution`), so its alerts say whose rule it was.
 
+### 5.13 Threat indicators (S27)
+
+A list of indicators has addresses, networks, names of the internet and hashes of files (MD5, SHA-1 or SHA-256) that somebody calls dangerous (`packages/server/src/indicators/`, [decisions/S27.md](decisions/S27.md)). Every event is compared with the lists that are on, before it is stored.
+
+**What of an event is compared** (`values.ts`), in the order in which it matters: the hashes of files (`Hashes` of Sysmon without `IMPHASH`, which many files share, and `analyticscksum` and `filehash` of FortiOS), the names (`dns.question.name`, `destination.domain`, and `hostname` and `qname` of FortiOS), what a name led to (`QueryResults`), where the machine goes (`destination.ip`) and who asked (`source.ip`). An address is also in each network that has it, and a name is under each of those that it ends with.
+
+**What the event says then.** The first of those that a list has is written in the event:
+
+| Field | |
+| --- | --- |
+| `threat.indicator.value` | what the list has: `203.0.113.0/24`, `evil.example` |
+| `threat.indicator.type` | `address`, `domain` or `file` |
+| `threat.enrichments.matched.field` | the field of the event where it was |
+| `threat.feed.name` | the names of the lists that have it, with a comma between them |
+
+An event with `threat.indicator.value` also has the logsource `{ category: threat_indicator }`, when it arrives and when it is read back (`db/logsources.ts`). Only the four rules of `rules/centinela/threat/`, and those that somebody writes for that category, look at it. A log that brings fields with these names loses them.
+
+**How.** A pipeline reads the lists before its first batch, and its batches wait for that, as for the rules. `filter.ts` keeps 64 bits of a hash of each indicator in one table, 16 MB for a million, and says which values may be in a list. Those are asked to the database once for each batch, which says in which list each one is and leaves out what is past its date. If it does not answer, the event says what it has and not in which list. `matcher.ts` puts it together.
+
+**When a list changes** the server reads all of them again, in the background, and the new table takes the place of the other between two events. It asks once a minute whether one changed, for what another process did.
+
+**Looking back** (`look-back.ts`). What is new in the lists is looked for in what was stored before, from today to the past. For each day PostgreSQL gives the different values of the fields above, the filter says which may be new indicators, and only the events with those are read. What is found is written in the stored event, and the same rules raise the alert, in an engine of its own with their levels and their exceptions. An event that already says something of a list is not looked at again. A list that is in 10,000 events of the past is left, the page says so, and the others go on. Correlations do not see these events: their time is over.
+
 ## 6. Correlation engine
 
 Format: the Sigma correlation rules specification 2.1.0. Example:
@@ -1129,7 +1152,7 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 
 ## 7. Alerts
 
-- Dedup key: `ruleId|groupKey` for correlations; `ruleId|host|<entity>` for single-event rules, where entity is the first present of `source.ip`, `user.name`, `Image`, otherwise empty.
+- Dedup key: `ruleId|groupKey` for correlations; `ruleId|host|<entity>` for single-event rules, where entity is the first present of `source.ip`, `user.name`, `Image`, otherwise empty. For the rules of `threat_indicator` it is what the list has (§5.13).
 - Suppression: if an alert with the same dedup key is `new` or `acknowledged` and its `lastSeen` is within 15 minutes of the new match, increment `count`, extend `lastSeen`, add event links (at most 100) and merge entities; otherwise create a new alert. S4 enforces this inside a transaction.
 - Exceptions (S26, §5.9): what one leaves out raises no alert and adds nothing to one that exists.
 - Level: the one the rule has here when the alert is created. An alert keeps its level when that of its rule changes.
@@ -1546,6 +1569,35 @@ A row is there because Ámbar received something of it or because somebody spoke
 
 Going down from migration 020 drops the table with everything that was said. The rows of the audit log stay.
 
+### 8.12 Threat indicators (S27, migration 021)
+
+```sql
+CREATE TABLE indicator_lists (
+  tenant_id uuid NOT NULL, id uuid PRIMARY KEY, name text NOT NULL,  -- one of each name
+  origin text, terms text, enabled boolean NOT NULL, days integer,   -- days: how long it is good
+  created_by text, created_at timestamptz, brought_by text, brought_at timestamptz,
+  addresses integer, domains integer, files integer,                 -- what it has
+  version integer NOT NULL,            -- goes up when what it has changes
+  matches bigint, last_match timestamptz,
+  looked_version integer NOT NULL,     -- up to here it was looked for in what is stored
+  look_state text, look_from timestamptz, look_to timestamptz, look_done timestamptz,
+  look_events bigint, look_found bigint
+);
+CREATE TABLE indicators (
+  list_id uuid NOT NULL, kind text NOT NULL, value text NOT NULL,    -- together, the primary key
+  note text, link text, added_in integer NOT NULL, added_at timestamptz NOT NULL,
+  expires_at timestamptz
+);
+```
+
+A value is written in one way (`read-value.ts`): an address as RFC 5952 says, a network by its first address, a name in lower case and in the letters of DNS, a hash in lower case. Both tables compare it byte by byte.
+
+- **Bringing a file.** It travels to a table of its own with `COPY`, and one transaction writes what is new, what the file says differently and, with `replace`, takes out what it does not have. What stays the same is not written. Without `apply` the transaction is undone at the end, so what it says that it would do is what it does.
+- **Limits.** 100 lists, 2 million indicators in all of them and 150 MB in a file.
+- **What is compared:** what is in a list that is on, whose own date has not passed, when the list was brought less than `days` ago.
+- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile.
+- **Deleting one** takes its indicators with it. The events that had something of it still say so.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1564,7 +1616,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
 | `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
 | `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `cursor`, `limit` | page of `Alert` |
-| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2) |
+| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2). `threats`: which of its values are in a list now, §5.13 |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
@@ -1603,10 +1655,16 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `PATCH /api/hosts/:name` | state a host's limit or note (S14) | body `{ silentAfterSeconds?: 60 to 31,536,000 or null, note?: ≤ 1,000 characters or null }`; `404` for a host Centinela does not know | `HostSummary` |
 | `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl }` | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text } }` (secret shown once, inside the configuration too) |
 | `GET /api/entities` | who the alerts are about, with their points of risk (S28, §7.2) | `kind` (`host`, the default, `user` or `address`), `q` (part of the name, the owner or the note), `show` (`risk`, the default, or `all`: the inventory too), `offset`, `limit` (50, at most 200) | `EntityList`: `{ items: Entity[], total, atRisk: { host, user, address }, full, countries }`, those with more points first |
-| `GET /api/entities/:kind/:name` | one of them, also when nothing is known of it | — | `EntityDetail`: `{ entity, reasons, alerts, countries }`; `reasons` are the parts of the sum and `alerts` the newest 100 that are counted |
+| `GET /api/entities/:kind/:name` | one of them, also when nothing is known of it | — | `EntityDetail`: `{ entity, reasons, alerts, countries, threats }`; `reasons` are the parts of the sum, `alerts` the newest 100 that are counted, and `threats` the lists that have the address (§5.13) |
 | `PATCH /api/entities/:kind/:name` | what the organization says of it | body `{ importance?, owner?, note? }`; `400` for an account that every machine has, `409` past 20,000 names | `Entity` |
 | `GET /api/inventory` | the inventory as a file (§8.11) | — | CSV |
 | `POST /api/inventory` | put one in, or say what it would change | body `{ text, apply }`, 8 MB at most | `InventoryResult`: `{ added, changed, same, wrong, problems, applied }`; with a row that cannot be used nothing is applied |
+| `GET /api/indicators/lists` | the lists of threat indicators (S27, §5.13), with what each one found and how the look at what is stored goes | — | `{ items: IndicatorList[] }` |
+| `POST /api/indicators/lists` | a new list, with nothing in it | body `{ name, origin?, terms?, days? }`; `409` when another has the name | `IndicatorList` |
+| `PATCH /api/indicators/lists/:id` | what is said of it, and whether it is on | body `{ name?, origin?, terms?, days?, enabled? }` | `IndicatorList` |
+| `DELETE /api/indicators/lists/:id` | delete it | — | `204` |
+| `POST /api/indicators/lists/:id/file` | bring what it has, or say what it would change | body: text, 150 MB at most; `mode` (`replace`, the default, or `add`), `apply` (`false` by default) | `IndicatorFileResult`: `{ found, added, removed, problems, applied }`; the lines that cannot be used are counted and left out |
+| `GET /api/indicators/lists/:id/indicators` | what it has, by name | `q` (how it begins), `kind`, `offset`, `limit` (50, at most 100) | `{ items: Indicator[], total }` |
 | `GET /api/connectors` | connectors (S17, §2.6) | — | `{ items: ConnectorSummary[], unreadable: UnreadableConnector[], available }` (at most 20, by name; `unreadable`: stored connectors this version cannot read, as `{ id, name, kind, updatedAt }`; `available` false without `CONNECTOR_SECRET_KEY`; never credentials) |
 | `POST /api/connectors` | add a connector (S17) | body `{ kind: 'm365', name, settings: { tenantId, clientId, contentTypes, domains, pollSeconds? }, credentials: { clientSecret } }`; `409` for a name taken or a twenty-first connector; `503` without `CONNECTOR_SECRET_KEY` | `201 ConnectorSummary` |
 | `PATCH /api/connectors/:id` | turn it on or off, change its settings, replace its secret (S17) | body `{ enabled?, settings?, credentials? }`; the name cannot change; `503` for credentials without `CONNECTOR_SECRET_KEY` | `ConnectorSummary` |

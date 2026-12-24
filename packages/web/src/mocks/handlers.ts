@@ -33,6 +33,7 @@ import {
   resetOwnRulesMock,
 } from '../features/rules/editor/mocks';
 import { createHuntHandlers, resetHuntsMock } from '../features/rules/hunt-mocks';
+import { createThreatsHandlers, resetThreatsMock } from '../features/threats/mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from './respond';
@@ -92,6 +93,7 @@ export function createHandlers(getDb: () => MockDb) {
     ...createAuthHandlers(),
     ...createHostsHandlers(),
     ...createEntitiesHandlers(getDb),
+    ...createThreatsHandlers(),
     // Before the rule of an id: `new` is not one.
     ...createOwnRulesHandlers(getDb),
     ...createHuntHandlers(getDb),
@@ -240,6 +242,7 @@ export function resetMockDb(): void {
   resetAuthMock();
   resetHostsMock();
   resetEntitiesMock();
+  resetThreatsMock();
   resetOwnRulesMock();
   resetHuntsMock();
   resetExceptionsMock();

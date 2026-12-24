@@ -880,6 +880,37 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 ---
 
+## S27 — Threat indicators
+
+**Depends on.** S12 for the order in which events are evaluated, S15b for completing an event before it is stored, S20 for looking for its fields, S26 for exceptions and levels, S28 for the page of an address, and S30 for the rules that somebody writes with them ([decisions/S27.md](decisions/S27.md)). It runs after S28.
+
+**Owns.** `indicators.ts` in `packages/shared/src/`; `indicators/`, `db/indicators.ts`, `db/indicator-events.ts`, `routes/indicators.ts` and migration 021 in `packages/server/`; `rules/centinela/threat/`; `features/threats/` in the dashboard, and what it adds to the pages of an alert and of an address; `docs/decisions/S27.md`; §5.13 and §8.12 of the architecture.
+
+**Goal.** Whoever looks after a network brings lists of what others found in attacks, and knows when one of those things appears in what arrives or was already there.
+
+**Build.**
+
+1. Lists of addresses, networks, names and hashes, with where they come from, their terms and until when they are good.
+2. Bringing one as it is published, and what of it cannot be used and why.
+3. Comparing each event with them before it is stored, and writing in it what it has.
+4. Rules for what matters: a machine that goes to one, a file that runs, somebody who gets in from one.
+5. Looking for what is new in a list among what is stored.
+6. In an alert and in the page of an address, which lists have it and what they say.
+
+**Acceptance.**
+
+- A million indicators do not slow the events that arrive, and what they take in memory is measured.
+- What a list finds is the same if it was there before the event or came after it, and after a restart.
+- Nothing in a list made on purpose breaks the server or reaches the browser as anything but text.
+- A list with what everybody uses does not fill the alerts.
+- The terms of each list that is named are read, and written with the day.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S27.** MISP and TAXII, whole web addresses, bringing a list on its own each day, and blocking anything.
+
+---
+
 ## S28 — Who the alerts are about
 
 **Depends on.** S14 for the hosts, S21b for the page of an alert, S26 for the audit of what an analyst decides, and S50 for the design ([decisions/S28.md](decisions/S28.md)). It runs after S30 and before S27.

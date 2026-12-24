@@ -12,9 +12,15 @@ import type { AlertWhy, NormalizedEvent, RuleMeta } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { recentSenders } from '../db/arrivals.js';
 import { exceptionsInForce } from '../db/exceptions.js';
+import { hasIndicators } from '../db/indicators.js';
 import { ownRules, type OwnRule } from '../db/own-rules.js';
 import { loadRuleState, saveRuleState, type RuleState } from '../db/rule-state.js';
-import { createCoverageReader, type Coverage, type CoverageReader } from '../detection/coverage.js';
+import {
+  createCoverageReader,
+  THREAT_LISTS,
+  type Coverage,
+  type CoverageReader,
+} from '../detection/coverage.js';
 import {
   addRules,
   OWN_FOLDER,
@@ -200,7 +206,9 @@ export function createRuleCatalog({ engine, pool, now, log }: RuleCatalogOptions
     async coverage() {
       await ready();
       readCoverage ??= createCoverageReader(engine.ruleSet);
-      return readCoverage(await recentSenders(pool, now?.() ?? new Date()));
+      const at = now?.() ?? new Date();
+      const senders = await recentSenders(pool, at);
+      return readCoverage((await hasIndicators(pool, at)) ? [...senders, THREAT_LISTS] : senders);
     },
   };
 }

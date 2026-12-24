@@ -185,6 +185,36 @@ Measured on the development machine: a snapshot with 200 open groups is 0.16 MB 
 
 A rule can also be run over the events that are stored, from its page (S21). The engine is this same one with that rule alone and, for a correlation, the ones it refers to, so it gives the matches that it would have given live. `packages/server/test/detection/hunt.test.ts` holds it to that, over three days of the demo and an event of every kind of log; with `HUNTS=all` it goes through every rule there is. PostgreSQL leaves out the events that do not say what the rule needs, by the words in it ([ARCHITECTURE.md](ARCHITECTURE.md#57-a-rule-over-the-stored-events-s21) §5.7). A value that a number written with an exponent can be (`1e+21`, `1e-7`) is not looked for by its words, because PostgreSQL keeps such a number with all its digits (S18-S31 review). It raises no alerts: it says how many there would have been. The days in the archive (S22) are not looked at until they are brought back, and the page says which part of the period that is.
 
+## Lists of threats
+
+The other rules look at what somebody does. A list says who did it before: addresses, networks, names of the internet and files that were seen in attacks (S27). Each event is compared with the lists that somebody brought before it is stored, says what it has of them, and four rules of `rules/centinela/threat/` turn that into alerts:
+
+| What happened | Level |
+| --- | --- |
+| A file of a list ran, was loaded or was written | Critical |
+| A machine talked to an address of a list, or a name led it to one | High |
+| A machine asked for a name of a list, or for one under it | High |
+| Somebody got in from an address of a list | High |
+
+An address of a list that only tries passwords or looks at a web page raises none, because a server on the internet has hundreds each day. The event says it, `threat.feed.name:"the name of the list"` finds them all, and a rule written in the dashboard for the logs `threat_indicator` can raise one:
+
+```yaml
+title: Web request from an address of my list
+id: 7afacc85-6e75-43e7-b0f1-d2b0ce268e9f
+logsource:
+  category: threat_indicator
+detection:
+  selection:
+    threat.feed.name|contains: My list
+    event.category: web
+  condition: selection
+level: medium
+```
+
+When a list brings something new, it is looked for in what was already stored, from today to the past. Those alerts have the time of what happened, not the time when it was found.
+
+What it does not see: an address that is in no list, a whole web address with its page, and what is in the archive. How it works is in [ARCHITECTURE.md](ARCHITECTURE.md#513-threat-indicators-s27) §5.13, why in [decisions/S27.md](decisions/S27.md), and what to look at before choosing a list in [SECURITY.md](SECURITY.md#lists-of-threats).
+
 ## Noise
 
 Much of what a rule says in a new place is true and of no interest: the backup server that signs in every night, the scanner of the security team, a script of the house that looks like an attack. An exception says so once (S26). It is written from an alert, from the page of its rule or from the Exceptions page, which begins with the rules that raised the most alerts, how many of the closed ones were nothing, and the host, the user or the address that is in more than half of them.

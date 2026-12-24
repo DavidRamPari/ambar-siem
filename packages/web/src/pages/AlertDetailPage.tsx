@@ -3,6 +3,7 @@ import type {
   AlertDetailResponse,
   CountrySource,
   Entity,
+  KnownThreat,
   NormalizedEvent,
 } from '@centinela/shared';
 import { clsx } from 'clsx';
@@ -13,6 +14,7 @@ import {
   Globe,
   LayoutGrid,
   Server,
+  ShieldAlert,
   User,
   type LucideIcon,
 } from 'lucide-react';
@@ -40,6 +42,7 @@ import { TechniqueList } from '../features/attack/TechniqueList';
 import { NamesOf } from '../features/entities/NamesOf';
 import { CountryCredit } from '../features/entities/parts';
 import { AlertException } from '../features/exceptions/AlertException';
+import { KnownThreats } from '../features/threats/KnownThreats';
 import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
 import { WhyPanel } from '../features/alerts/WhyPanel';
 import { useTriage } from '../features/alerts/use-triage';
@@ -157,7 +160,7 @@ function AlertView({
   const { t, i18n } = useTranslation();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const phone = usePhone();
-  const { alert, rule, monitor, events, why, about, countries } = data;
+  const { alert, rule, monitor, events, why, about, countries, threats } = data;
   const system = alert.ruleType === 'system';
   const triage = useTriage(alert);
 
@@ -178,6 +181,7 @@ function AlertView({
           events={events}
           about={about}
           countries={countries}
+          threats={threats}
         />
         {why ? (
           <WhyPanel
@@ -299,6 +303,7 @@ function WhatHappened({
   events,
   about,
   countries,
+  threats,
 }: {
   alert: Alert;
   /** The rule's description, or the monitor's in the page's language. */
@@ -306,6 +311,7 @@ function WhatHappened({
   events: NormalizedEvent[];
   about: readonly Entity[];
   countries: CountrySource | null;
+  threats: readonly KnownThreat[];
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -356,6 +362,11 @@ function WhatHappened({
             </time>
           )}
         </Fact>
+        {threats.length > 0 ? (
+          <Fact icon={ShieldAlert} term={t('threats.known.title')}>
+            <KnownThreats threats={threats} />
+          </Fact>
+        ) : null}
         <Fact icon={LayoutGrid} term={t('alertDetail.attack')}>
           <TechniqueList techniques={alert.techniques} tactics={alert.tactics} />
         </Fact>

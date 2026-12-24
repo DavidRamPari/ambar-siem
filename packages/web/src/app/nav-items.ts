@@ -15,6 +15,7 @@ import {
   Menu,
   ScrollText,
   Server,
+  ShieldAlert,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -31,6 +32,7 @@ export type NavKey =
   | 'exceptions'
   | 'hosts'
   | 'connectors'
+  | 'threats'
   | 'ingest'
   | 'security';
 
@@ -65,6 +67,7 @@ export const NAV_GROUPS: ReadonlyArray<{ key: NavGroupKey; items: readonly NavIt
     items: [
       { to: '/hosts', key: 'hosts', icon: Server },
       { to: '/connectors', key: 'connectors', icon: Cable },
+      { to: '/threats', key: 'threats', icon: ShieldAlert },
       { to: '/ingest', key: 'ingest', icon: FileUp },
       { to: '/security', key: 'security', icon: KeyRound },
     ],
