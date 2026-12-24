@@ -69,7 +69,7 @@ export default function ThreatListsPage() {
       id: 'found',
       header: t('threats.table.found'),
       cell: found,
-      className: 'hidden @xl:table-cell w-44',
+      className: 'hidden @xl:table-cell w-56',
     },
     {
       id: 'brought',

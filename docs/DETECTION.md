@@ -200,6 +200,7 @@ An address of a list that only tries passwords or looks at a web page raises non
 
 ```yaml
 title: Web request from an address of my list
+id: 7afacc85-6e75-43e7-b0f1-d2b0ce268e9f
 logsource:
   category: threat_indicator
 detection:

@@ -2061,11 +2061,11 @@
     },
     "problems": {
       "url": "a whole web address, with its page. The same site can have pages that do no harm.",
-      "not-public": "an address of a private network, which is of anybody.",
-      "wide": "a network or a name so wide that it would take in half of the internet.",
-      "one-word": "a name of a single word, which is not one of the internet.",
+      "not-public": "an address of a private network. Every network has the same ones.",
+      "wide": "a network or a name so wide that it takes in half of the internet.",
+      "one-word": "a name of a single word. Those of the internet have a dot.",
       "empty-file": "the hash that every empty file has.",
-      "unknown": "not an address, nor a name, nor a hash.",
+      "unknown": "not an address, a name or a hash.",
       "expired": "its date has already passed."
     },
     "inside": {

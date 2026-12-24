@@ -161,7 +161,9 @@ function readFile(text: string): { has: Indicator[]; problems: IndicatorProblem[
         ? 'unknown'
         : /^(?:10|127|192\.168)\./.test(value)
           ? 'not-public'
-          : undefined;
+          : /\/[0-7]$/.test(value)
+            ? 'wide'
+            : undefined;
     if (kind !== undefined && code === undefined) {
       has.set(`${kind} ${value}`, indicator(kind, value.toLowerCase(), rest.join(' ') || null));
       return;

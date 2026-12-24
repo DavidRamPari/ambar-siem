@@ -2061,11 +2061,11 @@
     },
     "problems": {
       "url": "una dirección web completa, con su página. El mismo sitio puede tener páginas que no hacen daño.",
-      "not-public": "una dirección de una red privada, que es de cualquiera.",
-      "wide": "una red o un nombre tan amplio que abarcaría medio internet.",
-      "one-word": "un nombre de una sola palabra, que no es de internet.",
+      "not-public": "una dirección de una red privada. Todas las redes tienen las mismas.",
+      "wide": "una red o un nombre tan amplio que abarca medio internet.",
+      "one-word": "un nombre de una sola palabra. Los de internet llevan un punto.",
       "empty-file": "el hash que tiene todo archivo vacío.",
-      "unknown": "no es una dirección, ni un nombre, ni un hash.",
+      "unknown": "no es una dirección, un nombre ni un hash.",
       "expired": "su fecha ya pasó."
     },
     "inside": {
