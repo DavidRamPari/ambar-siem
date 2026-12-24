@@ -30,28 +30,6 @@ interface Memory {
   readonly expressions: Map<string, Expression>;
   /** How many were started before this one because it was full. */
   restarts: number;
-  readonly limits: CompileLimits;
-  /** The milliseconds that compiling has taken in it. */
-  compiling: number;
-}
-
-/** What the expressions of a memory can need to be compiled, all of them. */
-export interface CompileLimits {
-  readonly bytes: number;
-  readonly ms: number;
-}
-
-const NO_LIMITS: CompileLimits = {
-  bytes: Number.POSITIVE_INFINITY,
-  ms: Number.POSITIVE_INFINITY,
-};
-
-/** What is compiled in a memory with limits goes over one of them. */
-export class TooMuchError extends Error {
-  constructor() {
-    super('the expressions need more than they can have');
-    this.name = 'TooMuchError';
-  }
 }
 
 /** An expression, compiled in the memory that is in use. */
@@ -70,15 +48,9 @@ function start(): Instance {
   return { RE2, allocator: require(WASM) as Allocator };
 }
 
-const empty = (limits: CompileLimits): Memory => ({
-  instance: null,
-  expressions: new Map(),
-  restarts: 0,
-  limits,
-  compiling: 0,
-});
+const empty = (): Memory => ({ instance: null, expressions: new Map(), restarts: 0 });
 
-let memory = empty(NO_LIMITS);
+let memory = empty();
 
 /**
  * Runs something that needs memory, and again in another one if there was no room. What RE2 does
@@ -110,31 +82,14 @@ function expressionIn(owner: Memory, pattern: string, flags: string): Expression
 
 /**
  * Compiled once, however many rules have it: one with long counted repetitions takes more than a
- * tenth of a second. Throws a `SyntaxError` for what RE2 does not take, and a `TooMuchError` at
- * the first one that goes over a limit of its memory: two thousand of them would take minutes.
+ * tenth of a second. Throws a `SyntaxError` for what RE2 does not take.
  */
 export function compileExpression(pattern: string, flags: string): Expression {
   const key = `${flags}/${pattern}`;
   const before = memory.expressions.get(key);
   if (before !== undefined) return before;
-  const expression = compileWithin(memory, pattern, flags);
+  const expression = expressionIn(memory, pattern, flags);
   memory.expressions.set(key, expression);
-  return expression;
-}
-
-function compileWithin(owner: Memory, pattern: string, flags: string): Expression {
-  const { limits } = owner;
-  if (limits === NO_LIMITS) return expressionIn(owner, pattern, flags);
-  const start = performance.now();
-  let expression: Expression;
-  try {
-    expression = expressionIn(owner, pattern, flags);
-  } catch (error) {
-    // It does not fit in a whole memory, which is more than any limit.
-    throw error instanceof SyntaxError ? error : new TooMuchError();
-  }
-  owner.compiling += performance.now() - start;
-  if (owner.compiling > limits.ms || takenIn(owner) > limits.bytes) throw new TooMuchError();
   return expression;
 }
 
@@ -172,8 +127,8 @@ export interface MemoryApart {
  * that was compiled in it: for those that somebody is still writing, of which each letter would
  * leave an expression.
  */
-export function memoryApart(limits: CompileLimits = NO_LIMITS): MemoryApart {
-  const own = empty(limits);
+export function memoryApart(): MemoryApart {
+  const own = empty();
   return {
     run(run) {
       const kept = memory;
