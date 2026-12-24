@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó mode.com para cambiar la página de códigos de la consola a cirílico (1251 u 866). Los operadores del ransomware Dharma usan este comando antes de cifrar, aunque un usuario de habla rusa también puede hacerlo de forma legítima.",
       "what_it_detects": "Creación de un proceso cuyo Image termina en \\mode.com o cuyo OriginalFileName es MODE.COM, con un CommandLine que contiene ' con ', ' cp ' y ' select=' y que termina en '=1251' (ANSI cirílico) o '=866' (OEM ruso).",
-      "why_it_matters": "Cambiar la página de códigos permite que los scripts y las notas de rescate en cirílico se muestren bien en la consola. Esto se observó en ataques con Dharma. La regla lo asocia con T1036 (enmascaramiento), dentro de la táctica de evasión. Por sí solo el comando no hace daño, pero puede anunciar un cifrado inminente.",
+      "why_it_matters": "Cambiar la página de códigos permite que el texto en cirílico se muestre bien en la consola. Esto se observó en ataques con Dharma. La regla lo asocia con T1036 (enmascaramiento), dentro de la táctica de evasión. Por sí solo el comando no hace daño, pero puede anunciar un cifrado inminente.",
       "triage_steps": [
         "Revise CommandLine, User y el host. Confirme si el usuario y el equipo tienen alguna relación conocida con el idioma ruso o con software localizado.",
         "Identifique ParentImage y ParentCommandLine. Un cmd.exe lanzado por un .bat desde %TEMP%, AppData, ProgramData o un binario desconocido es una señal sospechosa.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "mode.com was run to switch the console code page to Cyrillic (1251 or 866). Dharma ransomware operators run this command before encrypting, but a Russian-speaking user may also do it legitimately.",
       "what_it_detects": "Process creation where Image ends with \\mode.com or OriginalFileName is MODE.COM, and CommandLine contains ' con ', ' cp ' and ' select=' and ends with '=1251' (ANSI Cyrillic) or '=866' (OEM Russian).",
-      "why_it_matters": "Changing the code page makes Cyrillic scripts and ransom notes display correctly in the console. This was seen in Dharma intrusions. The rule maps it to T1036 (Masquerading) under the stealth tactic. The command does no harm by itself, but it may signal that encryption is about to start.",
+      "why_it_matters": "Changing the code page makes Cyrillic text display correctly in the console. This was seen in Dharma intrusions. The rule maps it to T1036 (Masquerading) under the stealth tactic. The command does no harm by itself, but it may signal that encryption is about to start.",
       "triage_steps": [
         "Review CommandLine, User and the host. Check whether the user or the machine has a known reason to use Russian or localized software.",
         "Identify ParentImage and ParentCommandLine. A cmd.exe launched by a .bat in %TEMP%, AppData or ProgramData, or by an unknown binary, is suspicious.",

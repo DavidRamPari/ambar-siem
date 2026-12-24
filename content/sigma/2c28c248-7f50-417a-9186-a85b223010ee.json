@@ -31,7 +31,7 @@
         "Administradores que usan one-liners con WScript.Shell.Run en scripts de inicio de sesión o herramientas de despliegue; documente y filtre por ParentImage o ruta específica."
       ],
       "response_steps": [
-        "Confirme la malicia revisando el comando ejecutado, el proceso padre y la actividad de red; si es legítimo, documente y ajuste un filtro específico.",
+        "Confirme que es malicioso revisando el comando ejecutado, el proceso padre y la actividad de red; si es legítimo, documente y ajuste un filtro específico.",
         "Si es malicioso, aísle el endpoint desde el EDR y termine el árbol de procesos involucrado.",
         "Recolecte artefactos: archivos descargados, hashes, claves de persistencia y logs; bloquee dominios e IP identificados.",
         "Elimine la persistencia y los payloads verificados, restablezca credenciales del usuario afectado y busque el mismo patrón en otros hosts."

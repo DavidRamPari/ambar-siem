@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se creó un proceso cuya línea de comandos invoca msiexec con una dirección web (://) como parámetro. Esto puede indicar la descarga e instalación remota de un paquete MSI malicioso.",
       "what_it_detects": "Eventos de creación de procesos en Windows donde CommandLine contiene a la vez ' msiexec' (con espacio inicial) y '://'. Por el espacio inicial, suele activarse en el shell padre (cmd.exe, PowerShell, scripts) que lanza msiexec con una URL, por ejemplo 'cmd /c msiexec /q /i http://...'.",
-      "why_it_matters": "msiexec es un binario firmado por Microsoft que puede descargar e instalar un MSI desde una URL, lo que le permite al atacante evadir controles (T1218.007, ejecución de proxy mediante binarios del sistema) y traer herramientas al equipo (T1105). Los custom actions del MSI se ejecutan con privilegios elevados.",
+      "why_it_matters": "msiexec es un binario firmado por Microsoft que puede descargar e instalar un MSI desde una URL, lo que le permite al atacante evadir controles (T1218.007, ejecución de proxy mediante binarios del sistema) y traer herramientas al equipo (T1105). Los custom actions del MSI suelen ejecutarse con privilegios elevados.",
       "triage_steps": [
         "Revise CommandLine completo: extraiga la URL, el dominio o IP, el nombre del .msi y opciones como /q, /qn o /i que indiquen una instalación silenciosa.",
         "Identifique Image y ParentImage: un cmd.exe o powershell.exe iniciado por Office, un navegador, wscript o mshta es muy sospechoso.",

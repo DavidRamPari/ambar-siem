@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó cscript.exe o wscript.exe con un script .vbs y el argumento \"-register\". Coincide con el uso de register_app.vbs del Windows SDK, que puede registrar un proveedor VSS/VDS como aplicación COM+ y cargar una DLL arbitraria.",
       "what_it_detects": "Creación de procesos donde Image termina en \\cscript.exe o \\wscript.exe (u OriginalFileName coincide) y CommandLine contiene '.vbs -register ', el patrón del script register_app.vbs.",
-      "why_it_matters": "Un atacante puede usar un script legítimo firmado por Microsoft para registrar una DLL maliciosa como proveedor COM+ y así lograr ejecución y persistencia mediante un proxy de confianza (T1218, System Binary Proxy Execution).",
+      "why_it_matters": "Un atacante puede usar un script legítimo de Microsoft para registrar una DLL maliciosa como proveedor COM+ y así lograr ejecución y persistencia mediante un proxy de confianza (T1218, System Binary Proxy Execution).",
       "triage_steps": [
         "Revise CommandLine completo: identifique el nombre del script, el nombre del proveedor y la ruta de la DLL que se registra.",
         "Verifique la ubicación del .vbs: un register_app.vbs fuera de carpetas del Windows SDK o en Temp, AppData o Downloads es sospechoso.",
