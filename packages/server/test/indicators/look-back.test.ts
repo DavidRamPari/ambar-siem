@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { THREAT_FIELDS, type EventSource, type NormalizedEvent } from '@centinela/shared';
+import { THREAT_FIELDS, type NormalizedEvent, type SourceType } from '@centinela/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEventDays } from '../../src/db/event-days.js';
 import { createEventStore } from '../../src/db/events-write.js';
@@ -49,11 +49,7 @@ beforeEach(async () => {
 });
 
 /** An event `days` before today at noon, as its source leaves it. */
-const event = (
-  days: number,
-  source: EventSource,
-  spec: Omit<EventSpec, 'ts'>,
-): NormalizedEvent => ({
+const event = (days: number, source: SourceType, spec: Omit<EventSpec, 'ts'>): NormalizedEvent => ({
   ...makeEvent({ ...spec, ts: new Date(NOW.getTime() - days * DAY - 60_000).toISOString() }),
   id: randomUUID(),
   source,
@@ -82,9 +78,10 @@ async function bring(name: string, ...lines: string[]): Promise<string> {
   }
   return withTransaction(db.pool, async (client) => {
     const draft = { name, origin: null, terms: null, days: null };
-    const id = await createIndicatorList(client, draft, 'ana', NOW);
-    await bringIndicators(client, id, entries(), { mode: 'replace', by: 'ana', at: NOW });
-    return id;
+    const made = await createIndicatorList(client, draft, 'ana', NOW);
+    if (typeof made === 'string') throw new Error(made);
+    await bringIndicators(client, made.id, entries(), { mode: 'replace', by: 'ana', at: NOW });
+    return made.id;
   });
 }
 

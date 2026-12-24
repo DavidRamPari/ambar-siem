@@ -1,38 +1,8 @@
 /** What is said of a list of threat indicators (S27), when it is made and when it changes. */
-import {
-  MAX_LIST_DAYS,
-  MAX_LIST_NAME_LENGTH,
-  MAX_LIST_TEXT_LENGTH,
-  type IndicatorList,
-} from '@centinela/shared';
+import { MAX_LIST_DAYS, MAX_LIST_NAME_LENGTH, MAX_LIST_TEXT_LENGTH } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '../../components/ui/Fields';
-
-export interface ListDraft {
-  name: string;
-  origin: string;
-  terms: string;
-  days: string;
-}
-
-export const EMPTY_DRAFT: ListDraft = { name: '', origin: '', terms: '', days: '' };
-
-export const draftOf = ({ name, origin, terms, days }: IndicatorList): ListDraft => ({
-  name,
-  origin: origin ?? '',
-  terms: terms ?? '',
-  days: days === null ? '' : String(days),
-});
-
-/** Null when the days are not a number that can be used. */
-export function bodyOf({ name, origin, terms, days }: ListDraft) {
-  const whole = days.trim() === '' ? null : Number(days);
-  if (name.trim() === '') return null;
-  if (whole !== null && !(Number.isInteger(whole) && whole >= 1 && whole <= MAX_LIST_DAYS)) {
-    return null;
-  }
-  return { name: name.trim(), origin: origin.trim(), terms: terms.trim(), days: whole };
-}
+import type { ListDraft } from './drafts';
 
 export function ListFields({
   draft,

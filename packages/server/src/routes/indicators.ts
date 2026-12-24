@@ -83,9 +83,10 @@ export function createIndicatorsRouter({
     const actor = authOf(res).session.username;
     const at = new Date();
     const list = await withTransaction(pool, async (client) => {
-      const id = await createIndicatorList(client, draft, actor, at);
-      if (id === 'taken') throw new HttpError(409, TAKEN);
-      if (id === 'full') throw new HttpError(409, `There can be ${MAX_INDICATOR_LISTS} lists`);
+      const made = await createIndicatorList(client, draft, actor, at);
+      if (made === 'taken') throw new HttpError(409, TAKEN);
+      if (made === 'full') throw new HttpError(409, `There can be ${MAX_INDICATOR_LISTS} lists`);
+      const { id } = made;
       await recordAudit(client, {
         actor,
         action: 'indicators.create',

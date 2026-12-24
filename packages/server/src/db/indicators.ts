@@ -161,7 +161,7 @@ export async function createIndicatorList(
   { name, origin, terms, days }: ListDraft,
   by: string,
   at: Date,
-): Promise<string | 'taken' | 'full'> {
+): Promise<{ id: string } | 'taken' | 'full'> {
   const { rows } = await client.query<{ n: string }>(
     'SELECT count(*) AS n FROM indicator_lists WHERE tenant_id = $1',
     [DEFAULT_TENANT_ID],
@@ -175,7 +175,7 @@ export async function createIndicatorList(
      ON CONFLICT (tenant_id, lower(name)) DO NOTHING`,
     [DEFAULT_TENANT_ID, id, name, origin, terms, days, by, at],
   );
-  return rowCount === 0 ? 'taken' : id;
+  return rowCount === 0 ? 'taken' : { id };
 }
 
 /**

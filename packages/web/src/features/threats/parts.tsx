@@ -3,6 +3,7 @@ import { INDICATOR_KINDS, type IndicatorList } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { StatusLine } from '../../components/ui/StatusLine';
 import { useFormat } from '../../lib/format';
+import { isPast } from './drafts';
 
 /** "12,345 addresses, 20 names". */
 export function WhatItHas({ list: { counts } }: { list: Pick<IndicatorList, 'counts'> }) {
@@ -20,10 +21,6 @@ export function WhatItHas({ list: { counts } }: { list: Pick<IndicatorList, 'cou
     </>
   );
 }
-
-/** Whether the time for which a list is good is over. */
-export const isPast = ({ goodUntil }: Pick<IndicatorList, 'goodUntil'>, now = Date.now()) =>
-  goodUntil !== null && Date.parse(goodUntil) <= now;
 
 /** The one thing that whoever looks after the lists has to know of this one. */
 export function ListState({ list }: { list: IndicatorList }) {

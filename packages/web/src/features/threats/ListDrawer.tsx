@@ -20,7 +20,8 @@ import { useSingleFlight } from '../../lib/single-flight';
 import { useSettled } from '../../lib/use-settled';
 import { BringFile } from './BringFile';
 import { useChangeList, useDeleteList, useIndicators } from './hooks';
-import { bodyOf, draftOf, ListFields } from './ListFields';
+import { bodyOf, draftOf } from './drafts';
+import { ListFields } from './ListFields';
 import { ListState, WhatItHas } from './parts';
 
 const SEARCH_DELAY_MS = 300;

@@ -7,7 +7,8 @@ import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
 import { ErrorState } from '../../components/ui/States';
 import { useSingleFlight } from '../../lib/single-flight';
 import { useCreateList } from './hooks';
-import { bodyOf, EMPTY_DRAFT, ListFields } from './ListFields';
+import { bodyOf, EMPTY_DRAFT } from './drafts';
+import { ListFields } from './ListFields';
 
 export function NewListDrawer({
   onClose,
