@@ -14,10 +14,10 @@
   "playbook": {
     "es": {
       "summary": "powershell.exe o pwsh.exe escribió un archivo en un directorio de módulos de PowerShell. Puede tratarse de una instalación normal de un módulo o de un atacante que deja un módulo que se carga automáticamente como persistencia.",
-      "what_it_detects": "Eventos de creación de archivos donde Image termina en \\powershell.exe o \\pwsh.exe y TargetFilename contiene \\WindowsPowerShell\\Modules\\ o \\PowerShell\\7\\Modules\\. Esto abarca las rutas de módulos del usuario, de Program Files y de System32.",
+      "what_it_detects": "Eventos de creación de archivos donde Image termina en \\powershell.exe o \\pwsh.exe y TargetFilename contiene \\WindowsPowerShell\\Modules\\ o \\PowerShell\\7\\Modules\\. Esto abarca las rutas de módulos del usuario y de Program Files de Windows PowerShell y la carpeta de instalación de PowerShell 7, pero no la de System32 (WindowsPowerShell\\v1.0\\Modules) ni las demás de PowerShell 7 (Documents\\PowerShell\\Modules y Program Files\\PowerShell\\Modules).",
       "why_it_matters": "PowerShell puede cargar automáticamente cualquier módulo que esté en una ruta de módulos. Un archivo .psm1, .psd1, .ps1 o .dll plantado puede ejecutar código del atacante cada vez que se inicia PowerShell. Es una técnica de persistencia.",
       "triage_steps": [
-        "Lea TargetFilename: anote el nombre del módulo, la extensión y el alcance (perfil de usuario, Program Files o System32). Un nombre inusual o una DLL suelta aumentan la sospecha.",
+        "Lea TargetFilename: anote el nombre del módulo, la extensión y el alcance (perfil de usuario o Program Files). Un nombre inusual o una DLL suelta aumentan la sospecha.",
         "Verifique si el módulo es conocido, como un paquete de PSGallery. Compare el nombre, la carpeta de versión y el publicador con lo aprobado en su organización.",
         "Revise el proceso padre de PowerShell y su CommandLine. Install-Module o Save-Module son esperables; comandos codificados, IEX o descargas no lo son.",
         "Obtenga el hash y la firma del archivo. Consulte el hash en threat intel y compruebe si alguna DLL no está firmada.",
@@ -39,10 +39,10 @@
     },
     "en": {
       "summary": "powershell.exe or pwsh.exe wrote a file into a PowerShell module directory. This may be a normal module install, or it may be an attacker dropping a module that loads automatically for persistence.",
-      "what_it_detects": "File creation events where Image ends with \\powershell.exe or \\pwsh.exe and TargetFilename contains \\WindowsPowerShell\\Modules\\ or \\PowerShell\\7\\Modules\\. This covers the user, Program Files and System32 module paths.",
+      "what_it_detects": "File creation events where Image ends with \\powershell.exe or \\pwsh.exe and TargetFilename contains \\WindowsPowerShell\\Modules\\ or \\PowerShell\\7\\Modules\\. This covers the Windows PowerShell user and Program Files module paths and the PowerShell 7 install folder, but not the System32 path (WindowsPowerShell\\v1.0\\Modules) or the other PowerShell 7 paths (Documents\\PowerShell\\Modules and Program Files\\PowerShell\\Modules).",
       "why_it_matters": "PowerShell can auto-load any module in a module path. A planted .psm1, .psd1, .ps1 or .dll file can then run attacker code whenever PowerShell starts. This is a persistence technique.",
       "triage_steps": [
-        "Read TargetFilename: note the module name, the extension and the scope (user profile, Program Files or System32). An unusual name or a lone DLL raises suspicion.",
+        "Read TargetFilename: note the module name, the extension and the scope (user profile or Program Files). An unusual name or a lone DLL raises suspicion.",
         "Check whether the module is known, such as a PSGallery package. Compare the name, version folder and publisher against what your organization has approved.",
         "Review the parent of the PowerShell process and its CommandLine. Install-Module or Save-Module is expected. Encoded commands, IEX or downloads are not.",
         "Collect the file hash and signature. Look the hash up in threat intel and check whether a DLL is unsigned.",

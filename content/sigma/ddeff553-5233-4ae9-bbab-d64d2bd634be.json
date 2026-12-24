@@ -18,7 +18,7 @@
       "what_it_detects": "Creación de un proceso cuyo Image termina en \\clip.exe o cuyo OriginalFileName es clip.exe, lo que también detecta copias renombradas del binario. Normalmente se invoca con una tubería, por ejemplo 'comando | clip' o 'clip < archivo'.",
       "why_it_matters": "Corresponde a ATT&CK T1115 (Clipboard Data), dentro de la táctica de recolección. Un atacante puede copiar al portapapeles la salida de reconocimiento, credenciales o archivos para pegarlos en una sesión RDP o en otra herramienta y llevárselos sin dejar archivos en disco.",
       "triage_steps": [
-        "Revise ParentImage y ParentCommandLine: identifique qué comando se canalizó hacia clip.exe (por ejemplo whoami, ipconfig, type de un archivo) y si el padre es cmd.exe, powershell.exe, un script o un documento.",
+        "Revise ParentImage y ParentCommandLine: identifique qué comando se canalizó hacia clip.exe (por ejemplo whoami, ipconfig, type de un archivo) y si el padre es cmd.exe, powershell.exe, un script o un proceso de Office.",
         "Compare Image con OriginalFileName: si clip.exe se ejecuta desde una ruta distinta de System32 o SysWOW64, o con otro nombre, trátelo como sospechoso.",
         "Valide el usuario y el host: ¿es un administrador o desarrollador que usa la consola habitualmente, o una cuenta de servicio o de usuario estándar?",
         "Si el comando lee un archivo ('clip < ruta'), revise ese archivo: contenido, fecha de creación y si contiene credenciales, claves o datos sensibles.",

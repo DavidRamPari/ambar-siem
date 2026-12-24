@@ -24,7 +24,7 @@
         "Busque en el mismo host, +/- 15 minutos, la creación y ejecución de los archivos borrados (eventos de creación de archivos, procesos hijos, conexiones de red).",
         "Compruebe si el borrado ocurrió tras otras alertas del mismo host o usuario: ejecución sospechosa, volcado de credenciales, movimiento lateral o limpieza de logs.",
         "Intente recuperar hashes de los archivos eliminados desde la telemetría del EDR o el antivirus y consúltelos en su plataforma de inteligencia.",
-        "Determine si el patrón (parent, ruta, usuario) se repite en muchos equipos de forma programada, lo que sugiere actividad administrativa."
+        "Determine si el patrón (proceso padre, ruta, usuario) se repite en muchos equipos de forma programada, lo que sugiere actividad administrativa."
       ],
       "false_positives": [
         "Instaladores, desinstaladores y actualizadores de software que limpian archivos temporales con del /f /q.",
