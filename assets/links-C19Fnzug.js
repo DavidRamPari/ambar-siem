@@ -1,0 +1,1 @@
+var e=(e,t)=>`/risk/${e}/${encodeURIComponent(t)}`;function t(e,t){return`/events?${new URLSearchParams({[e===`address`?`ip`:e]:t,range:`7d`}).toString()}`}export{t as n,e as t};

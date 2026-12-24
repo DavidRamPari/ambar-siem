@@ -1,0 +1,1 @@
+import{l as e}from"./charts-CAzAxhEu.js";import{t}from"./react-BOxAsxwU.js";var n=t();function r({text:t,className:r,mono:i=!1}){return(0,n.jsx)(`span`,{title:t.length>500?`${t.slice(0,500)}…`:t,className:e(`block truncate group-focus-visible:whitespace-normal group-focus-visible:break-all`,i&&`font-mono text-small`,r),children:t})}export{r as t};

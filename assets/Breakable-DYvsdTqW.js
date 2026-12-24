@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{_ as t,t as n}from"./react-BOxAsxwU.js";var r=e(t(),1),i=n();function a({text:e}){return e.split(/(?<=[/_])/).map((e,t)=>(0,i.jsxs)(r.Fragment,{children:[t>0?(0,i.jsx)(`wbr`,{}):null,e]},t))}export{a as t};

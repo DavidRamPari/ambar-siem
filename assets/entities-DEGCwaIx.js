@@ -1,0 +1,1 @@
+function e(e){if(!e.user)return;let t=e.fields[`user.domain`];return typeof t==`string`&&t!==``?`${t}\\${e.user}`:e.user}function t(t){let n=new Map;for(let r of t){let t=e(r);r.user&&t&&!n.has(r.user)&&n.set(r.user,t)}return n}export{t as n,e as t};
