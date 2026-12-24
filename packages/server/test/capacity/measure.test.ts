@@ -160,14 +160,19 @@ describe('a loaded database', () => {
     const rules = loadRuleSet(join(repoRoot, 'rules'));
     const picks = await pickValues(db.pool, now);
     const context = { now, start: new Date(START_MS), picks, rules };
+    const statements: Record<string, readonly [number, number]> = {
+      overview: [7, 7],
+      hunt: [0, 0],
+    };
     for (const search of SEARCHES) {
       const result = await timeSearch(db.pool, search, context, 2);
       expect(result.medianMs, search.id).toBeGreaterThan(0);
       expect(result.slowestMs, search.id).toBeGreaterThanOrEqual(result.medianMs);
-      // A rule reads through a cursor of its own, which is not one of the pool's statements.
-      const statements = { overview: 7, hunt: 0 }[search.id.split('-')[0] ?? ''] ?? 1;
-      if (search.id !== 'alert-events')
-        expect(result.statements, search.id).toHaveLength(statements);
+      // A rule reads through a cursor of its own, which is not one of the pool's statements, and
+      // what is looked for among the events takes a few to find the shortest way (S20-13).
+      const [least, most] = statements[search.id.split('-')[0] ?? ''] ?? [1, 6];
+      expect(result.statements.length, search.id).toBeGreaterThanOrEqual(least);
+      expect(result.statements.length, search.id).toBeLessThanOrEqual(most);
       expect(result.statements.every((plan) => plan.scans.length > 0)).toBe(true);
     }
   }, 60_000);

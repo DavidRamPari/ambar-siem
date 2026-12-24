@@ -9,120 +9,89 @@ import {
   type EventValues,
   type FieldValues,
   type NormalizedEvent,
-  type Outcome,
   type Page,
-  type Search,
-  type SourceType,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
-import { encodeCursor, type KeysetPosition } from './cursor.js';
+import { encodeCursor } from './cursor.js';
 import { DAY_MS } from './event-days.js';
+import {
+  conditionsOf,
+  newestSql,
+  readNewest,
+  wayToAll,
+  type EventConditions,
+  type Sought,
+  type Way,
+} from './event-search.js';
 import { EVENT_COLUMNS, eventFromRow, type EventRow } from './rows.js';
 import type { Reader } from './search-reader.js';
-import { columnConditions, searchConditions, searchValueSql } from './search-sql.js';
+import { searchValueSql } from './search-sql.js';
 import { SqlParams, toCount, whereClause } from './sql.js';
 import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
 
-export interface TimeRange {
-  from: Date;
-  to: Date;
-}
+export type { EventConditions, TimeRange } from './event-search.js';
 
-/** What is asked of the events of a period. */
-export interface EventConditions extends TimeRange {
-  source?: SourceType | undefined;
-  /** Case-insensitive. */
-  host?: string | undefined;
-  user?: string | undefined;
-  /** A valid IPv4 or IPv6 address (validated by the caller). */
-  ip?: string | undefined;
-  action?: string | undefined;
-  outcome?: Outcome | undefined;
-  /** What was asked for in the search language, already parsed. */
-  search?: Search | undefined;
-}
-
-export interface EventFilter extends EventConditions {
-  after?: KeysetPosition | undefined;
+export interface EventFilter extends Sought {
   limit: number;
 }
 
-function eventConditions(filter: EventConditions, params: SqlParams): string[] {
-  const conditions = [`e.ts >= ${params.add(filter.from)}`, `e.ts <= ${params.add(filter.to)}`];
-  for (const name of ['source', 'host', 'action', 'outcome'] as const) {
-    const value = filter[name];
-    if (value) conditions.push(...columnConditions(name, value, params));
-  }
-  if (filter.user) conditions.push(`e.user_name = ${params.add(filter.user)}`);
-  if (filter.ip) conditions.push(`e.src_ip = ${params.add(filter.ip)}::inet`);
-  if (filter.search) conditions.push(...searchConditions(filter.search, params));
-  return conditions;
-}
-
-export async function listEvents(db: Reader, filter: EventFilter): Promise<Page<NormalizedEvent>> {
-  const params = new SqlParams();
-  const conditions = eventConditions(filter, params);
-  if (filter.after) {
-    conditions.push(
-      `(e.ts, e.id) < (${params.add(filter.after.ts)}::timestamptz, ${params.add(filter.after.id)}::uuid)`,
-    );
-  }
+/** A page of events, newest first. `lookAt` is how many are looked at to choose the way. */
+export async function listEvents(
+  db: Reader,
+  { limit, ...sought }: EventFilter,
+  lookAt?: number,
+): Promise<Page<NormalizedEvent>> {
   // One extra row tells whether another page exists.
-  const { rows } = await db.query<EventRow>(
-    `SELECT ${EVENT_COLUMNS} FROM events e ${whereClause(conditions)}
-      ORDER BY e.ts DESC, e.id DESC LIMIT ${params.add(filter.limit + 1)}`,
-    params.values,
+  const rows = await readNewest(
+    db,
+    sought,
+    limit + 1,
+    async (way, part) => {
+      const params = new SqlParams();
+      const sql = newestSql(way, EVENT_COLUMNS, part, params, limit + 1);
+      const { rows: value } = await db.query<EventRow>(sql, params.values);
+      return { found: value.length, value };
+    },
+    lookAt,
   );
-  const items = rows.slice(0, filter.limit).map(eventFromRow);
+  const items = rows.slice(0, limit).map(eventFromRow);
   const last = items[items.length - 1];
-  return {
-    items,
-    nextCursor: rows.length > filter.limit && last ? encodeCursor(last) : null,
-  };
+  return { items, nextCursor: rows.length > limit && last ? encodeCursor(last) : null };
 }
 
 /** The most events that are counted to say how frequent a value is: the newest ones. */
 export const MAX_COUNTED_EVENTS = 100_000;
 
-/** The most frequent values of some fields among the events that a search finds. */
+interface ValueRow {
+  field: number;
+  value: string | null;
+  events: string;
+  different: string;
+  with_field: string | null;
+  looked_at: string;
+}
+
+/**
+ * The most frequent values of some fields among the events that a search finds. `most` and
+ * `lookAt` are how many are counted, and how many are looked at to choose the way.
+ */
 export async function frequentValues(
   db: Reader,
   fields: readonly string[],
-  filter: EventConditions,
+  sought: EventConditions,
   limit: number,
   most: number = MAX_COUNTED_EVENTS,
+  lookAt?: number,
 ): Promise<EventValues> {
-  const params = new SqlParams();
-  const values = fields.map((field, n) => `${searchValueSql(field, params)} AS v${n}`);
-  const each = fields.map((_, n) => `(${n}, found.v${n})`);
-  const { rows } = await db.query<{
-    field: number;
-    value: string | null;
-    events: string;
-    different: string;
-    with_field: string | null;
-    looked_at: string;
-  }>(
-    `WITH found AS (
-       SELECT ${values.join(', ')} FROM events e ${whereClause(eventConditions(filter, params))}
-        ORDER BY e.ts DESC, e.id DESC LIMIT ${params.add(most + 1)}
-     ), counted AS (
-       SELECT f.field, f.value, count(*) AS events
-         FROM found CROSS JOIN LATERAL (VALUES ${each.join(', ')}) AS f(field, value)
-        GROUP BY f.field, f.value
-     ), placed AS (
-       SELECT field, value, events,
-              count(value) OVER one AS different,
-              sum(events) FILTER (WHERE value IS NOT NULL) OVER one AS with_field,
-              sum(events) OVER one AS looked_at,
-              row_number() OVER (PARTITION BY field
-                                 ORDER BY value IS NULL, events DESC, value COLLATE "C") AS place
-         FROM counted WINDOW one AS (PARTITION BY field)
-     )
-     SELECT field, left(value, ${MAX_SEARCH_LENGTH + 1}) AS value, events, different, with_field,
-            looked_at
-       FROM placed WHERE place <= ${params.add(limit)} ORDER BY field, place`,
-    params.values,
+  const rows = await readNewest(
+    db,
+    sought,
+    most + 1,
+    async (way, part) => {
+      const value = await countValues(db, fields, way, part, limit, most);
+      return { found: toCount(value[0]?.looked_at), value };
+    },
+    lookAt,
   );
   const lookedAt = toCount(rows[0]?.looked_at);
   return {
@@ -142,16 +111,52 @@ export async function frequentValues(
   };
 }
 
+async function countValues(
+  db: Reader,
+  fields: readonly string[],
+  way: Way,
+  sought: Sought,
+  limit: number,
+  most: number,
+): Promise<ValueRow[]> {
+  const params = new SqlParams();
+  const values = fields.map((field, n) => `${searchValueSql(field, params)} AS v${n}`);
+  const each = fields.map((_, n) => `(${n}, found.v${n})`);
+  const { rows } = await db.query<ValueRow>(
+    `WITH found AS (
+       ${newestSql(way, values.join(', '), sought, params, most + 1)}
+     ), counted AS (
+       SELECT f.field, f.value, count(*) AS events
+         FROM found CROSS JOIN LATERAL (VALUES ${each.join(', ')}) AS f(field, value)
+        GROUP BY f.field, f.value
+     ), placed AS (
+       SELECT field, value, events,
+              count(value) OVER one AS different,
+              sum(events) FILTER (WHERE value IS NOT NULL) OVER one AS with_field,
+              sum(events) OVER one AS looked_at,
+              row_number() OVER (PARTITION BY field
+                                 ORDER BY value IS NULL, events DESC, value COLLATE "C") AS place
+         FROM counted WINDOW one AS (PARTITION BY field)
+     )
+     SELECT field, left(value, ${MAX_SEARCH_LENGTH + 1}) AS value, events, different, with_field,
+            looked_at
+       FROM placed WHERE place <= ${params.add(limit)} ORDER BY field, place`,
+    params.values,
+  );
+  return rows;
+}
+
 /** How many events a search finds, and when they were. */
 export async function eventHistogram(
   db: Reader,
-  filter: EventConditions,
+  sought: EventConditions,
   steps: Steps,
 ): Promise<EventHistogram> {
+  const way = await wayToAll(db, sought);
   const params = new SqlParams();
   const { rows } = await db.query<SeriesRow>(
     `SELECT ${stepOf('e.ts', steps, params)} AS t, count(*) AS count
-       FROM events e ${whereClause(eventConditions(filter, params))} GROUP BY 1 ORDER BY 1`,
+       FROM events e ${whereClause(conditionsOf(way, sought, params))} GROUP BY 1 ORDER BY 1`,
     params.values,
   );
   const overTime = toSeries(rows);
@@ -161,13 +166,13 @@ export async function eventHistogram(
 /** How many events a search finds, counting `most` at most. */
 export async function countEvents(
   db: Reader,
-  filter: EventConditions,
+  sought: EventConditions,
   most: number,
 ): Promise<number> {
   const params = new SqlParams();
   const { rows } = await db.query<{ n: string }>(
     `SELECT count(*) AS n FROM (
-       SELECT FROM events e ${whereClause(eventConditions(filter, params))}
+       SELECT FROM events e ${whereClause(conditionsOf('index', sought, params))}
         LIMIT ${params.add(most)}) AS found`,
     params.values,
   );
