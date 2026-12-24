@@ -19,7 +19,7 @@
   "playbook": {
     "es": {
       "summary": "Se detectó la ejecución de procesos que coinciden con indicadores de la actividad de OilRig descrita por Nyotron en marzo de 2018. Es probable que el host esté comprometido y debe tratarse como incidente crítico.",
-      "what_it_detects": "Cualquiera de cuatro patrones en la creación de procesos: tarea programada 'SC Scheduled Scan' que lanza \\microsoft\\Taskbar\\autoit3.exe; ejecutables en \\Windows\\Temp\\DB\\; C:\\Windows\\system32\\Service.exe con argumentos de instalación; o autoit3.exe en Taskbar lanzando nslookup.exe -q=TXT.",
+      "what_it_detects": "Cualquiera de cuatro patrones en la creación de procesos: tarea programada 'SC Scheduled Scan' que lanza \\microsoft\\Taskbar\\autoit3.exe; ejecutables en \\Windows\\Temp\\DB\\; C:\\Windows\\system32\\Service.exe (la regla pide además una «i» o una «u» en la línea de comandos, que la propia ruta ya tiene); o autoit3.exe en Taskbar lanzando nslookup.exe -q=TXT.",
       "why_it_matters": "Estos patrones cubren persistencia mediante tareas programadas (T1053.005) y servicios (T1543.003), modificación del registro (T1112) y comando y control por consultas DNS TXT (T1071.004), lo que permite al atacante mantener acceso y recibir órdenes.",
       "triage_steps": [
         "Identifique cuál selección coincidió revisando Image, CommandLine y ParentImage del evento.",
@@ -45,7 +45,7 @@
     },
     "en": {
       "summary": "A process matched indicators of the OilRig activity described in Nyotron's March 2018 report. The host is likely compromised; treat it as a critical incident.",
-      "what_it_detects": "Any of four process creation patterns: a 'SC Scheduled Scan' task launching \\microsoft\\Taskbar\\autoit3.exe; executables in \\Windows\\Temp\\DB\\; C:\\Windows\\system32\\Service.exe with install/uninstall arguments; or Taskbar autoit3.exe spawning nslookup.exe -q=TXT.",
+      "what_it_detects": "Any of four process creation patterns: a 'SC Scheduled Scan' task launching \\microsoft\\Taskbar\\autoit3.exe; executables in \\Windows\\Temp\\DB\\; C:\\Windows\\system32\\Service.exe (the rule also asks for an 'i' or a 'u' in the command line, which the path itself already has); or Taskbar autoit3.exe spawning nslookup.exe -q=TXT.",
       "why_it_matters": "These patterns cover persistence through scheduled tasks (T1053.005) and services (T1543.003), registry modification (T1112) and command and control over DNS TXT queries (T1071.004), giving the attacker lasting access and tasking.",
       "triage_steps": [
         "Identify which selection matched by reviewing Image, CommandLine and ParentImage.",

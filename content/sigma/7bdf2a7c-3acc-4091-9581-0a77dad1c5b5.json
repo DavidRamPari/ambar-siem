@@ -40,7 +40,7 @@
         "Bloquee los hashes, dominios e IP de C2 identificados y búsquelos en todo el entorno.",
         "Elimine los valores de registro, las tareas programadas, los servicios y los binarios maliciosos solo después de documentarlos.",
         "Restablezca las credenciales de las cuentas usadas en el host y revise el movimiento lateral.",
-        "Reimagine el equipo si no se puede garantizar su limpieza y vigílelo después de restaurarlo."
+        "Reinstale el equipo si no se puede garantizar su limpieza y vigílelo después de restaurarlo."
       ],
       "severity_rationale": "El nivel crítico se justifica porque estos nombres de valor corresponden a un indicador muy específico de OilRig y casi no tienen usos legítimos."
     },

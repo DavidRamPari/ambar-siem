@@ -33,11 +33,11 @@
         "Herramientas de compilación o desarrollo no cubiertas por el filtro de tracker.exe."
       ],
       "response_steps": [
-        "Valide la alerta con el hash, la ruta y el proceso padre. Si se confirma, aísle el endpoint de la red.",
-        "Termine el proceso rundll32 y preserve el archivo cargado y la memoria para el análisis forense antes de eliminar nada.",
+        "Valide la alerta con el hash, la ruta y el proceso padre. Si se confirma, capture la memoria del proceso si es posible y aísle el endpoint de la red.",
+        "Preserve el archivo cargado para el análisis forense antes de eliminar nada; después termine el proceso rundll32.",
         "Elimine los mecanismos de persistencia y los archivos maliciosos que se verifiquen. Bloquee los hashes y las IP de C2 identificados.",
         "Restablezca las credenciales del usuario y las guardadas en el host, y revise si salieron correos de phishing desde la cuenta.",
-        "Busque los mismos indicadores en toda la flota. Reimagine el host si hay dudas sobre la limpieza."
+        "Busque los mismos indicadores en toda la flota. Reinstale el host si hay dudas sobre la limpieza."
       ],
       "severity_rationale": "El nivel critical es adecuado porque este patrón tiene pocos usos legítimos y corresponde a la ejecución activa de malware que suele abrir paso a infecciones mayores."
     },
@@ -60,8 +60,8 @@
         "Build or development tools that the tracker.exe filter does not cover."
       ],
       "response_steps": [
-        "Confirm the alert using the hash, path and parent. If confirmed, isolate the endpoint.",
-        "Kill the rundll32 process. Preserve the loaded file and memory for forensics before deleting anything.",
+        "Confirm the alert using the hash, path and parent. If confirmed, capture the process memory if possible, then isolate the endpoint.",
+        "Preserve the loaded file for forensics before deleting anything, then kill the rundll32 process.",
         "Remove persistence and malicious files only after verifying them. Block the identified hashes and C2 IPs.",
         "Reset the user's credentials and any credentials stored on the host. Check whether the account sent phishing emails.",
         "Hunt for the same indicators across the fleet. Reimage the host if you are unsure it is clean."

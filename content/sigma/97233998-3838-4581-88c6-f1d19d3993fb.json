@@ -33,8 +33,8 @@
         "Firmas genéricas, como Delf para binarios Delphi, que pueden marcar software legítimo; valide con el hash."
       ],
       "response_steps": [
-        "Si se confirma la ejecución o el AV no logró bloquear, aísle el endpoint de la red mediante el EDR.",
-        "Conserve evidencia (archivo en cuarentena, memoria y registros) antes de limpiar.",
+        "Si se confirma la ejecución o el AV no logró bloquear, capture la memoria si es posible y aísle el endpoint de la red mediante el EDR.",
+        "Conserve el resto de la evidencia (archivo en cuarentena y registros) antes de limpiar.",
         "Restablezca las credenciales del usuario y las sesiones del navegador si la familia es un stealer o un RAT con keylogging.",
         "Bloquee el hash y los indicadores de C2 en el EDR, el proxy y el firewall.",
         "Elimine la persistencia y reinstale la imagen del equipo si se confirma el compromiso; luego monitoree el host y la cuenta."
@@ -60,8 +60,8 @@
         "Generic signatures, such as Delf for Delphi binaries, can flag legitimate software; check the hash."
       ],
       "response_steps": [
-        "If execution is confirmed or the AV failed to block, isolate the endpoint through the EDR.",
-        "Preserve evidence (quarantined file, memory, logs) before cleanup.",
+        "If execution is confirmed or the AV failed to block, capture memory if possible, then isolate the endpoint through the EDR.",
+        "Preserve the rest of the evidence (quarantined file, logs) before cleanup.",
         "Reset the user's credentials and browser sessions if the family is a stealer or a RAT with keylogging.",
         "Block the hash and C2 indicators in the EDR, proxy and firewall.",
         "Remove persistence and reimage the host if compromise is confirmed, then monitor the host and the account."

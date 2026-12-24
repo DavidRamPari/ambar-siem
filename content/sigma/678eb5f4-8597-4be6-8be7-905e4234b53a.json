@@ -35,10 +35,10 @@
         "Equipos de sandbox o análisis de malware que detonan documentos sospechosos de forma intencional."
       ],
       "response_steps": [
-        "Trate la alerta como compromiso probable: valide rápidamente el árbol de procesos y, si se confirma, aísle el endpoint de la red.",
-        "Detenga los procesos maliciosos, conserve el documento y los payloads descargados con su hash, y recoja evidencia volátil antes de limpiar.",
+        "Trate la alerta como compromiso probable: valide rápidamente el árbol de procesos y, si se confirma, recoja la evidencia volátil (memoria, procesos, conexiones) y aísle el endpoint de la red.",
+        "Conserve el documento y los payloads descargados con su hash antes de limpiar; después detenga los procesos maliciosos.",
         "Bloquee los dominios, IP y hashes identificados; elimine el correo de los demás buzones y restablezca credenciales del usuario afectado.",
-        "Erradique la persistencia hallada, aplique las actualizaciones de Office o deshabilite el Editor de Ecuaciones (kill bit), y reimagine el equipo si hay dudas sobre su integridad."
+        "Erradique la persistencia hallada, aplique las actualizaciones de Office o deshabilite el Editor de Ecuaciones (kill bit), y reinstale el equipo si hay dudas sobre su integridad."
       ],
       "severity_rationale": "El nivel critical se justifica porque cualquier proceso hijo de EQNEDT32.EXE es casi siempre ejecución de código por explotación, con muy pocos falsos positivos."
     },
@@ -61,8 +61,8 @@
         "Sandbox or malware analysis machines that deliberately detonate suspicious documents."
       ],
       "response_steps": [
-        "Treat as likely compromise: quickly validate the process tree and, if confirmed, isolate the endpoint.",
-        "Stop malicious processes, preserve the document and downloaded payloads with hashes, and collect volatile evidence before cleanup.",
+        "Treat as likely compromise: quickly validate the process tree and, if confirmed, collect volatile evidence (memory, processes, connections), then isolate the endpoint.",
+        "Preserve the document and downloaded payloads with hashes before cleanup, then stop the malicious processes.",
         "Block identified domains, IPs and hashes; purge the email from other mailboxes and reset the affected user's credentials.",
         "Remove persistence, apply Office updates or disable Equation Editor (kill bit), and reimage the host if integrity is in doubt."
       ],

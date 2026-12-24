@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Se creó en un endpoint Windows un archivo llamado ds7002.lnk, ds7002.pdf o ds7002.zip. Estos nombres son indicadores de la campaña de phishing de APT29 (Cozy Bear) de 2018 que documentó Mandiant.",
-      "what_it_detects": "Eventos de creación de archivos (file_event) en los que TargetFilename contiene ds7002.lnk, ds7002.pdf o ds7002.zip. Según el reporte, son el ZIP adjunto, el acceso directo malicioso que contenía y el PDF señuelo.",
+      "what_it_detects": "Eventos de creación de archivos (file_event) en los que TargetFilename contiene ds7002.lnk, ds7002.pdf o ds7002.zip. Según el reporte, son el ZIP que se descargaba desde el enlace del correo, el acceso directo malicioso que contenía y el PDF señuelo.",
       "why_it_matters": "En la campaña, el acceso directo LNK ejecutaba comandos ocultos y cargaba un payload DLL con rundll32. Esta técnica de ejecución mediante un proxy binario firmado es T1218.011 (Rundll32) y permite evadir controles y ganar acceso inicial.",
       "triage_steps": [
         "Revise TargetFilename, Image y User: ¿qué proceso creó el archivo (Outlook, navegador, explorer.exe, herramienta de descompresión) y en qué ruta?",
@@ -32,16 +32,16 @@
         "Ejercicios de red team o simulaciones de adversario que reproducen esta campaña de APT29."
       ],
       "response_steps": [
-        "Confirme si hubo ejecución (procesos hijos, DLL cargadas, conexiones). Si se confirma o existe la sospecha, aísle el endpoint con el EDR.",
+        "Confirme si hubo ejecución (procesos hijos, DLL cargadas, conexiones). Si se confirma o existe la sospecha, capture la memoria si es posible y aísle el endpoint con el EDR.",
         "Ponga en cuarentena el correo en todos los buzones y bloquee el remitente, las URL y los hash relacionados.",
-        "Preserve evidencia (memoria, archivos, registros) antes de eliminar artefactos o mecanismos de persistencia.",
+        "Preserve el resto de la evidencia (archivos, registros) antes de eliminar artefactos o mecanismos de persistencia.",
         "Restablezca las credenciales del usuario afectado y revise su actividad reciente. Restaure el equipo desde una imagen limpia si hubo compromiso."
       ],
       "severity_rationale": "Es critical porque son nombres de archivo exclusivos de una campaña de un actor estatal y es muy raro que tengan un origen legítimo."
     },
     "en": {
       "summary": "A file named ds7002.lnk, ds7002.pdf or ds7002.zip was created on a Windows endpoint. These names are indicators of the 2018 APT29 (Cozy Bear) phishing campaign reported by Mandiant.",
-      "what_it_detects": "File creation events (file_event) where TargetFilename contains ds7002.lnk, ds7002.pdf or ds7002.zip. According to the report, these are the attached ZIP, the malicious shortcut inside it and the decoy PDF.",
+      "what_it_detects": "File creation events (file_event) where TargetFilename contains ds7002.lnk, ds7002.pdf or ds7002.zip. According to the report, these are the ZIP downloaded from the link in the email, the malicious shortcut inside it and the decoy PDF.",
       "why_it_matters": "In the campaign, the LNK shortcut ran hidden commands and loaded a DLL payload through rundll32. Running code through this signed proxy binary is T1218.011 (Rundll32) and helps the attacker evade controls and gain initial access.",
       "triage_steps": [
         "Check TargetFilename, Image and User: which process created the file (Outlook, a browser, explorer.exe or an archiver), and in which path?",
@@ -57,9 +57,9 @@
         "Red team or adversary emulation exercises that replay this APT29 campaign."
       ],
       "response_steps": [
-        "Confirm whether anything ran (child processes, loaded DLLs, network connections). If execution is confirmed or suspected, isolate the endpoint with EDR.",
+        "Confirm whether anything ran (child processes, loaded DLLs, network connections). If execution is confirmed or suspected, capture memory if possible, then isolate the endpoint with EDR.",
         "Quarantine the email in all mailboxes, and block the sender, related URLs and hashes.",
-        "Preserve evidence (memory, files, logs) before removing any artifacts or persistence.",
+        "Preserve the rest of the evidence (files, logs) before removing any artifacts or persistence.",
         "Reset the affected user's credentials and review their recent activity. If the host was compromised, reimage it from a clean image."
       ],
       "severity_rationale": "Critical fits because these file names are unique to a nation-state campaign and very rarely have a legitimate source."

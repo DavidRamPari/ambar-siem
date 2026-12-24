@@ -39,7 +39,7 @@
         "Restablezca las credenciales del usuario y revoque sus sesiones, porque QBot roba credenciales del navegador y del correo.",
         "Elimine la persistencia (tareas programadas, claves Run, archivos en ProgramData y AppData) y bloquee los hashes y dominios identificados.",
         "Revise el movimiento lateral desde el host y busque los mismos indicadores en toda la flota.",
-        "Reimagine el equipo si la infección se confirma y vigílelo de cerca después de restaurarlo."
+        "Reinstale el equipo si la infección se confirma y vigílelo de cerca después de restaurarlo."
       ],
       "severity_rationale": "Es crítica porque los tres patrones son muy específicos de la cadena de infección de QBot, casi no tienen usos legítimos y QBot suele preceder a ataques más graves, como ransomware."
     },

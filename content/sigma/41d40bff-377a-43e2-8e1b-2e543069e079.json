@@ -39,7 +39,7 @@
         "Aísle de inmediato el endpoint de la red mediante el EDR, sin apagarlo, para conservar la memoria y evidencia.",
         "Bloquee el tráfico SMB (TCP 445) entre segmentos y verifique que SMBv1 esté deshabilitado y los parches de MS17-010 aplicados.",
         "Busque en toda la flota los hashes y nombres de archivo detectados y aísle cada host afectado.",
-        "Erradique reimagenando los equipos comprometidos tras recolectar evidencia forense.",
+        "Erradique reinstalando los equipos comprometidos tras recolectar evidencia forense.",
         "Restaure datos desde respaldos fuera de línea verificados y active el plan de respuesta a incidentes de ransomware."
       ],
       "severity_rationale": "El nivel critical es adecuado porque estos nombres son indicadores específicos de WannaCry y suelen implicar cifrado y propagación en curso."

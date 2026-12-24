@@ -32,7 +32,7 @@
         "Busque el mismo ServiceName o el mismo hash en todos los endpoints para medir el alcance."
       ],
       "false_positives": [
-        "Casi improbable, como indica la regla. Estos nombres no corresponden a software legítimo conocido.",
+        "Poco probable, como indica la regla. Estos nombres no corresponden a software legítimo conocido.",
         "Ejercicios de red team o emulación de adversarios que replican el informe de OilRig; confírmelos con el equipo responsable."
       ],
       "response_steps": [
