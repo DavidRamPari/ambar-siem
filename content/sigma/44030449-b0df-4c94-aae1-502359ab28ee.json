@@ -25,7 +25,7 @@
         "Confirme con el usuario y su equipo si existe una auditoría de secretos autorizada o un pipeline de CI que ejecute TruffleHog en ese host.",
         "Pivotee en el mismo host +/- 15 minutos: instalaciones npm, conexiones salientes, creación de archivos de resultados y uso de curl o PowerShell para exfiltrar datos.",
         "Busque alertas previas del mismo usuario o host y ejecuciones de TruffleHog en otros endpoints que indiquen propagación.",
-        "Revise los registros de GitHub, nube y SaaS por uso de tokens del usuario desde IPs o user agents inusuales después de la ejecución."
+        "Busque en los registros de GitHub, nube y SaaS el uso de tokens del usuario desde IPs o user agents inusuales después de la ejecución."
       ],
       "false_positives": [
         "Equipos de seguridad que realizan auditorías de secretos o pruebas de penetración autorizadas.",

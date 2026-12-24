@@ -16,9 +16,9 @@
     "es": {
       "summary": "Se ejecutó Problem Steps Recorder (psr.exe) con la opción /start, que inicia la grabación de capturas de pantalla y clics del usuario. Puede ser soporte legítimo o un atacante recolectando información visual de la sesión.",
       "what_it_detects": "Creación de un proceso cuyo Image termina en \\Psr.exe y cuyo CommandLine contiene '/start' o '-start', es decir, el inicio de una grabación de PSR desde la línea de comandos o un script.",
-      "why_it_matters": "PSR es un binario firmado de Windows (LOLBin) que guarda capturas de pantalla, clics y teclas en un archivo .zip/.mht. Un atacante puede usarlo para la captura de pantalla (T1113, Collection) y obtener credenciales, documentos o datos sensibles visibles sin dejar malware propio.",
+      "why_it_matters": "PSR es un binario firmado de Windows (LOLBin) que guarda capturas de pantalla y clics en un archivo .zip/.mht. Un atacante puede usarlo para la captura de pantalla (T1113, Collection) y obtener credenciales, documentos o datos sensibles visibles sin dejar malware propio.",
       "triage_steps": [
-        "Revise el CommandLine completo: busque /gui 0 (grabación oculta), /output con rutas en Temp, AppData o recursos compartidos, y valores altos de /sc o /maxsc.",
+        "Revise el CommandLine completo: busque /gui 0 (grabación oculta), /output con rutas en Temp, AppData o recursos compartidos, /sc 1 y un valor alto de /maxsc.",
         "Identifique el ParentImage: cmd.exe, powershell.exe, wscript.exe, mshta.exe o aplicaciones de Office son más sospechosos que explorer.exe.",
         "Confirme el usuario y si pertenece a soporte técnico o si existe un ticket que justifique la grabación.",
         "Busque en el mismo host, +/- 15 minutos, la creación del archivo indicado en /output y una posterior ejecución de psr.exe /stop.",
@@ -42,9 +42,9 @@
     "en": {
       "summary": "Problem Steps Recorder (psr.exe) was started with the /start option, which begins recording the user's screen and clicks. This may be legitimate support work or an attacker collecting visual information from the session.",
       "what_it_detects": "Process creation where Image ends with \\Psr.exe and CommandLine contains '/start' or '-start', meaning a PSR recording was started from the command line or a script.",
-      "why_it_matters": "PSR is a signed Windows binary (LOLBin) that saves screenshots, clicks and keystrokes into a .zip/.mht file. Attackers can abuse it for screen capture (T1113, Collection) to obtain credentials, documents or sensitive data without dropping their own malware.",
+      "why_it_matters": "PSR is a signed Windows binary (LOLBin) that saves screenshots and clicks into a .zip/.mht file. Attackers can abuse it for screen capture (T1113, Collection) to obtain credentials, documents or sensitive data without dropping their own malware.",
       "triage_steps": [
-        "Review the full CommandLine: look for /gui 0 (hidden recording), /output pointing to Temp, AppData or shares, and high /sc or /maxsc values.",
+        "Review the full CommandLine: look for /gui 0 (hidden recording), /output pointing to Temp, AppData or shares, /sc 1 and a high /maxsc value.",
         "Check ParentImage: cmd.exe, powershell.exe, wscript.exe, mshta.exe or Office apps are more suspicious than explorer.exe.",
         "Confirm the user and whether they belong to IT support or have a ticket justifying a recording.",
         "On the same host within +/- 15 minutes, look for creation of the /output file and a later psr.exe /stop execution.",

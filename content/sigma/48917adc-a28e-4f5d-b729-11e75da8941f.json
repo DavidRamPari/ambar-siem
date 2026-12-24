@@ -22,7 +22,7 @@
         "Identifique ParentImage y la cadena de procesos: preocupa más si viene de cmd.exe, powershell.exe, wscript.exe, rundll32.exe o regsvr32.exe y no de un instalador o agente de gestión.",
         "Valide el usuario y la integridad del proceso; modificar esta clave requiere privilegios de administrador o SYSTEM.",
         "Liste el contenido de la carpeta excluida y obtenga el hash de los archivos recientes para buscarlo en su inteligencia de amenazas.",
-        "Compruebe si la exclusión quedó aplicada (Get-MpPreference, ExclusionPath) y revise el evento 5007 de Defender por cambios de configuración.",
+        "Compruebe si la exclusión quedó aplicada (Get-MpPreference, ExclusionPath) y busque el cambio de configuración en el evento 5007 de Defender.",
         "Busque en el mismo host, +/- 15 minutos, creación de archivos en esa ruta, tareas programadas, conexiones salientes y otras alertas.",
         "Busque el mismo CommandLine o la misma ruta excluida en otros endpoints para detectar propagación."
       ],
