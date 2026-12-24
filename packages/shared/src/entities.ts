@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { alertSchema, levelSchema, type Level } from './alerts.js';
 import { ipAddressSchema, utcTimestampSchema } from './events.js';
+import { knownThreatSchema } from './indicators.js';
 import { isStorable } from './search.js';
 
 export const ENTITY_KINDS = ['host', 'user', 'address'] as const;
@@ -244,6 +245,8 @@ export const entityDetailSchema = z.object({
   /** The alerts that are counted, the newest ones first. */
   alerts: z.array(alertSchema).max(MAX_ENTITY_ALERTS),
   countries: countrySourceSchema.nullable(),
+  /** The lists of threat indicators that have it now (S27), when it is an address. */
+  threats: z.array(knownThreatSchema).default([]),
 });
 export type EntityDetail = z.infer<typeof entityDetailSchema>;
 

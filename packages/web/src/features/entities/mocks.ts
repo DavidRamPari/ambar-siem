@@ -31,6 +31,7 @@ import { http, HttpResponse } from 'msw';
 import type { MockDb } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
 import { MOCK_USERNAME, audit } from '../auth/mocks';
+import { mockThreats } from '../threats/mocks';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -297,6 +298,7 @@ export function createEntitiesHandlers(getDb: () => MockDb) {
         reasons: reasonsOf(alerts, now),
         alerts: alerts.slice(0, MAX_ENTITY_ALERTS),
         countries: entity.address?.country ? MOCK_COUNTRIES : null,
+        threats: kind === 'address' ? mockThreats([name]) : [],
       };
       return HttpResponse.json(response);
     }),

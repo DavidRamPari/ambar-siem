@@ -21,6 +21,7 @@ import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { differentValues, valuesOf, type EventValue } from '../indicators/values.js';
 import { monitorMeta } from '../monitors/index.js';
 import { clientIp } from '../security/client-ip.js';
 import { checkIp, parseCursor, resolveTimeRange } from './query.js';
@@ -47,7 +48,8 @@ export function createAlertsRouter({
   rules,
   hub,
   countries = NO_COUNTRIES,
-}: Pick<AppDeps, 'pool' | 'rules' | 'hub' | 'countries'>) {
+  indicators,
+}: Pick<AppDeps, 'pool' | 'rules' | 'hub' | 'countries' | 'indicators'>) {
   const router = Router();
 
   router.get('/alerts', async (req, res) => {
@@ -98,6 +100,16 @@ export function createAlertsRouter({
     const about = await findEntities(pool, new Date(), namesOf(alert), (address) =>
       addressFacts(address, countries),
     );
+    // What its events say, and the addresses that it keeps of others that it no longer has.
+    const values = differentValues([
+      ...events.flatMap(valuesOf),
+      ...alert.entities.ips.map((value): EventValue => ({
+        kind: 'address',
+        value,
+        field: 'source.ip',
+      })),
+    ]);
+    const threats = (await indicators?.known(values)) ?? [];
     await rules.ready();
     const response: AlertDetailResponse = {
       alert,
@@ -107,6 +119,7 @@ export function createAlertsRouter({
       why: alert.ruleType === 'system' ? null : rules.why(alert.ruleId, events),
       about,
       countries: about.some(({ address }) => address?.country) ? countries.source() : null,
+      threats,
     };
     res.json(response);
   });

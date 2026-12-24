@@ -15,3 +15,4 @@ export * from './archive.js';
 export * from './coverage.js';
 export * from './own-rules.js';
 export * from './entities.js';
+export * from './indicators.js';

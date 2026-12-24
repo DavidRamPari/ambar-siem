@@ -108,6 +108,12 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     es: () => 'Conectores · Ámbar',
   },
   {
+    name: 'threat lists',
+    path: () => '/threats',
+    en: () => 'Threat lists · Ámbar',
+    es: () => 'Listas de amenazas · Ámbar',
+  },
+  {
     name: 'security',
     path: () => '/security',
     en: () => 'Security · Ámbar',

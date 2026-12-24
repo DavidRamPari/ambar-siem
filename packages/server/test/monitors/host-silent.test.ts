@@ -328,6 +328,7 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
         expect.objectContaining({ kind: 'host', name: 'web-06', openAlerts: 1, stated: false }),
       ],
       countries: null,
+      threats: [],
     });
     expect(detail.alert).toMatchObject({
       ruleType: 'system',

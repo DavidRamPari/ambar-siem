@@ -1,4 +1,5 @@
-import type { RuleProblem } from '@centinela/shared';
+import { THREAT_FIELDS, type RuleProblem } from '@centinela/shared';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkRule, fieldsFor, logsourceIn } from '../../src/detection/check.js';
@@ -387,5 +388,20 @@ describe('the logs of a rule', () => {
     expect(fields.slice(0, 2)).toEqual(['CommandLine', 'Image']);
     expect(new Set(fields.map((field) => field.toLowerCase())).size).toBe(fields.length);
     expect(fieldsFor(ruleSet, { product: 'no-such-thing' })).toEqual([]);
+  });
+
+  it('have what the lists of threats write in the events, before one has ever arrived', () => {
+    const ruleSet = loadRuleSet(join(repoRoot, 'rules'));
+    const fields = fieldsFor(ruleSet, { category: 'threat_indicator' });
+    expect(fields).toEqual(expect.arrayContaining(Object.values(THREAT_FIELDS)));
+    expect(new Set(fields).size).toBe(fields.length);
+    // The example of the guide is right as it is written there.
+    const guide = readFileSync(join(repoRoot, 'docs', 'DETECTION.md'), 'utf8');
+    const [, example = ''] = /```yaml\n(title: Web request from an address of my list.*?)```/s.exec(
+      guide,
+    ) ?? [''];
+    const { problems, loaded } = checkRule(example, { ruleSet });
+    expect(problems).toEqual([]);
+    expect(loaded?.record.meta.logsource).toEqual({ category: 'threat_indicator' });
   });
 });

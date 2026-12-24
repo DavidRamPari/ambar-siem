@@ -55,6 +55,8 @@ describe('migrations', () => {
       'events_other',
       'hosts',
       'hunts',
+      'indicator_lists',
+      'indicators',
       'ingest_streams',
       'ingest_tokens',
       'own_rules',

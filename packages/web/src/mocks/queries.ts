@@ -26,6 +26,7 @@ import {
 } from '@centinela/shared';
 import { mockWaits } from '../features/attack/mocks';
 import { mockAbout } from '../features/entities/mocks';
+import { mockThreats } from '../features/threats/mocks';
 import { matchesSearch, valueOf } from './event-search';
 import type { MockDb } from './fixtures/build';
 import { mockMonitor } from './fixtures/monitors';
@@ -171,6 +172,7 @@ export function alertDetail(db: MockDb, id: string) {
     events,
     why,
     ...mockAbout(db, alert),
+    threats: mockThreats(alert.entities.ips),
   };
   return detail;
 }

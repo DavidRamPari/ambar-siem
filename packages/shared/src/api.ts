@@ -23,6 +23,7 @@ import {
   sourceTypeSchema,
   utcTimestampSchema,
 } from './events.js';
+import { knownThreatSchema } from './indicators.js';
 import { ownRuleSchema } from './own-rules.js';
 import { ruleMetaSchema, ruleOriginSchema } from './rules.js';
 import { alertWhySchema } from './why.js';
@@ -372,6 +373,8 @@ export const alertDetailResponseSchema = z.object({
   about: z.array(entitySchema).default([]),
   /** Where the countries of `about` come from; null when none has one. */
   countries: countrySourceSchema.nullable().default(null),
+  /** What its addresses, names and files are in the lists of threat indicators, now (S27). */
+  threats: z.array(knownThreatSchema).default([]),
 });
 export type AlertDetailResponse = z.infer<typeof alertDetailResponseSchema>;
 

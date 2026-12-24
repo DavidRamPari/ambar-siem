@@ -5,6 +5,7 @@
  */
 import {
   FEEDS,
+  THREAT_INDICATOR_CATEGORY,
   type CoverageResponse,
   type Feed,
   type FeedCoverage,
@@ -25,6 +26,13 @@ export interface Sender {
   /** What it has sent, by its key; null when that was not written down yet. */
   readonly arrivals: readonly ArrivalKey[] | null;
 }
+
+/** The lists of threat indicators, when one is on: what their rules look at (S27). */
+export const THREAT_LISTS: Sender = {
+  host: '',
+  byHand: true,
+  arrivals: [`threat_lists ${logsourceKey({ category: THREAT_INDICATOR_CATEGORY })}`],
+};
 
 /** The rules it is asked about come with what was decided here: the ones that are off are not counted. */
 export interface Coverage {
