@@ -8,16 +8,16 @@
  * one that has its name is never half written, whatever happens to the server meanwhile.
  */
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createWriteStream } from 'node:fs';
 import {
   access,
   constants,
   open,
   readdir,
-  readFile,
   rename,
   rm,
   writeFile,
+  type FileHandle,
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline as pipe, Transform } from 'node:stream';
@@ -36,10 +36,18 @@ const OWNER_ONLY = 0o600;
 /** Events handed over at a time. Between two of these the server attends to everything else. */
 const PAGE = 1000;
 /**
+ * And the most text, in characters, before fewer are handed over. A thousand lines as long as
+ * a line can be are 16 GiB, which a file of a few megabytes holds once it is compressed: the
+ * server would end before it found that they are not events.
+ */
+const PAGE_LENGTH = 4 * 1024 * 1024;
+/**
  * A line longer than this is not an event: its message and each of its values were cut far
  * below it when it arrived. It bounds what a file that is not one of ours can take.
  */
 const MAX_LINE = 16 * 1024 * 1024;
+/** A manifest is a few hundred bytes. */
+const MAX_MANIFEST = 64 * 1024;
 
 /** A file with events of a day. A day has more than one when events of it arrived later. */
 export interface ArchiveFile {
@@ -72,7 +80,8 @@ const manifestSchema = z.object({
   bytes: z.number().int().min(0),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   storedBytes: z.number().int().min(0),
-  archivedAt: z.iso.datetime(),
+  // Not of the year 0000: PostgreSQL has none, and refuses every file noted with that one.
+  archivedAt: z.iso.datetime().refine((at) => !at.startsWith('0000')),
 });
 
 /** The archive cannot be written or read, and what is wrong with it. */
@@ -114,6 +123,38 @@ export async function hasArchiveFile(dir: string, file: FileId): Promise<boolean
     if (codeOf(err) === 'ENOENT') return false;
     throw err;
   }
+}
+
+/** Never through a link, and without waiting for somebody to write in a pipe. */
+const READ_ONLY = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+
+/**
+ * Open what has the name of a file of the archive, which has to be a file. Whoever writes in
+ * the folder can put something else there: a link is read wherever it leads, a pipe that
+ * nobody writes in is waited for without end, and a device has none.
+ */
+async function openFile(dir: string, name: string): Promise<FileHandle> {
+  const notOne = (cause?: unknown) =>
+    new ArchiveError('changed', `${name} is not a file`, { cause });
+  let handle: FileHandle;
+  try {
+    handle = await open(join(dir, name), READ_ONLY);
+  } catch (err) {
+    if (codeOf(err) === 'ENOENT') {
+      throw new ArchiveError('missing', `${name} is not in the archive`, { cause: err });
+    }
+    // What `O_NOFOLLOW` answers for a link, and `open` for a socket.
+    if (codeOf(err) === 'ELOOP' || codeOf(err) === 'ENXIO') throw notOne(err);
+    throw err;
+  }
+  try {
+    if ((await handle.stat()).isFile()) return handle;
+  } catch (err) {
+    await handle.close();
+    throw err;
+  }
+  await handle.close();
+  throw notOne();
 }
 
 /** Rejects when the server cannot write in the folder. */
@@ -162,16 +203,21 @@ export async function writeArchiveFile(
       done(null, chunk);
     },
   });
-  // `flush`: on the disk before it is closed.
+  // `flush`: on the disk before it is closed. `wx`: made here, by the server and for its user
+  // alone. A name that is taken was left by a server that stopped halfway, or put there by
+  // somebody who knows which one comes next: a link to a file somewhere else, which would be
+  // written over, or a file of another user, who would read the events in it.
   const options = { mode: OWNER_ONLY, flush: true };
   try {
-    const file = createWriteStream(partial(eventsPath), options);
+    await rm(partial(eventsPath), { force: true });
+    await rm(partial(manifestPath), { force: true });
+    const file = createWriteStream(partial(eventsPath), { ...options, flags: 'wx' });
     await pipeline(lines(), createGzip(), measure, file, { signal });
     const sha256 = hash.digest('hex');
     const at = archivedAt.toISOString();
     const written = { day, part, events, bytes, sha256, storedBytes, archivedAt: at };
     const manifest = `${JSON.stringify({ format: 1, ...written }, null, 2)}\n`;
-    await writeFile(partial(manifestPath), manifest, options);
+    await writeFile(partial(manifestPath), manifest, { ...options, flag: 'wx' });
     // The events first: a manifest promises that they are there.
     await rename(partial(eventsPath), eventsPath);
     await rename(partial(manifestPath), manifestPath);
@@ -201,20 +247,18 @@ export async function checkArchiveFile(
 ): Promise<void> {
   const name = eventsName(file);
   const hash = createHash('sha256');
-  try {
-    await pipeline(createReadStream(join(dir, name)), hash, { signal });
-  } catch (err) {
-    if (codeOf(err) !== 'ENOENT') throw err;
-    throw new ArchiveError('missing', `${name} is not in the archive`, { cause: err });
-  }
+  const handle = await openFile(dir, name);
+  // The stream closes the file, also when it is stopped.
+  await pipeline(handle.createReadStream(), hash, { signal });
   if (hash.digest('hex') !== file.sha256) {
     throw new ArchiveError('changed', `${name} is not the file that was written`);
   }
 }
 
-/** The lines of a text that arrives in pieces, `PAGE` at a time. */
+/** The lines of a text that arrives in pieces, `PAGE` at a time or `PAGE_LENGTH` of text. */
 async function* linesOf(pieces: AsyncIterable<string>): AsyncGenerator<string[]> {
   let lines: string[] = [];
+  let length = 0;
   let rest = '';
   for await (const piece of pieces) {
     const [end = '', ...parts] = piece.split('\n');
@@ -223,10 +267,13 @@ async function* linesOf(pieces: AsyncIterable<string>): AsyncGenerator<string[]>
     const next = parts.pop();
     if (next === undefined) continue;
     lines.push(rest, ...parts);
+    // A piece is a few kilobytes, so its whole length is near enough.
+    length += rest.length + piece.length;
     rest = next;
-    if (lines.length < PAGE) continue;
+    if (lines.length < PAGE && length < PAGE_LENGTH) continue;
     yield lines;
     lines = [];
+    length = 0;
   }
   if (rest !== '') lines.push(rest);
   if (lines.length > 0) yield lines;
@@ -248,14 +295,47 @@ function eventOf(line: string, { day, part }: FileId, at: number): ArchivedEvent
   return event.data;
 }
 
-/** The events of a file in order, some at a time. Rejects when one of them cannot be read. */
-export async function* readArchiveFile(dir: string, file: FileId): AsyncGenerator<ArchivedEvent[]> {
-  // An error of either stream reaches whoever reads the last one.
-  const text = pipe(createReadStream(join(dir, eventsName(file))), createGunzip(), () => undefined);
+/**
+ * The events of a file in order, some at a time. Rejects when one of them cannot be read.
+ *
+ * With the SHA-256 that was noted for it, rejects at the end with an `ArchiveError` when what
+ * was read is not what was written: `checkArchiveFile` reads the file another time, and
+ * whoever writes in the folder can change it in between. So nothing that this gives is to be
+ * used before it ends.
+ */
+export async function* readArchiveFile(
+  dir: string,
+  file: FileId & { readonly sha256?: string },
+): AsyncGenerator<ArchivedEvent[]> {
+  const name = eventsName(file);
+  const handle = await openFile(dir, name);
+  const hash = createHash('sha256');
+  const seen = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      hash.update(chunk);
+      done(null, chunk);
+    },
+  });
+  // An error of any of the streams reaches whoever reads the last one.
+  const text = pipe(handle.createReadStream(), seen, createGunzip(), () => undefined);
   let read = 0;
   for await (const lines of linesOf(text.setEncoding('utf8'))) {
     yield lines.map((line, index) => eventOf(line, file, read + index + 1));
     read += lines.length;
+  }
+  if (file.sha256 !== undefined && hash.digest('hex') !== file.sha256) {
+    throw new ArchiveError('changed', `${name} is not the file that was written`);
+  }
+}
+
+/** The text of a manifest, which is a small file. */
+async function readManifest(dir: string, name: string): Promise<string> {
+  const handle = await openFile(dir, name);
+  try {
+    if ((await handle.stat()).size > MAX_MANIFEST) throw new Error('it is too long');
+    return await handle.readFile('utf8');
+  } finally {
+    await handle.close();
   }
 }
 
@@ -271,7 +351,7 @@ export async function readManifests(
   for (const name of (await readdir(dir)).sort()) {
     if (!MANIFEST.test(name)) continue;
     try {
-      const json = JSON.parse(await readFile(join(dir, name), 'utf8')) as unknown;
+      const json = JSON.parse(await readManifest(dir, name)) as unknown;
       const { format: _format, ...file } = manifestSchema.parse(json);
       if (manifestName(file) !== name) throw new Error('it is about another file');
       files.push(file);

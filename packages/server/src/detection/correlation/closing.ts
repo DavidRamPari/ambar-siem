@@ -82,6 +82,11 @@ export class WindowState implements CorrelationWindows {
     return this.agenda.next;
   }
 
+  /** How many ends it keeps a note of: not many more than twice its groups. */
+  get notes(): number {
+    return this.agenda.size;
+  }
+
   /** When a group is decided: on the detector's clock, or in the time of its own matches. */
   private endOf(group: WindowGroup | undefined, of: 'clock' | 'start' = 'clock'): number {
     const window = group?.current ?? group?.last;
@@ -105,7 +110,7 @@ export class WindowState implements CorrelationWindows {
       group = this.groups.get(key);
     }
     if (group === undefined) {
-      makeRoom(this.groups);
+      this.makeRoom();
       group = { values: said.group, current: null, next: null, last: null };
       this.groups.set(key, group);
     }
@@ -148,6 +153,12 @@ export class WindowState implements CorrelationWindows {
     const key = this.agenda.take();
     const group = key === undefined ? undefined : this.groups.get(key);
     return key === undefined || group === undefined ? null : this.decide(key, group);
+  }
+
+  /** The oldest group goes when they are too many, and the note of its end with it. */
+  private makeRoom(): void {
+    const gone = makeRoom(this.groups);
+    if (gone !== undefined) this.agenda.forget(gone);
   }
 
   evict(): void {
@@ -219,6 +230,11 @@ export class SilenceState implements CorrelationWindows {
     return this.agenda.next;
   }
 
+  /** How many ends it keeps a note of: not many more than twice its groups. */
+  get notes(): number {
+    return this.agenda.size;
+  }
+
   private endOf(group: QuietGroup | undefined, of: 'seen' | 'newest' = 'seen'): number {
     if (group === undefined) return Number.POSITIVE_INFINITY;
     return group[of] + this.rule.timespanMs + waitOf(this.rule);
@@ -235,7 +251,7 @@ export class SilenceState implements CorrelationWindows {
     const seen = Math.max(clock, time, group?.seen ?? -Infinity);
     if (group !== undefined && time < group.newest) group.seen = seen;
     else {
-      if (group === undefined) makeRoom(this.groups);
+      if (group === undefined) this.makeRoom();
       const events = newestEvents(match.events);
       this.groups.set(key, { values: said.group, newest: time, seen, events });
     }
@@ -253,6 +269,12 @@ export class SilenceState implements CorrelationWindows {
     const key = this.agenda.take();
     const group = key === undefined ? undefined : this.groups.get(key);
     return key === undefined || group === undefined ? null : this.decide(key, group);
+  }
+
+  /** The oldest group goes when they are too many, and the note of its end with it. */
+  private makeRoom(): void {
+    const gone = makeRoom(this.groups);
+    if (gone !== undefined) this.agenda.forget(gone);
   }
 
   evict(): void {

@@ -11,6 +11,9 @@ interface Note {
 
 const before = (a: Note, b: Note): boolean => a.at < b.at || (a.at === b.at && a.name < b.name);
 
+/** How many notes of the forgotten there can be, beyond as many as the others. */
+const SPARE = 1024;
+
 export class Agenda {
   /** A binary heap: each note is before the two at twice its place. */
   private readonly heap: Note[] = [];
@@ -28,6 +31,11 @@ export class Agenda {
     this.push({ at, name });
   }
 
+  /** How many notes it keeps, the ones that are out of date too. */
+  get size(): number {
+    return this.heap.length;
+  }
+
   /** When the first one is; Infinity without any. */
   get next(): number {
     for (;;) {
@@ -41,6 +49,18 @@ export class Agenda {
       this.noted.delete(name);
       this.note(name);
     }
+  }
+
+  /**
+   * One that is not any more, and that nobody will ask for at its time. Its note would stay
+   * until then, which can be days away and behind others that do not move: the heap is made
+   * again when most of its notes are of the forgotten.
+   */
+  forget(name: string): void {
+    if (!this.noted.delete(name)) return;
+    if (this.heap.length <= 2 * this.noted.size + SPARE) return;
+    this.heap.length = 0;
+    for (const [other, at] of this.noted) this.push({ at, name: other });
   }
 
   /** Take the first one out. */

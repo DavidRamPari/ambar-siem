@@ -12,10 +12,11 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { Level, LogSource } from '@centinela/shared';
 import { parse as parseYaml } from 'yaml';
 import { isGiven } from '../../parsers/given.js';
@@ -111,6 +112,19 @@ function filesBelow(root: string, relDir = ''): string[] {
     });
 }
 
+/**
+ * A file or a folder of the checkout, by its path below it, which has to be where its name says.
+ * A link there, or in a folder above, leads anywhere on this machine, and what it leads to
+ * would be copied among the rules and published with them.
+ */
+function inCheckout(checkout: Checkout, path: string): string {
+  const full = join(checkout.dir, path);
+  if (realpathSync(full) !== resolve(realpathSync(checkout.dir), path)) {
+    throw new Error(`${full} is a link, or below one`);
+  }
+  return full;
+}
+
 const isRule = (path: string) => path.endsWith('.yml');
 /** What a folder of samples has that is of use here: its events as JSON, and what they are. */
 const isSample = (path: string) => path.endsWith('.json') || path.endsWith('info.yml');
@@ -135,8 +149,9 @@ export function planUpdate(checkout: Checkout, rulesDir: string): Plan {
     files.set(path, content);
     rules.push(rule);
     const name = path.slice(0, -'.yml'.length);
-    const samples = join(checkout.dir, 'regression_data', upstreamPath(name));
-    if (!existsSync(samples)) return;
+    const below = join('regression_data', upstreamPath(name));
+    if (!existsSync(join(checkout.dir, below))) return;
+    const samples = inCheckout(checkout, below);
     for (const file of filesBelow(samples).filter(isSample)) {
       files.set(`regression/${name}/${file}`, readFileSync(join(samples, file)));
     }
@@ -144,17 +159,22 @@ export function planUpdate(checkout: Checkout, rulesDir: string): Plan {
   }
 
   for (const { path } of VENDORED_FOLDERS) {
-    const root = join(checkout.dir, upstreamPath(path));
     // A folder that moved would take its rules away without a word.
-    if (!existsSync(root)) throw new Error(`SigmaHQ has no ${upstreamPath(path)}/ any more`);
+    if (!existsSync(join(checkout.dir, upstreamPath(path)))) {
+      throw new Error(`SigmaHQ has no ${upstreamPath(path)}/ any more`);
+    }
+    const root = inCheckout(checkout, upstreamPath(path));
     for (const file of filesBelow(root).filter(isRule)) take(`${path}/${file}`, () => true);
   }
-  const threats = join(checkout.dir, upstreamPath(`${EMERGING_THREATS}/`));
+  const threats = inCheckout(checkout, upstreamPath(`${EMERGING_THREATS}/`));
   for (const file of filesBelow(threats).filter(isRule)) {
     take(`${EMERGING_THREATS}/${file}`, ({ logsource }) => isGiven(logsource));
   }
   const mapping = 'pipelines/process_creation_fieldmapping.yml';
-  files.set(`regression/${mapping}`, readFileSync(join(checkout.dir, 'regression_data', mapping)));
+  files.set(
+    `regression/${mapping}`,
+    readFileSync(inCheckout(checkout, join('regression_data', mapping))),
+  );
 
   const before = new Map(currentRules(rulesDir).map((rule) => [rule.id, rule]));
   const after = new Map<string, RuleFacts>();
