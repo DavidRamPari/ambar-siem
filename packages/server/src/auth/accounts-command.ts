@@ -26,7 +26,9 @@ export const USAGE = `Usage: npm run accounts -- <command>
   temporary-password <user name>   for the first sign-in, within a week; not for the account of
                                    ADMIN_USERNAME, whose password is in ADMIN_PASSWORD_HASH
 
-With Docker Compose: docker compose exec server node dist/auth/cli/accounts.js <command>
+With Docker Compose:
+
+  docker compose exec server node packages/server/dist/auth/cli/accounts.js <command>
 `;
 
 export interface AccountsCommandIo {
@@ -73,7 +75,8 @@ type Work = (account: SignInAccount, io: AccountsCommandIo) => Promise<number>;
 const WORK: Record<string, Work | undefined> = {
   'second-factor-off': async ({ id, username }, { pool, out }) => {
     await withTransaction(pool, async (client) => {
-      await removeSecondFactor(client, id);
+      const before = await removeSecondFactor(client, id);
+      if (before?.secondFactor !== true) return;
       await recordAudit(client, {
         ...COMMAND,
         action: 'account.second_factor_off',

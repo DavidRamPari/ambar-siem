@@ -1,8 +1,11 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accountsCommand } from '../../src/auth/accounts-command.js';
+import { USAGE, accountsCommand } from '../../src/auth/accounts-command.js';
 import { configurationAccountWriter } from '../../src/auth/index.js';
 import { verifyPassword } from '../../src/auth/password.js';
 import { loadConfig } from '../../src/config.js';
+import { repoRoot } from '../../src/paths.js';
 import { TEST_USERNAME, createTestAccount } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
@@ -44,6 +47,12 @@ describe('npm run accounts', () => {
     });
   });
 
+  it('names the file that there is in the image, where one is in the root of the repository', () => {
+    const [, file = ''] = /node (\S+\.js) <command>/.exec(USAGE) ?? [];
+    const source = file.replace('/dist/', '/src/').replace(/\.js$/, '.ts');
+    expect(existsSync(join(repoRoot, source)), file).toBe(true);
+  });
+
   it('turns off a second factor that was lost, and writes it down', async () => {
     expect(await run('second-factor-off', 'ANA')).toMatchObject({ code: 0 });
     expect((await run('list')).out).toContain('ana: viewer, no second factor\n');
@@ -52,6 +61,9 @@ describe('npm run accounts', () => {
       action: 'account.second_factor_off',
       details: { username: 'ana' },
     });
+    // With nothing to turn off there is nothing to write down.
+    expect(await run('second-factor-off', TEST_USERNAME)).toMatchObject({ code: 0 });
+    expect(await audit()).toMatchObject({ details: { username: 'ana' } });
   });
 
   it('gives a temporary password, but not to the account of the configuration', async () => {
