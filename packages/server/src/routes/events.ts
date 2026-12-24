@@ -23,11 +23,11 @@ import {
   type EventConditions,
 } from '../db/events-read.js';
 import {
-  createSearchReaders,
+  createSearches,
   SearchAbandoned,
-  StatementTimeout,
+  SearchTimeout,
   TooManySearches,
-  type Reader,
+  type RunSearch,
 } from '../db/search-reader.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
@@ -64,7 +64,7 @@ const BUSY_RETRY_AFTER_SECONDS = 5;
 
 /** The answer to a search that was not made, when it is a matter of the search. */
 function asAnswer(err: unknown, res: Response): unknown {
-  if (err instanceof StatementTimeout) {
+  if (err instanceof SearchTimeout) {
     return new HttpError(422, `The search took longer than ${err.ms / 1000} seconds`, [
       { path: 'q', message: 'ask for a shorter period, or add a word or a value to look for' },
     ]);
@@ -87,15 +87,18 @@ export function createEventsRouter({
   searchLimits,
 }: Pick<AppDeps, 'pool' | 'searchLimits'>): Router {
   const router = Router();
-  const readerFor = createSearchReaders(pool, searchLimits);
+  const searches = createSearches(pool, searchLimits);
 
-  /** What a search finds, for as long as somebody waits for it. */
-  async function searching<T>(res: Response, search: (db: Reader) => Promise<T>): Promise<T> {
-    try {
-      return await search(readerFor(leftBy(res)));
-    } catch (err) {
-      throw asAnswer(err, res);
-    }
+  /** Runs the searches of a request, for as long as somebody waits for its answer. */
+  function searchesOf(res: Response): RunSearch {
+    const run = searches(leftBy(res));
+    return async (search) => {
+      try {
+        return await run(search);
+      } catch (err) {
+        throw asAnswer(err, res);
+      }
+    };
   }
 
   router.get('/events', async (req, res) => {
@@ -105,13 +108,13 @@ export function createEventsRouter({
       after: parseCursor(query.cursor),
       limit: query.limit,
     };
-    res.json(await searching(res, (db) => listEvents(db, filter)));
+    res.json(await searchesOf(res)((db) => listEvents(db, filter)));
   });
 
   router.get('/events/values', async (req, res) => {
     const query = validate(eventValuesQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
-    const values: EventValues = await searching(res, (db) =>
+    const values: EventValues = await searchesOf(res)((db) =>
       frequentValues(db, query.fields, conditions, query.limit),
     );
     res.json(values);
@@ -120,7 +123,7 @@ export function createEventsRouter({
   router.get('/events/histogram', async (req, res) => {
     const query = validate(eventHistogramQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
-    const histogram: EventHistogram = await searching(res, (db) =>
+    const histogram: EventHistogram = await searchesOf(res)((db) =>
       eventHistogram(db, conditions, query),
     );
     res.json(histogram);
@@ -131,9 +134,8 @@ export function createEventsRouter({
     const { format, ...asked } = query;
     // Asked with the end of the period fixed, so every page is of the same events.
     const conditions = conditionsOf(query);
-    const found = await searching(res, (db) =>
-      countEvents(db, conditions, MAX_EXPORTED_EVENTS + 1),
-    );
+    const run = searchesOf(res);
+    const found = await run((db) => countEvents(db, conditions, MAX_EXPORTED_EVENTS + 1));
     const partial = found > MAX_EXPORTED_EVENTS;
     await recordAudit(pool, {
       actor: authOf(res).session.username,
@@ -152,11 +154,9 @@ export function createEventsRouter({
     res.setHeader('Content-Type', EXPORT_TYPES[format]);
     res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
     try {
-      await searching(res, async (db) => {
-        for await (const piece of exportEvents(db, conditions, format)) {
-          if (!res.write(piece)) await Promise.race([once(res, 'drain'), once(res, 'close')]);
-        }
-      });
+      for await (const piece of exportEvents(run, conditions, format)) {
+        if (!res.write(piece)) await Promise.race([once(res, 'drain'), once(res, 'close')]);
+      }
     } catch (err) {
       // Otherwise the connection is cut, so half a file is never taken for a whole one.
       if (!res.destroyed) throw err;

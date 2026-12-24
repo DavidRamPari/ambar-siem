@@ -493,7 +493,8 @@ describe('GET /api/events and /api/events/:id', () => {
       const range = { from: new Date(T0 - 48 * HOUR), to: new Date(T0) };
       const lines = async (most?: number) => {
         const pieces: string[] = [];
-        for await (const piece of exportEvents(db.pool, range, 'ndjson', most)) pieces.push(piece);
+        const pages = exportEvents((search) => search(db.pool), range, 'ndjson', most);
+        for await (const piece of pages) pieces.push(piece);
         return pieces.join('').split('\n').length - 1;
       };
       expect(await lines()).toBe(9);
