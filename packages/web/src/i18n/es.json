@@ -1085,7 +1085,7 @@
       "exists": "«exists» solo admite true o false.",
       "number": "«{{detail}}» tiene que ser un número.",
       "time": "Esa parte de una fecha no puede ser esto: {{detail}}.",
-      "regex": "La expresión regular usa algo que el motor no admite (es RE2: sin lookahead ni referencias). {{detail}}",
+      "regex": "«{{detail}}» no se puede leer en la expresión regular. La sintaxis es la de RE2, sin lookahead ni referencias.",
       "timeframe": "«timeframe» es de las reglas antiguas. Para contar dentro de un tiempo, escribe una regla de correlación.",
       "condition": "La condición no se entiende: {{detail}}",
       "condition-name": "La condición nombra «{{detail}}», que no está en «detection:».",
