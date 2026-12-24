@@ -5,6 +5,7 @@ import type { DestinationStream } from 'pino';
 import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createConnectors } from '../../src/connectors/index.js';
+import type { Countries } from '../../src/context/countries.js';
 import type { Fetch } from '../../src/connectors/http.js';
 import type { SearchLimits } from '../../src/db/search-reader.js';
 import type { AppDeps } from '../../src/deps.js';
@@ -41,6 +42,8 @@ export interface TestAppOptions {
   logStream?: DestinationStream;
   /** What searches may take of the database (S20). */
   searchLimits?: SearchLimits;
+  /** In which country an address is (S28); by default nobody knows. */
+  countries?: Countries;
   /** The clock that says who has sent something lately (S29). */
   coverageNow?: () => Date;
 }
@@ -97,6 +100,7 @@ export function createTestApp(options: TestAppOptions) {
       log: logger,
       ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
     }),
+    ...(options.countries === undefined ? {} : { countries: options.countries }),
     ...(options.searchLimits === undefined ? {} : { searchLimits: options.searchLimits }),
   };
   const app = createApp(deps);

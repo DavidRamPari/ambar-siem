@@ -23,6 +23,7 @@
   "nav": {
     "overview": "Overview",
     "alerts": "Alerts",
+    "risk": "Risk",
     "events": "Events",
     "attack": "ATT&CK",
     "rules": "Rules",
@@ -152,7 +153,9 @@
         "hunt_stop": "Search for a rule stopped",
         "exception_create": "Exception added",
         "exception_update": "Exception changed",
-        "exception_end": "Exception ended"
+        "exception_end": "Exception ended",
+        "entity_update": "Inventory changed",
+        "entity_import": "Inventory loaded from a file"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
@@ -381,6 +384,10 @@
     "alerts": {
       "title": "Alerts",
       "description": "The most recent first. Choose one to see its summary beside the list."
+    },
+    "risk": {
+      "title": "Risk",
+      "description": "Which host, user or address to look at first: those whose open alerts add up to the most points."
     },
     "events": {
       "title": "Events",
@@ -1090,7 +1097,7 @@
       "exists": "“exists” only takes true or false.",
       "number": "“{{detail}}” has to be a number.",
       "time": "That part of a date cannot be this: {{detail}}.",
-      "regex": "The regular expression has something that the engine does not take (it is RE2: no lookahead or backreferences). {{detail}}",
+      "regex": "“{{detail}}” cannot be read in the regular expression. Its syntax is that of RE2, with no lookahead or backreferences.",
       "timeframe": "“timeframe” belongs to old rules. To count within a time, write a correlation rule.",
       "condition": "The condition cannot be read: {{detail}}",
       "condition-name": "The condition names “{{detail}}”, which is not in “detection:”.",
@@ -1361,6 +1368,151 @@
     "ofAlert": {
       "title": "Is this normal here?",
       "text": "With an exception, this rule will not alert on it again."
+    }
+  },
+  "entities": {
+    "kindsLabel": "What to list",
+    "kinds": {
+      "host": "Hosts",
+      "user": "Users",
+      "address": "Addresses"
+    },
+    "kind": {
+      "host": "Host",
+      "user": "User",
+      "address": "Address"
+    },
+    "kindIn": {
+      "host": "host",
+      "user": "user",
+      "address": "address"
+    },
+    "caption": {
+      "host": "Hosts by risk",
+      "user": "Users by risk",
+      "address": "Addresses by risk"
+    },
+    "loading": "Loading the risk",
+    "search": "Search by name, owner or note",
+    "showAll": "Also those without open alerts",
+    "noRisk": "No risk",
+    "points_one": "{{value}} point",
+    "points_other": "{{value}} points",
+    "riskOf": "risk: {{level}}",
+    "openAlerts_one": "{{value}} open alert",
+    "openAlerts_other": "{{value}} open alerts",
+    "new": "New",
+    "importance": {
+      "label": "Importance",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "importanceTag": {
+      "low": "Low importance",
+      "normal": "Normal importance",
+      "high": "High importance",
+      "critical": "Critical importance"
+    },
+    "table": {
+      "risk": "Risk",
+      "place": "Where it is",
+      "top": "What weighs most",
+      "alerts": "Open alerts",
+      "last": "Last alert"
+    },
+    "empty": {
+      "risk": "Nobody here has open alerts that add risk",
+      "riskHint": "Closed alerts and those of more than a month ago do not count.",
+      "showAll": "See the whole inventory",
+      "all": "There is nobody here yet",
+      "allHint": {
+        "host": "A host appears when its first event arrives.",
+        "user": "A user appears the first time they sign in or run something, not when somebody only tries their name.",
+        "address": "An address appears when an alert names it, or when you write something about it."
+      },
+      "search": "Nothing matches “{{text}}”",
+      "searchHint": "Only those with open alerts were searched. Tick “Also those without open alerts” to search the whole inventory."
+    },
+    "full": "{{host}} has brought more than 5,000 different names, so no more new ones are noted from it. Somebody may be making them up: look at what it sends.",
+    "networks": {
+      "public": "Unknown country",
+      "private": "Internal network",
+      "carrier": "A carrier's shared network",
+      "loopback": "The machine itself",
+      "link-local": "Same network segment",
+      "multicast": "A group of machines",
+      "documentation": "Example address",
+      "reserved": "Reserved address"
+    },
+    "countriesBy": "Countries by",
+    "neverIn_one": "This name has never signed in: it may not exist.",
+    "neverIn_other": "None of these names has ever signed in: they may not exist.",
+    "showMore": "See {{value}} more",
+    "page": {
+      "notFound": "There is no such page",
+      "events": "Search its events",
+      "reasons": "Where the points come from",
+      "noReasons": "No open alerts in the last month",
+      "noReasonsHint": "Closing an alert takes its points away at once.",
+      "rule": "Rule",
+      "last": "Last seen",
+      "points": "Points",
+      "total": "Total",
+      "totalTimes": "{{sum}} × {{times}}, {{importance}}",
+      "howItCounts": "Each rule counts once, with its heaviest alert: critical {{critical}}, high {{high}}, medium {{medium}}, low {{low}}. After a day it is worth half, after a week a quarter, and after a month nothing. A closed alert does not count.",
+      "happened": "What happened, in order",
+      "newest": "The newest {{value}}",
+      "others": "Also in its alerts",
+      "inAlerts_one": "in {{value}} alert",
+      "inAlerts_other": "in {{value}} alerts",
+      "about": "About it",
+      "knownSince": "Known since",
+      "lastSeen": "Last seen",
+      "neverSeen": {
+        "host": "Nothing has arrived from this host yet.",
+        "user": "Ámbar has never seen this user sign in or run anything. Somebody may only be trying the name."
+      },
+      "owner": "Who looks after it",
+      "note": "Note",
+      "save": "Save",
+      "saved": "Saved",
+      "shared": "Every machine has this account",
+      "sharedHint": "The root of one server is not the root of another, so adding up their alerts would say nothing. Open the host of the alert instead."
+    },
+    "inventory": {
+      "open": "Inventory",
+      "title": "Inventory from a file",
+      "about": "Hosts and users appear on their own as their events arrive. With a file you say at once how much each one matters, who looks after it and what it is.",
+      "how": "What the file is like",
+      "columns": "A CSV file from any spreadsheet, whose first row has the titles. Only the kind and the name are required. A column that is missing changes nothing, and an empty cell clears what was there.",
+      "paste": "Paste it here",
+      "orFile": "Or choose the file. Nothing changes until you have seen what it would do.",
+      "choose": "Choose a file",
+      "download": "Download the current inventory",
+      "tooLong": "The file is too long: two million characters at most.",
+      "look": "See what it would change",
+      "apply": "Apply",
+      "plan": "New: {{added}}. With changes: {{changed}}. The same: {{same}}.",
+      "nothing": "Everything in the file is already like that.",
+      "wrong_one": "{{value}} row has to be corrected first",
+      "wrong_other": "{{value}} rows have to be corrected first",
+      "line": "Line {{value}}:",
+      "done_one": "Inventory updated: {{value}} name",
+      "done_other": "Inventory updated: {{value}} names",
+      "problems": {
+        "no-titles": "the first row needs the titles, with the kind and the name of each one. It has",
+        "no-name": "the name is missing.",
+        "kind": "the kind has to be host, user or address. It says",
+        "address": "this is not an IP address:",
+        "shared": "every machine has this account, so nothing can be said of it alone:",
+        "importance": "the importance has to be low, normal, high or critical. It says",
+        "long": "this text is too long:",
+        "character": "it has a character that cannot be stored:",
+        "repeated": "this name was in a row above:",
+        "quote": "a quotation mark was opened here and never closed."
+      }
     }
   },
   "archive": {

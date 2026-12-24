@@ -24,6 +24,18 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     es: () => 'Resumen · Ámbar',
   },
   {
+    name: 'risk',
+    path: () => '/risk',
+    en: () => 'Risk · Ámbar',
+    es: () => 'Riesgo · Ámbar',
+  },
+  {
+    name: 'one host',
+    path: () => '/risk/host/db-01',
+    en: () => 'db-01 · Ámbar',
+    es: () => 'db-01 · Ámbar',
+  },
+  {
     name: 'alerts',
     path: () => '/alerts',
     en: () => 'Alerts · Ámbar',

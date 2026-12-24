@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import type { EventArchive } from './archive/index.js';
 import type { Config } from './config.js';
 import type { Connectors } from './connectors/index.js';
+import type { Countries } from './context/countries.js';
 import type { SearchLimits } from './db/search-reader.js';
 import type { Hunts } from './hunts.js';
 import type { Logger } from './logger.js';
@@ -25,6 +26,8 @@ export interface AppDeps {
   hub: SseHub;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */
   connectors?: Connectors;
+  /** In which country an address is (S28); absent, none is shown. */
+  countries?: Countries;
   /** What searches may take of the database; absent, `SEARCH_LIMITS`. */
   searchLimits?: SearchLimits;
 }

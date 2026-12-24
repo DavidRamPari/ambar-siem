@@ -142,7 +142,7 @@ Events are kept until you say otherwise (S19, [ARCHITECTURE.md](ARCHITECTURE.md)
 - **What stays.** The events an alert holds, as long as the alert does, and yesterday and today, whatever they take.
 - **A mistake can still be stopped.** When the server starts it says in its log which days it is going to remove and does nothing for ten minutes. After that, without an archive, they are gone: only a backup brings them back. If every day from before today is past the retention, because the server was off for that long or its clock is wrong, it waits three days instead.
 - **What was removed is on record.** Each day is a row in the audit log (`events.expire`) with how many events left and why.
-- **Your own PostgreSQL.** The server's user has to own its tables, since it makes one a day; the user that runs the migrations does. To keep more than three months, raise `max_locks_per_transaction`: the server's log gives the value. The bundled one is set for two years.
+- **Your own PostgreSQL.** The server's user has to own its tables, since it makes one a day; the user that runs the migrations does. To keep more than three months, raise `max_locks_per_transaction`: the server's log gives the value. In a container of its own it needs more shared memory than Docker gives (`--shm-size=256m`), or searches fail once there are tens of millions of events. The bundled one has both.
 - **The first start of this version** divides the stored events by day and then indexes what they say (S20) before it listens: about three minutes per million events, with free disk for a second copy of them. Shippers wait and send what they kept, and Docker shows the server as `starting` meanwhile.
 
 ### Keep what leaves
@@ -156,6 +156,28 @@ With `EVENT_ARCHIVE_DIR` a day is written to a compressed file before it is remo
 - **It has no limit.** The server never removes a file of the archive. How long to keep them is up to you and to the law that applies to you, since they have addresses and names of people. After removing files by hand, tell the database, or it will offer those days: `DELETE FROM event_archives WHERE day < '2026-01-01'`.
 - **If the files are lost,** the server writes no more until the last one is back, because an empty folder is also what a disk that is not mounted leaves. When there is no way to have them back, `DELETE FROM event_archives` and it begins again.
 - **It is not a backup.** What has not left the database is not in it. Back up both.
+
+## The inventory and the countries
+
+The page of Risk keeps what your organization says of its hosts, users and addresses (S28, [ARCHITECTURE.md](ARCHITECTURE.md) §8.11): how important each one is, who answers for it and a note.
+
+- **It tells an attacker where to go.** A list of what matters and who looks after it is worth stealing. It is in the database and in its backups, so look after them, and do not write passwords in the notes. The file that `Download the current inventory` gives is as private.
+- **It has names of people.** The users that sign in are noted on their own, with since when they are known and when they were last seen. A name that nobody spoke of is deleted 400 days after that. To see it all: `SELECT kind, name, owner, note FROM entities`.
+- **A user is an account that did something,** and not every name that somebody tried. `root`, `SYSTEM` and the like are not there, because every machine has them.
+- **If a host brings 5,000 names,** no more are taken from it, and the page says which host it is. The server that signs everybody in can have that many in a big organization. Any other host cannot: look at it.
+
+To see in which country an address is, bring the free database of DB-IP:
+
+```bash
+npm run countries:update
+# With Docker Compose:
+docker compose exec server node packages/server/dist/context/cli/update-countries.js
+```
+
+- **Nobody is told about your alerts.** The file is in your machine and the server looks at it there. The command only downloads it, about 4 MB, from `download.db-ip.com`.
+- **Once a month.** DB-IP publishes a new one each month. Addresses change hands, and an old file says the country that they had. The server takes a new one within a minute, without starting again.
+- **It has to be named.** Its license ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) asks for a link to DB-IP wherever its data is shown, and the pages have it. If you show the countries somewhere else, name it there too.
+- **It is a hint.** It says who the address is registered to, and not where the person is. An attacker chooses the country of the machine that they come from.
 
 ## Rules written in the dashboard
 

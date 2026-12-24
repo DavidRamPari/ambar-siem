@@ -1,22 +1,23 @@
 /**
  * How the searches of the dashboard read the database (S20, ARCHITECTURE §8.7). One that no
- * index helps reads every event of its period. So each statement has a deadline, a few run
- * at the same moment, and one nobody waits for any more is stopped: storing events uses the
- * same connections, and has to find one.
+ * index helps reads every event of its period. So each has a deadline, a few run at the same
+ * moment, and one nobody waits for any more is stopped: storing events uses the same
+ * connections, and has to find one.
  */
+import { performance } from 'node:perf_hooks';
 import type { Pool, QueryResult, QueryResultRow } from 'pg';
 import { isCancelled, queryUntil, withTransaction } from './sql.js';
 
-/** What a search is read through: the pool itself, or a turn with its limits. */
+/** What a search reads through: the pool itself, or a turn with its limits. */
 export interface Reader {
   query<R extends QueryResultRow>(text: string, values?: unknown[]): Promise<QueryResult<R>>;
 }
 
-/** A statement was given up because its time ran out. */
-export class StatementTimeout extends Error {
+/** A search was given up because its time ran out. */
+export class SearchTimeout extends Error {
   constructor(readonly ms: number) {
-    super(`the statement took longer than ${ms} ms`);
-    this.name = 'StatementTimeout';
+    super(`the search took longer than ${ms} ms`);
+    this.name = 'SearchTimeout';
   }
 }
 
@@ -37,11 +38,11 @@ export class SearchAbandoned extends Error {
 }
 
 export interface SearchLimits {
-  /** The longest a statement may take. Nobody waits longer than this for a page. */
+  /** The longest a search may take, with all of its statements. Nobody waits longer for a page. */
   readonly ms: number;
-  /** Statements that run at the same moment. The pool has ten connections. */
+  /** Searches that run at the same moment. The pool has ten connections. */
   readonly atOnce: number;
-  /** Statements that may wait for their turn. */
+  /** Searches that may wait for their turn. */
   readonly waiting: number;
 }
 
@@ -66,40 +67,57 @@ function createTurns(atOnce: number, waiting: number): <T>(work: () => Promise<T
   };
 }
 
-/** One statement with a deadline, stopped if `signal` says that nobody waits for it. */
-async function readWithin<R extends QueryResultRow>(
+/** When a search has to end, on the clock of `performance`, and how long it had. */
+interface Deadline {
+  readonly at: number;
+  readonly ms: number;
+}
+
+/** One statement of a search, stopped if `signal` says that nobody waits for it. */
+async function readBy<R extends QueryResultRow>(
   pool: Pool,
-  ms: number,
+  { at, ms }: Deadline,
   signal: AbortSignal | undefined,
   text: string,
   values: unknown[],
 ): Promise<QueryResult<R>> {
   if (signal?.aborted) throw new SearchAbandoned();
+  const left = Math.ceil(at - performance.now());
+  // To PostgreSQL, zero is no limit at all.
+  if (left <= 0) throw new SearchTimeout(ms);
   try {
     return await withTransaction(pool, async (client) => {
       // The limit holds until the transaction ends, and the connection keeps its own.
       const { rows } = await client.query<{ pid: number }>(
         `SELECT pg_backend_pid() AS pid, set_config('statement_timeout', $1, true)`,
-        [String(ms)],
+        [String(left)],
       );
       return queryUntil<R>(pool, { client, pid: rows[0]?.pid }, signal, text, values);
     });
   } catch (err) {
     if (signal?.aborted) throw new SearchAbandoned();
-    if (isCancelled(err)) throw new StatementTimeout(ms);
+    if (isCancelled(err)) throw new SearchTimeout(ms);
     throw err;
   }
 }
 
-/** Gives each request a reader; `signal` is aborted when its client leaves. */
-export type SearchReaders = (signal?: AbortSignal) => Reader;
+/** Runs one search, of a statement or of several, and gives what it makes of them. */
+export type RunSearch = <T>(search: (db: Reader) => Promise<T>) => Promise<T>;
 
-export function createSearchReaders(
+/**
+ * Gives each request what to run its searches with; `signal` is aborted when its client
+ * leaves. A search has one turn and one deadline for all of its statements.
+ */
+export function createSearches(
   pool: Pool,
   { ms, atOnce, waiting }: SearchLimits = SEARCH_LIMITS,
-): SearchReaders {
+): (signal?: AbortSignal) => RunSearch {
   const inTurn = createTurns(atOnce, waiting);
-  return (signal) => ({
-    query: (text, values = []) => inTurn(() => readWithin(pool, ms, signal, text, values)),
-  });
+  return (signal) => (search) =>
+    inTurn(() => {
+      const deadline = { at: performance.now() + ms, ms };
+      return search({
+        query: (text, values = []) => readBy(pool, deadline, signal, text, values),
+      });
+    });
 }

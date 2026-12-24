@@ -9,8 +9,8 @@ import {
   type NormalizedEvent,
 } from '@centinela/shared';
 import type { KeysetPosition } from './cursor.js';
-import { listEvents, type EventConditions } from './events-read.js';
-import type { Reader } from './search-reader.js';
+import { listEvents, type EventConditions, type EventFilter } from './events-read.js';
+import type { RunSearch } from './search-reader.js';
 
 const PAGE = 1000;
 
@@ -65,9 +65,12 @@ const csvLine = (event: NormalizedEvent): string =>
   `${CSV_COLUMNS.map(([, of]) => csvCell(of(event))).join(',')}\r\n`;
 const jsonLine = (event: NormalizedEvent): string => `${JSON.stringify(event)}\n`;
 
-/** The file, in pieces, newest event first. */
+/**
+ * The file, in pieces, newest event first. Each page is a search of its own, so whoever
+ * takes a file slowly does not keep a turn, nor run out of time.
+ */
 export async function* exportEvents(
-  db: Reader,
+  run: RunSearch,
   conditions: EventConditions,
   format: EventExportFormat,
   most: number = MAX_EXPORTED_EVENTS,
@@ -76,7 +79,8 @@ export async function* exportEvents(
   if (format === 'csv') yield CSV_HEAD;
   let after: KeysetPosition | undefined;
   for (let left = most; left > 0;) {
-    const page = await listEvents(db, { ...conditions, after, limit: Math.min(PAGE, left) });
+    const from: EventFilter = { ...conditions, after, limit: Math.min(PAGE, left) };
+    const page = await run((db) => listEvents(db, from));
     if (page.items.length > 0) yield page.items.map(line).join('');
     left -= page.items.length;
     const last = page.items[page.items.length - 1];

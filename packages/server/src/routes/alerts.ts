@@ -3,14 +3,19 @@ import {
   alertBulkBodySchema,
   alertPatchBodySchema,
   alertsQuerySchema,
+  isSharedAccount,
   uuidParamsSchema,
+  type Alert,
   type AlertBulkResponse,
   type AlertDetailResponse,
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { addressFacts } from '../context/addresses.js';
+import { NO_COUNTRIES } from '../context/countries.js';
 import { getAlert, listAlerts, triageAlert, triageAlerts } from '../db/alerts.js';
+import { findEntities, type EntityName } from '../db/entities.js';
 import { eventsForAlert } from '../db/events-read.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
@@ -20,12 +25,29 @@ import { monitorMeta } from '../monitors/index.js';
 import { clientIp } from '../security/client-ip.js';
 import { checkIp, parseCursor, resolveTimeRange } from './query.js';
 
+/** Whoever an alert names, but for the accounts that every machine has (S28). */
+function namesOf({ host, entities }: Alert): EntityName[] {
+  const hosts = host === null ? entities.hosts : [host, ...entities.hosts];
+  return [
+    ...hosts.map((name) => ({ kind: 'host' as const, name })),
+    ...entities.users
+      .filter((name) => !isSharedAccount(name))
+      .map((name) => ({ kind: 'user' as const, name })),
+    ...entities.ips.map((name) => ({ kind: 'address' as const, name })),
+  ];
+}
+
 /**
  * Alerts (ARCHITECTURE §7, §9): list, detail with rule and timeline, triage of one alert
  * and bulk triage. Triage changes are published on the live stream as `alert.updated` and
  * written to the audit log in the same transaction as the change.
  */
-export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 'rules' | 'hub'>) {
+export function createAlertsRouter({
+  pool,
+  rules,
+  hub,
+  countries = NO_COUNTRIES,
+}: Pick<AppDeps, 'pool' | 'rules' | 'hub' | 'countries'>) {
   const router = Router();
 
   router.get('/alerts', async (req, res) => {
@@ -73,6 +95,9 @@ export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 
     const alert = await getAlert(pool, id);
     if (!alert) throw new HttpError(404, 'Alert not found');
     const events = await eventsForAlert(pool, id, MAX_ALERT_DETAIL_EVENTS);
+    const about = await findEntities(pool, new Date(), namesOf(alert), (address) =>
+      addressFacts(address, countries),
+    );
     await rules.ready();
     const response: AlertDetailResponse = {
       alert,
@@ -80,6 +105,8 @@ export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 
       monitor: alert.ruleType === 'system' ? (monitorMeta(alert.ruleId) ?? null) : null,
       events,
       why: alert.ruleType === 'system' ? null : rules.why(alert.ruleId, events),
+      about,
+      countries: about.some(({ address }) => address?.country) ? countries.source() : null,
     };
     res.json(response);
   });

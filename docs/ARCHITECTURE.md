@@ -827,17 +827,38 @@ Keywords are case-insensitive. `them` means every search identifier except those
 
 ### 5.5 Unsupported features
 
-Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `modifier:expand`, `condition:aggregation`, `regex:not-re2`): aggregation syntax in conditions (`| count() by …`), `near`, `timeframe` outside correlation rules, `expand`, unknown modifiers, multi-document YAML, regexes the linear-time engine cannot compile.
+Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `modifier:expand`, `condition:aggregation`, `regex:not-re2`): aggregation syntax in conditions (`| count() by …`), `near`, `timeframe` outside correlation rules, `expand`, unknown modifiers, multi-document YAML, regular expressions that are not in the syntax of RE2 or that ask for too much (§5.6).
 
-### 5.6 Regex safety and limits
+### 5.6 Regular expressions
 
-- Compile `|re` patterns with a linear-time engine (`re2-wasm`). Patterns RE2 cannot express (backreferences, lookaround) make the rule unsupported. If `re2-wasm` proves unusable, fall back to native `RegExp` with a 4,096-character input cap per field plus a static ReDoS check, and record the decision.
-- Truncate every field value to 8,192 characters before matching (`message` is already truncated at ingest).
-- Precompute lower-cased patterns at compile time; lower-case event values once per event (cache per field).
-- Run a regex only where it can match: the texts that every match of it has are read from the pattern (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from a pattern asks for nothing.
-- Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
-- The memory of RE2 is 16 MB and nothing gives it back. When it is full another one is started, and the expressions are compiled again in it as they are used (`sigma/re2.ts`, S30-10).
-- Linear is not cheap. A counted repetition after something short, like `a.{1,200}b`, makes RE2 follow hundreds of places for each character. What an expression that somebody writes in the dashboard can cost is counted, and one that costs too much is refused (§5.12).
+The patterns of `|re` run on what an attacker writes. They have the syntax of RE2, which has no backreferences and no lookaround; a pattern with those makes the rule unsupported. The engine looks for them itself (S30c), so that a text costs what its length says and nothing in it can make it cost more.
+
+- **Read** (`sigma/regex-syntax.ts`). An expression becomes a tree: what comes after what, one of several, how many times. The classes are ranges of characters (`sigma/characters.ts`).
+- **Prepared** (`sigma/regex-places.ts`). With its counted repetitions written out, an expression has one place for each character that it takes. `ab{2,3}` has four: `a`, `b`, `b` and one `b` more that can be missing. What is kept of them is which ones can come after each, which ones can begin a match and which ones can end it, and for each character the places that take it.
+- **Looked for.** While a text is read there is one bit for each place, that says whether a match can be there. With each character all the bits go on to the places that come after, and those that do not take that character are put out. When one of the last places is lit there is a match. It is the automaton of Glushkov, followed in the bits of a number.
+
+What it does for each character is the same with any text: `work` in the code, some operations for each 32 places and for each jump between places that are not next to each other. An expression can ask for 4,000 at most, and so can all those of a rule that is written in the dashboard (§5.12). The rule of SigmaHQ that asks for most asks for 295.
+
+The worst line of 8,192 characters that was found for each expression, on the machine where it was written, with RE2 (`re2-wasm`, the engine until S30c) and now:
+
+| Expression | Asks for | With RE2 | Now |
+| --- | ---: | ---: | ---: |
+| `whoami\|ipconfig` | 11 | 2 ms | 0.2 ms |
+| `(Copy-Item\|cpi) .{2,128} -Destination …`, of SigmaHQ | 74 | 981 ms | 0.6 ms |
+| `a.{1,200}x` | 53 | 6,058 ms | 0.5 ms |
+| `\W?\S{0,80}x` | 32 | 6,901 ms | 0.4 ms |
+| `.{1,1000}x` | 203 | 24,310 ms | 1.4 ms |
+
+With ordinary lines an expression of the rules takes 1.2 µs, and 2.3 µs with RE2.
+
+The rest is so that few expressions look at few texts:
+
+- Every field value is cut at 8,192 characters before matching (`message` is already truncated at ingest).
+- An expression looks only where it can match: the texts that every match of it has are read from its tree (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from it asks for nothing.
+- Patterns are lower-cased when they are compiled, and the values of an event once for all the rules.
+- Simple wildcard patterns are `startsWith`, `endsWith`, `includes` or an equality, and not expressions.
+
+`test/detection/regex.test.ts` compares it with RE2 itself (S30c-02).
 
 ### 5.7 A rule over the stored events (S21)
 
@@ -942,22 +963,9 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **What it would find** (`trials.ts`, `detection/tried.ts`). `POST /api/rules/try` runs a text that nobody has kept, and writes nothing down. It takes the events of the last days, one event, or a line that somebody pastes. With the last days it looks at an hour, then at a day and then at a week, and answers with the longest one that there was time for in four seconds. When nothing matches it shows the event that comes closest, with each thing that the rule asks for next to what the event says there. A rule can be tried before it has a title.
 
-**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its expressions go in another memory of RE2 and its field names in another table, and both go away with it. Each pause of whoever writes leaves nothing behind.
+**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its field names go in another table, which goes away with it. Each pause of whoever writes leaves nothing behind.
 
-**What it may cost.** The rules look at texts that an attacker chooses, and nothing can stop RE2 once it looks at one. So what the expressions of a rule can cost is counted from how they are written (`sigma/regex-cost.ts`, S30b-06), before any of them is compiled. All of them together can cost 4,000, and a rule that goes over that has an error with its line.
-
-| In an expression, with its counted repetitions written out | Costs |
-| --- | ---: |
-| A character, or a class of them | 1 |
-| A class of Unicode, like `\pL` | 200 |
-| Each one of a counted repetition that is at the beginning, like `.{1,100}x` | 6 more |
-| Each one of any other, like the one of `a.{1,100}x` | 40 more |
-
-RE2 takes a time in proportion to the places of the expression that it has to follow at once. A repetition that comes after something can have begun at any of the last characters, and each of those is a place. One that is at the beginning is always in the first places of it, and RE2 remembers what it did for each number of them.
-
-Five of the 102 rules of the repository that have expressions cost more than 4,000. What a copy of one of them has from it does not count. A rule that is being changed can cost as much as it already does.
-
-The numbers come from 689 expressions at random that cost a bit less than the limit, each with seven texts of 8,192 characters, which is the most that a rule looks at. Half of them take less than 20 ms with their worst text, and one of every twenty takes some two seconds or more. With texts made for each one, `powershell.{1,97}x` takes 0.3 s, `a.{1,97}x` takes 2 s, and the worst that was found, `\W?\S{0,80}x`, takes 6 s. The slowest of the rules of SigmaHQ takes 1 s.
+**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295.
 
 **Keeping one.**
 
@@ -1141,6 +1149,18 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 `centinela-archive-stuck` (S22, medium, with no technique, since it is about Centinela and not about what somebody did): the archive (§8.8) has not been able to write for an hour, so the days that should leave stay in the database. A file server that restarts is back before that. Its dedup key is its id, its first sighting is when it stopped working, and there is no other alert until it works and stops again. A day with an event that cannot be read is not a reason, because the others leave. The hour is counted by the server that runs, so one that starts again counts it again.
 
 T1562 (Impair Defenses), which a silent log shipper is usually filed under, is not in the ATT&CK data the repository ships (Enterprise, 2026-07-31); T1685 is its technique there for stopping or reconfiguring a security tool.
+
+### 7.2 Who the alerts are about (S28)
+
+Each host, user and address of an alert is an *entity*. The page of Risk lists them with the points that their open alerts add up to, and each one has a page of its own with the sum open (`packages/shared/src/entities.ts`, `packages/server/src/db/entities.ts`).
+
+**The sum.** An open alert of the last 30 days adds, for its level, 80 (critical), 40 (high), 16 (medium), 4 (low) or nothing (informational). It adds the whole of that until a day after it was last seen, half until 7 days and a quarter until 30. A rule counts once for each entity, with the alert that adds most. The total is multiplied by the importance that somebody gave to the entity: 0.5 (low), 1 (normal, and the one of those that nobody spoke of), 1.5 (high) or 2 (critical). The level of the total begins where one alert of that level takes it.
+
+It is worked out in SQL on each read and never stored, by the server's clock, because it says where to look now. It is outside the detection engine: no rule and no level of an alert depends on it.
+
+**Who is in the list.** Every host, user and address that open alerts name, and the inventory of §8.11. A user only when it is in the inventory: whoever tries passwords chooses the names. The accounts that every machine has (`root`, `SYSTEM`, `WS-0142$`) are nobody (`isSharedAccount`). An alert's page gives all of its names in `about`, also those that are in no list.
+
+**What an address says of itself** (`packages/server/src/context/`). Its network (public, private, the one of a carrier, of documentation...) comes from the address alone. The country of a public one comes from a database in the MMDB format in this machine, `COUNTRY_DATABASE`. There is none until somebody brings it, and nobody outside is ever asked about an address. `npm run countries:update` brings the free one of DB-IP, which has to be named with a link wherever a country is shown: `countries` in the answers says whose it is, and the pages show it. A file that changes is read again within a minute, and one that cannot be read leaves the one before in use. The country is not stored in the event and no rule can ask for it: addresses change hands, and the same events have to give the same alerts.
 
 ## 8. Storage (PostgreSQL 16)
 
@@ -1367,6 +1387,7 @@ CREATE TABLE events_other PARTITION OF events DEFAULT;
 - **It is written down.** Each day removed is a row in the audit log, in the same transaction: action `events.expire`, no actor, the day as target, and how many events left, how many stay, the disk and the reason (`age`, `size`, or `restored` for a day that had been brought back, §8.8).
 - **Ids only grow.** An id begins with the millisecond it was made, so ids say when an event arrived, which `ts` does not: the counts of §8.3, the detector's position (§6.3) and the retention of `events_other` read it. When the server starts, new ids go on after the newest one stored, also if its clock was set back meanwhile (S12-R09). They do not follow one more than a day ahead of the clock, which comes from a clock that was wrong; the log then says how far behind the clock is.
 - **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, six a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past three months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so with the value to set, at the start and when days come back from the archive; `docker-compose.yml` sets 512, enough for two years.
+- **PostgreSQL's shared memory** (S18-06). With tens of millions of events PostgreSQL divides a search among several processes, which share what they find in `/dev/shm`. A container has 64 MB there, and the Overview asks for seven things at once: with 31 million events it failed with `could not resize shared memory segment`. `docker-compose.yml` gives it 256 MB, room for all the processes that PostgreSQL uses at once with its default settings.
 
 Going down from migration 010 copies every event back into one table, as going up divided them, and drops the days and the column of the organization from the tables of before migration 004.
 
@@ -1422,7 +1443,8 @@ CREATE INDEX events_words ON events USING gin (event_words(source, host, ..., me
 - **An event of ASCII alone is divided in words without the parser,** by replacing its marks with spaces, in half of the time. The two agree on every word but one that begins like a number with an exponent (`1e5abc`), and there a search asks for how it begins.
 
 - **The filters of the API** by source, host, action and outcome go by the same index since S20b: what they ask for is among the words of the event. Those columns had an index each until migration 014.
-- **What a search may take of the database** (`search-reader.ts`): 20 seconds for each statement (`422` past that, with what to do), four at the same moment and forty waiting (`503` with `Retry-After` past that), and nothing once whoever asked has left: closing the page or typing something else stops its statement. Storing events uses the same ten connections, and this leaves it six.
+- **Which way is shorter** (`event-search.ts`, S20-13). A search looks first at the newest thousand events of its period and counts how many it finds. If they fill the page, the events are read from the newest, with the exact condition alone. If they do not, they come through the index, over a part of the period that grows back from its end until the page is full. PostgreSQL does not choose between the two: it goes by how common it believes each word to be, and of a rare word it only knows that it is not a common one. The values of the fields go the same way. The chart needs all the events and not the newest, so it looks at some in twenty places of the period, and leaves the index out when three of every four are of the search.
+- **What a search may take of the database** (`search-reader.ts`): 20 seconds for all of its statements (`422` past that, with what to do), four at the same moment and forty waiting (`503` with `Retry-After` past that), and nothing once whoever asked has left: closing the page or typing something else stops its statement. Storing events uses the same ten connections, and this leaves it six.
 - **PostgreSQL's JIT is off** for the server's connections. Compiling a plan with a part for each day of a month took four times as long as running it.
 - **The values of a field** (`GET /api/events/values`) are counted in the 100,000 newest events that a search finds, and the answer says when those are not all.
 - **A file** (`GET /api/events/export`) takes the 100,000 newest and its name says when there were more. It is written as it is read. In CSV a cell that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, a tab or a line break first) gets an apostrophe in front, and so does one of those marks after a semicolon, a tab or a line break inside a value, where a spreadsheet that divides cells by semicolons would begin another cell; NDJSON has every field of each event, as it is. Taking one is a row in the audit log, with the search and how many events left.
@@ -1501,6 +1523,29 @@ One row for each text that a rule has had, and the last one is the rule. No row 
 
 Whether it is on and its level are in `rule_state`, as for any other. Going down from migration 019 leaves an installation without these rules. Their alerts stay, and the rows of the audit log too.
 
+### 8.11 The inventory (S28, migration 020)
+
+```sql
+CREATE TABLE entities (
+  tenant_id uuid NOT NULL, kind text NOT NULL,   -- 'host', 'user' or 'address'
+  key text NOT NULL,                             -- the name in lower case; with the two before, the primary key
+  name text NOT NULL,                            -- as it was first written
+  importance text NOT NULL DEFAULT 'normal', owner text, note text,
+  known_since timestamptz, last_seen timestamptz, seen_by text,  -- null: it was never seen
+  stated_by text, stated_at timestamptz                          -- null: nobody said anything of it
+);
+```
+
+A row is there because Ámbar received something of it or because somebody spoke of it. An address only for the second: there are too many, and an alert or a search finds them.
+
+- **What is noted** (`db/entity-directory.ts`). After each delivery, its hosts, and the users of the events that prove that the account exists: the outcome is `success` and it is not what a web server writes as the user of a request (`context/seen.ts`). It is the pipeline's last step and no event waits for it. If it fails, the log says so, the events are stored and the names are noted the next time.
+- **By the server's clock.** `known_since` and `last_seen` are when a delivery arrived and never what a log says. A name is written once an hour at most, and in between it costs a look in memory. It is *new* for a week, if the inventory is itself older than that.
+- **Its limits.** One host brings 5,000 names and all of them 50,000. Nothing leaves to make room, so names made up by whoever controls a host hide none of the ones that were there. The log and the page say which host it is. A name that nobody spoke of is forgotten 400 days after it was last seen.
+- **What somebody says of it** is its importance, who answers for it and a note, for 20,000 names at most. Each change is a row in the audit log (`entity.update`), and a file that goes in is one row (`entity.import`).
+- **As a file** (`context/inventory-file.ts`). CSV with a row of titles, in English or in Spanish. It goes in whole or not at all, and before that it says what it would change.
+
+Going down from migration 020 drops the table with everything that was said. The rows of the audit log stay.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1519,7 +1564,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
 | `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
 | `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `cursor`, `limit` | page of `Alert` |
-| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8) |
+| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2) |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
@@ -1557,6 +1602,11 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/hosts` | hosts (S14, §8.3) | — | `{ items: HostSummary[] }` (at most 1,000, by name) |
 | `PATCH /api/hosts/:name` | state a host's limit or note (S14) | body `{ silentAfterSeconds?: 60 to 31,536,000 or null, note?: ≤ 1,000 characters or null }`; `404` for a host Centinela does not know | `HostSummary` |
 | `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl }` | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text } }` (secret shown once, inside the configuration too) |
+| `GET /api/entities` | who the alerts are about, with their points of risk (S28, §7.2) | `kind` (`host`, the default, `user` or `address`), `q` (part of the name, the owner or the note), `show` (`risk`, the default, or `all`: the inventory too), `offset`, `limit` (50, at most 200) | `EntityList`: `{ items: Entity[], total, atRisk: { host, user, address }, full, countries }`, those with more points first |
+| `GET /api/entities/:kind/:name` | one of them, also when nothing is known of it | — | `EntityDetail`: `{ entity, reasons, alerts, countries }`; `reasons` are the parts of the sum and `alerts` the newest 100 that are counted |
+| `PATCH /api/entities/:kind/:name` | what the organization says of it | body `{ importance?, owner?, note? }`; `400` for an account that every machine has, `409` past 20,000 names | `Entity` |
+| `GET /api/inventory` | the inventory as a file (§8.11) | — | CSV |
+| `POST /api/inventory` | put one in, or say what it would change | body `{ text, apply }`, 8 MB at most | `InventoryResult`: `{ added, changed, same, wrong, problems, applied }`; with a row that cannot be used nothing is applied |
 | `GET /api/connectors` | connectors (S17, §2.6) | — | `{ items: ConnectorSummary[], unreadable: UnreadableConnector[], available }` (at most 20, by name; `unreadable`: stored connectors this version cannot read, as `{ id, name, kind, updatedAt }`; `available` false without `CONNECTOR_SECRET_KEY`; never credentials) |
 | `POST /api/connectors` | add a connector (S17) | body `{ kind: 'm365', name, settings: { tenantId, clientId, contentTypes, domains, pollSeconds? }, credentials: { clientSecret } }`; `409` for a name taken or a twenty-first connector; `503` without `CONNECTOR_SECRET_KEY` | `201 ConnectorSummary` |
 | `PATCH /api/connectors/:id` | turn it on or off, change its settings, replace its secret (S17) | body `{ enabled?, settings?, credentials? }`; the name cannot change; `503` for credentials without `CONNECTOR_SECRET_KEY` | `ConnectorSummary` |
@@ -1646,7 +1696,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 
 - Root (dev): `typescript`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`, `prettier`, `vitest`, `@vitest/coverage-v8`, `tsx`, `concurrently`.
 - `packages/shared`: `zod`.
-- `packages/server`: `express`, `helmet`, `express-rate-limit`, `pg`, `pg-copy-streams` (S20b), `node-pg-migrate`, `pino`, `pino-http`, `yaml`, `uuid`, `re2-wasm`, `ipaddr.js`; dev: `@types/express`, `@types/pg`, `@types/pg-copy-streams`, `supertest`, `@types/supertest`, `pino-pretty`.
+- `packages/server`: `express`, `helmet`, `express-rate-limit`, `pg`, `pg-copy-streams` (S20b), `node-pg-migrate`, `pino`, `pino-http`, `yaml`, `uuid`, `ipaddr.js`, `mmdb-lib` (S28-06); dev: `@types/express`, `@types/pg`, `@types/pg-copy-streams`, `supertest`, `@types/supertest`, `pino-pretty`, `re2-wasm` (the tests compare the expressions with it, S30c).
 - `packages/web`: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `recharts`, `i18next`, `react-i18next`, `clsx`, `lucide-react`; dev: `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `msw`.
 - `packages/loggen`: no runtime dependencies (own PRNG); uses `@centinela/shared` types.
 - `packages/collector` (S16): `yaml`, `zod`, `ipaddr.js`, the server's own versions; nothing else at run time. Tests generate certificates with the `openssl` command.
@@ -1680,6 +1730,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `EVENT_RETENTION_DAYS` | none | S19; how many days events are kept after their day ends (§8.5), 1 to 3,650. Unset, they are never removed for their age |
 | `EVENT_RETENTION_GB` | none | S19; the most disk the days of events may take before the oldest leave, in GB of 10⁹ bytes. Unset, no limit |
 | `EVENT_ARCHIVE_DIR` | none | S22; the folder where events are written before the retention removes them (§8.8), relative to the root of the repository. Unset, there is no archive and what leaves is gone. With Docker Compose it is a folder of the machine, which the server sees as `/var/lib/centinela/archive` |
+| `COUNTRY_DATABASE` | `./data/countries.mmdb` | S28; a database of countries in the MMDB format (§7.2), relative to the root of the repository. No country is shown while there is no file there. `npm run countries:update` writes it. With Docker Compose it is in the volume `countries` |
 | `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
 | `VITE_ONLINE_DEMO` | empty | web build: `npm run demo:online` sets it to `true` for a page with no API behind it (S51) |

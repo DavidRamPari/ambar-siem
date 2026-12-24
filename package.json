@@ -31,6 +31,7 @@
     "rules:report": "npm run rules:report -w packages/server --",
     "rules:lint": "npm run rules:lint -w packages/server --",
     "rules:update": "npm run rules:update -w packages/server --",
+    "countries:update": "npm run countries:update -w packages/server --",
     "bench": "npm run bench -w packages/server --",
     "content:validate": "npm run content:validate -w packages/server --",
     "captures:sanitize": "npm run captures:sanitize -w packages/server --",

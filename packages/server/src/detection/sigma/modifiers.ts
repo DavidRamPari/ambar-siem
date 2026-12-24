@@ -36,7 +36,7 @@ import {
 } from './pattern.js';
 import type { LiteralIndex, LiteralShape } from './literal-index.js';
 import { piecesOfPattern, piecesOfRegex, type Pieces } from './pieces.js';
-import { compileRegex, type CompiledRegex, type RegexFlags } from './regex.js';
+import { compileRegex, type RegexFlags } from './regex.js';
 import { isTimeUnit, TIME_LIMITS, TIME_UNITS, timePart, type TimeUnit } from './time-part.js';
 import { requireAll, requireAny, type Requirement } from './requirement.js';
 
@@ -564,8 +564,7 @@ function compileForOneValue(
       };
     }
     case 're': {
-      const patterns = requireStrings(values, 're');
-      const regexes: CompiledRegex[] = patterns.map((pattern) =>
+      const regexes = requireStrings(values, 're').map((pattern) =>
         compileRegex(pattern, plan.regexFlags),
       );
       return {
@@ -575,9 +574,7 @@ function compileForOneValue(
           return text !== undefined && combine(regexes, plan.all, (re) => re.test(text));
         },
         requires: requirement(
-          patterns.map((pattern) =>
-            requirementOf(piecesOfRegex(pattern, plan.regexFlags), literals),
-          ),
+          regexes.map(({ tree }) => requirementOf(piecesOfRegex(tree), literals)),
         ),
       };
     }

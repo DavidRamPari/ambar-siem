@@ -16,6 +16,7 @@ import {
   resolutionSchema,
   techniqueIdSchema,
 } from './alerts.js';
+import { countrySourceSchema, entitySchema } from './entities.js';
 import {
   normalizedEventSchema,
   outcomeSchema,
@@ -364,6 +365,13 @@ export const alertDetailResponseSchema = z.object({
    * would not match the event any more.
    */
   why: alertWhySchema.nullable().default(null),
+  /**
+   * What is known of the hosts, users and addresses that it names (S28), but for the accounts
+   * that every machine has.
+   */
+  about: z.array(entitySchema).default([]),
+  /** Where the countries of `about` come from; null when none has one. */
+  countries: countrySourceSchema.nullable().default(null),
 });
 export type AlertDetailResponse = z.infer<typeof alertDetailResponseSchema>;
 

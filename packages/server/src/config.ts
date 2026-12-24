@@ -82,6 +82,9 @@ const intVar = (min: number, max: number, fallback: number) =>
 
 const ADMIN_USERNAME_PATTERN = /^[\x21-\x7e]{1,128}$/;
 
+/** Where `npm run countries:update` leaves the database of countries (S28). */
+const DEFAULT_COUNTRY_DATABASE = './data/countries.mmdb';
+
 /** Bytes of `CONNECTOR_SECRET_KEY` (S17): an AES-256 key. */
 export const CONNECTOR_KEY_BYTES = 32;
 
@@ -154,6 +157,7 @@ const envSchema = z
     EVENT_RETENTION_DAYS: optionalIntVar(1, 3_650),
     EVENT_RETENTION_GB: optionalIntVar(1, 1_000_000),
     EVENT_ARCHIVE_DIR: optionalString,
+    COUNTRY_DATABASE: optionalString.pipe(z.string().default(DEFAULT_COUNTRY_DATABASE)),
     CONNECTOR_SECRET_KEY: optionalString.pipe(
       z
         .string()
@@ -306,6 +310,11 @@ export interface Config {
    */
   archiveDir: string | null;
   /**
+   * The database that says in which country an address is (S28), an absolute path. No country
+   * is shown while there is no file there.
+   */
+  countryDatabase: string;
+  /**
    * Connectors (S17): the key that encrypts their credentials, or null when
    * `CONNECTOR_SECRET_KEY` is unset. Without it no connector runs and none can be added;
    * the server says so when it starts.
@@ -325,6 +334,11 @@ export class ConfigError extends Error {
 
 function resolveDir(dir: string): string {
   return isAbsolute(dir) ? dir : resolve(repoRoot, dir);
+}
+
+/** Where `COUNTRY_DATABASE` says that the file is, for the command that brings it. */
+export function countryDatabasePath(env: NodeJS.ProcessEnv = process.env): string {
+  return resolveDir(optionalString.parse(env['COUNTRY_DATABASE']) ?? DEFAULT_COUNTRY_DATABASE);
 }
 
 /** Parse configuration from an environment object (defaults to `process.env`). */
@@ -384,6 +398,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     },
     archiveDir:
       parsed.EVENT_ARCHIVE_DIR === undefined ? null : resolveDir(parsed.EVENT_ARCHIVE_DIR),
+    countryDatabase: resolveDir(parsed.COUNTRY_DATABASE),
     connectors: {
       secretKey:
         parsed.CONNECTOR_SECRET_KEY === undefined

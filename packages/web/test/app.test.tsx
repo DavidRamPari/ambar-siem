@@ -51,7 +51,7 @@ describe('app shell', () => {
             .map((l) => l.textContent?.replace(/\d+.*$/, '')),
       ),
     ).toEqual([
-      ['Overview', 'Alerts'],
+      ['Overview', 'Alerts', 'Risk'],
       ['Events', 'ATT&CK', 'Rules', 'Exceptions'],
       ['Hosts', 'Connectors', 'Ingest', 'Security'],
     ]);

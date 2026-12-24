@@ -18,6 +18,7 @@
     "rules:report": "tsx --conditions=@centinela/source src/detection/cli/report.ts",
     "rules:lint": "tsx --conditions=@centinela/source src/detection/cli/lint.ts",
     "rules:update": "tsx --conditions=@centinela/source src/detection/cli/update.ts",
+    "countries:update": "tsx --conditions=@centinela/source src/context/cli/update-countries.ts",
     "bench": "tsx --conditions=@centinela/source src/detection/cli/bench.ts",
     "content:validate": "tsx --conditions=@centinela/source src/content/cli/validate.ts",
     "captures:sanitize": "tsx --conditions=@centinela/source src/captures/cli.ts"
@@ -29,12 +30,12 @@
     "express-rate-limit": "^8.7.1",
     "helmet": "^8.3.0",
     "ipaddr.js": "^2.5.0",
+    "mmdb-lib": "^3.0.5",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",
     "pg-copy-streams": "^7.0.0",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
-    "re2-wasm": "^1.0.2",
     "uuid": "^14.0.3",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
@@ -47,6 +48,7 @@
     "@types/pg-copy-streams": "^1.2.5",
     "@types/supertest": "^7.2.1",
     "pino-pretty": "^13.2.0",
+    "re2-wasm": "^1.0.2",
     "supertest": "^7.3.1"
   }
 }

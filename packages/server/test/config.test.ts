@@ -9,6 +9,7 @@ import {
   DEV_DATABASE_URL,
   DEV_INGEST_TOKEN,
   DEV_SESSION_SECRET,
+  countryDatabasePath,
   loadConfig,
   parseConnectorKey,
 } from '../src/config.js';
@@ -24,6 +25,19 @@ const productionAuth = {
   ADMIN_PASSWORD_HASH: strongHash,
   SESSION_SECRET: 's'.repeat(48),
 };
+
+/** The folders that the image makes for the user that runs the server. */
+function foldersOfTheImage(): string[] {
+  const image = readFileSync(join(repoRoot, 'packages/server/Dockerfile'), 'utf8');
+  const [, made, owned] = /^RUN mkdir -p ([^&]+)&& chown node:node (.+)$/m.exec(image) ?? [];
+  const folders = (text = '') =>
+    text
+      .split('\n', 1)[0]
+      ?.split(/[\s\\]+/)
+      .filter(Boolean) ?? [];
+  expect(folders(made)).toEqual(folders(owned));
+  return folders(made);
+}
 
 describe('loadConfig', () => {
   it('uses development defaults for an empty environment', () => {
@@ -345,13 +359,15 @@ describe('loadConfig', () => {
       const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
         services: {
           server: { environment: Record<string, string> };
-          postgres: { command: string[] };
+          postgres: { command: string[]; shm_size: string };
         };
       };
       const handed = compose.services.server.environment;
       expect(handed['EVENT_RETENTION_DAYS']).toBe('${EVENT_RETENTION_DAYS:-}');
       expect(handed['EVENT_RETENTION_GB']).toBe('${EVENT_RETENTION_GB:-}');
       expect(compose.services.postgres.command).toContain('max_locks_per_transaction=512');
+      // The 64 MB of Docker are not enough for several searches over 31 million events (S18-06).
+      expect(compose.services.postgres.shm_size).toBe('256mb');
     });
   });
 
@@ -377,10 +393,33 @@ describe('loadConfig', () => {
       const { environment, volumes } = compose.services.server;
       const inside = '/var/lib/centinela/archive';
       expect(environment['EVENT_ARCHIVE_DIR']).toBe(`\${EVENT_ARCHIVE_DIR:+${inside}}`);
-      expect(volumes).toEqual([`\${EVENT_ARCHIVE_DIR:-archive}:${inside}`]);
+      expect(volumes).toContain(`\${EVENT_ARCHIVE_DIR:-archive}:${inside}`);
       expect(compose.volumes).toHaveProperty('archive');
-      const image = readFileSync(join(repoRoot, 'packages/server/Dockerfile'), 'utf8');
-      expect(image).toContain(`mkdir -p ${inside} && chown node:node ${inside}`);
+      expect(foldersOfTheImage()).toContain(inside);
+    });
+  });
+
+  describe('the database of countries (S28)', () => {
+    it('is where the command that brings it leaves it', () => {
+      const file = join(repoRoot, 'data', 'countries.mmdb');
+      expect(loadConfig({}).countryDatabase).toBe(file);
+      expect(countryDatabasePath({})).toBe(file);
+      const elsewhere = resolve('/srv/geo.mmdb');
+      expect(loadConfig({ COUNTRY_DATABASE: elsewhere }).countryDatabase).toBe(elsewhere);
+      expect(countryDatabasePath({ COUNTRY_DATABASE: elsewhere })).toBe(elsewhere);
+    });
+
+    it('is in Docker a file of a volume that the server can write in', () => {
+      const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
+        services: { server: { environment: Record<string, string>; volumes: string[] } };
+        volumes: Record<string, unknown>;
+      };
+      const { environment, volumes } = compose.services.server;
+      const inside = '/var/lib/centinela/countries';
+      expect(environment['COUNTRY_DATABASE']).toBe(`${inside}/countries.mmdb`);
+      expect(volumes).toContain(`countries:${inside}`);
+      expect(compose.volumes).toHaveProperty('countries');
+      expect(foldersOfTheImage()).toContain(inside);
     });
   });
 

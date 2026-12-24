@@ -4,7 +4,7 @@
  * pattern would not match: a pattern of which nothing can be told gives none.
  */
 import type { PatternToken } from './pattern.js';
-import type { RegexFlags } from './regex.js';
+import type { RegexNode } from './regex-syntax.js';
 
 /** A shorter text is in almost everything, and looking for it helps nobody. */
 const SHORTEST = 3;
@@ -41,129 +41,52 @@ export function piecesOfPattern(tokens: readonly PatternToken[], cased: boolean)
   return best;
 }
 
-/** What this reader does not follow. The pattern is fine; it only has no pieces. */
-class NotRead extends Error {}
-
-const REPEAT = /^(?:[*+?]|\{(\d+)(?:,\d*)?\})\??/;
-/** `(?:`, `(?i:`, `(?<name>` and `(?P<name>` open a group; `(?i)` only sets flags. */
-const GROUP = /^\(\?(?:([a-zA-Z-]*)([:)])|P?<\w+>)/;
-/** Escapes that stand for one of several characters, for a place, or for a control character. */
-const NOT_TEXT = /^\\[dDsSwWbBAzafnrtv]/;
-const PROPERTY = /^\\[pP](?:[A-Za-z]|\{\^?\w+\})/;
-/** Escaped, these are themselves. */
-const PUNCTUATION = /^[ -/:-@[-`{-~]$/;
-
 /**
- * Reads as much of RE2's syntax as it takes to know which characters follow one another in
- * every match.
+ * The letter that a place of an expression always has, in lower case. It has none when it can be
+ * one of several: without a care for the case an `s` can be `ſ`, which is its own lower case.
  */
-class RegexReader {
-  private at = 0;
-
-  constructor(
-    private readonly source: string,
-    /** RE2 takes `ſ` for an `s` when case does not matter, and `ſ` is its own lower case. */
-    private readonly folds: boolean,
-  ) {}
-
-  read(): Pieces {
-    const pieces = this.alternatives();
-    if (this.at < this.source.length) throw new NotRead();
-    return pieces;
-  }
-
-  /** `a|b|c`: one of them matches, so one piece of each. */
-  private alternatives(): Pieces {
-    const branches = [this.sequence()];
-    while (this.source[this.at] === '|') {
-      this.at += 1;
-      branches.push(this.sequence());
-    }
-    return branches.every((branch) => branch !== null) ? branches.flat() : null;
-  }
-
-  private sequence(): Pieces {
-    let best: Pieces = null;
-    let run = '';
-    const endRun = () => {
-      best = better(best, asPieces(run));
-      run = '';
-    };
-    while (this.at < this.source.length && !/[|)]/.test(this.source[this.at] ?? '')) {
-      const atom = this.atom();
-      const { times, repeated } = this.repetition();
-      if (typeof atom === 'string' && times > 0) {
-        run += atom;
-        if (repeated) endRun();
-      } else {
-        endRun();
-        if (typeof atom !== 'string' && times > 0) best = better(best, atom);
-      }
-    }
-    endRun();
-    return best;
-  }
-
-  /** The least times that what was just read is there. */
-  private repetition(): { times: number; repeated: boolean } {
-    const match = REPEAT.exec(this.source.slice(this.at));
-    if (!match) return { times: 1, repeated: false };
-    this.at += match[0].length;
-    if (match[1] !== undefined) return { times: Number(match[1]), repeated: true };
-    return { times: match[0].startsWith('+') ? 1 : 0, repeated: true };
-  }
-
-  /** One character that is always the same, or the pieces of what is not. */
-  private atom(): string | Pieces {
-    const rest = this.source.slice(this.at);
-    const c = rest.charAt(0);
-    if (c === '(') return this.group(rest);
-    if (c === '[') return this.skip(classLength(rest));
-    if (c === '.' || c === '^' || c === '$') return this.skip(1);
-    if (c === '\\') {
-      const known = (NOT_TEXT.exec(rest) ?? PROPERTY.exec(rest))?.[0];
-      if (known !== undefined) return this.skip(known.length);
-      const escaped = rest.charAt(1);
-      if (!PUNCTUATION.test(escaped)) throw new NotRead();
-      this.at += 2;
-      return escaped;
-    }
-    this.at += 1;
-    return isAscii(c) && !(this.folds && /s/i.test(c)) ? c : null;
-  }
-
-  private group(rest: string): Pieces {
-    const special = GROUP.exec(rest);
-    if (rest.startsWith('(?') && !special) throw new NotRead();
-    this.at += special?.[0].length ?? 1;
-    if (special?.[2] === ')') return null;
-    const pieces = this.alternatives();
-    if (this.source[this.at] !== ')') throw new NotRead();
-    this.at += 1;
-    return pieces;
-  }
-
-  private skip(length: number): null {
-    this.at += length;
-    return null;
-  }
+function letterOf(node: RegexNode): string | null {
+  if (node.kind !== 'character') return null;
+  const letters = new Set(
+    node.of.map(([first, last]) =>
+      first === last ? String.fromCodePoint(first).toLowerCase() : null,
+    ),
+  );
+  const [letter = null] = letters;
+  return letters.size === 1 && letter !== null && isAscii(letter) ? letter : null;
 }
 
-/** The length of the `[...]` that a text starts with. A `]` that comes first is in the class. */
-function classLength(rest: string): number {
-  const match = /^\[\^?\]?(?:\\[\s\S]|\[:\^?\w+:\]|[^\]\\])*\]/.exec(rest);
-  if (!match) throw new NotRead();
-  return match[0].length;
+/** What comes one after the other: the best piece of what is always there. */
+function piecesOfSequence(parts: readonly RegexNode[]): Pieces {
+  let best: Pieces = null;
+  let run = '';
+  const endRun = () => {
+    best = better(best, asPieces(run));
+    run = '';
+  };
+  for (const part of parts) {
+    const isRepeated = part.kind === 'times';
+    const letter = isRepeated && part.least > 0 ? letterOf(part.part) : letterOf(part);
+    if (letter !== null) run += letter;
+    if (letter === null || isRepeated) endRun();
+    if (letter === null) best = better(best, piecesOfRegex(part));
+  }
+  endRun();
+  return best;
 }
 
 /** The texts that every match of a regular expression has, one of them at least. */
-export function piecesOfRegex(pattern: string, flags: RegexFlags): Pieces {
-  // A flag inside the pattern is taken for all of it: that only leaves fewer texts.
-  const folds = flags.ignoreCase || /\(\?[a-zA-Z]*i/.test(pattern);
-  try {
-    return new RegexReader(pattern, folds).read();
-  } catch (error) {
-    if (error instanceof NotRead) return null;
-    throw error;
+export function piecesOfRegex(tree: RegexNode): Pieces {
+  switch (tree.kind) {
+    case 'sequence':
+      return piecesOfSequence(tree.parts);
+    case 'either': {
+      const each = tree.parts.map(piecesOfRegex);
+      return each.every((pieces) => pieces !== null) ? each.flat() : null;
+    }
+    case 'times':
+      return tree.least > 0 ? piecesOfRegex(tree.part) : null;
+    default:
+      return null;
   }
 }
