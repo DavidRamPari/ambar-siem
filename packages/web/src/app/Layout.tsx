@@ -7,6 +7,8 @@ import { Lockup } from '../components/brand/Wordmark';
 import { Mark } from '../components/brand/Mark';
 import { LoadingState } from '../components/ui/States';
 import { ToastProvider } from '../components/ui/Toasts';
+import { DemoNotice } from '../demo/DemoNotice';
+import { IS_DEMO } from '../demo/is-demo';
 import { useFreshAlerts } from '../features/live/live-context';
 import { LiveUpdates } from '../features/live/LiveUpdates';
 import { usePhone } from '../lib/media';
@@ -76,6 +78,7 @@ function Shell() {
 
       <main id="main" className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8">
         <div className="mx-auto max-w-[1480px]">
+          {IS_DEMO ? <DemoNotice /> : null}
           <Suspense fallback={<LoadingState />}>
             <Outlet />
           </Suspense>

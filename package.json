@@ -35,6 +35,7 @@
     "content:validate": "npm run content:validate -w packages/server --",
     "captures:sanitize": "npm run captures:sanitize -w packages/server --",
     "demo": "tsx --conditions=@centinela/source scripts/demo.ts",
+    "demo:online": "tsx --conditions=@centinela/source scripts/online-demo.ts",
     "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts"
   },
   "devDependencies": {

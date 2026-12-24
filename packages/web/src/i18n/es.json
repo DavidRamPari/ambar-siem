@@ -15,6 +15,11 @@
     "silentHosts_one": "{{count}} host sin datos",
     "silentHosts_other": "{{count}} hosts sin datos"
   },
+  "demo": {
+    "name": "Sobre esta demo",
+    "what": "Esto es una demo. La empresa, las personas y los ataques son inventados, y nada de lo que hagas aquí sale de tu navegador.",
+    "source": "Ver el código"
+  },
   "nav": {
     "overview": "Resumen",
     "alerts": "Alertas",

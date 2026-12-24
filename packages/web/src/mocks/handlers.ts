@@ -233,6 +233,11 @@ export function mockDb(): MockDb {
   return current;
 }
 
+/** Another one in its place, for the demo on the web. */
+export function replaceMockDb(db: MockDb): void {
+  current = db;
+}
+
 export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
