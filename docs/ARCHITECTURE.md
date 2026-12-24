@@ -827,17 +827,38 @@ Keywords are case-insensitive. `them` means every search identifier except those
 
 ### 5.5 Unsupported features
 
-Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `modifier:expand`, `condition:aggregation`, `regex:not-re2`): aggregation syntax in conditions (`| count() by …`), `near`, `timeframe` outside correlation rules, `expand`, unknown modifiers, multi-document YAML, regexes the linear-time engine cannot compile.
+Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `modifier:expand`, `condition:aggregation`, `regex:not-re2`): aggregation syntax in conditions (`| count() by …`), `near`, `timeframe` outside correlation rules, `expand`, unknown modifiers, multi-document YAML, regular expressions that are not in the syntax of RE2 or that ask for too much (§5.6).
 
-### 5.6 Regex safety and limits
+### 5.6 Regular expressions
 
-- Compile `|re` patterns with a linear-time engine (`re2-wasm`). Patterns RE2 cannot express (backreferences, lookaround) make the rule unsupported. If `re2-wasm` proves unusable, fall back to native `RegExp` with a 4,096-character input cap per field plus a static ReDoS check, and record the decision.
-- Truncate every field value to 8,192 characters before matching (`message` is already truncated at ingest).
-- Precompute lower-cased patterns at compile time; lower-case event values once per event (cache per field).
-- Run a regex only where it can match: the texts that every match of it has are read from the pattern (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from a pattern asks for nothing.
-- Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
-- The memory of RE2 is 16 MB and nothing gives it back. When it is full another one is started, and the expressions are compiled again in it as they are used (`sigma/re2.ts`, S30-10).
-- Linear is not cheap. A counted repetition after something short, like `a.{1,200}b`, makes RE2 follow hundreds of places for each character. What an expression that somebody writes in the dashboard can cost is counted, and one that costs too much is refused (§5.12).
+The patterns of `|re` run on what an attacker writes. They have the syntax of RE2, which has no backreferences and no lookaround; a pattern with those makes the rule unsupported. The engine looks for them itself (S30c), so that a text costs what its length says and nothing in it can make it cost more.
+
+- **Read** (`sigma/regex-syntax.ts`). An expression becomes a tree: what comes after what, one of several, how many times. The classes are ranges of characters (`sigma/characters.ts`).
+- **Prepared** (`sigma/regex-places.ts`). With its counted repetitions written out, an expression has one place for each character that it takes. `ab{2,3}` has four: `a`, `b`, `b` and one `b` more that can be missing. What is kept of them is which ones can come after each, which ones can begin a match and which ones can end it, and for each character the places that take it.
+- **Looked for.** While a text is read there is one bit for each place, that says whether a match can be there. With each character all the bits go on to the places that come after, and those that do not take that character are put out. When one of the last places is lit there is a match. It is the automaton of Glushkov, followed in the bits of a number.
+
+What it does for each character is the same with any text: `work` in the code, some operations for each 32 places and for each jump between places that are not next to each other. An expression can ask for 4,000 at most, and so can all those of a rule that is written in the dashboard (§5.12). The rule of SigmaHQ that asks for most asks for 295.
+
+The worst line of 8,192 characters that was found for each expression, on the machine where it was written, with RE2 (`re2-wasm`, the engine until S30c) and now:
+
+| Expression | Asks for | With RE2 | Now |
+| --- | ---: | ---: | ---: |
+| `whoami\|ipconfig` | 11 | 2 ms | 0.2 ms |
+| `(Copy-Item\|cpi) .{2,128} -Destination …`, of SigmaHQ | 74 | 981 ms | 0.6 ms |
+| `a.{1,200}x` | 53 | 6,058 ms | 0.5 ms |
+| `\W?\S{0,80}x` | 32 | 6,901 ms | 0.4 ms |
+| `.{1,1000}x` | 203 | 24,310 ms | 1.4 ms |
+
+With ordinary lines an expression of the rules takes 1.2 µs, and 2.3 µs with RE2.
+
+The rest is so that few expressions look at few texts:
+
+- Every field value is cut at 8,192 characters before matching (`message` is already truncated at ingest).
+- An expression looks only where it can match: the texts that every match of it has are read from its tree (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from it asks for nothing.
+- Patterns are lower-cased when they are compiled, and the values of an event once for all the rules.
+- Simple wildcard patterns are `startsWith`, `endsWith`, `includes` or an equality, and not expressions.
+
+`test/detection/regex.test.ts` compares it with RE2 itself (S30c-02).
 
 ### 5.7 A rule over the stored events (S21)
 
@@ -942,22 +963,9 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **What it would find** (`trials.ts`, `detection/tried.ts`). `POST /api/rules/try` runs a text that nobody has kept, and writes nothing down. It takes the events of the last days, one event, or a line that somebody pastes. With the last days it looks at an hour, then at a day and then at a week, and answers with the longest one that there was time for in four seconds. When nothing matches it shows the event that comes closest, with each thing that the rule asks for next to what the event says there. A rule can be tried before it has a title.
 
-**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its expressions go in another memory of RE2 and its field names in another table, and both go away with it. Each pause of whoever writes leaves nothing behind.
+**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its field names go in another table, which goes away with it. Each pause of whoever writes leaves nothing behind.
 
-**What it may cost.** The rules look at texts that an attacker chooses, and nothing can stop RE2 once it looks at one. So what the expressions of a rule can cost is counted from how they are written (`sigma/regex-cost.ts`, S30b-06), before any of them is compiled. All of them together can cost 4,000, and a rule that goes over that has an error with its line.
-
-| In an expression, with its counted repetitions written out | Costs |
-| --- | ---: |
-| A character, or a class of them | 1 |
-| A class of Unicode, like `\pL` | 200 |
-| Each one of a counted repetition that is at the beginning, like `.{1,100}x` | 6 more |
-| Each one of any other, like the one of `a.{1,100}x` | 40 more |
-
-RE2 takes a time in proportion to the places of the expression that it has to follow at once. A repetition that comes after something can have begun at any of the last characters, and each of those is a place. One that is at the beginning is always in the first places of it, and RE2 remembers what it did for each number of them.
-
-Five of the 102 rules of the repository that have expressions cost more than 4,000. What a copy of one of them has from it does not count. A rule that is being changed can cost as much as it already does.
-
-The numbers come from 689 expressions at random that cost a bit less than the limit, each with seven texts of 8,192 characters, which is the most that a rule looks at. Half of them take less than 20 ms with their worst text, and one of every twenty takes some two seconds or more. With texts made for each one, `powershell.{1,97}x` takes 0.3 s, `a.{1,97}x` takes 2 s, and the worst that was found, `\W?\S{0,80}x`, takes 6 s. The slowest of the rules of SigmaHQ takes 1 s.
+**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295.
 
 **Keeping one.**
 
@@ -1646,7 +1654,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 
 - Root (dev): `typescript`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`, `prettier`, `vitest`, `@vitest/coverage-v8`, `tsx`, `concurrently`.
 - `packages/shared`: `zod`.
-- `packages/server`: `express`, `helmet`, `express-rate-limit`, `pg`, `pg-copy-streams` (S20b), `node-pg-migrate`, `pino`, `pino-http`, `yaml`, `uuid`, `re2-wasm`, `ipaddr.js`; dev: `@types/express`, `@types/pg`, `@types/pg-copy-streams`, `supertest`, `@types/supertest`, `pino-pretty`.
+- `packages/server`: `express`, `helmet`, `express-rate-limit`, `pg`, `pg-copy-streams` (S20b), `node-pg-migrate`, `pino`, `pino-http`, `yaml`, `uuid`, `ipaddr.js`; dev: `@types/express`, `@types/pg`, `@types/pg-copy-streams`, `supertest`, `@types/supertest`, `pino-pretty`, `re2-wasm` (the tests compare the expressions with it, S30c).
 - `packages/web`: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `recharts`, `i18next`, `react-i18next`, `clsx`, `lucide-react`; dev: `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `msw`.
 - `packages/loggen`: no runtime dependencies (own PRNG); uses `@centinela/shared` types.
 - `packages/collector` (S16): `yaml`, `zod`, `ipaddr.js`, the server's own versions; nothing else at run time. Tests generate certificates with the `openssl` command.

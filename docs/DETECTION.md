@@ -46,7 +46,7 @@ A rule applies to an event when, for one of the event's `logsources`, every key 
 | `all` | every value of the list must match |
 | `cased` | case-sensitive comparison |
 | `windash` | each option dash may be `-`, `/`, `–`, `—` or `―`, positions independently. Implemented as a character class rather than pySigma's expansion into every combination (5^k strings for k dashes); it accepts exactly the same strings |
-| `re` with `i`, `m`, `s` | RE2 semantics through `re2-wasm` (linear time). Patterns RE2 cannot express (backreferences, lookaround) make the rule unsupported (`regex:not-re2`); none of the vendored rules needs that |
+| `re` with `i`, `m`, `s` | the syntax and the meaning of RE2, in a time that depends only on the length of the text ([ARCHITECTURE.md §5.6](ARCHITECTURE.md#56-regular-expressions)). What RE2 has not (backreferences, lookaround) makes the rule unsupported (`regex:not-re2`); none of the vendored rules needs that |
 | `base64`, `base64offset` | pySigma's offset algorithm. **Deviation:** encoded values match case-sensitively, because base64 is case-significant; SigmaHQ rules list each case variant of the plain text themselves |
 | `wide` / `utf16le`, `utf16be`, `utf16` | encode before `base64` or `base64offset` |
 | `cidr` | IPv4 and IPv6 networks; IPv4-mapped IPv6 addresses compare as IPv4 |
@@ -73,7 +73,8 @@ A rule that uses one of these is listed as unsupported with the reason code show
 | `near` | `condition:near` |
 | `timeframe` in a single-event rule | `detection:timeframe` |
 | Multi-document YAML (rule collections) | `yaml:multi-document` |
-| Regular expressions RE2 cannot compile | `regex:not-re2` |
+| Regular expressions that are not in the syntax of RE2 | `regex:not-re2` |
+| A regular expression that asks for too much, more than ten times what any of SigmaHQ does | `regex:too-much` |
 | A correlation condition that no number meets, or that its type cannot use (`temporal_ordered` with an upper limit, `value_sum` of two fields, more than 1,000 different values) | `correlation:condition` |
 | A correlation alias that nothing uses, or without a field for one of its rules | `correlation:aliases` |
 

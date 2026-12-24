@@ -32,7 +32,7 @@
 **Seguridad desde el diseño.** Las líneas de log las escriben las mismas personas que Ámbar vigila, así que el [modelo de amenazas](docs/THREAT_MODEL.md) trata cada campo como hostil:
 
 - _Contenido de log hostil:_ se muestra solo como texto (una regla de lint prohíbe `dangerouslySetInnerHTML`), bajo una Content Security Policy estricta, y se guarda solo con SQL parametrizado.
-- _ReDoS:_ las expresiones regulares de las reglas corren en RE2 sobre valores recortados a 8,192 caracteres, las de los parsers están ancladas y sin cuantificadores anidados, y nunca se construye una expresión regular a partir del contenido de un log.
+- _ReDoS:_ las expresiones regulares de las reglas corren en un motor propio, en un tiempo que solo depende del largo del texto, recortado a 8,192 caracteres; las de los parsers están ancladas y sin cuantificadores anidados, y nunca se construye una expresión regular a partir del contenido de un log.
 - _Fuerza bruta:_ contraseñas con argon2id, bloqueo por IP tras 5 fallos durante 15 minutos, límites de solicitudes en el inicio de sesión y en la ingesta, y como máximo 4 verificaciones de contraseña simultáneas.
 - _CSRF:_ un token de doble envío ligado a la sesión, más cookies `SameSite=Strict`.
 - _Direcciones de cliente falsificadas:_ `X-Forwarded-For` solo se acepta de los proxies que indica `TRUST_PROXY`, y `TRUST_PROXY=true` se rechaza.
