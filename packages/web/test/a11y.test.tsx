@@ -40,6 +40,7 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
     { name: 'exceptions', path: '/exceptions' },
     { name: 'hosts', path: '/hosts' },
     { name: 'connectors', path: '/connectors' },
+    { name: 'threat lists', path: '/threats' },
     { name: 'ingest', path: '/ingest' },
     { name: 'security', path: '/security' },
     { name: 'more', path: '/more' },
