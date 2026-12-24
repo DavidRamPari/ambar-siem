@@ -96,6 +96,15 @@ describe('entities API', () => {
     const { entity, reasons } = await detail('user', 'INTERN');
     expect(entity).toMatchObject({ name: 'intern', points: 16, topRule: reasons[0]?.ruleTitle });
     expect(reasons).toMatchObject([{ level: 'medium', alerts: 1, points: 16 }]);
+    // The same ones that are counted, also when the alert writes the name in another way.
+    await ingest(sudo('Intern', 'DB-01'));
+    const { alerts, entity: again } = await detail('user', 'intern');
+    expect(alerts.map(({ host, entities }) => [host, entities.users])).toEqual([
+      ['DB-01', ['Intern']],
+      ['db-01', ['intern']],
+    ]);
+    expect(again.openAlerts).toBe(2);
+    expect((await detail('host', 'db-01')).alerts).toEqual(alerts);
   });
 
   it('says in an alert whom it is about, and where its addresses are', async () => {

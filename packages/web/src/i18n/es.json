@@ -18,6 +18,7 @@
   "nav": {
     "overview": "Resumen",
     "alerts": "Alertas",
+    "risk": "Riesgo",
     "events": "Eventos",
     "attack": "ATT&CK",
     "rules": "Reglas",
@@ -147,7 +148,9 @@
         "hunt_stop": "Búsqueda de una regla detenida",
         "exception_create": "Excepción creada",
         "exception_update": "Excepción modificada",
-        "exception_end": "Excepción terminada"
+        "exception_end": "Excepción terminada",
+        "entity_update": "Inventario cambiado",
+        "entity_import": "Inventario cargado de un archivo"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -376,6 +379,10 @@
     "alerts": {
       "title": "Alertas",
       "description": "La más reciente primero. Elige una para ver su resumen al lado."
+    },
+    "risk": {
+      "title": "Riesgo",
+      "description": "Qué host, usuario o dirección mirar primero: los que más puntos juntan con sus alertas abiertas."
     },
     "events": {
       "title": "Eventos",
@@ -1356,6 +1363,151 @@
     "ofAlert": {
       "title": "¿Es algo normal aquí?",
       "text": "Con una excepción, esta regla no volverá a avisar de ello."
+    }
+  },
+  "entities": {
+    "kindsLabel": "Qué listar",
+    "kinds": {
+      "host": "Hosts",
+      "user": "Usuarios",
+      "address": "Direcciones"
+    },
+    "kind": {
+      "host": "Host",
+      "user": "Usuario",
+      "address": "Dirección"
+    },
+    "kindIn": {
+      "host": "host",
+      "user": "usuario",
+      "address": "dirección"
+    },
+    "caption": {
+      "host": "Hosts por riesgo",
+      "user": "Usuarios por riesgo",
+      "address": "Direcciones por riesgo"
+    },
+    "loading": "Cargando el riesgo",
+    "search": "Buscar por nombre, responsable o nota",
+    "showAll": "También los que no tienen alertas abiertas",
+    "noRisk": "Sin riesgo",
+    "points_one": "{{value}} punto",
+    "points_other": "{{value}} puntos",
+    "riskOf": "riesgo: {{level}}",
+    "openAlerts_one": "{{value}} alerta abierta",
+    "openAlerts_other": "{{value}} alertas abiertas",
+    "new": "Nuevo",
+    "importance": {
+      "label": "Importancia",
+      "low": "Baja",
+      "normal": "Normal",
+      "high": "Alta",
+      "critical": "Crítica"
+    },
+    "importanceTag": {
+      "low": "Importancia baja",
+      "normal": "Importancia normal",
+      "high": "Importancia alta",
+      "critical": "Importancia crítica"
+    },
+    "table": {
+      "risk": "Riesgo",
+      "place": "Dónde está",
+      "top": "Lo que más pesa",
+      "alerts": "Alertas abiertas",
+      "last": "Última alerta"
+    },
+    "empty": {
+      "risk": "Nadie aquí tiene alertas abiertas que sumen riesgo",
+      "riskHint": "Las alertas cerradas y las de hace más de un mes no cuentan.",
+      "showAll": "Ver todo el inventario",
+      "all": "Todavía no hay nadie aquí",
+      "allHint": {
+        "host": "Un host aparece cuando llega su primer evento.",
+        "user": "Un usuario aparece la primera vez que entra o ejecuta algo, no cuando alguien solo prueba su nombre.",
+        "address": "Una dirección aparece cuando una alerta la nombra o cuando escribes algo de ella."
+      },
+      "search": "Nada coincide con «{{text}}»",
+      "searchHint": "Solo se buscó entre los que tienen alertas abiertas. Marca «También los que no tienen alertas abiertas» para buscar en todo el inventario."
+    },
+    "full": "{{host}} ha traído más de 5000 nombres distintos, así que ya no se anotan los nuevos que vienen de ahí. Puede que alguien los esté inventando: mira qué está enviando.",
+    "networks": {
+      "public": "País desconocido",
+      "private": "Red interna",
+      "carrier": "Red compartida de un operador",
+      "loopback": "La propia máquina",
+      "link-local": "Mismo segmento de red",
+      "multicast": "Un grupo de máquinas",
+      "documentation": "Dirección de ejemplo",
+      "reserved": "Dirección reservada"
+    },
+    "countriesBy": "Países según",
+    "neverIn_one": "Este nombre nunca ha entrado: puede que no exista.",
+    "neverIn_other": "Ninguno de estos nombres ha entrado nunca: puede que no existan.",
+    "showMore": "Ver {{value}} más",
+    "page": {
+      "notFound": "Esa página no existe",
+      "events": "Buscar sus eventos",
+      "reasons": "De dónde salen los puntos",
+      "noReasons": "Sin alertas abiertas en el último mes",
+      "noReasonsHint": "Al cerrar una alerta, sus puntos dejan de contar en ese momento.",
+      "rule": "Regla",
+      "last": "Última vez",
+      "points": "Puntos",
+      "total": "Total",
+      "totalTimes": "{{sum}} × {{times}}, {{importance}}",
+      "howItCounts": "Cada regla cuenta una vez, con su alerta que más pesa: crítica {{critical}}, alta {{high}}, media {{medium}}, baja {{low}}. Pasado un día vale la mitad, pasada una semana la cuarta parte y pasado un mes nada. Una alerta cerrada no cuenta.",
+      "happened": "Qué pasó, en orden",
+      "newest": "Las {{value}} más nuevas",
+      "others": "También en sus alertas",
+      "inAlerts_one": "en {{value}} alerta",
+      "inAlerts_other": "en {{value}} alertas",
+      "about": "Ficha",
+      "knownSince": "Se conoce desde",
+      "lastSeen": "Visto por última vez",
+      "neverSeen": {
+        "host": "Todavía no ha llegado nada de este host.",
+        "user": "Ámbar nunca ha visto a este usuario entrar ni ejecutar nada. Puede que alguien solo esté probando el nombre."
+      },
+      "owner": "Quién se encarga",
+      "note": "Nota",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "shared": "Todas las máquinas tienen esta cuenta",
+      "sharedHint": "El root de un servidor no es el root de otro, así que sumar sus alertas no diría nada. Abre mejor el host de la alerta."
+    },
+    "inventory": {
+      "open": "Inventario",
+      "title": "Inventario desde un archivo",
+      "about": "Los hosts y los usuarios aparecen solos cuando llegan sus eventos. Con un archivo dices de una vez cuánto importa cada uno, quién se encarga y qué es.",
+      "how": "Cómo es el archivo",
+      "columns": "Un archivo CSV de cualquier hoja de cálculo, con los títulos en la primera fila. Solo son obligatorios el tipo y el nombre. Una columna que falta no cambia nada, y una celda vacía borra lo que había.",
+      "paste": "Pégalo aquí",
+      "orFile": "O elige el archivo. Nada cambia hasta que veas qué haría.",
+      "choose": "Elegir un archivo",
+      "download": "Descargar el inventario actual",
+      "tooLong": "El archivo es demasiado largo: dos millones de caracteres como máximo.",
+      "look": "Ver qué cambiaría",
+      "apply": "Aplicar",
+      "plan": "Nuevos: {{added}}. Con cambios: {{changed}}. Iguales: {{same}}.",
+      "nothing": "Todo lo que dice el archivo ya está así.",
+      "wrong_one": "Primero hay que corregir {{value}} fila",
+      "wrong_other": "Primero hay que corregir {{value}} filas",
+      "line": "Línea {{value}}:",
+      "done_one": "Inventario actualizado: {{value}} nombre",
+      "done_other": "Inventario actualizado: {{value}} nombres",
+      "problems": {
+        "no-titles": "la primera fila tiene que tener los títulos, con el tipo y el nombre de cada uno. Tiene",
+        "no-name": "falta el nombre.",
+        "kind": "el tipo tiene que ser equipo, usuario o dirección. Dice",
+        "address": "esto no es una dirección IP:",
+        "shared": "todas las máquinas tienen esta cuenta, así que no se puede decir nada de ella sola:",
+        "importance": "la importancia tiene que ser baja, normal, alta o crítica. Dice",
+        "long": "este texto es demasiado largo:",
+        "character": "tiene un carácter que no se puede guardar:",
+        "repeated": "este nombre ya estaba en una fila de arriba:",
+        "quote": "aquí se abrió una comilla que nunca se cierra."
+      }
     }
   },
   "archive": {

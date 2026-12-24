@@ -19,6 +19,7 @@ import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
 import { inventoryFile, readInventory } from '../context/inventory-file.js';
 import {
+  alertsOfEntity,
   countStated,
   findEntities,
   listEntities,
@@ -142,13 +143,16 @@ export function createEntitiesRouter({
 
   router.get('/entities/:kind/:name', async (req, res) => {
     const name = nameOf(req.params);
-    const [entity, reasons] = await Promise.all([
+    const now = new Date();
+    const [entity, reasons, alerts] = await Promise.all([
       read(pool, name),
-      riskReasons(pool, new Date(), name),
+      riskReasons(pool, now, name),
+      alertsOfEntity(pool, now, name),
     ]);
     const response: EntityDetail = {
       entity,
       reasons,
+      alerts,
       countries: entity.address?.country ? countries.source() : null,
     };
     res.json(response);

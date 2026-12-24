@@ -4,7 +4,7 @@
  * up to. The points are a sum that a person can check by hand, and nothing in it is learned.
  */
 import { z } from 'zod';
-import { levelSchema, type Level } from './alerts.js';
+import { alertSchema, levelSchema, type Level } from './alerts.js';
 import { ipAddressSchema, utcTimestampSchema } from './events.js';
 import { isStorable } from './search.js';
 
@@ -211,6 +211,8 @@ export const entityParamsSchema = z
 export type EntityParams = z.infer<typeof entityParamsSchema>;
 
 export const MAX_LISTED_ENTITIES = 200;
+/** Open alerts that come with the detail of one. */
+export const MAX_ENTITY_ALERTS = 100;
 
 export const entitiesQuerySchema = z.object({
   kind: entityKindSchema.default('host'),
@@ -239,6 +241,8 @@ export const entityDetailSchema = z.object({
   entity: entitySchema,
   /** What the sum is made of, those that add most first. */
   reasons: z.array(riskReasonSchema),
+  /** The alerts that are counted, the newest ones first. */
+  alerts: z.array(alertSchema).max(MAX_ENTITY_ALERTS),
   countries: countrySourceSchema.nullable(),
 });
 export type EntityDetail = z.infer<typeof entityDetailSchema>;
@@ -288,7 +292,6 @@ export const INVENTORY_PROBLEMS = [
   'no-titles',
   'no-name',
   'kind',
-  'name',
   'address',
   'shared',
   'importance',

@@ -10,6 +10,7 @@ import {
   DEFAULT_TENANT_ID,
   IMPORTANCES,
   LEVELS,
+  MAX_ENTITY_ALERTS,
   RISK_AGES,
   RISK_DAYS,
   RISK_IMPORTANCE,
@@ -17,6 +18,7 @@ import {
   importanceSchema,
   riskLevel,
   type AddressFacts,
+  type Alert,
   type EntitiesQuery,
   type Entity,
   type EntityKind,
@@ -27,6 +29,7 @@ import {
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { MAX_BROUGHT } from './entity-directory.js';
+import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
 import { toCount } from './sql.js';
 
 type Queryable = Pool | PoolClient;
@@ -151,6 +154,12 @@ WITH ${ASKED}, ${risk(ONLY_ASKED)}
 SELECT rule_id, rule_title, level, alerts, last_seen, points
   FROM best ORDER BY points DESC, last_seen DESC, rule_id`;
 
+/** The alerts that are counted. */
+const ALERTS = `
+WITH ${ASKED}, ${risk(ONLY_ASKED)}
+SELECT ${ALERT_COLUMNS} FROM alerts a JOIN named n ON n.id = a.id
+ ORDER BY a.last_seen DESC, a.id DESC LIMIT $5`;
+
 /** The host that brought so many names that no more are taken from it (`entity-directory.ts`). */
 const FULL = `
 SELECT seen_by FROM entities
@@ -268,6 +277,18 @@ export async function riskReasons(
     lastSeen: row.last_seen.toISOString(),
     points: row.points,
   }));
+}
+
+/** The newest ones of the alerts that are counted for one. */
+export async function alertsOfEntity(
+  db: Queryable,
+  now: Date,
+  { kind, name }: EntityName,
+  limit = MAX_ENTITY_ALERTS,
+): Promise<Alert[]> {
+  const params = [DEFAULT_TENANT_ID, now, [kind], [name], limit];
+  const { rows } = await db.query<AlertRow>(ALERTS, params);
+  return rows.map(alertFromRow);
 }
 
 // ---------------------------------------------------------------------------

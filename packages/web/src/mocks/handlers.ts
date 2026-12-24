@@ -23,6 +23,7 @@ import { createArchiveHandlers, resetArchiveMock } from '../features/archive/moc
 import { MOCK_COVERAGE, mockWaits } from '../features/attack/mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
+import { createEntitiesHandlers, resetEntitiesMock } from '../features/entities/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
 import { createExceptionsHandlers, resetExceptionsMock } from '../features/exceptions/mocks';
@@ -90,6 +91,7 @@ export function createHandlers(getDb: () => MockDb) {
   return [
     ...createAuthHandlers(),
     ...createHostsHandlers(),
+    ...createEntitiesHandlers(getDb),
     // Before the rule of an id: `new` is not one.
     ...createOwnRulesHandlers(getDb),
     ...createHuntHandlers(getDb),
@@ -237,6 +239,7 @@ export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
   resetHostsMock();
+  resetEntitiesMock();
   resetOwnRulesMock();
   resetHuntsMock();
   resetExceptionsMock();
