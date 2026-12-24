@@ -49,7 +49,7 @@ describe('on a phone, where there is less room than text (S51-06)', () => {
 
   it('a choice is as tall as its text, which can take two lines', () => {
     const fields = sources['../src/components/ui/Fields.tsx'];
-    expect(fields).toContain("compact ? 'h-7 px-2.5' : 'min-h-8 px-3 py-1'");
+    expect(fields).toContain("compact ? 'min-h-7 px-2.5 py-0.5' : 'min-h-8 px-3 py-1'");
   });
 
   it('the hint of the search of events is one line, without half of a second one', () => {

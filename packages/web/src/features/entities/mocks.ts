@@ -25,6 +25,7 @@ import {
   type Importance,
   type InventoryProblem,
   type InventoryResult,
+  type NormalizedEvent,
   type RiskReason,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
@@ -123,6 +124,10 @@ function reasonsOf(alerts: readonly Alert[], now: number): RiskReason[] {
   return [...byRule.values()].sort((a, b) => b.points - a.points);
 }
 
+/** An account that did something, which is more than somebody who tried its name. */
+const gotIn = ({ outcome, source }: NormalizedEvent): boolean =>
+  outcome === 'success' && source !== 'nginx_access';
+
 /** When something of it arrived, or an account got in. */
 function seenIn(
   db: MockDb,
@@ -136,8 +141,7 @@ function seenIn(
         ? idOf('host', event.host) === id
         : kind === 'user' &&
           event.user !== undefined &&
-          event.outcome === 'success' &&
-          event.source !== 'nginx_access' &&
+          gotIn(event) &&
           idOf('user', event.user) === id,
     )
     .map((event) => event.ts)
@@ -197,7 +201,7 @@ function everyone(db: MockDb, kind: EntityKind): Entity[] {
   for (const [id, { name }] of said) if (id.startsWith(`${kind} `)) add(name);
   for (const event of db.events) {
     if (kind === 'host') add(event.host);
-    if (kind === 'user' && event.user && seenIn(db, 'user', event.user)) add(event.user);
+    if (kind === 'user' && event.user && gotIn(event)) add(event.user);
   }
   for (const alert of db.alerts) {
     for (const other of namesIn(alert)) {

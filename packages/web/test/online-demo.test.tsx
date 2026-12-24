@@ -70,6 +70,13 @@ describe('the demo on the web', () => {
     expect(between(0, 1) / between(2, 3)).toBeLessThan(1.4);
   });
 
+  it('does not go over all its events once for each of them', async () => {
+    // The risk page did, and the browser stopped for ten seconds.
+    const goesOver = vi.spyOn(mockDb().events, 'filter');
+    expect((await ask('/api/entities?kind=user')).status).toBe(200);
+    expect(goesOver.mock.calls.length).toBeLessThan(100);
+  });
+
   it('shows the real guide of a rule, which is a file next to the page', async () => {
     const rule = mockDb().rules.find(({ name }) => name === 'centinela-ssh-bruteforce-success');
     host.mockResolvedValue(Response.json(GUIDE));
