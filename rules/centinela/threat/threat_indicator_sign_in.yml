@@ -1,0 +1,24 @@
+title: Sign-in from an address of a threat list
+id: ed67e6da-84e4-456d-b91f-3b1c13fd9164
+name: centinela-threat-indicator-sign-in
+status: experimental
+description: Somebody got in from an address that one of the lists of threat indicators calls dangerous. Addresses of these lists try passwords all day on anything that is on the internet, and that alone raises no alert. This one had a password that works. The list is in threat.feed.name and what it has in threat.indicator.value.
+references:
+    - https://attack.mitre.org/techniques/T1078/
+author: DavidRamPari
+date: 2026-12-24
+tags:
+    - attack.initial-access
+    - attack.t1078
+logsource:
+    category: threat_indicator
+detection:
+    selection:
+        threat.indicator.type: address
+        threat.enrichments.matched.field: source.ip
+        event.category: authentication
+        event.outcome: success
+    condition: selection
+falsepositives:
+    - People who go out through a VPN, a mobile network or a hotel whose address others have used
+level: high

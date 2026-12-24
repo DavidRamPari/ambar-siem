@@ -22,6 +22,7 @@ import { createExceptionsRouter } from './exceptions.js';
 import { createHealthRouter } from './health.js';
 import { createHostsRouter } from './hosts.js';
 import { createHuntsRouter } from './hunts.js';
+import { createIndicatorsRouter } from './indicators.js';
 import { createNotImplementedRouter } from './not-implemented.js';
 import { createOwnRulesRouter } from './own-rules.js';
 import { createRulesRouter } from './rules.js';
@@ -54,6 +55,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createAttackRouter(deps));
   router.use(createHostsRouter(deps));
   router.use(createEntitiesRouter(deps));
+  router.use(createIndicatorsRouter(deps));
   router.use(createConnectorsRouter(deps));
   router.use(auth.trackStreams, createStreamRouter(deps));
   router.use(auth.adminRouter);

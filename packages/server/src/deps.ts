@@ -5,6 +5,7 @@ import type { Connectors } from './connectors/index.js';
 import type { Countries } from './context/countries.js';
 import type { SearchLimits } from './db/search-reader.js';
 import type { Hunts } from './hunts.js';
+import type { IndicatorRunner, Indicators } from './indicators/index.js';
 import type { Logger } from './logger.js';
 import type { Pipeline } from './pipeline/orchestrator.js';
 import type { RuleCatalog } from './pipeline/rule-catalog.js';
@@ -28,6 +29,8 @@ export interface AppDeps {
   connectors?: Connectors;
   /** In which country an address is (S28); absent, none is shown. */
   countries?: Countries;
+  /** The lists of threat indicators (S27); absent, nothing looks for what is new in them. */
+  indicators?: Pick<IndicatorRunner, 'changed'> & Pick<Indicators, 'known'>;
   /** What searches may take of the database; absent, `SEARCH_LIMITS`. */
   searchLimits?: SearchLimits;
 }

@@ -6,12 +6,14 @@ import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createConnectors } from '../../src/connectors/index.js';
 import type { Countries } from '../../src/context/countries.js';
+import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import type { Fetch } from '../../src/connectors/http.js';
 import type { SearchLimits } from '../../src/db/search-reader.js';
 import type { AppDeps } from '../../src/deps.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createEventArchive } from '../../src/archive/index.js';
 import { createHunts } from '../../src/hunts.js';
+import { createIndicatorRunner, createIndicators } from '../../src/indicators/index.js';
 import { createLogger } from '../../src/logger.js';
 import { createPipeline, type PipelineOptions } from '../../src/pipeline/index.js';
 import { createRuleCatalog } from '../../src/pipeline/rule-catalog.js';
@@ -71,12 +73,23 @@ export function createTestApp(options: TestAppOptions) {
   });
   const hub = createSseHub(options.hub);
   const logger = createLogger(config, options.logStream);
+  const indicators = createIndicators({ pool: options.pool });
   const pipeline = createPipeline({
     pool: options.pool,
     detector,
     rules,
     publisher: hub,
+    indicators,
     ...options.pipeline,
+  });
+  const lookBack = createIndicatorRunner({
+    pool: options.pool,
+    indicators,
+    rules,
+    settled: () => pipeline.checkpoint(),
+    sink: createPgAlertSink(options.pool),
+    publisher: hub,
+    log: logger,
   });
   const deps: AppDeps = {
     config,
@@ -101,10 +114,16 @@ export function createTestApp(options: TestAppOptions) {
       ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
     }),
     ...(options.countries === undefined ? {} : { countries: options.countries }),
+    indicators: { changed: lookBack.changed, known: indicators.known },
     ...(options.searchLimits === undefined ? {} : { searchLimits: options.searchLimits }),
   };
   const app = createApp(deps);
-  return { app: options.signedIn === false ? app : signedInApp(app, config, options.pool), deps };
+  return {
+    app: options.signedIn === false ? app : signedInApp(app, config, options.pool),
+    deps,
+    /** What looks for new indicators among the stored events (S27), to wait for it. */
+    lookBack,
+  };
 }
 
 /** Wraps `app` so requests without a session cookie carry the test admin's session. */

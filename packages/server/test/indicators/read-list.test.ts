@@ -1,0 +1,167 @@
+/** Lists of indicators as people publish them (S27, ARCHITECTURE §5.13). */
+import { describe, expect, it } from 'vitest';
+import { cellsOf, ListReader, MAX_INDICATOR_NOTE } from '../../src/indicators/read-list.js';
+
+const NOW = new Date('2026-12-24T12:00:00Z');
+
+function read(text: string) {
+  const reader = new ListReader(NOW);
+  const entries = text.split('\n').flatMap((line) => reader.read(line.replace(/\r$/, '')));
+  return { entries, problems: reader.problems() };
+}
+
+const values = (text: string) => read(text).entries.map(({ kind, value }) => `${kind} ${value}`);
+const notes = (text: string) => read(text).entries.map(({ note }) => note);
+
+describe('one for each line', () => {
+  it('alone, or with a comment after it', () => {
+    const text = [
+      '# A list of things',
+      '; Expires: never',
+      '// and another',
+      '',
+      '81.2.69.0/24 ; SBL1234',
+      '81.2.70.1 # brute force,  seen twice',
+      'evil.example\tC2 of a family',
+      '"quoted.example"',
+      '44d88612fea8a8f36de82e1278abb02f  sample.exe',
+    ].join('\r\n');
+    expect(values(text)).toEqual([
+      'address 81.2.69.0/24',
+      'address 81.2.70.1',
+      'domain evil.example',
+      'domain quoted.example',
+      'file 44d88612fea8a8f36de82e1278abb02f',
+    ]);
+    expect(notes(text)).toEqual([
+      'SBL1234',
+      'brute force, seen twice',
+      'C2 of a family',
+      null,
+      'sample.exe',
+    ]);
+  });
+
+  it('as a file of hosts, which sends each name nowhere', () => {
+    expect(values('127.0.0.1 localhost\n0.0.0.0 evil.example\n::1 other.example # why')).toEqual([
+      'domain evil.example',
+      'domain other.example',
+    ]);
+  });
+
+  it('with the mark that Windows puts at the start', () => {
+    expect(values('\ufeff81.2.69.142')).toEqual(['address 81.2.69.142']);
+  });
+
+  it('with a title on top', () => {
+    expect(values('ip\n81.2.69.142')).toEqual(['address 81.2.69.142']);
+  });
+});
+
+describe('CSV', () => {
+  it('with its columns in any order, in English or in Spanish', () => {
+    const text = 'nota;indicador;enlace;vence\nDe Ana;evil.example;https://a.example/1;2027-01-31';
+    expect(read(text).entries).toEqual([
+      {
+        kind: 'domain',
+        value: 'evil.example',
+        note: 'De Ana',
+        link: 'https://a.example/1',
+        expiresAt: new Date('2027-01-31T00:00:00Z'),
+      },
+    ]);
+  });
+
+  it('as ThreatFox writes it, with the titles in a comment and all between quotes', () => {
+    const text = [
+      '################################',
+      '# ThreatFox IOCs: recent       #',
+      '# "first_seen_utc","ioc_id","ioc_value","ioc_type","threat_type","fk_malware","malware_alias","malware_printable","last_seen_utc","confidence_level","reference","tags","anonymous","reporter"',
+      '"2026-12-24 10:00:00", "1", "81.2.69.142:443", "ip:port", "botnet_cc", "win.x", "None", "Family ""X""", "", "100", "https://a.example/ioc/1", "x", "0", "someone"',
+      '"2026-12-24 10:00:01", "2", "evil.example", "domain", "botnet_cc", "win.x", "None", "Family X", "", "100", "None", "x", "0", "someone"',
+      '# Number of entries: 2',
+    ].join('\n');
+    expect(read(text)).toMatchObject({
+      entries: [
+        {
+          value: '81.2.69.142',
+          note: 'botnet_cc',
+          link: 'https://a.example/ioc/1',
+          expiresAt: null,
+        },
+        { value: 'evil.example', link: null },
+      ],
+      problems: [],
+    });
+  });
+
+  it('with several hashes of the same file in a row', () => {
+    const [a, b] = ['ab'.repeat(32), 'cd'.repeat(16)];
+    expect(values(`sha256_hash,md5_hash,signature\n${a},${b},X\n${a},,X`)).toEqual([
+      `file ${a}`,
+      `file ${b}`,
+      `file ${a}`,
+    ]);
+  });
+});
+
+describe('JSON', () => {
+  it('an object in each line, with one at the end about the list', () => {
+    const text = [
+      '{"cidr":"81.2.69.0/24","sblid":"SBL1234","rir":"ripe"}',
+      '{"type":"metadata","timestamp":1766577600,"copyright":"(c) somebody"}',
+      '{"broken":',
+      '["81.2.69.1"]',
+    ].join('\n');
+    const { entries, problems } = read(text);
+    expect(entries).toMatchObject([{ value: '81.2.69.0/24', note: 'SBL1234' }]);
+    expect(problems).toMatchObject([{ code: 'unknown', lines: 2 }]);
+  });
+});
+
+describe('what cannot be used', () => {
+  it('is counted by its reason, with the first of each', () => {
+    const urls = Array.from({ length: 7 }, (_, n) => `http://evil.example/${n}`);
+    const { entries, problems } = read(['10.0.0.1', ...urls, '0.0.0.0/0'].join('\n'));
+    expect(entries).toEqual([]);
+    expect(problems.map(({ code, lines }) => [code, lines])).toEqual([
+      ['url', 7],
+      ['not-public', 1],
+      ['wide', 1],
+    ]);
+    expect(problems[0]?.examples).toHaveLength(5);
+    expect(problems[0]?.examples[0]).toEqual({ line: 2, value: 'http://evil.example/0' });
+  });
+
+  it('says that the date of one has passed', () => {
+    const text = 'ip,expires\n81.2.69.1,2026-12-24 11:59:59\n81.2.69.2,2026-12-24T14:00:00+01:00';
+    const { entries, problems } = read(text);
+    expect(entries).toMatchObject([
+      { value: '81.2.69.2', expiresAt: new Date('2026-12-24T13:00:00Z') },
+    ]);
+    expect(problems).toMatchObject([{ code: 'expired', lines: 1 }]);
+  });
+
+  it('is cut before it is shown, and a line has a limit', () => {
+    const { problems } = read(`${'x '.repeat(20_000)}\n${'y'.repeat(20_000)}`);
+    expect(problems.map(({ code }) => code)).toEqual(['one-word', 'unknown']);
+    expect(
+      problems.flatMap(({ examples }) => examples).every((one) => one.value.length <= 80),
+    ).toBe(true);
+  });
+
+  it('is only what it says and never what it brings with it', () => {
+    const link = (url: string) => read(`ioc,link\nevil.example,${url}`).entries[0]?.link;
+    expect(link('javascript:alert(1)')).toBeNull();
+    expect(link('data:text/html,x')).toBeNull();
+    expect(link(`https://a.example/${'x'.repeat(600)}`)).toBeNull();
+    expect(link('https://a.example/<b>')).toBe('https://a.example/%3Cb%3E');
+    expect(notes('evil.example \u0000')).toEqual([null]);
+    expect(notes(`evil.example ${'z'.repeat(1_000)}`)[0]).toHaveLength(MAX_INDICATOR_NOTE);
+  });
+});
+
+it('divides the cells of a row', () => {
+  expect(cellsOf('a, "b, ""c""" ,d', ',')).toEqual(['a', 'b, "c"', 'd']);
+  expect(cellsOf('"never closed, a', ',')).toEqual(['never closed, a']);
+});

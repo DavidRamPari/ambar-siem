@@ -22,6 +22,7 @@ import { createEventStore } from '../db/events-write.js';
 import { createProcessStartReader } from '../db/process-starts.js';
 import { createStreamRegistry } from '../db/streams.js';
 import { createDetector } from '../detection/index.js';
+import { createIndicators, type Indicators } from '../indicators/index.js';
 import { createParserRegistry } from '../parsers/index.js';
 import { repoRoot } from '../paths.js';
 import { createMemoryAlertSink } from './memory-sink.js';
@@ -67,6 +68,11 @@ export interface PipelineOptions extends Partial<PipelineComponents>, Orchestrat
    * day of the last year gets one; pass the server's, which knows the retention.
    */
   eventDays?: EventDays;
+  /**
+   * The lists that events are compared with before they are stored (S27). By default those of
+   * the database, when there is a pool; pass the server's, which knows when they change.
+   */
+  indicators?: Indicators;
 }
 
 export function createPipeline(options: PipelineOptions = {}): Pipeline {
@@ -99,15 +105,34 @@ export function createPipeline(options: PipelineOptions = {}): Pipeline {
   const eventReader =
     options.eventReader ?? (pool && options.checkpoint ? createEventReader(pool) : undefined);
   if (eventReader) components.eventReader = eventReader;
-  components.completer =
+  const parents =
     options.completer ??
     createParentCommandLines({
       ...(pool && { readStarts: createProcessStartReader(pool) }),
       onError: (err) => options.onBackgroundError?.(err, 'event-completion'),
     });
+  const indicators =
+    options.indicators ??
+    (pool &&
+      createIndicators({
+        pool,
+        onError: (err) => options.onBackgroundError?.(err, 'indicators'),
+      }));
+  components.completer =
+    indicators === undefined
+      ? parents
+      : {
+          async complete(events) {
+            await parents.complete(events);
+            await indicators.complete(events);
+          },
+        };
   const catalog = rules;
   return createOrchestrator(components, {
     ...options,
-    ...(catalog && { prepare: () => catalog.ready() }),
+    prepare: async () => {
+      await catalog?.ready();
+      await indicators?.ready();
+    },
   });
 }

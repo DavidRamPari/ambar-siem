@@ -308,6 +308,8 @@ export interface OrchestratorOptions {
  *   of the batch is stored (S16-R17);
  * - `event-completion`: looking among the stored events for what completes a new one, which
  *   is stored as it came (S15b);
+ * - `indicators`: asking which list has what an event has, which is stored all the same and
+ *   says it without the name of the list (S27);
  * - `stream-counters`: adding a call's counts to its stream, after its events are stored
  *   (S16-R15). The stream then lacks that call's numbers, as it lacks those of every
  *   call that failed;
@@ -319,6 +321,7 @@ export type BackgroundWork =
   | 'alert-publish'
   | 'event-refusal-report'
   | 'event-completion'
+  | 'indicators'
   | 'stream-counters'
   | 'entity-directory'
   | 'left-out-counters';
@@ -329,6 +332,7 @@ export const BACKGROUND_WORK_FAILED: Readonly<Record<BackgroundWork, string>> = 
   'alert-publish': 'telling the live view of written alerts failed',
   'event-refusal-report': 'reporting the events the database refused failed',
   'event-completion': 'looking for the parents of new processes failed; they are as logged',
+  indicators: 'asking the lists of threat indicators failed; the events do not name the list',
   'stream-counters': "adding a call's counts to its stream failed; its events are stored",
   'entity-directory': 'noting the hosts and users of a call failed; its events are stored',
   'left-out-counters': 'writing down what exceptions left out failed; it waits for the next write',

@@ -13,6 +13,7 @@ import { createPool } from './db/pool.js';
 import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
 import { createHunts } from './hunts.js';
+import { createIndicatorRunner, createIndicators } from './indicators/index.js';
 import { createLogger } from './logger.js';
 import { MONITOR_GRACE_MS, createMonitorRunner } from './monitors/index.js';
 import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
@@ -67,9 +68,15 @@ const directory = createEntityDirectory(pool, {
   onFull: (host) =>
     logger.warn({ host }, 'too many different names; the inventory takes no more new ones from it'),
 });
+// The lists that events are compared with (ARCHITECTURE §5.13).
+const indicators = createIndicators({
+  pool,
+  onError: (err) => logger.error({ err }, BACKGROUND_WORK_FAILED.indicators),
+});
 const pipeline = createPipeline({
   pool,
   directory,
+  indicators,
   detector,
   rules,
   publisher: hub,
@@ -111,6 +118,16 @@ const hunts = createHunts({
 hunts.recover().catch((err: unknown) => logger.warn({ err }, 'hunts left halfway not ended yet'));
 // The days that left the database (ARCHITECTURE §8.8), and the way back.
 const archive = createEventArchive({ pool, dir: config.archiveDir, log: logger });
+const alertSink = createPgAlertSink(pool);
+const indicatorRunner = createIndicatorRunner({
+  pool,
+  indicators,
+  rules,
+  settled: () => pipeline.checkpoint(),
+  sink: alertSink,
+  publisher: hub,
+  log: logger,
+});
 const countries = createCountries(config.countryDatabase, {
   onError: (err) => logger.warn({ err }, 'the database of countries cannot be read'),
 });
@@ -125,6 +142,7 @@ const app = createApp({
   hub,
   connectors,
   countries,
+  indicators: { changed: indicatorRunner.changed, known: indicators.known },
 });
 
 // Compile the rules and load their persisted flags now rather than on the first request.
@@ -157,7 +175,7 @@ checkpointTimer.unref();
 // before they raise anything, so hosts can deliver what they kept while Centinela was down.
 const monitors = createMonitorRunner({
   pool,
-  sink: createPgAlertSink(pool),
+  sink: alertSink,
   publisher: hub,
   archive,
   onError: (err) => logger.error({ err }, 'monitor run failed; monitors wait again'),
@@ -173,6 +191,7 @@ logger.info(
   'monitors started; they raise alerts after the wait',
 );
 await connectors.start();
+indicatorRunner.start();
 
 // The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
 // past the retention, never in the first ten minutes.
@@ -210,6 +229,7 @@ const shutdown = createShutdown({
     clearInterval(checkpointTimer);
     await connectors.stop();
     await hunts.close();
+    await indicatorRunner.stop();
     await monitors.stop();
     await retention.stop();
     await archive.stop();

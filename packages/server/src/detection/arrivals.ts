@@ -4,7 +4,12 @@
  * event itself are not written down: a line can say that it is of any program, and the rules ask
  * for a few.
  */
-import { feedSchema, type Feed, type LogSource } from '@centinela/shared';
+import {
+  feedSchema,
+  THREAT_INDICATOR_CATEGORY,
+  type Feed,
+  type LogSource,
+} from '@centinela/shared';
 import { feedOf } from '../parsers/given.js';
 import { createLogsourceRouter, logsourceKey } from './routing.js';
 
@@ -27,8 +32,10 @@ export function createArrivalReader(wanted: Iterable<LogSource>): ArrivalReader 
     const shape = logsources.map(logsourceKey).join(';');
     const cached = cache.get(shape);
     if (cached !== undefined) return cached;
-    const feed = feedOf(logsources);
-    const keys = feed === null ? [] : router.route(logsources).map((key) => `${feed} ${key}`);
+    // That it has something of a list is not something that somebody sends (S27).
+    const sent = logsources.filter(({ category }) => category !== THREAT_INDICATOR_CATEGORY);
+    const feed = feedOf(sent);
+    const keys = feed === null ? [] : router.route(sent).map((key) => `${feed} ${key}`);
     if (cache.size >= MAX_CACHED_SHAPES) cache.clear();
     cache.set(shape, keys);
     return keys;

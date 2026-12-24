@@ -1,0 +1,22 @@
+title: File of a threat list
+id: 1db70bba-ee30-4bf5-9cf0-7ebb81f4ef60
+name: centinela-threat-indicator-file
+status: experimental
+description: A file that one of the lists of threat indicators calls dangerous ran, was loaded or was written on a machine. It is the same file byte by byte, because what is compared is its hash. The list is in threat.feed.name and the hash in threat.indicator.value.
+references:
+    - https://attack.mitre.org/techniques/T1204/002/
+author: DavidRamPari
+date: 2026-12-24
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    category: threat_indicator
+detection:
+    selection:
+        threat.indicator.type: file
+    condition: selection
+falsepositives:
+    - Samples that somebody studies on purpose, and the EICAR test file
+    - Programs that are legitimate and that attackers also use, when a list has them
+level: critical
