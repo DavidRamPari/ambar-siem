@@ -35,7 +35,7 @@
         "Si no está justificada o hay indicios de volcado de memoria, aísle el endpoint mediante el EDR y conserve los archivos .dmp y la evidencia volátil.",
         "Restablezca las contraseñas de las cuentas que iniciaron sesión por RDP en el host y de la cuenta que ejecutó el comando.",
         "Busque reutilización de esas credenciales en otros hosts y elimine las herramientas o artefactos de volcado encontrados.",
-        "Restablezca el servicio con normalidad y añada monitoreo de accesos a la memoria de svchost.exe y lsass.exe."
+        "Devuelva el host a la operación normal y añada monitoreo de accesos a la memoria de svchost.exe y lsass.exe."
       ],
       "severity_rationale": "Es nivel medio porque por sí solo es reconocimiento que no causa daño, pero es muy específico de la preparación para volcar credenciales RDP y rara vez forma parte del trabajo administrativo habitual."
     },

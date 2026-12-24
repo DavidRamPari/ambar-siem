@@ -17,7 +17,7 @@
       "why_it_matters": "PsExec copia PSEXESVC al recurso ADMIN$ y lo registra como servicio para ejecutar comandos con credenciales válidas. Los atacantes lo usan para ejecución remota y movimiento lateral (T1569.002 Service Execution, T1021.002 SMB/Admin Shares).",
       "triage_steps": [
         "Revise Image y OriginalFileName: si Image no es C:\\Windows\\PSEXESVC.exe pero OriginalFileName es psexesvc.exe, el servicio fue renombrado, lo cual es más sospechoso.",
-        "Busque procesos hijos con ParentImage igual al Image del alerta y examine sus CommandLine: cmd.exe, powershell.exe, rundll32 o herramientas de volcado de credenciales.",
+        "Busque procesos hijos con ParentImage igual al Image de la alerta y examine sus CommandLine: cmd.exe, powershell.exe, rundll32 o herramientas de volcado de credenciales.",
         "En el registro System, ubique el evento 7045 de instalación del servicio PSEXESVC en +/- 15 minutos y anote la cuenta asociada.",
         "En Security, correlacione eventos 4624 tipo 3 y 5140/5145 sobre ADMIN$ para identificar la IP de origen y el usuario que se autenticó.",
         "En el host de origen, confirme la ejecución de PsExec.exe o PsExec64.exe, su CommandLine, el usuario y el proceso padre.",

@@ -44,7 +44,7 @@
       "why_it_matters": "This is Automated Collection (ATT&CK T1119): an adversary gathers directory trees, services, WMI data or command history into files they can stage and exfiltrate. It usually comes after initial access and before lateral movement or data theft.",
       "triage_steps": [
         "Read ParentCommandLine to see the full command and the output file name in %TEMP% or %TMP%.",
-        "Identify the user, the host and the grandparent of cmd.exe. Was it launched by explorer, a script host, an Office app, a remote tool or a service?",
+        "Identify the user, the host and the parent of cmd.exe. Was it launched by explorer, a script host, an Office app, a remote tool or a service?",
         "Pivot on the same host within +/- 15 minutes for other cmd.exe children redirecting to temp: whoami, ipconfig, net, systeminfo, tasklist.",
         "Check whether the output file still exists, then review its size and any later process that read, compressed or uploaded it.",
         "Look for network connections or archive tools (7z, rar, powershell Compress-Archive) after the redirect.",

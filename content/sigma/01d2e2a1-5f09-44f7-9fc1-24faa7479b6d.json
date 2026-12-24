@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso llamado svchost.exe fue iniciado por un proceso padre distinto de services.exe o de una lista corta de procesos padre conocidos del sistema. Las instancias legítimas de svchost casi siempre las inicia services.exe, así que esta relación padre-hijo debe revisarse.",
-      "what_it_detects": "Eventos de creación de procesos donde Image termina en \\svchost.exe y ParentImage no es services.exe, MsMpEng.exe, Mrt.exe, ngen.exe, rpcnet.exe ni TiWorker.exe. También excluye padres svchost cuyo CommandLine termina en svchost.exe o -k TSLicensing, y los eventos con ParentImage nulo, vacío o '-'.",
+      "what_it_detects": "Eventos de creación de procesos donde Image termina en \\svchost.exe y ParentImage no es services.exe, MsMpEng.exe, Mrt.exe, ngen.exe, rpcnet.exe ni TiWorker.exe. También excluye los svchost.exe lanzados por otro svchost.exe cuando su propio CommandLine termina en svchost.exe o -k TSLicensing, y los eventos con ParentImage nulo, vacío o '-'.",
       "why_it_matters": "Los atacantes nombran su malware svchost.exe o inician un svchost.exe real para alojar código inyectado, y así se confunden entre muchas instancias legítimas. Corresponde a ATT&CK T1036.005, enmascaramiento usando un nombre o ubicación legítimos.",
       "triage_steps": [
         "Revise la ruta completa de Image. Cualquier ruta distinta de C:\\Windows\\System32\\svchost.exe o C:\\Windows\\SysWOW64\\svchost.exe indica fuertemente enmascaramiento.",
@@ -28,7 +28,7 @@
       "false_positives": [
         "Agentes de seguridad, EDR o parches que inician svchost.exe directamente y no están en la lista de filtros.",
         "Componentes de servicing o instalación de Windows (por ejemplo, durante actualizaciones de versión) que el filtro no cubre.",
-        "Valores de ParentImage faltantes o alterados en el pipeline de logs, por ejemplo por reutilización del PID del padre."
+        "Valores de ParentImage alterados en el pipeline de logs, por ejemplo por reutilización del PID del padre."
       ],
       "response_steps": [
         "Confirme si el padre es un agente o componente de Windows conocido y firmado. Si lo es, documéntelo y proponga un ajuste del filtro.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A process named svchost.exe was started by a parent other than services.exe or a short list of known system parents. Legitimate svchost instances are almost always launched by services.exe, so this parent-child pair needs review.",
-      "what_it_detects": "Process creation events where Image ends with \\svchost.exe and ParentImage is not services.exe, MsMpEng.exe, Mrt.exe, ngen.exe, rpcnet.exe or TiWorker.exe. It also excludes svchost parents whose CommandLine ends with svchost.exe or -k TSLicensing, and events with a null, empty or '-' ParentImage.",
+      "what_it_detects": "Process creation events where Image ends with \\svchost.exe and ParentImage is not services.exe, MsMpEng.exe, Mrt.exe, ngen.exe, rpcnet.exe or TiWorker.exe. It also excludes svchost.exe started by another svchost.exe when its own CommandLine ends with svchost.exe or -k TSLicensing, and events with a null, empty or '-' ParentImage.",
       "why_it_matters": "Attackers name malware svchost.exe or start a real svchost.exe as a host for injected code so it blends in with many legitimate instances. This maps to ATT&CK T1036.005, masquerading by matching a legitimate name or location.",
       "triage_steps": [
         "Check the full Image path. Anything other than C:\\Windows\\System32\\svchost.exe or C:\\Windows\\SysWOW64\\svchost.exe points strongly to masquerading.",
@@ -53,7 +53,7 @@
       "false_positives": [
         "Security, EDR or patching agents that launch svchost.exe directly and are not in the filter list.",
         "Windows servicing or setup components (for example during feature upgrades) that are not covered by the filter.",
-        "Missing or rewritten ParentImage values from the log pipeline, such as parent PID reuse."
+        "Rewritten ParentImage values from the log pipeline, such as parent PID reuse."
       ],
       "response_steps": [
         "Confirm whether the parent is a known, signed agent or Windows component. If it is, document it and propose a tuned filter.",

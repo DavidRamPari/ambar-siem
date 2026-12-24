@@ -22,7 +22,7 @@
         "Valide Image y su ruta: binarios en %TEMP%, %APPDATA% o Downloads, o intérpretes como powershell.exe, cmd.exe y python.exe, son más sospechosos.",
         "Examine ParentImage y la cadena de procesos padre e hijos para determinar el origen, por ejemplo un documento de Office, un script o una sesión remota.",
         "Confirme si el usuario del proceso es el dueño del perfil de Teams referenciado; acceder al perfil de otro usuario es una señal fuerte.",
-        "Busque en el mismo host, en un rango de +/- 15 minutos, creación de archivos de archivo comprimido, conexiones de red salientes o accesos a otros almacenes de credenciales del navegador.",
+        "Busque en el mismo host, en un rango de +/- 15 minutos, creación de archivos comprimidos, conexiones de red salientes o accesos a otros almacenes de credenciales del navegador.",
         "Revise los inicios de sesión de Entra ID / Microsoft 365 del usuario en busca de sesiones desde IP, dispositivos o user agents inusuales después del evento.",
         "Consulte alertas previas para el mismo host y usuario, y obtenga el hash de Image para comparar con inteligencia de amenazas."
       ],

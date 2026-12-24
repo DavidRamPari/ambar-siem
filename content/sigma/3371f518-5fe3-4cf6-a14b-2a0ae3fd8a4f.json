@@ -22,7 +22,7 @@
         "Valide el usuario que ejecutó el proceso y si pertenece a un equipo de administración o soporte autorizado.",
         "Analice ParentImage y la cadena de procesos: cmd.exe o powershell.exe desde Office, navegador, WMI o un servicio web son sospechosos.",
         "Verifique la ruta de Image: ejecuciones desde Temp, Downloads, ProgramData o carpetas de usuario son anómalas; compare el hash y la firma de Microsoft/Sysinternals.",
-        "Si se usó setconfig o se detuvo un servicio, identifique el servicio afectado, en especial antivirus, EDR, backups o registros, y su binPath nuevo.",
+        "Si se usó setconfig o se detuvo un servicio, identifique el servicio afectado, en especial antivirus, EDR, backups o registros, y su nuevo tipo de inicio.",
         "Busque en el mismo host +/- 15 minutos: eventos 7045/7040 de servicios, aceptación de EULA de Sysinternals en registro, PsExec u otras herramientas de movimiento lateral.",
         "Pivotee por el usuario y el host remoto objetivo para detectar actividad similar en otros equipos y alertas previas."
       ],
@@ -34,7 +34,7 @@
       "response_steps": [
         "Confirme con el usuario o su responsable si la ejecución fue autorizada y si existe un ticket de cambio.",
         "Si no es legítima, aísle el endpoint y restablezca las credenciales usadas, incluidas las pasadas con -u/-p.",
-        "Revierta los cambios de servicios verificados (binPath, tipo de inicio) y reinicie los servicios de seguridad detenidos.",
+        "Revierta los cambios de servicios verificados (tipo de inicio) y reinicie los servicios de seguridad detenidos.",
         "Elimine binarios no autorizados tras preservar evidencia (hash, copia del archivo) y revise los hosts remotos afectados."
       ],
       "severity_rationale": "Nivel medio: la herramienta es legítima y común entre administradores, pero permite reconocimiento y manipulación de servicios con impacto en persistencia y defensa."
@@ -48,7 +48,7 @@
         "Confirm the executing user belongs to an authorized admin or support team.",
         "Review ParentImage and the process chain; cmd.exe or powershell.exe spawned by Office, browsers, WMI or web services is suspicious.",
         "Check the Image path; Temp, Downloads, ProgramData or user folders are unusual. Verify hash and Microsoft/Sysinternals signature.",
-        "If setconfig or stop was used, identify the affected service, especially AV, EDR, backup or logging, and any new binPath.",
+        "If setconfig or stop was used, identify the affected service, especially AV, EDR, backup or logging, and its new start type.",
         "On the same host +/- 15 minutes, look for service events 7045/7040, Sysinternals EULA registry keys, PsExec or other lateral movement tools.",
         "Pivot on the user and remote target host for similar activity and earlier alerts."
       ],
@@ -60,7 +60,7 @@
       "response_steps": [
         "Confirm with the user or their manager whether the run was authorized and tied to a change ticket.",
         "If not legitimate, isolate the endpoint and reset the credentials used, including any passed via -u/-p.",
-        "Revert verified service changes (binPath, start type) and restart stopped security services.",
+        "Revert verified service changes (start type) and restart stopped security services.",
         "Preserve evidence (hash, file copy), then remove unauthorized binaries and review affected remote hosts."
       ],
       "severity_rationale": "Medium: the tool is legitimate and common among admins, but enables service reconnaissance and tampering that affects persistence and defenses."
