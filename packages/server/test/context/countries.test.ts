@@ -100,7 +100,7 @@ describe('the network of an address', () => {
     ['2606:4700:4700::1111', 'public'],
     ['10.20.0.5', 'private'],
     ['172.16.4.1', 'private'],
-    ['192.168.1.20', 'private'],
+    ['192.168.0.10', 'private'],
     ['fd12:3456::1', 'private'],
     ['100.64.3.2', 'carrier'],
     ['127.0.0.1', 'loopback'],
