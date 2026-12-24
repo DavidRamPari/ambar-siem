@@ -18,7 +18,7 @@
       "why_it_matters": "Un atacante que activó alertas de Defender puede borrar el historial para que los analistas no vean qué se detectó, se puso en cuarentena o se permitió. Corresponde a debilitar defensas y eliminar indicadores. Borrar el historial no elimina el malware.",
       "triage_steps": [
         "Revise los campos User y SID del evento 1013. NT AUTHORITY\\SYSTEM suele indicar limpieza programada; una cuenta interactiva o administrativa indica un borrado intencional.",
-        "Compare la hora con la política de retención de Defender del equipo (purga del historial, 30 días por defecto). Si se repite a intervalos regulares, apunta a limpieza automática.",
+        "Compare la hora con la política de retención de Defender del equipo (ScanPurgeItemsAfterDelay, la purga del historial). Si se repite a intervalos regulares, apunta a limpieza automática.",
         "Busque eventos de Defender 1116, 1117, 1118 o 1119 (detección y acción) en el mismo host poco antes del borrado, también en alertas ya enviadas al SIEM.",
         "Busque cambios de configuración de Defender (5001, 5007) y uso de Set-MpPreference o MpCmdRun en el mismo host +/- 15 minutos.",
         "Revise la creación de procesos en esa ventana: PowerShell, cmd o borrado de archivos en C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\History.",
@@ -43,7 +43,7 @@
       "why_it_matters": "Attackers who trigger Defender alerts may clear the detection history so responders cannot see what was found, quarantined or allowed. This falls under defense impairment and indicator removal. Clearing history does not remove the malware.",
       "triage_steps": [
         "Check the User and SID in the 1013 event. NT AUTHORITY\\SYSTEM usually means scheduled retention cleanup, while an interactive or admin account means someone deleted it on purpose.",
-        "Compare the event time with the host's Defender retention policy (scan history purge, 30 days by default). Recurring, regular timing points to automatic cleanup.",
+        "Compare the event time with the host's Defender retention policy (ScanPurgeItemsAfterDelay, the scan history purge). Recurring, regular timing points to automatic cleanup.",
         "Look for Defender events 1116, 1117, 1118 or 1119 (detection and action) on the same host shortly before the deletion, and in central alerts that were already forwarded.",
         "Search for Defender configuration changes (5001, 5007) and Set-MpPreference or MpCmdRun use on the same host within +/- 15 minutes.",
         "Review process creation from that window for PowerShell, cmd or file deletion under C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\History.",

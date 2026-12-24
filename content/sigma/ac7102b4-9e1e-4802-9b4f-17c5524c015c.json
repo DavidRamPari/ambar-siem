@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Cierre como benigno si Image, proceso padre, usuario y contenido del script corresponden a administración o herramientas conocidas; considere ajustar una línea base.",
-        "Si el proceso anfitrión es inusual o los scripts son sospechosos, escale y aísle el endpoint tras confirmar con el responsable del activo.",
-        "Recolecte memoria del proceso, logs de Script Block y archivos relacionados; bloquee hashes, dominios o IP identificados.",
+        "Si el proceso anfitrión es inusual o los scripts son sospechosos, escale, capture la memoria del proceso si es posible y aísle el endpoint tras confirmar con el responsable del activo.",
+        "Recolecte los logs de Script Block y los archivos relacionados; bloquee hashes, dominios o IP identificados.",
         "Elimine la persistencia, restablezca credenciales expuestas y recupere el equipo antes de reconectarlo."
       ],
       "severity_rationale": "El nivel informativo es adecuado porque PowerShell se carga constantemente en la operación normal; la alerta sirve como contexto para correlación y hunting, no como incidente por sí sola."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Close as benign when Image, parent, user and script content match known administration or tooling, and consider a tuned baseline.",
-        "If the host process is unusual or scripts are suspicious, escalate and isolate the endpoint after confirming with the asset owner.",
-        "Collect process memory, script block logs and related files; block identified hashes, domains or IPs.",
+        "If the host process is unusual or scripts are suspicious, escalate, capture process memory if possible, then isolate the endpoint after confirming with the asset owner.",
+        "Collect script block logs and related files; block identified hashes, domains or IPs.",
         "Remove persistence, reset exposed credentials and restore the host before reconnecting it."
       ],
       "severity_rationale": "Informational fits because PowerShell loads constantly in normal operations; the alert is context for correlation and hunting, not a standalone incident."
