@@ -14,6 +14,7 @@ import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Fields';
 import { PasswordField } from '../../components/ui/PasswordField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
+import { IS_DEMO } from '../../demo/is-demo';
 import { useDocumentTitle } from '../../lib/document-title';
 import { useSingleFlight } from '../../lib/single-flight';
 import { FormError } from './FormError';
@@ -32,6 +33,7 @@ export default function LoginPage() {
   // The password waits here for its code, and nowhere else: the server remembers nothing of
   // an account until everything was right.
   const [entered, setEntered] = useState<{ username: string; password: string } | null>(null);
+  const [recovery, setRecovery] = useState(false);
   const title = entered === null ? t('auth.login.title') : t('auth.login.code.title');
   useDocumentTitle(title);
 
@@ -41,7 +43,13 @@ export default function LoginPage() {
   return (
     <SignInFrame
       title={title}
-      hint={entered === null ? t('auth.login.hint') : t('auth.login.code.hint')}
+      hint={
+        entered === null
+          ? t(IS_DEMO ? 'demo.signIn' : 'auth.login.hint')
+          : recovery
+            ? t('auth.login.code.recoveryHint')
+            : t('auth.login.code.hint')
+      }
       pitch={t('auth.login.pitch')}
     >
       {session.isPending ? (
@@ -49,7 +57,16 @@ export default function LoginPage() {
       ) : entered === null ? (
         <PasswordStep onSignedIn={onSignedIn} onCodeNeeded={setEntered} />
       ) : (
-        <CodeStep entered={entered} onSignedIn={onSignedIn} onBack={() => setEntered(null)} />
+        <CodeStep
+          entered={entered}
+          recovery={recovery}
+          onRecovery={setRecovery}
+          onSignedIn={onSignedIn}
+          onBack={() => {
+            setEntered(null);
+            setRecovery(false);
+          }}
+        />
       )}
     </SignInFrame>
   );
@@ -136,10 +153,14 @@ function PasswordStep({
 /** The second step: the six digits of the app or, without the phone, a recovery code. */
 function CodeStep({
   entered,
+  recovery,
+  onRecovery,
   onSignedIn,
   onBack,
 }: {
   entered: { username: string; password: string };
+  recovery: boolean;
+  onRecovery: (recovery: boolean) => void;
   onSignedIn: () => void;
   onBack: () => void;
 }) {
@@ -147,7 +168,6 @@ function CodeStep({
   const login = useLogin();
   const flight = useSingleFlight();
   const form = useRef<HTMLFormElement>(null);
-  const [recovery, setRecovery] = useState(false);
   const [code, setCode] = useState('');
   const [missing, setMissing] = useState(false);
 
@@ -183,7 +203,6 @@ function CodeStep({
           : undefined;
   return (
     <form ref={form} onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      {recovery ? <p className="text-fg">{t('auth.login.code.recoveryHint')}</p> : null}
       <CodeField
         label={recovery ? t('auth.login.code.recoveryLabel') : t('auth.login.code.label')}
         value={code}
@@ -210,7 +229,7 @@ function CodeStep({
           variant="quiet"
           size="sm"
           onClick={() => {
-            setRecovery(!recovery);
+            onRecovery(!recovery);
             setCode('');
             setMissing(false);
             login.reset();

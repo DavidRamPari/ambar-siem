@@ -18,7 +18,8 @@
   "demo": {
     "name": "About this demo",
     "what": "This is a demo. The company, the people and the attacks are invented, and nothing that you do here leaves your browser.",
-    "source": "See the code"
+    "source": "See the code",
+    "signIn": "This is a demo, and any password works. Sign in as admin, ana.torres or luis.vega to see what each role has."
   },
   "nav": {
     "overview": "Overview",
@@ -52,7 +53,7 @@
       "locked": "Too many failed attempts. Try again in {{minutes}} min.",
       "busy": "Sign-in is busy. Try again in a moment.",
       "pitch": "Detection for Linux, web servers and Windows, mapped to MITRE ATT&CK.",
-      "hint": "Use the analyst account set up for this server.",
+      "hint": "Use the account that you have on this server.",
       "footer": "Ámbar is open source, under the GNU Affero General Public License 3.0. Detection rules from SigmaHQ are used under the Detection Rule License 1.1.",
       "source": "See the source code",
       "missing": "Enter your user name and password.",
@@ -120,7 +121,13 @@
       "title": "Your account",
       "description": "Who you are here, your password and your second factor.",
       "who": "Who you are",
+      "name": "Name",
       "role": "What you can do",
+      "can": {
+        "viewer": "You see alerts, events and rules, and change nothing.",
+        "analyst": "You see everything here, and work with alerts, rules, exceptions and threat lists.",
+        "admin": "You do everything, and decide who enters and what is connected."
+      },
       "fromConfiguration": "This account is in the configuration of the server, so nobody can disable it.",
       "password": {
         "title": "Password",
@@ -194,7 +201,7 @@
       "never": "Never",
       "state": "State",
       "active": "Active",
-      "temporary": "Has not entered yet",
+      "temporary": "Temporary password",
       "temporaryUntil": "The temporary password works until {{date}}.",
       "expired": "The temporary password expired",
       "disabled": "Disabled",
@@ -247,7 +254,7 @@
     },
     "security": {
       "title": "Security",
-      "description": "Tokens for the agents that send logs, and the record of what analysts did."
+      "description": "Tokens for the agents that send logs, and the record of what each person did."
     },
     "tokens": {
       "title": "Ingest tokens",
@@ -291,7 +298,7 @@
     },
     "audit": {
       "title": "Audit log",
-      "description": "Sign-ins, triage, rule, token and host changes, uploads, downloads and saved searches, newest first.",
+      "description": "Sign-ins, accounts, triage, rule, token and host changes, uploads, downloads and saved searches, newest first.",
       "filter": "Action",
       "empty": "No entries",
       "at": "When",

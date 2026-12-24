@@ -115,14 +115,26 @@ describe('the demo on the web', () => {
     }
   });
 
-  it('lets anybody in again', async () => {
-    const res = await ask('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'whoever', password: 'whatever it is' }),
-    });
-    expect(res.status).toBe(200);
-    expect(sessionInfoSchema.safeParse(await res.json()).success).toBe(true);
+  it('lets anybody in again, as one of the accounts to see what it sees (S32)', async () => {
+    const send = (path: string, body: unknown) =>
+      ask(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const signIn = async (username: string) => {
+      const res = await send('/api/auth/login', { username, password: 'whatever it is' });
+      expect(res.status, username).toBe(200);
+      return sessionInfoSchema.parse(await res.json());
+    };
+    expect(await signIn('whoever')).toMatchObject({ username: 'admin', role: 'admin' });
+    // One that somebody adds there works too, and begins by choosing its password.
+    const added = await send('/api/accounts', { username: 'pedro.soto', role: 'viewer' });
+    expect(added.status).toBe(201);
+    expect(await signIn('pedro.soto')).toMatchObject({ role: 'viewer', pending: 'password' });
+    expect(await signIn('ana.torres')).toMatchObject({ role: 'analyst', secondFactor: true });
+    expect(await signIn('luis.vega')).toMatchObject({ role: 'viewer', pending: null });
+    expect((await ask('/api/audit')).status).toBe(403);
   });
 });
 

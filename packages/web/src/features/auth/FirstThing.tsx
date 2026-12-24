@@ -4,7 +4,7 @@
  * the server asks for it. The server refuses everything else until then.
  */
 import type { SessionInfo } from '@centinela/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '../../lib/document-title';
 import { PasswordForm } from './PasswordForm';
@@ -20,19 +20,27 @@ export function FirstThing({ session, onDone }: { session: SessionInfo; onDone: 
   const [asked, setAsked] = useState<Pending>(session.pending ?? 'password');
   const title = asked === 'password' ? t('auth.first.password') : t('auth.first.secondFactor');
   useDocumentTitle(title);
+  // The page that was there is gone: one goes on in the first field of this one.
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(
+    () => content.current?.querySelector<HTMLElement>('input:not([hidden])')?.focus(),
+    [asked],
+  );
   return (
     <SignInFrame
       title={title}
       hint={asked === 'password' ? t('auth.first.passwordHint') : t('auth.first.secondFactorHint')}
     >
-      {asked === 'password' ? (
-        <PasswordForm
-          session={session}
-          onDone={({ pending }) => (pending === null ? onDone() : setAsked(pending))}
-        />
-      ) : (
-        <SecondFactorSetup session={session} onDone={onDone} />
-      )}
+      <div ref={content}>
+        {asked === 'password' ? (
+          <PasswordForm
+            session={session}
+            onDone={({ pending }) => (pending === null ? onDone() : setAsked(pending))}
+          />
+        ) : (
+          <SecondFactorSetup session={session} onDone={onDone} />
+        )}
+      </div>
     </SignInFrame>
   );
 }

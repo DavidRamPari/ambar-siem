@@ -56,7 +56,7 @@ function StepTitle({ step, children }: { step: number; children: ReactNode }) {
   return (
     <div>
       <p className="text-small text-muted">{t('auth.account.secondFactor.step', { step })}</p>
-      <h3 ref={title} tabIndex={-1} className="text-lead font-bold text-fg">
+      <h3 ref={title} tabIndex={-1} className="text-lead font-bold text-fg outline-none">
         {children}
       </h3>
     </div>
@@ -134,7 +134,7 @@ function Scan({
       <div>
         <p className="text-small text-muted">{t('auth.account.secondFactor.manual')}</p>
         <p className="mt-0.5 flex items-center gap-1.5">
-          <code className="font-mono break-words text-fg">{draft.secret}</code>
+          <code className="font-mono text-small break-words text-fg">{draft.secret}</code>
           <CopyButton
             value={draft.secret.replaceAll(' ', '')}
             label={t('auth.account.secondFactor.copyKey')}

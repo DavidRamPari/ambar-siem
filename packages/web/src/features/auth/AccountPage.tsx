@@ -28,7 +28,10 @@ export default function AccountPage() {
     <section>
       <PageHeader title={t('auth.account.title')} description={t('auth.account.description')} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Who session={session.data} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <Who session={session.data} />
+          <SecondFactorPanel session={session.data} />
+        </div>
         <Panel title={t('auth.account.password.title')}>
           {session.data.origin === 'configuration' ? (
             <p className="text-fg">{t('auth.account.password.inConfiguration')}</p>
@@ -39,7 +42,6 @@ export default function AccountPage() {
             />
           )}
         </Panel>
-        <SecondFactorPanel session={session.data} />
       </div>
     </section>
   );
@@ -53,13 +55,11 @@ function Who({ session }: { session: SessionInfo }) {
         <Fact term={t('auth.accounts.new.username')}>
           <span className="font-mono break-all">{session.username}</span>
         </Fact>
-        {session.name === '' ? null : (
-          <Fact term={t('auth.accounts.new.name')}>{session.name}</Fact>
-        )}
+        {session.name === '' ? null : <Fact term={t('auth.account.name')}>{session.name}</Fact>}
         <Fact term={t('auth.accounts.role')}>
           <span className="font-bold">{t(`auth.roles.${session.role}.name`)}</span>
         </Fact>
-        <Fact term={t('auth.account.role')}>{t(`auth.roles.${session.role}.does`)}</Fact>
+        <Fact term={t('auth.account.role')}>{t(`auth.account.can.${session.role}`)}</Fact>
       </dl>
       {session.origin === 'configuration' ? (
         <p className="mt-3 text-muted">{t('auth.account.fromConfiguration')}</p>

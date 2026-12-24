@@ -395,7 +395,9 @@ describe('one’s own account', () => {
     const main = screen.getByRole('main');
     expect(within(main).getByText('Luis Vega')).toBeInTheDocument();
     expect(within(main).getByText('Read only')).toBeInTheDocument();
-    expect(within(main).getByText('Sees alerts, events and rules. Changes nothing.')).toBeVisible();
+    expect(
+      within(main).getByText('You see alerts, events and rules, and change nothing.'),
+    ).toBeVisible();
   });
 
   it('turns on the second factor with the picture, and off with a code', async () => {
@@ -491,7 +493,7 @@ describe('the accounts of the others', () => {
     expect(within(ana).getByText('Ana Torres')).toBeInTheDocument();
     expect(within(ana).getByText('Analyst')).toBeInTheDocument();
     expect(within(ana).getByText('On')).toBeInTheDocument();
-    expect(within(await rowOf('marta.rios')).getByText('Has not entered yet')).toBeInTheDocument();
+    expect(within(await rowOf('marta.rios')).getByText('Temporary password')).toBeInTheDocument();
     expect(within(await rowOf('marta.rios')).getByText('Never')).toBeInTheDocument();
     expect(within(await rowOf('night.shift')).getByText('Disabled')).toBeInTheDocument();
     const own = screen.getByRole('row', { name: MOCK_USERNAME });

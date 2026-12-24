@@ -158,12 +158,12 @@ export function AccountLine() {
   if (!session.data) return null;
   return (
     <section aria-label={t('app.groups.account')} className="flex items-center gap-2 text-small">
-      <p className="min-w-0 flex-1">
-        <span className="text-muted">{t('auth.session.signedInAs')} </span>
+      <p className="flex min-w-0 flex-1 flex-wrap gap-x-1">
+        <span className="text-muted">{t('auth.session.signedInAs')}</span>{' '}
         <Link
           to="/account"
           title={t('auth.session.account')}
-          className="font-bold break-all text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg"
+          className="max-w-full truncate font-bold text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg"
         >
           {session.data.username}
         </Link>
