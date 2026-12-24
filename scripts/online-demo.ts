@@ -1,9 +1,10 @@
 /**
- * `npm run demo:online -- [--base /ambar-siem/] [--out folder]`
+ * `npm run demo:online -- [--base /ambar-siem/] [--site https://user.github.io] [--out folder]`
  *
  * Builds the dashboard as a page that needs no server, for a host of static files
  * (docs/decisions/S51.md). Its data is the one of the tests, which is invented, and the guides of
- * its rules are the real ones. `--base` is the path that it will be served from.
+ * its rules are the real ones. `--base` is the path that it will be served from, and `--site`
+ * what goes before it, for the picture that a link to it shows in a message.
  */
 import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
@@ -18,10 +19,11 @@ import { SIGMAHQ_FIXTURE_RULES } from '../packages/web/src/mocks/fixtures/sigma-
 const { values } = parseArgs({
   options: {
     base: { type: 'string', default: '/' },
+    site: { type: 'string', default: '' },
     out: { type: 'string', default: join(repoRoot, 'packages', 'web', 'dist-demo') },
   },
 });
-const { base } = values;
+const { base, site } = values;
 const out = resolve(values.out);
 // It goes into a command, and a path is all that it can be.
 if (!/^\/(?:[\w.-]+\/)*$/.test(base)) {
@@ -34,7 +36,7 @@ const { status } = spawnSync(
   [vite, 'build', '--base', base, '--outDir', out, '--emptyOutDir', '--sourcemap', 'false'],
   {
     cwd: join(repoRoot, 'packages', 'web'),
-    env: { ...process.env, VITE_ONLINE_DEMO: 'true' },
+    env: { ...process.env, VITE_ONLINE_DEMO: 'true', VITE_PUBLIC_URL: site },
     stdio: 'inherit',
   },
 );

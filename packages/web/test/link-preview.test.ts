@@ -71,6 +71,12 @@ describe('link preview tags', () => {
     for (const tag of tags) expect(tag.content.trim()).not.toBe('');
   });
 
+  it('point to the path that the page is served from', () => {
+    const tags = linkPreviewTags(ORIGIN, '/ambar-siem/');
+    expect(find(tags, 'og:url')).toBe(`${ORIGIN}/ambar-siem/`);
+    expect(find(tags, 'og:image')).toBe(`${ORIGIN}/ambar-siem/link-preview.png`);
+  });
+
   it('keeps the description short enough for search results and cards', () => {
     expect(LINK_PREVIEW.description.length).toBeLessThanOrEqual(160);
   });
