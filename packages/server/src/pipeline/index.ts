@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import type { Pool } from 'pg';
 import { createPgAlertSink } from '../db/alert-sink.js';
 import { createCheckpointStore } from '../db/checkpoint.js';
+import { createEntityDirectory } from '../db/entity-directory.js';
 import { createEventDays, type EventDays } from '../db/event-days.js';
 import { createEventReader } from '../db/events-recovery.js';
 import { createEventStore } from '../db/events-write.js';
@@ -90,6 +91,8 @@ export function createPipeline(options: PipelineOptions = {}): Pipeline {
   };
   const streams = options.streams ?? (pool ? createStreamRegistry(pool) : undefined);
   if (streams) components.streams = streams;
+  const directory = options.directory ?? (pool ? createEntityDirectory(pool) : undefined);
+  if (directory) components.directory = directory;
   const checkpoints =
     options.checkpoints ?? (pool && options.checkpoint ? createCheckpointStore(pool) : undefined);
   if (checkpoints) components.checkpoints = checkpoints;

@@ -48,8 +48,11 @@ services:
       # Empty means that what is removed is gone (S22). A folder of this machine is seen by the
       # server under the name below, and its user, 1000, has to be able to write in it.
       EVENT_ARCHIVE_DIR: ${EVENT_ARCHIVE_DIR:+/var/lib/centinela/archive}
+      # In which country an address is (S28); there is no file until somebody brings it.
+      COUNTRY_DATABASE: /var/lib/centinela/countries/countries.mmdb
     volumes:
       - ${EVENT_ARCHIVE_DIR:-archive}:/var/lib/centinela/archive
+      - countries:/var/lib/centinela/countries
     # Apply pending migrations, then start the API.
     command:
       [
@@ -112,4 +115,5 @@ services:
 volumes:
   pgdata:
   archive:
+  countries:
   collector-spool:

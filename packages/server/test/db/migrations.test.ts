@@ -48,6 +48,7 @@ describe('migrations', () => {
       'connector_records',
       'connectors',
       'detector_checkpoints',
+      'entities',
       'event_archives',
       'event_restores',
       'events',
