@@ -21,7 +21,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { HOSTILE, withMarkup, type MockDb } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
-import { audit, MOCK_USERNAME } from '../auth/mocks';
+import { audit, MOCK_USERNAME, mockActor } from '../auth/mocks';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
@@ -270,7 +270,7 @@ export function createExceptionsHandlers(getDb: () => MockDb) {
         ruleTitle: null,
         conditions,
         reason,
-        createdBy: MOCK_USERNAME,
+        createdBy: mockActor(),
         createdAt: iso(0),
         until: iso(days),
         state: 'active',
@@ -281,7 +281,7 @@ export function createExceptionsHandlers(getDb: () => MockDb) {
       };
       mockExceptions().push(exception);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'exception.create',
         target: exception.id,
         details: { rule: titleOf(ruleId), reason, until: exception.until },
@@ -313,7 +313,7 @@ export function createExceptionsHandlers(getDb: () => MockDb) {
       if (!exception) return gone();
       if (exception.state !== 'ended') {
         exception.state = 'ended';
-        exception.endedBy = MOCK_USERNAME;
+        exception.endedBy = mockActor();
         exception.endedAt = iso(0);
       }
       return HttpResponse.json(told(exception));

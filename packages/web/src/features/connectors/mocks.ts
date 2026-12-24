@@ -14,7 +14,7 @@ import {
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { HOSTILE, withMarkup } from '../../mocks/fixtures/build';
-import { MOCK_USERNAME, audit, mockSignedIn } from '../auth/mocks';
+import { audit, mockActor, mockSignedIn } from '../auth/mocks';
 
 const MINUTE = 60_000;
 const TENANT_ID = '00000000-0000-4000-8000-00000000aaaa';
@@ -187,7 +187,7 @@ export function createConnectorsHandlers() {
       };
       connectors.push(created);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'connector.create',
         target: created.id,
         details: { kind: created.kind, name: created.name },
@@ -215,7 +215,7 @@ export function createConnectorsHandlers() {
           : found.status;
       found.updatedAt = new Date().toISOString();
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'connector.update',
         target: found.id,
         details: {
@@ -238,7 +238,7 @@ export function createConnectorsHandlers() {
       connectors = connectors.filter((c) => c !== found);
       unreadable = unreadable.filter((c) => c !== found);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'connector.delete',
         target: found.id,
         details: { kind: found.kind, name: found.name },

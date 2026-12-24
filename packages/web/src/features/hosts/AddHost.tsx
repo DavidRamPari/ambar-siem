@@ -34,6 +34,7 @@ import { Checkbox, Segmented, TextField } from '../../components/ui/Fields';
 import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
 import { ErrorState } from '../../components/ui/States';
 import { useSingleFlight } from '../../lib/single-flight';
+import { downloadText } from '../../lib/download';
 import { acceptableServerUrl, hostNameCommand, withSource } from './form';
 import { useCreateHost } from './hooks';
 
@@ -255,19 +256,6 @@ function AddHostForm({
   );
 }
 
-/**
- * Offer the configuration as a file: a link to an object URL, released once the browser
- * has started the download (released at once, some browsers cancel it).
- */
-function download(filename: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/yaml' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
 /** One step of the installation: its letter in a circle, a title and what to do. */
 function Step({
   letter,
@@ -346,7 +334,9 @@ function HostReady({
             <Button
               size="sm"
               icon={Download}
-              onClick={() => download(created.config.filename, created.config.text)}
+              onClick={() =>
+                downloadText(created.config.filename, created.config.text, 'application/yaml')
+              }
             >
               {t('hosts.ready.download')}
             </Button>

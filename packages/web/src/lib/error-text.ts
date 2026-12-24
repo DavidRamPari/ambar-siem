@@ -8,7 +8,15 @@ import { ZodError } from 'zod';
 import { ApiError } from '../api/client';
 
 export type ErrorKind =
-  'offline' | 'server' | 'rateLimited' | 'notFound' | 'tooSlow' | 'rejected' | 'contract' | 'other';
+  | 'offline'
+  | 'server'
+  | 'rateLimited'
+  | 'notAllowed'
+  | 'notFound'
+  | 'tooSlow'
+  | 'rejected'
+  | 'contract'
+  | 'other';
 
 /** The server gave up a search of events: nothing is wrong but how much it has to read. */
 export function searchTookTooLong(error: unknown): boolean {
@@ -23,6 +31,7 @@ export function searchTookTooLong(error: unknown): boolean {
 export function errorKind(error: unknown): ErrorKind {
   if (error instanceof ApiError) {
     if (error.status === 429) return 'rateLimited';
+    if (error.status === 403) return 'notAllowed';
     if (error.status === 404) return 'notFound';
     if (searchTookTooLong(error)) return 'tooSlow';
     if (error.status === 400 || error.status === 422) return 'rejected';

@@ -7,7 +7,7 @@
 import { playbookQuerySchema, type PlaybookResponse } from '@centinela/shared';
 import { getResponse, http, HttpResponse } from 'msw';
 import { API_BASE } from '../api/client';
-import { MOCK_PASSWORD, MOCK_USERNAME } from '../features/auth/mocks';
+import { takeAnyPassword } from '../features/auth/account-mocks';
 import type { LiveSource } from '../features/live/live-source';
 import { createMockDb } from '../mocks/fixtures/build';
 import { handlers, mockDb, replaceMockDb } from '../mocks/handlers';
@@ -44,17 +44,14 @@ const guides = (ask: typeof fetch) =>
     return HttpResponse.json(answer);
   });
 
-/** Whoever signs out comes back in with any name and any password. */
-const anybody = http.post(`${API_BASE}/auth/login`, ({ request }) => {
-  const body = JSON.stringify({ username: MOCK_USERNAME, password: MOCK_PASSWORD });
-  return getResponse(handlers, new Request(request, { body }));
-});
-
 /** Takes the place of the server for the requests of the page, and gives its live alerts. */
 export function startDemo(): LiveSource {
   replaceMockDb(createMockDb({ ordinary: ORDINARY }));
+  // Whoever signs out comes back in with any name and any password: as one of the accounts, to
+  // see what it sees, or as the first.
+  takeAnyPassword();
   const ask = window.fetch.bind(window);
-  const all = [guides(ask), anybody, ...handlers];
+  const all = [guides(ask), ...handlers];
   window.fetch = async (input, init) => {
     const request = new Request(input, init);
     if (!new URL(request.url).pathname.startsWith(`${API_BASE}/`)) return ask(request);

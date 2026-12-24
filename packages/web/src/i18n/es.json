@@ -29,6 +29,7 @@
     "rules": "Reglas",
     "exceptions": "Excepciones",
     "ingest": "Ingesta",
+    "accounts": "Cuentas",
     "hosts": "Hosts",
     "connectors": "Conectores",
     "threats": "Listas de amenazas",
@@ -54,7 +55,24 @@
       "hint": "Usa la cuenta de analista configurada para este servidor.",
       "footer": "Ámbar es de código abierto, bajo la GNU Affero General Public License 3.0. Las reglas de detección de SigmaHQ se usan bajo la Detection Rule License 1.1.",
       "source": "Ver el código fuente",
-      "missing": "Escribe tu usuario y tu contraseña."
+      "missing": "Escribe tu usuario y tu contraseña.",
+      "temporaryExpired": "Tu contraseña temporal venció. Pide otra a un administrador.",
+      "code": {
+        "title": "Escribe el código",
+        "hint": "Tu app de autenticación muestra seis dígitos para Ámbar. Cambian cada treinta segundos.",
+        "label": "Código",
+        "submit": "Continuar",
+        "missing": "Escribe el código.",
+        "noPhone": "No tengo mi teléfono",
+        "recoveryHint": "Escribe uno de los códigos de recuperación que guardaste. Cada uno sirve una vez.",
+        "recoveryLabel": "Código de recuperación",
+        "withPhone": "Usar el código de la app",
+        "back": "Entrar con otra cuenta",
+        "wrong": "Ese código no es correcto. Espera el siguiente e inténtalo de nuevo.",
+        "wrongRecovery": "Ese código de recuperación no es correcto o ya se usó.",
+        "locked": "Demasiados códigos equivocados. Inténtalo de nuevo en {{minutes}} min o usa un código de recuperación.",
+        "unreadable": "Este servidor ya no puede leer los códigos de esta cuenta. Usa un código de recuperación o pide a un administrador que desactive tu segundo factor."
+      }
     },
     "password": {
       "show": "Mostrar",
@@ -68,7 +86,164 @@
     "session": {
       "signedInAs": "Sesión iniciada como",
       "signOut": "Cerrar sesión",
-      "signOutFailed": "No se pudo cerrar la sesión. Revisa la conexión e inténtalo de nuevo."
+      "signOutFailed": "No se pudo cerrar la sesión. Revisa la conexión e inténtalo de nuevo.",
+      "account": "Tu cuenta"
+    },
+    "roles": {
+      "viewer": {
+        "name": "Solo lectura",
+        "does": "Ve alertas, eventos y reglas. No cambia nada."
+      },
+      "analyst": {
+        "name": "Analista",
+        "does": "Además trabaja con alertas, reglas, excepciones y listas de amenazas."
+      },
+      "admin": {
+        "name": "Administrador",
+        "does": "Además decide quién entra y qué se conecta."
+      }
+    },
+    "access": {
+      "needs": {
+        "analyst": "Tu cuenta solo puede mirar. Esto lo hace un analista o un administrador.",
+        "admin": "Esto solo lo hace un administrador."
+      },
+      "pageTitle": "Tu cuenta no abre esta página"
+    },
+    "first": {
+      "password": "Elige tu contraseña",
+      "passwordHint": "La que te dieron era solo para entrar la primera vez.",
+      "secondFactor": "Activa el segundo factor",
+      "secondFactorHint": "Este servidor pide un código de tu teléfono además de la contraseña."
+    },
+    "account": {
+      "title": "Tu cuenta",
+      "description": "Quién eres aquí, tu contraseña y tu segundo factor.",
+      "who": "Quién eres",
+      "role": "Qué puedes hacer",
+      "fromConfiguration": "Esta cuenta está en la configuración del servidor, así que nadie puede desactivarla.",
+      "password": {
+        "title": "Contraseña",
+        "current": "Contraseña actual",
+        "temporary": "La contraseña que te dieron",
+        "next": "Contraseña nueva",
+        "nextHint": "Al menos 12 caracteres. Una frase de varias palabras es fácil de recordar y difícil de adivinar.",
+        "again": "Contraseña nueva, otra vez",
+        "submit": "Cambiar contraseña",
+        "done": "Contraseña cambiada. Tus otras sesiones se cerraron.",
+        "inConfiguration": "La contraseña de esta cuenta se cambia en la configuración del servidor, en ADMIN_PASSWORD_HASH.",
+        "wrong": "Esa no es tu contraseña.",
+        "locked": "Demasiadas contraseñas equivocadas. Inténtalo de nuevo en {{minutes}} min.",
+        "problems": {
+          "missing": "Llena los tres campos.",
+          "different": "La contraseña nueva no es igual en los dos campos.",
+          "too-short": "La contraseña nueva es muy corta: necesita al menos 12 caracteres.",
+          "same": "La contraseña nueva es la que ya tienes.",
+          "has-username": "La contraseña nueva contiene tu usuario. Elige otra.",
+          "repeated": "La contraseña nueva repite los mismos pocos caracteres. Elige otra."
+        }
+      },
+      "secondFactor": {
+        "title": "Segundo factor",
+        "state": {
+          "on": "Activo",
+          "off": "Inactivo"
+        },
+        "off": "Con él, quien descubra tu contraseña igual no puede entrar sin tu teléfono.",
+        "on": "Entras con tu contraseña y un código de tu teléfono.",
+        "turnOn": "Activarlo",
+        "otherPhone": "Usar otro teléfono",
+        "newCodes": "Nuevos códigos de recuperación",
+        "turnOff": "Desactivarlo",
+        "codesLeft_one": "Te queda {{count}} código de recuperación.",
+        "codesLeft_other": "Te quedan {{count}} códigos de recuperación.",
+        "required": "Este servidor lo pide, así que no se puede desactivar.",
+        "confirm": "Escribe tu contraseña para seguir.",
+        "yourPassword": "Tu contraseña",
+        "next": "Siguiente",
+        "step": "Paso {{step}} de 3",
+        "scan": "Escanea esto con tu teléfono",
+        "scanHint": "Abre una app de autenticación, como Google Authenticator, Microsoft Authenticator o Aegis, agrega una cuenta y apunta la cámara aquí.",
+        "picture": "Código QR para tu app de autenticación",
+        "manual": "Si no puedes escanearlo, escribe esta clave en la app:",
+        "copyKey": "Copiar la clave",
+        "code": "Código que muestra la app",
+        "wrong": "Ese código no es correcto. Revisa que la hora de tu teléfono sea automática y escribe el que ves ahora.",
+        "keep": "Guarda estos códigos de recuperación",
+        "keepHint": "Si pierdes tu teléfono, cada uno te deja entrar una vez. Guárdalos fuera de esta computadora: en papel o en tu gestor de contraseñas. No se vuelven a mostrar.",
+        "copyCodes": "Copiarlos",
+        "download": "Descargarlos",
+        "fileHead": "Códigos de recuperación de Ámbar para {{username}}. Cada uno sirve una vez.",
+        "kept": "Ya los guardé",
+        "offTitle": "Desactivar el segundo factor",
+        "offHint": "Escribe tu contraseña y un código. Desde entonces bastará la contraseña para entrar.",
+        "offCode": "Código de la app o de recuperación",
+        "turnedOn": "El segundo factor está activo.",
+        "turnedOff": "El segundo factor está inactivo."
+      }
+    },
+    "accounts": {
+      "title": "Cuentas",
+      "description": "Quién puede entrar y qué puede hacer cada persona.",
+      "add": "Agregar cuenta",
+      "loading": "Cargando las cuentas…",
+      "person": "Persona",
+      "role": "Rol",
+      "secondFactor": "Segundo factor",
+      "lastSignIn": "Última entrada",
+      "never": "Nunca",
+      "state": "Estado",
+      "active": "Activa",
+      "temporary": "Todavía no ha entrado",
+      "temporaryUntil": "La contraseña temporal sirve hasta el {{date}}.",
+      "expired": "La contraseña temporal venció",
+      "disabled": "Desactivada",
+      "you": "Tú",
+      "new": {
+        "title": "Agregar una cuenta",
+        "username": "Usuario",
+        "usernameHint": "Lo que esta persona escribe para entrar. Letras, dígitos y . _ - @",
+        "usernameInvalid": "El usuario necesita de 1 a 64 letras, dígitos o . _ - @, y empieza con una letra o un dígito.",
+        "name": "Nombre de la persona",
+        "nameHint": "Opcional. Para que los demás sepan quién es.",
+        "role": "¿Qué puede hacer esta persona?",
+        "submit": "Agregar cuenta",
+        "cancel": "Cancelar"
+      },
+      "password": {
+        "created": "{{username}} ya tiene cuenta",
+        "reset": "{{username}} tiene una contraseña nueva",
+        "give": "Dale esta contraseña a {{username}} en persona o por teléfono. Solo se muestra ahora, dura una semana y hay que cambiarla al entrar por primera vez.",
+        "label": "Contraseña temporal",
+        "copy": "Copiar contraseña",
+        "done": "Listo"
+      },
+      "edit": {
+        "eyebrow": "Cuenta",
+        "role": "¿Qué puede hacer {{username}}?",
+        "saved": "Cambiado. Vale desde ahora.",
+        "reset": "Dar una contraseña nueva",
+        "resetHint": "Para quien olvidó la suya. La que tiene deja de servir y sus sesiones se cierran.",
+        "secondFactorOff": "Desactivar el segundo factor",
+        "secondFactorHint": "Para quien perdió el teléfono y los códigos de recuperación. Habla antes con esa persona: pedir esto es un truco común para entrar como otro.",
+        "disable": "Desactivar la cuenta",
+        "disableHint": "{{username}} ya no puede entrar y sus sesiones se cierran. Lo que hizo queda en el registro de auditoría.",
+        "enable": "Activar la cuenta",
+        "enableHint": "{{username}} puede entrar otra vez con la contraseña que tenía.",
+        "confirm": "Sí, hacerlo",
+        "cancel": "Cancelar",
+        "own": "No puedes cambiar el rol de tu propia cuenta ni desactivarla: lo hace otro administrador.",
+        "configuration": "Es la cuenta de ADMIN_USERNAME. Siempre es administrador, para que nadie se quede fuera, y su contraseña está en la configuración.",
+        "createdOn": "Creada el {{date}}",
+        "createdOnBy": "Creada el {{date}} por {{by}}"
+      },
+      "conflicts": {
+        "username-taken": "Otra cuenta tiene ese usuario.",
+        "too-many": "Hay 200 cuentas y no puede haber más.",
+        "own-account": "Esto se lo hace a tu cuenta otro administrador.",
+        "configuration": "Esa cuenta se cambia en la configuración del servidor.",
+        "second-factor-required": "Este servidor pide un segundo factor."
+      }
     },
     "security": {
       "title": "Seguridad",
@@ -130,6 +305,14 @@
         "auth_login_failed": "Inicio de sesión fallido",
         "auth_lockout": "Bloqueo temporal",
         "auth_logout": "Cierre de sesión",
+        "auth_password": "Contraseña cambiada",
+        "auth_second_factor_on": "Segundo factor activado",
+        "auth_second_factor_off": "Segundo factor desactivado",
+        "auth_recovery_codes": "Códigos de recuperación nuevos",
+        "account_create": "Cuenta agregada",
+        "account_update": "Cuenta cambiada",
+        "account_password": "Contraseña temporal dada",
+        "account_second_factor_off": "Segundo factor de otra cuenta desactivado",
         "alert_triage": "Alerta clasificada",
         "alert_bulk_triage": "Alertas clasificadas en lote",
         "rule_update": "Regla modificada",
@@ -230,6 +413,10 @@
       "rateLimited": {
         "title": "Demasiadas solicitudes",
         "action": "Espera {{seconds}} segundos y vuelve a intentarlo."
+      },
+      "notAllowed": {
+        "title": "Tu cuenta no puede hacer esto",
+        "action": "Puede que su rol haya cambiado. Si lo necesitas, pídeselo a un administrador."
       },
       "notFound": {
         "title": "No encontrado",

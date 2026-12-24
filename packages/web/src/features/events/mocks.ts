@@ -19,7 +19,7 @@ import type { z } from 'zod';
 import type { MockDb } from '../../mocks/fixtures/build';
 import { eventHistogram, eventValues, listEvents } from '../../mocks/queries';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
-import { audit, MOCK_USERNAME } from '../auth/mocks';
+import { audit, MOCK_USERNAME, mockActor } from '../auth/mocks';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -124,12 +124,12 @@ export function createEventsHandlers(getDb: () => MockDb) {
         id: mockId(nextId),
         name,
         q,
-        createdBy: MOCK_USERNAME,
+        createdBy: mockActor(),
         createdAt: new Date().toISOString(),
       };
       searches = [...searches, saved];
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'search.save',
         target: saved.id,
         details: { name, q },
@@ -144,7 +144,7 @@ export function createEventsHandlers(getDb: () => MockDb) {
       if (!search) return problem(404, 'Not Found', 'Saved search not found');
       searches = searches.filter(({ id }) => id !== search.id);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'search.delete',
         target: search.id,
         details: { name: search.name, q: search.q },

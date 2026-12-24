@@ -29,6 +29,7 @@
     "rules": "Rules",
     "exceptions": "Exceptions",
     "ingest": "Ingest",
+    "accounts": "Accounts",
     "hosts": "Hosts",
     "connectors": "Connectors",
     "threats": "Threat lists",
@@ -54,7 +55,24 @@
       "hint": "Use the analyst account set up for this server.",
       "footer": "Ámbar is open source, under the GNU Affero General Public License 3.0. Detection rules from SigmaHQ are used under the Detection Rule License 1.1.",
       "source": "See the source code",
-      "missing": "Enter your user name and password."
+      "missing": "Enter your user name and password.",
+      "temporaryExpired": "Your temporary password has expired. Ask an administrator for another one.",
+      "code": {
+        "title": "Write the code",
+        "hint": "Your authenticator app shows six digits for Ámbar. They change every thirty seconds.",
+        "label": "Code",
+        "submit": "Continue",
+        "missing": "Write the code.",
+        "noPhone": "I don’t have my phone",
+        "recoveryHint": "Write one of the recovery codes that you kept. Each one works once.",
+        "recoveryLabel": "Recovery code",
+        "withPhone": "Use the code of the app",
+        "back": "Sign in as somebody else",
+        "wrong": "That code is not right. Wait for the next one and try again.",
+        "wrongRecovery": "That recovery code is not right, or it was already used.",
+        "locked": "Too many wrong codes. Try again in {{minutes}} min, or use a recovery code.",
+        "unreadable": "This server can no longer read the codes of this account. Use a recovery code, or ask an administrator to turn off your second factor."
+      }
     },
     "password": {
       "show": "Show",
@@ -68,7 +86,164 @@
     "session": {
       "signedInAs": "Signed in as",
       "signOut": "Sign out",
-      "signOutFailed": "Could not sign out. Check the connection and try again."
+      "signOutFailed": "Could not sign out. Check the connection and try again.",
+      "account": "Your account"
+    },
+    "roles": {
+      "viewer": {
+        "name": "Read only",
+        "does": "Sees alerts, events and rules. Changes nothing."
+      },
+      "analyst": {
+        "name": "Analyst",
+        "does": "Also works with alerts, rules, exceptions and threat lists."
+      },
+      "admin": {
+        "name": "Administrator",
+        "does": "Also decides who enters and what is connected."
+      }
+    },
+    "access": {
+      "needs": {
+        "analyst": "Your account can only look. An analyst or an administrator can do this.",
+        "admin": "Only an administrator can do this."
+      },
+      "pageTitle": "Your account does not open this page"
+    },
+    "first": {
+      "password": "Choose your password",
+      "passwordHint": "The one that you were given was only for entering the first time.",
+      "secondFactor": "Turn on the second factor",
+      "secondFactorHint": "This server asks for a code from your phone besides the password."
+    },
+    "account": {
+      "title": "Your account",
+      "description": "Who you are here, your password and your second factor.",
+      "who": "Who you are",
+      "role": "What you can do",
+      "fromConfiguration": "This account is in the configuration of the server, so nobody can disable it.",
+      "password": {
+        "title": "Password",
+        "current": "Current password",
+        "temporary": "The password that you were given",
+        "next": "New password",
+        "nextHint": "At least 12 characters. A phrase of several words is easy to remember and hard to guess.",
+        "again": "New password, once more",
+        "submit": "Change password",
+        "done": "Password changed. Your other sessions were closed.",
+        "inConfiguration": "The password of this account is changed in the configuration of the server, in ADMIN_PASSWORD_HASH.",
+        "wrong": "That is not your password.",
+        "locked": "Too many wrong passwords. Try again in {{minutes}} min.",
+        "problems": {
+          "missing": "Fill in the three fields.",
+          "different": "The new password is not the same in both fields.",
+          "too-short": "The new password is too short: it needs at least 12 characters.",
+          "same": "The new password is the one that you already have.",
+          "has-username": "The new password has your user name in it. Choose another one.",
+          "repeated": "The new password repeats the same few characters. Choose another one."
+        }
+      },
+      "secondFactor": {
+        "title": "Second factor",
+        "state": {
+          "on": "On",
+          "off": "Off"
+        },
+        "off": "With it, whoever finds out your password still cannot enter without your phone.",
+        "on": "You sign in with your password and a code from your phone.",
+        "turnOn": "Turn it on",
+        "otherPhone": "Use another phone",
+        "newCodes": "New recovery codes",
+        "turnOff": "Turn it off",
+        "codesLeft_one": "You have {{count}} recovery code left.",
+        "codesLeft_other": "You have {{count}} recovery codes left.",
+        "required": "This server asks for it, so it cannot be turned off.",
+        "confirm": "Write your password to go on.",
+        "yourPassword": "Your password",
+        "next": "Next",
+        "step": "Step {{step}} of 3",
+        "scan": "Scan this with your phone",
+        "scanHint": "Open an authenticator app, such as Google Authenticator, Microsoft Authenticator or Aegis, add an account and point the camera here.",
+        "picture": "QR code for your authenticator app",
+        "manual": "If you cannot scan it, type this key in the app:",
+        "copyKey": "Copy the key",
+        "code": "Code that the app shows",
+        "wrong": "That code is not right. Check that the clock of your phone is set by itself, and write the one that you see now.",
+        "keep": "Keep these recovery codes",
+        "keepHint": "If you lose your phone, each one lets you in once. Keep them away from this computer: on paper or in your password manager. They are not shown again.",
+        "copyCodes": "Copy them",
+        "download": "Download them",
+        "fileHead": "Ámbar recovery codes for {{username}}. Each one works once.",
+        "kept": "I kept them",
+        "offTitle": "Turn off the second factor",
+        "offHint": "Write your password and a code. From then on the password alone lets you in.",
+        "offCode": "Code from the app, or a recovery code",
+        "turnedOn": "The second factor is on.",
+        "turnedOff": "The second factor is off."
+      }
+    },
+    "accounts": {
+      "title": "Accounts",
+      "description": "Who can enter, and what each person can do.",
+      "add": "Add account",
+      "loading": "Loading the accounts…",
+      "person": "Person",
+      "role": "Role",
+      "secondFactor": "Second factor",
+      "lastSignIn": "Last sign-in",
+      "never": "Never",
+      "state": "State",
+      "active": "Active",
+      "temporary": "Has not entered yet",
+      "temporaryUntil": "The temporary password works until {{date}}.",
+      "expired": "The temporary password expired",
+      "disabled": "Disabled",
+      "you": "You",
+      "new": {
+        "title": "Add an account",
+        "username": "User name",
+        "usernameHint": "What this person writes to sign in. Letters, digits, and . _ - @",
+        "usernameInvalid": "The user name needs 1 to 64 letters, digits, or . _ - @, and begins with a letter or a digit.",
+        "name": "Name of the person",
+        "nameHint": "Optional. So that the others know who it is.",
+        "role": "What can this person do?",
+        "submit": "Add account",
+        "cancel": "Cancel"
+      },
+      "password": {
+        "created": "{{username}} has an account",
+        "reset": "{{username}} has a new password",
+        "give": "Give this password to {{username}} in person or by phone. It is shown only now, lasts a week, and has to be changed on the first sign-in.",
+        "label": "Temporary password",
+        "copy": "Copy password",
+        "done": "Done"
+      },
+      "edit": {
+        "eyebrow": "Account",
+        "role": "What can {{username}} do?",
+        "saved": "Changed. It takes effect at once.",
+        "reset": "Give a new password",
+        "resetHint": "For whoever forgot theirs. The one that they have stops working and their sessions are closed.",
+        "secondFactorOff": "Turn off the second factor",
+        "secondFactorHint": "For whoever lost the phone and the recovery codes. Speak with that person first: asking for this is a common trick to enter as somebody else.",
+        "disable": "Disable the account",
+        "disableHint": "{{username}} cannot enter any more and their sessions are closed. What they did stays in the audit log.",
+        "enable": "Enable the account",
+        "enableHint": "{{username}} can enter again with the password that they had.",
+        "confirm": "Yes, do it",
+        "cancel": "Cancel",
+        "own": "You cannot change the role of your own account, nor disable it: another administrator has to.",
+        "configuration": "This is the account of ADMIN_USERNAME. It is always an administrator, so that nobody can be locked out, and its password is in the configuration.",
+        "createdOn": "Created on {{date}}",
+        "createdOnBy": "Created on {{date}} by {{by}}"
+      },
+      "conflicts": {
+        "username-taken": "Another account has that user name.",
+        "too-many": "There are 200 accounts, and there cannot be more.",
+        "own-account": "Another administrator has to do this to your account.",
+        "configuration": "That account is changed in the configuration of the server.",
+        "second-factor-required": "This server asks for a second factor."
+      }
     },
     "security": {
       "title": "Security",
@@ -130,6 +305,14 @@
         "auth_login_failed": "Failed sign-in",
         "auth_lockout": "Locked out",
         "auth_logout": "Signed out",
+        "auth_password": "Password changed",
+        "auth_second_factor_on": "Second factor turned on",
+        "auth_second_factor_off": "Second factor turned off",
+        "auth_recovery_codes": "New recovery codes",
+        "account_create": "Account added",
+        "account_update": "Account changed",
+        "account_password": "Temporary password given",
+        "account_second_factor_off": "Second factor of another account turned off",
         "alert_triage": "Alert triaged",
         "alert_bulk_triage": "Alerts triaged in bulk",
         "rule_update": "Rule changed",
@@ -230,6 +413,10 @@
       "rateLimited": {
         "title": "Too many requests",
         "action": "Wait {{seconds}} seconds, then try again."
+      },
+      "notAllowed": {
+        "title": "Your account cannot do this",
+        "action": "Its role may have changed. If you need it, ask an administrator."
       },
       "notFound": {
         "title": "Not found",

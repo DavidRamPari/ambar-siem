@@ -28,7 +28,7 @@ import { randomUuid } from '../../../lib/uuid';
 import { compareRules, type MockDb } from '../../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../../mocks/respond';
 import { mockWaits } from '../../attack/mocks';
-import { audit, MOCK_USERNAME } from '../../auth/mocks';
+import { audit, mockActor } from '../../auth/mocks';
 
 /** Every text that each rule has had, the newest first. */
 const versions = new Map<string, RuleVersion[]>();
@@ -289,7 +289,7 @@ function draftOf(
     'status: experimental',
     `# ${description}`,
     'description: ',
-    `author: ${MOCK_USERNAME}`,
+    `author: ${mockActor()}`,
     `date: ${new Date().toISOString().slice(0, 10)}`,
     'logsource:',
     ...Object.entries(logsource).map(([key, value]) => `    ${key}: ${String(value)}`),
@@ -339,7 +339,7 @@ function keep(db: MockDb, source: string, writtenBy: string, writtenAt: string):
 export function addMockOwnRule(
   db: MockDb,
   source: string,
-  { by = MOCK_USERNAME, at = new Date().toISOString() }: { by?: string; at?: string } = {},
+  { by = mockActor(), at = new Date().toISOString() }: { by?: string; at?: string } = {},
 ): RuleMeta {
   return keep(db, source, by, at);
 }
@@ -370,7 +370,7 @@ export function createOwnRulesHandlers(getDb: () => MockDb) {
     return info === null ? refuse('not-own', ['not one of the dashboard']) : answer(rule, info);
   }
   const record = (action: 'rule.create' | 'rule.edit' | 'rule.delete', rule: RuleMeta) =>
-    audit({ actor: MOCK_USERNAME, action, target: rule.id, details: { title: rule.title } });
+    audit({ actor: mockActor(), action, target: rule.id, details: { title: rule.title } });
 
   return [
     http.get('/api/rules/new', ({ request }) => {
@@ -458,7 +458,7 @@ export function createOwnRulesHandlers(getDb: () => MockDb) {
         db.rules = db.rules.filter(({ id }) => id !== rule.id);
         db.ruleSources.delete(rule.id);
         const writtenAt = new Date().toISOString();
-        const gone = { version: info.version + 1, source: null, writtenBy: MOCK_USERNAME };
+        const gone = { version: info.version + 1, source: null, writtenBy: mockActor() };
         versions.set(rule.id, [{ ...gone, writtenAt }, ...(versions.get(rule.id) ?? [])]);
         record('rule.delete', rule);
         return new HttpResponse(null, { status: 204 });

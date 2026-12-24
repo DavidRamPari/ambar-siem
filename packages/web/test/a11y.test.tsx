@@ -5,19 +5,11 @@
  * both themes: jsdom does not lay out or paint, so axe cannot compute it here.
  */
 import { screen } from '@testing-library/react';
-import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
 import { mockDb } from '../src/mocks/handlers';
+import { violations } from './axe';
 import { renderApp } from './render';
 import { phoneWindow } from './viewport';
-
-const RULES = {
-  runOnly: {
-    type: 'tag' as const,
-    values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-  },
-  rules: { 'color-contrast': { enabled: false } },
-};
 
 function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
   const db = mockDb();
@@ -42,20 +34,11 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
     { name: 'connectors', path: '/connectors' },
     { name: 'threat lists', path: '/threats' },
     { name: 'ingest', path: '/ingest' },
+    { name: 'accounts', path: '/accounts' },
     { name: 'security', path: '/security' },
+    { name: 'your account', path: '/account' },
     { name: 'more', path: '/more' },
   ];
-}
-
-async function violations(): Promise<string[]> {
-  const result = await axe.run(document.body, RULES);
-  return result.violations.map(
-    (violation) =>
-      `${violation.id}: ${violation.help} (${violation.nodes
-        .slice(0, 3)
-        .map((node) => node.target.join(' '))
-        .join(' | ')})`,
-  );
 }
 
 describe('accessibility (axe-core, WCAG 2.2 A and AA)', () => {
