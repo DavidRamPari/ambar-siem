@@ -151,6 +151,20 @@ describe('formatting', () => {
     }
   });
 
+  it('says how long ago something was in the unit that it rounds to', () => {
+    const format = createFormatters('en-US');
+    const ago = (seconds: number) =>
+      format.relative(new Date(NOW - seconds * 1000).toISOString(), NOW);
+    expect(ago(59)).toBe('59 seconds ago');
+    expect(ago(60)).toBe('1 minute ago');
+    expect(ago(59 * 60 + 29)).toBe('59 minutes ago');
+    expect(ago(59 * 60 + 31)).toBe('1 hour ago');
+    expect(ago(23 * 3600 + 29 * 60)).toBe('23 hours ago');
+    expect(ago(23 * 3600 + 31 * 60)).toBe('yesterday');
+    expect(ago(3 * 86_400)).toBe('3 days ago');
+    expect(ago(-59 * 60 - 31)).toBe('in 1 hour');
+  });
+
   it("writes a rule's day as that day in every time zone, and leaves other text alone", () => {
     expect(createFormatters('en-US').day('2022-11-18')).toBe('Nov 18, 2022');
     expect(createFormatters('es-419').day('2022-11-18')).toBe('18 nov 2022');
