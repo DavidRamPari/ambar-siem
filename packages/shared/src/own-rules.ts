@@ -61,6 +61,7 @@ export const RULE_ERRORS = [
   'network',
   'exists',
   'number',
+  'time',
   'regex',
   'timeframe',
   'condition',

@@ -1,8 +1,10 @@
 import type { RuleProblem } from '@centinela/shared';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { checkRule, fieldsFor, logsourceIn } from '../../src/detection/check.js';
 import { loadRuleSet, type RuleSet } from '../../src/detection/index.js';
+import { OWN_FOLDER } from '../../src/detection/rules/meta.js';
+import { addRules } from '../../src/detection/rules/ruleset.js';
 import { repoRoot } from '../../src/paths.js';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -262,57 +264,69 @@ describe('checking a rule', () => {
     expect(problems(GOOD, OTHER).map(short)).toEqual([['id-changed', 2, OTHER, null]]);
   });
 
-  it('refuses expressions that need too much memory', () => {
-    // Two that are different, or the engine would need them once.
-    const long = (n: number) =>
-      Array.from({ length: 6000 }, (_, i) => 'abcdefghij'[(i * i * 7 + n * i * 13 + n) % 10]).join(
-        '',
-      );
-    const text = put(
-      "contains: ' -enc '",
-      `re:\n            - '${long(1)}'\n            - '${long(2)}'`,
-    );
-    expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
+  it('knows what a part of a date can be', () => {
+    const text = put("CommandLine|contains: ' -enc '", 'UtcTime|hour: 24');
+    expect(problems(text).map(({ code, detail }) => [code, detail])).toContainEqual([
+      'time',
+      'hour: 24',
+    ]);
   });
 
-  it('refuses one that is longer than anybody writes, even if it costs nothing', () => {
-    const said = (length: number) => {
-      const text = put("contains: ' -enc '", `re: '^${'a'.repeat(length - 1)}'`);
-      return problems(text).map(({ code }) => code);
+  describe('says that its expressions are too much', () => {
+    const TOO_MUCH = [['too-much', 16]];
+    const withExpressions = (...expressions: string[]) => {
+      const list = expressions.map((expression) => `            - '${expression}'`);
+      const text = put("contains: ' -enc '", `re:\n${list.join('\n')}`);
+      return problems(text).map(({ code, line }) => [code, line]);
     };
-    expect(said(2_000)).toEqual([]);
-    expect(said(2_001)).toEqual(['too-much']);
-  });
 
-  it('stops at the first expression that is too much, however many there are', () => {
-    // Each takes a tenth of a second and leaves almost nothing in the memory: all of them would
-    // keep the server from the logs for minutes, and this test from ending.
-    const many = Array.from({ length: 1_700 }, (_, i) => `            - '\\w{1,900}b${i}'`);
-    const text = put("contains: ' -enc '", `re:\n${many.join('\n')}`);
-    expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
-  }, 20_000);
+    it.each(['(ab){1,1000}x', '(\\w+ ){1,1000}x', '.{1,1000}x', 'x.{1,200}y', '\\pL{1,900}'])(
+      'with one that counts for long: %s',
+      (expression) => {
+        expect(withExpressions(expression)).toEqual(TOO_MUCH);
+      },
+    );
 
-  it.each(['(ab){1,1000}x', '(\\w+ ){1,1000}x', '(a?){1,1000}b', '.{1,1000}x.{1,1000}y'])(
-    'knows without waiting for it that an expression takes too long: %s',
-    (expression) => {
-      // With a text that repeats what it counts, each of these takes from two to thirty seconds.
-      const start = performance.now();
-      const text = put("contains: ' -enc '", `re: '${expression}'`);
-      expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
-      const first = performance.now() - start;
-      // Whoever goes on writing does not wait for it again.
-      const again = performance.now();
-      expect(problems(`${text}# more\n`).map(({ code }) => code)).toEqual(['too-much']);
-      expect(performance.now() - again).toBeLessThan(Math.max(first, 500));
-    },
-    20_000,
-  );
+    it('with several that are not, each on its own', () => {
+      expect(withExpressions('x.{1,60}y')).toEqual([]);
+      expect(withExpressions('x.{1,60}y', 'y.{1,60}z')).toEqual(TOO_MUCH);
+    });
 
-  it('says that it is too much when one does not fit at all', () => {
-    const said = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const text = put("contains: ' -enc '", "re: '\\pL{1,900}'");
-    expect(problems(text).map(({ code, line }) => [code, line])).toEqual([['too-much', 16]]);
-    said.mockRestore();
+    it('with one that is longer than anybody writes', () => {
+      expect(withExpressions(`^${'a'.repeat(4_000)}`)).toEqual([]);
+      expect(withExpressions(`^${'a'.repeat(4_001)}`)).toEqual(TOO_MUCH);
+      expect(withExpressions('('.repeat(20_000))).toEqual(TOO_MUCH);
+    });
+
+    it('once, however many there are, and compiles none of them', () => {
+      const many = Array.from({ length: 1_700 }, (_, i) => `\\w{1,900}b${i}`);
+      expect(withExpressions(...many)).toEqual(TOO_MUCH);
+    });
+
+    it('unless the rule that it is made from has them', () => {
+      const original = ruleSet.rules.find(({ meta }) =>
+        meta.path.endsWith('posh_ps_copy_item_system_directory.yml'),
+      );
+      const { source = '', meta } = original ?? {};
+      const mine = source.replace(meta?.id ?? '', ID);
+      const isTooMuch = (text: string) => problems(text).some(({ code }) => code === 'too-much');
+      expect(isTooMuch(mine)).toBe(true);
+      const related = `related:\n    - id: ${meta?.id}\n      type: derived\n`;
+      expect(isTooMuch(mine.replace(/^status:/m, `${related}status:`))).toBe(false);
+      // What is new in it counts as in any other.
+      const more = mine.replace(/^status:/m, `${related}status:`).replace('.{2,128}', '.{2,129}');
+      expect(isTooMuch(more)).toBe(true);
+    });
+
+    it('unless it already costs so much, and no more', () => {
+      const own = put("contains: ' -enc '", "re: 'x.{1,120}y'");
+      const rules = addRules(ruleSet, [{ relPath: `${OWN_FOLDER}${ID}.yml`, text: own }]);
+      const said = (text: string) =>
+        checkRule(text, { ruleSet: rules, id: ID }).problems.map(({ code }) => code);
+      expect(said(own.replace('level: high', 'level: low'))).toEqual([]);
+      expect(said(own.replace('x.{1,120}y', 'xx.{1,119}y'))).toEqual([]);
+      expect(said(own.replace('x.{1,120}y', 'x.{1,121}y'))).toEqual(['too-much']);
+    });
   });
 
   it('does not end with parentheses without end, nor with a list without end', () => {

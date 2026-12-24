@@ -24,8 +24,20 @@ export const REASON_KINDS = [
   'exists',
   /** The event does not have the field, or has it empty. */
   'absent',
-  /** The same as another field. */
+  /** The same as another field, or with what it says somewhere. */
   'same',
+  'contains-field',
+  'starts-field',
+  'ends-field',
+  /** A part of a date. */
+  'minute',
+  'hour',
+  'day',
+  'week',
+  'month',
+  'year',
+  /** Anything else than that, or nothing. */
+  'not',
 ] as const;
 export const reasonKindSchema = z.enum(REASON_KINDS);
 export type ReasonKind = z.infer<typeof reasonKindSchema>;

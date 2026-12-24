@@ -358,9 +358,10 @@ describe('cidr', () => {
 });
 
 describe('exists', () => {
-  it('true: present and not null; false: absent or null', () => {
+  it('asks only whether the field is there, with a value or without', () => {
     expect(fieldMatches('Hashes|exists', true, { fields: { Hashes: 'MD5=1' } })).toBe(true);
-    expect(fieldMatches('Hashes|exists', true, { fields: { Hashes: null } })).toBe(false);
+    expect(fieldMatches('Hashes|exists', true, { fields: { Hashes: null } })).toBe(true);
+    expect(fieldMatches('Hashes|exists', false, { fields: { Hashes: '' } })).toBe(false);
     expect(fieldMatches('Hashes|exists', false, { fields: {} })).toBe(true);
     expect(fieldMatches('Hashes|exists', false, { fields: { Hashes: 'MD5=1' } })).toBe(false);
   });
@@ -413,6 +414,103 @@ describe('fieldref', () => {
     expect(fieldMatches('User|fieldref', 'ParentUser', { fields: { ParentUser: 'x' } })).toBe(
       false,
     );
+  });
+});
+
+describe('fieldref with a place', () => {
+  const event = { fields: { CommandLine: 'run C:\\Temp\\A.exe now', Image: 'c:\\temp\\a.exe' } };
+
+  it('looks for what the other field says at the beginning, at the end or anywhere', () => {
+    expect(fieldMatches('CommandLine|fieldref|contains', 'Image', event)).toBe(true);
+    expect(fieldMatches('CommandLine|fieldref|startswith', 'Image', event)).toBe(false);
+    expect(fieldMatches('CommandLine|fieldref|endswith', 'Image', event)).toBe(false);
+    const both = { fields: { Path: 'C:\\Temp\\a.exe', Folder: 'c:\\temp', Name: 'A.EXE' } };
+    expect(fieldMatches('Path|fieldref|startswith', 'Folder', both)).toBe(true);
+    expect(fieldMatches('Path|fieldref|endswith', 'Name', both)).toBe(true);
+  });
+
+  it('does not find a field that is empty or that is not there', () => {
+    const empty = { fields: { CommandLine: 'x', Image: '' } };
+    expect(fieldMatches('CommandLine|fieldref|contains', 'Image', empty)).toBe(false);
+    expect(fieldMatches('CommandLine|fieldref|contains', 'Other', empty)).toBe(false);
+  });
+
+  it('takes one place, and no other change of the value', () => {
+    expect(reasonOf('A|fieldref|contains|endswith', 'B')).toBe('modifier:incompatible');
+    expect(reasonOf('A|fieldref|base64', 'B')).toBe('modifier:incompatible');
+  });
+});
+
+describe('neq', () => {
+  const user = (name: string) => ({ fields: { User: name } });
+
+  it('is the opposite of the rest of the item, whatever it is', () => {
+    expect(fieldMatches('User|neq', 'root', user('ROOT'))).toBe(false);
+    expect(fieldMatches('User|neq', 'root', user('ana'))).toBe(true);
+    expect(fieldMatches('User|neq', ['root', 'ana'], user('ana'))).toBe(false);
+    expect(fieldMatches('User|neq', ['root', 'ana'], user('bob'))).toBe(true);
+    expect(fieldMatches('User|contains|neq', 'svc-', user('svc-backup'))).toBe(false);
+    expect(fieldMatches('User|re|neq', '^svc-', user('ana'))).toBe(true);
+    const same = { fields: { User: 'Ana', Target: 'ana' } };
+    expect(fieldMatches('User|fieldref|neq', 'Target', same)).toBe(false);
+    expect(
+      fieldMatches('User|neq|fieldref', 'Target', { fields: { User: 'a', Target: 'b' } }),
+    ).toBe(true);
+  });
+
+  it('takes a field that is not there for a different one, as pySigma does', () => {
+    expect(fieldMatches('User|neq', 'root', { fields: {} })).toBe(true);
+  });
+
+  it('is not for keywords', () => {
+    expect(reasonOf('|neq', 'root')).toBe('modifier:keyword');
+  });
+});
+
+describe('the parts of a date', () => {
+  const at = (UtcTime: string | number) => ({ fields: { UtcTime } });
+
+  it.each([
+    ['minute', 15],
+    ['hour', 22],
+    ['day', 23],
+    ['week', 52],
+    ['month', 12],
+    ['year', 2026],
+  ])('%s', (unit, number) => {
+    for (const text of [
+      '2026-12-23 22:15:19.720',
+      '2026-12-23T22:15:19Z',
+      '2026-12-23T22:15-05:00',
+    ]) {
+      expect(fieldMatches(`UtcTime|${unit}`, number, at(text))).toBe(true);
+      expect(fieldMatches(`UtcTime|${unit}`, number - 1, at(text))).toBe(false);
+    }
+  });
+
+  it('counts the weeks as ISO 8601 does', () => {
+    expect(fieldMatches('UtcTime|week', 53, at('2027-01-01'))).toBe(true);
+    expect(fieldMatches('UtcTime|week', 1, at('2027-01-04'))).toBe(true);
+    expect(fieldMatches('UtcTime|week', 1, at('2024-12-30'))).toBe(true);
+  });
+
+  it('can be compared, as in a night', () => {
+    expect(fieldMatches('UtcTime|hour|gte', 22, at('2026-12-23 22:15:19'))).toBe(true);
+    expect(fieldMatches('UtcTime|hour|lt', 6, at('2026-12-23 22:15:19'))).toBe(false);
+  });
+
+  it('is not in what is not a date, or does not say it', () => {
+    for (const other of ['2026-12-23', 'at 22:15', '1798064119', 1798064119, '']) {
+      expect(fieldMatches('UtcTime|hour', 22, at(other))).toBe(false);
+    }
+    expect(fieldMatches('UtcTime|hour', 22, { fields: {} })).toBe(false);
+  });
+
+  it('needs a number that it can be', () => {
+    expect(reasonOf('UtcTime|hour', 24)).toBe('modifier:time-value');
+    expect(reasonOf('UtcTime|month', 0)).toBe('modifier:time-value');
+    expect(reasonOf('UtcTime|day', 'monday')).toBe('modifier:time-value');
+    expect(reasonOf('UtcTime|hour|gte|lt', 5)).toBe('modifier:incompatible');
   });
 });
 

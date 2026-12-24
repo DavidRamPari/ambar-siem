@@ -10,10 +10,11 @@ import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { loadRuleSet } from '../../src/detection/index.js';
 import { planModifiers, splitDetectionKey } from '../../src/detection/sigma/modifiers.js';
-import { hostileText } from '../../src/detection/sigma/hostile.js';
 import { compileRegex, type RegexFlags } from '../../src/detection/sigma/regex.js';
+import { MAX_REGEX_COST, regexCost } from '../../src/detection/sigma/regex-cost.js';
 import { memoryApart, memoryRestarts } from '../../src/detection/sigma/re2.js';
 import { repoRoot } from '../../src/paths.js';
+import { hostileText } from './hostile.js';
 
 interface Expression {
   pattern: string;
@@ -53,3 +54,10 @@ it('the expressions of the rules leave half of its memory free, whatever the tex
   expect(apart.taken()).toBeLessThan(5.7 * 1024 * 1024);
   expect(memoryRestarts()).toBe(0);
 }, 60_000);
+
+it('almost all of them cost less than what somebody can write in the dashboard', () => {
+  const over = [...expressions.values()].filter(
+    ({ pattern, flags }) => regexCost(pattern, flags) > MAX_REGEX_COST,
+  );
+  expect(over.length).toBeLessThanOrEqual(3);
+});

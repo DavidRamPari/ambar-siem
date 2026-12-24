@@ -50,9 +50,11 @@ A rule applies to an event when, for one of the event's `logsources`, every key 
 | `base64`, `base64offset` | pySigma's offset algorithm. **Deviation:** encoded values match case-sensitively, because base64 is case-significant; SigmaHQ rules list each case variant of the plain text themselves |
 | `wide` / `utf16le`, `utf16be`, `utf16` | encode before `base64` or `base64offset` |
 | `cidr` | IPv4 and IPv6 networks; IPv4-mapped IPv6 addresses compare as IPv4 |
-| `exists` | field present and not null (or the opposite) |
+| `exists` | the event has the field, whatever it says (or the opposite) |
 | `lt`, `lte`, `gt`, `gte` | numeric comparison; non-numeric values never match |
-| `fieldref` | the field equals another field of the same event |
+| `minute`, `hour`, `day`, `week`, `month`, `year` | that part of a date as the event has it written, alone or with `lt`, `lte`, `gt` or `gte` after it (S30b) |
+| `fieldref` | the field equals another field of the same event, or has it somewhere, with `contains`, `startswith` or `endswith` after it (S30b) |
+| `neq` | the opposite of the rest of the item; a field that is not there is different too (S30b) |
 
 Modifiers apply left to right; incompatible chains (a string transform after `re`, `cased` on a number) make the rule unsupported (`modifier:incompatible`).
 

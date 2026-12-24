@@ -1,15 +1,10 @@
 /**
  * Texts that make an expression work: as long as any that is looked at, where it starts to match
- * again and again. They tell what an expression can cost, whatever the logs bring.
+ * again and again.
  */
-import { MAX_MATCH_LENGTH } from '../event-view.js';
+import { MAX_MATCH_LENGTH } from '../../src/detection/event-view.js';
 
-const FILLING = 'xy 0a';
-/** What most classes of characters take, alone and as it goes together in words and in numbers. */
-const RUNS = ['a', '0', ' ', 'a ', 'a0', '0.'];
-/** Of what an expression has to find as it is, how many to repeat. */
-const REPEATED = 3;
-
+const FILLING = 'xy 0a漢é';
 /** What an expression has to find as it is, a piece at a time. */
 const literalsOf = (pattern: string): string[] =>
   pattern
@@ -31,18 +26,4 @@ export function hostileText(pattern: string, seed: number): string {
     text += start ?? FILLING.charAt(next(FILLING.length));
   }
   return text.slice(0, MAX_MATCH_LENGTH);
-}
-
-/**
- * Those and the ones that say the same without end. They are the worst for what is counted: with
- * `(ab){1,900}c`, a text of eight thousand characters takes ten seconds.
- */
-export function hostileTexts(pattern: string): string[] {
-  const repeated = [...new Set([...literalsOf(pattern).slice(0, REPEATED), ...RUNS])];
-  return [
-    ...[1, 2].map((seed) => hostileText(pattern, seed)),
-    ...repeated.map((part) =>
-      part.repeat(Math.ceil(MAX_MATCH_LENGTH / part.length)).slice(0, MAX_MATCH_LENGTH),
-    ),
-  ];
 }

@@ -793,9 +793,11 @@ Strings:
 | `base64offset` | match any of the three offset encodings (pySigma algorithm below); used with `contains` |
 | `utf16le` / `wide`, `utf16be`, `utf16` | encode the value in that encoding before `base64`/`base64offset` (`utf16` adds a BOM) |
 | `cidr` | the field is an IP address inside the given IPv4/IPv6 network |
-| `exists` | `true`: field present and not null; `false`: absent or null |
+| `exists` | `true`: the event has the field, whatever it says, also nothing; `false`: it does not |
 | `lt` / `lte` / `gt` / `gte` | numeric comparison; non-numeric field values never match |
-| `fieldref` | the field equals the value of the field named by the value (case-insensitive) |
+| `minute` / `hour` / `day` / `week` / `month` / `year` | that part of a date, as the event has it written, without converting its time zone. Alone it has to be the number; with `lt`, `lte`, `gt` or `gte` after it, it is compared. Weeks are those of ISO 8601. What is not written as `2026-12-23 22:15:19` or `2026-12-23T22:15:19Z` never matches |
+| `fieldref` | the field equals the value of the field named by the value (case-insensitive). With `contains`, `startswith` or `endswith` after it, that value is somewhere, at the beginning or at the end; an empty one is nowhere |
+| `neq` | the opposite of the rest of the item: none of the values, or not all of them with `all`. As in pySigma, a field that is not there is different too. Not for keywords |
 | `expand` | unsupported (placeholders) |
 
 `base64offset` (pySigma):
@@ -835,7 +837,7 @@ Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `mo
 - Run a regex only where it can match: the texts that every match of it has are read from the pattern (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from a pattern asks for nothing.
 - Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
 - The memory of RE2 is 16 MB and nothing gives it back. When it is full another one is started, and the expressions are compiled again in it as they are used (`sigma/re2.ts`, S30-10).
-- Linear is not cheap. An expression that somebody writes in the dashboard is refused when it takes too long to compile or to look at the worst texts that are known (§5.12).
+- Linear is not cheap. A counted repetition after something short, like `a.{1,200}b`, makes RE2 follow hundreds of places for each character. What an expression that somebody writes in the dashboard can cost is counted, and one that costs too much is refused (§5.12).
 
 ### 5.7 A rule over the stored events (S21)
 
@@ -942,16 +944,20 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its expressions go in another memory of RE2 and its field names in another table, and both go away with it. Each pause of whoever writes leaves nothing behind.
 
-**What it may cost.** The rules look at texts that an attacker chooses, and nothing can stop RE2 once it looks at one. So the expressions of a rule have limits, and one that goes over them is an error:
+**What it may cost.** The rules look at texts that an attacker chooses, and nothing can stop RE2 once it looks at one. So what the expressions of a rule can cost is counted from how they are written (`sigma/regex-cost.ts`, S30b-06), before any of them is compiled. All of them together can cost 4,000, and a rule that goes over that has an error with its line.
 
-| Limit | Value | The most that a rule of SigmaHQ needs |
-| --- | ---: | ---: |
-| Time to compile them all | 0.5 s | 0.04 s |
-| Memory of RE2 to compile them all | 2 MB | 0.3 MB |
-| Length of one | 2,000 characters | 130 |
-| Time with its worst text, all of them added | 1 s | 0.2 s |
+| In an expression, with its counted repetitions written out | Costs |
+| --- | ---: |
+| A character, or a class of them | 1 |
+| A class of Unicode, like `\pL` | 200 |
+| Each one of a counted repetition that is at the beginning, like `.{1,100}x` | 6 more |
+| Each one of any other, like the one of `a.{1,100}x` | 40 more |
 
-The worst texts have the most characters that a rule looks at (8,192): two at random where the expression seems to match again and again, and up to nine that repeat something without end (`sigma/hostile.ts`). They are looked at from the beginning, twice as much each time, and it stops as soon as the next step would not end in time. What each expression took is remembered, so whoever goes on writing does not wait again.
+RE2 takes a time in proportion to the places of the expression that it has to follow at once. A repetition that comes after something can have begun at any of the last characters, and each of those is a place. One that is at the beginning is always in the first places of it, and RE2 remembers what it did for each number of them.
+
+Five of the 102 rules of the repository that have expressions cost more than 4,000. What a copy of one of them has from it does not count. A rule that is being changed can cost as much as it already does.
+
+The numbers come from 689 expressions at random that cost a bit less than the limit, each with seven texts of 8,192 characters, which is the most that a rule looks at. Half of them take less than 20 ms with their worst text, and one of every twenty takes some two seconds or more. With texts made for each one, `powershell.{1,97}x` takes 0.3 s, `a.{1,97}x` takes 2 s, and the worst that was found, `\W?\S{0,80}x`, takes 6 s. The slowest of the rules of SigmaHQ takes 1 s.
 
 **Keeping one.**
 

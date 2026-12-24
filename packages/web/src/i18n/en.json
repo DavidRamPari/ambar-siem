@@ -599,7 +599,17 @@
         "gte": "is at least",
         "exists": "is in the event",
         "absent": "is not in the event, or is empty",
-        "same": "is the same as"
+        "same": "is the same as",
+        "contains-field": "contains what is in",
+        "starts-field": "starts with what is in",
+        "ends-field": "ends with what is in",
+        "minute": "has the minute",
+        "hour": "has the hour",
+        "day": "has the day",
+        "week": "has the week",
+        "month": "has the month",
+        "year": "has the year",
+        "not": "is not"
       },
       "encodings": {
         "base64": "in base64",
@@ -1074,6 +1084,7 @@
       "network": "“{{detail}}” is not a network. It is written like 10.0.0.0/8 or 2001:db8::/32.",
       "exists": "“exists” only takes true or false.",
       "number": "“{{detail}}” has to be a number.",
+      "time": "That part of a date cannot be this: {{detail}}.",
       "regex": "The regular expression has something that the engine does not take (it is RE2: no lookahead or backreferences). {{detail}}",
       "timeframe": "“timeframe” belongs to old rules. To count within a time, write a correlation rule.",
       "condition": "The condition cannot be read: {{detail}}",

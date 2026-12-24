@@ -23,17 +23,15 @@ import { logsourceKey } from './routing.js';
 import { OWN_FOLDER } from './rules/meta.js';
 import { buildRuleSet, type RuleRecord, type RuleSet } from './rules/ruleset.js';
 import { parseCondition, type ConditionNode } from './sigma/condition.js';
-import { hostileTexts } from './sigma/hostile.js';
 import {
   compileDetectionItem,
   MODIFIERS,
-  planModifiers,
   splitDetectionKey,
   toValueList,
 } from './sigma/modifiers.js';
 import { isPlainObject } from './sigma/parts.js';
-import { memoryApart, TooMuchError } from './sigma/re2.js';
-import { compileRegex, type CompiledRegex, type RegexFlags } from './sigma/regex.js';
+import { memoryApart } from './sigma/re2.js';
+import { MAX_REGEX_COST, regexCost } from './sigma/regex-cost.js';
 import { suggest } from './suggest.js';
 import { CORRELATION_TYPES } from './types.js';
 
@@ -57,15 +55,6 @@ export interface CheckedRule {
 const MAX_PROBLEMS = 50;
 /** Of a value that is wrong, enough to know which one it is. */
 const MAX_DETAIL_LENGTH = 200;
-/**
- * What the expressions of one rule can need to be compiled. No rule of SigmaHQ takes more memory,
- * and the slowest one takes a tenth of this time.
- */
-const COMPILE_LIMITS = { bytes: 2 * 1024 * 1024, ms: 500 };
-/** How long those can take with the worst texts that are known: the slowest of SigmaHQ takes a fifth. */
-const MAX_EXPRESSION_MS = 1_000;
-/** One that is longer takes too long when it matches. The longest of SigmaHQ has 130 characters. */
-const MAX_EXPRESSION_LENGTH = 2_000;
 
 /** The keys of a rule in the Sigma specification 2.1.0, and those that SigmaHQ adds. */
 const KEYS = [
@@ -109,6 +98,7 @@ const CODES: ReadonlyMap<string, RuleProblemCode> = new Map([
   ['modifier:cidr-value', 'network'],
   ['modifier:exists-value', 'exists'],
   ['modifier:numeric-value', 'number'],
+  ['modifier:time-value', 'time'],
   ['regex:not-re2', 'regex'],
   ['condition:missing', 'missing'],
   ['condition:syntax', 'condition'],
@@ -368,16 +358,71 @@ const mappedFields = ({ category }: LogSource): string[] =>
 
 // ---- what it looks for -----------------------------------------------------------------------
 
-interface ExpressionItem {
-  readonly path: Path;
-  readonly modifiers: readonly string[];
-  readonly value: unknown;
+interface Expression {
+  readonly pattern: string;
+  readonly multiline: boolean;
 }
 
-/** What the parts of a detection ask for, once each can be run. */
+/** What the expressions of a rule can cost (`regexCost`). */
+interface Budget {
+  /** Those of the rule that it is made from, which the engine already runs. */
+  readonly free: ReadonlySet<string>;
+  readonly limit: number;
+  spent: number;
+}
+
+/** What the parts of a detection ask for. */
 interface Asked {
   readonly fields: Array<{ readonly field: string; readonly path: Path }>;
-  readonly expressions: ExpressionItem[];
+  readonly budget: Budget;
+}
+
+/** The expressions of a detection, or of a part of it, wherever they are in it. */
+function expressionsIn(value: unknown): Expression[] {
+  if (Array.isArray(value)) return (value as unknown[]).flatMap(expressionsIn);
+  if (!isPlainObject(value)) return [];
+  return Object.entries(value).flatMap(([key, inner]) => {
+    const { modifiers } = splitDetectionKey(key);
+    if (!modifiers.includes('re')) return expressionsIn(inner);
+    const multiline = modifiers.includes('m') || modifiers.includes('multiline');
+    return toValueList(inner).map((pattern) => ({ pattern: String(pattern), multiline }));
+  });
+}
+
+function expressionsOf(record: RuleRecord | undefined): Expression[] {
+  const said = record && readText(record.source);
+  return said && 'doc' in said ? expressionsIn(said.doc['detection']) : [];
+}
+
+/** A rule can cost as much as any other, or as it already does when it is being changed. */
+function budgetOf(doc: Record<string, unknown>, { ruleSet, id }: CheckContext): Budget {
+  const free = new Set(expressionsOf(originalOf(doc, ruleSet)).map(({ pattern }) => pattern));
+  const already = expressionsOf(id === undefined ? undefined : ruleSet.rule(id))
+    .filter(({ pattern }) => !free.has(pattern))
+    .reduce((sum, expression) => sum + regexCost(expression.pattern, expression), 0);
+  return { free, limit: Math.max(MAX_REGEX_COST, already), spent: 0 };
+}
+
+/**
+ * Whether there is something left for the expressions of an item. Nothing can stop one once it
+ * looks at a text, so this is known before any of them is compiled.
+ */
+function canAfford(
+  item: Record<string, unknown>,
+  path: Path,
+  findings: Findings,
+  budget: Budget,
+): boolean {
+  for (const expression of expressionsIn(item)) {
+    if (budget.free.has(expression.pattern)) continue;
+    const before = budget.spent;
+    budget.spent += regexCost(expression.pattern, expression);
+    if (budget.spent <= budget.limit) continue;
+    // Which of them is too much depends on all the others: the first that goes over is said.
+    if (before <= budget.limit) findings.error('too-much', path, expression.pattern);
+    return false;
+  }
+  return true;
 }
 
 function checkItem(
@@ -388,15 +433,9 @@ function checkItem(
   asked: Asked,
 ): void {
   const { field, modifiers } = splitDetectionKey(key);
-  const compiled = findings.run(
-    path,
-    () => compileDetectionItem(field, modifiers, value),
-    MODIFIERS,
-  );
   if (field !== null) asked.fields.push({ field, path });
-  if (compiled !== undefined && modifiers.includes('re')) {
-    asked.expressions.push({ path, modifiers, value });
-  }
+  if (!canAfford({ [key]: value }, path, findings, asked.budget)) return;
+  findings.run(path, () => compileDetectionItem(field, modifiers, value), MODIFIERS);
 }
 
 function checkSelection(name: string, body: unknown, findings: Findings, asked: Asked): void {
@@ -500,86 +539,18 @@ function checkFields(
   }
 }
 
-/**
- * Looks with each expression at the texts that make it work the most. What a rule finds in a log
- * is not known, and one that needs too much would make all the others wait.
- */
-function measure({ expressions }: Asked, findings: Findings): void {
-  let left = MAX_EXPRESSION_MS;
-  for (const { path, modifiers, value } of expressions) {
-    const { regexFlags } = planModifiers(modifiers);
-    for (const pattern of toValueList(value).map(String)) {
-      left -= costOf(pattern, regexFlags);
-      if (left > 0) continue;
-      findings.error('too-much', path, pattern);
-      return;
-    }
-  }
-}
-
-/** What each one took, for those of a text that is being written not to be looked at again. */
-const costs = new Map<string, number>();
-const MAX_COSTS = 500;
-
-/** The milliseconds that an expression takes with its worst text; without end when it is over. */
-function costOf(pattern: string, flags: RegexFlags): number {
-  const key = `${JSON.stringify(flags)}${pattern}`;
-  let cost = costs.get(key);
-  if (cost === undefined) {
-    cost = pattern.length > MAX_EXPRESSION_LENGTH ? OVER : lookAtWorst(pattern, flags);
-    const [oldest] = costs.keys();
-    if (costs.size >= MAX_COSTS && oldest !== undefined) costs.delete(oldest);
-    costs.set(key, cost);
-  }
-  return cost;
-}
-
-const OVER = Number.POSITIVE_INFINITY;
-
-function lookAtWorst(pattern: string, flags: RegexFlags): number {
-  const regex = compileRegex(pattern, flags);
-  let worst = 0;
-  let all = 0;
-  for (const text of hostileTexts(pattern)) {
-    const took = timeOf(regex, text);
-    worst = Math.max(worst, took);
-    all += took;
-    // Slow with one after another: there is no need to see them all.
-    if (all > 2 * MAX_EXPRESSION_MS) return OVER;
-  }
-  return worst;
-}
-
-/** The shortest beginning of a text to look at. */
-const FIRST_LENGTH = 512;
-
-/**
- * How long an expression takes with a text. Nothing can stop it once it looks at one, so it looks
- * first at the beginning and then at twice as much each time, as long as it would end in time: it
- * takes twice as long, or a bit more.
- */
-function timeOf(regex: CompiledRegex, text: string): number {
-  for (let length = FIRST_LENGTH; ; length *= 2) {
-    const start = performance.now();
-    regex.test(text.slice(0, length));
-    const took = performance.now() - start;
-    if (length >= text.length) return took;
-    if (took * 2 > MAX_EXPRESSION_MS) return OVER;
-  }
-}
-
 function checkDetection(
   doc: Record<string, unknown>,
   findings: Findings,
   context: CheckContext,
-): Asked {
-  const asked: Asked = { fields: [], expressions: [] };
+): void {
+  const asked: Asked = { fields: [], budget: budgetOf(doc, context) };
   const logsource = logsourceOf(doc, findings);
   if (logsource !== null) checkLogs(logsource, findings);
   const { detection } = doc;
   if (!isPlainObject(detection)) {
     findings.error('missing', 'detection' in doc ? ['detection'] : null, 'detection');
-    return asked;
+    return;
   }
   if ('timeframe' in detection) findings.error('timeframe', ['detection', 'timeframe']);
   const names = Object.keys(detection).filter((key) => key !== 'condition' && key !== 'timeframe');
@@ -588,7 +559,6 @@ function checkDetection(
   checkCondition(detection, names, findings);
   checkLint(doc, findings);
   if (logsource !== null) checkFields(asked, logsource, findings, context);
-  return asked;
 }
 
 // ---- a correlation ---------------------------------------------------------------------------
@@ -682,8 +652,7 @@ function read(text: string, context: CheckContext): CheckedRule {
   checkHeader(doc, findings, context);
   let others: RuleRecord[] = [];
   if (doc['correlation'] === undefined) {
-    const asked = checkDetection(doc, findings, context);
-    if (!findings.hasError) measure(asked, findings);
+    checkDetection(doc, findings, context);
   } else {
     others = withReferences(checkCorrelation(doc, findings, context), context.ruleSet);
   }
@@ -700,31 +669,14 @@ export interface Room {
 }
 
 export function createRoom(): Room {
-  const memory = memoryApart(COMPILE_LIMITS);
+  const memory = memoryApart();
   const inSlots = slotsApart();
   return { run: (run) => memory.run(() => inSlots(run)) };
 }
 
 /** What is wrong with the text of a rule. What is loaded can be used in that room only. */
 export function checkRule(text: string, context: CheckContext, room = createRoom()): CheckedRule {
-  try {
-    return room.run(() => read(text, context));
-  } catch (error) {
-    if (!(error instanceof TooMuchError)) throw error;
-    return { problems: [tooManyExpressions(text)], loaded: null };
-  }
-}
-
-/** Where the first one is: which of them is too much depends on all the others. */
-function tooManyExpressions(text: string): RuleProblem {
-  const line = text.split('\n').findIndex((written) => /\|re\b/.test(written)) + 1;
-  return {
-    severity: 'error',
-    code: 'too-much',
-    detail: null,
-    suggestion: null,
-    line: line === 0 ? null : line,
-  };
+  return room.run(() => read(text, context));
 }
 
 /** The logs that a rule looks at, when as much as that can be read. */
