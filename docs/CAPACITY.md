@@ -482,7 +482,7 @@ A list with 995,835 different entries: addresses, networks of nine lengths, name
 | --- | ---: |
 | Memory that they take in the server | 16 MB |
 | Disk, with their index | 225 MB |
-| Bringing the file, from the first line to the last row | 24 s |
+| Bringing the file, from the first line to the last row | 23 s |
 | Reading them when the server starts, or when a list changes | 1 s |
 
 A day of 35 hosts, 345,451 events in deliveries of an hour, went in with the compiled server, two times each, one after the other:
