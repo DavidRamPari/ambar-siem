@@ -125,6 +125,8 @@ type Said = Record<Exclude<Column, 'value'>, string | undefined> & { values: str
 
 export class ListReader {
   #line = 0;
+  /** Whether something of the list was read already: titles go before it. */
+  #begun = false;
   /** What each cell is, once there was a row of titles, and what divides them. */
   #titles: { columns: ReadonlyArray<Column | undefined>; separator: string } | undefined;
   readonly #problems = new Map<IndicatorProblemCode, IndicatorProblem>();
@@ -138,9 +140,10 @@ export class ListReader {
       .slice(0, MAX_LIST_LINE)
       .trim();
     if (line === '') return [];
-    const comment = COMMENT.test(line);
-    if (this.#titles === undefined && this.#readTitles(line.replace(COMMENT, ''))) return [];
-    if (comment) return [];
+    if (!this.#begun && this.#titles === undefined) {
+      if (this.#readTitles(line.replace(COMMENT, ''))) return [];
+    }
+    if (COMMENT.test(line)) return [];
     const said = this.#said(line);
     if (said === undefined) return [];
     const note = noteOf(said.note);
@@ -150,6 +153,7 @@ export class ListReader {
       const read = readIndicator(written);
       if ('problem' in read) return this.#leaveOut(read.problem, written);
       if (expiresAt !== null && expiresAt <= this.now) return this.#leaveOut('expired', written);
+      this.#begun = true;
       return [{ ...read, note, link, expiresAt }];
     });
   }
