@@ -7,7 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { Connect, Plugin } from 'vite';
-import { developmentHeaders, productionHeaders } from './headers.js';
+import { developmentHeaders, policyInPage, productionHeaders } from './headers.js';
 
 function setHeaders(headers: Readonly<Record<string, string>>): Connect.NextHandleFunction {
   return (_req, res, next) => {
@@ -18,8 +18,23 @@ function setHeaders(headers: Readonly<Record<string, string>>): Connect.NextHand
 
 export function securityHeaders(): Plugin {
   const nonce = randomBytes(18).toString('base64url');
+  let isDemo = false;
   return {
     name: 'centinela:security-headers',
+    configResolved(config) {
+      isDemo = config.command === 'build' && config.env.VITE_ONLINE_DEMO === 'true';
+    },
+    // A host of static files sends no headers, so the demo has its policy in the page.
+    transformIndexHtml: () =>
+      isDemo
+        ? [
+            {
+              tag: 'meta',
+              attrs: { 'http-equiv': 'Content-Security-Policy', content: policyInPage },
+              injectTo: 'head-prepend',
+            },
+          ]
+        : [],
     config(_config, { command, isPreview }) {
       return command === 'serve' && !isPreview ? { html: { cspNonce: nonce } } : undefined;
     },

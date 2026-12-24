@@ -22,8 +22,10 @@ import { createTestApp } from '../helpers/app.js';
 import { TEST_USERNAME } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
+/** Read once: the time between two events is then the one that the test says, to the millisecond. */
+const NOW = Date.now();
 const at = (minutesAgo: number) =>
-  new Date(Date.now() - minutesAgo * 60_000).toISOString().replace('Z', '+00:00');
+  new Date(NOW - minutesAgo * 60_000).toISOString().replace('Z', '+00:00');
 const accepted = (ip: string, minutesAgo = 5, host = 'db-01') =>
   `${at(minutesAgo)} ${host} sshd[7]: Accepted password for ana from ${ip} port 50022 ssh2`;
 const failed = (ip: string, minutesAgo = 5, host = 'db-01') =>

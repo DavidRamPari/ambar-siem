@@ -1791,6 +1791,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `COUNTRY_DATABASE` | `./data/countries.mmdb` | S28; a database of countries in the MMDB format (§7.2), relative to the root of the repository. No country is shown while there is no file there. `npm run countries:update` writes it. With Docker Compose it is in the volume `countries` |
 | `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
+| `VITE_ONLINE_DEMO` | empty | web build: `npm run demo:online` sets it to `true` for a page with no API behind it (S51) |
 | `COLLECTOR_CONFIG` | `collector.yml` | collector (S16): its YAML file, also `--config <path>`. Its keys are explained in `packages/collector/collector.example.yml`, and those of a sender in §2.4 |
 | `COLLECTOR_TOKEN` | none | collector (S16): its ingest token; without it, the file `server.token_file` names |
 | `COLLECTOR_LOG_LEVEL` | `info` | collector (S16): `debug`, `info`, `warn` or `error` |

@@ -1,6 +1,7 @@
 # Generated or vendored content
 package-lock.json
 dist/
+dist-demo/
 coverage/
 samples/
 packages/web/public/mockServiceWorker.js

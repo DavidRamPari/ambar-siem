@@ -1,0 +1,147 @@
+import { alertsPageSchema, playbookResponseSchema, sessionInfoSchema } from '@centinela/shared';
+import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Providers } from '../src/app/providers';
+import { createQueryClient } from '../src/app/query-client';
+import { DemoNotice } from '../src/demo/DemoNotice';
+import { startDemo } from '../src/demo/start';
+import { createI18n, type Language } from '../src/i18n';
+import { mockDb } from '../src/mocks/handlers';
+import { contentSecurityPolicy, policyInPage } from '../security/headers';
+
+const PLAYBOOK = {
+  summary: 'Someone guessed the password.',
+  whatItDetects: 'Many failures and then a success.',
+  whyItMatters: 'They are in.',
+  triageSteps: ['Look at the address.'],
+  falsePositives: ['Somebody who forgot it.'],
+  responseSteps: ['Block it.'],
+  severityRationale: 'It worked.',
+};
+const GUIDE = {
+  ruleId: 'any',
+  playbooks: { en: PLAYBOOK, es: { ...PLAYBOOK, summary: 'Alguien adivinó la clave.' } },
+  generated: {
+    tool: 'content-pack/1',
+    model: 'a-model',
+    at: '2026-10-26T02:47:30+00:00',
+    review: 'unreviewed',
+    notice: 'AI-generated content. Review it before relying on it.',
+  },
+};
+
+describe('the demo on the web', () => {
+  /** What the host of files has. */
+  const host = vi.fn<typeof fetch>();
+  beforeEach(() => {
+    host.mockReset();
+    host.mockResolvedValue(new Response('not here', { status: 404 }));
+    vi.stubGlobal('fetch', host);
+    startDemo();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  const ask = (path: string, init?: RequestInit) =>
+    window.fetch(new URL(path, window.location.origin), init);
+
+  it('answers what the page asks of the API without any server', async () => {
+    const res = await ask('/api/alerts?limit=5');
+    expect(alertsPageSchema.parse(await res.json()).items).toHaveLength(5);
+    expect((await ask('/api/nothing/like/this')).status).toBe(404);
+    expect(host).not.toHaveBeenCalled();
+  });
+
+  it('leaves the rest to the host of files', async () => {
+    await ask('/favicon.ico');
+    expect(host).toHaveBeenCalledOnce();
+  });
+
+  it('has as many events today as on any other day', () => {
+    const day = 24 * 60 * 60 * 1000;
+    const { events } = mockDb();
+    const between = (from: number, to: number) =>
+      events.filter(({ ts }) => {
+        const age = (Date.now() - Date.parse(ts)) / day;
+        return age >= from && age < to;
+      }).length;
+    expect(between(0, 1) / between(2, 3)).toBeGreaterThan(0.8);
+    expect(between(0, 1) / between(2, 3)).toBeLessThan(1.4);
+  });
+
+  it('does not go over all its events once for each of them', async () => {
+    // The risk page did, and the browser stopped for ten seconds.
+    const goesOver = vi.spyOn(mockDb().events, 'filter');
+    expect((await ask('/api/entities?kind=user')).status).toBe(200);
+    expect(goesOver.mock.calls.length).toBeLessThan(100);
+  });
+
+  it('shows the real guide of a rule, which is a file next to the page', async () => {
+    const rule = mockDb().rules.find(({ name }) => name === 'centinela-ssh-bruteforce-success');
+    host.mockResolvedValue(Response.json(GUIDE));
+    const res = await ask(`/api/rules/${rule?.id}/playbook?lang=es`);
+    const guide = playbookResponseSchema.parse(await res.json());
+    expect(guide.playbook.summary).toBe('Alguien adivinó la clave.');
+    expect(guide.rule).toMatchObject({ title: rule?.title, author: rule?.author });
+    expect(host.mock.lastCall?.[0]).toBe(`/playbooks/${rule?.id}.json`);
+  });
+
+  it('says that a rule has no guide when there is no such file, or no such rule', async () => {
+    const [rule] = mockDb().rules;
+    expect((await ask(`/api/rules/${rule?.id}/playbook?lang=en`)).status).toBe(404);
+    host.mockClear();
+    const nobody = '00000000-0000-4000-8000-000000000000';
+    expect((await ask(`/api/rules/${nobody}/playbook?lang=en`)).status).toBe(404);
+    expect(host).not.toHaveBeenCalled();
+  });
+
+  it('has no markup in what people wrote, which the tests put there', async () => {
+    vi.stubEnv('VITE_ONLINE_DEMO', 'true');
+    vi.resetModules();
+    (await import('../src/demo/start')).startDemo();
+    const written = [
+      'hosts',
+      'connectors',
+      'inventory',
+      'exceptions?state=past',
+      'entities/address/203.0.113.77',
+    ];
+    for (const path of written) {
+      const res = await ask(`/api/${path}`);
+      expect(res.status, path).toBe(200);
+      expect(await res.text(), path).not.toMatch(/<\w/);
+    }
+  });
+
+  it('lets anybody in again', async () => {
+    const res = await ask('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'whoever', password: 'whatever it is' }),
+    });
+    expect(res.status).toBe(200);
+    expect(sessionInfoSchema.safeParse(await res.json()).success).toBe(true);
+  });
+});
+
+it.each<[Language, RegExp]>([
+  ['en', /This is a demo\. The company, the people and the attacks are invented/],
+  ['es', /Esto es una demo\. La empresa, las personas y los ataques son inventados/],
+])('says in each page that it is a demo (%s)', (language, text) => {
+  render(
+    <Providers i18n={createI18n(language)} queryClient={createQueryClient()}>
+      <DemoNotice />
+    </Providers>,
+  );
+  expect(screen.getByRole('complementary')).toHaveTextContent(text);
+  expect(screen.getByRole('link')).toHaveAttribute(
+    'href',
+    'https://github.com/DavidRamPari/ambar-siem',
+  );
+});
+
+it('has the policy of the server in the page, but for what only a header can say', () => {
+  expect(`${policyInPage}; frame-ancestors 'none'`).toBe(contentSecurityPolicy());
+});

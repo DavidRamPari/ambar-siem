@@ -110,8 +110,9 @@ describe('createWindowCounter (S11)', () => {
 
   it('stays cheap for a new key when the table is full of live windows (S11-R04)', () => {
     // Requests without a valid token from as many addresses as the table holds: an IPv6
-    // client has more than enough. Each new address must not scan the whole table.
-    const counter = createWindowCounter({ windowMs: 60_000, limit: 1 });
+    // client has more than enough. Each new address must not scan the whole table. The clock
+    // stands still, or on a slow machine the first windows would be a second older.
+    const counter = createWindowCounter({ windowMs: 60_000, limit: 1 }, { now: () => 0 });
     for (let i = 0; i < DEFAULT_MAX_COUNTER_KEYS; i += 1) {
       counter.add(`2001:db8::${i.toString(16)}`);
     }
