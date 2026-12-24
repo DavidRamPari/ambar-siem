@@ -1,14 +1,17 @@
 /** "Why it was triggered" (S21b): what the rule looks for, next to what the event says. */
-import type { AlertWhy, MatchReason } from '@centinela/shared';
+import type { AlertWhy, CorrelationWhy, MatchReason } from '@centinela/shared';
 import { render, screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { WhyPanel } from '../src/features/alerts/WhyPanel';
 import { createI18n, type Language } from '../src/i18n';
 import { HOSTILE } from '../src/mocks/fixtures/build';
+import { mockWhy } from '../src/mocks/fixtures/why';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
+import { server } from './setup';
 import { wideWindow } from './viewport';
 
 const EVENT = '01930f6e-8a4b-7c2d-9e1f-000000000001';
@@ -23,11 +26,14 @@ function show(why: AlertWhy, language: Language = 'en') {
   );
 }
 
-const sigma = (...reasons: MatchReason[]): AlertWhy => ({
+/** `from` only for a field that the log calls otherwise. */
+type Reason = Omit<MatchReason, 'from'> & { from?: string[] };
+
+const sigma = (...reasons: Reason[]): AlertWhy => ({
   type: 'sigma',
   eventId: EVENT,
   exceptions: false,
-  reasons,
+  reasons: reasons.map((reason) => ({ from: [], ...reason })),
 });
 
 const GIT = sigma({
@@ -73,6 +79,29 @@ describe('why an alert was triggered', () => {
     show(GIT, 'es');
     expect(screen.getByRole('heading', { name: 'Por qué se disparó' })).toBeInTheDocument();
     expect(screen.getByRole('listitem')).toHaveTextContent('ParentCommandLine contiene -p y help');
+  });
+
+  it('says what the log calls a field that the rule calls otherwise', () => {
+    const address = sigma({
+      field: 'c-uri',
+      from: ['hostname', 'url'],
+      kind: 'starts',
+      wanted: ['http://'],
+      encoding: null,
+      said: [
+        { text: 'http://', hit: true },
+        { text: 'files.example.com/a.exe', hit: false },
+      ],
+    });
+    const { unmount } = show(address);
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'c-uri (hostname and url in the log) starts with http://',
+    );
+    unmount();
+    show(address, 'es');
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'c-uri (hostname y url en el registro) empieza con http://',
+    );
   });
 
   it('says how much of a long value it leaves out', () => {
@@ -161,6 +190,110 @@ describe('why an alert was triggered', () => {
     );
   });
 
+  it.each<[Partial<CorrelationWhy>, string, string]>([
+    [
+      { limits: [{ is: 'gte', number: 1 }] },
+      'It is triggered by 1 or more events within 5m.',
+      'Se dispara con 1 o más eventos en 5 min.',
+    ],
+    [
+      { limits: [{ is: 'gt', number: 1_000 }] },
+      'It is triggered by 1,001 or more events within 5m.',
+      'Se dispara con 1,001 o más eventos en 5 min.',
+    ],
+    [
+      { limits: [{ is: 'lt', number: 2 }] },
+      'It is triggered by at most 1 event within 5m.',
+      'Se dispara con hasta 1 evento en 5 min.',
+    ],
+    [
+      { limits: [{ is: 'eq', number: 3 }] },
+      'It is triggered by exactly 3 events within 5m.',
+      'Se dispara con exactamente 3 eventos en 5 min.',
+    ],
+    [
+      { limits: [{ is: 'neq', number: 3 }] },
+      'It is triggered by anything but 3 events within 5m.',
+      'Se dispara con cualquier número menos 3 eventos en 5 min.',
+    ],
+    [
+      {
+        counts: 'value_count',
+        valueField: 'user.name',
+        limits: [
+          { is: 'gt', number: 2 },
+          { is: 'lte', number: 9 },
+        ],
+      },
+      'It is triggered by between 3 and 9 different values of user.name within 5m.',
+      'Se dispara con entre 3 y 9 valores distintos de user.name en 5 min.',
+    ],
+    [
+      { counts: 'value_sum', valueField: 'bytes', limits: [{ is: 'gt', number: 1e6 }] },
+      'It is triggered when bytes adds up to more than 1,000,000 within 5m.',
+      'Se dispara cuando bytes suma más de 1,000,000 en 5 min.',
+    ],
+    [
+      {
+        counts: 'value_avg',
+        valueField: 'bytes',
+        limits: [
+          { is: 'gte', number: 0.5 },
+          { is: 'lt', number: 2 },
+        ],
+      },
+      'It is triggered when the average of bytes within 5m is 0.5 or more and less than 2.',
+      'Se dispara cuando el promedio de bytes en 5 min es de 0.5 o más y menos de 2.',
+    ],
+    [
+      { counts: 'value_median', valueField: 'bytes', limits: [{ is: 'lte', number: 7 }] },
+      'It is triggered when the median of bytes within 5m is at most 7.',
+      'Se dispara cuando la mediana de bytes en 5 min es de hasta 7.',
+    ],
+    [
+      {
+        counts: 'value_percentile',
+        percentile: 99.9,
+        valueField: 'bytes',
+        limits: [{ is: 'gt', number: 7 }],
+      },
+      'It is triggered when percentile 99.9 of bytes within 5m is more than 7.',
+      'Se dispara cuando el percentil 99.9 de bytes en 5 min es de más de 7.',
+    ],
+    [
+      { counts: 'temporal', limits: [{ is: 'gte', number: 2 }] },
+      'It is triggered when there are events of 2 or more of these rules within 5m.',
+      'Se dispara cuando hay eventos de 2 o más de estas reglas en 5 min.',
+    ],
+    [
+      { counts: 'temporal_ordered', limits: [{ is: 'gte', number: 2 }] },
+      'It is triggered when there are events of 2 or more of these rules, in this order, within 5m.',
+      'Se dispara cuando hay eventos de 2 o más de estas reglas, en este orden, en 5 min.',
+    ],
+    [
+      { limits: [{ is: 'eq', number: 0 }], silence: true },
+      'It is triggered when there were events and then none for 5m.',
+      'Se dispara cuando había eventos y luego no llega ninguno en 5 min.',
+    ],
+  ])('says what a correlation asks for: %j', (changes, english, spanish) => {
+    const why: CorrelationWhy = {
+      type: 'correlation',
+      counts: 'event_count',
+      limits: [],
+      percentile: null,
+      valueField: null,
+      withinMs: 300_000,
+      silence: false,
+      same: [],
+      rules: [],
+      ...changes,
+    };
+    show(why);
+    expect(screen.getByText(english)).toBeInTheDocument();
+    show(why, 'es');
+    expect(screen.getByText(spanish)).toBeInTheDocument();
+  });
+
   it('numbers the rules that have to come in order', async () => {
     const { panel } = await panelOf('SSH brute force followed by a successful login');
     expect(panel).toHaveTextContent('in this order, within 30m.');
@@ -172,6 +305,31 @@ describe('why an alert was triggered', () => {
         .map((item) => item.textContent),
     ).toEqual(['SSH brute force from a single source', 'SSH authentication success']);
   });
+
+  it.each([
+    [false, 'Events that triggered it'],
+    [true, 'The last events before the silence'],
+  ])(
+    'says which its events are, for a rule that waits for a silence: %s',
+    async (silence, title) => {
+      const db = mockDb();
+      const alert = db.alerts.find((a) => a.ruleType === 'correlation');
+      const rule = db.rules.find(({ id }) => id === alert?.ruleId);
+      const events = db.alertEvents.get(alert?.id ?? '')?.flatMap((id) => {
+        const event = db.events.find((one) => one.id === id);
+        return event ? [event] : [];
+      });
+      if (!alert || !rule || !events) throw new Error('fixture missing');
+      const why = { ...mockWhy(rule, db.rules, events), silence };
+      server.use(
+        http.get(`/api/alerts/${alert.id}`, () =>
+          HttpResponse.json({ alert, rule, monitor: null, events, why }),
+        ),
+      );
+      renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    },
+  );
 
   it('is not there for a monitor, which no event triggers', async () => {
     const alert = mockDb().alerts.find((a) => a.ruleType === 'system');

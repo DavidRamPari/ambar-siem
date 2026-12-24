@@ -61,7 +61,7 @@ centinela/
   docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY
   data/mitre-attack/           compact ATT&CK tactics and techniques (from mitre/cti)
   rules/
-    sigma/                     vendored SigmaHQ subset (DRL 1.1) + regression samples
+    sigma/                     vendored SigmaHQ subset (DRL 1.1) + regression samples, written by `npm run rules:update` (S31)
     centinela/                 Centinela's own Sigma rules (base rules, building blocks)
     correlation/               Centinela's correlation rules (Sigma correlation format)
   content/sigma/               AI-generated playbooks and fixtures per rule (tools/content-pack)
@@ -74,7 +74,7 @@ centinela/
         pipeline/              interfaces and orchestrator (S0, finalized in S4)
         parsers/               linux_auth, nginx/apache access, windows/ (sysmon, windows_event; S1, S5, S13), syslog/, fortigate/ (S16), sysmon-linux/, journald (S15), m365/ (S17)
         ingest/                HTTP router and CLI (S1)
-        detection/             loader, compiler, matcher, correlation, alerts (S2)
+        detection/             loader, compiler, matcher, correlation, alerts (S2); vendor/, what is taken from SigmaHQ (S31)
         db/                    migration runner, events-write (S1), queries and alert sink (S4)
         routes/                REST handlers (S0 stubs, S4 real)
         realtime/              SSE hub (S4)
@@ -399,7 +399,8 @@ export interface RuleMeta {
   title: string;
   description: string | null;
   type: 'sigma' | 'correlation';
-  level: Level;
+  level: Level;                   // of its alerts
+  authorLevel?: Level;            // what its author gave it, when another was chosen here (S26, §5.9)
   status: string | null;          // stable | test | experimental
   author: string | null;
   references: string[];
@@ -410,10 +411,12 @@ export interface RuleMeta {
   tactics: string[];              // derived from techniques via data/mitre-attack
   logsource: LogSource | null;
   falsepositives: string[];
-  origin: 'sigmahq' | 'centinela';
-  path: string;                   // repo-relative
-  url: string | null;             // https://github.com/SigmaHQ/sigma/blob/<commit>/rules/<path below rules/sigma>
-  license: 'DRL-1.1' | 'MIT';
+  origin: 'sigmahq' | 'centinela' | 'own'; // own: written in the dashboard (S30, §5.12)
+  path: string;                   // repo-relative; an own rule has no file, and this is made of its id
+  url: string | null;             // https://github.com/SigmaHQ/sigma/blob/<commit>/rules/<path below rules/sigma>,
+                                  // or rules-emerging-threats/ for what is in emerging-threats/ (S31);
+                                  // of an own rule that is a copy, the link of the rule it comes from
+  license: 'DRL-1.1' | 'MIT' | null; // null: an own rule that is not a copy of one of SigmaHQ
   supported: boolean;
   unsupportedReason: string | null;
   buildingBlock: boolean;         // referenced by a correlation with generate: false
@@ -436,13 +439,13 @@ Rule routing uses `logsources` (§5.2). Each parser sets them as follows:
 | `linux_auth`, any other program | `{product: linux, service: auth}` |
 | `nginx_access` | `{category: webserver}`, `{service: nginx}` |
 | `apache_access` | `{category: webserver}`, `{service: apache}` |
-| `windows_event`, Sysmon | the event ID's categories in the Sigma taxonomy (§4.4), then `{product: windows, service: sysmon}` |
+| `windows_event`, Sysmon | the event ID's categories in the Sigma taxonomy (§4.4), and `dns` for event 22 (S25), then `{product: windows, service: sysmon}` |
 | `windows_event`, Security | `{product: windows, service: security}`; event 4688 first `{product: windows, category: process_creation}` |
 | `windows_event`, PowerShell | event 4104 first `{product: windows, category: ps_script}`; then `{product: windows, service: powershell}` |
-| `windows_event`, any other channel | `{product: windows, service: <the channel's Sigma service>}`, or `{product: windows}` for a channel the taxonomy does not name or an event that names neither provider nor channel |
+| `windows_event`, any other channel | `{product: windows, service: <the channel's Sigma service>}`, or `{product: windows}` for a channel the taxonomy does not name or an event that names neither provider nor channel; what Microsoft Defender says about a threat first `{product: windows, category: antivirus}` (S25) |
 | `sysmon` | as `windows_event` for Sysmon; an event from another provider `{product: windows}`; an event that names neither provider nor channel is taken for Sysmon |
 | `syslog` | `{product: <configured for the sender>, service: <program>}`; for `linux`, then `{product: linux, service: auth}` for the `auth` and `authpriv` facilities and `{product: linux, service: syslog}` for the others (§4.5); without a product, `{service: <program>}` |
-| `fortigate` | `{product: fortigate, service: <type>}` for `traffic`, `event` and `utm`; `{product: fortigate}` for anything else (§4.6) |
+| `fortigate` | `{product: fortigate, service: <type>}` for `traffic`, `event` and `utm`; `{product: fortigate}` for anything else; then `{product: fortigate, category: <c>}` for the web filter, DNS, the antivirus and the traffic (S25, §4.6) |
 | `sysmon_linux` | `{product: linux, category: <c>}` for each Sigma category of the event ID (§4.4, §4.7), then `{product: linux, service: sysmon}` |
 | `journald` | Sysmon's entries as `sysmon_linux`; any other entry `{product: linux, service: <program>}`, then `{product: linux, service: auth}` for the `auth` and `authpriv` facilities and `{product: linux, service: syslog}` for the others, as a `linux` syslog sender (§4.5, §4.8) |
 | `m365_audit` | `{product: m365, service: audit}` for every record type (§4.9) |
@@ -590,7 +593,7 @@ Sysmon (`sysmon.ts`) has every event ID that the taxonomy gives a category. Each
 | 15 | `file_stream_create` | file | `create_stream_hash` |
 | 17, 18 | `pipe_create`, `pipe_connect` | file | `pipe_created` |
 | 19, 20, 21 | `wmi_filter_register`, `wmi_consumer_register`, `wmi_binding_register` | configuration | `wmi_event` |
-| 22 | `dns_query` | network | `dns_query` |
+| 22 | `dns_query` | network | `dns_query`, and `dns`, which is for any log of DNS (S25, §5.10) |
 | 23 | `file_delete` | file | `file_delete` |
 | 24 | `clipboard_change` | other | `clipboard_capture` |
 | 25 | `process_tampering` | process | `process_tampering` |
@@ -620,6 +623,8 @@ The Security log (`security.ts`): each event below has an `action`, a `category`
 `user.domain` and `user.id` come with the account. Event 4688 is also `{product: windows, category: process_creation}`, and every Security event gets the field names of pySigma's Windows audit pipeline next to its own, unless the data has them: `Image` (`NewProcessName`), `ParentImage` (`ParentProcessName`), `Details` (`NewValue`), `LogonId` (`SubjectLogonId`). SigmaHQ's process creation rules, written for Sysmon, read event 4688 as a backend with that pipeline would; fields that only Sysmon has (`OriginalFileName`, `Hashes`, `ParentCommandLine`, ...) stay absent, so items that need them do not match. Process ids in hexadecimal (`0x1cf4`) are read into `process.pid` and `process.parent.pid`.
 
 PowerShell: event 4104 (a script block) is `powershell_script_block` (category process) with `{product: windows, category: ps_script}`; the channels' other events are `other`, by service only.
+
+Microsoft Defender (S25): an event about a threat also has `{product: windows, category: antivirus}`. They are eight: that it is there (1006, 1116), that something behaves like one (1015), what was done about it (1007, 1117) and that it could not be done (1008, 1118, 1119). All of them name the threat and where it is.
 
 Fields (`fields.ts`): `EventData` keys become fields as Windows names them, with their spaces removed (`New Value` → `NewValue`, as SigmaHQ's rules write them); the children of the element under `UserData` (Winlogbeat's `user_data`, without `xml_name`) are added the same way. Keys that are not field names (`^[A-Za-z][A-Za-z0-9_]{0,127}$` once spaces are removed: dotted shipper keys, `@timestamp`, `#attributes`, `__proto__`) stay out, at most 256 per event, the first value of a name winning. From the envelope: `EventID` and `Provider_Name` always (they win over data of that name), `Computer` and `Channel` when the data has none (event 104 names the log it cleared in its own `Channel`), and `event.code`, `event.provider` and `winlog.channel`, from which `db/logsources.ts` rebuilds the logsources of a stored event, with Sysmon's `EventType`. An event stored before S13 has no `event.code` and keeps the logsources S5 gave it. Time is `UtcTime`, else `SystemTime`, `TimeCreated`, `@timestamp` or `winlog.time_created`, read as UTC; `host` is the computer, else the ingest context's. ECS-style keys are added next to the Sigma ones (§3.1).
 
@@ -660,7 +665,14 @@ Time: `eventtime` (epoch seconds, milliseconds, microseconds or nanoseconds, by 
 | any other `event` | `firewall_event` | other | unknown |
 | `type=utm` | `utm_<subtype>` | network | unknown |
 
-`user` is `user` (for traffic, also `unauthuser`); `source.ip` is `srcip`, `remip` for VPN logs, or the address in `ui` (`https(203.0.113.9)`). `destination.ip`, `destination.port`, `network.transport` (from `proto`) and `observer.vendor`, `observer.product`, `observer.name` and `observer.serial_number` are added. Logsources are `{product: fortigate, service: <type>}`, the shape SigmaHQ's seven FortiGate rules use (`service: event`). Traffic logs do not get `{category: firewall}`: SigmaHQ's generic firewall rules name their fields `src_ip` and `dst_port`, and mapping field names per source is S25's.
+`user` is `user` (for traffic, also `unauthuser`); `source.ip` is `srcip`, `remip` for VPN logs, or the address in `ui` (`https(203.0.113.9)`). `destination.ip`, `destination.port`, `network.transport` (from `proto`) and `observer.vendor`, `observer.product`, `observer.name` and `observer.serial_number` are added. Logsources are `{product: fortigate, service: <type>}`, the shape SigmaHQ's seven FortiGate rules use (`service: event`). A log that SigmaHQ has rules for no product about also has their category (S25), and the rules find its fields under the names that they use (§5.10):
+
+| Log | category |
+| --- | --- |
+| `type=utm`, `subtype=webfilter`; `type=traffic`, `subtype=http-transaction` | `proxy` |
+| `type=utm`, `subtype=dns`; `type=dns`, as FortiOS 6.0 writes it | `dns` |
+| `type=utm`, `subtype=virus`, when it names what was found (`virus`): a file that was too big to look at is no threat | `antivirus` |
+| any other `type=traffic` | `firewall` |
 
 ### 4.7 Sysmon for Linux (S15)
 
@@ -745,7 +757,8 @@ Reference semantics: the Sigma specification (https://github.com/SigmaHQ/sigma-s
 - One YAML document per file (`yaml` package, `uniqueKeys: true`); multi-document files are unsupported.
 - Required: `title`, `id` (UUID), `logsource` (not for correlations), `detection` with `condition` (or `correlation`).
 - Skip `status: deprecated` and `status: unsupported`.
-- Metadata per §3.3. Rules are compiled once at startup; reloading is out of scope.
+- Metadata per §3.3. The rules of the repository are compiled once, at startup. The ones that are written in the dashboard are added to them then, and again each time that one of them changes (S30, §5.12).
+- `npm run rules:update` brings a newer version of the SigmaHQ rules (S31, [DETECTION.md](DETECTION.md#updating-the-sigmahq-rules)). It takes the folders that `detection/vendor/folders.ts` lists and, of `rules-emerging-threats/`, the rules whose logsource some parser gives (`parsers/given.ts`).
 
 ### 5.2 Logsource routing
 
@@ -759,7 +772,7 @@ Selections:
 - A list of maps: any map matches (OR).
 - A plain list of values (keywords): any value appears in `message` (OR, or AND with `|all`). Keyword values are implicitly wrapped in `*…*` (substring search).
 
-Field names (S11): a rule finds a field without regard to ASCII case, because shippers rename keys: `CommandLine` in a rule matches an event key `commandline`. A key with the rule's exact spelling wins; otherwise the first key in the event's own order that differs only in the case of A to Z. No other character folds, so `İ` or the Kelvin sign never stand for `i` or `k`. This holds wherever a rule names a field: detection items, `fieldref`, `group-by` and `condition.field`, and `npm run rules:lint` compares field names the same way. It costs nothing measurable: the lookup runs only when the exact key is missing and compares lengths first (`docs/decisions/S11.md`, S11-05).
+Field names (S11): a rule finds a field without regard to ASCII case, because shippers rename keys: `CommandLine` in a rule matches an event key `commandline`. A key with the rule's exact spelling wins; otherwise, of the keys that differ only in the case of A to Z, the one that sorts first, so capitals before small letters (S18-S31 review: until then it was the first in the event's own order, which PostgreSQL does not keep, so an event with two such keys could match a rule when it arrived and not when it was read back, or the other way round). No other character folds, so `İ` or the Kelvin sign never stand for `i` or `k`. This holds wherever a rule names a field: detection items, `fieldref`, `group-by` and `condition.field`, and `npm run rules:lint` compares field names the same way. It costs nothing measurable: the lookup runs only when the exact key is missing and compares lengths first (`docs/decisions/S11.md`, S11-05).
 
 Strings:
 
@@ -780,9 +793,11 @@ Strings:
 | `base64offset` | match any of the three offset encodings (pySigma algorithm below); used with `contains` |
 | `utf16le` / `wide`, `utf16be`, `utf16` | encode the value in that encoding before `base64`/`base64offset` (`utf16` adds a BOM) |
 | `cidr` | the field is an IP address inside the given IPv4/IPv6 network |
-| `exists` | `true`: field present and not null; `false`: absent or null |
+| `exists` | `true`: the event has the field, whatever it says, also nothing; `false`: it does not |
 | `lt` / `lte` / `gt` / `gte` | numeric comparison; non-numeric field values never match |
-| `fieldref` | the field equals the value of the field named by the value (case-insensitive) |
+| `minute` / `hour` / `day` / `week` / `month` / `year` | that part of a date, as the event has it written, without converting its time zone. Alone it has to be the number; with `lt`, `lte`, `gt` or `gte` after it, it is compared. Weeks are those of ISO 8601. What is not written as `2026-12-23 22:15:19` or `2026-12-23T22:15:19Z` never matches |
+| `fieldref` | the field equals the value of the field named by the value (case-insensitive). With `contains`, `startswith` or `endswith` after it, that value is somewhere, at the beginning or at the end; an empty one is nowhere |
+| `neq` | the opposite of the rest of the item: none of the values, or not all of them with `all`. As in pySigma, a field that is not there is different too. Not for keywords |
 | `expand` | unsupported (placeholders) |
 
 `base64offset` (pySigma):
@@ -819,17 +834,21 @@ Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `mo
 - Compile `|re` patterns with a linear-time engine (`re2-wasm`). Patterns RE2 cannot express (backreferences, lookaround) make the rule unsupported. If `re2-wasm` proves unusable, fall back to native `RegExp` with a 4,096-character input cap per field plus a static ReDoS check, and record the decision.
 - Truncate every field value to 8,192 characters before matching (`message` is already truncated at ingest).
 - Precompute lower-cased patterns at compile time; lower-case event values once per event (cache per field).
+- Run a regex only where it can match: the texts that every match of it has are read from the pattern (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from a pattern asks for nothing.
 - Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
+- The memory of RE2 is 16 MB and nothing gives it back. When it is full another one is started, and the expressions are compiled again in it as they are used (`sigma/re2.ts`, S30-10).
+- Linear is not cheap. A counted repetition after something short, like `a.{1,200}b`, makes RE2 follow hundreds of places for each character. What an expression that somebody writes in the dashboard can cost is counted, and one that costs too much is refused (§5.12).
 
 ### 5.7 A rule over the stored events (S21)
 
 The page of a rule can look for it in what is stored: from before it was there, or while it was disabled. `packages/server/src/hunts.ts` runs it, one at a time.
 
-- **The engine is the live one** (`detection/hunt.ts`): another instance of it, with only the rule and, for a correlation, those it refers to. A disabled rule runs the same. A correlation is also given the events from before the period, as far back as its window reaches with those of the rules it chains on, and only the matches whose last event is inside the period count.
+- **The engine is the live one** (`detection/hunt.ts`): another instance of it, with only the rule and, for a correlation, those it refers to. A disabled rule runs the same. A correlation is also given the events from before the period, as far back as its window reaches with those of the rules it chains on, and only the matches whose last event is inside the period count. One that time decides (§6) is decided up to the end of the period, and a silence counts when it was complete inside it. Its windows begin with the first event that is read, so they can be divided otherwise than they were live.
 - **PostgreSQL leaves out what cannot match** (`db/hunt-events.ts`). `saidByDetection` reads from the rule what an event has to say to match it, whatever the field: the values of each selection, all or any of them, joined as the condition joins them. A `not`, a regular expression, a comparison and an address range say nothing. The whole words of those values, and how the last one begins, are looked for in the index of §8.7, all in one question, together with the sources whose events the rule can read (`sourcesFor`). What comes back can be more than what matches and never less, and the engine decides.
 - **In order, a day at a time.** The events of a day come through a cursor, 200 at a time, in the order the pipeline gives them live (§6.2), and between two pages the server attends to the rest. Each day is a transaction of its own, so its table is free once it is read, and PostgreSQL has five minutes for it.
 - **What it leaves** is a row in `hunts` (migration 015), the last one of each rule: how far it got, how many events the rule was given, how many matched, how many alerts that would be if nobody closed any (§7), when the first and the last happened, the matches by hours, or by days past three days, with the midnight of whoever asked, and the newest 50 with the time and the id of their last event. While it runs, the row is written twice a second at most.
 - **It raises no alerts,** and touches neither the live windows nor the count of the rule.
+- **It leaves out what an exception would** (§5.9, S26): those of the rule and the ones for every rule, as they were when it began. How many matches that was is in `left_out`, apart from the ones it found, and the exceptions do not count them.
 - **It ends.** Stopping it or closing the server cancels its query in PostgreSQL, and what it had found stays, as `stopped`. One that a server left `running` becomes `stopped` when the next one starts.
 
 ### 5.8 Why a rule raised an alert (S21b)
@@ -840,12 +859,124 @@ The page of a rule can look for it in what is stored: from before it was there, 
 - **What counts is what the condition needed.** Of an `or`, or of `1 of`, the parts that hold; of a selection with several alternatives, the first that matches. What a `not` leaves out is no reason: that the rule has exceptions, and the event is none of them, is said once (`exceptions`). A few rules have nothing but exceptions, and then there are no reasons to give.
 - **It is about one event,** the newest of the alert that the rule matches (`eventId`).
 - **A reason** has the field, or null for the whole line; how it is compared (`REASON_KINDS` in `packages/shared/src/why.ts`); what the rule looks for that is there, up to five values of a list; whether it is written in base64 or UTF-16; and what the event says, in parts: text, with a flag for what matched, or how many characters are left out. Of a long value it keeps 60 characters on each side of a match.
+- **When the log calls the field otherwise** (§5.10) the reason has both names, the one of the rule and those of the event (`from`), and of a field with several values it shows the one that matched (S25).
 - **Where it is in the value** comes from `locatePattern`, the same walk as `compilePattern` with the places kept, and from the first match of a regular expression. The few letters that change length in lower case, as `İ`, leave the reason without its place.
-- **For a correlation** it says what it counts or waits for: how many, of what, within how long, of which rules, and the fields that its events have in common with their values.
+- **For a correlation** it says what it counts, adds up or waits for: the number that it takes, of what, within how long, of which rules, and the fields that its events have in common with their values. The value of an alias is not there: which rule an event is of is not known here, and each has its own field for it.
+
+### 5.9 Exceptions and levels (S26)
+
+An exception says what is normal here, so that a rule raises no alert for it. People write them from an alert, from the page of a rule or from the page of exceptions, and the engine applies them (`packages/server/src/detection/exceptions.ts`).
+
+- **It decides about alerts, and about nothing else.** The engine looks at the exceptions when a rule is about to raise its alert. The rule matched all the same, so a correlation goes on counting what an exception of one of its rules leaves out, and has its own (S26-01). A building block raises no alerts and has none. The alerts of monitors (§7.1) do not come from the engine and are not affected.
+- **What it says.** Its rule, or null for every rule, and from one to ten conditions, all of which have to hold. Each one has a field, with the name that the event shows, how it is compared, and up to fifty values, of which one is enough: `is`, `starts`, `ends` and `contains`, without regard to case, or `network`, which takes an address or a network of `/8` at the widest (`/16` in IPv6). A value is what it looks like: `*` is an asterisk. A part of a value has three characters at least. A field that the event does not have fulfils nothing.
+- **For a correlation,** what is looked at is what its events have in common: the fields of its `group-by`, with one value each. The API takes no other.
+- **It ends,** one year after it was written or renewed at most, and ninety days when it is for every rule. It leaves out what happened before its end, by the detection time (§6.2), whenever that arrives. Somebody can end it before, and then it leaves out nothing from the next event on.
+- **The first one that holds is the one that counts,** those of the rule before the ones for every rule, and the oldest first. Each has how many times it kept a rule quiet and when the last one was.
+- **Those numbers are written with the alerts** of the same events, in one transaction (`AlertSink.upsert`). What a write that failed had waits for the next one, added up, one number for each exception, and holds back neither an alert, nor a request, nor a checkpoint. After a restart, what came after the last checkpoint is counted again (§6.3).
+- **The engine has what is stored.** A change is written first, with its row in the audit log, and then the rule catalog reads the exceptions again and gives them to the engine, which uses them from the next event on. If that reading fails, the change is there all the same and the next batch reads them before its first event.
+
+**What it would have done** (`db/exception-reach.ts`). `POST /api/exceptions/reach` tries one that is being written on the alerts of the last thirty days: the newest 500, with the events that each one holds. An alert is covered when all of its events fulfil the conditions, and it holds the events of all its matches: it keeps those of the first hundred, so one that counts more is not covered, because nobody can say what the others were (S18-S31 review). For a correlation the values come from its deduplication key, and when that can be read in two ways the alert is not covered. The same is what closes the open alerts when somebody asks for it with the new exception.
+
+**The noise** (`db/noise.ts`). `GET /api/noise` has the ten rules with the most alerts in the last 7, 30 or 90 days, of those that have more than one: how many of the closed ones were a false alarm or something normal, and the host, the user and the address that are in more than half of them.
+
+**The level.** A rule can have another level here than the one its author gave it (`rule_state.level`). Its alerts take it from then on, and those that exist keep theirs. `RuleMeta` has the two.
+
+### 5.10 What the rules call a field (S25)
+
+SigmaHQ's rules for a proxy, for DNS, for an antivirus and for a firewall are for no product. They ask for `c-useragent` or `query`, where FortiOS writes `agent` and `qname`. pySigma has a processing pipeline for each product, which writes a rule again with its names. Here a rule is compiled once and looks at the events of every source, so it is the event that answers to both names (`packages/server/src/detection/mapping.ts`).
+
+| Rules for | Log | The rule asks for | The log has |
+| --- | --- | --- | --- |
+| a proxy | FortiGate: web filter and HTTP transactions | `c-uri`, `cs-uri` | `url`. When that is only the path, as in older versions, also the whole address, with `hostname` and the scheme that `service` says |
+| | | `c-uri-stem`, `cs-uri-stem`, `c-uri-query`, `cs-uri-query`, `c-uri-extension` | that part of `url` |
+| | | `cs-host`, `cs-method`, `cs-referrer` | `hostname`, `httpmethod`, `referralurl` |
+| | | `c-useragent` | `agent`, or `useragent` |
+| | | `sc-status` | `statuscode`, which only the HTTP transactions have |
+| DNS | FortiGate: DNS filter | `query`, `record_type` | `qname`, `qtype` |
+| | | `answer` | each address in `ipaddr` |
+| DNS | Sysmon, event 22 | `query` | `QueryName` |
+| an antivirus | FortiGate: antivirus | `Signature`, `Filename` | `virus`, `filename` |
+| an antivirus | Microsoft Defender | `Signature` | `ThreatName` |
+| | | `Filename` | each place in `Path`, without the kind in front of it (`file:_`) |
+| a firewall | FortiGate: traffic, and its other three logs | `src_ip`, `src_port`, `dst_ip`, `dst_port` | `srcip`, `srcport`, `dstip`, `dstport` |
+
+- **Only the rules see these names.** An event is stored, searched and shown with those of its log. They are worked out when a rule looks, so what was stored before S25 has them too, and a rule can run over it (§5.7).
+- **Which ones an event has** depends on its source and on the category that its parser gave it (§4). For the names of the table only what the table says counts. No log writes a field with one of them, so an event that has one is of somebody who found how to write in the log, and it would hide the true one.
+- **A field can have several values** (`EventView.each`). Some rules look for the whole address in `c-uri` and some for the path alone, and Defender writes in one text every place where a threat is. What a rule asks for has to hold for one of the values, with `|all` everything for the same one, and a filter leaves the event out when it holds for one. Elasticsearch and Splunk read a field with several values in the same way. `group-by`, `condition.field` and the exceptions (§5.9) take the first.
+- **What the log does not say is absent.** FortiOS writes an empty field for what it did not see, and that is not the same as a request without a user agent. The rule that looks for one, `proxy_ua_empty.yml`, finds nothing in these logs.
+- **The words of a value are words of the event,** all but the first and the last, which can be cut. So PostgreSQL finds what a rule needs by its words as for any other (`db/search-sql.ts`).
+- **Limits.** Of a text that is a list, as much as of any field (§5.6) and a hundred values.
+
+How many rules there are of each category, and what they ask for that none of these logs has, is in [rules-report.md](rules-report.md). `network/firewall/` is the only folder of SigmaHQ for these categories that is not here: it is one rule about every connection to ports like 80 (S25-05).
+
+### 5.11 What the rules have to look at (S29)
+
+A rule finds nothing when no log of the kind that it asks for arrives, and nothing says so. Without Sysmon or process auditing on Windows, half of the rules are on and see nothing. `GET /api/coverage` says which rules wait for a log and what somebody would have to connect (`packages/server/src/detection/coverage.ts`).
+
+**Feeds.** A feed is what somebody connects: a program or a log to turn on, in one kind of machine or service. `parsers/given.ts` has every logsource that a parser gives, with its feed, so what a rule waits for comes from the parsers and not from a second list.
+
+| Feed | What it is |
+| --- | --- |
+| `windows_sysmon`, `windows_security`, `windows_powershell` | Those logs of Windows |
+| `windows_channels` | Its other logs: System, Application, Microsoft Defender and the rest |
+| `linux_sysmon` | Sysmon for Linux, by syslog or the journal |
+| `linux_logs` | The other programs of Linux |
+| `web_access`, `fortigate`, `m365` | The access log of nginx and Apache, a FortiGate, Microsoft 365 |
+
+- **What is written down.** Of each event that is accepted, the logsources of the rules that it has, with its feed: `windows_sysmon windows||dns_query` (`detection/arrivals.ts`). They are kept for each stream with the last day that something like it arrived (`ingest_streams.arrivals`, §8.1), once a day each. The logsources of the event itself are not kept: a line can say that it is of any program, and the rules ask for 81.
+- **When a rule has something to look at.** Somebody who has sent anything in the last 7 days has sent a log of its kind in the last 30. Some kinds are rare, and a laptop that has been off for a week sees nothing. A correlation that counts needs one of its rules to have logs, and one that waits for all of them to match, all.
+- **Logs that come only when something is wrong.** The rules for an antivirus look at the threats that Microsoft Defender found. They are ready when its log arrives, which has something every day, and not when it finds the first one.
+- **What it does not say.** That something arrives is not that all of it does: a configuration of Sysmon that leaves out a folder sends processes all the same.
+- **By hand.** What somebody uploads and what the command line reads counts, because the rules look at it. It is of no machine, and the page says so.
+- **In the matrix,** `waiting` is how many of the rules of a technique have nothing to look at. The view of coverage colors a cell by the others, and one whose rules all wait is drawn apart.
+
+### 5.12 Rules written in the dashboard (S30)
+
+Until S30 a rule was a file of the repository, and writing one meant changing the installation. Now somebody who is signed in writes it in the dashboard: from nothing, from an event, or as a copy of another rule. It is the text of a Sigma rule, it runs on the same engine as the others, and it is kept in the database (§8.10). `routes/own-rules.ts` has the requests.
+
+**What is wrong with a text** (`detection/check.ts`, `check-text.ts`). `POST /api/rules/check` answers with a list of problems. Each one has a code, what it is about as it is written, its line and, when it is a word that looks like another, what was probably meant. The dashboard says it in its language, with one sentence for each code, and the server never sends sentences.
+
+- **An error** is what stops the engine from reading or running the rule. A text with one is not kept, so there is no rule that is on and cannot run because of how it is written. The check and the engine agree on every rule of the repository, and a test says so.
+- **A warning** is what is probably a mistake and does not stop the rule: a key that Sigma does not have, a selection that the condition does not use, a field that neither the last events of those logs nor other rules have, logs that nothing brings, and what `npm run rules:lint` looks for ([DETECTION.md](DETECTION.md#rule-lint)).
+- **What the engine understands** goes with it when there is no error: its level and techniques, whether its logs arrive (§5.11), and which rules would raise no alerts of their own because of it.
+
+**What it would find** (`trials.ts`, `detection/tried.ts`). `POST /api/rules/try` runs a text that nobody has kept, and writes nothing down. It takes the events of the last days, one event, or a line that somebody pastes. With the last days it looks at an hour, then at a day and then at a week, and answers with the longest one that there was time for in four seconds. When nothing matches it shows the event that comes closest, with each thing that the rule asks for next to what the event says there. A rule can be tried before it has a title.
+
+**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its expressions go in another memory of RE2 and its field names in another table, and both go away with it. Each pause of whoever writes leaves nothing behind.
+
+**What it may cost.** The rules look at texts that an attacker chooses, and nothing can stop RE2 once it looks at one. So what the expressions of a rule can cost is counted from how they are written (`sigma/regex-cost.ts`, S30b-06), before any of them is compiled. All of them together can cost 4,000, and a rule that goes over that has an error with its line.
+
+| In an expression, with its counted repetitions written out | Costs |
+| --- | ---: |
+| A character, or a class of them | 1 |
+| A class of Unicode, like `\pL` | 200 |
+| Each one of a counted repetition that is at the beginning, like `.{1,100}x` | 6 more |
+| Each one of any other, like the one of `a.{1,100}x` | 40 more |
+
+RE2 takes a time in proportion to the places of the expression that it has to follow at once. A repetition that comes after something can have begun at any of the last characters, and each of those is a place. One that is at the beginning is always in the first places of it, and RE2 remembers what it did for each number of them.
+
+Five of the 102 rules of the repository that have expressions cost more than 4,000. What a copy of one of them has from it does not count. A rule that is being changed can cost as much as it already does.
+
+The numbers come from 689 expressions at random that cost a bit less than the limit, each with seven texts of 8,192 characters, which is the most that a rule looks at. Half of them take less than 20 ms with their worst text, and one of every twenty takes some two seconds or more. With texts made for each one, `powershell.{1,97}x` takes 0.3 s, `a.{1,97}x` takes 2 s, and the worst that was found, `\W?\S{0,80}x`, takes 6 s. The slowest of the rules of SigmaHQ takes 1 s.
+
+**Keeping one.**
+
+- A new rule is **off**. Somebody turns it on, which is another request and another row of the audit log.
+- A change counts from the next event on, and a rule that was on stays on. What a correlation had counted stays when it still asks for the same, and is forgotten when it does not (`correlationFingerprint`).
+- A change says from which version it was begun. When that is not the last one it is refused with `409`, so nobody undoes what another person did without knowing.
+- A change or a deletion that would leave another rule unable to run is refused, and the answer names them.
+- Deleting a rule ends its exceptions and forgets its state and its last hunt. Its alerts stay, with the author and the licence that they had.
+- The changes go one at a time in the server. If the database stops answering right after one, the engine cannot read it: the answer is `503`, the change is stored all the same, and the pipeline reads it before its next batch.
+
+**Next to the rules of the repository.** `addRules` makes a new rule set from the one that was compiled at startup and the own rules, which takes 9 ms with one and 255 ms with the 500 that there can be. When a version of Ámbar brings a rule with the id of an own one, the own one is the one that runs. A name that two rules have is that of the repository. A rule that could run and cannot any more, because a newer version of Ámbar came with other rules, stays: the list shows it as one that does not run, and the log names it.
+
+**Correlations.** An own correlation can count what any rule finds. The rules that it refers to raise no alerts of their own only while it is on (D-010 with S30-05), because it was somebody here who decided it, and turning it off leaves everything as it was.
+
+**A copy of a rule of SigmaHQ** begins with what the DRL 1.1 asks to keep: its author, a link to it and the licence, and `related` with its id. While `related` says that it is made from that rule, taking away any of the other three is an error (`attribution`), so its alerts say whose rule it was.
 
 ## 6. Correlation engine
 
-Format: the Sigma correlation rules specification (subset). Example:
+Format: the Sigma correlation rules specification 2.1.0. Example:
 
 ```yaml
 title: SSH brute force from a single source
@@ -879,13 +1010,32 @@ Semantics:
 - Chaining: when a referenced correlation fires, that firing counts as one match for the outer correlation, at the time of its last contributing event and with the group-by values of its group. The inner rule's `group-by` must contain every field of the outer `group-by`. Evaluate correlations in dependency order.
 - `group-by` values come from `fields`; an event missing a group-by field does not take part in that correlation. Group key format: `field=value` pairs joined by `,` in the declared order.
 - `timespan`: integer plus `s`, `m`, `h` or `d`.
-- `event_count`: number of matches for the group within `[t − timespan, t]`.
-- `value_count`: number of distinct values of `condition.field` within the window.
-- `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order.
-- `condition` operators: `gt` and `gte` only (several combine with AND), evaluated after each new match. `lt`, `lte` and `eq` (absence-style rules) are unsupported in this version.
+- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below).
+- `value_count`: number of distinct values of `condition.field` within the window. Several fields count as one value, all of them together.
+- `value_sum`, `value_avg`, `value_median` and `value_percentile` (S24): of the numbers in `condition.field`. `condition.percentile` is 0 to 100, and the median is the percentile 50; between two numbers it takes the part of the way, as PostgreSQL's `percentile_cont` does. A number is a decimal one, with a sign, a fraction or an exponent; a match whose field says something else does not take part.
+- `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order. With a `condition`, it is about how many different rules did (S24), and `temporal_ordered` counts the steps of the longest run that is in order.
+- `condition` operators: `gt`, `gte`, `lt`, `lte`, `eq` and `neq`; several combine with AND. A condition that no number meets makes the rule unsupported, and so does an operator that the type cannot use: a rule that would never say anything has to say it when it is loaded.
+- `aliases` (S24): a name for what the events of each rule call differently, usable in `group-by` and in `condition.field`. It has to give a field for every rule that the correlation lists, by `name` or `id`.
 - When a correlation fires, emit one candidate linking the contributing events (at most 100), then clear that group's window so the next alert needs a fresh window.
 - `generate` (default `false`): when false, the Sigma rules it references are building blocks and do not create alerts of their own. A Sigma rule is a building block only if every correlation that references it has `generate: false`. Referenced correlation rules keep alerting either way (Centinela's choice, D-010; pySigma silences them too).
 - Event time only: the engine never reads a clock. The pipeline hands it events in order with their detection time (§6.2). An event that still arrives out of order is accepted up to 60 s behind its group's newest match; older ones are stored but ignored by correlation. A group is evicted one `timespan` after it last took a match, counted on the watermark (the newest detection time seen). For events in order that is the match's own time. A late match is evaluated with the watermark already ahead of it, so its group stays open for one `timespan` from that moment: a machine whose clock is behind, or one sending what it held back during an outage, keeps its windows from one request to the next (`docs/decisions/S12.md`, S12-07).
+
+**What decides a correlation (S24).** "Ten or more" is true from the tenth match on, and the match that makes it true can say so. "Fewer than ten" is true of every window when its first match comes, and only its end can tell. So there are three ways (`decidedBy`, worked out when the rule is loaded):
+
+| The condition | What decides | The window |
+| --- | --- | --- |
+| Only `gt` and `gte`, for what grows with each match: `event_count`, `value_count`, `value_sum` and both temporal types | The match that reaches the number | Slides: `[t − timespan, t]` at each match |
+| One that only zero meets: `lt: 1`, `lte: 0`, `eq: 0` | A silence: a whole timespan after the last match of the group | From that match |
+| Any other: upper limits, ranges, `eq`, `neq`, and every average, median and percentile | The end of a window, once | Begins with the first match of the group and lasts one timespan; the next one begins with the next match |
+
+- **A group is known from its first match.** A backup that never ran is no group, and the rule says nothing of it. Once it ran, a day without it is told.
+- **Time is event time here too.** What ends is decided when the detector's clock, which the events of every source move, gets there. That is before the event that moved it is evaluated, and in the order in which things ended. A group whose own events are far behind that clock is also decided by them. If nothing arrives from anywhere, nothing is decided: that is what the monitor of silent hosts is for (§7.1), which reads the server's clock.
+- **Each decision waits a minute more,** or a timespan when that is less, for the events that arrive late. So a silence that is only some seconds longer than the timespan can go untold.
+- **Once each.** A window that meets the condition fires when it is decided, and one that zero would meet too, as `lt: 5`, does not fire again for the silence after it. When the window had enough and then nothing comes for a whole timespan, that fires.
+- **The alert of a silence** links the last events that there were, and `lastSeen` is the end of the timespan without any. The candidate also says since when (`silentSince`).
+- **Chaining works the same.** A silence, or a window that ended, is a match of the outer correlation at that time.
+- **A rule that is disabled is not a silence.** While one of the rules it refers to is, a correlation that time decides takes no matches and forgets what it had.
+- **What is kept of a group is bounded.** A thousand matches one by one (`correlation/state.ts`). When there can be more, a sum keeps up to a thousand and joins those of each five hundredth of the timespan past that, so what leaves the window can leave that much later (`tally.ts`). A window keeps its count, its sum, up to 1,001 different values, and the numbers of a percentile: a thousand of them exactly, and past that one of every two for both, so the answer is within one percent of the numbers around it up to a million (`window.ts`, `numbers.ts`).
 
 ### 6.1 Centinela's rules
 
@@ -960,7 +1110,7 @@ With several machines sending at the same moment, batches interleave, and three 
 
 Correlation windows and the reorder buffer live in memory (D-003). The server saves them so that a restart does not lose them (`detector_checkpoints`, §8.1).
 
-- The snapshot holds, per correlation rule with open windows, its groups with their matches and the watermark at which each last took one; the ids and detection times of the buffered events; the last released order key; and the newest detection time. A rule's state is keyed by its id and a fingerprint of its correlation block (type, rules, `group-by`, timespan, thresholds, field), so state saved for a rule that changed or disappeared is dropped and the rest is kept.
+- The snapshot holds, per correlation rule with open windows, its groups with their matches, or what is kept of them, and the watermark at which each last took one; the ids and detection times of the buffered events; the last released order key; and the newest detection time. A rule's state is keyed by its id and a fingerprint of its correlation block (type, rules, `group-by`, timespan, thresholds, field and, when a rule uses them, the other limits, the percentile, more fields and the aliases), so state saved for a rule that changed or disappeared is dropped and the rest is kept.
 - The snapshot is JSON, compressed, with a version. A snapshot of another version, or one that fails validation (its shape, a time no date can hold, a timestamp that is not a date), is not used: the detector starts clean and the position is kept.
 - The server writes the checkpoint when it shuts down cleanly (after the last request, before the pool closes) and every `DETECTOR_CHECKPOINT_SECONDS` while something changed. The command line and the demo keep their state for the length of a run and never write one.
 - On start (`Pipeline.restore`, which `ingest` waits for) the server restores the snapshot, reads the buffered events back by id, then reads every event stored after the checkpoint's position by a stream that is not the command line's, in id order, and hands them to the buffer. On its first start against a database it only marks the newest stored event as its position. The position means every event with a greater id, so the ids of this run follow those already stored (§8.5).
@@ -973,6 +1123,8 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 
 - Dedup key: `ruleId|groupKey` for correlations; `ruleId|host|<entity>` for single-event rules, where entity is the first present of `source.ip`, `user.name`, `Image`, otherwise empty.
 - Suppression: if an alert with the same dedup key is `new` or `acknowledged` and its `lastSeen` is within 15 minutes of the new match, increment `count`, extend `lastSeen`, add event links (at most 100) and merge entities; otherwise create a new alert. S4 enforces this inside a transaction.
+- Exceptions (S26, §5.9): what one leaves out raises no alert and adds nothing to one that exists.
+- Level: the one the rule has here when the alert is created. An alert keeps its level when that of its rule changes.
 - Lifecycle: `new` → `acknowledged` → `closed`. Closing requires `resolution`. `closed` → `new` (reopen) is allowed. Every change updates `updatedAt` (and, after S6, writes the audit log).
 - Sorting weight: informational 1, low 2, medium 3, high 4, critical 5.
 
@@ -1087,7 +1239,8 @@ CREATE TABLE ingest_streams (
   last_event_ts  timestamptz,
   accepted       bigint NOT NULL DEFAULT 0,
   rejected       bigint NOT NULL DEFAULT 0,
-  late           bigint NOT NULL DEFAULT 0
+  late           bigint NOT NULL DEFAULT 0,
+  arrivals       jsonb                                -- what it sends, with the last day of each (S29, migration 018)
 );
 CREATE UNIQUE INDEX ingest_streams_path_idx
   ON ingest_streams (tenant_id, kind, token_id, source, host) NULLS NOT DISTINCT;
@@ -1107,6 +1260,7 @@ CREATE TABLE detector_checkpoints (
 
 - **Organizations.** Centinela has one organization until S38. The column arrives early because adding it late means migrating every table and reviewing every query: every table created from migration 004 on has `tenant_id`, and its unique keys start with it. `packages/shared` exports the id of the default organization as `DEFAULT_TENANT_ID`. Migration 010 (S19) added it to the tables that existed before (`events`, `alerts`, `alert_events`, `rule_state`, `ingest_tokens`, `audit_log`, `admin_sessions`); of their keys only that of `rule_state` had to change, since the others are ids or hashes. `events` has no foreign key for it, as it has none for its stream: a check on every event stored would say nothing its stream does not. Until S38 no code path reads or writes another organization: `tenant_id` is a column, not yet a security boundary, and nothing may present it as one.
 - **Streams.** A stream is one delivery path: who sent the events, for which source and host. A row is created on first use, and its counters and last signal are updated once per ingest call, after its events are stored; a failure there is logged and does not fail the call (S16-R15). `events.stream_id` answers "which credential delivered this event", which is what an analyst needs after a token is found compromised, and it tells the server's events from the command line's when a checkpoint is restored. `token_id` is null until S11 passes the token of a request to the pipeline.
+- **What it sends** (`arrivals`, S29, §5.11) is `{"windows_sysmon windows||dns_query": "2026-12-23"}`: by feed and logsource of the rules, the last day by the server's clock. Each is written once a day, so most calls do not touch it, and there are as many as the logsources that the rules of the repository ask for. Null means that the stream has sent nothing since migration 018.
 - `host` is a query parameter, so the holder of a token chooses how many rows it creates: a token may own at most 1,000 streams, and the request that would create one more is `403`. Since S11 the router passes the id of the stored token that authenticated the request, so the bound counts per token; `INGEST_TOKEN` has no row, its streams have a null `token_id` and share one bound.
 
 ### 8.2 Token scope (S11, migration 005)
@@ -1271,7 +1425,7 @@ CREATE INDEX events_words ON events USING gin (event_words(source, host, ..., me
 - **What a search may take of the database** (`search-reader.ts`): 20 seconds for each statement (`422` past that, with what to do), four at the same moment and forty waiting (`503` with `Retry-After` past that), and nothing once whoever asked has left: closing the page or typing something else stops its statement. Storing events uses the same ten connections, and this leaves it six.
 - **PostgreSQL's JIT is off** for the server's connections. Compiling a plan with a part for each day of a month took four times as long as running it.
 - **The values of a field** (`GET /api/events/values`) are counted in the 100,000 newest events that a search finds, and the answer says when those are not all.
-- **A file** (`GET /api/events/export`) takes the 100,000 newest and its name says when there were more. It is written as it is read. In CSV a cell that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, a tab or a line break first) gets an apostrophe in front; NDJSON has every field of each event, as it is. Taking one is a row in the audit log, with the search and how many events left.
+- **A file** (`GET /api/events/export`) takes the 100,000 newest and its name says when there were more. It is written as it is read. In CSV a cell that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, a tab or a line break first) gets an apostrophe in front, and so does one of those marks after a semicolon, a tab or a line break inside a value, where a spreadsheet that divides cells by semicolons would begin another cell; NDJSON has every field of each event, as it is. Taking one is a row in the audit log, with the search and how many events left.
 - **Saved searches** (`saved_searches`, 200 at most) belong to everyone who uses the dashboard and hold what to look for, not when. Saving and removing one are rows in the audit log.
 
 ### 8.8 The archive (S22, migration 016)
@@ -1304,12 +1458,48 @@ CREATE TABLE event_restores (   -- one row for each day somebody asked back
 - **What cannot be written stays in the database.** With the folder missing, full or closed to the server no day leaves, whatever the policy says. The log and the Events page say it, and after an hour an alert does (§7.1). A day with an event that cannot be read stays too, and the others leave.
 - **An empty folder is not the archive.** That is what a disk leaves in its place when it is not mounted, and what is written there is lost when it is. So the last file that was noted has to be in the folder before another one is written.
 - **A day can have more than one file.** Its events that arrive once it left go to `events_other` (§8.5), and to a file of their own when they leave from there: `events-2026-09-23.2.ndjson.gz`. An event can be in two files, and counts once when they come back.
-- **A day comes back whole and to its place,** so searches, counts, rules over the history (§5.7) and alerts find its events like any other. The days that were asked for come one after another, the newest first. Each file is checked against its SHA-256 before any of it is used, and each line has to be an event of that day. They are loaded in a table that nobody reads, `loading_20260923`, with its indexes built at the end. Then one transaction puts it in its place, with the events of that day that the database had. When what fails is not about the files of a day, as a disk that is full or a database that goes away, those behind it do not come either, and the page says so. Whoever stops it, or closes the server, stops it in PostgreSQL too, and a server that was killed begins the day again.
+- **A day comes back whole and to its place,** so searches, counts, rules over the history (§5.7) and alerts find its events like any other. The days that were asked for come one after another, the newest first. Each file is checked against its SHA-256 before any of it is used, and each line has to be an event of that day. Since the S18-S31 review the bytes that are loaded are the ones that are compared, in one reading, so a file cannot be changed between the two; only a regular file is read, opened without following a link, and a file is written new, never through a link or into one that was there; two files that tell the same event in two ways are refused; and of an event that the database already has, the database's copy stays. They are loaded in a table that nobody reads, `loading_20260923`, with its indexes built at the end. Then one transaction puts it in its place, with the events of that day that the database had. When what fails is not about the files of a day, as a disk that is full or a database that goes away, those behind it do not come either, and the page says so. Whoever stops it, or closes the server, stops it in PostgreSQL too, and a server that was killed begins the day again.
 - **The policy is not about the days that are back.** They do not count for `EVENT_RETENTION_GB` nor leave by their age. They leave when their time is over, or before if somebody lets them go. One that did not change leaves at once, because its files have it. One that got more events is written whole again, and the new file takes the place of the others.
 - **The folder says what it has.** The server reads the manifests when it starts and notes the files that the database does not know. So an archive can go to another machine, or be read after the database was lost. If the folder is not ready then, it looks again every ten minutes.
 - **It is written down.** `events.expire` says `archived: true`. Asking for days and letting them go are rows too, `events.restore` and `events.release`, with who did it and which days.
 
 Going down from migration 016 leaves the files where they are, and going up again notes them. The days that are back stay in the database and leave with the retention.
+
+### 8.9 Exceptions (S26, migration 017)
+
+```sql
+CREATE TABLE rule_exceptions (
+  tenant_id uuid NOT NULL, id uuid NOT NULL, -- together, the primary key
+  rule_id text,                 -- null when it is for every rule
+  conditions jsonb NOT NULL,    -- [{ "field", "kind", "values" }], checked with zod when it is read
+  reason text NOT NULL,
+  created_by text NOT NULL, created_at timestamptz NOT NULL,
+  until timestamptz NOT NULL,   -- by the time of the events
+  ended_by text, ended_at timestamptz, -- when somebody ended it before
+  left_out bigint NOT NULL DEFAULT 0, last_left_out timestamptz
+);
+ALTER TABLE rule_state ADD COLUMN level text;   -- null is the one of the author
+ALTER TABLE hunts ADD COLUMN left_out bigint NOT NULL DEFAULT 0;
+```
+
+No row is ever deleted, and only the reason, the end and the numbers change (S26-08). At most 500 are in force at the same time. The engine also has those whose time is over, for the events that arrive late, but not the ones that somebody ended. One that asks for something this version does not know, because a newer one wrote it, leaves out nothing and is not shown, and the log names it.
+
+Going down from migration 017 brings back the alerts that they left out, for what happens from then on. The rows of the audit log stay.
+
+### 8.10 Rules written in the dashboard (S30, migration 019)
+
+```sql
+CREATE TABLE own_rules (
+  tenant_id uuid NOT NULL, rule_id text NOT NULL, -- in lower case
+  version integer NOT NULL,     -- 1, 2, 3...; with the two before, the primary key
+  source text,                  -- the YAML as somebody wrote it; null: it was deleted then
+  written_by text NOT NULL, written_at timestamptz NOT NULL
+);
+```
+
+One row for each text that a rule has had, and the last one is the rule. No row is ever changed or deleted, so what a rule looked for when it raised an alert can always be known. Two changes at the same moment ask for the same version, and the primary key lets one in. A rule with the id of one that was deleted goes on from its last version. At most 500 are there at the same time, of 60,000 characters each.
+
+Whether it is on and its level are in `rule_state`, as for any other. Going down from migration 019 leaves an installation without these rules. Their alerts stay, and the rows of the audit log too.
 
 ## 9. HTTP API
 
@@ -1332,16 +1522,30 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8) |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
-| `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `cursor`, `limit` | page of `RuleMeta & { matches: number }` |
-| `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string }` (YAML text) |
-| `PATCH /api/rules/:id` | enable or disable | body `{ enabled }` | `RuleMeta` |
+| `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
+| `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string, waiting: boolean, own }` (YAML text). `own` is null for one of the repository; for one of the dashboard, `{ version, createdBy, createdAt, changedBy, changedAt }` (S30) |
+| `PATCH /api/rules/:id` | enable or disable; the level of its alerts (S26, §5.9) | body `{ enabled?, level? }`, one of them at least; `level: null` gives back the one of its author | `RuleMeta` |
+| `GET /api/rules/new` | the text to begin a rule with (S30, §5.12) | `from` (a rule to copy) or `event` (one that it has to match), not both; `language` (`en`, the default, or `es`), for its comments | `{ source }`; `404` when the rule or the event is not there |
+| `POST /api/rules/check` | what is wrong with a text, and what it would do (S30) | body `{ source, id? }`; `id` when it is another text for that rule | `{ problems: [{ severity, code, detail, suggestion, line }], rule: RuleMeta, logs: { arrive, feeds }, silences: [{ id, title }], fields }`; `rule` and `logs` null while there is an error |
+| `POST /api/rules/try` | what a text would find; keeps nothing (S30) | body `{ source, id?, with }`; `with` is `{ kind: 'recent' }`, `{ kind: 'event', id }` or `{ kind: 'line', source, text }` | `{ hours, matched, times, examples: [{ event, matched, otherLogs, parts }] }`, five at most; `400` when the text has an error other than having no title, or the line cannot be read (`with.text`) |
+| `POST /api/rules` | keep a new rule, off (S30) | body `{ source }`, 60,000 characters at most; `400` with each error (`line 7: modifier (contain)`), `409` past the 500 | `201 RuleMeta` |
+| `PUT /api/rules/:id` | another text for a rule of the dashboard (S30) | body `{ source, version }`, the version that was being changed; `409` below | `RuleMeta` |
+| `DELETE /api/rules/:id` | delete a rule of the dashboard (S30) | `409` below | `204` |
+| `GET /api/rules/:id/versions` | the texts that a rule of the dashboard has had (S30) | — | `{ items: [{ version, source, writtenBy, writtenAt }] }`, the newest first; `source` null when it was deleted then |
 | `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
-| `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, alerts }] }] }` |
+| `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, waiting, alerts }] }] }`; `waiting`: those of `rules` that have nothing to look at (S29) |
+| `GET /api/coverage` | what the rules have to look at, and what to connect (S29, §5.11) | — | `{ rules: { enabled, waiting }, techniques: { withRules, seen }, feeds: [{ feed, rules, waiting, techniques, arrives, machines: { sending, without }, missing: [{ logsource, rules }] }], unknown }`, the feeds that more rules wait for first |
 | `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
-| `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice } }`; `404` when the rule is unknown or has no playbook |
+| `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice }, ruleChanged }`, where `ruleChanged` is the day of the rule's `modified` when it is after `generated.at`, and null otherwise (S31); `404` when the rule is unknown or has no playbook |
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
 | `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
 | `POST /api/rules/:id/hunt/stop` | stop it, and keep what it found | — | `{ hunt }` |
+| `GET /api/exceptions` | exceptions (S26, §5.9) | `ruleId` (its own and those for every rule), `state` (`active`, the default, or `past`: 200 at most, whether they expired or somebody ended them) | `{ items: RuleException[] }`: of those in force, the first to end goes first; of the others, the last that ended |
+| `POST /api/exceptions` | write one | body `{ ruleId, conditions: [{ field, kind, values }], reason, days, closeOpen? }`; `400` when its rule cannot have it or a field is not one that the events of a correlation have in common, `409` past the 500 in force | `201 { exception: RuleException, closed: number }` |
+| `POST /api/exceptions/reach` | what it would have done in the last 30 days; changes nothing | body `{ ruleId, conditions }` | `{ alerts, looked, covered, open }` |
+| `PATCH /api/exceptions/:id` | another reason, or some days more from now | body `{ reason?, days? }`; `409` when somebody ended it | `RuleException` |
+| `POST /api/exceptions/:id/end` | end it now | — | `RuleException`; the same when it was ended already |
+| `GET /api/noise` | the rules with the most alerts (S26, §5.9) | `days` (`7`, `30`, the default, or `90`) | `{ days, from, alerts, rules: NoiseRule[] }` |
 | `GET /api/archive` | days in the archive (S22, §8.8) | `from`, `to` (UTC days, both included) | `ArchiveResponse`: `{ enabled, problem, days: [{ day, events, bytes, storedBytes, state, until, problem }] }`. `state` is `archived`, `waiting`, `restoring`, `restored` or `failed`. `problem` is `missing`, `changed`, `unreadable`, `no_space`, `denied` or `error`: outside, why days that should leave are still in the database; in a day, why it could not be brought back |
 | `POST /api/archive/restore` | bring days back | body `{ from, to, keepDays }`, at most 400 days, to stay 1 to 365; `404` when the archive has none of them, `409` when the server keeps no archive | `202` with `ArchiveResponse` |
 | `POST /api/archive/release` | let them go before their time, or stop them from coming | body `{ from, to }` | `ArchiveResponse` |
@@ -1358,6 +1562,8 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `PATCH /api/connectors/:id` | turn it on or off, change its settings, replace its secret (S17) | body `{ enabled?, settings?, credentials? }`; the name cannot change; `503` for credentials without `CONNECTOR_SECRET_KEY` | `ConnectorSummary` |
 | `DELETE /api/connectors/:id` | remove a connector (S17); its events stay | — | `204` |
 | `POST /api/connectors/:id/test` | ask the source for a token and its subscriptions with the stored credentials (S17); changes nothing; `409` while a test of it runs | — | `ConnectorTestResult`: `{ ok, error, subscriptions, checkedAt }` |
+
+Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many`, or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
 
 Connectors (S17, §2.6): every route is behind the dashboard session, and changes behind CSRF too. `POST` validates the body, seals the credentials with the new connector's id, and in one transaction checks the bound of 20 and the name, inserts the row and records `connector.create` with the kind, name and settings; a name taken by a request at the same moment is `409` too. `PATCH` records `connector.update` with what changed, and `credentials: 'replaced'` for a new secret, never the secret; a different `tenantId` is `409` (S17-12), the name cannot be sent (`400`), and any change makes the connector due at once. `DELETE` records `connector.delete`; the events stay. A stored connector whose kind or settings this version cannot read is not among `items`: `GET` names it in `unreadable` with its id, name, kind as stored and last change, and nothing else of what is stored for it; `PATCH` and the test answer `409` for it, and `DELETE` removes it, by what names it and not through its settings (S17-R16). The test asks for a token and the subscriptions with the stored credentials and records nothing: its answer has `ok`, the error (`code`, a message in Centinela's words, the time) and the subscriptions enabled; a second test of the same connector while one runs is `409`. Without `CONNECTOR_SECRET_KEY`, `GET` answers with `available: false`, while `POST`, the test and a `PATCH` with credentials answer `503` with the reason; `PATCH` without credentials and `DELETE` still work. Validation errors name the field and never repeat the secret. The audit actions are `connector.create`, `connector.update` and `connector.delete`.
 
@@ -1396,7 +1602,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ## 11. Frontend (`packages/web`)
 
-- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, events, attack, rules, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
+- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, events, attack, rules, exceptions, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
 - URL search params are the source of truth for filters, so every view is shareable.
 - Visual direction (S7b, `docs/decisions/S7b.md`): a true black base (dark theme by default, light alternative) with neutral greys for structure and off-white text; colour only in small areas that carry meaning: yellow for primary actions, selection and focus, red for danger only, a calm blue for links and information; severities run red, orange, amber, muted blue and grey, and charts and heat maps use one calm sequential scale. Base text 14 px with tabular numbers in Atkinson Hyperlegible Next; Atkinson Hyperlegible Mono only for raw logs, ids and code. Both fonts are self-hosted, so the dashboard makes no request to another origin.
 - Severity must be readable without color: badges carry the text label and a five-pip level meter.

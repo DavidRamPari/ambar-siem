@@ -7,11 +7,18 @@
  * reads a clock: the pipeline passes each event's detection time (ARCHITECTURE §6.2), which
  * is the event's own time unless that lies in the future.
  */
-import type { NormalizedEvent, RuleMeta } from '@centinela/shared';
-import type { AlertCandidate, Detector } from '../pipeline/types.js';
+import type { Level, NormalizedEvent, RuleMeta } from '@centinela/shared';
+import type { AlertCandidate, Detector, LeftOut } from '../pipeline/types.js';
+import { createArrivalReader, type ArrivalReader } from './arrivals.js';
 import { correlationCandidate, eventRef, sigmaCandidate } from './candidates.js';
-import { CorrelationState, type CorrelationMatch } from './correlation/state.js';
+import { windowsOf } from './correlation/index.js';
+import type {
+  CorrelationFiring,
+  CorrelationMatch,
+  CorrelationWindows,
+} from './correlation/state.js';
 import { EventView, MEMO_UNKNOWN } from './event-view.js';
+import { Exceptions, type ExceptionInForce } from './exceptions.js';
 import { correlationFingerprint, engineSnapshotSchema, type EngineSnapshot } from './snapshot.js';
 import { buildRulePlan, selectRules, type RulePlan } from './prefilter.js';
 import type { RuleSet } from './rules/ruleset.js';
@@ -22,10 +29,25 @@ export const SWEEP_INTERVAL_MS = 60_000;
 
 export interface DetectionEngine extends Detector {
   readonly ruleSet: RuleSet;
-  /** Every rule with its current `enabled` flag, in path order. */
+  /**
+   * The rules from the next event on, in the place of those there were (S30). What was decided
+   * here about each one stays, and so do the windows of the correlations that ask for the same.
+   */
+  setRules(ruleSet: RuleSet): void;
+  /** Every rule with its current `enabled` flag and level, in path order. */
   rules(): RuleMeta[];
   /** Enable or disable a rule by id; false when the id is unknown. */
   setRuleEnabled(id: string, enabled: boolean): boolean;
+  /** The level its alerts take from now on, null for its own; false when the id is unknown. */
+  setRuleLevel(id: string, level: Level | null): boolean;
+  /**
+   * The exceptions there are from now on, in the place of those there were (S26). What they
+   * leave out is counted if it happened from `countedFrom` on, which is always by default.
+   */
+  setExceptions(exceptions: readonly ExceptionInForce[], countedFrom?: number): void;
+  /** What the exceptions left out since the last time this was asked. */
+  takeLeftOut(): LeftOut[];
+  arrivals: ArrivalReader;
   /** Newest event time seen (epoch ms), or null before the first event. */
   readonly watermark: number | null;
   /** The correlation windows and the watermark as plain data (ARCHITECTURE §6.3). */
@@ -43,8 +65,9 @@ export interface EngineOptions {
   prefilter?: boolean;
 }
 
-export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): DetectionEngine {
+export function createEngine(initial: RuleSet, options: EngineOptions = {}): DetectionEngine {
   const prefilter = options.prefilter ?? true;
+  let ruleSet = initial;
   /** Plans per routed rule list (the router returns the same array for the same shape). */
   const plans = new WeakMap<readonly CompiledSigmaRule[], RulePlan>();
   const rulesFor = (view: EventView, routed: readonly CompiledSigmaRule[]) => {
@@ -56,53 +79,165 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
     }
     return selectRules(plan, view, ruleSet.literals);
   };
-  const states = new Map<CompiledCorrelation, CorrelationState>(
-    ruleSet.correlations.map((rule) => [rule, new CorrelationState(rule)]),
-  );
+  let states: ReadonlyMap<CompiledCorrelation, CorrelationWindows>;
+  /** Those that time decides, in dependency order. */
+  let timed: readonly CorrelationWindows[];
   const disabled = new Set<string>();
+  const levels = new Map<string, Level>();
+  const exceptions = new Exceptions();
   let watermark: number | null = null;
   let lastSweep = Number.NEGATIVE_INFINITY;
 
   const isEnabled = (meta: RuleMeta) => disabled.size === 0 || !disabled.has(meta.id.toLowerCase());
+  /** The candidate with the level that was chosen here for its rule, if there is one. */
+  const atLevel = (candidate: AlertCandidate): AlertCandidate => {
+    const level = levels.size === 0 ? undefined : levels.get(candidate.rule.id.toLowerCase());
+    return level === undefined ? candidate : { ...candidate, rule: { ...candidate.rule, level } };
+  };
+  /** Whether it is enabled, with every rule it refers to, directly or not. */
+  const isWhole = (id: string): boolean => {
+    const record = ruleSet.rule(id);
+    if (!record || !isEnabled(record.meta)) return false;
+    return record.compiled?.kind !== 'correlation' || record.compiled.refs.every(isWhole);
+  };
+  /**
+   * The correlations that take no matches: those that are disabled, and those that time decides
+   * while one of their rules is, because what it does not say would look like a silence.
+   */
+  let resting: ReadonlySet<CompiledCorrelation> = new Set();
+  /** The rules that only feed correlations. */
+  let silent: ReadonlySet<CompiledSigmaRule> = new Set();
+  /**
+   * A correlation that is off still keeps its rules silent: they are written for it. One that is
+   * written here can be for any rule (S30), which is as it was while that one is off.
+   */
+  const isSilent = ({ consumers }: CompiledSigmaRule): boolean => {
+    const those = consumers.filter(({ meta }) => meta.origin !== 'own' || isEnabled(meta));
+    return those.length > 0 && those.every(({ generate }) => !generate);
+  };
+  /** See again which ones rest, and forget what they had. */
+  function rest(): void {
+    resting = new Set(
+      ruleSet.correlations.filter(({ meta, decidedBy }) =>
+        decidedBy === 'match' ? !isEnabled(meta) : !isWhole(meta.id),
+      ),
+    );
+    for (const correlation of resting) states.get(correlation)?.clear();
+    silent = new Set(ruleSet.sigma.filter(isSilent));
+  }
   // One memo for every event, cleared before each: its size grows with the whole rule set,
   // and allocating it per event cost more than evaluating the rules of a web request.
-  const memo = ruleSet.memoSlots > 0 ? new Int8Array(ruleSet.memoSlots) : null;
+  let memo: Int8Array | null;
+  let arrivals: ArrivalReader;
 
-  function advance(time: number): void {
-    if (watermark === null || time > watermark) watermark = time;
+  function use(next: RuleSet): void {
+    ruleSet = next;
+    states = new Map(next.correlations.map((rule) => [rule, windowsOf(rule)]));
+    timed = [...states.values()].filter(({ rule }) => rule.decidedBy !== 'match');
+    memo = next.memoSlots > 0 ? new Int8Array(next.memoSlots) : null;
+    arrivals = createArrivalReader(next.sigma.map(({ logsource }) => logsource));
+  }
+
+  /** The windows of the correlations that there are now, as they were saved, and how many. */
+  function place(saved: EngineSnapshot['correlations']): number {
+    const byId = new Map([...states.values()].map((state) => [state.rule.meta.id, state]));
+    const found = saved.flatMap(({ id, fingerprint, groups }) => {
+      const state = byId.get(id);
+      return state && correlationFingerprint(state.rule) === fingerprint
+        ? [state.read(groups)]
+        : [];
+    });
+    // All of them could be read, so from here nothing fails.
+    for (const state of states.values()) state.clear();
+    for (const put of found) put();
+    rest();
+    return found.length;
+  }
+
+  const save = (): EngineSnapshot['correlations'] =>
+    [...states.values()]
+      .filter((state) => state.groupCount > 0)
+      .map((state) => ({
+        id: state.rule.meta.id,
+        fingerprint: correlationFingerprint(state.rule),
+        groups: state.export(),
+      }));
+
+  function advance(time: number, out: AlertCandidate[]): void {
+    if (watermark === null || time > watermark) {
+      // Before anything that happened at this time: what ended until now ended without it.
+      settle(time, out);
+      watermark = time;
+    }
     if (watermark - lastSweep >= SWEEP_INTERVAL_MS) {
       lastSweep = watermark;
       for (const state of states.values()) state.evict(watermark);
     }
   }
 
+  /** Decide the windows that end up to `time`, each in its turn and at its own time. */
+  function settle(time: number, out: AlertCandidate[]): void {
+    for (;;) {
+      let first: CorrelationWindows | undefined;
+      for (const state of timed) {
+        if (state.nextEnd <= time && (!first || state.nextEnd < first.nextEnd)) first = state;
+      }
+      if (!first) return;
+      const at = first.nextEnd;
+      const firing = first.end();
+      if (firing) fire(firing, at, out);
+    }
+  }
+
+  /**
+   * An alert, unless an exception leaves it out, and a match for the correlations that wait for
+   * this one either way.
+   */
+  function fire(firing: CorrelationFiring, clock: number, out: AlertCandidate[]): void {
+    const { meta, consumers } = firing.rule;
+    // What its events have in common is all that there is to look at.
+    const common = () =>
+      new EventView({ message: '', fields: Object.fromEntries(firing.groupValues) });
+    if (!exceptions.leavesOut(meta.id, firing.time, common)) {
+      out.push(atLevel(correlationCandidate(firing)));
+    }
+    if (consumers.length === 0) return;
+    const match: CorrelationMatch = {
+      ruleId: meta.id,
+      time: firing.time,
+      value: (field) => firing.groupValues.get(field),
+      events: firing.events,
+    };
+    deliver(consumers, match, clock, out);
+  }
+
   function deliver(
     consumers: readonly CompiledCorrelation[],
     match: CorrelationMatch,
+    clock: number,
     out: AlertCandidate[],
   ): void {
     for (const correlation of consumers) {
-      if (!isEnabled(correlation.meta)) continue;
-      const firing = states.get(correlation)?.add(match, watermark ?? match.time);
-      if (!firing) continue;
-      out.push(correlationCandidate(firing));
-      if (correlation.consumers.length > 0) {
-        deliver(
-          correlation.consumers,
-          {
-            ruleId: correlation.meta.id,
-            time: firing.time,
-            value: (field) => firing.groupValues.get(field),
-            events: firing.events,
-          },
-          out,
-        );
+      if (resting.has(correlation)) continue;
+      for (const firing of states.get(correlation)?.add(match, clock) ?? []) {
+        fire(firing, clock, out);
       }
     }
   }
 
+  use(initial);
+  rest();
+
   return {
-    ruleSet,
+    get ruleSet() {
+      return ruleSet;
+    },
+    setRules(next) {
+      const saved = save();
+      use(next);
+      place(saved);
+    },
+    arrivals: (logsources) => arrivals(logsources),
     get watermark() {
       return watermark;
     },
@@ -111,18 +246,21 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
       const own = Date.parse(event.ts);
       const time = detectionTime ?? own;
       if (Number.isNaN(time)) return [];
-      advance(time);
+      const out: AlertCandidate[] = [];
+      advance(time, out);
       memo?.fill(MEMO_UNKNOWN);
       const view = new EventView(event, memo ?? 0);
       const ref = eventRef(event, time, time === own ? event.ts : new Date(time).toISOString());
-      const out: AlertCandidate[] = [];
       for (const rule of rulesFor(view, ruleSet.router.route(event.logsources))) {
         if (!isEnabled(rule.meta) || !rule.detection.matches(view)) continue;
-        if (!rule.meta.buildingBlock) out.push(sigmaCandidate(rule, event, view, ref));
+        if (!silent.has(rule) && !exceptions.leavesOut(rule.meta.id, time, () => view)) {
+          out.push(atLevel(sigmaCandidate(rule, event, view, ref)));
+        }
         if (rule.consumers.length > 0) {
           deliver(
             rule.consumers,
             { ruleId: rule.meta.id, time, value: (field) => view.text(field), events: [ref] },
+            watermark ?? time,
             out,
           );
         }
@@ -132,64 +270,58 @@ export function createEngine(ruleSet: RuleSet, options: EngineOptions = {}): Det
 
     flush(at: Date): AlertCandidate[] {
       const time = at.getTime();
+      const out: AlertCandidate[] = [];
       if (!Number.isNaN(time)) {
-        if (watermark === null || time > watermark) watermark = time;
-        lastSweep = watermark;
-        for (const state of states.values()) state.evict(watermark);
+        advance(time, out);
+        lastSweep = watermark ?? time;
+        for (const state of states.values()) state.evict(lastSweep);
       }
-      // Conditions are evaluated on every match, so nothing is ever pending.
-      return [];
+      return out;
     },
 
-    snapshot(): EngineSnapshot {
-      return {
-        watermark,
-        lastSweep: Number.isFinite(lastSweep) ? lastSweep : null,
-        correlations: [...states.values()]
-          .filter((state) => state.groupCount > 0)
-          .map((state) => ({
-            id: state.rule.meta.id,
-            fingerprint: correlationFingerprint(state.rule),
-            groups: state.export(),
-          })),
-      };
-    },
+    snapshot: () => ({
+      watermark,
+      lastSweep: Number.isFinite(lastSweep) ? lastSweep : null,
+      correlations: save(),
+    }),
 
     restore(snapshot: unknown) {
       const saved = engineSnapshotSchema.parse(snapshot);
-      const byId = new Map([...states.values()].map((state) => [state.rule.meta.id, state]));
-      for (const state of states.values()) state.clear();
-      let restored = 0;
-      let dropped = 0;
-      for (const correlation of saved.correlations) {
-        const state = byId.get(correlation.id);
-        if (state && correlationFingerprint(state.rule) === correlation.fingerprint) {
-          state.import(correlation.groups);
-          restored += 1;
-        } else {
-          dropped += 1;
-        }
-      }
+      const restored = place(saved.correlations);
       watermark = saved.watermark;
       lastSweep = saved.lastSweep ?? Number.NEGATIVE_INFINITY;
-      return { restored, dropped };
+      return { restored, dropped: saved.correlations.length - restored };
     },
 
     rules() {
-      return ruleSet.rules.map((record) => ({ ...record.meta, enabled: isEnabled(record.meta) }));
+      return ruleSet.rules.map(({ meta, compiled }) => {
+        const level = levels.get(meta.id.toLowerCase());
+        const buildingBlock = compiled?.kind === 'sigma' && silent.has(compiled);
+        const own = { ...meta, enabled: isEnabled(meta), buildingBlock };
+        return level === undefined ? own : { ...own, level, authorLevel: meta.level };
+      });
     },
 
     setRuleEnabled(id, enabled) {
       const record = ruleSet.rule(id);
       if (!record) return false;
       const key = record.meta.id.toLowerCase();
-      if (enabled) {
-        disabled.delete(key);
-      } else {
-        disabled.add(key);
-        if (record.compiled?.kind === 'correlation') states.get(record.compiled)?.clear();
-      }
+      if (enabled) disabled.delete(key);
+      else disabled.add(key);
+      rest();
       return true;
     },
+
+    setRuleLevel(id, level) {
+      const record = ruleSet.rule(id);
+      if (!record) return false;
+      const key = record.meta.id.toLowerCase();
+      if (level === null || level === record.meta.level) levels.delete(key);
+      else levels.set(key, level);
+      return true;
+    },
+
+    setExceptions: (list, countedFrom) => exceptions.set(list, countedFrom),
+    takeLeftOut: () => exceptions.take(),
   };
 }

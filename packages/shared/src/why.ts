@@ -24,8 +24,20 @@ export const REASON_KINDS = [
   'exists',
   /** The event does not have the field, or has it empty. */
   'absent',
-  /** The same as another field. */
+  /** The same as another field, or with what it says somewhere. */
   'same',
+  'contains-field',
+  'starts-field',
+  'ends-field',
+  /** A part of a date. */
+  'minute',
+  'hour',
+  'day',
+  'week',
+  'month',
+  'year',
+  /** Anything else than that, or nothing. */
+  'not',
 ] as const;
 export const reasonKindSchema = z.enum(REASON_KINDS);
 export type ReasonKind = z.infer<typeof reasonKindSchema>;
@@ -44,6 +56,8 @@ export type SaidPart = z.infer<typeof saidPartSchema>;
 export const matchReasonSchema = z.object({
   /** As the rule names it; null when it looks in the whole line. */
   field: z.string().min(1).nullable(),
+  /** The fields of the event that it is, when they have other names there (S25). */
+  from: z.array(z.string().min(1)),
   kind: reasonKindSchema,
   /**
    * What the rule looks for and is there: one text or several. Empty for a field that only has
@@ -69,12 +83,26 @@ export const sigmaWhySchema = z.object({
 
 export const correlationWhySchema = z.object({
   type: z.literal('correlation'),
-  counts: z.enum(['event_count', 'value_count', 'temporal', 'temporal_ordered']),
-  /** How many events, or different values, it takes; null when it waits for every rule. */
-  atLeast: z.number().int().positive().nullable(),
-  /** The field whose different values it counts. */
+  counts: z.enum([
+    'event_count',
+    'value_count',
+    'value_sum',
+    'value_avg',
+    'value_median',
+    'value_percentile',
+    'temporal',
+    'temporal_ordered',
+  ]),
+  /** What the number has to be, all of it; empty when it waits for every rule. */
+  limits: z.array(
+    z.object({ is: z.enum(['gt', 'gte', 'lt', 'lte', 'eq', 'neq']), number: z.number() }),
+  ),
+  percentile: z.number().nullable(),
+  /** The field whose values it counts or adds up; several, joined by ` + `. */
   valueField: z.string().min(1).nullable(),
   withinMs: z.number().int().positive(),
+  /** It is triggered when nothing comes for that long. */
+  silence: z.boolean(),
   /** What the events have in common, with the value that they had. */
   same: z.array(z.object({ field: z.string().min(1), value: z.string().nullable() })),
   /** The rules it counts or waits for, in the order of the rule. */

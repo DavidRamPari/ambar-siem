@@ -8,6 +8,7 @@ import { DEFAULT_TENANT_ID } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { StreamLimitError, type StreamKey, type StreamRegistry } from '../pipeline/types.js';
+import { dayName } from './event-days.js';
 import { toCount } from './sql.js';
 
 /**
@@ -41,6 +42,9 @@ UPDATE ingest_streams
        last_event_ts = GREATEST(last_event_ts, $6::timestamptz)
  WHERE id = $1`;
 
+const NOTE_ARRIVALS = `
+UPDATE ingest_streams SET arrivals = coalesce(arrivals, '{}'::jsonb) || $2::jsonb WHERE id = $1`;
+
 export interface StreamRegistryOptions {
   newId?: () => string;
 }
@@ -51,6 +55,8 @@ export function createStreamRegistry(
 ): StreamRegistry {
   const newId = options.newId ?? (() => uuidv7());
   const cache = new Map<string, string>();
+  /** What is already written down of today, by stream: most calls bring nothing new. */
+  const noted = new Map<string, { day: string; keys: ReadonlySet<string> }>();
 
   async function find(key: StreamKey): Promise<string | undefined> {
     const { rows } = await pool.query<{ id: string }>(FIND, [
@@ -106,6 +112,18 @@ export function createStreamRegistry(
         counts.at,
         counts.lastEventTs,
       ]);
+      const day = dayName(counts.at.getTime());
+      const before = noted.get(id);
+      const known = before?.day === day ? before.keys : undefined;
+      const fresh = [...counts.arrivals].filter((key) => !known?.has(key));
+      // The first call of the day is written down also when no rule looks at what it brings.
+      if (known !== undefined && fresh.length === 0) return;
+      await pool.query(NOTE_ARRIVALS, [
+        id,
+        JSON.stringify(Object.fromEntries(fresh.map((key) => [key, day]))),
+      ]);
+      if (noted.size >= MAX_CACHED_STREAMS) noted.clear();
+      noted.set(id, { day, keys: new Set([...(known ?? []), ...fresh]) });
     },
   };
 }

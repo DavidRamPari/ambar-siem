@@ -1,8 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { HEAT_CLASSES, heatLevel } from '../src/features/attack/heat';
+import { MOCK_COVERAGE } from '../src/features/attack/mocks';
 import { currentSearch, renderApp } from './render';
+import { server } from './setup';
 import { phoneWindow } from './viewport';
 
 function cell(id: string): HTMLElement {
@@ -78,6 +81,149 @@ describe('ATT&CK matrix', () => {
   });
 });
 
+describe('what the rules have to look at (S29)', () => {
+  const connect = async (name = 'What to connect') =>
+    (await screen.findByRole('heading', { name })).closest('section') as HTMLElement;
+  const feeds = (panel: HTMLElement) =>
+    [...panel.querySelectorAll<HTMLElement>('[data-feed]')].map(({ dataset }) => dataset.feed);
+  const feed = (panel: HTMLElement, name: string) => {
+    const element = panel.querySelector<HTMLElement>(`[data-feed="${name}"]`);
+    if (!element) throw new Error(`no feed ${name}`);
+    return element;
+  };
+
+  it('counts in a cell the rules that have logs, and draws apart the ones that have none', async () => {
+    renderApp({ path: '/attack?view=coverage', language: 'en' });
+    await screen.findByRole('heading', { name: 'Resource Development' });
+    // Its only rule is about ClamAV, and no log of it arrives.
+    const blind = cell('T1588.001');
+    expect(within(blind).getByText('0 of 1')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(blind).getByText('0 of 1 rule')).toHaveClass('sr-only');
+    expect(blind).toHaveClass('border-dashed');
+    expect(cell('T1190')).not.toHaveClass('border-dashed');
+    const column = blind.closest('section') as HTMLElement;
+    expect(within(column).getByText(/^0 of \d+ techniques covered today$/)).toBeInTheDocument();
+  });
+
+  it('says what to connect, first in the hosts that already send', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/attack?view=coverage', language: 'en' });
+    const panel = await connect();
+    expect(panel).toHaveTextContent('548 of 3,088 rules have logs to look at');
+    const first = ['windows_sysmon', 'windows_security', 'windows_powershell', 'linux_sysmon'];
+    expect(feeds(panel)).toEqual(first);
+
+    const sysmon = feed(panel, 'windows_sysmon');
+    expect(sysmon).toHaveTextContent(
+      '2,196 more rules would work and 151 new techniques would be seen.',
+    );
+    expect(sysmon).toHaveTextContent('Missing from 2 hosts. See the hosts');
+    expect(within(sysmon).getByRole('link')).toHaveAttribute('href', '/hosts');
+    expect(feed(panel, 'windows_security')).toHaveTextContent(
+      '2 hosts send it. Not arrived: process_creation.',
+    );
+    expect(feed(panel, 'windows_powershell')).toHaveTextContent('1 new technique would be seen.');
+
+    // The matrix is under it, so the others wait to be asked for.
+    const more = screen.getByRole('button', { name: 'Show 2 more' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await user.click(more);
+    expect(feeds(panel)).toEqual([...first, 'fortigate', 'm365']);
+    expect(feed(panel, 'fortigate')).toHaveTextContent('Nobody sends it. Add a host');
+    const office = feed(panel, 'm365');
+    expect(office).toHaveTextContent('9 more rules would work.Nobody sends it.');
+    expect(within(office).getByRole('link', { name: 'See the connectors' })).toHaveAttribute(
+      'href',
+      '/connectors',
+    );
+    await user.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(feeds(panel)).toEqual(first);
+  });
+
+  it('only names what arrives with nearly everything, and what it lacks', async () => {
+    renderApp({ path: '/attack?view=coverage', language: 'en' });
+    const panel = await connect();
+    expect(
+      within(panel).getByText(
+        'Already arriving: Other Windows logs (without applocker, dns-server, ldap, and 1 more), ' +
+          'Linux logs (without clamav, guacamole, and vsftpd), and Web access log.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('is in Spanish too', async () => {
+    renderApp({ path: '/attack?view=coverage', language: 'es' });
+    const panel = await connect('Qué conectar');
+    expect(feed(panel, 'windows_sysmon')).toHaveTextContent(
+      'Funcionarían 2,196 reglas más y se verían 151 técnicas nuevas.Falta en 2 hosts. Ver hosts',
+    );
+    expect(feed(panel, 'windows_powershell')).toHaveTextContent('se vería 1 técnica nueva.');
+    expect(within(panel).getByText(/^Ya llega: /)).toHaveTextContent(
+      'Logs de Linux (sin clamav, guacamole y vsftpd) y Log de acceso web.',
+    );
+    expect(within(cell('T1588.001')).getByText('0 de 1 regla')).toBeInTheDocument();
+  });
+
+  it('tells a file uploaded by hand, a host that it does not know yet, and the end of it', async () => {
+    const [sysmon, ...others] = MOCK_COVERAGE.feeds;
+    if (!sysmon) throw new Error('no feeds');
+    const uploaded = {
+      ...sysmon,
+      ...{ arrives: true, waiting: 527 },
+      machines: { sending: 0, without: 0 },
+      missing: [{ logsource: { product: 'windows', category: 'dns_query' }, rules: 29 }],
+    };
+    server.use(
+      http.get('/api/coverage', () =>
+        HttpResponse.json({ ...MOCK_COVERAGE, feeds: [uploaded], unknown: 1 }),
+      ),
+    );
+    const { unmount } = renderApp({ path: '/attack?view=coverage', language: 'en' });
+    expect(feed(await connect(), 'windows_sysmon')).toHaveTextContent(
+      'It has only come in files uploaded by hand. Not arrived: dns_query.',
+    );
+    expect(screen.queryByRole('button', { name: /^Show \d/ })).toBeNull();
+    expect(screen.getByText(/^What 1 host sends is not known yet/)).toBeInTheDocument();
+    unmount();
+
+    server.use(
+      http.get('/api/coverage', () =>
+        HttpResponse.json({
+          ...MOCK_COVERAGE,
+          rules: { enabled: 3088, waiting: 0 },
+          feeds: others.map((one) => ({ ...one, arrives: true, waiting: 0, missing: [] })),
+        }),
+      ),
+    );
+    renderApp({ path: '/attack?view=coverage', language: 'en' });
+    const panel = await connect();
+    expect(panel).toHaveTextContent('Every enabled rule has logs to look at.');
+    expect(feeds(panel)).toEqual([]);
+  });
+
+  it('says that it could not be read, and leaves the matrix', async () => {
+    const down = () => new HttpResponse(null, { status: 503 });
+    server.use(http.get('/api/coverage', down));
+    const { unmount } = renderApp({ path: '/attack?view=coverage', language: 'en' });
+    expect(await screen.findByRole('heading', { name: 'Credential Access' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server ran into a problem');
+    unmount();
+
+    // Once, when neither could.
+    server.use(http.get('/api/attack', down));
+    renderApp({ path: '/attack?view=coverage', language: 'en' });
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText('Loading what to connect…')).toBeNull());
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('is not on the view of alerts', async () => {
+    renderApp({ path: '/attack', language: 'en' });
+    await screen.findByRole('heading', { name: 'Credential Access' });
+    expect(screen.queryByRole('heading', { name: 'What to connect' })).toBeNull();
+  });
+});
+
 describe('ATT&CK on a phone', () => {
   it('lists the techniques under each tactic, with the same counts and links', async () => {
     const restore = phoneWindow();
@@ -103,6 +249,9 @@ describe('ATT&CK on a phone', () => {
       expect(currentSearch(router).get('view')).toBe('coverage');
       expect(cell('T1190')).toHaveTextContent(/[1-9]\d* rules?/);
       expect(cell('T1190')).toHaveAttribute('href', '/rules?technique=T1190');
+      expect(cell('T1588.001')).toHaveTextContent('0 of 1 rule');
+      // Fewer of what to connect than on a desk, for the same reason (S29).
+      expect(await screen.findByRole('button', { name: 'Show 4 more' })).toBeInTheDocument();
     } finally {
       restore();
     }

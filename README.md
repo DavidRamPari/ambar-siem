@@ -9,7 +9,7 @@
 
 **English** | [Español](README.es.md)
 
-Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from network devices such as FortiGate firewalls and, as an experiment, Microsoft 365's audit log, detects attacks with 2,579 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with three commands.
+Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from network devices such as FortiGate firewalls and, as an experiment, Microsoft 365's audit log, detects attacks with 3,090 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with three commands.
 
 ![The Overview: new alerts by severity and the ones to start with](docs/screenshots/overview.png)
 
@@ -23,11 +23,11 @@
 
 ## Highlights
 
-**A Sigma engine written from scratch.** It compiles all 2,552 vendored SigmaHQ rules and Ámbar's 27 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and Sigma correlations (`event_count`, `value_count`, `temporal`, `temporal_ordered`, chaining). It lacks the `expand` modifier, aggregation conditions, `near` and range or absence conditions in correlations, and reports any rule that uses them as unsupported. Rule regexes run on RE2, in linear time. With a literal index and a prefilter it evaluates **107,653 events/s** on a Linux/web mix and **5,732 events/s** on Windows process creation, where each event meets 1,193 rules (one thread, 2-vCPU Intel Xeon @ 2.30 GHz cloud VM, Node.js 22.23.5). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
+**A Sigma engine written from scratch.** It runs 3,061 of the 3,063 vendored SigmaHQ rules, 461 of them about recent threats, and Ámbar's 27 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and the whole Sigma correlation specification 2.1.0: counts, sums, averages, percentiles, sequences, chaining and absence, which is what stopped happening. It lacks the `expand` modifier, aggregation conditions and `near`, and reports any rule that uses them as unsupported. Rule regexes run on RE2, in linear time. With a literal index and a prefilter it evaluates **128,690 events/s** on a Linux/web mix and **12,949 events/s** on Windows process creation, where each event meets 1,368 rules (one thread, 2-vCPU Intel Xeon @ 2.10 GHz cloud VM, Node.js 22.23.5). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
 
-**Detection quality measured against ground truth.** A seeded generator writes three days of logs for a fictional company with 24 labeled attack scenarios (brute force, password spraying, SQL injection, Log4Shell probes, a webshell, encoded PowerShell, LOLBins, credential dumping and more). The end-to-end test and `npm run demo` detect **24/24 scenarios**, and background traffic raises **no high or critical alert**. SigmaHQ's own regression samples: **459 of 471 events match, 438 of 441 files pass**, also through the full pipeline. How it is measured: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
+**Detection quality measured against ground truth.** A seeded generator writes three days of logs for a fictional company with 24 labeled attack scenarios (brute force, password spraying, SQL injection, Log4Shell probes, a webshell, encoded PowerShell, LOLBins, credential dumping and more). The end-to-end test and `npm run demo` detect **24/24 scenarios**, and background traffic raises **no high or critical alert**. SigmaHQ's own regression samples: **476 of 493 events match, 454 of 457 files pass**. How it is measured: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
-**A bilingual content pack.** Every vendored SigmaHQ rule except 136 Linux rules, and every Ámbar rule except the seven for Microsoft 365, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert with an "AI-generated — review before use" label. The playbooks come with test events that the engine validates: **9,434 of 9,435 fixtures pass (99.9%)** for 2,416 SigmaHQ rules ([report](docs/content-pack-report.md)) and **52 of 52** for Ámbar's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
+**A bilingual content pack.** Every vendored SigmaHQ rule but six, and every Ámbar rule but the seven for Microsoft 365, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert with an "AI-generated — review before use" label. The playbooks come with test events that the engine validates: **11,603 of 11,621 fixtures pass (99.8%)** for 2,979 SigmaHQ rules ([report](docs/content-pack-report.md)) and **52 of 52** for Ámbar's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
 
 **Security by design.** Log lines are written by the people Ámbar watches, so the [threat model](docs/THREAT_MODEL.md) treats every field as hostile:
 
@@ -43,7 +43,7 @@ The operator's guide is [docs/SECURITY.md](docs/SECURITY.md).
 
 **A public dataset.** The same generator covered every rule folder of SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` and `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) holds bilingual playbooks for **3,784 of 3,804 rules**; Ámbar's engine checked their test events wherever it supports the rule, and **14,660 of 14,661 fixtures pass (99.9%)**. The one that fails exposed a SigmaHQ rule that no event can match; SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
 
-**Never-matching rules, found and fixed upstream.** That failing fixture led to `npm run rules:lint`, a static check for Sigma conditions that can never match: an exact `Image` that is not a full path, a `startswith` that no path can begin with, a path with the other operating system's separator, an `OriginalFileName` with a folder in it, and more ([how it works](docs/DETECTION.md#rule-lint)). SigmaHQ merged this project's fixes for six rules ([#6546](https://github.com/SigmaHQ/sigma/pull/6546), [#6567](https://github.com/SigmaHQ/sigma/pull/6567)), fixes for three more are under review ([#6577](https://github.com/SigmaHQ/sigma/pull/6577)), and the checks are proposed as a validator for SigmaHQ's CI ([pySigma-validators-sigmaHQ#86](https://github.com/SigmaHQ/pySigma-validators-sigmaHQ/issues/86)). On SigmaHQ's master branch, every finding is a condition that cannot match. In Ámbar's vendored rules the lint finds 22 such rules: 19 are already fixed upstream, the fixes for two more are under review and the last one is a filter SigmaHQ added on purpose; a [baseline](rules/lint-baseline.json) records them, and `npm test` fails on any new finding.
+**Never-matching rules, found and fixed upstream.** That failing fixture led to `npm run rules:lint`, a static check for Sigma conditions that can never match: an exact `Image` that is not a full path, a `startswith` that no path can begin with, a path with the other operating system's separator, an `OriginalFileName` with a folder in it, and more ([how it works](docs/DETECTION.md#rule-lint)). SigmaHQ merged this project's fixes for eight rules ([#6546](https://github.com/SigmaHQ/sigma/pull/6546), [#6567](https://github.com/SigmaHQ/sigma/pull/6567), [#6577](https://github.com/SigmaHQ/sigma/pull/6577)), and the checks are proposed as a validator for SigmaHQ's CI ([pySigma-validators-sigmaHQ#86](https://github.com/SigmaHQ/pySigma-validators-sigmaHQ/issues/86)). On SigmaHQ's master branch, every finding is a condition that cannot match. Of the 22 such rules that Ámbar had copied in October, SigmaHQ has fixed 21, and the last one has a filter that was added on purpose; a [baseline](rules/lint-baseline.json) records it, and `npm test` fails on any new finding.
 
 ## From a log line to an alert on screen
 
@@ -76,11 +76,11 @@ docker compose up -d --build --wait    # PostgreSQL, API and dashboard; returns 
 npm run demo                           # three days of demo logs through the detection pipeline
 ```
 
-`npm run demo` ends like this (from a fresh clone, 2026-12-21):
+`npm run demo` ends like this (from a fresh clone, 2026-12-23):
 
 ```text
-  total: 203605 events, 0 rejected, 67 alerts created, 0 updated in 23.6 s (8611 events/s)
-  alerts by level: critical 3, high 28, medium 27, low 7, informational 2
+  total: 204428 events, 0 rejected, 71 alerts created, 0 updated in 28.9 s (7064 events/s)
+  alerts by level: critical 4, high 31, medium 27, low 7, informational 2
 ...
 detected 24/24 scenarios
 
@@ -132,6 +132,7 @@ npm run dev                            # API on :3000 (watch mode), dashboard on
 | `npm run rules:report` · `npm run bench` | rule loading report ([docs/rules-report.md](docs/rules-report.md)) · engine benchmark |
 | `npm run content:validate` | run every content-pack fixture through the engine and write the report |
 | `npm run rules:lint [-- --rules-dir <path>]` | find Sigma conditions that can never match, in `rules/` or any folder of Sigma rules ([docs/DETECTION.md](docs/DETECTION.md#rule-lint)) |
+| `npm run rules:update` | bring the SigmaHQ rules up to date and say what changed ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
 | `npm run hash-password` · `npm run audit` | argon2id hash for the admin password · `npm audit --audit-level=high` |
 
 ## Signing in, tokens and production
@@ -181,8 +182,8 @@ npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run b
 
 Known gaps, from the session decision records:
 
-- **Sigma:** `expand` and unknown modifiers, aggregation conditions, `near`, and `lt`/`lte`/`eq` correlation conditions are unsupported ([DETECTION.md](docs/DETECTION.md#not-supported)).
-- **Demo ingestion is bound by the database:** about 8,600 events/s through PostgreSQL against 107,653 events/s in the engine alone ([DETECTION.md](docs/DETECTION.md#benchmark)).
+- **Sigma:** `expand` and unknown modifiers, aggregation conditions and `near` are unsupported ([DETECTION.md](docs/DETECTION.md#not-supported)).
+- **Demo ingestion is bound by the database:** about 6,800 events/s through PostgreSQL against 128,690 events/s in the engine alone ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **Upload history** on the Ingest page is kept per browser, in local storage ([S3](docs/decisions/S3.md)).
 - **Overview counts** stop at "200+" new alerts; an exact count needs an API change ([S7b-15](docs/decisions/S7b.md)).
 - **Chart axis width** is estimated from the label length, not measured ([S7b-15](docs/decisions/S7b.md)).
@@ -209,23 +210,7 @@ Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first
 
 ## Credits
 
-- **SigmaHQ.** The rules in [`rules/sigma/`](rules/sigma) come from [SigmaHQ](https://github.com/SigmaHQ/sigma) (commit `05d1031f`) under the [Detection Rule License 1.1](rules/sigma/LICENSE.Detection.Rules.md). Every alert, rule page and playbook shows the rule's author, a link to the rule and the license. Ten vendored rules have no playbook: they detect offensive techniques, their test events would have had to contain attack command lines, and the model's safety filter stopped both attempts. They are listed in [content/README.md](content/README.md#rules-without-content):
-
-  <details><summary>The ten rules without a playbook</summary>
-
-  - HackTool - DInjector PowerShell Cradle Execution
-  - HKTL - SharpSuccessor Privilege Escalation Tool Execution
-  - Suspicious Encoded And Obfuscated Reflection Assembly Load Function Call
-  - Assembly Loading Via CL_LoadAssembly.ps1
-  - Potential Powershell ReverseShell Connection
-  - Potential Privilege Escalation via Service Permissions Weakness
-  - Suspicious NTLM Authentication on the Printer Spooler Service
-  - Registry Modification of MS-settings Protocol Handler
-  - UAC Bypass Using Disk Cleanup
-  - UAC Bypass Using Event Viewer RecentViews
-
-  </details>
-
+- **SigmaHQ.** The rules in [`rules/sigma/`](rules/sigma) come from [SigmaHQ](https://github.com/SigmaHQ/sigma), at the commit that [their README](rules/sigma/README.md) names, under the [Detection Rule License 1.1](rules/sigma/LICENSE.Detection.Rules.md). Every alert, rule page and playbook shows the rule's author, a link to the rule and the license. The six rules without a playbook are listed in [content/README.md](content/README.md#rules-without-content).
 - **MITRE ATT&CK®.** Tactics and techniques from [mitre/cti](https://github.com/mitre/cti) (Enterprise matrix modified 2026-07-31). © The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.
 - **Fonts.** [Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono](packages/web/src/assets/fonts) by the Braille Institute, under the SIL Open Font License 1.1, self-hosted.
 - **Playbooks.** Every playbook in [`content/`](content) was generated with AI, by [`tools/content-pack`](tools/content-pack), and is marked "AI-generated — review before use" in the dashboard and `"review": "unreviewed"` in its file until a person checks it.

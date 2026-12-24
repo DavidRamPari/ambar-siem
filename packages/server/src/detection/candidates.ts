@@ -77,13 +77,18 @@ export function correlationCandidate(firing: CorrelationFiring): AlertCandidate 
   const { rule, events, groupKey } = firing;
   const hosts = new Set(events.map((e) => e.host));
   const [onlyHost] = hosts;
+  const last = events.at(-1);
+  /** What matched is that nothing came after it. */
+  const silence = last !== undefined && firing.time > last.time;
+  const end = new Date(firing.time).toISOString();
   return {
     rule: rule.info,
     dedupKey: `${rule.meta.id}|${groupKey ?? ''}`,
     groupKey,
     eventIds: events.map((e) => e.id),
-    firstSeen: events[0]?.ts ?? new Date(firing.time).toISOString(),
-    lastSeen: events[events.length - 1]?.ts ?? new Date(firing.time).toISOString(),
+    firstSeen: events[0]?.ts ?? end,
+    lastSeen: silence ? end : (last?.ts ?? end),
+    ...(silence && { silentSince: last.ts }),
     host: firing.groupValues.get('host.name') ?? (hosts.size === 1 ? (onlyHost ?? null) : null),
     entities: entitiesOf(events),
   };

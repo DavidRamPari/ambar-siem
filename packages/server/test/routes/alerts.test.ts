@@ -195,6 +195,7 @@ describe('alerts API', () => {
         reasons: [
           {
             field: 'cs-user-agent',
+            from: [],
             kind: 'contains',
             wanted: ['WPScan v'],
             encoding: null,
@@ -215,9 +216,11 @@ describe('alerts API', () => {
       expect(alertDetailResponseSchema.parse(res.body).why).toEqual({
         type: 'correlation',
         counts: 'event_count',
-        atLeast: 10,
+        limits: [{ is: 'gte', number: 10 }],
+        percentile: null,
         valueField: null,
         withinMs: 5 * MINUTE,
+        silence: false,
         same: [
           { field: 'source.ip', value: '203.0.113.45' },
           // The event of the test has no such field.

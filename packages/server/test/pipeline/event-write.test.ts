@@ -112,6 +112,7 @@ describe('events the database refuses (S16-R09)', () => {
         rejected: 3,
         late: 0,
         lastEventTs: new Date('2026-10-21T03:00:04Z'),
+        arrivals: new Set(),
         at: ctx.receivedAt,
       },
     ]);

@@ -19,6 +19,7 @@ import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
 import { envelope as m365Envelope, recordedRecords } from '../connectors/m365-records.js';
 import * as linux from '../parsers/sysmon-linux-samples.js';
+import { guideLogs, type GuideLog } from '../samples/guide-logs.js';
 
 const RECEIVED_AT = new Date('2026-12-22T12:00:00Z');
 const parsers = createParserRegistry();
@@ -73,8 +74,18 @@ const LINUX = [
   linux.sysmonXml(16, linux.CONFIG_CHANGE),
 ];
 
-/** Every kind of log there is in the repository, by source. */
-export function corpus(): Map<SourceType, NormalizedEvent[]> {
+/** One that matches of each rule for no product, in each of the logs that can have it (S25). */
+function mapped(): NormalizedEvent[] {
+  const first = new Map<string, GuideLog>();
+  for (const log of guideLogs()) {
+    const key = `${log.ruleId} ${log.as}`;
+    if (log.matches && !first.has(key)) first.set(key, log);
+  }
+  return [...first.values()].flatMap(({ source, line }) => parse(source, [line], 'fw-01'));
+}
+
+/** Every kind of log there is in the repository, by source; `mapped` leaves out those of S25. */
+export function corpus({ mapped: withMapped = true } = {}): Map<SourceType, NormalizedEvent[]> {
   const samples = readRegressionSamples(join(repoRoot, 'rules')).map((s) =>
     JSON.stringify(s.object),
   );
@@ -97,6 +108,7 @@ export function corpus(): Map<SourceType, NormalizedEvent[]> {
     ...parse('apache_access', WEB),
     ...parse('nginx_access', WEB),
     ...parse('fortigate', FORTIGATE, 'fw-01'),
+    ...(withMapped ? mapped() : []),
     ...parse('syslog', SYSLOG),
     ...parse(
       'm365_audit',

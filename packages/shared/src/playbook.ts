@@ -36,7 +36,7 @@ export const playbookResponseSchema = z.object({
     title: z.string(),
     author: z.string().nullable(),
     url: z.string().nullable(),
-    license: licenseSchema,
+    license: licenseSchema.nullable(),
   }),
   generated: z.object({
     tool: z.string(),
@@ -46,5 +46,7 @@ export const playbookResponseSchema = z.object({
     review: z.string(),
     notice: z.string(),
   }),
+  /** The day the rule was changed, when that was after the playbook was written (S31). */
+  ruleChanged: z.iso.date().nullable(),
 });
 export type PlaybookResponse = z.infer<typeof playbookResponseSchema>;

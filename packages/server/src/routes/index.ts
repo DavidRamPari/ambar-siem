@@ -1,7 +1,8 @@
 /**
  * Router registry: every `/api` route is mounted here, in this order:
  * health → ingest (own body parsers, limits and credentials) → auth (sign-in is public) →
- * session guard and CSRF check → JSON body parser → resource routers.
+ * session guard and CSRF check → rules of the dashboard (longer bodies) → JSON body parser →
+ * resource routers.
  *
  * Everything after the guard requires the dashboard session, including routes added
  * later: an unauthenticated request is refused before its body is read.
@@ -16,10 +17,12 @@ import { createArchiveRouter } from './archive.js';
 import { createAttackRouter } from './attack.js';
 import { createConnectorsRouter } from './connectors.js';
 import { createEventsRouter } from './events.js';
+import { createExceptionsRouter } from './exceptions.js';
 import { createHealthRouter } from './health.js';
 import { createHostsRouter } from './hosts.js';
 import { createHuntsRouter } from './hunts.js';
 import { createNotImplementedRouter } from './not-implemented.js';
+import { createOwnRulesRouter } from './own-rules.js';
 import { createRulesRouter } from './rules.js';
 import { createSearchesRouter } from './searches.js';
 import { createStatsRouter } from './stats.js';
@@ -34,12 +37,15 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createIngestRouter(deps, auth));
   router.use(auth.authRouter);
   router.use(auth.requireSession(), auth.requireCsrf);
+  // Before the JSON parser: a rule can be longer than any other body.
+  router.use(createOwnRulesRouter(deps));
   router.use(express.json({ limit: JSON_BODY_LIMIT }));
   router.use(createEventsRouter(deps));
   router.use(createSearchesRouter(deps));
   router.use(createAlertsRouter(deps));
   router.use(createRulesRouter(deps));
   router.use(createHuntsRouter(deps));
+  router.use(createExceptionsRouter(deps));
   router.use(createArchiveRouter(deps));
   router.use(createPlaybookRouter(deps));
   router.use(createStatsRouter(deps));

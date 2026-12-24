@@ -24,7 +24,16 @@
  * | `utm` | `utm_<subtype>` (`utm_ips`, `utm_virus`, ...) | network | unknown |
  *
  * Logsources: `{product: fortigate, service: <type>}`, the shape SigmaHQ's FortiGate rules
- * use (`service: event`); a line without a known type gets `{product: fortigate}`.
+ * use (`service: event`); a line without a known type gets `{product: fortigate}`. A log of
+ * what SigmaHQ has rules for no product about also gets their category (S25): the rules find
+ * its fields by the names of `detection/mapping.ts`.
+ *
+ * | Log | category |
+ * | --- | --- |
+ * | `utm`, `webfilter`; `traffic`, `http-transaction` | proxy |
+ * | `utm`, `dns`; `dns` in FortiOS 6.0 | dns |
+ * | `utm`, `virus`, with the name of what was found | antivirus |
+ * | any other `traffic` | firewall |
  */
 import type { EventCategory, FieldValue, LogSource, Outcome } from '@centinela/shared';
 import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js';
@@ -42,12 +51,43 @@ import { readPairs } from './pairs.js';
 const PRODUCT = 'fortigate';
 const LOG_TYPES: ReadonlySet<string> = new Set(['traffic', 'event', 'utm']);
 
-/** Logsources of a FortiGate event by its `type`. Exported for `db/logsources.ts`. */
-export function fortigateLogsources(type: string | undefined): LogSource[] {
-  const service = type?.toLowerCase();
-  return service !== undefined && LOG_TYPES.has(service)
-    ? [{ product: PRODUCT, service }]
-    : [{ product: PRODUCT }];
+/** What decides the logsources of a log, as it says it. */
+export interface FortigateKind {
+  readonly type?: string | undefined;
+  readonly subtype?: string | undefined;
+  /** The name of what the antivirus found. A file that was too big to look at has none. */
+  readonly virus?: string | undefined;
+}
+
+function categoryOf({ type, subtype, virus }: FortigateKind): string | undefined {
+  switch (type) {
+    case 'traffic':
+      return subtype === 'http-transaction' ? 'proxy' : 'firewall';
+    case 'dns':
+      return 'dns';
+    case 'utm':
+      if (subtype === 'webfilter') return 'proxy';
+      if (subtype === 'virus') return present(virus) === undefined ? undefined : 'antivirus';
+      return subtype === 'dns' ? 'dns' : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** Logsources of a FortiGate event. Exported for `db/logsources.ts`. */
+export function fortigateLogsources(kind: FortigateKind): LogSource[] {
+  const service = kind.type?.toLowerCase();
+  const category = categoryOf({
+    type: service,
+    subtype: kind.subtype?.toLowerCase(),
+    virus: kind.virus,
+  });
+  return [
+    service !== undefined && LOG_TYPES.has(service)
+      ? { product: PRODUCT, service }
+      : { product: PRODUCT },
+    ...(category === undefined ? [] : [{ product: PRODUCT, category }]),
+  ];
 }
 
 interface Kind {
@@ -226,7 +266,11 @@ export function parseFortigate(raw: string, ctx: IngestContext): ParseResult {
     ts,
     source: 'fortigate',
     host,
-    logsources: fortigateLogsources(type),
+    logsources: fortigateLogsources({
+      type,
+      subtype: pairs.get('subtype'),
+      virus: pairs.get('virus'),
+    }),
     category: kind.category,
     action: kind.action,
     outcome: kind.outcome,

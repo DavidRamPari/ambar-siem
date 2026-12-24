@@ -10,7 +10,7 @@
  */
 import type { AlertWhy, MatchReason, ReasonKind, SaidPart } from '@centinela/shared';
 import { UnsupportedRuleError } from './errors.js';
-import { EventView, type MatchableEvent } from './event-view.js';
+import { EventView, fieldSlot, type MatchableEvent } from './event-view.js';
 import { parseRuleYaml, type RuleRecord } from './rules/ruleset.js';
 import type { ConditionNode } from './sigma/condition.js';
 import {
@@ -42,7 +42,7 @@ import {
   type Span,
 } from './sigma/pattern.js';
 import { compileRegex } from './sigma/regex.js';
-import type { CompiledCorrelation } from './types.js';
+import { LIMITS, type CompiledCorrelation } from './types.js';
 
 export interface MatchWhy {
   reasons: MatchReason[];
@@ -248,6 +248,7 @@ function stringReasons(
   plan: ModifierPlan,
   matched: readonly RuleScalar[],
   said: Said | null,
+  from: string[],
 ): MatchReason[] {
   const byKind = new Map<ReasonKind, { wanted: string[]; spans: Span[] }>();
   for (const value of matched) {
@@ -266,6 +267,7 @@ function stringReasons(
   }
   return [...byKind].map(([kind, { wanted, spans }]) => ({
     field: item.field,
+    from,
     kind,
     wanted,
     encoding: wanted.length === 0 ? null : encodingOf(plan),
@@ -275,41 +277,69 @@ function stringReasons(
 
 // ---- the parts of a rule ------------------------------------------------------------------------
 
-function reasonsOf(item: RuleItem, view: EventView): MatchReason[] {
-  const plan = planModifiers(item.modifiers);
-  const text = item.field === null ? view.message : view.text(item.field);
-  const said = saidOf(text);
-  const matched = matchedValues(item, plan, view, said);
-  if (plan.type === 'string') return stringReasons(item, plan, matched, said);
+/** The event with the value of the field that the item is about, when it has several. */
+function withItsValue({ field, test }: RuleItem, view: EventView): EventView {
+  const each = field === null ? null : view.each(fieldSlot(field), field);
+  return each?.find(test) ?? view;
+}
 
-  const wanted = matched.slice(0, MAX_WANTED).map(String);
-  const reason = (kind: ReasonKind, spans: readonly Span[]): MatchReason[] => [
+/** Before the number that a part of a date is compared with. */
+const SIGNS: Readonly<Record<string, string>> = { lt: '< ', lte: '≤ ', gt: '> ', gte: '≥ ' };
+/** Where the value of another field is in this one. */
+const IN_FIELD: Readonly<Record<string, ReasonKind>> = {
+  contains: 'contains-field',
+  startswith: 'starts-field',
+  endswith: 'ends-field',
+};
+
+function reasonsOf(item: RuleItem, event: EventView): MatchReason[] {
+  const plan = planModifiers(item.modifiers);
+  const view = withItsValue(item, event);
+  const text = item.field === null ? view.message : view.text(item.field);
+  const from = item.field === null ? [] : [...(event.reading(item.field)?.from ?? [])];
+  const said = saidOf(text);
+  const reason = (
+    kind: ReasonKind,
+    values: readonly unknown[],
+    spans: readonly Span[],
+  ): MatchReason[] => [
     {
       field: item.field,
+      from,
       kind,
-      wanted: kind === 'exists' || kind === 'absent' ? [] : wanted,
+      wanted: values.slice(0, MAX_WANTED).map(String),
       encoding: null,
       said: text === undefined || text === '' ? null : excerpt(text, spans),
     },
   ];
+  if (plan.negated) return reason('not', toValueList(item.value), []);
+  const matched = matchedValues(item, plan, view, said);
+  if (plan.type === 'string') return stringReasons(item, plan, matched, said, from);
+
   const whole: Span[] = [[0, text?.length ?? 0]];
   switch (plan.type) {
     case 'exists':
-      return reason(matched[0] === true ? 'exists' : 'absent', []);
+      return reason(matched[0] === true ? 'exists' : 'absent', [], []);
     case 're':
       return reason(
         'regex',
-        wanted.flatMap((pattern) => {
-          const span = compileRegex(pattern, plan.regexFlags).find(text ?? '');
+        matched,
+        matched.slice(0, MAX_WANTED).flatMap((pattern) => {
+          const span = compileRegex(String(pattern), plan.regexFlags).find(text ?? '');
           return span === null ? [] : [span];
         }),
       );
     case 'cidr':
-      return reason('network', whole);
+      return reason('network', matched, whole);
     case 'fieldref':
-      return reason('same', whole);
+      return reason(IN_FIELD[plan.transforms[0] ?? ''] ?? 'same', matched, whole);
+    case 'time': {
+      const sign = SIGNS[plan.numericOperator ?? ''] ?? '';
+      const asked = matched.map((value) => `${sign}${String(value)}`);
+      return reason(plan.timeUnit ?? 'hour', asked, whole);
+    }
     case 'numeric':
-      return reason((plan.numericOperator ?? 'gte') as ReasonKind, whole);
+      return reason((plan.numericOperator ?? 'gte') as ReasonKind, matched, whole);
   }
 }
 
@@ -385,14 +415,24 @@ function correlationWhy(
   last: MatchableEvent | undefined,
 ): AlertWhy {
   const view = last === undefined ? null : new EventView(last);
-  const least = Math.max(rule.gte ?? 0, rule.gt === null ? 0 : rule.gt + 1);
+  /** The value of a field that is the same one in the events of every rule. */
+  const valueOf = (field: string, i: number): string | null => {
+    const names = new Set([...rule.fieldsOf.values()].map(({ groupBy }) => groupBy[i]));
+    const [name = field] = names;
+    return names.size > 1 ? null : (view?.text(name) ?? null);
+  };
   return {
     type: 'correlation',
     counts: rule.type,
-    atLeast: rule.gte === null && rule.gt === null ? null : Math.max(1, least),
-    valueField: rule.valueField,
+    limits: LIMITS.flatMap((is) => {
+      const number = rule.limits[is];
+      return number === undefined ? [] : [{ is, number }];
+    }),
+    percentile: rule.percentile,
+    valueField: rule.valueFields.length === 0 ? null : rule.valueFields.join(' + '),
     withinMs: rule.timespanMs,
-    same: rule.groupBy.map((field) => ({ field, value: view?.text(field) ?? null })),
+    silence: rule.decidedBy === 'silence',
+    same: rule.groupBy.map((field, i) => ({ field, value: valueOf(field, i) })),
     rules: rule.refs.flatMap((id) => {
       const title = titleOf(id);
       return title === undefined ? [] : [{ id, title }];

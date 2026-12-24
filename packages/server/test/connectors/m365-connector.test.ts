@@ -249,6 +249,8 @@ describe('Microsoft 365 connector', () => {
       'SELECT rule_title, host FROM alerts ORDER BY rule_title',
     );
     expect(alerts.map((a) => a.rule_title)).toEqual([
+      // SigmaHQ's, for the same record as the one about the second factor.
+      'Disabling Multi Factor Authentication',
       'Many failed Microsoft 365 sign-ins for one account',
       'Microsoft 365 administrator role granted',
       'Microsoft 365 mail forwarded outside the organization',

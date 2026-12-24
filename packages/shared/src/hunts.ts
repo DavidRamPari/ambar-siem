@@ -34,8 +34,10 @@ const count = z.number().int().min(0);
 
 /** One match: an event or, for a correlation, the events that fulfil it. */
 export const huntMatchSchema = z.object({
-  /** When it happened; for a correlation, its last event. */
+  /** When it happened; for a correlation, its last event or the end of the silence after it. */
   t: utcTimestampSchema,
+  /** When the last event happened, for a rule that waits for a silence; null for the others. */
+  silentSince: utcTimestampSchema.nullable(),
   /** How many events it is, and the last one; null when that one is not stored any more. */
   events: count,
   event: normalizedEventSchema.nullable(),
@@ -54,6 +56,8 @@ export const huntSchema = z.object({
   matches: count,
   /** The alerts they would be if nobody closed any: one lasts until it is not seen for a while. */
   alerts: count,
+  /** Matches that are not among those because an exception leaves them out (S26). */
+  leftOut: count,
   /** When the first match happened, and the last one. */
   firstMatch: utcTimestampSchema.nullable(),
   lastMatch: utcTimestampSchema.nullable(),

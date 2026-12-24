@@ -88,7 +88,10 @@ describe('fortigate parser', () => {
       ts: AT,
       source: 'fortigate',
       host: 'fw-01',
-      logsources: [{ product: 'fortigate', service: 'traffic' }],
+      logsources: [
+        { product: 'fortigate', service: 'traffic' },
+        { product: 'fortigate', category: 'firewall' },
+      ],
       category: 'network',
       action: 'firewall_traffic',
       outcome: 'success',
@@ -344,16 +347,22 @@ describe('fortigate parser', () => {
   });
 
   it('gives each log type its logsource and rebuilds it from the stored fields', () => {
-    expect(fortigateLogsources('Event')).toEqual([{ product: 'fortigate', service: 'event' }]);
-    expect(fortigateLogsources('anomaly')).toEqual([{ product: 'fortigate' }]);
-    expect(fortigateLogsources(undefined)).toEqual([{ product: 'fortigate' }]);
+    const event = [{ product: 'fortigate', service: 'event' }];
+    expect(fortigateLogsources({ type: 'Event' })).toEqual(event);
+    expect(fortigateLogsources({ type: 'event', subtype: 'dns', virus: 'x' })).toEqual(event);
+    expect(fortigateLogsources({ type: 'anomaly' })).toEqual([{ product: 'fortigate' }]);
+    expect(fortigateLogsources({})).toEqual([{ product: 'fortigate' }]);
+    expect(fortigateLogsources({ type: 'UTM', subtype: 'WebFilter' })).toEqual([
+      { product: 'fortigate', service: 'utm' },
+      { product: 'fortigate', category: 'proxy' },
+    ]);
     for (const line of [
       traffic('close'),
       adminLogin('failed'),
       configChange('Edit', 'user.group', 'vpn'),
     ]) {
-      const event = parse(line);
-      expect(logsourcesFor('fortigate', event.action, event.fields)).toEqual(event.logsources);
+      const { action, fields, logsources } = parse(line);
+      expect(logsourcesFor('fortigate', action, fields)).toEqual(logsources);
     }
   });
 });

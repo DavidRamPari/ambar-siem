@@ -1,7 +1,13 @@
 /** Why a rule matched an event (S21b): the reasons, where they are in the event, and alerts. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { AlertWhy, FieldValue, MatchReason, SaidPart } from '@centinela/shared';
+import {
+  alertWhySchema,
+  type AlertWhy,
+  type FieldValue,
+  type MatchReason,
+  type SaidPart,
+} from '@centinela/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { failureKeys, failuresFileSchema, fixtureKey } from '../../src/content/failures.js';
 import { loadRuleFolder } from '../../src/content/rules.js';
@@ -270,9 +276,22 @@ describe('whyMatched', () => {
   });
 });
 
+describe('what Sigma 2.1 adds', () => {
+  const said = (key: string, value: unknown, text: FieldValue) =>
+    field(key, value, text)?.map(([, kind, wanted]) => [kind, wanted]);
+
+  it('is said as the rule asks for it', () => {
+    expect(said('User|neq', ['root', 'ana'], 'bob')).toEqual([['not', ['root', 'ana']]]);
+    expect(said('UtcTime|hour', [22, 23], '2026-12-23 22:15:19')).toEqual([['hour', ['22']]]);
+    expect(said('UtcTime|hour|gte', 20, '2026-12-23 22:15:19')).toEqual([['hour', ['≥ 20']]]);
+    expect(said('A|fieldref|contains', 'A', 'x')).toEqual([['contains-field', ['A']]]);
+  });
+});
+
 describe('whyAlert', () => {
+  const GIT_ID = '47b3bbd4-1bf7-48cc-84ab-995362aaa75a';
   const git = sigmaRule({
-    id: '47b3bbd4-1bf7-48cc-84ab-995362aaa75a',
+    id: GIT_ID,
     title: 'Shell from git',
     detection: { selection: { 'Image|endswith': '/sh' }, condition: 'selection' },
   });
@@ -318,15 +337,88 @@ describe('whyAlert', () => {
     expect(ask('6c1f0b6e-5f5a-4e61-9a0e-1f2b3c4d5e6f', events)).toEqual({
       type: 'correlation',
       counts: 'value_count',
-      atLeast: 4,
+      limits: [{ is: 'gte', number: 4 }],
+      percentile: null,
       valueField: 'user.name',
       withinMs: 5 * 60_000,
+      silence: false,
       same: [
         { field: 'source.ip', value: '203.0.113.7' },
         { field: 'host.name', value: 'web-01' },
       ],
       rules: [{ id: '47b3bbd4-1bf7-48cc-84ab-995362aaa75a', title: 'Shell from git' }],
     });
+  });
+
+  it.each([
+    [
+      'a range',
+      { type: 'event_count', condition: { lte: 5, gt: 2 } },
+      {
+        counts: 'event_count',
+        limits: [
+          { is: 'gt', number: 2 },
+          { is: 'lte', number: 5 },
+        ],
+        silence: false,
+      },
+    ],
+    [
+      'a percentile',
+      { type: 'value_percentile', condition: { gt: 0.5, field: 'bytes', percentile: 99 } },
+      { counts: 'value_percentile', percentile: 99, valueField: 'bytes' },
+    ],
+    [
+      'two fields as one value',
+      { type: 'value_count', condition: { gt: 2, field: ['user.name', 'host.name'] } },
+      { valueField: 'user.name + host.name' },
+    ],
+    ['every rule', { type: 'temporal' }, { counts: 'temporal', limits: [], valueField: null }],
+    ['a silence', { type: 'event_count', condition: { lt: 1 } }, { silence: true }],
+    [
+      // Each rule calls it something else, and which one an event is of is not known here.
+      'an alias',
+      {
+        type: 'temporal',
+        'group-by': ['ip', 'host.name'],
+        aliases: { ip: { [GIT_ID]: 'source.ip', other: 'destination.ip' } },
+      },
+      {
+        same: [
+          { field: 'ip', value: null },
+          { field: 'host.name', value: 'web-01' },
+        ],
+      },
+    ],
+    [
+      'an alias that is the same field in all',
+      {
+        type: 'temporal',
+        'group-by': ['ip'],
+        aliases: { ip: { [GIT_ID]: 'source.ip', other: 'source.ip' } },
+      },
+      { same: [{ field: 'ip', value: '203.0.113.7' }] },
+    ],
+  ])('says it of %s', (_label, correlation, expected) => {
+    const other = sigmaRule({
+      name: 'other',
+      detection: { selection: { Image: 'x' }, condition: 'selection' },
+    });
+    const rule = correlationRule({
+      name: 'x',
+      correlation: { rules: [GIT_ID, 'other'], timespan: '1h', ...correlation },
+    });
+    const rules = ruleSetFrom({
+      'a/git.yml': git,
+      'a/other.yml': other,
+      'correlation/x.yml': rule,
+    });
+    const record = rules.rules.find(({ meta }) => meta.name === 'x');
+    expect(record?.meta.unsupportedReason).toBeNull();
+    const events = [makeEvent({ ts: at(0), srcIp: '203.0.113.7', host: 'web-01' })];
+    const why = record && whyAlert(record, events, (id) => rules.rule(id)?.meta.title);
+    expect(why).toMatchObject(expected);
+    expect(alertWhySchema.parse(why)).toEqual(why);
   });
 });
 

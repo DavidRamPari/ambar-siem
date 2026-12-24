@@ -16,6 +16,8 @@ export interface RuleFilters {
   origin: RuleOrigin | undefined;
   supported: 'true' | 'false' | undefined;
   enabled: 'true' | 'false' | undefined;
+  /** Only those that nothing they look at arrives for (S29). */
+  waiting: 'true' | undefined;
 }
 
 const BOOLEANS = ['true', 'false'] as const;
@@ -33,6 +35,7 @@ export function readRuleFilters(params: URLSearchParams): RuleFilters {
     origin: oneOf(params.get('origin'), RULE_ORIGINS),
     supported: oneOf(params.get('supported'), BOOLEANS),
     enabled: oneOf(params.get('enabled'), BOOLEANS),
+    waiting: oneOf(params.get('waiting'), ['true']),
   };
 }
 

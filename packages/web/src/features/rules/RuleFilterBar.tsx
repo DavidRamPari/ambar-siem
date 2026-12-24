@@ -1,10 +1,10 @@
-import { LEVELS } from '@centinela/shared';
+import { LEVELS, RULE_ORIGINS } from '@centinela/shared';
 import { clsx } from 'clsx';
 import { Search } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
-import { SelectField, ToggleChips, controlClass } from '../../components/ui/Fields';
+import { Checkbox, SelectField, ToggleChips, controlClass } from '../../components/ui/Fields';
 import { FOLDED_FILTERS, FiltersButton, ResetFilters } from '../../components/ui/FilterControls';
 import { usePhone } from '../../lib/media';
 import { useParamUpdater } from '../../lib/search-params';
@@ -12,7 +12,7 @@ import type { RuleFilters } from './rule-filters';
 
 /**
  * Rule search in one toolbar (direction D): the text and the technique apply on submit; the
- * origin, the support, the state and the level, at once. On a phone all but the text wait
+ * origin, the support, the state, the level and whether it has logs, at once. On a phone all but the text wait
  * under "Filters".
  */
 export function RuleFilterBar({ filters }: { filters: RuleFilters }) {
@@ -26,8 +26,10 @@ export function RuleFilterBar({ filters }: { filters: RuleFilters }) {
   const [technique, setTechnique] = useState(filters.technique ?? '');
   const [open, setOpen] = useState(false);
   const active =
-    [filters.technique, filters.origin, filters.supported, filters.enabled].filter(Boolean).length +
-    filters.level.length;
+    [
+      ...[filters.technique, filters.origin, filters.supported],
+      ...[filters.enabled, filters.waiting],
+    ].filter(Boolean).length + filters.level.length;
 
   const all = t('rules.filters.all');
   const booleanOptions = (yes: string, no: string) => [
@@ -66,8 +68,7 @@ export function RuleFilterBar({ filters }: { filters: RuleFilters }) {
         onChange={(origin) => update({ origin })}
         options={[
           { value: '', label: all },
-          { value: 'sigmahq', label: t('origins.sigmahq') },
-          { value: 'centinela', label: t('origins.centinela') },
+          ...RULE_ORIGINS.map((value) => ({ value, label: t(`origins.${value}`) })),
         ]}
       />
       <FilterSelect
@@ -91,6 +92,15 @@ export function RuleFilterBar({ filters }: { filters: RuleFilters }) {
       options={[...LEVELS].reverse().map((value) => ({ value, label: t(`levels.${value}`) }))}
       selected={filters.level}
       onChange={(level) => update({ level })}
+    />
+  );
+
+  const waiting = (
+    <Checkbox
+      className="min-h-8"
+      label={t('rules.filters.waiting')}
+      checked={filters.waiting === 'true'}
+      onChange={(event) => update({ waiting: event.target.checked ? 'true' : undefined })}
     />
   );
 
@@ -136,7 +146,10 @@ export function RuleFilterBar({ filters }: { filters: RuleFilters }) {
             onToggle={() => setOpen(!open)}
           />
         ) : (
-          levels
+          <>
+            {levels}
+            <span className="ml-3">{waiting}</span>
+          </>
         )}
         {filters.q || active > 0 ? (
           <ResetFilters
@@ -155,6 +168,7 @@ export function RuleFilterBar({ filters }: { filters: RuleFilters }) {
             {selects}
           </div>
           {levels}
+          {waiting}
         </div>
       ) : null}
     </form>

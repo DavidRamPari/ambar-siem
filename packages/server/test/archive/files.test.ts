@@ -1,6 +1,19 @@
 /** The files of the archive (S22, `src/archive/files.ts`). */
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  symlink,
+  truncate,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -104,11 +117,45 @@ describe('a file of the archive', () => {
     expect(await readdir(dir)).toEqual([]);
   });
 
+  it('is not written through a link, nor into a file that somebody else made (S18-S31 review)', async () => {
+    // Whoever writes in the folder knows the name that a file has while it is written.
+    const outside = await mkdtemp(join(tmpdir(), 'outside-'));
+    const theirs = join(outside, 'not of the archive');
+    await writeFile(theirs, 'as it was');
+    await symlink(theirs, join(dir, 'events-2026-09-23.1.ndjson.gz.partial'));
+    await symlink(theirs, join(dir, 'events-2026-09-23.1.json.partial'));
+    const file = await writeArchiveFile(dir, about(), pages([event(0)]), AT);
+    expect(await readFile(theirs, 'utf8')).toBe('as it was');
+    expect((await lstat(join(dir, 'events-2026-09-23.1.ndjson.gz'))).isFile()).toBe(true);
+    expect((await lstat(join(dir, 'events-2026-09-23.1.json'))).isFile()).toBe(true);
+    expect(await readAll(file)).toEqual([event(0)]);
+    await rm(outside, { recursive: true, force: true });
+
+    // A file that another user made there, for everyone to read, where the second part goes.
+    const open = join(dir, 'events-2026-09-23.2.ndjson.gz.partial');
+    await writeFile(open, '');
+    await chmod(open, 0o666);
+    await writeArchiveFile(dir, about(2), pages([event(1)]), AT);
+    expect((await stat(join(dir, 'events-2026-09-23.2.ndjson.gz'))).mode & 0o777).toBe(0o600);
+  });
+
   it('says that the folder is not there', async () => {
     const nowhere = join(dir, 'nowhere');
     const written = writeArchiveFile(nowhere, about(), pages([event(0)]), AT);
     expect(await failure(written)).toMatch(/^missing: ENOENT/);
   });
+
+  it('is read a few megabytes at a time, however long its lines are (S18-S31 review)', async () => {
+    // A thousand lines at a time are 16 GiB when each is as long as a line can be, and a
+    // file that somebody put in the folder has them in a few megabytes.
+    const megabyte = 'x'.repeat(1024 * 1024);
+    const long = events(0, 48).map((one) => ({ ...one, fields: { 'a.field': megabyte } }));
+    const file = await writeArchiveFile(dir, about(), pages(long.slice(0, 24), long.slice(24)), AT);
+    const sizes: number[] = [];
+    for await (const page of readArchiveFile(dir, file)) sizes.push(page.length);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(48);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(4);
+  }, 30_000);
 
   it('can have no events', async () => {
     const file = await writeArchiveFile(dir, about(), pages(), AT);
@@ -162,8 +209,76 @@ describe('a file that is not as it was written', () => {
 
   it('reads the last line without its end', async () => {
     await writeFile(path, gzipSync(`${JSON.stringify(event(0))}\n${JSON.stringify(event(1))}`));
-    expect(await readAll(file)).toEqual([event(0), event(1)]);
+    expect(await readAll({ day: file.day, part: file.part })).toEqual([event(0), event(1)]);
   });
+
+  it('is found when it is changed after it was checked (S18-S31 review)', async () => {
+    // Another file of events, as good as the first one, put in its place between the moment
+    // it is checked and the moment it is read: the events it lacks would be gone unnoticed.
+    const other = await mkdtemp(join(tmpdir(), 'other-'));
+    await writeArchiveFile(other, about(), pages(events(0, 150)), AT);
+    await checkArchiveFile(dir, file);
+    await rename(join(other, 'events-2026-09-23.1.ndjson.gz'), path);
+    await rm(other, { recursive: true, force: true });
+    const read: ArchivedEvent[] = [];
+    const reading = (async () => {
+      for await (const page of readArchiveFile(dir, file)) read.push(...page);
+    })();
+    expect(await failure(reading)).toBe(
+      'changed: events-2026-09-23.1.ndjson.gz is not the file that was written',
+    );
+    // Whoever reads it finds out at the end, and uses nothing before that.
+    expect(read).toHaveLength(150);
+  });
+
+  it('is the file that was written when more comes after its end', async () => {
+    // What is compared is what was read, all of it.
+    const bytes = await readFile(path);
+    await writeFile(path, Buffer.concat([bytes, bytes]));
+    expect(await failure(readAll(file))).toMatch(/^changed: /);
+  });
+});
+
+describe('something else in the place of a file (S18-S31 review)', () => {
+  const NAME = 'events-2026-09-23.1.ndjson.gz';
+  let file: ArchiveFile;
+  beforeEach(async () => {
+    file = await writeArchiveFile(dir, about(), pages(events(0, 200)), AT);
+  });
+
+  it('is not read when it is a link, also one to the file itself', async () => {
+    await rename(join(dir, NAME), join(dir, 'moved'));
+    await symlink(join(dir, 'moved'), join(dir, NAME));
+    expect(await failure(checkArchiveFile(dir, file))).toBe(`changed: ${NAME} is not a file`);
+    expect(await failure(readAll(file))).toBe(`changed: ${NAME} is not a file`);
+  });
+
+  it('is refused at once when it is a pipe that nobody writes in, or a folder', async () => {
+    await rm(join(dir, NAME));
+    execFileSync('mkfifo', [join(dir, NAME)]);
+    expect(await failure(checkArchiveFile(dir, file))).toBe(`changed: ${NAME} is not a file`);
+    expect(await failure(readAll(file))).toBe(`changed: ${NAME} is not a file`);
+    await rm(join(dir, NAME));
+    await mkdir(join(dir, NAME));
+    expect(await failure(checkArchiveFile(dir, file))).toBe(`changed: ${NAME} is not a file`);
+  }, 5000);
+
+  it('is not taken for a manifest', async () => {
+    execFileSync('mkfifo', [join(dir, 'events-2026-09-24.1.json')]);
+    await symlink('/dev/zero', join(dir, 'events-2026-09-25.1.json'));
+    await symlink(join(dir, 'events-2026-09-23.1.json'), join(dir, 'events-2026-09-23.2.json'));
+    // The right words, after more blanks than a manifest has.
+    const padded = `${' '.repeat(100_000)}${JSON.stringify({ format: 1, ...file, part: 3 })}`;
+    await writeFile(join(dir, 'events-2026-09-23.3.json'), padded);
+    const wrong: string[] = [];
+    expect(await readManifests(dir, (name) => wrong.push(name))).toEqual([file]);
+    expect(wrong).toEqual([
+      'events-2026-09-23.2.json',
+      'events-2026-09-23.3.json',
+      'events-2026-09-24.1.json',
+      'events-2026-09-25.1.json',
+    ]);
+  }, 5000);
 });
 
 describe('the manifests of the folder', () => {
@@ -185,6 +300,24 @@ describe('the manifests of the folder', () => {
       'events-2026-09-25.1.json',
       'events-2026-09-26.1.json',
     ]);
+  });
+});
+
+describe('a manifest that says what the database cannot take (S18-S31 review)', () => {
+  it('is left out, so that it does not hide the others', async () => {
+    const good = await writeArchiveFile(dir, about(), pages([event(0)]), AT);
+    // PostgreSQL has no year 0000, and one statement notes every file.
+    await writeFile(
+      join(dir, 'events-0000-01-01.1.json'),
+      JSON.stringify({ format: 1, ...good, day: '0000-01-01' }),
+    );
+    await writeFile(
+      join(dir, 'events-2026-09-23.2.json'),
+      JSON.stringify({ format: 1, ...good, part: 2, archivedAt: '0000-01-01T00:00:00Z' }),
+    );
+    const wrong: string[] = [];
+    expect(await readManifests(dir, (name) => wrong.push(name))).toEqual([good]);
+    expect(wrong).toEqual(['events-0000-01-01.1.json', 'events-2026-09-23.2.json']);
   });
 });
 

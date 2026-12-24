@@ -25,7 +25,7 @@
  * | 16       | `sysmon_config_change`     | configuration | `sysmon_status`                    |
  * | 17, 18   | `pipe_create`, `pipe_connect` | file       | `pipe_created`                     |
  * | 19–21    | `wmi_filter_register`, `wmi_consumer_register`, `wmi_binding_register` | configuration | `wmi_event` |
- * | 22       | `dns_query`                | network       | `dns_query`                        |
+ * | 22       | `dns_query`                | network       | `dns_query`, `dns` (S25)           |
  * | 23       | `file_delete`              | file          | `file_delete`                      |
  * | 24       | `clipboard_change`         | other         | `clipboard_capture`                |
  * | 25       | `process_tampering`        | process       | `process_tampering`                |
@@ -34,7 +34,8 @@
  * | 29       | `file_executable_detected` | file          | `file_executable_detected`         |
  * | 255      | `sysmon_error`             | configuration (failure) | `sysmon_error`           |
  *
- * Every Sysmon event also has the logsource `{product: windows, service: sysmon}`.
+ * Every Sysmon event also has the logsource `{product: windows, service: sysmon}`. `dns` is not
+ * Sysmon's in the taxonomy: it is the category of the rules for any log of DNS.
  */
 import type { EventCategory, FieldValue, Outcome } from '@centinela/shared';
 import { normalizeIp, parsePort } from '../common.js';
@@ -78,7 +79,7 @@ const SYSMON: Readonly<Record<number, WindowsKind>> = {
   19: kind('wmi_filter_register', 'configuration', ['wmi_event']),
   20: kind('wmi_consumer_register', 'configuration', ['wmi_event']),
   21: kind('wmi_binding_register', 'configuration', ['wmi_event']),
-  22: kind('dns_query', 'network', ['dns_query']),
+  22: kind('dns_query', 'network', ['dns_query', 'dns']),
   23: kind('file_delete', 'file', ['file_delete']),
   24: kind('clipboard_change', 'other', ['clipboard_capture']),
   25: kind('process_tampering', 'process', ['process_tampering']),

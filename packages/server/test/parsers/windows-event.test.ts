@@ -629,7 +629,7 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
     [19, 'wmi_filter_register', ['wmi_event']],
     [20, 'wmi_consumer_register', ['wmi_event']],
     [21, 'wmi_binding_register', ['wmi_event']],
-    [22, 'dns_query', ['dns_query']],
+    [22, 'dns_query', ['dns_query', 'dns']],
     [23, 'file_delete', ['file_delete']],
     [24, 'clipboard_change', ['clipboard_capture']],
     [25, 'process_tampering', ['process_tampering']],

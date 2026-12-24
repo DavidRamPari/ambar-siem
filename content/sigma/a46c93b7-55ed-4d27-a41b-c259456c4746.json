@@ -1,0 +1,158 @@
+{
+  "rule": {
+    "id": "a46c93b7-55ed-4d27-a41b-c259456c4746",
+    "title": "Linux Crypto Mining Pool Connections",
+    "level": "high",
+    "status": "stable",
+    "author": "Florian Roth (Nextron Systems)",
+    "path": "linux/network_connection/net_connection_lnx_crypto_mining_indicators.yml",
+    "url": "https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/linux/network_connection/net_connection_lnx_crypto_mining_indicators.yml",
+    "license": "DRL-1.1",
+    "techniques": [
+      "T1496"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un proceso en un host Linux abrió una conexión hacia un pool de minería de Monero conocido. Casi siempre indica un minero de criptomonedas (por ejemplo XMRig) que corre en el equipo, autorizado o no.",
+      "what_it_detects": "Eventos network_connection de Linux cuyo DestinationHostname coincide exactamente con uno de los dominios de pools de Monero de la lista (minexmr, supportxmr, c3pool, nanopool, 2miners, hashvault, moneroocean, entre otros).",
+      "why_it_matters": "El cryptojacking usa CPU, energía y recursos de nube de la organización para minar en beneficio de un atacante (MITRE ATT&CK T1496, Resource Hijacking). Muchas veces es la señal visible de un compromiso previo, como un servicio expuesto explotado o credenciales SSH robadas.",
+      "triage_steps": [
+        "Revise Image, ProcessId, User, DestinationHostname, DestinationPort y DestinationIp del evento para identificar el binario que se conecta y la cuenta que lo ejecuta.",
+        "Verifique la ruta del binario: ubicaciones como /tmp, /dev/shm, /var/tmp o directorios ocultos y nombres que imitan procesos del sistema son sospechosos.",
+        "Obtenga el hash del binario y su línea de comandos; busque parámetros de minero como --url, -o, --user con una dirección de wallet o --donate-level.",
+        "Identifique el proceso padre y el árbol de procesos: cron, systemd, un servidor web, contenedores o una sesión SSH indican el vector de ejecución.",
+        "Revise crontab, unidades systemd, ~/.bashrc y authorized_keys del usuario para detectar persistencia creada recientemente.",
+        "Pivote sobre el mismo host +/- 15 minutos: descargas con curl o wget, inicios de sesión SSH, alertas previas y otras conexiones a los mismos dominios o IP.",
+        "Busque en toda la flota otros hosts que resuelvan los mismos pools o se conecten a la misma DestinationIp."
+      ],
+      "false_positives": [
+        "Uso legítimo y autorizado de mineros de criptomonedas, por ejemplo en laboratorios de investigación o equipos de pruebas aprobados.",
+        "Investigación de seguridad o sandboxes de análisis de malware que ejecutan muestras de mineros de forma controlada.",
+        "Equipos personales o de desarrollo donde un usuario mina con autorización explícita; confirme con el responsable y documente la excepción."
+      ],
+      "response_steps": [
+        "Confirme con el dueño del sistema si existe autorización; si no la hay, trate el caso como un incidente de compromiso.",
+        "Aísle el host o bloquee en el proxy, DNS y firewall los dominios del pool y la DestinationIp observada.",
+        "Preserve evidencia (binario, hash, línea de comandos, crontab, unidades systemd) antes de terminar el proceso y eliminar la persistencia.",
+        "Identifique y corrija el vector de acceso inicial, rote credenciales comprometidas y revise llaves SSH no autorizadas.",
+        "Restaure el host desde una imagen confiable si hay indicios de rootkit o de modificaciones profundas, y monitoree para detectar reinfección."
+      ],
+      "severity_rationale": "El nivel high es adecuado porque las conexiones a pools de Monero conocidos casi nunca son legítimas en servidores corporativos y suelen revelar un compromiso activo."
+    },
+    "en": {
+      "summary": "A process on a Linux host connected to a known Monero mining pool. This almost always means a cryptocurrency miner such as XMRig is running on the machine, authorized or not.",
+      "what_it_detects": "Linux network_connection events whose DestinationHostname exactly matches one of the listed Monero pool domains (minexmr, supportxmr, c3pool, nanopool, 2miners, hashvault, moneroocean and others).",
+      "why_it_matters": "Cryptojacking burns the organization's CPU, power and cloud spend to mine for an attacker (MITRE ATT&CK T1496, Resource Hijacking). It is often the visible result of an earlier compromise, such as an exploited exposed service or stolen SSH credentials.",
+      "triage_steps": [
+        "Review Image, ProcessId, User, DestinationHostname, DestinationPort and DestinationIp to identify the connecting binary and the account running it.",
+        "Check the binary path: /tmp, /dev/shm, /var/tmp, hidden directories or names mimicking system processes are suspicious.",
+        "Collect the binary hash and command line; look for miner options such as -o, --url, --user with a wallet address, or --donate-level.",
+        "Identify the parent process and process tree: cron, systemd, a web server, a container or an SSH session points to the execution vector.",
+        "Inspect the user's crontab, systemd units, ~/.bashrc and authorized_keys for recently added persistence.",
+        "Pivot on the same host +/- 15 minutes: curl or wget downloads, SSH logins, earlier alerts and other connections to the same domains or IPs.",
+        "Search the fleet for other hosts resolving the same pools or connecting to the same DestinationIp."
+      ],
+      "false_positives": [
+        "Legitimate, authorized use of cryptocurrency miners, for example in approved research or test environments.",
+        "Security research or malware analysis sandboxes running miner samples under control.",
+        "Personal or developer machines where mining is explicitly approved; confirm with the owner and document the exception."
+      ],
+      "response_steps": [
+        "Confirm with the system owner whether mining is authorized; if not, handle it as a compromise incident.",
+        "Isolate the host or block the pool domains and observed DestinationIp at proxy, DNS and firewall.",
+        "Preserve evidence (binary, hash, command line, crontab, systemd units) before killing the process and removing persistence.",
+        "Find and fix the initial access vector, rotate exposed credentials and remove unauthorized SSH keys.",
+        "Rebuild from a trusted image if rootkit or deep tampering is suspected, and monitor for reinfection."
+      ],
+      "severity_rationale": "High fits because connections to known Monero pools are rarely legitimate on corporate servers and usually reveal an active compromise."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "Miner binary dropped in /tmp connects to pool.supportxmr.com on a mining port",
+        "event": {
+          "Computer": "web-03",
+          "User": "www-data",
+          "Image": "/tmp/.x/kworkerd",
+          "ProcessId": 48213,
+          "Protocol": "tcp",
+          "Initiated": "true",
+          "SourceIp": "192.0.2.15",
+          "SourcePort": 51544,
+          "DestinationHostname": "pool.supportxmr.com",
+          "DestinationIp": "203.0.113.40",
+          "DestinationPort": 3333
+        }
+      },
+      {
+        "description": "XMRig binary running from /dev/shm connects to the MoneroOcean pool; the hostname is in mixed case but otherwise exactly matches the listed value.",
+        "event": {
+          "Computer": "bastion-01",
+          "User": "deploy",
+          "Image": "/dev/shm/xmrig",
+          "ProcessId": 9921,
+          "Protocol": "tcp",
+          "Initiated": "true",
+          "SourceIp": "192.0.2.22",
+          "SourcePort": 40110,
+          "DestinationHostname": "MoneroOcean.Stream",
+          "DestinationIp": "198.51.100.77",
+          "DestinationPort": 10128
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Regular HTTPS connection from curl to an unrelated domain",
+        "event": {
+          "Computer": "web-03",
+          "User": "root",
+          "Image": "/usr/bin/curl",
+          "ProcessId": 5120,
+          "Protocol": "tcp",
+          "Initiated": "true",
+          "SourceIp": "192.0.2.15",
+          "SourcePort": 52010,
+          "DestinationHostname": "updates.example.com",
+          "DestinationIp": "203.0.113.10",
+          "DestinationPort": 443
+        }
+      },
+      {
+        "description": "Browser visiting a pool's web dashboard subdomain, which is not an exact match for any listed hostname",
+        "event": {
+          "Computer": "WS-0142",
+          "User": "jperez",
+          "Image": "/usr/lib/firefox/firefox",
+          "ProcessId": 3311,
+          "Protocol": "tcp",
+          "Initiated": "true",
+          "SourceIp": "192.0.2.50",
+          "SourcePort": 60422,
+          "DestinationHostname": "api.2miners.com",
+          "DestinationIp": "198.51.100.20",
+          "DestinationPort": 443
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "content-pack/1",
+    "model": "claude-opus-5-5",
+    "at": "2026-10-26T02:55:12+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine in session S7.",
+    "repairs": [
+      {
+        "tool": "content-pack/1",
+        "model": "claude-opus-5-5",
+        "at": "2026-10-30T20:24:07+00:00",
+        "fixtures": [
+          "positive/1"
+        ]
+      }
+    ]
+  }
+}

@@ -38,6 +38,7 @@ export const ruleHeaderSchema = z.object({
   status: z.string().optional(),
   description: optionalText,
   author: optionalText,
+  license: optionalText,
   references: textList,
   date: optionalText,
   modified: optionalText,
@@ -57,9 +58,12 @@ export const correlationBlockSchema = z.object({
   timespan: z.string().optional(),
   /** Alias accepted for `timespan` (the name later versions of the specification use). */
   timeframe: z.string().optional(),
-  condition: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+  condition: z
+    .record(z.string(), z.union([z.number(), z.string(), z.array(z.string())]))
+    .optional(),
   generate: z.boolean().optional(),
-  aliases: z.unknown().optional(),
+  /** Alias, then rule, then the field that it is in the events of that rule. */
+  aliases: z.record(z.string().min(1), z.record(z.string(), z.string().min(1))).optional(),
 });
 export type CorrelationBlock = z.infer<typeof correlationBlockSchema>;
 

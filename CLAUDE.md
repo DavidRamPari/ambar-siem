@@ -48,7 +48,7 @@ Read these before writing code:
 Centinela is a security tool; it must not become the weak point.
 
 - Log content is attacker-controlled. Never render it as HTML (`dangerouslySetInnerHTML` is banned), never interpolate it into SQL (parameterized queries only), never pass it to a shell, never use it as a regex.
-- Regexes from rules run against attacker-controlled input: use the linear-time engine described in `docs/ARCHITECTURE.md` §5.6, cap field length, and load rules only from the repository's `rules/` folder.
+- Regexes from rules run against attacker-controlled input: use the linear-time engine described in `docs/ARCHITECTURE.md` §5.6, cap field length, and load files of rules only from the repository's `rules/` folder. The rules written in the dashboard (S30) come from the database, and only through the check of §5.12.
 - HTTP: `helmet`, same-origin only (the Vite dev server proxies `/api`), JSON and text body limits, rate limiting on `/api/ingest` and `/api/auth/*`, bearer token for ingest, cookie session plus CSRF double-submit for the dashboard once auth exists (session S6).
 - No secrets in the repository. Configuration comes from environment variables, documented in `.env.example`. Production refuses to start with development defaults for secrets.
 

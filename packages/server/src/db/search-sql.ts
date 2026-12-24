@@ -15,6 +15,7 @@ import type { PatternToken } from '../detection/sigma/pattern.js';
 import { fieldValueSql, originsOf, storedNames } from './event-field-sql.js';
 import { sourcesFor } from './logsources.js';
 import type { SqlParams } from './sql.js';
+import { INSIDE_WORD } from './word-marks.js';
 
 /** The expression of the `events_words` index: every word an event says (migration 012). */
 export const EVENT_WORDS = `event_words(e.source, e.host, e.category, e.action, e.outcome,
@@ -105,9 +106,10 @@ function likePattern(pattern: Pattern): string {
 /**
  * Where a word begins: at the start, or after what is not part of one. An accent written
  * apart from its letter, as macOS does in the names of files, is part of the word for the
- * index, and PostgreSQL's class of letters leaves it out.
+ * index, and so is a character that takes no room, like a zero-width space. PostgreSQL's
+ * class of letters leaves them out, and `INSIDE_WORD` has them.
  */
-const WORD_START = String.raw`(?:^|[^[:alnum:]\u0300-\u036f])`;
+export const WORD_START = `(?:^|[^[:alnum:]${INSIDE_WORD}])`;
 
 /** The pattern as a regular expression of PostgreSQL, from where a word begins. */
 function fromWordStart(pattern: Pattern): string {
@@ -392,11 +394,28 @@ function patternOfRule(tokens: readonly PatternToken[]): Pattern {
   return pieces;
 }
 
+/** A number as JavaScript writes the ones that are very big or very small: `-2.5e-10`. */
+const WITH_EXPONENT = /^-?\d(?:\.\d+)?e[+-]\d+$/i;
+/** What every part of one is made of. */
+const OF_A_NUMBER = /^[\d.e+-]*$/i;
+
+/**
+ * Whether a number with an exponent can be what passes the pattern of a rule. The engine reads
+ * a number of an event as JavaScript writes it, `1e+21`, and PostgreSQL has it with all its
+ * digits, `1000000000000000000000`: the words of the index are others, so such a pattern is
+ * not looked for by its words.
+ */
+function takesNumberWithExponent(tokens: readonly PatternToken[]): boolean {
+  const said = tokens.map((token) => (token.kind === 'text' ? token.text : '')).join('');
+  const whole = tokens.every((token) => token.kind === 'text');
+  return whole ? WITH_EXPONENT.test(said) : OF_A_NUMBER.test(said);
+}
+
 /** The words of what the events of a rule say (S21). */
 function neededBySaid(said: Said): Needed | undefined {
-  return said.kind === 'like'
-    ? neededWords(wordsOf(patternOfRule(said.pattern), { start: false, end: false }))
-    : neededTogether(said.kind, said.parts.map(neededBySaid));
+  if (said.kind !== 'like') return neededTogether(said.kind, said.parts.map(neededBySaid));
+  if (takesNumberWithExponent(said.pattern)) return undefined;
+  return neededWords(wordsOf(patternOfRule(said.pattern), { start: false, end: false }));
 }
 
 /** The text of a `tsquery` for what needs nothing but words; undefined for anything else. */

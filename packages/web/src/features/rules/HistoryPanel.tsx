@@ -155,6 +155,9 @@ function Answer({ hunt, rule }: { hunt: Hunt; rule: RuleMeta }) {
             {t('hunt.none', { from: format.date(hunt.from), to: format.date(hunt.to) })}
           </p>
         ) : null}
+        {hunt.leftOut > 0 ? (
+          <p>{t('hunt.leftOut', { count: hunt.leftOut, value: format.number(hunt.leftOut) })}</p>
+        ) : null}
         {hunt.firstMatch && hunt.lastMatch && hunt.matches > 1 ? (
           <p className="text-muted">
             {t('hunt.between', {
@@ -233,7 +236,7 @@ function Matches({ found, total }: { found: readonly HuntMatch[]; total: number 
   );
 }
 
-function Match({ match: { t: at, events, event } }: { match: HuntMatch }) {
+function Match({ match: { t: at, silentSince, events, event } }: { match: HuntMatch }) {
   const { t } = useTranslation();
   const format = useFormat();
   const who = event === null ? [] : [event.host, displayUser(event), event.srcIp];
@@ -252,6 +255,11 @@ function Match({ match: { t: at, events, event } }: { match: HuntMatch }) {
               {events > 1 ? (
                 <span className="font-sans text-muted">{t('hunt.events', { count: events })}</span>
               ) : null}
+              {silentSince === null ? null : (
+                <span className="font-sans text-muted">
+                  {t('hunt.silent', { time: format.eventTime(silentSince) })}
+                </span>
+              )}
             </span>
             {/* Log content is attacker-controlled: plain text, never markup. */}
             <span className="truncate font-mono text-caption text-muted">{eventGist(event)}</span>

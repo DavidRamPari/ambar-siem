@@ -11,6 +11,14 @@ import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { loadContentPack } from './pack.js';
 
+/** The day a rule says it was modified, if the playbook is from an earlier one. */
+export function changedAfter(modified: string | null, writtenAt: string): string | null {
+  // SigmaHQ wrote its dates with slashes until 2024.
+  const day = modified?.trim().replaceAll('/', '-');
+  if (day === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  return day > writtenAt.slice(0, 10) ? day : null;
+}
+
 export function createPlaybookRouter({ config, rules }: Pick<AppDeps, 'config' | 'rules'>): Router {
   const router = Router();
 
@@ -32,6 +40,7 @@ export function createPlaybookRouter({ config, rules }: Pick<AppDeps, 'config' |
         license: rule.meta.license,
       },
       generated: stored.generated,
+      ruleChanged: changedAfter(rule.meta.modified, stored.generated.at),
     };
     res.json(response);
   });

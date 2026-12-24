@@ -790,3 +790,182 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S22.** Searching inside the files, encrypting them, a store of objects in place of a folder, and a limit for the archive itself (S22-11).
+
+---
+
+## S24 — The whole correlation specification
+
+**Depends on.** S12 for the order of the events and the checkpoint, S21 for a rule over the stored events, and S21b for what an alert says of its correlation.
+
+**Owns.** `detection/correlation/` in `packages/server/src/`, with what `detection/engine.ts`, `snapshot.ts`, `hunt.ts`, `why.ts` and `rules/ruleset.ts` need for it; `packages/shared/src/why.ts`; the texts of `features/alerts/WhyPanel.tsx` and `features/rules/HistoryPanel.tsx`; `docs/decisions/S24.md`; §6 of the architecture; and, in the two READMEs, the sentences that say what the engine lacks.
+
+**Goal.** Any correlation that the Sigma specification 2.1.0 allows can be loaded, and "this stopped happening" is one of them.
+
+**Build.**
+
+1. The operators `lt`, `lte`, `eq` and `neq`, with ranges; the types `value_sum`, `value_avg`, `value_median` and `value_percentile`; `temporal` with a condition; several fields in `value_count`; and aliases.
+2. Windows that time decides, with the detector's clock and never the server's: the end of a window, and a silence.
+3. The same over the stored events, in the saved state of the detector and in the reason of an alert.
+
+**Acceptance.**
+
+- Tests at the boundary values of every operator and type.
+- Rules and events drawn at random give what a reference gives that goes over every match again each time, also when the server restarts in between; and windows are the same when events arrive some seconds late.
+- Absence is evaluated on event time: the same events give the same alerts whenever they are read.
+- The rules that there are fire as before, at the same speed, and their saved windows are still good after the update.
+- What is kept of a group has a limit, whatever an attacker sends.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S24.** Rules that use it, how much a sum or an average was in the alert, and a list of who should be there (S24-08 and S24-09).
+
+---
+
+## S25 — What the rules call a field
+
+**Depends on.** S16 for the FortiGate, S13 for Windows, S21 for a rule over the stored events, S21b for the page of an alert, and S31 for which rules are taken ([decisions/S25.md](decisions/S25.md)).
+
+**Owns.** `detection/mapping.ts`, `detection/generic-rules.ts` and what they need in `detection/`; the logsources of the FortiGate and Windows parsers, `parsers/given.ts` and `db/logsources.ts` in `packages/server/src/`; the folders that S31 left out in `rules/sigma/`, and their guides in `content/sigma/`; the names on the page of an alert and in the assistant of exceptions; `docs/decisions/S25.md`; and, in the two READMEs, the sentences that say how many rules there are.
+
+**Goal.** SigmaHQ's rules for any proxy, DNS log, antivirus and firewall work on the logs that Ámbar reads, without anybody writing them again and without changing what is stored.
+
+**Build.**
+
+1. A table for each log: what the rules call a field, and which field of the log it is.
+2. Fields with several values, for an address that some rules want whole and some without the host, and for a threat that is in several places.
+3. The rules, with the guides that the public dataset of this project has for them.
+4. In the report, how many rules there are of each category, for which logs, and what they ask for that none of them has.
+5. Both names of a field where the page of an alert says why it was triggered.
+
+**Acceptance.**
+
+- The test events of the guides, written as the logs of a FortiGate, of Microsoft Defender and of Sysmon, give what the guides say. What a log lacks for a rule is written down.
+- A rule over the stored events finds what it finds as they arrive.
+- The events of every other source raise the same alerts as before.
+- What an event has stored, and what its page shows, does not change.
+- What it costs the engine is measured.
+- No gate drops.
+
+**Not in S25.** A FortiGate in the demo, parsers for other proxies and firewalls, and tables that whoever runs Ámbar writes.
+
+## S26 — Exceptions, levels and noise
+
+**Depends on.** S20 for the fields of an event, S21 for a rule over the stored events, S21b for the page of an alert, and S24 for what a correlation counts. It runs before S25 ([decisions/S26.md](decisions/S26.md)).
+
+**Owns.** `packages/shared/src/exceptions.ts`; `packages/server/migrations/017_rule-exceptions.sql`; `detection/exceptions.ts`, `db/exceptions.ts`, `db/exception-reach.ts`, `db/noise.ts` and `routes/exceptions.ts` in `packages/server/src/`, with what `detection/engine.ts`, `pipeline/`, `hunts.ts` and `db/rule-state.ts` need for them; `packages/web/src/features/exceptions/` and `features/rules/RuleLevel.tsx`; `docs/decisions/S26.md`; §5.9 and §8.9 of the architecture.
+
+**Goal.** Whoever looks after a network says once what is normal in it, and the rules stop telling it, without anything else going unnoticed.
+
+**Build.**
+
+1. Exceptions for a rule, for a correlation or for every rule: what the event has to say, who decided it, why and until when.
+2. The engine applies them to the alerts and to nothing else, and counts what they leave out.
+3. How many alerts of the last thirty days one would have left out, before it is saved, with a way to close the open ones.
+4. Another level for the alerts of a rule.
+5. The rules that raise the most alerts, how many were nothing, and what most of them have in common.
+6. All of it in the API and in the audit log; and in the dashboard, from an alert, from the page of a rule and in a page of its own.
+7. The exceptions in a rule over the stored events.
+
+**Acceptance.**
+
+- With exceptions drawn at random over the demo's data, the alerts are the ones that there were without them but for those that a reference says, and the correlations are the same.
+- One that ended, or whose time is over, leaves out nothing that happened later, and an event that arrives late is treated by when it happened.
+- What is left out is counted once, also when a write fails.
+- What was in force is in force after a restart.
+- Nothing that is written in an exception is run as a pattern, as SQL or as HTML.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S26.** Exceptions as Sigma filters, to share them between installations; somebody else who has to agree with one (S32); and saying on an alert which exception was near.
+
+---
+
+## S29 — What the connected sources can see
+
+**Depends on.** S12 for the delivery streams, S14 for the hosts, S25 and S31 for what a rule can be for, and S50 for the page of ATT&CK ([decisions/S29.md](decisions/S29.md)). It runs before S27 and S28.
+
+**Owns.** `detection/arrivals.ts` and `detection/coverage.ts`, `db/arrivals.ts`, the feeds in `parsers/given.ts` and migration 018 in `packages/server/`; `coverage.ts` in `packages/shared/src/`; `features/attack/` in the dashboard, and what it adds to the list of rules and to the page of one; `docs/decisions/S29.md`.
+
+**Goal.** The page of ATT&CK says what can be detected today with what is connected, and what to connect for the rest.
+
+**Build.**
+
+1. What each host sends, in the words of the rules, with the last day of each thing.
+2. For every rule, whether anything that it looks at arrives.
+3. The view of coverage counts the rules that have logs, and draws apart the techniques whose rules have none.
+4. What to connect: how many rules and techniques each log would open, first what is missing in the hosts that already send.
+5. On the page of a rule and in the list, that it has nothing to look at, and a filter to find them.
+
+**Acceptance.**
+
+- The matrix changes when a source is connected and when it stops sending.
+- What somebody writes in a log does not make what is stored grow.
+- Every rule of the repository has something to connect, and with all of it connected none waits.
+- What it costs to ingest is measured.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S29.** What each host lacks, on the page of hosts; an alert when a log stops arriving from a host that goes on sending others; and how complete each log is.
+
+---
+
+## S30 — Rules written in the dashboard
+
+**Depends on.** S21 for running a rule over what is stored, S21b for the parts of a rule, S24 for correlations, S26 for the exceptions of a rule, S29 for what arrives, and S9 for the lint ([decisions/S30.md](decisions/S30.md)). It runs before S27 and S28.
+
+**Owns.** `detection/check.ts`, `check-text.ts`, `draft.ts`, `suggest.ts`, `tried.ts`, `sigma/re2.ts` and `sigma/regex-cost.ts`, `rule-check.ts`, `trials.ts`, `db/own-rules.ts`, `db/newest-events.ts`, `routes/own-rules.ts` and migration 019 in `packages/server/`; `own-rules.ts` in `packages/shared/src/`; `features/rules/` in the dashboard, and what it adds to the pages of a rule, of an event and of the audit log; `docs/decisions/S30.md`; and, in `CLAUDE.md`, the sentence that says where rules come from.
+
+**Goal.** An analyst writes a rule for what happens in their organization, sees what it would have found, and turns it on, without touching the installation.
+
+**Build.**
+
+1. The rules of the dashboard next to those of the repository: the engine takes them while it runs, and a correlation goes on with what it had counted.
+2. What is wrong with a text, all of it at once, each thing with its line and in the words of a person.
+3. Beginning from nothing, from an event or from another rule.
+4. Trying a rule before anybody keeps it: with the last days, with an event or with a line, and what is missing for it to match.
+5. Changing it, with all the texts that it has had and who wrote each one, and deleting it.
+6. Limits for what a rule can cost, since its expressions run against what an attacker writes.
+
+**Acceptance.**
+
+- A rule with an error cannot be kept, and so cannot be enabled.
+- The check and the engine agree on every rule of the repository.
+- What is tried changes nothing of what is running, and is not written down.
+- Two people who change a rule at once do not lose what either wrote.
+- An alert of a copy of a SigmaHQ rule says who its author is and links to it.
+- The threat model says what changes now that rules do not come only from the repository.
+- Texts made to break the server are answered in a second or two, and it goes on.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S30.** Bringing many rules at once from files, taking them out as files, tests that stay with a rule, and somebody else having to approve one.
+
+---
+
+## S31 — Updating SigmaHQ as a routine
+
+**Depends on.** S9 for the lint, S7 for the guides and their test events, and every parser for what a rule can be for. It runs before S25 and S27 to S30 ([decisions/S31.md](decisions/S31.md)).
+
+**Owns.** `rules/sigma/` and `rules/lint-baseline.json`; `content/sigma/`; `detection/vendor/`, `detection/cli/update.ts` and `parsers/given.ts` in `packages/server/src/`; the note about a newer rule in `features/alerts/playbook/`; `docs/decisions/S31.md`; and, in the two READMEs, the sentences that say how many rules there are.
+
+**Goal.** Bringing the rules up to date is a matter of minutes, says what it changes, and is reviewed like code. The first update brings the rules about recent threats.
+
+**Build.**
+
+1. A command that downloads SigmaHQ, copies what Ámbar takes with its regression samples, and writes which version it is.
+2. What changed, in words: new, gone, moved, of another level, looking for something else.
+3. The report, the lint and the test events of the guides, run after it.
+4. The rules of `rules-emerging-threats/` for a log that Ámbar reads, and those of Microsoft 365's audit log.
+5. Guides for the rules that have none, from the public dataset of this project, and a note on the page when a rule is newer than its guide.
+
+**Acceptance.**
+
+- The rules are the files of SigmaHQ, byte by byte, and running the command again changes nothing.
+- It stops before writing anything when the license, a folder or a file is not what it was.
+- Every vendored rule is for a log that some parser gives.
+- The lint's baseline has nothing that SigmaHQ fixed.
+- The regression samples that passed still pass, the 24 scenarios of the demo are detected, and its ordinary traffic raises no alert that is high or critical.
+- What it costs the engine is measured.
+- No gate drops.
+
+**Not in S31.** The rules for hunting, writing again the test events of the rules that changed, and telling an installation which rules an update changed.

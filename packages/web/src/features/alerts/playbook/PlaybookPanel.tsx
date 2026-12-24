@@ -1,5 +1,5 @@
 import type { PlaybookResponse, RuleMeta } from '@centinela/shared';
-import { BookOpen, Sparkles } from 'lucide-react';
+import { BookOpen, CircleAlert, Sparkles } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,8 +42,10 @@ export function PlaybookPanel({
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
+  const format = useFormat();
   const query = usePlaybook(ruleId, isLanguage(language) ? language : 'en');
   const Heading = headingLevel;
+  const changed = query.data?.ruleChanged ?? null;
 
   return (
     <section
@@ -68,6 +70,12 @@ export function PlaybookPanel({
           </p>
         ) : null}
       </div>
+      {changed !== null ? (
+        <p role="note" className="flex items-start gap-2 text-small text-fg">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warn" />
+          {t('playbook.ruleChanged', { date: format.day(changed) })}
+        </p>
+      ) : null}
       {query.isPending ? (
         <PlaybookSkeleton />
       ) : query.isError ? (
@@ -80,9 +88,7 @@ export function PlaybookPanel({
             title={t(
               origin === 'centinela' ? 'playbook.empty.centinelaTitle' : 'playbook.empty.title',
             )}
-            description={t(
-              origin === 'centinela' ? 'playbook.empty.centinela' : 'playbook.empty.sigmahq',
-            )}
+            description={t(`playbook.empty.${origin ?? 'sigmahq'}`)}
           />
         </div>
       ) : (

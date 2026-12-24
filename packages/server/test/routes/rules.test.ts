@@ -111,8 +111,11 @@ describe('rules API', () => {
       expect(items.every(predicate)).toBe(true);
     });
 
-    it('lists no unsupported rule (every vendored rule compiles, docs/rules-report.md)', async () => {
-      expect(await all('supported=false')).toEqual([]);
+    it('lists the unsupported rules, which are few, with what they ask for', async () => {
+      const items = await all('supported=false');
+      expect(items.length).toBeLessThan(10);
+      // The two about CVE-2026-54121 ask for the names of the domain controllers.
+      expect(new Set(items.map((r) => r.unsupportedReason))).toEqual(new Set(['modifier:expand']));
     });
 
     it('lists the twenty-seven Centinela rules with their names', async () => {
@@ -201,7 +204,7 @@ describe('rules API', () => {
 
     it.each([
       ['a non-boolean flag', { enabled: 'no' }],
-      ['an unknown key', { enabled: true, level: 'low' }],
+      ['an unknown key', { enabled: true, severity: 'low' }],
       ['an empty body', {}],
     ])('answers 400 for %s', async (_name, body) => {
       await request(app).patch(`/api/rules/${NOT_IN_SUDOERS}`).send(body).expect(400);

@@ -111,6 +111,7 @@ describe('stream registry', () => {
       rejected: 1,
       late: 2,
       lastEventTs: new Date('2026-10-25T10:00:09Z'),
+      arrivals: new Set(),
       at: received(10),
     });
     // An older backlog arrives later, and then a call that accepted nothing.
@@ -119,6 +120,7 @@ describe('stream registry', () => {
       rejected: 0,
       late: 5,
       lastEventTs: new Date('2026-10-25T09:00:00Z'),
+      arrivals: new Set(),
       at: newest,
     });
     await registry.record(id, {
@@ -126,6 +128,7 @@ describe('stream registry', () => {
       rejected: 3,
       late: 0,
       lastEventTs: null,
+      arrivals: new Set(),
       at: received(15),
     });
     const { rows } = await db.pool.query(

@@ -14,9 +14,11 @@ import type { Steps } from './time-series.js';
 
 /** A match as it is stored. Its last event is read where it is, as long as it is there. */
 const storedMatchSchema = z.object({
-  /** When its last event happened. */
   t: z.iso.datetime(),
+  /** Its last event. */
   eventId: z.uuid(),
+  /** When that one happened, if it is not at `t`: what matched is the silence after it. */
+  silentSince: z.iso.datetime().optional(),
   /** How many events it is. */
   events: z.number().int(),
 });
@@ -30,6 +32,7 @@ interface HuntRow {
   events: string;
   matches: string;
   alerts: string;
+  left_out: string;
   first_match: Date | null;
   last_match: Date | null;
   bucket: string;
@@ -55,6 +58,7 @@ const fromRow = (
   events: toCount(row.events),
   matches: toCount(row.matches),
   alerts: toCount(row.alerts),
+  leftOut: toCount(row.left_out),
   firstMatch: row.first_match?.toISOString() ?? null,
   lastMatch: row.last_match?.toISOString() ?? null,
   bucket: bucketSchema.parse(row.bucket),
@@ -63,8 +67,9 @@ const fromRow = (
     .map(([seconds, count]) => [Number(seconds) * 1000, count] as const)
     .sort(([a], [b]) => a - b)
     .map(([ms, count]) => ({ t: new Date(ms).toISOString(), count })),
-  found: found.map(({ t, events: of, eventId }) => ({
+  found: found.map(({ t, silentSince = null, events: of, eventId }) => ({
     t,
+    silentSince,
     events: of,
     event: events.get(eventId) ?? null,
   })),
@@ -79,7 +84,8 @@ export async function readHunt(pool: Pool, ruleId: string): Promise<Hunt | null>
   const [row] = rows;
   if (row === undefined) return null;
   const found = z.array(storedMatchSchema).parse(row.found);
-  const events = await eventsAt(pool, found);
+  const places = found.map(({ t, silentSince = t, eventId }) => ({ t: silentSince, eventId }));
+  const events = await eventsAt(pool, places);
   return fromRow(row, found, new Map(events.map((event) => [event.id, event])));
 }
 
@@ -92,12 +98,17 @@ export interface NewHunt {
   startedBy: string;
 }
 
+/** Of a rule that says something else now, or that is no more. One that is running ends unseen. */
+export async function forgetHunt(client: PoolClient, ruleId: string): Promise<void> {
+  await client.query('DELETE FROM hunts WHERE rule_id = $1', [ruleId]);
+}
+
 /** Writes a hunt down as running, in the place of the last one of its rule. */
 export async function writeNewHunt(
   client: PoolClient,
   { ruleId, from, to, steps, startedBy }: NewHunt,
 ): Promise<void> {
-  await client.query('DELETE FROM hunts WHERE rule_id = $1', [ruleId]);
+  await forgetHunt(client, ruleId);
   await client.query(
     `INSERT INTO hunts (rule_id, from_ts, to_ts, done_to, bucket, utc_offset, state, started_by,
                         started_at)
@@ -112,6 +123,8 @@ export interface HuntProgress {
   events: number;
   matches: number;
   alerts: number;
+  /** Matches that are not among those because an exception leaves them out. */
+  leftOut: number;
   firstMatch: string | null;
   lastMatch: string | null;
   /** Matches by the start of their step, in epoch milliseconds. */
@@ -130,7 +143,7 @@ export async function writeHunt(
   const counted = [...progress.counted].map(([ms, count]) => [String(ms / 1000), count]);
   await pool.query(
     `UPDATE hunts SET done_to = $2, events = $3, matches = $4, alerts = $5, first_match = $6,
-            last_match = $7, counted = $8, found = $9, state = $10::text,
+            last_match = $7, counted = $8, found = $9, state = $10::text, left_out = $11,
             ended_at = CASE WHEN $10::text <> 'running' THEN now() END
       WHERE rule_id = $1`,
     [
@@ -144,6 +157,7 @@ export async function writeHunt(
       JSON.stringify(Object.fromEntries(counted)),
       JSON.stringify(progress.found),
       state,
+      progress.leftOut,
     ],
   );
 }

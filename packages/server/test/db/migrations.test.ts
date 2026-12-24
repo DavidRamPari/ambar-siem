@@ -4,13 +4,18 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
+import { recentSenders } from '../../src/db/arrivals.js';
 import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
 import { NAMES, storedName } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
+import { createException, exceptionsInForce } from '../../src/db/exceptions.js';
 import { readHunt, writeNewHunt } from '../../src/db/hunts.js';
 import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
+import { ownRules, versionsOf, writeVersion } from '../../src/db/own-rules.js';
+import { loadRuleState, saveRuleState } from '../../src/db/rule-state.js';
 import { withTransaction } from '../../src/db/sql.js';
+import { createStreamRegistry } from '../../src/db/streams.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
@@ -51,7 +56,9 @@ describe('migrations', () => {
       'hunts',
       'ingest_streams',
       'ingest_tokens',
+      'own_rules',
       'pgmigrations',
+      'rule_exceptions',
       'rule_state',
       'saved_searches',
       'tenants',
@@ -113,6 +120,7 @@ describe('migrations', () => {
     expect(await columns('rule_state')).toEqual({
       rule_id: 'text',
       enabled: 'boolean',
+      level: 'text',
       updated_at: 'timestamp with time zone',
       tenant_id: 'uuid',
     });
@@ -142,6 +150,8 @@ describe('migrations', () => {
       accepted: 'bigint',
       rejected: 'bigint',
       late: 'bigint',
+      // Migration 018 (S29): what it sends.
+      arrivals: 'jsonb',
     });
     expect(await columns('detector_checkpoints')).toEqual({
       tenant_id: 'uuid',
@@ -851,5 +861,121 @@ describe('migration 016: the archive of events (S22)', () => {
     expect(rows).toEqual([{ files: null, days: null }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['016_event-archive']);
     expect(await readArchivedDays(db.pool)).toEqual([]);
+  });
+});
+
+describe('migration 017: exceptions and the level of a rule (S26)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('goes down without them, and a rule that was off stays off', async () => {
+    const createdAt = new Date('2026-12-23T10:00:00Z');
+    await withTransaction(db.pool, async (client) => {
+      await createException(client, {
+        ruleId: 'r',
+        conditions: [{ field: 'user.name', kind: 'is', values: ['backup'] }],
+        reason: 'The backup',
+        createdBy: 'ana',
+        createdAt,
+        until: new Date('2027-12-23T10:00:00Z'),
+      });
+      await recordAudit(client, { actor: 'ana', action: 'exception.create', target: 'r' });
+    });
+    await saveRuleState(db.pool, 'r', { enabled: false, level: 'critical' });
+    expect((await exceptionsInForce(db.pool)).exceptions).toHaveLength(1);
+
+    await downPast(db, '017_rule-exceptions');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('rule_exceptions') AS exceptions, s.*,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'exception.create') AS said
+         FROM rule_state s`,
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({ exceptions: null, rule_id: 'r', enabled: false, said: 1 }),
+    ]);
+    expect(rows[0]).not.toHaveProperty('level');
+
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['017_rule-exceptions']);
+    expect(await exceptionsInForce(db.pool)).toEqual({ exceptions: [], unreadable: [] });
+    expect(await loadRuleState(db.pool)).toEqual(new Map([['r', { enabled: false, level: null }]]));
+  });
+
+  it('takes only the levels there are', async () => {
+    await expect(
+      db.pool.query(`UPDATE rule_state SET level = 'urgent' WHERE rule_id = 'r'`),
+    ).rejects.toThrow(/level/);
+  });
+});
+
+describe('migration 018: what each stream sends (S29)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('knows nothing of who was there before until it sends something', async () => {
+    const registry = createStreamRegistry(db.pool);
+    const key = { kind: 'token', tokenId: null, source: 'linux_auth', host: 'srv-1' } as const;
+    const id = await registry.resolve(key);
+    const counts = { accepted: 1, rejected: 0, late: 0, lastEventTs: null, at: new Date() };
+    const sent = { ...counts, arrivals: new Set(['linux_logs linux|sshd|']) };
+    await registry.record(id, sent);
+
+    await downPast(db, '018_arrivals');
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['018_arrivals']);
+    const before = { host: 'srv-1', byHand: false, arrivals: null };
+    expect(await recentSenders(db.pool, new Date())).toEqual([before]);
+
+    // The server starts again after a migration, so what it had in memory is not there.
+    await createStreamRegistry(db.pool).record(id, sent);
+    expect(await recentSenders(db.pool, new Date())).toEqual([
+      { ...before, arrivals: ['linux_logs linux|sshd|'] },
+    ]);
+  });
+});
+
+describe('migration 019: rules written in the dashboard (S30)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const id = 'b3a1f0c2-0000-4000-8000-000000000001';
+  const version = (version: number, source: string | null) =>
+    withTransaction(db.pool, (client) =>
+      writeVersion(client, { id, version, source, writtenBy: 'ana', writtenAt: new Date(version) }),
+    );
+
+  it('keeps every text of a rule, and one of two that ask for the same version', async () => {
+    expect(await version(1, 'one')).toBe(true);
+    expect(await version(2, 'two')).toBe(true);
+    expect(await version(2, 'another')).toBe(false);
+    expect(await ownRules(db.pool)).toMatchObject([{ id, version: 2, source: 'two' }]);
+    expect(await version(3, null)).toBe(true);
+    expect(await ownRules(db.pool)).toEqual([]);
+    expect((await versionsOf(db.pool, id.toUpperCase())).map((v) => v.source)).toEqual([
+      null,
+      'two',
+      'one',
+    ]);
+  });
+
+  it('goes down with them, but not with what the audit log says of them', async () => {
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', action: 'rule.create', target: id }),
+    );
+    await downPast(db, '019_own-rules');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('own_rules') AS rules, count(*)::int AS said
+         FROM audit_log WHERE action = 'rule.create'`,
+    );
+    expect(rows).toEqual([{ rules: null, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['019_own-rules']);
+    expect(await versionsOf(db.pool, id)).toEqual([]);
   });
 });

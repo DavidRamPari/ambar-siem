@@ -36,6 +36,14 @@ const CSV_COLUMNS: readonly (readonly [
 ];
 
 /**
+ * Where a spreadsheet that does not divide the cells by commas begins one inside a value: in
+ * the languages that write decimals with a comma Excel divides them by `;`, takes a quote in
+ * the middle of a cell for a character and ends the row at a line break, and a file opened
+ * as text can be divided by tabs. A formula there is as much a formula as at the start.
+ */
+const BEGINS_ELSEWHERE = /([;\t\r\n])(?=[=+\-@])/g;
+
+/**
  * A cell of a CSV file. A spreadsheet runs a cell that begins with one of these as a
  * formula, and whoever writes a log chooses what it says, so it gets an apostrophe in
  * front, which a spreadsheet reads as "this is text" (OWASP, CSV injection).
@@ -43,7 +51,10 @@ const CSV_COLUMNS: readonly (readonly [
 export function csvCell(value: string | number | undefined): string {
   if (value === undefined) return '';
   if (typeof value === 'number') return String(value);
-  const text = /^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value;
+  const text = (/^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value).replace(
+    BEGINS_ELSEWHERE,
+    "$1'",
+  );
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

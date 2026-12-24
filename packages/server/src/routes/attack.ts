@@ -3,6 +3,7 @@ import {
   type AttackIndex,
   type AttackResponse,
   type AttackTechnique,
+  type CoverageResponse,
   type RuleMeta,
 } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
@@ -33,12 +34,14 @@ export function buildAttackMatrix(
   attack: AttackIndex,
   ruleCounts: ReadonlyMap<string, number>,
   alertCounts: ReadonlyMap<string, number>,
+  waiting: ReadonlyMap<string, number> = new Map(),
 ): AttackResponse {
   const entry = (technique: AttackTechnique) => ({
     id: technique.id,
     name: technique.name,
     url: technique.url,
     rules: ruleCounts.get(technique.id) ?? 0,
+    waiting: waiting.get(technique.id) ?? 0,
     alerts: alertCounts.get(technique.id) ?? 0,
   });
   const hasActivity = (technique: AttackTechnique) =>
@@ -64,15 +67,26 @@ export function buildAttackMatrix(
 
 let attackIndex: AttackIndex | undefined;
 
-/** `GET /api/attack`: the ATT&CK matrix with rule coverage and alert counts. */
+/**
+ * `GET /api/attack`: the ATT&CK matrix with rule coverage and alert counts. `GET /api/coverage`:
+ * what the rules have to look at, and what is not connected (S29).
+ */
 export function createAttackRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules'>): Router {
   const router = Router();
+  router.get('/coverage', async (_req, res) => {
+    const coverage = await rules.coverage();
+    const response: CoverageResponse = coverage.summary(rules.list());
+    res.json(response);
+  });
+
   router.get('/attack', async (req, res) => {
     const query = validate(attackQuerySchema, req.query, 'query');
-    await rules.ready();
+    const coverage = await rules.coverage();
     const alertCounts = await alertCountsByTechnique(pool, resolveTimeRange(query));
     attackIndex ??= loadAttackIndexSync();
-    res.json(buildAttackMatrix(attackIndex, ruleCountsByTechnique(rules.list()), alertCounts));
+    const list = rules.list();
+    const waiting = coverage.waitingByTechnique(list);
+    res.json(buildAttackMatrix(attackIndex, ruleCountsByTechnique(list), alertCounts, waiting));
   });
   return router;
 }

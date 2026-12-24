@@ -15,7 +15,9 @@ import { readRuleSources, readSigmaCommit } from './rules/loader.js';
 import { buildRuleSet, type RuleSet } from './rules/ruleset.js';
 
 export type { DetectionEngine } from './engine.js';
-export type { LoadError, RuleRecord, RuleSet } from './rules/ruleset.js';
+export type { ExceptionInForce } from './exceptions.js';
+export { OWN_FOLDER } from './rules/meta.js';
+export { addRules, type LoadError, type RuleRecord, type RuleSet } from './rules/ruleset.js';
 
 export interface DetectorOptions {
   /** Absolute path of the `rules/` folder. */
@@ -49,6 +51,7 @@ export function createDetector(options: DetectorOptions): DetectionEngine {
     get ruleSet() {
       return get().ruleSet;
     },
+    setRules: (ruleSet) => get().setRules(ruleSet),
     get watermark() {
       return get().watermark;
     },
@@ -56,7 +59,11 @@ export function createDetector(options: DetectorOptions): DetectionEngine {
     flush: (watermark) => get().flush(watermark),
     snapshot: () => get().snapshot(),
     restore: (snapshot) => get().restore(snapshot),
+    arrivals: (logsources) => get().arrivals(logsources),
     rules: () => get().rules(),
     setRuleEnabled: (id, enabled) => get().setRuleEnabled(id, enabled),
+    setRuleLevel: (id, level) => get().setRuleLevel(id, level),
+    setExceptions: (list, countedFrom) => get().setExceptions(list, countedFrom),
+    takeLeftOut: () => get().takeLeftOut(),
   };
 }

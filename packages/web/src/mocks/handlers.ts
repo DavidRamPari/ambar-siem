@@ -20,10 +20,17 @@ import {
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
+import { MOCK_COVERAGE, mockWaits } from '../features/attack/mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
+import { createExceptionsHandlers, resetExceptionsMock } from '../features/exceptions/mocks';
+import {
+  createOwnRulesHandlers,
+  mockOwnInfo,
+  resetOwnRulesMock,
+} from '../features/rules/editor/mocks';
 import { createHuntHandlers, resetHuntsMock } from '../features/rules/hunt-mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
@@ -83,7 +90,10 @@ export function createHandlers(getDb: () => MockDb) {
   return [
     ...createAuthHandlers(),
     ...createHostsHandlers(),
+    // Before the rule of an id: `new` is not one.
+    ...createOwnRulesHandlers(getDb),
     ...createHuntHandlers(getDb),
+    ...createExceptionsHandlers(getDb),
     ...createArchiveHandlers(),
     ...createConnectorsHandlers(),
 
@@ -147,7 +157,12 @@ export function createHandlers(getDb: () => MockDb) {
       const db = getDb();
       const rule = db.rules.find((r) => r.id === parsed.data.id);
       if (!rule) return problem(404, 'Not Found', 'No such rule.');
-      return HttpResponse.json({ rule, source: db.ruleSources.get(rule.id) ?? '' });
+      return HttpResponse.json({
+        rule,
+        source: db.ruleSources.get(rule.id) ?? '',
+        waiting: mockWaits(rule),
+        own: mockOwnInfo(rule.id),
+      });
     }),
 
     http.get('/api/rules/:id/playbook', ({ params, request }) => {
@@ -170,7 +185,14 @@ export function createHandlers(getDb: () => MockDb) {
       if (!body.success) return validationProblem(body.error);
       const rule = getDb().rules.find((r) => r.id === parsed.data.id);
       if (!rule) return problem(404, 'Not Found', 'No such rule.');
-      rule.enabled = body.data.enabled;
+      const { enabled, level } = body.data;
+      if (enabled !== undefined) rule.enabled = enabled;
+      if (level !== undefined) {
+        const own = rule.authorLevel ?? rule.level;
+        rule.level = level ?? own;
+        if (rule.level === own) delete rule.authorLevel;
+        else rule.authorLevel = own;
+      }
       return HttpResponse.json(rule);
     }),
 
@@ -185,6 +207,8 @@ export function createHandlers(getDb: () => MockDb) {
       if (!query.success) return validationProblem(query.error);
       return HttpResponse.json(attackMatrix(getDb(), query.data));
     }),
+
+    http.get('/api/coverage', () => HttpResponse.json(MOCK_COVERAGE)),
 
     http.post('/api/ingest/upload', async ({ request }) => {
       const query = ingestQuerySchema.safeParse(queryObject(request));
@@ -213,7 +237,9 @@ export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
   resetHostsMock();
+  resetOwnRulesMock();
   resetHuntsMock();
+  resetExceptionsMock();
   resetArchiveMock();
   resetEventsMock();
   resetConnectorsMock();

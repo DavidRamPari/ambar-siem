@@ -30,6 +30,7 @@ import type {
   EventStore,
   IngestContext,
   IngestSummary,
+  LeftOut,
   ParserRegistry,
   StreamRegistry,
 } from './types.js';
@@ -305,14 +306,17 @@ export interface OrchestratorOptions {
  *   is stored as it came (S15b);
  * - `stream-counters`: adding a call's counts to its stream, after its events are stored
  *   (S16-R15). The stream then lacks that call's numbers, as it lacks those of every
- *   call that failed.
+ *   call that failed;
+ * - `left-out-counters`: writing down what exceptions left out when there is no alert to
+ *   write with it (S26). It waits for the next write.
  */
 export type BackgroundWork =
   | 'idle-release'
   | 'alert-publish'
   | 'event-refusal-report'
   | 'event-completion'
-  | 'stream-counters';
+  | 'stream-counters'
+  | 'left-out-counters';
 
 /** What the server's log says for each `BackgroundWork` that failed. */
 export const BACKGROUND_WORK_FAILED: Readonly<Record<BackgroundWork, string>> = {
@@ -321,6 +325,7 @@ export const BACKGROUND_WORK_FAILED: Readonly<Record<BackgroundWork, string>> = 
   'event-refusal-report': 'reporting the events the database refused failed',
   'event-completion': 'looking for the parents of new processes failed; they are as logged',
   'stream-counters': "adding a call's counts to its stream failed; its events are stored",
+  'left-out-counters': 'writing down what exceptions left out failed; it waits for the next write',
 };
 
 interface PendingLine {
@@ -371,6 +376,8 @@ export function createOrchestrator(
    * before any newer one, by the next write, and no checkpoint is saved while they wait.
    */
   let held: AlertCandidate[] = [];
+  /** What exceptions left out and is not written down yet, by exception (S26). */
+  const leftOut = new Map<string, LeftOut>();
   /** The error of the last failed write, for `drain()`. */
   let heldError: unknown;
   /** Sequence number of the queued task running now, and of the last one a write failed in. */
@@ -398,6 +405,18 @@ export function createOrchestrator(
     }
   }
 
+  /** Add what exceptions left out to what is still to be written down. */
+  function noteLeftOut(more: readonly LeftOut[]): void {
+    for (const { exceptionId, times, last } of more) {
+      const before = leftOut.get(exceptionId);
+      leftOut.set(exceptionId, {
+        exceptionId,
+        times: times + (before?.times ?? 0),
+        last: before !== undefined && before.last > last ? before.last : last,
+      });
+    }
+  }
+
   /**
    * Write the held alerts and then `candidates`, in one transaction. A write that fails
    * does not fail the caller: when the database refuses the data itself, the alerts are
@@ -405,18 +424,27 @@ export function createOrchestrator(
    * every later one; anything else is held for the next write.
    */
   async function sinkAndPublish(candidates: AlertCandidate[], counts: AlertCounts) {
+    noteLeftOut(detector.takeLeftOut?.() ?? []);
     // Held alerts alone are tried once per task: a write that just failed is not repeated
     // within the same request, idle release, drain or checkpoint.
-    if (candidates.length === 0 && (held.length === 0 || failedInTask === taskSeq)) return;
+    const waits = held.length > 0 || leftOut.size > 0;
+    if (candidates.length === 0 && (!waits || failedInTask === taskSeq)) return;
     const batch = held.length === 0 ? candidates : [...held, ...candidates];
+    const left = [...leftOut.values()];
     held = [];
+    leftOut.clear();
     try {
-      record(await alertSink.upsert(batch), counts);
+      record(await alertSink.upsert(batch, left), counts);
       heldError = undefined;
       return;
     } catch (err) {
-      heldError = err;
+      noteLeftOut(left);
       failedInTask = taskSeq;
+      if (batch.length === 0) {
+        options.onBackgroundError?.(err, 'left-out-counters');
+        return;
+      }
+      heldError = err;
     }
     const dropped: AlertCandidate[] = [];
     let waiting = batch;
@@ -507,6 +535,8 @@ export function createOrchestrator(
     newest: number | undefined;
     /** Newest event time accepted in the call (for the stream's last signal). */
     newestEventTime: number | undefined;
+    /** What the accepted events are for the rules (S29). */
+    arrivals: Set<string>;
   }
 
   async function processBatch(
@@ -599,6 +629,7 @@ export function createOrchestrator(
       if (state.newestEventTime === undefined || eventTime > state.newestEventTime) {
         state.newestEventTime = eventTime;
       }
+      for (const key of detector.arrivals?.(item.event.logsources) ?? []) state.arrivals.add(key);
     }
 
     const late = await admit(
@@ -631,6 +662,7 @@ export function createOrchestrator(
       streamId: null,
       newest: undefined,
       newestEventTime: undefined,
+      arrivals: new Set(),
     };
     if (streams) {
       state.streamId = await streams.resolve({
@@ -676,6 +708,7 @@ export function createOrchestrator(
           rejected: summary.rejected,
           late: summary.late,
           lastEventTs: state.newestEventTime === undefined ? null : new Date(state.newestEventTime),
+          arrivals: state.arrivals,
           at: ctx.receivedAt,
         });
       } catch (err) {
@@ -693,7 +726,8 @@ export function createOrchestrator(
       timers.clear(idleTimer);
       idleTimer = undefined;
     }
-    if (stopped || (buffer.size === 0 && held.length === 0) || !Number.isFinite(idleMs)) return;
+    const waits = buffer.size > 0 || held.length > 0 || leftOut.size > 0;
+    if (stopped || !waits || !Number.isFinite(idleMs)) return;
     idleTimer = timers.set(() => {
       idleTimer = undefined;
       enqueue(async () => {
@@ -717,7 +751,7 @@ export function createOrchestrator(
     if (!checkpoints || !dirty) return false;
     // The alerts of held candidates exist nowhere but here. The last checkpoint is still
     // before the events that raised them, so after a restart they are evaluated again.
-    if (held.length > 0) await sinkAndPublish([], { alertsCreated: 0, alertsUpdated: 0 });
+    await sinkAndPublish([], { alertsCreated: 0, alertsUpdated: 0 });
     if (held.length > 0) return false;
     const snapshot: PipelineSnapshot = {
       engine: detector.snapshot?.() ?? null,
