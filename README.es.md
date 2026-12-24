@@ -134,6 +134,7 @@ npm run dev                            # API en :3000 (modo watch), panel en htt
 | `npm run rules:lint [-- --rules-dir <ruta>]` | busca condiciones Sigma que nunca pueden cumplirse, en `rules/` o en cualquier carpeta de reglas Sigma ([docs/DETECTION.md](docs/DETECTION.md#rule-lint)) |
 | `npm run rules:update` | trae la última versión de las reglas de SigmaHQ y dice qué cambió ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
 | `npm run hash-password` · `npm run audit` | hash argon2id de la contraseña de administrador · `npm audit --audit-level=high` |
+| `npm run accounts -- <orden>` | las cuentas, desde el servidor, para cuando nadie puede entrar ([docs/SECURITY.md](docs/SECURITY.md#second-factor)) |
 
 ## Inicio de sesión, tokens y producción
 
@@ -144,6 +145,8 @@ ADMIN_PASSWORD_HASH='$argon2id$v=19$m=65536,p=4,t=3$…'
 ```
 
 Conserva las comillas simples: el hash contiene `$`, que la shell y Docker Compose expandirían. El comando nunca toma la contraseña de sus argumentos, exige al menos 12 caracteres y rechaza la contraseña de desarrollo.
+
+**Cuentas.** Un administrador agrega una para cada persona en el panel, con un rol: solo lectura, analista o administrador. Cada quien puede activar un segundo factor en la suya, y `REQUIRE_SECOND_FACTOR` lo pide a los administradores o a todos ([docs/SECURITY.md](docs/SECURITY.md#accounts-and-roles)).
 
 **Auditoría de dependencias.** `npm run audit` falla ante avisos de severidad alta o crítica (`npm audit --audit-level=high`).
 
@@ -189,7 +192,7 @@ Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).
 - **Los usuarios de Windows** aparecen sin su dominio en la tabla de alertas; la página de la alerta muestra `DOMINIO\nombre` ([S7b-15](docs/decisions/S7b.md)).
 - **Firefox** no se revisó; Chromium y WebKit sí ([S7b-18](docs/decisions/S7b.md)).
-- Una sola cuenta de administrador sin segundo factor, y el estado de detección en un solo proceso ([modelo de amenazas](docs/THREAT_MODEL.md#residual-risks)).
+- El estado de detección está en un solo proceso ([modelo de amenazas](docs/THREAT_MODEL.md#residual-risks)).
 
 Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0. Su primera fase, la ingesta real, está construida: los eventos enviados por Fluent Bit, el syslog de equipos de red, la detección con eventos que llegan desordenados, el registro de seguridad de Windows, Sysmon para Linux, journald y, de forma experimental, Microsoft 365. Falta lo que cierra la fase: siete días de eventos reales de un equipo Windows, un servidor Linux y una tercera fuente.
 

@@ -1032,3 +1032,36 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S31.** The rules for hunting, writing again the test events of the rules that changed, and telling an installation which rules an update changed.
+
+---
+
+## S32 — Accounts, roles and a second factor
+
+**Depends on.** S6 for sessions, tokens and the audit log, S17 for sealing a secret, and S50 for the design ([decisions/S32.md](decisions/S32.md)). It is the first session of phase 4.
+
+**Owns.** `auth.ts` in `packages/shared/src/`; `auth/`, `security/seal.ts` and migration 022 in `packages/server/`; the line of each route that says its role; `features/auth/` in the dashboard, and what each page leaves out for whoever cannot use it; `docs/decisions/S32.md`; §8.13 and §12.1 of the architecture; and, in the two READMEs, the sentences about accounts.
+
+**Goal.** Each person who works with Ámbar has their own account, can do their part and no more, and the audit log says who did each thing.
+
+**Build.**
+
+1. Accounts in the database, with the one of the configuration always there and always an administrator.
+2. Three roles, each one with all of the one before, and the role of each endpoint next to its route.
+3. A second factor with any app of codes, recovery codes, and a variable that asks it of administrators or of everybody.
+4. One's own page, for the password and the second factor, and a page with the accounts of everybody for administrators.
+5. Each page without what the role does not allow, and a page that says so for whoever comes to an address that is not for them.
+6. A command for the day that nobody can enter.
+
+**Acceptance.**
+
+- The table of the contract says the role of each endpoint, it is the same as in the routes, and each one is tried as each role.
+- The server does not start with a route that does not say its role.
+- What is done with an account is in the audit log with who did it.
+- A code signs in once; wrong ones make the account wait, and its owner can still enter with a recovery code.
+- A copy of the database has no password, no secret of a second factor and no session that can be used.
+- An installation that is updated goes on with the account that it had, and cannot be left without an administrator.
+- The picture of the second factor is read by the tests, and says what it has to.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S32.** Assigning alerts and asking a second person to agree with an exception (S33), signing in with Google or Microsoft, passkeys, and closing one's sessions one by one (S40).

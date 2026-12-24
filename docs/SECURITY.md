@@ -1,6 +1,6 @@
 # Security guide
 
-How Centinela protects its dashboard and API, how to sign in locally, and how to configure a production instance. The threat analysis behind these choices is in [`THREAT_MODEL.md`](THREAT_MODEL.md); decisions are recorded in [`decisions/S6.md`](decisions/S6.md).
+How Centinela protects its dashboard and API, how to sign in locally, and how to configure a production instance. The threat analysis behind these choices is in [`THREAT_MODEL.md`](THREAT_MODEL.md); decisions are recorded in [`decisions/S6.md`](decisions/S6.md) and, for accounts and the second factor, [`decisions/S32.md`](decisions/S32.md).
 
 ## Signing in locally
 
@@ -39,12 +39,50 @@ Steps:
 
 Every variable is documented in [`.env.example`](../.env.example) and ARCHITECTURE §15.
 
+## Accounts and roles
+
+The account of `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` is always there and is always an administrator. In **Accounts**, an administrator adds one for each person:
+
+| Role | What it can do |
+| --- | --- |
+| Read only | sees alerts, events, rules, risk, hosts and connectors, and changes nothing |
+| Analyst | also works with alerts, rules, exceptions, threat lists and searches, and takes events in and out |
+| Administrator | also adds accounts, tokens, hosts and connectors, and reads the audit log |
+
+- **Give each person their own.** The audit log says who did each thing, and closing one account does not take the password away from the others.
+- **The first password** is made by the server and shown once. Say it in person or by phone. It lasts a week, and whoever gets it has to choose another one to go in.
+- **Somebody leaves:** disable the account. Its sessions end at that moment. It is not deleted, because the audit log names it.
+- **Another role takes effect at once,** also for whoever has the dashboard open.
+- Use the account of the configuration to begin and for emergencies, and your own for each day.
+
+## Second factor
+
+Each person turns it on in their own account, with any app of codes (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and so on). From then on the password is not enough. It gives ten recovery codes for the day that the phone is not there, and each one works once.
+
+`REQUIRE_SECOND_FACTOR=administrators` asks it of whoever has that role, and `everybody` of all. Whoever does not have it turns it on after the password, before seeing anything.
+
+**Somebody lost the phone and the codes.** An administrator turns off their second factor in **Accounts**. Speak with that person first, and not in answer to a message: asking for this is a common way of getting into the account of somebody else.
+
+**Nobody can enter.** In the server:
+
+```bash
+npm run accounts -- list
+npm run accounts -- second-factor-off ana.torres
+npm run accounts -- temporary-password ana.torres
+```
+
+With Docker Compose, `docker compose exec server node packages/server/dist/auth/cli/accounts.js list`. The password of the account of the configuration is changed in `ADMIN_PASSWORD_HASH`.
+
+**Changing `SESSION_SECRET`** makes the codes of the apps unreadable, because the secrets are sealed with it. Each person goes in with a recovery code and scans a new picture, or an administrator turns off their second factor.
+
 ## Authentication and sessions
 
-- One admin account. The password is checked with argon2id (`ADMIN_PASSWORD_HASH`); the user name is compared in constant time, and the password is always checked, so a wrong user name takes as long as a wrong password.
-- Signing in creates a server-side session in PostgreSQL (`admin_sessions`). The cookie carries a random 256-bit token; the table stores only an HMAC-SHA256 of the token, keyed with `SESSION_SECRET` and the admin's password hash, so a database dump yields no usable cookies. Changing `SESSION_SECRET` or the admin password (`ADMIN_PASSWORD_HASH`) signs everyone out, so a session stolen before a password change stops working at once.
+- Passwords are checked with argon2id. They need at least 12 characters, cannot have the user name in them nor repeat the same few, and do not expire. A password is always checked, so a user name that nobody has takes as long as a wrong password, and both get the same answer.
+- Signing in creates a server-side session in PostgreSQL (`sessions`). The cookie carries a random 256-bit token; the table stores only an HMAC-SHA256 of the token, keyed with `SESSION_SECRET`, so a database dump yields no usable cookies.
+- Another password ends every session of the account, and turning on the second factor ends the others. Changing `ADMIN_PASSWORD_HASH` ends those of that account, and changing `SESSION_SECRET` those of everybody. A session stolen before stops working at once.
 - A session ends after `SESSION_IDLE_MINUTES` (120) without requests or after `SESSION_MAX_HOURS` (12), whichever comes first. The dashboard checks its session every minute without extending it, and goes to the sign-in page when it has ended.
 - Signing in issues a new token and deletes the session the browser held before. Signing out deletes the session, clears both cookies and closes the session's live alert streams; a stream also ends when its session reaches its absolute expiry.
+- Whoever fails five times as one account waits 15 minutes, and whoever fails twenty times as any (`LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES`). Wrong codes of the second factor make the account wait, up to a day, and its recovery codes still work.
 - Cookies: see below.
 
 ## Cookies
@@ -193,7 +231,7 @@ Whoever looks after Ámbar can bring lists of addresses, names and files that so
 
 ## Rules written in the dashboard
 
-Whoever is signed in can write rules, change them and delete them (S30, [ARCHITECTURE.md](ARCHITECTURE.md) §5.12). Those of the repository can be copied, and not changed.
+Analysts and administrators can write rules, change them and delete them (S30, [ARCHITECTURE.md](ARCHITECTURE.md) §5.12). Those of the repository can be copied, and not changed.
 
 - **A rule decides what gets noticed.** A new one is off. Somebody reads it, tries it and turns it on, and each of those things can be done by another person.
 - **A correlation can silence others.** The rules that it counts raise no alerts of their own while it is on, unless it has `generate: true`. The editor names them before it is kept.
@@ -203,7 +241,7 @@ Whoever is signed in can write rules, change them and delete them (S30, [ARCHITE
 
 ## Audit log
 
-The Security page and `GET /api/audit` list, newest first: sign-ins, failed sign-ins (with the attempted user name), lockouts, sign-outs, alert triage (single and bulk), rules turned on or off or given another level, rules written, changed or deleted in the dashboard, with their version (S30), exceptions written, changed or ended (S26), token creation and revocation, dashboard uploads, hosts added or changed (S14), connectors added, changed or removed (S17, never their secrets), days of events removed (S19, which have no actor), days brought back from the archive and let go (S22), events taken as a file, with the search and how many left, searches saved or removed (S20), and rules looked for in the stored events, with the period, and stopped (S21), each with the actor, the target, the client IP and details. Triage, exception, token, host and connector changes are written in the same transaction as the change, and so are a failed sign-in and the lockout it triggers. Entries are listed in the order they were written (a database sequence), not by timestamp, so rows written in the same millisecond keep their order. The application only inserts audit rows; it cannot protect them from someone with direct write access to the database. Because rows are never rewritten, a rollback to an older version leaves entries whose action that version does not know: from S14 on they are listed with the action as it was stored, instead of failing the whole page (S14-R10). A version from before S14 cannot list them, so after rolling back past S14 read its audit log filtered by action.
+The Security page and `GET /api/audit` list, for administrators and newest first: sign-ins, failed sign-ins (with the attempted user name and, when it was not the password, why), lockouts, sign-outs, passwords and second factors changed, accounts added or changed, with the role of before and the new one (S32), alert triage (single and bulk), rules turned on or off or given another level, rules written, changed or deleted in the dashboard, with their version (S30), exceptions written, changed or ended (S26), token creation and revocation, dashboard uploads, hosts added or changed (S14), connectors added, changed or removed (S17, never their secrets), days of events removed (S19, which have no actor), days brought back from the archive and let go (S22), events taken as a file, with the search and how many left, searches saved or removed (S20), and rules looked for in the stored events, with the period, and stopped (S21), each with the actor, the target, the client IP and details. Triage, exception, token, host and connector changes are written in the same transaction as the change, and so are a failed sign-in and the lockout it triggers. Entries are listed in the order they were written (a database sequence), not by timestamp, so rows written in the same millisecond keep their order. The application only inserts audit rows; it cannot protect them from someone with direct write access to the database. Because rows are never rewritten, a rollback to an older version leaves entries whose action that version does not know: from S14 on they are listed with the action as it was stored, instead of failing the whole page (S14-R10). A version from before S14 cannot list them, so after rolling back past S14 read its audit log filtered by action.
 
 ## Security headers
 

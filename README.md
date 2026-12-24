@@ -134,6 +134,7 @@ npm run dev                            # API on :3000 (watch mode), dashboard on
 | `npm run rules:lint [-- --rules-dir <path>]` | find Sigma conditions that can never match, in `rules/` or any folder of Sigma rules ([docs/DETECTION.md](docs/DETECTION.md#rule-lint)) |
 | `npm run rules:update` | bring the SigmaHQ rules up to date and say what changed ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
 | `npm run hash-password` · `npm run audit` | argon2id hash for the admin password · `npm audit --audit-level=high` |
+| `npm run accounts -- <command>` | the accounts, from the server, for when nobody can enter ([docs/SECURITY.md](docs/SECURITY.md#second-factor)) |
 
 ## Signing in, tokens and production
 
@@ -144,6 +145,8 @@ ADMIN_PASSWORD_HASH='$argon2id$v=19$m=65536,p=4,t=3$…'
 ```
 
 Keep the single quotes: the hash contains `$`, which the shell and Docker Compose would otherwise expand. The command never takes the password from its arguments, needs at least 12 characters and refuses the development password.
+
+**Accounts.** An administrator adds one for each person in the dashboard, with a role: read only, analyst or administrator. Each person can turn on a second factor for theirs, and `REQUIRE_SECOND_FACTOR` asks it of administrators or of everybody ([docs/SECURITY.md](docs/SECURITY.md#accounts-and-roles)).
 
 **Dependency audit.** `npm run audit` fails on high or critical advisories (`npm audit --audit-level=high`).
 
@@ -189,7 +192,7 @@ Known gaps, from the session decision records:
 - **Chart axis width** is estimated from the label length, not measured ([S7b-15](docs/decisions/S7b.md)).
 - **Windows users** appear without their domain in the alerts table; the alert page shows `DOMAIN\name` ([S7b-15](docs/decisions/S7b.md)).
 - **Firefox** was not reviewed; Chromium and WebKit were ([S7b-18](docs/decisions/S7b.md)).
-- One admin account without a second factor, and detection state in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
+- Detection state is in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
 
 Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first phase, real ingestion, is built: events shipped by Fluent Bit, syslog from network devices, detection on events that arrive out of order, the Windows Security log, Sysmon for Linux, journald and, as an experiment, Microsoft 365. What closes the phase is still to do: seven days of real events from a Windows machine, a Linux server and a third source.
 
