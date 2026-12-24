@@ -189,6 +189,29 @@ describe('threat indicators', () => {
     expect(await lists()).toMatchObject([{ matches: 2 }]);
   });
 
+  it('is what a rule of the dashboard can look at too, in what arrives and in what is stored', async () => {
+    const id = '0b9e3c1a-5a0f-4a57-9f7e-2b1f6f0f7a27';
+    const source = `title: Somebody of my list tried
+id: ${id}
+logsource:
+    category: threat_indicator
+detection:
+    selection:
+        threat.feed.name|contains: Bots
+        event.outcome: failure
+    condition: selection
+level: medium
+`;
+    await request(app).post('/api/rules').send({ source }).expect(201);
+    await request(app).patch(`/api/rules/${id}`).send({ enabled: true }).expect(200);
+    await ingest(failed('203.0.113.9', 60));
+    expect(await alerts()).toEqual([]);
+    await bring(await make(), '203.0.113.9');
+    expect(await alerts()).toMatchObject([{ ruleTitle: 'Somebody of my list tried', count: 1 }]);
+    await ingest(failed('203.0.113.9', 2, 'db-02'));
+    expect((await alerts()).map(({ host }) => host).sort()).toEqual(['db-01', 'db-02']);
+  });
+
   it('stops comparing with one that is off, and catches up when it is on again', async () => {
     const list = await make();
     await bring(list, '203.0.113.9');
