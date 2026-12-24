@@ -114,7 +114,10 @@ export function createTestApp(options: TestAppOptions) {
       ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
     }),
     ...(options.countries === undefined ? {} : { countries: options.countries }),
-    indicators: { changed: lookBack.changed, known: indicators.known },
+    indicators: {
+      changed: () => lookBack.changed(),
+      known: (values) => indicators.known(values),
+    },
     ...(options.searchLimits === undefined ? {} : { searchLimits: options.searchLimits }),
   };
   const app = createApp(deps);

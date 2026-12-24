@@ -142,7 +142,10 @@ const app = createApp({
   hub,
   connectors,
   countries,
-  indicators: { changed: indicatorRunner.changed, known: indicators.known },
+  indicators: {
+    changed: () => indicatorRunner.changed(),
+    known: (values) => indicators.known(values),
+  },
 });
 
 // Compile the rules and load their persisted flags now rather than on the first request.
