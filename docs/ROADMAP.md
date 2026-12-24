@@ -63,6 +63,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** Centinela receives events for seven days in a row from a Windows machine, a Linux server and a third source (a firewall or Microsoft 365), the number of events sent equals the number stored, and alerts appear as the events arrive.
 
+**Closed** with the events of 9 to 15 December 2026 ([notes of 0.2](releases/0.2.0.md#checked-with-real-data)).
+
 **Out of this phase.** An agent of its own, AWS and other clouds (they enter when a pilot needs them), and any response action on a host.
 
 ## Between phases 1 and 2 — the dashboard's design
@@ -92,6 +94,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 | S23 | Conditional: a second event store behind an interface | Only if S18 shows PostgreSQL cannot reach the target |
 
 **Closes when**, with the database loaded to the target size, a search over the last 24 hours answers in under two seconds (S18 confirms or adjusts the figure), retention runs on its own and disk use is stable.
+
+**Closed** on 26 December 2026, with ninety days of 35 hosts on a small machine and a home lab whose old days leave by themselves ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)). S23 was not needed.
 
 **Out of this phase.** High availability, replicas, free-text search over years.
 
