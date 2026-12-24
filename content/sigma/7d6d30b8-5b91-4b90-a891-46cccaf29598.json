@@ -37,7 +37,7 @@
         "Elimine configuraciones SSH maliciosas, claves en authorized_keys no autorizadas y payloads asociados; restablezca credenciales afectadas.",
         "Si OpenSSH Server no es necesario, deshabilite el servicio sshd y documente la línea base de uso legítimo para afinar la regla."
       ],
-      "severity_rationale": "Nivel medio porque la técnica permite evasión y ejecución remota, pero el uso administrativo de SSH y ProxyCommand es común y requiere contexto para confirmar malicia."
+      "severity_rationale": "Nivel medio porque la técnica permite evasión y ejecución remota, pero el uso administrativo de SSH y ProxyCommand es común y requiere contexto para confirmar que es malicioso."
     },
     "en": {
       "summary": "OpenSSH for Windows ssh.exe was used as a proxy to launch another program via ProxyCommand or LocalCommand, or a process was spawned by the sshd.exe server. This can be a way to run binaries through a trusted, signed executable.",

@@ -36,8 +36,8 @@
       ],
       "response_steps": [
         "Valide con el usuario y con el área de TI si el túnel está autorizado. Documente el servidor de destino y el puerto expuesto.",
-        "Si no está autorizado, aísle el endpoint de la red o bloquee la conexión saliente hacia el servidor SSH en el firewall o el proxy.",
-        "Termine el proceso ssh.exe después de preservar la línea de comandos, el árbol de procesos y las conexiones activas como evidencia.",
+        "Si no está autorizado, anote las conexiones activas de ssh.exe y luego aísle el endpoint de la red o bloquee la conexión saliente hacia el servidor SSH en el firewall o el proxy.",
+        "Termine el proceso ssh.exe después de preservar la línea de comandos y el árbol de procesos como evidencia.",
         "Busque mecanismos de persistencia (tareas programadas, servicios, claves Run) y claves SSH no autorizadas en %USERPROFILE%\\.ssh.",
         "Restablezca las credenciales del usuario afectado y revise los accesos RDP o SMB recibidos a través del túnel.",
         "Bloquee el servidor de destino en todo el entorno y considere restringir el uso de ssh.exe a grupos autorizados."
@@ -65,8 +65,8 @@
       ],
       "response_steps": [
         "Confirm with the user and IT whether the tunnel is authorized. Record the destination server and the exposed port.",
-        "If it is not authorized, isolate the endpoint or block outbound traffic to the SSH server at the firewall or proxy.",
-        "Preserve the command line, process tree and active connections as evidence, then terminate the ssh.exe process.",
+        "If it is not authorized, record ssh.exe's active connections, then isolate the endpoint or block outbound traffic to the SSH server at the firewall or proxy.",
+        "Preserve the command line and process tree as evidence, then terminate the ssh.exe process.",
         "Hunt for persistence (scheduled tasks, services, Run keys) and unauthorized SSH keys in %USERPROFILE%\\.ssh.",
         "Reset the affected user's credentials and review any RDP or SMB access that came through the tunnel.",
         "Block the destination server across the environment and consider restricting ssh.exe to authorized groups."

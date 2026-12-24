@@ -22,7 +22,7 @@
         "Identifique Image y ParentImage: ¿cmd.exe lanzado por explorer.exe por un usuario, o por un script, Office, wscript o un servicio?",
         "Confirme el usuario y el host. Pregunte si el usuario hace pruebas de seguridad o tiene un rol de red team.",
         "Revise en el mismo host los procesos que se ejecutaron 15 minutos antes y después: descargas, archivado, ejecución desde la ruta oculta o persistencia.",
-        "Con EDR o \"dir /r\", inspeccione la ruta para listar el contenido del directorio oculto y obtenga el hash de cada archivo.",
+        "Con el EDR, o desde cmd con dir \"<ruta>::$INDEX_ALLOCATION\", liste el contenido del directorio oculto y obtenga el hash de cada archivo.",
         "Busque la misma cadena en otros hosts y alertas anteriores del mismo usuario o host, incluida la regla relacionada a8f866e1."
       ],
       "false_positives": [
@@ -47,7 +47,7 @@
         "Check Image and ParentImage: was cmd.exe started by a user through explorer.exe, or by a script, an Office app, wscript or a service?",
         "Confirm the user and host. Ask whether the user does security testing or works on a red team.",
         "Review processes on the same host within +/- 15 minutes: downloads, archiving, execution from the hidden path, or persistence.",
-        "Use the EDR or \"dir /r\" to list what is inside the hidden directory, and hash every file.",
+        "Use the EDR, or dir \"<path>::$INDEX_ALLOCATION\" from cmd, to list what is inside the hidden directory, and hash every file.",
         "Search other hosts for the same string. Check earlier alerts for this user or host, including the related rule a8f866e1."
       ],
       "false_positives": [

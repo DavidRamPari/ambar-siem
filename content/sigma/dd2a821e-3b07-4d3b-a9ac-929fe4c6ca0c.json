@@ -49,7 +49,7 @@
         "Check the user and IntegrityLevel. High integrity from a standard user's session, or an unusual account, makes the alert more serious.",
         "Look at ParentImage and ParentCommandLine. cmd.exe, powershell.exe, wscript.exe, mshta.exe or Office processes as parent are suspicious; signed installers are less so.",
         "Get the referenced file if it still exists. Review its Exec Command, Arguments, triggers, RunLevel and Principal, and record its hash.",
-        "Inspect the created task under C:\\Windows\\System32\\Tasks and in Task Scheduler event 4698 or TaskScheduler/Operational 106 to find the real action.",
+        "Inspect the created task under C:\\Windows\\System32\\Tasks and in Security event 4698 or TaskScheduler/Operational 106 to find the real action.",
         "Pivot on the same host within +/- 15 minutes: file creation of the masqueraded file, downloads, new binaries the task points to, and network connections.",
         "Search for the same task name, file name or hash on other endpoints, and check earlier alerts for this user and host."
       ],
