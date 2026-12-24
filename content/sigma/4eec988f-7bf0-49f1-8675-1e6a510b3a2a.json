@@ -21,7 +21,7 @@
       "triage_steps": [
         "Revise Image, el usuario y el host del evento. Confirme si el proceso se ejecutó desde \\Users\\Public\\ o si fue reg.exe o regedit.exe.",
         "Lea el contenido escrito en Details: son pares origen→destino. Un destino vacío indica eliminación. Busque rutas en System32, drivers o binarios de seguridad.",
-        "Obtenga el proceso padre y la CommandLine del creador de procesos. Desconfíe si reg.exe fue lanzado por un script, cmd, PowerShell u Office.",
+        "Obtenga el proceso padre y la CommandLine del proceso que escribió el valor. Desconfíe si reg.exe fue lanzado por un script, cmd, PowerShell u Office.",
         "Calcule el hash de los archivos de origen y del Image. Consulte su reputación y verifique la firma digital.",
         "Revise la actividad del mismo host en una ventana de +/- 15 minutos: archivos nuevos en \\Users\\Public\\, servicios creados, conexiones de red y reinicios forzados.",
         "Busque alertas anteriores del mismo usuario y del mismo host, y verifique si hay un instalador o una ventana de mantenimiento autorizada."

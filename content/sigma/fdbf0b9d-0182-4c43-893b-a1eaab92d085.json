@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso ubicado fuera de Program Files, System32 o SysWOW64 registró en HKCR un nuevo protocolo URL personalizado que no es de Microsoft (ms-). Puede ser un instalador legítimo por usuario o un mecanismo de persistencia.",
       "what_it_detects": "Eventos registry_set donde TargetObject empieza con HKCR\\ y Details empieza con 'URL:' (marca de protocolo URL), excluyendo valores 'URL:ms-' y procesos (Image) en rutas estándar de instalación del sistema.",
-      "why_it_matters": "Un atacante puede registrar un esquema propio (por ejemplo, miapp://) cuyo subclave shell\\open\\command ejecute su payload cada vez que se invoque el enlace, logrando persistencia o ejecución mediante modificación del registro (T1112).",
+      "why_it_matters": "Un atacante puede registrar un esquema propio (por ejemplo, miapp://) cuya subclave shell\\open\\command ejecute su payload cada vez que se invoque el enlace, logrando persistencia o ejecución mediante modificación del registro (T1112).",
       "triage_steps": [
         "Revise Image: ruta, firma digital, hash y reputación. Rutas como AppData\\Local\\Temp, Downloads o ProgramData son más sospechosas.",
         "Identifique el nombre del protocolo en TargetObject y busque en el mismo host la escritura de HKCR\\<protocolo>\\shell\\open\\command; analice el comando que ejecutará.",
