@@ -474,6 +474,27 @@ The points of risk are added up each time that somebody asks for them. Every one
 
 Whoever has ten thousand alerts without looking at them has another problem before that one. If somebody needs it, the points can be kept with each alert, as the levels are.
 
+## A million threat indicators (S27)
+
+A list with 995,835 different entries: addresses, networks of nine lengths, names and hashes ([ARCHITECTURE.md](ARCHITECTURE.md#513-threat-indicators-s27) §5.13). None of the events has any of them, which is what nearly every event in the world is like.
+
+| | |
+| --- | ---: |
+| Memory that they take in the server | 16 MB |
+| Disk, with their index | 225 MB |
+| Bringing the file, from the first line to the last row | 24 s |
+| Reading them when the server starts, or when a list changes | 1 s |
+
+A day of 35 hosts, 345,451 events in deliveries of an hour, went in with the compiled server, two times each, one after the other:
+
+| | Events a second | Processor for each event |
+| --- | ---: | ---: |
+| Before S27 | 8,000 and 8,890 | 61 and 56 µs |
+| With S27 and no list | 8,710 and 9,280 | 58 and 54 µs |
+| With the list | 8,420 and 8,610 | 61 and 60 µs |
+
+The difference is less than the one between two runs of the same. A profile of the server says that comparing takes 2 µs of the 60 of each event. How many entries there are hardly changes it: each value is one place of a table.
+
 ## Ninety days of 35 hosts (S18)
 
 The size that the phase aims at, on a small machine: a laptop with a Core i5-8365U of 2019, in a container with two of its cores, 3 GB of memory and an SSD ([decisions/S18.md](decisions/S18.md#s18-06--ninety-days-of-35-hosts-on-a-laptop-2026-12-24-s18)). Everywhere else in this document the events fit in memory. Here nine of every ten have to come from the disk.
