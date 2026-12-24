@@ -179,6 +179,18 @@ docker compose exec server node packages/server/dist/context/cli/update-countrie
 - **It has to be named.** Its license ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) asks for a link to DB-IP wherever its data is shown, and the pages have it. If you show the countries somewhere else, name it there too.
 - **It is a hint.** It says who the address is registered to, and not where the person is. An attacker chooses the country of the machine that they come from.
 
+## Lists of threats
+
+Whoever looks after Ámbar can bring lists of addresses, names and files that somebody calls dangerous (S27, [ARCHITECTURE.md](ARCHITECTURE.md) §5.13). None comes with it, and it downloads none.
+
+- **Read the terms first.** Many lists are free only for some uses, and most do not let you give them to others. There is a place beside each list to write them. The ones of three that many people use are in [decisions/S27.md](decisions/S27.md#s27-06--no-list-comes-with-ámbar-and-nothing-is-downloaded-2026-12-24-s27).
+- **A good one to begin with** is a short list of addresses that many others agree on, like the levels 3 and up of IPsum. A long one with everything that ever attacked somebody raises alerts about addresses that are of somebody else now.
+- **Give it a date.** With "good for 7 days", a list that nobody brings again stops raising alerts, and its page says so.
+- **Bring it again** when a new one comes out. A file in the place of what the list has takes out what is no longer there.
+- **What it found stays.** Deleting a list, or taking something out of it, changes nothing of the events that had it nor of their alerts.
+- **Your own lists are private.** One with what you found in an incident says to whoever reads it what you know. It is in the database and in its backups.
+- **It is not a firewall.** Ámbar says that a machine talked to an address of a list, and does not stop it.
+
 ## Rules written in the dashboard
 
 Whoever is signed in can write rules, change them and delete them (S30, [ARCHITECTURE.md](ARCHITECTURE.md) §5.12). Those of the repository can be copied, and not changed.
