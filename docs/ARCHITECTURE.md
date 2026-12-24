@@ -793,9 +793,11 @@ Strings:
 | `base64offset` | match any of the three offset encodings (pySigma algorithm below); used with `contains` |
 | `utf16le` / `wide`, `utf16be`, `utf16` | encode the value in that encoding before `base64`/`base64offset` (`utf16` adds a BOM) |
 | `cidr` | the field is an IP address inside the given IPv4/IPv6 network |
-| `exists` | `true`: field present and not null; `false`: absent or null |
+| `exists` | `true`: the event has the field, whatever it says, also nothing; `false`: it does not |
 | `lt` / `lte` / `gt` / `gte` | numeric comparison; non-numeric field values never match |
-| `fieldref` | the field equals the value of the field named by the value (case-insensitive) |
+| `minute` / `hour` / `day` / `week` / `month` / `year` | that part of a date, as the event has it written, without converting its time zone. Alone it has to be the number; with `lt`, `lte`, `gt` or `gte` after it, it is compared. Weeks are those of ISO 8601. What is not written as `2026-12-23 22:15:19` or `2026-12-23T22:15:19Z` never matches |
+| `fieldref` | the field equals the value of the field named by the value (case-insensitive). With `contains`, `startswith` or `endswith` after it, that value is somewhere, at the beginning or at the end; an empty one is nowhere |
+| `neq` | the opposite of the rest of the item: none of the values, or not all of them with `all`. As in pySigma, a field that is not there is different too. Not for keywords |
 | `expand` | unsupported (placeholders) |
 
 `base64offset` (pySigma):
