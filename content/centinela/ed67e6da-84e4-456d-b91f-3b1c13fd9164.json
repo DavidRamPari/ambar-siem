@@ -1,0 +1,145 @@
+{
+  "rule": {
+    "id": "ed67e6da-84e4-456d-b91f-3b1c13fd9164",
+    "title": "Sign-in from an address of a threat list",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/threat/threat_indicator_sign_in.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien inició sesión desde una dirección que está en una lista de amenazas. La credencial que usó funcionó.",
+      "what_it_detects": "Inicios de sesión correctos (event.category authentication y event.outcome success) cuya dirección de origen (source.ip) está en una lista. Los intentos fallidos desde esas direcciones no generan alerta, porque un servidor en internet recibe cientos cada día.",
+      "why_it_matters": "Las direcciones de estas listas prueban contraseñas todo el día en lo que encuentran. Una que logra entrar tiene una credencial que sirve (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "Vea qué cuenta entró (user.name), en qué equipo (host.name) y cómo: con contraseña o con llave.",
+        "Compruebe si esa cuenta ya había entrado desde la misma dirección. Si lo hace desde hace semanas, puede ser una VPN o una red móvil.",
+        "Busque intentos fallidos de la misma dirección antes del acceso.",
+        "Pregunte al dueño de la cuenta, por otra vía, si fue él.",
+        "Mire qué hizo la sesión: comandos con sudo, cuentas nuevas, llaves agregadas o descargas."
+      ],
+      "false_positives": [
+        "Personas que salen por una VPN, una red móvil o un hotel cuya dirección usaron otros antes.",
+        "Una lista vieja, con direcciones que cambiaron de dueño."
+      ],
+      "response_steps": [
+        "Si nadie lo reconoce, cierre la sesión y bloquee la cuenta y la dirección.",
+        "Cambie la contraseña y quite las llaves que el dueño no reconozca.",
+        "Busque lo que la sesión dejó: tareas programadas, servicios, cuentas o reglas de buzón.",
+        "Busque la misma cuenta y la misma dirección en los demás equipos.",
+        "Si ese servicio no tiene que estar abierto a internet, ciérrelo o póngalo detrás de una VPN."
+      ],
+      "severity_rationale": "Nivel alto: es un acceso que funcionó desde un sitio con mala fama. No es crítico porque muchas personas comparten direcciones y estas cambian de dueño."
+    },
+    "en": {
+      "summary": "Somebody signed in from an address that is in a list of threats. The credential that they used worked.",
+      "what_it_detects": "Successful sign-ins (event.category authentication and event.outcome success) whose source address (source.ip) is in a list. Failed attempts from those addresses raise no alert, because a server on the internet gets hundreds of them each day.",
+      "why_it_matters": "The addresses of these lists try passwords all day on whatever they find. One that gets in has a credential that works (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "See which account got in (user.name), on which machine (host.name) and how: with a password or with a key.",
+        "Check whether that account had signed in from the same address before. If it has for weeks, it may be a VPN or a mobile network.",
+        "Look for failed attempts from the same address before the access.",
+        "Ask the owner of the account, by another way, whether it was them.",
+        "See what the session did: commands with sudo, new accounts, added keys or downloads."
+      ],
+      "false_positives": [
+        "People who go out through a VPN, a mobile network or a hotel whose address others used before.",
+        "An old list, with addresses that changed hands."
+      ],
+      "response_steps": [
+        "If nobody recognizes it, end the session and block the account and the address.",
+        "Change the password and remove the keys that the owner does not recognize.",
+        "Look for what the session left: scheduled tasks, services, accounts or inbox rules.",
+        "Look for the same account and the same address in the other machines.",
+        "If that service does not have to be open to the internet, close it or put it behind a VPN."
+      ],
+      "severity_rationale": "High: it is an access that worked from a place with a bad name. It is not critical because many people share addresses and these change hands."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A password that works, from an address of a list, over SSH",
+        "event": {
+          "@timestamp": "2026-12-24T17:10:21Z",
+          "event.action": "ssh_login",
+          "event.category": "authentication",
+          "event.outcome": "success",
+          "host.name": "bastion-01",
+          "user.name": "deploy",
+          "source.ip": "203.0.113.9",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "203.0.113.0/24",
+          "threat.enrichments.matched.field": "source.ip",
+          "threat.feed.name": "Bots",
+          "message": "Accepted password for deploy from 203.0.113.9 port 51022 ssh2"
+        }
+      },
+      {
+        "description": "A sign-in to Microsoft 365 from an address of a list",
+        "event": {
+          "@timestamp": "2026-12-24T17:15:02Z",
+          "event.action": "m365_signin",
+          "event.category": "authentication",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "198.51.100.77",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "198.51.100.77",
+          "threat.enrichments.matched.field": "source.ip",
+          "threat.feed.name": "Bots",
+          "message": "UserLoggedIn by ana.quispe@andes-retail.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "An address of a list tries a password that does not work",
+        "event": {
+          "@timestamp": "2026-12-24T17:20:00Z",
+          "event.action": "ssh_login",
+          "event.category": "authentication",
+          "event.outcome": "failure",
+          "host.name": "bastion-01",
+          "user.name": "root",
+          "source.ip": "203.0.113.9",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "203.0.113.9",
+          "threat.enrichments.matched.field": "source.ip",
+          "threat.feed.name": "Bots",
+          "message": "Failed password for root from 203.0.113.9 port 51000 ssh2"
+        }
+      },
+      {
+        "description": "An address of a list looks at a web page, which is not a sign-in",
+        "event": {
+          "@timestamp": "2026-12-24T17:21:00Z",
+          "event.action": "http_request",
+          "event.category": "web",
+          "event.outcome": "success",
+          "host.name": "web-01",
+          "source.ip": "203.0.113.9",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "203.0.113.9",
+          "threat.enrichments.matched.field": "source.ip",
+          "threat.feed.name": "Bots",
+          "message": "203.0.113.9 - - \"GET / HTTP/1.1\" 200 5120"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "rule": {
+    "id": "205f5be8-62bc-42ad-9f09-c0cf08d96798",
+    "title": "Microsoft 365 second factor turned off or removed",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/m365/m365_mfa_removed.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1556.006"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Se apagó el segundo factor de una cuenta de Microsoft 365, o se borró uno de sus métodos. Sin segundo factor, la cuenta se abre solo con la contraseña.",
+      "what_it_detects": "Las operaciones «Disable Strong Authentication.», «User deleted security info» y «Admin deleted security info» (event.action m365_mfa_disabled y m365_mfa_method_removed) cuando no fallaron. user.name es quien lo hizo y user.target.name, si el registro la trae, la cuenta que cambió.",
+      "why_it_matters": "El segundo factor detiene a quien ya tiene una contraseña robada. Un atacante que entró una vez lo quita, o pone el suyo en su lugar, para volver cuando quiera (MITRE ATT&CK T1556.006).",
+      "triage_steps": [
+        "Vea si lo hizo el propio usuario o un administrador: compare user.name con user.target.name.",
+        "Pregunte al dueño de la cuenta, por teléfono, si cambió de celular o pidió ayuda.",
+        "Busque la solicitud en la mesa de ayuda y cómo comprobaron quién la pedía: alguien pudo hacerse pasar por el usuario.",
+        "Mire qué pasó después en la misma cuenta: un método nuevo, una contraseña cambiada o un inicio de sesión desde una source.ip que no usa.",
+        "Si lo hizo un administrador, revise sus propios inicios de sesión y cuántas cuentas más cambió ese día."
+      ],
+      "false_positives": [
+        "La mesa de ayuda que reinicia los métodos de quien perdió el teléfono.",
+        "Un usuario que cambia de teléfono: registra el nuevo y borra el viejo.",
+        "El paso del segundo factor de cada usuario a las directivas de acceso condicional."
+      ],
+      "response_steps": [
+        "Si nadie lo pidió, bloquee el inicio de sesión de la cuenta, cierre todas sus sesiones y cambie la contraseña.",
+        "Quite los métodos que el dueño no reconozca y registre los suyos otra vez, con el usuario presente o con un pase de acceso temporal.",
+        "Revise las reglas de su buzón, las aplicaciones a las que dio permiso y los roles que tiene.",
+        "Si lo hizo la cuenta de un administrador que no lo reconoce, trate también esa cuenta como tomada.",
+        "Acuerde con la mesa de ayuda una forma de comprobar quién pide el cambio que no sea el correo."
+      ],
+      "severity_rationale": "Nivel alto: abre la puerta a quien ya tiene la contraseña. No es crítico porque la mesa de ayuda lo hace a menudo."
+    },
+    "en": {
+      "summary": "The second factor of a Microsoft 365 account was turned off, or one of its methods was deleted. Without a second factor the password alone opens the account.",
+      "what_it_detects": "The operations \"Disable Strong Authentication.\", \"User deleted security info\" and \"Admin deleted security info\" (event.action m365_mfa_disabled and m365_mfa_method_removed) when they did not fail. user.name is who did it and user.target.name, when the record has it, the account that changed.",
+      "why_it_matters": "The second factor stops somebody who already has a stolen password. An attacker who got in once removes it, or puts their own in its place, to come back at any time (MITRE ATT&CK T1556.006).",
+      "triage_steps": [
+        "See whether the user did it or an administrator: compare user.name with user.target.name.",
+        "Ask the owner of the account, by phone, whether they changed phones or asked for help.",
+        "Look for the request at the help desk and how they checked who was asking: somebody may have pretended to be the user.",
+        "See what happened next in the same account: a new method, a changed password or a sign-in from a source.ip that they do not use.",
+        "If an administrator did it, review their own sign-ins and how many other accounts they changed that day."
+      ],
+      "false_positives": [
+        "The help desk resetting the methods of somebody who lost a phone.",
+        "A user who changes phones: they register the new one and delete the old one.",
+        "Moving the second factor from each user to conditional access policies."
+      ],
+      "response_steps": [
+        "If nobody asked for it, block sign-in for the account, end all its sessions and change the password.",
+        "Remove the methods that the owner does not recognize and register theirs again, with the user present or with a temporary access pass.",
+        "Review the rules of their mailbox, the applications that they gave permission to and the roles that they have.",
+        "If it was done by the account of an administrator who does not recognize it, treat that account as taken over too.",
+        "Agree with the help desk on a way to check who asks for the change that is not the mail."
+      ],
+      "severity_rationale": "High: it opens the door to whoever already has the password. It is not critical because the help desk does it often."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "The second factor of an account is turned off",
+        "event": {
+          "@timestamp": "2026-12-10T22:30:12Z",
+          "event.action": "m365_mfa_disabled",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "Disable Strong Authentication.",
+          "user.name": "admin@andes-retail.example",
+          "user.target.name": "ana.quispe@andes-retail.example",
+          "source.ip": "198.51.100.23",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "Disable Strong Authentication. by admin@andes-retail.example"
+        }
+      },
+      {
+        "description": "A user deletes one of the methods of their own account",
+        "event": {
+          "@timestamp": "2026-12-11T12:01:45Z",
+          "event.action": "m365_mfa_method_removed",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "User deleted security info",
+          "user.name": "luis.mamani@andes-retail.example",
+          "user.target.name": "luis.mamani@andes-retail.example",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "User deleted security info by luis.mamani@andes-retail.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A method is added, not deleted",
+        "event": {
+          "@timestamp": "2026-12-11T12:00:02Z",
+          "event.action": "other",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "User registered security info",
+          "user.name": "luis.mamani@andes-retail.example",
+          "user.target.name": "luis.mamani@andes-retail.example",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "User registered security info by luis.mamani@andes-retail.example"
+        }
+      },
+      {
+        "description": "The deletion failed",
+        "event": {
+          "@timestamp": "2026-12-11T12:03:10Z",
+          "event.action": "m365_mfa_method_removed",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "User deleted security info",
+          "user.name": "luis.mamani@andes-retail.example",
+          "user.target.name": "luis.mamani@andes-retail.example",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failure",
+          "message": "User deleted security info by luis.mamani@andes-retail.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

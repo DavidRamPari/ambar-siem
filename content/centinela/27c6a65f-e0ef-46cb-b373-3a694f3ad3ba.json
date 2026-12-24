@@ -1,0 +1,143 @@
+{
+  "rule": {
+    "id": "27c6a65f-e0ef-46cb-b373-3a694f3ad3ba",
+    "title": "Connection to an address of a threat list",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/threat/threat_indicator_connection.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1071"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un equipo habló con una dirección que está en una de las listas de amenazas que alguien trajo a Ámbar, o preguntó por un nombre que lleva a ella.",
+      "what_it_detects": "Eventos cuya dirección de destino (destination.ip), o una respuesta de DNS (QueryResults), está en una lista. El campo está en threat.enrichments.matched.field, la lista en threat.feed.name y lo que la lista tiene en threat.indicator.value, que puede ser una red entera.",
+      "why_it_matters": "Fue el equipo quien empezó la conversación, así que algo dentro de él conoce esa dirección: un programa malicioso que recibe órdenes, una descarga o una página con código ajeno (MITRE ATT&CK T1071).",
+      "triage_steps": [
+        "Abra la página de la dirección: dice qué lista la tiene, desde cuándo y con qué nota.",
+        "Vea en threat.indicator.value si la lista tiene esa dirección sola o una red. En una red grande de un proveedor de hosting hay también sitios normales.",
+        "Mire qué programa hizo la conexión (Image, process.name) y con qué usuario, si el evento lo dice.",
+        "Cuente cuántas veces pasó y si fue a intervalos iguales, que es como un programa malicioso pide órdenes.",
+        "Busque si otros equipos hablaron con la misma dirección.",
+        "Si un firewall la bloqueó, investigue igual: el equipo lo intentó."
+      ],
+      "false_positives": [
+        "Una dirección que comparten muchos sitios, como las de un proveedor grande, y que está en la lista por otro de ellos.",
+        "Una lista que nadie trae de nuevo hace meses: la dirección ya puede ser de otra persona.",
+        "Alguien del equipo de seguridad que estudia esa dirección."
+      ],
+      "response_steps": [
+        "Si nadie reconoce el programa, aísle el equipo de la red sin apagarlo.",
+        "Bloquee la dirección en el firewall.",
+        "Averigüe de dónde salió el programa: su ruta, cuándo llegó y quién lo instaló. Busque su hash en los demás equipos.",
+        "Cambie las contraseñas que se usaron en ese equipo.",
+        "Si no era nada, cree una excepción con su motivo, o quite la dirección de la lista."
+      ],
+      "severity_rationale": "Nivel alto: que un equipo de dentro busque una dirección peligrosa pocas veces es casualidad. No es crítico porque las listas envejecen y las direcciones cambian de dueño."
+    },
+    "en": {
+      "summary": "A machine talked to an address that is in one of the lists of threats that somebody brought to Ámbar, or asked for a name that leads to it.",
+      "what_it_detects": "Events whose destination address (destination.ip), or an answer of DNS (QueryResults), is in a list. The field is in threat.enrichments.matched.field, the list in threat.feed.name and what the list has in threat.indicator.value, which can be a whole network.",
+      "why_it_matters": "The machine began the conversation, so something in it knows the address: malware that takes orders, a download or a page with code of somebody else (MITRE ATT&CK T1071).",
+      "triage_steps": [
+        "Open the page of the address: it says which list has it, since when and with what note.",
+        "See in threat.indicator.value whether the list has that address alone or a network. In a large network of a hosting company there are ordinary sites too.",
+        "See which program made the connection (Image, process.name) and with which user, if the event says it.",
+        "Count how many times it happened and whether it was at equal intervals, which is how malware asks for orders.",
+        "Look for other machines that talked to the same address.",
+        "If a firewall blocked it, investigate all the same: the machine tried."
+      ],
+      "false_positives": [
+        "An address that many sites share, like those of a large provider, which is in the list because of another one of them.",
+        "A list that nobody has brought again in months: the address may be of somebody else now.",
+        "Somebody of the security team who is studying that address."
+      ],
+      "response_steps": [
+        "If nobody recognizes the program, isolate the machine from the network without turning it off.",
+        "Block the address in the firewall.",
+        "Find out where the program came from: its path, when it arrived and who installed it. Look for its hash in the other machines.",
+        "Change the passwords that were used on that machine.",
+        "If it was nothing, create an exception with its reason, or take the address out of the list."
+      ],
+      "severity_rationale": "High: a machine inside that looks for a dangerous address is seldom a coincidence. It is not critical because lists grow old and addresses change hands."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A program in a temporary folder connects to an address of a list (Sysmon 3)",
+        "event": {
+          "@timestamp": "2026-12-24T14:12:09Z",
+          "event.action": "network_connection",
+          "host.name": "ws-0142",
+          "user.name": "ana.quispe",
+          "Image": "C:\\Users\\ana.quispe\\AppData\\Local\\Temp\\actualiza.exe",
+          "destination.ip": "203.0.113.9",
+          "DestinationPort": "443",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "203.0.113.9",
+          "threat.enrichments.matched.field": "destination.ip",
+          "threat.feed.name": "Bots",
+          "message": "Network connection detected: actualiza.exe -> 203.0.113.9:443"
+        }
+      },
+      {
+        "description": "A name leads to an address of a network that is in a list (Sysmon 22)",
+        "event": {
+          "@timestamp": "2026-12-24T14:13:30Z",
+          "event.action": "dns_query",
+          "host.name": "ws-0142",
+          "dns.question.name": "descargas.example",
+          "QueryResults": "::ffff:198.51.100.77;",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "198.51.100.0/24",
+          "threat.enrichments.matched.field": "QueryResults",
+          "threat.feed.name": "Bots",
+          "message": "Dns query: descargas.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "An address of a list tries a password: it is the source and not the destination",
+        "event": {
+          "@timestamp": "2026-12-24T14:20:00Z",
+          "event.action": "ssh_login",
+          "event.category": "authentication",
+          "event.outcome": "failure",
+          "host.name": "bastion-01",
+          "user.name": "root",
+          "source.ip": "203.0.113.9",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "203.0.113.9",
+          "threat.enrichments.matched.field": "source.ip",
+          "threat.feed.name": "Bots",
+          "message": "Failed password for root from 203.0.113.9 port 51000 ssh2"
+        }
+      },
+      {
+        "description": "A connection to an address that no list has",
+        "event": {
+          "@timestamp": "2026-12-24T14:21:00Z",
+          "event.action": "network_connection",
+          "host.name": "ws-0142",
+          "Image": "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+          "destination.ip": "192.0.2.80",
+          "DestinationPort": "443",
+          "message": "Network connection detected: firefox.exe -> 192.0.2.80:443"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}
