@@ -31,8 +31,8 @@
         "Analistas o herramientas de pruebas que copian HxTsr.exe a otra carpeta para análisis."
       ],
       "response_steps": [
-        "Si el binario no está firmado por Microsoft o la ruta es anómala, aísle el endpoint desde el EDR tras confirmar con el responsable.",
-        "Preserve el archivo, su hash y la memoria del proceso antes de terminarlo.",
+        "Si el binario no está firmado por Microsoft o la ruta es anómala, capture la memoria del proceso si es posible y aísle el endpoint desde el EDR tras confirmar con el responsable.",
+        "Preserve el archivo y su hash antes de terminar el proceso.",
         "Elimine la persistencia identificada y el binario malicioso; bloquee el hash en el EDR.",
         "Restablezca las credenciales del usuario afectado si hubo actividad sospechosa de red o robo de credenciales, y busque el hash en toda la flota."
       ],
@@ -56,8 +56,8 @@
         "Analysts or test tooling copying HxTsr.exe to another folder for analysis."
       ],
       "response_steps": [
-        "If the binary is not Microsoft-signed or the path is anomalous, isolate the endpoint via EDR after confirming with the owner.",
-        "Preserve the file, its hash and process memory before terminating it.",
+        "If the binary is not Microsoft-signed or the path is anomalous, capture process memory if possible, then isolate the endpoint via EDR after confirming with the owner.",
+        "Preserve the file and its hash before terminating the process.",
         "Remove identified persistence and the malicious binary; block the hash in EDR.",
         "Reset the user's credentials if suspicious network or credential activity occurred, and sweep the fleet for the hash."
       ],

@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó un proceso llamado link.exe con la línea de comandos fija \"LINK /\" que usan herramientas de Visual C++ como dumpbin.exe, editbin.exe o lib.exe, pero el proceso padre no está en una carpeta estándar VC\\bin o VC\\Tools de Visual Studio. Puede tratarse de un link.exe falso cargado mediante sideloading por una herramienta de Microsoft copiada.",
-      "what_it_detects": "Creación de procesos donde Image termina en \\link.exe y CommandLine contiene \"LINK /\", salvo que ParentImage empiece por C:\\Program Files\\ o C:\\Program Files (x86)\\Microsoft Visual Studio\\ y contenga \\VC\\bin\\ o \\VC\\Tools\\.",
+      "what_it_detects": "Creación de procesos donde Image termina en \\link.exe y CommandLine contiene \"LINK /\", salvo que ParentImage empiece por C:\\Program Files\\Microsoft Visual Studio\\ o C:\\Program Files (x86)\\Microsoft Visual Studio\\ y contenga \\VC\\bin\\ o \\VC\\Tools\\.",
       "why_it_matters": "Herramientas como dumpbin.exe invocan \"link.exe\" por nombre sin validarlo. Un atacante puede copiar una herramienta firmada de Microsoft junto a un link.exe malicioso para que un binario confiable ejecute el payload (T1218, ejecución mediante binarios del sistema como proxy) y así evadir la detección.",
       "triage_steps": [
         "Revise ParentImage: qué herramienta es (dumpbin, editbin, lib) y desde dónde se ejecuta (perfil de usuario, Temp, Descargas, recurso compartido).",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A process named link.exe started with the hardcoded \"LINK /\" command line used by Visual C++ tools such as dumpbin.exe, editbin.exe or lib.exe, but its parent is not in a standard Visual Studio VC\\bin or VC\\Tools folder. This can mean a fake link.exe was sideloaded by a copied Microsoft tool.",
-      "what_it_detects": "Process creation where Image ends with \\link.exe and CommandLine contains \"LINK /\", unless ParentImage starts with C:\\Program Files\\ or C:\\Program Files (x86)\\Microsoft Visual Studio\\ and contains \\VC\\bin\\ or \\VC\\Tools\\.",
+      "what_it_detects": "Process creation where Image ends with \\link.exe and CommandLine contains \"LINK /\", unless ParentImage starts with C:\\Program Files\\Microsoft Visual Studio\\ or C:\\Program Files (x86)\\Microsoft Visual Studio\\ and contains \\VC\\bin\\ or \\VC\\Tools\\.",
       "why_it_matters": "Tools like dumpbin.exe call \"link.exe\" by name without checking it. An attacker can copy a signed Microsoft tool next to a malicious link.exe and run it, so a trusted binary launches the payload (T1218, System Binary Proxy Execution), which helps evade detection.",
       "triage_steps": [
         "Review ParentImage: which tool (dumpbin, editbin, lib) and where it runs from, such as a user profile, Temp, Downloads or a share.",

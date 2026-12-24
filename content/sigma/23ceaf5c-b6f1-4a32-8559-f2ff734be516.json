@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó sqldumper.exe con indicadores de volcado (0x0110 o 0x01100:40), lo que genera un dump de memoria de un proceso. Puede ser diagnóstico legítimo de SQL Server o un intento de robar credenciales volcando procesos como lsass.exe.",
-      "what_it_detects": "Creación de procesos donde Image termina en \\sqldumper.exe y CommandLine contiene '0x0110' (dump completo) o '0x01100:40' (minidump). Sqldumper.exe es un binario firmado de Microsoft incluido con SQL Server y Office, catalogado en LOLBAS.",
+      "what_it_detects": "Creación de procesos donde Image termina en \\sqldumper.exe y CommandLine contiene '0x0110' o '0x01100:40' (0x01100 es el indicador de volcado completo). Sqldumper.exe es un binario firmado de Microsoft incluido con SQL Server y Office, catalogado en LOLBAS.",
       "why_it_matters": "Un atacante con privilegios puede usar este binario confiable para volcar la memoria de LSASS y extraer hashes, tickets Kerberos o contraseñas fuera de línea (MITRE ATT&CK T1003.001, LSASS Memory), evadiendo controles que bloquean herramientas conocidas.",
       "triage_steps": [
         "Extraiga el PID objetivo del CommandLine (primer argumento) y resuélvalo con eventos de creación de procesos del host: ¿corresponde a lsass.exe o a sqlservr.exe?",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "sqldumper.exe ran with dump flags (0x0110 or 0x01100:40), producing a memory dump of a process. This may be legitimate SQL Server diagnostics or credential theft by dumping processes such as lsass.exe.",
-      "what_it_detects": "Process creation where Image ends with \\sqldumper.exe and CommandLine contains '0x0110' (full dump) or '0x01100:40' (minidump). Sqldumper.exe is a Microsoft-signed binary shipped with SQL Server and Office, listed in LOLBAS.",
+      "what_it_detects": "Process creation where Image ends with \\sqldumper.exe and CommandLine contains '0x0110' or '0x01100:40' (0x01100 is the full-dump flag). Sqldumper.exe is a Microsoft-signed binary shipped with SQL Server and Office, listed in LOLBAS.",
       "why_it_matters": "A privileged attacker can use this trusted binary to dump LSASS memory and extract hashes, Kerberos tickets or passwords offline (MITRE ATT&CK T1003.001, LSASS Memory), bypassing controls that block known dumping tools.",
       "triage_steps": [
         "Extract the target PID from CommandLine (first argument) and resolve it via the host's process creation events: is it lsass.exe or sqlservr.exe?",

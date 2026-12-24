@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó SyncAppvPublishingServer.exe con una línea de comandos que contiene la secuencia \"n; \", el patrón conocido para inyectar código PowerShell arbitrario a través de este binario firmado de App-V.",
       "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\SyncAppvPublishingServer.exe u OriginalFileName es syncappvpublishingserver.exe, y CommandLine contiene \"n; \". El binario arma un comando de PowerShell con sus argumentos, así que lo que sigue a \"n;\" se ejecuta como sentencias PowerShell adicionales.",
-      "why_it_matters": "Es una técnica de ejecución de proxy mediante binarios firmados (ATT&CK T1218). Permite correr PowerShell sin lanzar powershell.exe, lo que puede evadir controles y reglas centrados en ese ejecutable y en el registro de líneas de comandos.",
+      "why_it_matters": "Es una técnica de ejecución de proxy mediante binarios firmados (ATT&CK T1218). Permite correr PowerShell sin lanzar powershell.exe, lo que puede evadir controles y reglas centrados en ese ejecutable.",
       "triage_steps": [
         "Lea el CommandLine completo y extraiga el código posterior a \"n; \": busque descargas (IWR, Net.WebClient), Start-Process, cadenas codificadas o rutas en %TEMP%.",
         "Revise ParentImage y su línea de comandos: wscript.exe con SyncAppvPublishingServer.vbs, cmd.exe, Office o navegadores son más sospechosos que un componente de App-V.",
