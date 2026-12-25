@@ -104,6 +104,16 @@ describe('condition grammar', () => {
     expect(flags('a and not 1 of _h*', names)('a', '_helper')).toBe(false);
   });
 
+  it('an identifier can have hyphens', () => {
+    // The specification sets no characters for a search identifier, and pySigma reads these.
+    const names = ['sel-cli', 'sel-img', 'filter-main'];
+    expect(flags('sel-cli and not filter-main', names)('sel-cli')).toBe(true);
+    expect(flags('sel-cli and not filter-main', names)('sel-cli', 'filter-main')).toBe(false);
+    expect(flags('all of sel-*', names)('sel-cli')).toBe(false);
+    expect(flags('all of sel-* and not 1 of filter-*', names)('sel-cli', 'sel-img')).toBe(true);
+    expect(reasonOf('a and not-b')).toBe('condition:unknown-identifier');
+  });
+
   it('a pattern in the middle of an identifier', () => {
     const names = ['sel_proc_a', 'sel_net_a', 'sel_proc_b'];
     expect(flags('all of sel_*_a', names)('sel_proc_a', 'sel_net_a')).toBe(true);

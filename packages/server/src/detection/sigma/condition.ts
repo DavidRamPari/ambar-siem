@@ -27,7 +27,8 @@ type Token =
   /** An identifier, pattern or keyword; `lower` is used to recognize keywords. */
   | { kind: 'word'; text: string; lower: string };
 
-const WORD_CHAR = /[A-Za-z0-9_*]/;
+/** What an identifier has in pySigma, which the specification leaves open, and `*` for patterns. */
+const WORD_CHAR = /[A-Za-z0-9_*-]/;
 
 export function tokenizeCondition(text: string): Token[] {
   const tokens: Token[] = [];

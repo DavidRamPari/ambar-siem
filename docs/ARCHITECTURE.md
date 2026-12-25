@@ -830,7 +830,7 @@ and_expr   := not_expr ( "and" not_expr )*
 not_expr   := "not" not_expr | primary
 primary    := "(" or_expr ")" | quantifier | identifier
 quantifier := ( "1" | "any" | "all" ) "of" ( pattern | "them" )
-identifier := [A-Za-z0-9_]+
+identifier := [A-Za-z0-9_-]+
 pattern    := identifier characters plus "*" wildcards
 ```
 
