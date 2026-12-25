@@ -6,17 +6,20 @@ import { THREAT_FIELDS, type NormalizedEvent, type SourceType } from '@centinela
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEventDays } from '../../src/db/event-days.js';
 import { createEventStore } from '../../src/db/events-write.js';
+import { SOURCES_WITH_VALUES } from '../../src/db/indicator-events.js';
 import {
   bringIndicators,
   createIndicatorList,
   listIndicatorLists,
   readIndicatorList,
 } from '../../src/db/indicators.js';
+import { corpus } from '../db/event-corpus.js';
 import { FIELDS, createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { withTransaction } from '../../src/db/sql.js';
 import { createEngine } from '../../src/detection/engine.js';
 import { lookBack, type LookBackOptions } from '../../src/indicators/look-back.js';
 import { ListReader } from '../../src/indicators/read-list.js';
+import { valuesOf } from '../../src/indicators/values.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
 import { repoRoot } from '../../src/paths.js';
 import { makeEvent, ruleSetFrom, type EventSpec } from '../detection/helpers.js';
@@ -180,6 +183,32 @@ describe('what is new in a list', () => {
     ]);
     expect(raised()).toEqual(['Connection to an address of a threat list, ws-01, 2']);
     expect(await stateOf(other)).toMatchObject({ state: 'done', found: 0 });
+  });
+});
+
+describe('the events of every source', () => {
+  it('are looked at when they can have something of a list', async () => {
+    // Sysmon for Linux arrives through the journal, which is how the demo and the guide send it.
+    await store(
+      event(1, 'journald', { host: 'app-01', fields: { 'destination.ip': '203.0.113.9' } }),
+      event(1, 'sysmon_linux', { host: 'app-02', fields: { 'destination.ip': '203.0.113.9' } }),
+    );
+    await bring('Bad', '203.0.113.9');
+    await look();
+    expect(raised().sort()).toEqual([
+      'Connection to an address of a threat list, app-01, 1',
+      'Connection to an address of a threat list, app-02, 1',
+    ]);
+  });
+
+  it('are those of which the stored events are read: every kind of log that there is', () => {
+    const left = new Set<SourceType>();
+    for (const [source, events] of corpus()) {
+      const has = events.some((one) => valuesOf(one).some(({ field }) => field !== 'source.ip'));
+      if (has && !SOURCES_WITH_VALUES.includes(source)) left.add(source);
+    }
+    // A source in this list is compared when it arrives and never looked for afterwards.
+    expect([...left]).toEqual([]);
   });
 });
 

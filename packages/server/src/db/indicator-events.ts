@@ -3,7 +3,7 @@
  * reading them all: first the different values that the events of a day have, which are few, and
  * then the events with the ones that a list has.
  */
-import { THREAT_FIELDS, type NormalizedEvent } from '@centinela/shared';
+import { THREAT_FIELDS, type NormalizedEvent, type SourceType } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { VALUE_FIELDS } from '../indicators/values.js';
 import { DAY_MS, readEventDays, startOfDay } from './event-days.js';
@@ -17,8 +17,19 @@ export interface DayValue {
   readonly value: string;
 }
 
-/** The sources whose events can have one of `VALUE_FIELDS`. The others only have who asked. */
-const WITH_VALUES = ['sysmon', 'windows_event', 'sysmon_linux', 'fortigate'];
+/**
+ * The sources whose events can have one of `VALUE_FIELDS`. The others only have who asked.
+ * Sysmon for Linux arrives as `sysmon_linux` from a file and as `journald` from the journal. A
+ * source that is missing here is compared when it arrives and never looked for afterwards: a test
+ * goes over every kind of log that there is and fails when one of them is.
+ */
+export const SOURCES_WITH_VALUES: readonly SourceType[] = [
+  'sysmon',
+  'windows_event',
+  'sysmon_linux',
+  'journald',
+  'fortigate',
+];
 /** The address of who asked, which is a column of the table. */
 const SOURCE_IP = 'source.ip';
 
@@ -93,7 +104,7 @@ export async function readDayValues(
   const said = VALUE_FIELDS.map((field) => {
     return `(${params.add(field)}::text, ${fieldValueSql(field, params)})`;
   });
-  const sources = params.add(WITH_VALUES);
+  const sources = params.add(SOURCES_WITH_VALUES);
   const sql = `
     SELECT '${SOURCE_IP}' AS field, host(s.src_ip) AS value
       FROM (SELECT DISTINCT e.src_ip FROM events e WHERE ${OF_DAY} AND e.src_ip IS NOT NULL) s
@@ -131,7 +142,7 @@ export async function readEventsWith(
     const wanted = params.add(those);
     return field === SOURCE_IP
       ? `e.src_ip = ANY(${wanted}::inet[])`
-      : `(e.source = ANY(${params.add(WITH_VALUES)})
+      : `(e.source = ANY(${params.add(SOURCES_WITH_VALUES)})
           AND ${fieldValueSql(field, params)} = ANY(${wanted}::text[]))`;
   });
   const sql = `SELECT ${EVENT_COLUMNS} FROM events e
