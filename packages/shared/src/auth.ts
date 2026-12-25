@@ -230,6 +230,7 @@ export const ACCOUNT_CONFLICTS = [
   'configuration',
   'second-factor-required',
   'last-administrator',
+  'too-many-keys',
 ] as const;
 export type AccountConflict = (typeof ACCOUNT_CONFLICTS)[number];
 
@@ -362,6 +363,8 @@ export const AUDIT_ACTIONS = [
   'rule.delete',
   'token.create',
   'token.revoke',
+  'key.create',
+  'key.revoke',
   'ingest.upload',
   'host.create',
   'host.update',

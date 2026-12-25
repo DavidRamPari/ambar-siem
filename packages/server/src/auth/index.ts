@@ -1,8 +1,8 @@
 /**
  * Authentication for the HTTP layer (session S6), built once per app by `createApp`: accounts
  * and their second factor (S32), session store and guard, CSRF check, login lockout,
- * session-bound live streams, the ingest token verifier, and the `/auth`, `/accounts`,
- * `/tokens` and `/audit` routers.
+ * session-bound live streams, the keys of programs (S41), the ingest token verifier, and the
+ * `/auth`, `/accounts`, `/keys`, `/tokens` and `/audit` routers.
  */
 import { createHmac } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
@@ -14,6 +14,8 @@ import { retireConfigurationAccount, writeConfigurationAccount } from './account
 import { createAdminRouter } from './admin-router.js';
 import { authOf, createSessionGuard, type SessionGuard } from './guard.js';
 import { createIngestTokenVerifier, type IngestCredential } from './ingest-tokens.js';
+import { createKeyCheck } from './key-check.js';
+import { createKeysRouter } from './keys-router.js';
 import { createSignInLockout } from './lockout.js';
 import { createOwnAccountRouter } from './own-account-router.js';
 import { createPasswordWork } from './password.js';
@@ -39,7 +41,10 @@ export interface Auth extends SessionGuard {
   ready: () => Promise<void>;
   /** `/auth/login` and `/auth/setup` (public), `/auth/me`, `/auth/logout`, and one's own account. */
   authRouter: Router;
-  /** `/accounts`, `/tokens` and `/audit`; mount behind `requireSession` and `requireCsrf`. */
+  /**
+   * `/accounts`, `/keys`, `/tokens` and `/audit`; mount behind `requireSession` and
+   * `requireCsrf`.
+   */
   adminRouter: Router;
   /** Ties `GET /stream` responses to their session; mount behind `requireSession`. */
   trackStreams: RequestHandler;
@@ -101,12 +106,16 @@ export function createAuth({
   const sessions = sessionStoreFor(config, pool);
   const guard = createSessionGuard({
     sessions,
+    keys: createKeyCheck(pool, config.rateLimits),
     secret: config.sessionSecret,
     secondFactorPolicy: config.secondFactor,
     ready,
     isProduction: config.isProduction,
   });
-  const streams = createSessionStreams((res) => authOf(res).session);
+  const streams = createSessionStreams((res) => {
+    const { session, with: sent } = authOf(res);
+    return { ...session, isKey: 'key' in sent };
+  });
   const refusals = createRefusals({ pool, lockout: createSignInLockout(config.login) });
   const passwords = createPasswordWork();
   const secondFactors = createSecondFactors({
@@ -130,6 +139,7 @@ export function createAuth({
   authRouter.use(createOwnAccountRouter(parts));
   const adminRouter = Router();
   adminRouter.use(createAccountsRouter(parts));
+  adminRouter.use(createKeysRouter({ pool, streams }));
   adminRouter.use(createAdminRouter({ pool, records }));
   return {
     ...guard,

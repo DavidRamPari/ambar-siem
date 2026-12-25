@@ -21,7 +21,6 @@ import type { Pool } from 'pg';
 import { withTransaction } from '../db/sql.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 import {
   createAccount,
   listAccounts,
@@ -30,7 +29,7 @@ import {
   writePassword,
 } from './accounts.js';
 import { recordAudit, type JsonValue } from './audit.js';
-import { authOf } from './guard.js';
+import { authOf, originOf } from './guard.js';
 import { conflict } from './conflicts.js';
 import type { PasswordWork } from './password.js';
 import { randomCode } from './random-code.js';
@@ -73,7 +72,7 @@ export function createAccountsRouter({ pool, passwords, streams }: AccountsRoute
           actor,
           action: 'account.create',
           target: result.account.id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { username, name, role },
         });
       }
@@ -105,7 +104,7 @@ export function createAccountsRouter({ pool, passwords, streams }: AccountsRoute
             actor: by.username,
             action: 'account.update',
             target: id,
-            ip: clientIp(req),
+            origin: originOf(req, res),
             details,
           });
         }
@@ -130,7 +129,7 @@ export function createAccountsRouter({ pool, passwords, streams }: AccountsRoute
           actor: by.username,
           action: 'account.password',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { username: result.account.username },
         });
       }
@@ -155,7 +154,7 @@ export function createAccountsRouter({ pool, passwords, streams }: AccountsRoute
           actor: by.username,
           action: 'account.second_factor_off',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { username: before.username },
         });
       }

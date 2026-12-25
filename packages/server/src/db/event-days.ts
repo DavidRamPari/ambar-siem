@@ -435,6 +435,7 @@ export function removeEventDay(
       client,
       {
         actor: null,
+        origin: null,
         action: 'events.expire',
         target: day,
         details: {

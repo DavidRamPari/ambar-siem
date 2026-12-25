@@ -12,7 +12,7 @@ import {
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { withTransaction } from '../db/sql.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { EXPORT_TYPES, exportEvents } from '../db/event-export.js';
 import {
@@ -28,7 +28,6 @@ import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { writePiece } from '../http/write-piece.js';
-import { clientIp } from '../security/client-ip.js';
 import { checkIp, checkSearch, parseCursor, resolveTimeRange } from './query.js';
 import { searchesOf } from './searching.js';
 
@@ -99,7 +98,7 @@ export function createEventsRouter({
       recordAudit(client, {
         actor: authOf(res).session.account.username,
         action: 'events.export',
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           ...Object.fromEntries(Object.entries(asked).filter(([, value]) => value !== undefined)),
           from: conditions.from.toISOString(),

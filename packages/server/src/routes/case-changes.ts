@@ -17,7 +17,7 @@ import {
 import type { Request, Response } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit, type JsonValue } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
 import { tasksOfCase } from '../db/case-tasks.js';
@@ -35,7 +35,6 @@ import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { runsOfCase } from '../response/store.js';
-import { clientIp } from '../security/client-ip.js';
 
 export type CaseDeps = Pick<AppDeps, 'pool' | 'hub' | 'countries'>;
 
@@ -52,9 +51,9 @@ export interface Done {
   alerts?: Alert[];
 }
 
-/** Who does it, and when. */
+/** Who does it, with which key when it is a program of theirs (S41), and when. */
 export interface Doing {
-  by: { id: string; username: string };
+  by: { id: string; username: string; key: string | null };
   now: Date;
 }
 
@@ -141,6 +140,7 @@ export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES }: CaseD
   ): Promise<void> {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const { id: accountId, username } = authOf(res).session.account;
+    const origin = originOf(req, res);
     const now = new Date();
     const changed = await withTransaction(pool, async (client) => {
       const found = await lockCase(client, id);
@@ -150,15 +150,15 @@ export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES }: CaseD
           ? conflict('closed', 'it is closed; open it again first')
           : conflict('not-closed', 'it is not closed');
       }
-      const doing = { by: { id: accountId, username }, now };
+      const doing: Doing = { by: { id: accountId, username, key: origin.key }, now };
       const { action, audit = {}, alerts = [] } = await work(client, found, doing);
       if (action === null) return alerts;
-      await writeEntry(client, id, username, action, now);
+      await writeEntry(client, id, doing.by, action, now);
       await recordAudit(client, {
         actor: username,
         action: auditAs,
         target: id,
-        ip: clientIp(req),
+        origin,
         details: { number: found.number, ...audit },
       });
       return alerts;

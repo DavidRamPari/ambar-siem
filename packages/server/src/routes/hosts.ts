@@ -25,7 +25,7 @@ import {
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { MAX_ACTIVE_TOKENS, createToken } from '../auth/ingest-tokens.js';
 import { allow } from '../auth/roles.js';
 import { declareHost, getHost, listHosts, updateHost } from '../db/hosts.js';
@@ -33,7 +33,6 @@ import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 import { readAuthority, type Authority } from '../security/authority.js';
 import {
   ShipperConfigError,
@@ -105,7 +104,7 @@ export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: App
         actor,
         action: 'host.update',
         target: name,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           ...(body.silentAfterSeconds === undefined
             ? {}
@@ -124,7 +123,7 @@ export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: App
     // Checked before anything is stored, so a bad address leaves no token behind.
     const authority = await authorityFor(checkedServerUrl(body.serverUrl));
     const actor = authOf(res).session.account.username;
-    const ip = clientIp(req);
+    const origin = originOf(req, res);
     const now = new Date();
     const result = await withTransaction(pool, async (client) => {
       const label = hostTokenLabel(body.name);
@@ -142,7 +141,7 @@ export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: App
         actor,
         action: 'host.create',
         target: body.name,
-        ip,
+        origin,
         details: {
           system: body.system,
           sources: body.sources,
@@ -154,7 +153,7 @@ export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: App
         actor,
         action: 'token.create',
         target: created.token.id,
-        ip,
+        origin,
         details: { label, prefix: created.token.prefix, sources: body.sources, hosts },
       });
       const config = fluentBitConfig({

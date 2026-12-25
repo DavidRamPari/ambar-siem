@@ -28,7 +28,7 @@ import type { Pool } from 'pg';
 import { Router } from 'express';
 import { v7 as uuidv7 } from 'uuid';
 import { recordAudit, type JsonValue } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { TestInProgressError, toSummary } from '../connectors/index.js';
 import {
@@ -49,7 +49,6 @@ import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 
 const KEY_MISSING = 'Connectors are off on this server: set CONNECTOR_SECRET_KEY and restart';
 /**
@@ -119,7 +118,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
     const body = validate(connectorCreateBodySchema, req.body, 'body');
     if (connectors === undefined || !connectors.available) throw new HttpError(503, KEY_MISSING);
     const actor = authOf(res).session.account.username;
-    const ip = clientIp(req);
+    const origin = originOf(req, res);
     const now = new Date();
     const id = uuidv7();
     const credentials = connectors.seal({ id, kind: body.kind }, body.credentials);
@@ -140,7 +139,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
           actor,
           action: 'connector.create',
           target: id,
-          ip,
+          origin,
           details: { kind: body.kind, name: body.name, settings: settingsDetails(body.settings) },
         });
         return getConnector(client, id);
@@ -185,7 +184,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
         actor,
         action: 'connector.update',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           name: existing.name,
           ...(body.enabled === undefined ? {} : { enabled: body.enabled }),
@@ -211,7 +210,7 @@ export function createConnectorsRouter({ pool, connectors }: AppDeps): Router {
         actor,
         action: 'connector.delete',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { kind: existing.kind.slice(0, 64), name: existing.name },
       });
       return true;

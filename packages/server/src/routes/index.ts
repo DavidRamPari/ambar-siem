@@ -5,9 +5,10 @@
  * session guard and CSRF check → rules of the dashboard and the inventory (longer bodies) →
  * JSON body parser → resource routers.
  *
- * Everything after the guard requires the dashboard session, including routes added
- * later: an unauthenticated request is refused before its body is read. Each route says which
- * role it needs (S32), and the server does not start with one that does not.
+ * Everything after the guard requires the dashboard session, or the key of a program (S41),
+ * including routes added later: an unauthenticated request is refused before its body is read.
+ * Each route says which role it needs (S32), and the server does not start with one that does
+ * not. No key has the role of an administrator.
  */
 import express, { Router } from 'express';
 import type { Auth } from '../auth/index.js';
@@ -57,6 +58,9 @@ const OPEN_ROUTES: ReadonlySet<string> = new Set([
   'POST /auth/second-factor',
   'POST /auth/second-factor/off',
   'POST /auth/recovery-codes',
+  'GET /auth/keys',
+  'POST /auth/keys',
+  'POST /auth/keys/:id/revoke',
 ]);
 
 export function createApiRouter(deps: AppDeps, auth: Auth): Router {
@@ -65,7 +69,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createMetricsRouter(deps));
   router.use(createIngestRouter(deps, auth));
   router.use(auth.authRouter);
-  router.use(auth.requireSession(), auth.requireCsrf);
+  router.use(auth.requireSession({ keys: true }), auth.requireCsrf);
   // Before the JSON parser: a rule and an inventory can be longer than any other body.
   router.use(createOwnRulesRouter(deps));
   router.use(createInventoryRouter(deps));

@@ -3,7 +3,7 @@
  * from what their comments say.
  */
 import * as shared from '@centinela/shared';
-import { AREAS, type Endpoint, type Who } from '@centinela/shared/endpoints';
+import { AREAS, takesKey, type Endpoint, type Who } from '@centinela/shared/endpoints';
 import { z } from 'zod';
 import { commentAt, type Comments } from './comments.js';
 
@@ -112,6 +112,13 @@ function namesIn(shape: Shape): string[] {
 }
 
 type Direction = 'input' | 'output';
+
+/** What a request can come with: any of them is enough. */
+function securityOf(endpoint: Endpoint): Operation['security'] {
+  if (endpoint.who === 'anybody') return [];
+  if (endpoint.who === 'token') return [{ token: [] }];
+  return takesKey(endpoint) ? [{ session: [] }, { key: [] }] : [{ session: [] }];
+}
 
 export function makeOpenApi(comments: Comments, version: string): OpenApi {
   /** What is sent and what is answered, by name. A few are not the same in both. */
@@ -249,7 +256,7 @@ export function makeOpenApi(comments: Comments, version: string): OpenApi {
         tags: [tag],
         summary,
         'x-who': who,
-        security: who === 'anybody' ? [] : [who === 'token' ? { token: [] } : { session: [] }],
+        security: securityOf(endpoint),
         ...(parameters.length === 0 ? {} : { parameters }),
         ...(body === undefined
           ? {}
@@ -305,6 +312,7 @@ export function makeOpenApi(comments: Comments, version: string): OpenApi {
       schemas: Object.fromEntries(Object.entries(schemas).sort(([a], [b]) => (a < b ? -1 : 1))),
       securitySchemes: {
         session: { type: 'apiKey', in: 'cookie', name: '__Host-centinela_session' },
+        key: { type: 'http', scheme: 'bearer' },
         token: { type: 'http', scheme: 'bearer' },
       },
     },

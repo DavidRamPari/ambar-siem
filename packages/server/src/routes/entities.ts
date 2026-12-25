@@ -14,7 +14,7 @@ import {
 import express, { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
@@ -39,7 +39,6 @@ import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import type { EventValue } from '../indicators/values.js';
 import { normalizeIp } from '../parsers/common.js';
-import { clientIp } from '../security/client-ip.js';
 
 /** An inventory of two million characters, as JSON writes them. */
 const FILE_LIMIT = '8mb';
@@ -91,7 +90,7 @@ export function createInventoryRouter({ pool }: Pick<AppDeps, 'pool'>): Router {
           await recordAudit(client, {
             actor,
             action: 'entity.import',
-            ip: clientIp(req),
+            origin: originOf(req, res),
             details: { added: added.length, changed: changed.length, rows: rows.length },
           });
         }
@@ -195,7 +194,7 @@ export function createEntitiesRouter({
         actor,
         action: 'entity.update',
         target: name.name,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { kind: name.kind, ...patch },
       });
       return read(client, name);

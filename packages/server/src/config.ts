@@ -181,6 +181,7 @@ const envSchema = z
     RATE_LIMIT_INGEST_PER_MINUTE: intVar(1, 100_000, 120),
     RATE_LIMIT_UPLOAD_PER_MINUTE: intVar(1, 10_000, 30),
     RATE_LIMIT_AUTH_PER_MINUTE: intVar(1, 10_000, 30),
+    RATE_LIMIT_KEY_PER_MINUTE: intVar(1, 100_000, 300),
     INGEST_MAX_PENDING: intVar(1, 1_000, 16),
     INGEST_MAX_PENDING_PER_TOKEN: intVar(1, 1_000, 4),
     LOGIN_MAX_FAILURES: intVar(1, 100, 5),
@@ -349,7 +350,13 @@ export interface Config {
    * One-minute windows. `ingest` is per token (S11); `upload` and `auth` are per client IP,
    * and `auth` also limits requests to `/api/ingest` without a valid token, per client IP.
    */
-  rateLimits: { ingest: RateLimitOptions; upload: RateLimitOptions; auth: RateLimitOptions };
+  rateLimits: {
+    ingest: RateLimitOptions;
+    upload: RateLimitOptions;
+    auth: RateLimitOptions;
+    /** Of each key of a program (S41). */
+    key: RateLimitOptions;
+  };
   /**
    * `/api/ingest` requests in progress at once before the next is answered `503`, and
    * how many of them one token may hold before its next is answered `429` (S11, S11-09).
@@ -470,6 +477,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       ingest: perMinute(parsed.RATE_LIMIT_INGEST_PER_MINUTE),
       upload: perMinute(parsed.RATE_LIMIT_UPLOAD_PER_MINUTE),
       auth: perMinute(parsed.RATE_LIMIT_AUTH_PER_MINUTE),
+      key: perMinute(parsed.RATE_LIMIT_KEY_PER_MINUTE),
     },
     ingest: {
       maxPending: parsed.INGEST_MAX_PENDING,

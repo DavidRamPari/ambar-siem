@@ -76,7 +76,7 @@ async function change(
         : 0;
     if (all.sealed + links > 0) {
       const details = { name, secrets: all.sealed, unreadable: all.unreadable };
-      await recordAudit(client, { actor: null, action: 'secret.change', details });
+      await recordAudit(client, { actor: null, origin: null, action: 'secret.change', details });
     }
     return { ...all, links };
   });

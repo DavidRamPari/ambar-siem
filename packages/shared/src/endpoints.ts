@@ -22,6 +22,10 @@ import {
   alertSchema,
   alertsPageSchema,
   alertsQuerySchema,
+  apiKeyCreateBodySchema,
+  apiKeyCreatedSchema,
+  apiKeyListSchema,
+  apiKeySchema,
   archiveQuerySchema,
   archiveResponseSchema,
   attackQuerySchema,
@@ -171,6 +175,8 @@ export type Who = Role | 'anybody' | 'account' | 'token';
 
 export interface Endpoint {
   readonly who: Who;
+  /** Only for somebody signed in, and not for a key, whatever its role. */
+  readonly noKeys?: true;
   /** What it is for, in one line. */
   readonly summary: string;
   readonly path?: z.ZodObject;
@@ -183,6 +189,10 @@ export interface Endpoint {
   /** The status of an error that answers the same, and what it means. */
   readonly answersToo?: { readonly status: number; readonly when: string };
 }
+
+/** Whether a program can use it with a key (S41). No key has the role of an administrator. */
+export const takesKey = ({ who, noKeys }: Endpoint): boolean =>
+  (who === 'viewer' || who === 'analyst') && noKeys !== true;
 
 export interface Area {
   readonly name: string;
@@ -217,6 +227,7 @@ export const AREAS: readonly Area[] = [
       },
       'POST /ingest/upload': {
         who: 'analyst',
+        noKeys: true,
         summary:
           'A file that somebody uploads in the dashboard, with the session instead of a token',
         query: uploadQuerySchema,
@@ -486,12 +497,14 @@ export const AREAS: readonly Area[] = [
       },
       'POST /cases/:id/runs/:runId/approve': {
         who: 'analyst',
+        noKeys: true,
         summary: 'Approve an action, and then it is sent',
         path: caseRunParamsSchema,
         answer: caseDetailSchema,
       },
       'POST /cases/:id/runs/:runId/reject': {
         who: 'analyst',
+        noKeys: true,
         summary: 'Say no to an action',
         path: caseRunParamsSchema,
         body: runRejectBodySchema,
@@ -868,6 +881,24 @@ export const AREAS: readonly Area[] = [
         body: confirmBodySchema,
         answer: recoveryCodesSchema,
       },
+      'GET /auth/keys': {
+        who: 'account',
+        summary: 'The keys of one’s own programs, without their secret',
+        answer: apiKeyListSchema,
+      },
+      'POST /auth/keys': {
+        who: 'account',
+        summary: 'A new key; its secret is in this answer only',
+        body: apiKeyCreateBodySchema,
+        status: 201,
+        answer: apiKeyCreatedSchema,
+      },
+      'POST /auth/keys/:id/revoke': {
+        who: 'account',
+        summary: 'End one of one’s own keys',
+        ...id,
+        answer: apiKeySchema,
+      },
       'GET /auth/setup': {
         who: 'anybody',
         summary: 'Whether there is no administrator yet',
@@ -906,6 +937,17 @@ export const AREAS: readonly Area[] = [
         summary: 'For whoever lost the phone and the codes',
         ...id,
         answer: accountSchema,
+      },
+      'GET /keys': {
+        who: 'admin',
+        summary: 'The keys of everybody’s programs, without their secret',
+        answer: apiKeyListSchema,
+      },
+      'POST /keys/:id/revoke': {
+        who: 'admin',
+        summary: 'End a key, whoever made it',
+        ...id,
+        answer: apiKeySchema,
       },
       'GET /tokens': {
         who: 'admin',

@@ -19,14 +19,32 @@ export type Queryable = Pool | PoolClient;
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
+/** Where a request came from. */
+export interface Origin {
+  ip: string | null;
+  /** The name of the key that was used, when it was a program (S41); null for a person. */
+  key: string | null;
+}
+
+/** Who asks for something, and from where. */
+export interface Asker {
+  actor: string;
+  origin: Origin;
+}
+
 export interface AuditRecord {
   /** Signed-in analyst; for a failed sign-in, the attempted user name. */
   actor: string | null;
+  /** Null for what Ámbar does by itself. */
+  origin: Origin | null;
   action: AuditAction;
   target?: string | null;
-  ip?: string | null;
   details?: Record<string, JsonValue>;
 }
+
+/** With the key that it was done with, so that nobody takes a program for its owner. */
+const detailsOf = ({ details = {}, origin }: AuditRecord): Record<string, JsonValue> =>
+  origin?.key ? { ...details, key: origin.key } : details;
 
 /** Attacker-chosen text (attempted user names) is cut before it is stored. */
 export const MAX_AUDIT_TEXT = 256;
@@ -48,8 +66,8 @@ export async function recordAudit(
       record.actor?.slice(0, MAX_AUDIT_TEXT) ?? null,
       record.action,
       record.target?.slice(0, MAX_AUDIT_TEXT) ?? null,
-      record.ip ?? null,
-      JSON.stringify(record.details ?? {}),
+      record.origin?.ip ?? null,
+      JSON.stringify(detailsOf(record)),
     ],
   );
   linkRow(client, { kind: 'audit', id, says: rows[0]?.says ?? '' });

@@ -20,6 +20,7 @@ import {
 } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import { endKeys } from './api-keys.js';
 import type { Queryable } from './audit.js';
 
 /** What a temporary password is good for: the first sign-in, within a week. */
@@ -329,7 +330,11 @@ export async function updateAccount(
   );
   const row = rows[0];
   if (row === undefined) throw new Error('account update returned no row');
-  if (disabled) await endSessions(client, id);
+  if (disabled) {
+    await endSessions(client, id);
+    // For good: enabling the account again does not bring them back.
+    await endKeys(client, id);
+  }
   return { ok: true, before, account: accountFromRow(row) };
 }
 

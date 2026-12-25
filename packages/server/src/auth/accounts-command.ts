@@ -38,7 +38,7 @@ export interface AccountsCommandIo {
 }
 
 /** Who did it: nobody is signed in on the command line. */
-const COMMAND = { actor: null, ip: null };
+const COMMAND = { actor: null, origin: null };
 
 /** Returns the exit code: 0 done, 1 not possible, 2 bad arguments. */
 export async function accountsCommand(

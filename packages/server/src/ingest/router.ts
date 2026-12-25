@@ -26,7 +26,7 @@ import express, {
 } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { withTransaction } from '../db/sql.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import type { Auth } from '../auth/index.js';
 import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
@@ -35,7 +35,6 @@ import { validate } from '../http/validate.js';
 import { parserInputOf } from '../parsers/index.js';
 import { StreamLimitError, type IngestSummary, type StreamKind } from '../pipeline/types.js';
 import { MAX_REJECTION_SAMPLES } from '../pipeline/orchestrator.js';
-import { clientIp } from '../security/client-ip.js';
 import { createRateLimiter, createWindowCounter, sendRateLimited } from '../security/rate-limit.js';
 import { credentialOf, requireBearerToken } from './auth.js';
 import { decodeBody, mergeRejections, type BodyFormat } from './body.js';
@@ -255,7 +254,7 @@ function auditUpload(deps: AppDeps): BeforeIngest {
       recordAudit(client, {
         actor: authOf(res).session.account.username,
         action: 'ingest.upload',
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { source, host, lines },
       }),
     );

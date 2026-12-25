@@ -41,7 +41,7 @@ async function write(...actors: string[]): Promise<void> {
         actor,
         action: 'rule.update',
         target: 'a-rule',
-        ip: '2001:DB8:0:0:1:0:0:1',
+        origin: { ip: '2001:DB8:0:0:1:0:0:1', key: null },
         details: { zeta: 1, a: [1.5, 1e21, null, { ñ: 'ü 漢 \\ "' }], enabled: false },
       }),
     );
@@ -74,7 +74,7 @@ describe('what is written', () => {
   it('is written with the change that it is about, or neither is', async () => {
     await write('ana');
     const failed = withTransaction(db.pool, async (client) => {
-      await recordAudit(client, { actor: 'luis', action: 'rule.update' });
+      await recordAudit(client, { actor: 'luis', origin: null, action: 'rule.update' });
       throw new Error('the change could not be made');
     });
     await expect(failed).rejects.toThrow('the change could not be made');
@@ -97,7 +97,7 @@ describe('what is written', () => {
     const other = await createTestDatabase();
     const pool = Object.create(other.pool) as typeof other.pool;
     const without = withTransaction(pool, (one) =>
-      recordAudit(one, { actor: 'ana', action: 'rule.update' }),
+      recordAudit(one, { actor: 'ana', origin: null, action: 'rule.update' }),
     );
     await expect(without).rejects.toThrow('sealRecordsOf()');
     expect((await other.pool.query('SELECT FROM audit_log')).rowCount).toBe(0);
@@ -197,7 +197,13 @@ describe('what somebody changes in the database', () => {
     const opened = await request(app).post('/api/cases').send({ title: 'A case' }).expect(201);
     const { id } = (opened.body as { case: { id: string } }).case;
     await withTransaction(db.pool, (client) =>
-      writeEntry(client, id, 'ana', { kind: 'comment', text: 'It was me' }, new Date(clock)),
+      writeEntry(
+        client,
+        id,
+        { username: 'ana', key: null },
+        { kind: 'comment', text: 'It was me' },
+        new Date(clock),
+      ),
     );
     expect((await records.look()).total).toBe(0);
     await sql(`UPDATE case_entries SET action = jsonb_set(action, '{text}', '"It was luis"')

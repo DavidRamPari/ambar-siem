@@ -16,7 +16,7 @@ import { Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
@@ -34,7 +34,6 @@ import {
   type StoredAction,
   type WrittenAction,
 } from '../response/store.js';
-import { clientIp } from '../security/client-ip.js';
 
 const conflict = (reason: ActionConflict, message: string) =>
   new HttpError(409, 'The action cannot be so', [{ path: reason, message }]);
@@ -98,7 +97,7 @@ export function createActionsRouter({
         actor: authOf(res).session.account.username,
         action: 'action.create',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { name: body.name, ...detailsOf(written) },
       });
       return find(client, id);
@@ -140,7 +139,7 @@ export function createActionsRouter({
         actor: authOf(res).session.account.username,
         action: 'action.update',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           name: after.name,
           ...(after.name !== shown.name && { nameBefore: shown.name }),
@@ -164,7 +163,7 @@ export function createActionsRouter({
         actor: authOf(res).session.account.username,
         action: 'action.delete',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { name: shown.name, host: shown.host },
       });
     });
@@ -183,7 +182,7 @@ export function createActionsRouter({
           actor: authOf(res).session.account.username,
           action: 'action.test',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { name: action.shown.name, ok: result.ok, error: result.error?.code ?? null },
         }),
       );

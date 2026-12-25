@@ -49,17 +49,23 @@ export function createRefusals({
     },
 
     async refuse(req, username, answer, details = {}) {
-      const ip = clientIp(req);
+      // Before the guard, or for one's own account: never with a key.
+      const origin = { ip: clientIp(req), key: null };
       const after = lockout.recordFailure(clientKey(req), username);
       // One transaction, failure first: the lockout row never exists without the failed
       // sign-in that caused it, and `seq` orders them as written.
       await withTransaction(pool, async (client) => {
-        await recordAudit(client, { actor: username, action: 'auth.login_failed', ip, details });
+        await recordAudit(client, {
+          actor: username,
+          origin,
+          action: 'auth.login_failed',
+          details,
+        });
         if (after.locked) {
           await recordAudit(client, {
             actor: username,
+            origin,
             action: 'auth.lockout',
-            ip,
             details: { seconds: Math.ceil(after.retryAfterMs / 1000) },
           });
         }

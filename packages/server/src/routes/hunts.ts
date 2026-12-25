@@ -5,13 +5,12 @@ import {
   type RuleMeta,
 } from '@centinela/shared';
 import { Router, type Request } from 'express';
-import { authOf } from '../auth/guard.js';
+import { askerOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { readHunt } from '../db/hunts.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 
 /** `/api/rules/:id/hunt`: a rule over the stored events (ARCHITECTURE §5.7 and §9). */
 export function createHuntsRouter({
@@ -43,8 +42,7 @@ export function createHuntsRouter({
       from: new Date(from),
       to: new Date(to),
       utcOffset,
-      actor: authOf(res).session.account.username,
-      ip: clientIp(req),
+      ...askerOf(req, res),
     });
     if (result === 'unknown') throw new HttpError(409, 'The engine cannot run this rule');
     if (result === 'busy') throw new HttpError(409, 'Another hunt is running');
@@ -54,10 +52,7 @@ export function createHuntsRouter({
   /** Stops it, and keeps what it found. One that ended meanwhile is left as it is. */
   router.post('/rules/:id/hunt/stop', allow('analyst'), async (req, res) => {
     const rule = ruleOf(req);
-    await hunts.stop(rule.id, {
-      actor: authOf(res).session.account.username,
-      ip: clientIp(req),
-    });
+    await hunts.stop(rule.id, askerOf(req, res));
     res.json(await lastOf(rule));
   });
 
