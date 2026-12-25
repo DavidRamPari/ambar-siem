@@ -10,6 +10,7 @@ import { createTestApp } from '../helpers/app.js';
 import {
   TEST_PASSWORD,
   TEST_USERNAME,
+  createTestAccount,
   setCookies,
   signIn,
   signedInHeaders,
@@ -192,6 +193,28 @@ describe('sign-in, session and sign-out', () => {
       for (let i = 0; i < 4; i += 1) expectProblem(await login(ip, wrong), 401);
       await login(ip, { username: TEST_USERNAME, password: TEST_PASSWORD }).expect(200);
       for (let i = 0; i < 4; i += 1) expectProblem(await login(ip, wrong), 401);
+    });
+
+    it('counts the failures of an account together, however its name is written', async () => {
+      await createTestAccount(db.pool, { username: 'wilma', role: 'viewer' });
+      const ip = freshIp();
+      const as = (username: string, password = TEST_PASSWORD) => login(ip, { username, password });
+      for (const username of ['wilma', 'WILMA', 'Wilma', 'wILMa']) {
+        expectProblem(await as(username, 'guess'), 401);
+      }
+      expectProblem(await as('wilmA', 'guess'), 429);
+      expectProblem(await as('WILMA'), 429);
+      // PostgreSQL takes these for capitals of `i` and of `k`, and what counts the failures does
+      // not: written so, the name was the same account with five more tries, and opened it while
+      // it had to wait.
+      for (const username of ['w\u0130lma', 'W\u0130LMA']) {
+        const res = await as(username);
+        expect(setCookies(res).size).toBe(0);
+        expectProblem(res, 401);
+      }
+      await createTestAccount(db.pool, { username: 'kim', role: 'viewer' });
+      expectProblem(await login(freshIp(), { username: '\u212Aim', password: TEST_PASSWORD }), 401);
+      await login(freshIp(), { username: 'KIM', password: TEST_PASSWORD }).expect(200);
     });
   });
 

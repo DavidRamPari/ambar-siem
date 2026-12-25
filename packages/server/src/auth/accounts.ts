@@ -155,11 +155,20 @@ export interface SignInAccount {
   disabled: boolean;
 }
 
-/** The account that signs in as `username`, whatever its capitals. */
+/** What the name of an account is made of, in the dashboard and in the configuration. */
+const USERNAME = /^[\x21-\x7e]+$/;
+
+/**
+ * The account that signs in as `username`, whatever its capitals. A name with anything else than
+ * what a name can have is of nobody: PostgreSQL takes some letters from outside of ASCII for
+ * capitals of those inside (`İ` for `i`), and what counts the failures of a name does not
+ * (`lockout.ts`), so a name written with one was the same account with a count of its own.
+ */
 export async function accountForSignIn(
   db: Queryable,
   username: string,
 ): Promise<SignInAccount | undefined> {
+  if (!USERNAME.test(username)) return undefined;
   return signInAccount(db, 'lower(username) = lower($2)', username);
 }
 
