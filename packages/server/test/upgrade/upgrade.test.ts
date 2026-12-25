@@ -23,6 +23,7 @@ import {
   UPGRADE_ENV,
   UPGRADE_FOLDER,
   isAtLeast,
+  newDatabase,
   type Answers,
 } from './data.js';
 
@@ -105,7 +106,7 @@ describe.each(versions)('from %s', (version) => {
     if (isAtLeast(version, '0.3.0')) {
       await cp(join(folder, version, ARCHIVE_FOLDER), archive, { recursive: true });
     }
-    await asAdministrator(`CREATE DATABASE ${name}`);
+    await asAdministrator(newDatabase(name));
     pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
     // The file sets where names are looked for, so its connection is not used again.
     const client = await pool.connect();
