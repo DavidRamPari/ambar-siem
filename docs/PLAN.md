@@ -1243,6 +1243,31 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S43.** Images that are built beforehand and signed (S44), copies by themselves (S45), several servers, and an installer for Windows.
 
+## S44 — From one version to the next
+
+**Depends on.** S43 for how a version is put, S45 for the copy before it, and every session with something that is kept ([decisions/S44.md](decisions/S44.md)).
+
+**Owns.** `docs/RELEASING.md`; `scripts/upgrade-data.ts` and `scripts/upgrade-steps.ts`; `packages/server/test/upgrade/`; and `docs/decisions/S44.md`.
+
+**Goal.** Whoever runs a version that was published upgrades it without fear of losing anything, however long ago it was.
+
+**Build.**
+
+1. A database of each version that was published, written by its own server and filled through its own API, with what that API said of it.
+2. A test that takes each one to the version that is being written and asks the same questions.
+3. What is done for each version, in one page, with the checks that a test can make.
+4. The list of what is not ours in the images.
+
+**Acceptance.**
+
+- From 0.1, 0.2 and 0.3, every table keeps its rows and every answer is the same.
+- An attack that had begun is detected once, with what arrived before the upgrade and what arrives after it.
+- The token of the machines, the secrets that are encrypted and the files of the archive of each version still work.
+- The tests fail when a version is published without its database, its notes, or with two numbers.
+- No gate drops.
+
+**Not in S44.** Images that are built beforehand and signed, which need a workflow, and going back to a version without its copy.
+
 ## S45 — Copies that somebody tried to bring back
 
 **Depends on.** S43 for the installation, S19 for the days of the events, S46 for the page that says what is wrong, and S22 for what a folder that is not mounted looks like ([decisions/S45.md](decisions/S45.md)).
