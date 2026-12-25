@@ -53,6 +53,19 @@ describe('dayOf', () => {
     expect(new Set(addresses).size).toBeGreaterThan(1);
   });
 
+  it('leaves out what happens after the end', () => {
+    const untilMs = START_MS + 6 * HOUR_MS;
+    const part = dayOf({ sites: 1, seed: 42, startMs: START_MS, untilMs });
+    const lines = part.streams.flatMap(({ lines }) => lines);
+    const whole = day.streams.flatMap(({ lines }) => lines).filter(({ at }) => at <= untilMs);
+    expect(lines.length).toBeGreaterThan(0);
+    // The other site of the whole day has the rest.
+    expect(lines.length).toBeLessThan(whole.length);
+    expect(Math.max(...lines.map(({ at }) => at))).toBeLessThanOrEqual(untilMs);
+    for (const { end } of part.attacks) expect(Date.parse(end)).toBeLessThanOrEqual(untilMs);
+    expect(part.attacks.length).toBeLessThan(day.attacks.length);
+  });
+
   it('is the same for the same seed, and another for another', () => {
     const again = dayOf({ sites: 2, seed: 42, startMs: START_MS });
     expect(again.streams.map(({ lines }) => lines.length)).toEqual(

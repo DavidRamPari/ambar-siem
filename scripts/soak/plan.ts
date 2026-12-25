@@ -26,30 +26,38 @@ export interface Day {
   attacks: ScenarioTruth[];
 }
 
-/** One day of `sites` copies of the demo company, seven hosts each, from `startMs` on. */
+/**
+ * One day of `sites` copies of the demo company, seven hosts each, from `startMs` on. What
+ * happens after `untilMs` is left out, attacks that end later included.
+ */
 export function dayOf({
   sites,
   seed,
   startMs,
+  untilMs = Infinity,
 }: {
   sites: number;
   seed: number;
   startMs: number;
+  untilMs?: number;
 }): Day {
   const streams = new Map<string, Stream>();
   const attacks: ScenarioTruth[] = [];
   for (let site = 0; site < sites; site += 1) {
     const { lines, groundTruth } = generate({ seed: seed + site, days: 1, startMs, small: false });
     for (const { host, file, tsUs, text } of lines) {
+      const at = tsUs / 1000;
+      if (at > untilMs) continue;
       const key = `${site}/${host}/${file}`;
       let stream = streams.get(key);
       if (stream === undefined) {
         stream = { host: atSite(host, site), source: FILE_SOURCES[file], lines: [] };
         streams.set(key, stream);
       }
-      stream.lines.push({ at: tsUs / 1000, text: atSite(text, site) });
+      stream.lines.push({ at, text: atSite(text, site) });
     }
     for (const attack of groundTruth.scenarios) {
+      if (Date.parse(attack.end) > untilMs) continue;
       const { ips, users } = attack.entities;
       attacks.push({ ...attack, entities: { ips: ips.map((ip) => atSite(ip, site)), users } });
     }
