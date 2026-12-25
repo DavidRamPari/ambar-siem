@@ -27,9 +27,14 @@ async function main(): Promise<void> {
   const container = document.getElementById('root');
   if (!container) throw new Error('#root element missing from index.html');
   const router = createBrowserRouter(routes, { basename: import.meta.env.BASE_URL });
+  const i18n = createI18n();
+  const queryClient = createQueryClient();
+  // The people of the demo write in the language of the page, so in another one it asks again.
+  if (import.meta.env.VITE_ONLINE_DEMO === 'true')
+    i18n.on('languageChanged', () => void queryClient.invalidateQueries());
   createRoot(container).render(
     <StrictMode>
-      <Providers i18n={createI18n()} queryClient={createQueryClient()} liveSource={liveSource}>
+      <Providers i18n={i18n} queryClient={queryClient} liveSource={liveSource}>
         <RouterProvider router={router} />
       </Providers>
     </StrictMode>,
