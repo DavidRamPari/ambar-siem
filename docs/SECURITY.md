@@ -21,9 +21,11 @@ To use your own password locally, run `npm run hash-password --silent`, paste th
 
 ## Production configuration
 
+To put it in an organization, [`deploy/ambar`](INSTALL.md) does all of this: it makes the secrets, serves HTTPS and says whether something is missing. What follows is for whoever does it another way.
+
 Production (`NODE_ENV=production`) refuses to start, naming the variable and never its value, when:
 
-- `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` or `SESSION_SECRET` is missing;
+- `SESSION_SECRET` is missing, or there is no first administrator: neither `ADMIN_USERNAME` with `ADMIN_PASSWORD_HASH` nor a `SETUP_CODE` of 20 characters at least ([Accounts and roles](#accounts-and-roles));
 - `ADMIN_PASSWORD_HASH` is not an argon2id hash, is weaker than argon2id with 19 MiB and 2 iterations (OWASP's minimum), is the development hash, or verifies the development password under another salt (checked at start-up);
 - `SESSION_SECRET` is the development value or shorter than 32 characters;
 - `INGEST_TOKEN` is the development value or shorter than 32 characters, or `DATABASE_URL` uses the development password (S0).
@@ -41,7 +43,12 @@ Every variable is documented in [`.env.example`](../.env.example) and ARCHITECTU
 
 ## Accounts and roles
 
-The account of `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` is always there and is always an administrator. In **Accounts**, an administrator adds one for each person:
+The first administrator is one of these two:
+
+- **Created in the dashboard, with `SETUP_CODE`** (S43). It is what the installer does: whoever installs Ámbar gets a link with a code, and chooses there a user name and a password. The code works until there is an administrator and then never again. Until it is used, whoever has it can own the installation, so use it at once and send it to nobody.
+- **Written in the configuration, with `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH`.** That account is always there and is always an administrator. When you no longer want it, remove both variables and leave `SETUP_CODE`: the account is disabled, and what the audit log says of it stays. Give somebody else the role of administrator first, or the page of the first account asks for the code again.
+
+In **Accounts**, an administrator adds one for each person:
 
 | Role | What it can do |
 | --- | --- |
@@ -53,7 +60,8 @@ The account of `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` is always there and is
 - **The first password** is made by the server and shown once. Say it in person or by phone. It lasts a week, and whoever gets it has to choose another one to go in.
 - **Somebody leaves:** disable the account. Its sessions end at that moment. It is not deleted, because the audit log names it.
 - **Another role takes effect at once,** also for whoever has the dashboard open.
-- Use the account of the configuration to begin and for emergencies, and your own for each day.
+- **Two administrators are better than one,** for the day that one of them lost the password. The last one who can enter cannot be disabled nor given another role.
+- Use the account of the configuration, if there is one, to begin and for emergencies, and your own for each day.
 
 ## Second factor
 
@@ -71,7 +79,7 @@ npm run accounts -- second-factor-off ana.torres
 npm run accounts -- temporary-password ana.torres
 ```
 
-With Docker Compose, `docker compose exec server node packages/server/dist/auth/cli/accounts.js list`. The password of the account of the configuration is changed in `ADMIN_PASSWORD_HASH`.
+Where the installer put it, `./deploy/ambar accounts list`. With another Docker Compose file, `docker compose exec server node packages/server/dist/auth/cli/accounts.js list`. The password of the account of the configuration is changed in `ADMIN_PASSWORD_HASH`.
 
 **Changing `SESSION_SECRET`** makes the codes of the apps unreadable, because the secrets are sealed with it. Each person goes in with a recovery code and scans a new picture, or an administrator turns off their second factor.
 
@@ -106,6 +114,7 @@ Every state-changing request (any method except `GET`, `HEAD` and `OPTIONS`) beh
 | `GET /api/health` | none |
 | `GET /api/metrics` | `Authorization: Bearer <token>`: `METRICS_TOKEN`; `404` while the server has none |
 | `POST /api/auth/login` | none (rate limited, lockout) |
+| `GET /api/auth/setup`, `POST /api/auth/setup` | none to ask whether there is an administrator; the code of `SETUP_CODE` to create the first one (rate limited, lockout), and nothing afterwards |
 | `POST /api/ingest` | `Authorization: Bearer <token>`: `INGEST_TOKEN` or an active ingest token |
 | everything else, including `POST /api/ingest/upload`, `GET /api/stream` and routes added later | dashboard session; plus `X-CSRF-Token` for state-changing requests |
 
@@ -134,7 +143,7 @@ A token can be limited to some sources and some hosts when it is created (S11). 
 The hosts page (S14) adds a machine with one form: Centinela creates a token scoped to that host's exact name and to the sources chosen, and gives back a Fluent Bit configuration that holds the token. The token writes for no other host, so add the machine under the name its logs carry: what `hostname -s` prints on Linux (what `hostname` prints where the systemd journal is read, which carries the name the machine has), and on Windows what `(Get-WinEvent -LogName System -MaxEvents 1).MachineName` prints, which in a domain is the full name (`pc-07.corp.example`). Lines under any other name are refused and counted on the hosts page. The configuration is shown once, like a token's secret: download it or copy it then. Revoke the token in the Security page if the file is lost or the host is retired; adding the host again creates a new token.
 
 - The file holds a bearer token: keep it readable only by administrators (the file's comments and the screen give the `chmod` and `icacls` commands) and do not commit it anywhere.
-- The configuration sends over HTTPS and checks both the certificate and the name it was issued for (`tls.verify` and `tls.verify_hostname`; Fluent Bit leaves the second off unless asked). The server address must be `https`; plain `http` is accepted only to `localhost`, `127.0.0.1` or `[::1]`, for Fluent Bit running on the same machine as Centinela. Put a TLS proxy with a certificate the hosts trust in front of Centinela before you add machines from a network.
+- The configuration sends over HTTPS and checks both the certificate and the name it was issued for (`tls.verify` and `tls.verify_hostname`; Fluent Bit leaves the second off unless asked). The server address must be `https`; plain `http` is accepted only to `localhost`, `127.0.0.1` or `[::1]`, for Fluent Bit running on the same machine as Centinela. Put a TLS proxy with a certificate the hosts trust in front of Centinela before you add machines from a network. When no machine knows who signed it, because it was the installation or the organization itself, `HTTPS_CA_FILE` is the certificate of whoever did: the form then gives it too, with its SHA-256, and the configuration trusts that one and no other (S43). Whoever has the private key of that authority can pretend to be the server, so it stays where it was made.
 - Host names and the server address are checked against allowlists of characters, and every value is written as a quoted YAML string, so what is typed in the form cannot add keys or inputs to the file.
 - Centinela never downloads, installs or runs Fluent Bit. Install it from its official page, <https://docs.fluentbit.io/manual/installation/getting-started-with-fluent-bit>, and verify the download as that page says: the signing key's fingerprint for the Linux package repositories, the SHA256 of the Windows installer.
 - Fluent Bit drops a chunk the server answers with `400`, `401` or `403` and keeps retrying everything else, with a disk buffer of at most 500 MB per output, so a revoked token stops a host for good and an outage does not fill its disk.

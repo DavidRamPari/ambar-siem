@@ -1213,6 +1213,36 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
 
+## S43 — An installation in one command
+
+**Depends on.** S32 for the accounts, S14 for the hosts, S46 for what is said of the server, S22 for the archive and S50 for the design ([decisions/S43.md](decisions/S43.md)). It is of phase 5, and comes before it because the pilot of phase 3 needs an installation that somebody else can do.
+
+**Owns.** `deploy/`; `docs/INSTALL.md` and `docs/INSTALL.es.md`; `auth/setup-router.ts` and `security/authority.ts` in `packages/server/`; `features/auth/SetupPage.tsx` and `features/overview/FirstSteps.tsx` in the dashboard; and `docs/decisions/S43.md`.
+
+**Goal.** From a machine with Docker to a dashboard over HTTPS with an administrator of its own, by somebody who only read the guide.
+
+**Build.**
+
+1. A script that asks three things, makes the secrets, builds, starts and says where to go on. In English and Spanish.
+2. Containers behind a proxy with HTTPS: signed by the installation, by the organization or by Let's Encrypt.
+3. The first administrator, created in the dashboard with a code that only whoever installs it has.
+4. The certificate of the server in the configuration of each host, when no machine knows who signed it.
+5. The first steps, in the place of an Overview where nothing has arrived.
+6. A check of what is installed, and what is needed to change it, to put a new version, to take a copy and to bring it back.
+
+**Acceptance.**
+
+- From nothing to an alert of a host over HTTPS with real containers, following the guide: the link, the first account, the host with its certificate, its lines.
+- Nobody creates the first administrator without the code, nor a second one with it, also at the same moment.
+- An installation always has an administrator who can enter.
+- No password or secret is one that somebody else could know, and none is on the screen but the code.
+- Only the proxy listens, the database has no way out, and the server writes nowhere but in its own folders.
+- What is asked for and is not right is refused before anything is written, and says what to write.
+- A copy that is brought back in another machine has the same events, alerts, accounts and authority.
+- No gate drops.
+
+**Not in S43.** Images that are built beforehand and signed (S44), copies by themselves (S45), several servers, and an installer for Windows.
+
 ## S46 — How Ámbar itself is
 
 **Depends on.** S12 for the pipeline, S14 for the monitors, S19 for the retention, S22, S34 and S17 for what else can fail, S11 for the answers to whoever sends, and S50 for the design ([decisions/S46.md](decisions/S46.md)). It is of phase 6, and comes before it because the pilot of phase 3 runs without anybody looking.

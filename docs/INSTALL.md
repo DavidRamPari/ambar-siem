@@ -1,0 +1,163 @@
+# Install Ámbar in an organization
+
+**English** | [Español](INSTALL.es.md)
+
+One command puts Ámbar on a Linux machine, with HTTPS from the first minute and secrets that nobody else has. It asks three questions and ends with a link to create your account.
+
+To look at it first, [the demo](https://davidrampari.github.io/ambar-siem/) runs in the browser and needs nothing. To try it on a laptop or to change its code, see [Quick start](../README.md#quick-start).
+
+## What it needs
+
+- **A Linux machine that is always on,** physical or virtual, with 2 cores, 4 GB of memory and an SSD.
+- **Disk for the events.** Thirty-five machines write about 10 GB each month, so 90 days of them are 30 GB ([CAPACITY.md](CAPACITY.md)).
+- **Docker Engine with its compose plugin,** from [its official page](https://docs.docker.com/engine/install/), and `git`.
+- **The ports 443 and 80,** which the computers that open the dashboard and the machines that send their logs have to reach. Nothing else is open.
+- **A name for it,** such as `siem.company.lan`, in the DNS of the network. An address works too, but on the day that it changes every machine has to be told the new one.
+- **The right time.** What Ámbar says of when something happened is as good as its clock, so the machine has to use NTP, and so do those that send logs.
+
+## Install it
+
+```bash
+sudo git clone https://github.com/DavidRamPari/ambar-siem.git /opt/ambar
+cd /opt/ambar
+sudo ./deploy/ambar install
+```
+
+The questions:
+
+1. **How is it going to be opened?** The name, or the address of the machine.
+2. **Can everybody on the Internet reach it?** It asks this only for a name that could be public, to know who signs its certificate ([Its certificate](#its-certificate)).
+3. **How many days of events are kept?** The older ones leave by themselves. Without a limit the disk fills one day.
+
+The first time takes some minutes, because it builds Ámbar on your machine. Then it shows a link:
+
+```text
+Create your account in this link. It is good once, and only you have it:
+
+  https://siem.company.lan/setup#code=…
+```
+
+Open it at once and choose a user name and a password. Until somebody does, whoever has that link can own the installation. If you lose it, `sudo ./deploy/ambar check` shows it again.
+
+Everything can also be said in the same line, and then it asks nothing. `./deploy/ambar help` has all the options:
+
+```bash
+sudo ./deploy/ambar install --host siem.company.lan --days 180
+```
+
+## Its certificate
+
+The dashboard only works with HTTPS, and somebody has to sign its certificate:
+
+| `--certificate` | Who signs it | When |
+| --- | --- | --- |
+| `own-authority` | the installation itself. It is what you get when nothing is said | a name or an address of your network |
+| `files` | your organization, or whoever you bought it from | you have the certificate and its key |
+| `public` | Let's Encrypt, without cost, and renewed by itself | everybody on the Internet can reach the name at the ports 80 and 443 of the machine. A SIEM seldom needs to be there |
+
+### Signed by the installation
+
+The browser says that it does not know who signed the certificate, and it is right. Before you go on, compare the SHA-256 that it shows for the authority with the one that the installer said.
+
+So that it stops asking, add `deploy/authority/ca.crt` to the authorities that the computer trusts:
+
+- **Windows,** as an administrator: `certutil -addstore -f Root ca.crt`. For a whole domain, a group policy: Trusted Root Certification Authorities.
+- **macOS:** `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ca.crt`
+- **Firefox on Linux:** Settings, Privacy & Security, View Certificates, Authorities, Import.
+
+Do it only in the computers of those who open the dashboard. Whoever took the private key of that authority from the server could pretend to be any site for them. The machines that send logs do not need it: each one gets the certificate with its configuration, and uses it for that connection and nothing else.
+
+### Signed by your organization
+
+```bash
+sudo ./deploy/ambar install --host siem.company.lan \
+  --certificate-file siem.crt --key-file siem.key --authority-file company-ca.crt
+```
+
+The certificate goes with the intermediate ones after it, in PEM, and the key without a password. `--authority-file` is whoever signed it, and is only needed when your Linux and Windows servers do not know them.
+
+When it is renewed, put the new ones in `deploy/certificate/certificate.pem` and `deploy/certificate/key.pem`, and run `sudo ./deploy/ambar apply`.
+
+## The first day
+
+The dashboard says what is left to do:
+
+1. **Connect a machine.** You choose what it sends, and Ámbar gives you the configuration of [Fluent Bit](https://fluentbit.io/) ready to use. The machine where Ámbar is should be one of them.
+2. **Choose where to be told** of the alerts: mail, Slack, Teams, Telegram or a program of yours.
+3. **Turn on the second factor** of your account.
+4. **Give each person an account.** Two administrators are better than one, for the day that one of them lost the password.
+
+`sudo ./deploy/ambar check` says whether everything works, as somebody who opens it from another computer would see it. The page **Health** says what comes in, what is lost and how much room is left.
+
+## Look after it
+
+**Change something.** The settings are in `deploy/.env`. Any variable of [`.env.example`](../.env.example) can be added there, and `sudo ./deploy/ambar apply` puts them to work:
+
+| Variable | What it does |
+| --- | --- |
+| `EVENT_RETENTION_DAYS` | how many days of events are kept |
+| `EVENT_ARCHIVE_DIR` | a folder of this machine for the days that leave, as compressed files that can come back. The user 1000 has to be able to write in it |
+| `REQUIRE_SECOND_FACTOR` | `administrators` or `everybody`: whose accounts have to have one |
+| `METRICS_TOKEN` | lets Prometheus read how Ámbar is ([SECURITY.md](SECURITY.md#whether-it-works)) |
+| `AMBAR_HOST` | another name for it. The machines that send logs keep the old one until you add them again |
+
+**A new version.** It is built first, and what was running stops only for some seconds. Those who send logs keep them meanwhile:
+
+```bash
+cd /opt/ambar
+sudo git pull
+sudo ./deploy/ambar apply
+```
+
+**A copy, before a new version and now and then.** Three things: the database, the authority that signs the certificate, which every machine that sends logs knows, and `deploy/.env`, without which what is encrypted in the database cannot be read. The three have secrets, so keep them where nobody else gets, and in another machine:
+
+```bash
+sudo ./deploy/ambar compose exec -T postgres pg_dump -U ambar -Fc ambar > ambar.dump
+sudo ./deploy/ambar compose exec -T proxy tar -C /data -c caddy > ambar-certificates.tar
+sudo cp deploy/.env ambar.env
+```
+
+**Bring a copy back in another machine,** which has Ámbar in `/opt/ambar` and has not installed it. The machines that send logs do not notice, if the name of before leads to this one:
+
+```bash
+sudo cp ambar.env deploy/.env
+sudo ./deploy/ambar compose run --rm --no-deps -T proxy tar -C /data -x < ambar-certificates.tar
+sudo ./deploy/ambar compose up --detach --wait postgres
+sudo ./deploy/ambar compose exec -T postgres pg_restore -U ambar -d ambar --clean --if-exists --exit-on-error < ambar.dump
+sudo ./deploy/ambar apply
+```
+
+**Nobody can enter.** From the server, a temporary password for an account, or its second factor off:
+
+```bash
+sudo ./deploy/ambar accounts list
+sudo ./deploy/ambar accounts temporary-password ana.torres
+sudo ./deploy/ambar accounts second-factor-off ana.torres
+```
+
+**Stop it and start it.** `sudo ./deploy/ambar compose stop` and `sudo ./deploy/ambar compose start`. When the machine restarts, Ámbar starts by itself.
+
+**Remove it.** `sudo ./deploy/ambar compose down` takes it away and leaves the data. With `--volumes` after `down` the data goes too, for ever.
+
+## What is open
+
+Only the proxy listens: 443, and 80 to send whoever writes the address without `https://` to the right one. The database is in a network of its own, from which nothing goes out and to which nobody outside gets.
+
+Docker opens its ports before the rules of `ufw` are read, so `ufw deny 443` does nothing here. To choose who reaches the dashboard, use the firewall of your network, or the [`DOCKER-USER` chain](https://docs.docker.com/engine/network/packet-filtering-firewalls/) of the machine.
+
+Whoever can run Docker in the machine can read everything, as whoever has the password of `root` can.
+
+## When something does not work
+
+Begin with `sudo ./deploy/ambar check`. It says what is wrong, and where to look.
+
+| What you see | What it is |
+| --- | --- |
+| It could not be built | The machine has to reach `registry-1.docker.io` and `registry.npmjs.org`. When it does, `sudo ./deploy/ambar apply` |
+| The browser does not trust the certificate | [Its certificate](#its-certificate) |
+| An empty page, or an error of the certificate, with another name | It answers only to the name that you gave it. Change `AMBAR_HOST` and run `apply` |
+| The link says that its code is not the one | Copy the whole link again, from `sudo ./deploy/ambar check` |
+| A machine does not appear | In that machine, `curl --cacert /var/lib/fluent-bit/centinela/centinela-ca.crt https://siem.company.lan/api/health` has to answer `ok`. If it does, look at the log of Fluent Bit |
+| Events with another hour | The clock or the time zone of that machine. The page Health says which one |
+
+For anything else, `sudo ./deploy/ambar compose logs server` and [an issue](https://github.com/DavidRamPari/ambar-siem/issues). Read what you paste before you send it: the log can have names and addresses of your network. A security problem goes [in private](SECURITY.md#reporting-a-vulnerability).
