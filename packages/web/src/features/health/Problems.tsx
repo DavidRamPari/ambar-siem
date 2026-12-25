@@ -117,6 +117,13 @@ function useProblem(problem: StatusProblem, at: string): Said {
       .map(({ value }) => value)
       .join('');
   switch (problem.code) {
+    case 'records_changed':
+      return {
+        title: t('health.problems.records_changed.title'),
+        text: [t('health.problems.records_changed.text', { count: problem.entries })],
+        to: '/security',
+        action: t('health.problems.records_changed.action'),
+      };
     case 'alerts_held':
       return {
         title: t('health.problems.alerts_held.title', { count: problem.alerts }),

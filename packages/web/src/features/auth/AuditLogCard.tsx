@@ -23,6 +23,7 @@ import { LoadMore } from '../../components/ui/LoadMore';
 import { EmptyState, ErrorState, RefreshFailed, Updating } from '../../components/ui/States';
 import { useFormat } from '../../lib/format';
 import { usePhone } from '../../lib/media';
+import { RecordCheck } from './RecordCheck';
 import { actionKey, formatDetails, targetLink } from './audit-format';
 import { useAuditLog } from './hooks';
 
@@ -135,6 +136,7 @@ export function AuditLogCard() {
       }
     >
       <p className="-mt-1 mb-3 text-small text-muted">{t('auth.audit.description')}</p>
+      <RecordCheck />
       {audit.data === undefined ? (
         audit.isError ? (
           <ErrorState error={audit.error} onRetry={() => audit.refetch()} />

@@ -7,6 +7,7 @@ import {
   ingestTokenCreatedSchema,
   ingestTokenListSchema,
   ingestTokenSchema,
+  recordCheckSchema,
   recoveryCodesSchema,
   secondFactorDraftSchema,
   sessionInfoSchema,
@@ -17,6 +18,7 @@ import {
   type IngestTokenCreateBody,
   type LoginBody,
   type PasswordBody,
+  type RecordAcceptBody,
   type SecondFactorOffBody,
   type SecondFactorOnBody,
   type SetupBody,
@@ -75,4 +77,8 @@ export const authApi = {
     apiRequest(`/tokens/${enc(id)}/revoke`, ingestTokenSchema, { method: 'POST' }),
   listAudit: (params?: QueryParams, signal?: AbortSignal) =>
     apiRequest('/audit', auditPageSchema, { params, signal }),
+  recordCheck: (signal?: AbortSignal) => apiRequest('/audit/check', recordCheckSchema, { signal }),
+  checkRecords: () => apiRequest('/audit/check', recordCheckSchema, { method: 'POST' }),
+  acceptRecords: (body: RecordAcceptBody) =>
+    apiRequest('/audit/accept', recordCheckSchema, { method: 'POST', json: body }),
 };
