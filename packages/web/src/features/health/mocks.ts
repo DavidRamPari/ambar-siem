@@ -26,11 +26,18 @@ const ROOMY: Disk = { free: 171 * GB, total: 250 * GB, daysLeft: null };
 let problems: readonly StatusProblem[] | null = null;
 let disk: Disk | null = ROOMY;
 let empty = false;
+let copied = true;
 
 export function resetHealthMock(): void {
   problems = null;
   disk = ROOMY;
   empty = false;
+  copied = true;
+}
+
+/** A server of which nobody takes copies. */
+export function mockNoCopies(): void {
+  copied = false;
 }
 
 /** What is wrong, instead of what the other pages say. */
@@ -106,6 +113,13 @@ export function mockStatus(db: MockDb): Status {
     },
     database: { bytes: 4.9 * GB, perDay: 94e6, keepDays: 90, keepBytes: null },
     disk,
+    copy: copied
+      ? {
+          at: new Date(now - 5 * 60 * MINUTE).toISOString(),
+          events: 17_200_000,
+          bytes: 1.4 * GB,
+        }
+      : null,
     memory: 312e6,
     hours: [...counts]
       .sort(([a], [b]) => a - b)

@@ -444,6 +444,7 @@
       "connectors_failing_other": "{{count}} connectors fail",
       "notices_stuck": "Notifications do not go out",
       "archive_stuck": "The archive does not work",
+      "copies_failing": "No good copy",
       "empty": "Nothing has arrived yet"
     },
     "problems": {
@@ -502,6 +503,19 @@
         "title": "The archive of events does not work",
         "text": "For {{time}} it has not been able to write the days that have to leave the database, so the database grows.",
         "action": "See the archive"
+      },
+      "copies_failing": {
+        "title": "The last copy of the database is not good",
+        "titleNone": "There is no copy of the last day",
+        "folder": "The folder of the copies could not be written. It may be full, or it may not be there.",
+        "moved": "The copies of before are not in their folder. Its disk may not be mounted.",
+        "dump": "The database could not be read whole.",
+        "damaged": "A file of the copies is no longer as it was written. Their disk may be failing.",
+        "trial": "It was taken, and it could not be brought back.",
+        "none": "What takes them may be stopped.",
+        "good": "The last good one is from {{time}}. If this machine breaks, what arrived since then goes with it.",
+        "noGood": "There is no good one. If this machine breaks, everything goes with it.",
+        "action": "How the copies work"
       }
     },
     "figures": {
@@ -534,7 +548,12 @@
       "diskDays_other": "Of {{total}}. As this week went, it lasts {{count}} days.",
       "diskLong": "Of {{total}}. As this week went, it lasts more than a year.",
       "diskFine": "Of {{total}}. It will not fill at this pace.",
-      "diskUnknown": "Unknown"
+      "diskUnknown": "Unknown",
+      "copy": "Last copy",
+      "copyTried": "It was brought back to see that it is good.",
+      "copyAll": "All of them take {{size}}.",
+      "copyNone": "Ámbar knows of none. If this machine breaks, everything goes with it.",
+      "copyGuide": "How to take them"
     },
     "charts": {
       "events": "Events every 10 minutes",
