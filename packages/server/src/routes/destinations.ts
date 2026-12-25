@@ -40,9 +40,10 @@ import {
   listDestinations,
   updateDestination,
   type StoredDestination,
+  noteSummary,
 } from '../notify/store.js';
 import { textOf } from '../notify/text.js';
-import { localTime } from '../notify/time.js';
+import { lastSummary } from '../notify/time.js';
 import { clientIp } from '../security/client-ip.js';
 
 type CreateBody = z.output<typeof destinationCreateBodySchema>;
@@ -124,8 +125,8 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
         {
           id,
           kind,
-          // The first summary is the next one: not the one of a time that has passed today.
-          summaryDay: passedToday(rules, now),
+          // The first summary is the next one: not the one of a time that has passed.
+          summaryDay: lastSummary(rules, now),
           now,
         },
         {
@@ -184,7 +185,11 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
         shown.kind === 'email' || body.credentials !== undefined
           ? hostOf({ ...body, settings: after.settings } as CreateBody)
           : shown.host;
-      await updateDestination(client, id, { ...after, credentials, host }, new Date());
+      const now = new Date();
+      await updateDestination(client, id, { ...after, credentials, host }, now);
+      if (summaryChanged(shown.rules, after.rules)) {
+        await noteSummary(client, id, lastSummary(after.rules, now));
+      }
       if (!after.enabled) await forgetWaiting(client, id);
       await recordAudit(client, {
         actor: authOf(res).session.account.username,
@@ -276,8 +281,6 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
   return router;
 }
 
-/** Today, where the destination is, when the time of its summary has passed; null if not. */
-function passedToday({ summaryAt, timeZone }: Destination['rules'], now: Date): string | null {
-  const { day, time } = localTime(now, timeZone);
-  return summaryAt !== null && time >= summaryAt ? day : null;
-}
+/** Whether it gets another summary, or at another time: then the first one is the next one. */
+const summaryChanged = (before: Destination['rules'], after: Destination['rules']): boolean =>
+  (['summaryAt', 'summaryOf', 'timeZone'] as const).some((key) => before[key] !== after[key]);

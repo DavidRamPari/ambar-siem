@@ -16,6 +16,7 @@ const rules = {
   hours: { days: [5, 1, 1, 3], from: '09:00', to: '18:00', outside: 'critical' },
   cases: true,
   summaryAt: '08:00',
+  summaryOf: 'day',
   timeZone: 'America/Lima',
 };
 
@@ -28,6 +29,11 @@ describe('what a destination is told', () => {
     const only = { level: null, hours: null, cases: false, timeZone: 'UTC' };
     expect(destinationRulesSchema.safeParse({ ...only, summaryAt: '08:00' }).success).toBe(true);
     expect(destinationRulesSchema.safeParse({ ...only, summaryAt: null }).success).toBe(false);
+    // What was stored before there was one of the week is of the day (S35).
+    expect(destinationRulesSchema.parse({ ...only, summaryAt: '08:00' }).summaryOf).toBe('day');
+    const weekly = { ...only, summaryAt: '08:00', summaryOf: 'week' };
+    expect(destinationRulesSchema.parse(weekly).summaryOf).toBe('week');
+    expect(destinationRulesSchema.safeParse({ ...weekly, summaryOf: 'month' }).success).toBe(false);
   });
 
   it.each([

@@ -19,3 +19,4 @@ export * from './indicators.js';
 export * from './case-link.js';
 export * from './cases.js';
 export * from './destinations.js';
+export * from './reports.js';

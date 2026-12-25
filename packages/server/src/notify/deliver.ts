@@ -176,6 +176,7 @@ const WEBHOOK_TYPES = {
   alerts: 'alerts.new',
   cases: 'cases.changed',
   summary: 'summary',
+  week: 'summary.week',
   test: 'test',
 } as const satisfies Record<Content['kind'], WebhookBody['type']>;
 

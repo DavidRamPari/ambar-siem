@@ -1150,3 +1150,36 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S34.** A second person who agrees with an exception (S35); telling a person that they have a case, and passkeys (S40); taking an alert from the chat.
+
+---
+
+## S35 — Reports
+
+**Depends on.** S33 for the cases, S34 for who gets the summary of a week, S26 for the exceptions, S22 for the format of the evidence, S7 for what each rule means, and S50 for the design ([decisions/S35.md](decisions/S35.md)).
+
+**Owns.** `reports.ts` in `packages/shared/src/`; `reports/`, `db/evidence.ts`, `db/week.ts` and `routes/reports.ts` in `packages/server/`; `features/reports/` in the dashboard; `docs/decisions/S35.md`; and §7.5 of the architecture.
+
+**Goal.** Somebody who never opened the dashboard understands what happened, and can check it.
+
+**Build.**
+
+1. The report of a case: how it ended, its timeline, who it was about, what each rule found and what it means.
+2. Its evidence, as a file whose SHA-256 is in the report and in the audit log.
+3. The summary of a week in sentences and numbers, with what is left to do and the exceptions that somebody added.
+4. Both of them for paper: one style for printing, whatever the theme.
+5. The summary of the week as a notification, on Mondays.
+
+**Acceptance.**
+
+- A scenario of the demo that ended as a case has its report, with its whole timeline and its evidence, and the file that is downloaded has the SHA-256 that the report says.
+- A file that would not be the one that was said does not arrive whole.
+- The numbers of a week that ended are the same whenever its report is made, and its days begin where the reader is, also when the clocks change.
+- When events of the week have left the server there is no number of them.
+- What a log or a person wrote is only ever shown as text.
+- What AI wrote says so, and each rule says who wrote it and its license.
+- Whoever only looks reads the reports and cannot take the evidence.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone, and are printed without the menu.
+- No gate drops.
+
+**Not in S35.** Files in a case; the name of the company on the paper (S38); a second person who has to agree with an exception, which the summary of the week takes the place of; an AI summary of a case (S37).
+

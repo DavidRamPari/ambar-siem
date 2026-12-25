@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { StatusBadge } from '../../components/ui/Badges';
 import { Button } from '../../components/ui/Button';
 import { useFormat } from '../../lib/format';
+import { didText } from './did';
 import { AlertLine, MARKED } from './parts';
 import { inOrder, rowsOf } from './steps';
 
@@ -127,9 +128,9 @@ function AlertStep({
   );
 }
 
-function EntryStep({ entry: { by, action } }: { entry: CaseEntry }) {
+function EntryStep({ entry }: { entry: CaseEntry }) {
   const { t } = useTranslation();
-  const who = { by };
+  const { action } = entry;
   const said = (text: string) => (
     // What somebody wrote or pasted: plain text, with its line breaks.
     <p className="mt-1.5 rounded-control border border-line bg-bg px-3 py-2 break-words whitespace-pre-wrap text-fg">
@@ -142,54 +143,31 @@ function EntryStep({ entry: { by, action } }: { entry: CaseEntry }) {
       {count > first.length ? ` ${t('cases.more', { count: count - first.length })}` : ''}
     </p>
   );
-  const line = (Icon: LucideIcon, text: string, more?: ReactNode) => (
+  const line = (Icon: LucideIcon, more?: ReactNode) => (
     <div className={MARKED}>
       <span className="flex h-[1lh] items-center">
         <Icon aria-hidden="true" strokeWidth={1.8} className="size-4 text-accent-text" />
       </span>
       <div className="min-w-0">
-        <p className="font-semibold break-words text-fg">{text}</p>
+        <p className="font-semibold break-words text-fg">{didText(t, entry)}</p>
         {more}
       </div>
     </div>
   );
   switch (action?.kind) {
     case 'opened':
-      return line(
-        FolderOpen,
-        action.alerts === 0
-          ? t('cases.did.opened', who)
-          : t('cases.did.openedWith', { ...who, count: action.alerts }),
-      );
+      return line(FolderOpen);
     case 'comment':
-      return line(MessageSquare, t('cases.did.comment', who), said(action.text));
+      return line(MessageSquare, said(action.text));
     case 'added':
-      return line(
-        FolderPlus,
-        t('cases.did.added', { ...who, count: action.alerts.count }),
-        moved(action.alerts),
-      );
+      return line(FolderPlus, moved(action.alerts));
     case 'removed':
-      return line(
-        FolderMinus,
-        t('cases.did.removed', { ...who, count: action.alerts.count }),
-        moved(action.alerts),
-      );
+      return line(FolderMinus, moved(action.alerts));
     case 'owner':
-      return line(
-        ArrowRightLeft,
-        action.to === null
-          ? t('cases.did.left', who)
-          : action.to === by
-            ? t('cases.did.took', who)
-            : t('cases.did.gave', { ...who, to: action.to }),
-      );
-    case 'title':
-      return line(Pencil, t('cases.did.title', { ...who, title: action.to }));
+      return line(ArrowRightLeft);
     case 'closed':
       return line(
         CircleCheckBig,
-        t('cases.did.closed', { ...who, resolution: t(`resolutions.${action.resolution}`) }),
         <>
           {said(action.summary)}
           {action.alerts > 0 ? (
@@ -200,8 +178,9 @@ function EntryStep({ entry: { by, action } }: { entry: CaseEntry }) {
         </>,
       );
     case 'reopened':
-      return line(RotateCcw, t('cases.did.reopened', who));
+      return line(RotateCcw);
+    case 'title':
     case undefined:
-      return line(Pencil, t('cases.did.unknown', who));
+      return line(Pencil);
   }
 }

@@ -11,6 +11,7 @@ import {
   type MessageLanguage,
 } from '@centinela/shared';
 import type { z } from 'zod';
+import { ownTimeZone } from '../../lib/time-zone';
 
 /** Everything as it is in the form; each kind uses its own part. */
 export interface Draft {
@@ -33,7 +34,7 @@ export interface Draft {
   // What it is told
   level: Level | 'none';
   cases: boolean;
-  summary: boolean;
+  summary: 'none' | 'day' | 'week';
   summaryAt: string;
   // When
   working: boolean;
@@ -65,9 +66,6 @@ const FIELDS = [
 ] as const;
 export type Field = (typeof FIELDS)[number];
 
-/** The time zone of whoever writes it, which is almost always the one of the office. */
-export const ownTimeZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 const WEEK_DAYS = [1, 2, 3, 4, 5];
 
 export const emptyDraft = (language: MessageLanguage): Draft => ({
@@ -87,7 +85,7 @@ export const emptyDraft = (language: MessageLanguage): Draft => ({
   chatId: '',
   level: 'high',
   cases: true,
-  summary: false,
+  summary: 'none',
   summaryAt: '08:00',
   working: false,
   days: WEEK_DAYS,
@@ -100,7 +98,7 @@ export const emptyDraft = (language: MessageLanguage): Draft => ({
 /** One that there is, whose secrets are not known here. */
 export function draftOf(destination: Destination): Draft {
   const { name, language, dashboardUrl, rules, kind, settings } = destination;
-  const { level, cases, summaryAt, hours, timeZone } = rules;
+  const { level, cases, summaryAt, summaryOf, hours, timeZone } = rules;
   const empty = emptyDraft(language);
   return {
     ...empty,
@@ -114,7 +112,7 @@ export function draftOf(destination: Destination): Draft {
     ...(kind === 'telegram' && settings),
     level: level ?? 'none',
     cases,
-    summary: summaryAt !== null,
+    summary: summaryAt === null ? 'none' : summaryOf,
     summaryAt: summaryAt ?? empty.summaryAt,
     working: hours !== null,
     ...(hours !== null && {
@@ -142,7 +140,8 @@ function rulesOf(draft: Draft) {
   return {
     level: levelOf(level),
     cases,
-    summaryAt: summary ? summaryAt : null,
+    summaryAt: summary === 'none' ? null : summaryAt,
+    ...(summary !== 'none' && { summaryOf: summary }),
     hours: working ? { days, from: begins, to: ends, outside: levelOf(outsideOf(draft)) } : null,
     timeZone,
   };

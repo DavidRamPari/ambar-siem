@@ -10,7 +10,7 @@ import {
   ToggleChips,
 } from '../../components/ui/Fields';
 import { useFormat } from '../../lib/format';
-import { levelsFrom, outsideOf } from './drafts';
+import { levelsFrom, outsideOf, type Draft } from './drafts';
 import type { FieldsProps } from './ServiceFields';
 import { weekday } from './words';
 
@@ -45,21 +45,25 @@ export function RulesFields({ draft, onChange, invalid }: FieldsProps) {
           checked={draft.cases}
           onChange={(event) => onChange({ cases: event.target.checked })}
         />
-        <Checkbox
-          label={t('notifications.rules.summary')}
-          checked={draft.summary}
-          onChange={(event) => onChange({ summary: event.target.checked })}
+        <SelectField
+          label={t('notifications.rules.summary.label')}
+          value={draft.summary}
+          options={(['none', 'day', 'week'] as const).map((value) => ({
+            value,
+            label: t(`notifications.rules.summary.${value}`),
+          }))}
+          onChange={(event) => onChange({ summary: event.target.value as Draft['summary'] })}
         />
-        {draft.summary ? (
+        {draft.summary === 'none' ? null : (
           <TextField
             type="time"
             label={t('notifications.rules.summaryAt')}
             value={draft.summaryAt}
             aria-invalid={invalid === 'summaryAt' || undefined}
             onChange={(event) => onChange({ summaryAt: event.target.value })}
-            className="ml-[26px] w-40"
+            className="w-40"
           />
-        ) : null}
+        )}
       </Part>
       <Part title={t('notifications.rules.when')}>
         <Segmented
@@ -110,7 +114,7 @@ export function RulesFields({ draft, onChange, invalid }: FieldsProps) {
             <p className="text-small text-muted">{t('notifications.rules.waits')}</p>
           </>
         ) : null}
-        {draft.working || draft.summary ? (
+        {draft.working || draft.summary !== 'none' ? (
           <SelectField
             label={t('notifications.rules.timeZone')}
             value={draft.timeZone}

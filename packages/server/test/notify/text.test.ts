@@ -145,6 +145,70 @@ describe('cases', () => {
   });
 });
 
+describe('the summary of a week', () => {
+  const content: Content = {
+    kind: 'week',
+    week: '2026-12-14',
+    total: 12,
+    levels: { critical: 1, high: 2, medium: 9 },
+    before: 15,
+    openSevere: 1,
+    real: 2,
+    casesOpened: 2,
+    casesClosed: 1,
+    unseen: 4,
+    openCases: 1,
+    casesWithoutOwner: 1,
+    silentHosts: 0,
+  };
+
+  it('says what happened and what waits, and leads to its report', () => {
+    const [en, es] = both(content);
+    expect(en).toEqual({
+      title: 'The week of December 14 – 20',
+      lines: [
+        '12 alerts (15 the week before): 1 critical, 2 high, and 9 medium',
+        '1 of level high or critical is still open',
+        '2 were part of a real incident',
+        'Cases: 2 opened, 1 closed',
+        '4 alerts that nobody has looked at',
+        '1 open case, 1 without an owner',
+      ],
+      link: { label: 'See the report', url: `${URL}/reports?week=2026-12-14` },
+    });
+    expect(es).toMatchObject({
+      title: 'La semana del 14–20 de diciembre',
+      lines: [
+        '12 alertas (15 la semana anterior): 1 crítica, 2 altas y 9 medias',
+        '1 de nivel alto o crítico sigue sin cerrar',
+        '2 eran de un incidente real',
+        'Casos: 2 abiertos, 1 cerrado',
+        '4 alertas que nadie ha revisado',
+        '1 caso abierto, 1 sin nadie a cargo',
+      ],
+      link: { label: 'Ver el informe' },
+    });
+  });
+
+  it('is one line when nothing happened', () => {
+    const quiet: Content = {
+      ...content,
+      total: 0,
+      levels: {},
+      openSevere: 0,
+      real: 0,
+      casesOpened: 0,
+      casesClosed: 0,
+      unseen: 0,
+      openCases: 0,
+    };
+    expect(both(quiet).map(({ lines }) => lines)).toEqual([
+      ['No alerts (15 the week before)'],
+      ['Ninguna alerta (15 la semana anterior)'],
+    ]);
+  });
+});
+
 describe('the summary', () => {
   const content: Content = {
     kind: 'summary',

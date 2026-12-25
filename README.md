@@ -201,7 +201,7 @@ Known gaps, from the session decision records:
 - **Firefox** was not reviewed; Chromium and WebKit were ([S7b-18](docs/decisions/S7b.md)).
 - Detection state is in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
 
-Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first two phases are closed: real ingestion, with seven days of real events from three sources and none lost ([notes of 0.2](docs/releases/0.2.0.md)), and storage and search at scale, with three months of generated events of 35 hosts on one small machine ([notes of 0.3](docs/releases/0.3.0.md)). The third, stronger detection, is built and waits for two weeks in a real network. The fourth has begun with accounts, roles, cases and notifications; reports come next.
+Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first two phases are closed: real ingestion, with seven days of real events from three sources and none lost ([notes of 0.2](docs/releases/0.2.0.md)), and storage and search at scale, with three months of generated events of 35 hosts on one small machine ([notes of 0.3](docs/releases/0.3.0.md)). The third, stronger detection, is built and waits for two weeks in a real network. The fourth has begun with accounts, roles, cases, notifications and reports; the steps of a playbook as tasks come next.
 
 ## Repository guide
 

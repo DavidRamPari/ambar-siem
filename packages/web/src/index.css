@@ -136,77 +136,80 @@
 }
 
 /* Dark theme, night blue (DESIGN.md §4, S49-06): not pure black, so small light text
- * smears less and the colours stay apart. */
-.dark {
-  --c-bg: #0a0e13;
-  --c-raised: #121821;
-  --c-hover: #18202b;
-  --c-pressed: #202a37;
-  --c-selected: #241c0e;
-  --c-line: #1f2732;
-  --c-line-strong: #6a778a;
-  --c-line-hover: #8d99ab;
-  --c-frame: #2b3543;
-  --c-frame-fill: #121821;
-  --c-fg: #e9e7e2;
-  --c-muted: #a6acb6;
-  --c-faint: #8d949f;
-  --c-rail-faint: #8d949f;
-  --c-link: #8fb4e3;
-  --c-info: #8fb4e3;
-  --c-accent: #f0a83f;
-  --c-accent-hover: #f4ba63;
-  --c-accent-pressed: #d9932f;
-  --c-accent-edge: #f0a83f;
-  --c-accent-fg: #0a0e13;
-  --c-accent-text: #f0a83f;
-  --c-focus: #f0a83f;
-  --c-danger: #f2545e;
-  --c-danger-fill: #f2545e;
-  --c-danger-fg: #0a0e13;
-  --c-ok: #5db3a2;
-  --c-warn: #d9c24c;
-  --c-disabled: #18202b;
-  --c-disabled-fg: #8d949f;
-  --c-skeleton: #151c26;
-  --c-skeleton-hi: #1c2531;
-  --c-arrive: #13203a;
-  --c-code: #080b0f;
-  --c-mark: #6b522d;
-  --c-chip: #18202b;
-  --c-sev-critical: #f2545e;
-  --c-sev-high: #ef7b3b;
-  --c-sev-medium: #d9c24c;
-  --c-sev-low: #6e9fe0;
-  --c-sev-informational: #8d949f;
-  --c-sev-off: #26303d;
-  --c-acked: #202a37;
-  --c-acked-fg: #e9e7e2;
-  --c-chart-events: #a6acb6;
-  --c-chart-events-fill: #18202b;
-  --c-chart-alerts: #f0a83f;
-  --c-heat-a-0: #121821;
-  --c-heat-a-0-fg: #a6acb6;
-  --c-heat-a-1: #282624;
-  --c-heat-a-1-fg: #e9e7e2;
-  --c-heat-a-2: #433828;
-  --c-heat-a-2-fg: #e9e7e2;
-  --c-heat-a-3: #6b522d;
-  --c-heat-a-3-fg: #e9e7e2;
-  --c-heat-a-4: #a97a35;
-  --c-heat-a-4-fg: #0f1318;
-  --c-heat-c-0: #121821;
-  --c-heat-c-0-fg: #a6acb6;
-  --c-heat-c-1: #182335;
-  --c-heat-c-1-fg: #e9e7e2;
-  --c-heat-c-2: #203350;
-  --c-heat-c-2-fg: #e9e7e2;
-  --c-heat-c-3: #2c4a75;
-  --c-heat-c-3-fg: #e9e7e2;
-  --c-heat-c-4: #6e9fe0;
-  --c-heat-c-4-fg: #0a0e13;
-  --c-brand-ink: #f4eedf;
-  --c-brand-light: #f0a83f;
+ * smears less and the colours stay apart. Only on a screen: what is printed is dark on
+ * white, whatever the theme of whoever prints it (S35). */
+@media screen {
+  .dark {
+    --c-bg: #0a0e13;
+    --c-raised: #121821;
+    --c-hover: #18202b;
+    --c-pressed: #202a37;
+    --c-selected: #241c0e;
+    --c-line: #1f2732;
+    --c-line-strong: #6a778a;
+    --c-line-hover: #8d99ab;
+    --c-frame: #2b3543;
+    --c-frame-fill: #121821;
+    --c-fg: #e9e7e2;
+    --c-muted: #a6acb6;
+    --c-faint: #8d949f;
+    --c-rail-faint: #8d949f;
+    --c-link: #8fb4e3;
+    --c-info: #8fb4e3;
+    --c-accent: #f0a83f;
+    --c-accent-hover: #f4ba63;
+    --c-accent-pressed: #d9932f;
+    --c-accent-edge: #f0a83f;
+    --c-accent-fg: #0a0e13;
+    --c-accent-text: #f0a83f;
+    --c-focus: #f0a83f;
+    --c-danger: #f2545e;
+    --c-danger-fill: #f2545e;
+    --c-danger-fg: #0a0e13;
+    --c-ok: #5db3a2;
+    --c-warn: #d9c24c;
+    --c-disabled: #18202b;
+    --c-disabled-fg: #8d949f;
+    --c-skeleton: #151c26;
+    --c-skeleton-hi: #1c2531;
+    --c-arrive: #13203a;
+    --c-code: #080b0f;
+    --c-mark: #6b522d;
+    --c-chip: #18202b;
+    --c-sev-critical: #f2545e;
+    --c-sev-high: #ef7b3b;
+    --c-sev-medium: #d9c24c;
+    --c-sev-low: #6e9fe0;
+    --c-sev-informational: #8d949f;
+    --c-sev-off: #26303d;
+    --c-acked: #202a37;
+    --c-acked-fg: #e9e7e2;
+    --c-chart-events: #a6acb6;
+    --c-chart-events-fill: #18202b;
+    --c-chart-alerts: #f0a83f;
+    --c-heat-a-0: #121821;
+    --c-heat-a-0-fg: #a6acb6;
+    --c-heat-a-1: #282624;
+    --c-heat-a-1-fg: #e9e7e2;
+    --c-heat-a-2: #433828;
+    --c-heat-a-2-fg: #e9e7e2;
+    --c-heat-a-3: #6b522d;
+    --c-heat-a-3-fg: #e9e7e2;
+    --c-heat-a-4: #a97a35;
+    --c-heat-a-4-fg: #0f1318;
+    --c-heat-c-0: #121821;
+    --c-heat-c-0-fg: #a6acb6;
+    --c-heat-c-1: #182335;
+    --c-heat-c-1-fg: #e9e7e2;
+    --c-heat-c-2: #203350;
+    --c-heat-c-2-fg: #e9e7e2;
+    --c-heat-c-3: #2c4a75;
+    --c-heat-c-3-fg: #e9e7e2;
+    --c-heat-c-4: #6e9fe0;
+    --c-heat-c-4-fg: #0a0e13;
+    --c-brand-ink: #f4eedf;
+    --c-brand-light: #f0a83f;
+  }
 }
 
 @theme inline {
@@ -310,8 +313,10 @@
     color-scheme: light;
   }
 
-  html.dark {
-    color-scheme: dark;
+  @media screen {
+    html.dark {
+      color-scheme: dark;
+    }
   }
 
   body {
@@ -338,6 +343,19 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* A report on paper or as a PDF (S35): its margins, and which page each one is, in browsers
+ * that write in the margins. */
+@page {
+  margin: 16mm 15mm 18mm;
+
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+    font-size: 8.5pt;
+    color: #56616f;
   }
 }
 

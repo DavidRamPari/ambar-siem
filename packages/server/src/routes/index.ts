@@ -29,6 +29,7 @@ import { createHuntsRouter } from './hunts.js';
 import { createIndicatorsRouter } from './indicators.js';
 import { createNotImplementedRouter } from './not-implemented.js';
 import { createOwnRulesRouter } from './own-rules.js';
+import { createReportsRouter } from './reports.js';
 import { createRulesRouter } from './rules.js';
 import { createSearchesRouter } from './searches.js';
 import { createStatsRouter } from './stats.js';
@@ -65,6 +66,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createSearchesRouter(deps));
   router.use(createAlertsRouter(deps));
   router.use(createCasesRouter(deps));
+  router.use(createReportsRouter(deps));
   router.use(createDestinationsRouter(deps));
   router.use(createRulesRouter(deps));
   router.use(createHuntsRouter(deps));

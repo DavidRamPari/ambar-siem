@@ -2,8 +2,8 @@
  * The notifier (S34, ARCHITECTURE §7.4): it takes what waits to be told, makes messages of it
  * and takes them to their destinations. Every few seconds it looks at each destination:
  *
- * 1. In one transaction it makes a message of what waits, and the summary of the day when it is
- *    time, and says that nobody else works on that destination for a while.
+ * 1. In one transaction it makes a message of what waits, and the summary of the day or of the
+ *    week when it is time, and says that nobody else works on that destination for a while.
  * 2. It sends the first message that has not gone out, with no transaction open.
  * 3. It writes down that it went out, or why not and when to try again.
  *
@@ -14,6 +14,7 @@
  */
 import {
   DEFAULT_TENANT_ID,
+  addDays,
   type Destination,
   type DestinationKind,
   type DestinationTest,
@@ -22,7 +23,13 @@ import type { Pool } from 'pg';
 import type { Fetch } from '../connectors/http.js';
 import { withTransaction } from '../db/sql.js';
 import { deriveKey, seal, unseal } from '../security/seal.js';
-import { alertsContent, casesContent, summaryContent, type Content } from './content.js';
+import {
+  alertsContent,
+  casesContent,
+  summaryContent,
+  weekContent,
+  type Content,
+} from './content.js';
 import {
   CREDENTIALS_SCHEMAS,
   deliver,
@@ -180,7 +187,12 @@ export function createNotifier(options: NotifierOptions): Notifier {
       const { rules, lastSentAt } = destination.shown;
       const day = summaryDue(rules, destination.summaryDay, at);
       if (day !== null) {
-        await insertMessage(client, id, await summaryContent(client, at), at);
+        const { summaryOf, timeZone } = rules;
+        const content =
+          summaryOf === 'week'
+            ? await weekContent(client, { week: addDays(day, -7), timeZone }, at)
+            : await summaryContent(client, at);
+        await insertMessage(client, id, content, at);
         await noteSummary(client, id, day);
       }
       let message = await nextMessage(client, id);

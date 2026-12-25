@@ -11,14 +11,14 @@ import {
   type CaseDetail,
   type EntityKind,
 } from '@centinela/shared';
-import { ChevronRight, FolderPlus, MessageSquarePlus, Pencil } from 'lucide-react';
+import { ChevronRight, FileText, FolderPlus, MessageSquarePlus, Pencil } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { z } from 'zod';
 import { ApiError } from '../../api/client';
 import { SeverityBadge } from '../../components/ui/Badges';
-import { Button } from '../../components/ui/Button';
+import { Button, ButtonLink } from '../../components/ui/Button';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { TextArea, TextField } from '../../components/ui/Fields';
 import { None } from '../../components/ui/None';
@@ -33,6 +33,7 @@ import { useSingleFlight } from '../../lib/single-flight';
 import { FormError } from '../auth/FormError';
 import { useCan } from '../auth/hooks';
 import { entityPath } from '../entities/links';
+import { caseReportPath } from '../reports/links';
 import { AlertPicker } from './AlertPicker';
 import { CaseTimeline } from './CaseTimeline';
 import { CaseWork } from './CaseWork';
@@ -136,11 +137,16 @@ function Head({ found }: { found: Case }) {
           </span>
         }
         actions={
-          can && found.state === 'open' && !renaming ? (
-            <Button icon={Pencil} onClick={() => setRenaming(true)}>
-              {t('cases.rename.title')}
-            </Button>
-          ) : null
+          <>
+            {can && found.state === 'open' && !renaming ? (
+              <Button icon={Pencil} onClick={() => setRenaming(true)}>
+                {t('cases.rename.title')}
+              </Button>
+            ) : null}
+            <ButtonLink to={caseReportPath(found.id)} icon={FileText}>
+              {t('reports.case.link')}
+            </ButtonLink>
+          </>
         }
       />
       {renaming ? <Rename found={found} onDone={() => setRenaming(false)} /> : null}

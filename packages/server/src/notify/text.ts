@@ -3,7 +3,13 @@
  * of destination draws them its own way, always as plain text, because the names of hosts and
  * the titles of cases are written by others.
  */
-import { LEVELS, type Level, type MessageLanguage, type Resolution } from '@centinela/shared';
+import {
+  LEVELS,
+  addDays,
+  type Level,
+  type MessageLanguage,
+  type Resolution,
+} from '@centinela/shared';
 import { monitorMeta } from '../monitors/index.js';
 import { MAX_NAMED, type Content, type LevelCounts } from './content.js';
 
@@ -21,6 +27,7 @@ export interface Reader {
 }
 
 type Counted = Extract<Content, { kind: 'summary' }>;
+type Week = Extract<Content, { kind: 'week' }>;
 type Change = Extract<Content, { kind: 'cases' }>['changes'][number];
 
 interface Words {
@@ -37,6 +44,12 @@ interface Words {
   changed: (change: Change) => string;
   changes: (total: number) => string;
   summary: string;
+  /** Of these days: «14–20 de diciembre». */
+  week: (days: string) => string;
+  weekAlerts: (total: number, before: number) => string;
+  openSevere: (count: number) => string;
+  real: (count: number) => string;
+  casesOf: (opened: number, closed: number) => string;
   quiet: string;
   unseen: (count: number) => string;
   openCases: (open: number, withoutOwner: number) => string;
@@ -45,7 +58,7 @@ interface Words {
   points: (points: number) => string;
   something: string;
   test: { title: string; line: string };
-  open: { alert: string; alerts: string; case: string; cases: string; dashboard: string };
+  open: Record<'alert' | 'alerts' | 'case' | 'cases' | 'report' | 'dashboard', string>;
 }
 
 const EN: Words = {
@@ -87,6 +100,16 @@ const EN: Words = {
     })[what],
   changes: (total) => `${total} changes in cases`,
   summary: 'The last 24 hours',
+  week: (days) => `The week of ${days}`,
+  weekAlerts: (total, before) =>
+    `${total === 0 ? 'No alerts' : total === 1 ? '1 alert' : `${total} alerts`} (${before} the week before)`,
+  openSevere: (count) =>
+    count === 1
+      ? '1 of level high or critical is still open'
+      : `${count} of level high or critical are still open`,
+  real: (count) =>
+    count === 1 ? '1 was part of a real incident' : `${count} were part of a real incident`,
+  casesOf: (opened, closed) => `Cases: ${opened} opened, ${closed} closed`,
   quiet: 'No new alerts',
   unseen: (count) =>
     count === 1 ? '1 alert that nobody has looked at' : `${count} alerts that nobody has looked at`,
@@ -103,6 +126,7 @@ const EN: Words = {
     alerts: 'See the alerts',
     case: 'See the case',
     cases: 'See the cases',
+    report: 'See the report',
     dashboard: 'Open Ámbar',
   },
 };
@@ -150,6 +174,17 @@ const ES: Words = {
     })[what],
   changes: (total) => `${total} cambios en los casos`,
   summary: 'Las últimas 24 horas',
+  week: (days) => `La semana del ${days}`,
+  weekAlerts: (total, before) =>
+    `${total === 0 ? 'Ninguna alerta' : total === 1 ? '1 alerta' : `${total} alertas`} (${before} la semana anterior)`,
+  openSevere: (count) =>
+    count === 1
+      ? '1 de nivel alto o crítico sigue sin cerrar'
+      : `${count} de nivel alto o crítico siguen sin cerrar`,
+  real: (count) =>
+    count === 1 ? '1 era de un incidente real' : `${count} eran de un incidente real`,
+  casesOf: (opened, closed) =>
+    `Casos: ${opened} ${opened === 1 ? 'abierto' : 'abiertos'}, ${closed} ${closed === 1 ? 'cerrado' : 'cerrados'}`,
   quiet: 'Ninguna alerta nueva',
   unseen: (count) =>
     count === 1 ? '1 alerta que nadie ha revisado' : `${count} alertas que nadie ha revisado`,
@@ -169,6 +204,7 @@ const ES: Words = {
     alerts: 'Ver las alertas',
     case: 'Ver el caso',
     cases: 'Ver los casos',
+    report: 'Ver el informe',
     dashboard: 'Abrir Ámbar',
   },
 };
@@ -184,18 +220,43 @@ function highest(levels: LevelCounts): [Level, number] | undefined {
 const listOf = (words: Words, values: readonly string[]) =>
   new Intl.ListFormat(words.locale, { type: 'conjunction' }).format(values);
 
-function summaryLines(content: Counted, words: Words): string[] {
-  const { total, levels, unseen, openCases, casesWithoutOwner, silentHosts, hosts } = content;
-  const byLevel = LEVELS.toReversed().flatMap((level) => {
+/** "1 critical, 3 high, and 20 medium": those that there are, the highest first. */
+function byLevel(levels: LevelCounts, words: Words): string {
+  const counted = LEVELS.toReversed().flatMap((level) => {
     const count = levels[level] ?? 0;
     if (count === 0) return [];
     return `${count} ${count === 1 ? words.level[level].toLowerCase() : words.levels[level]}`;
   });
+  return listOf(words, counted);
+}
+
+/** What waits for somebody now. */
+const waiting = (
+  { unseen, openCases, casesWithoutOwner, silentHosts }: Counted | Week,
+  words: Words,
+): string[] => [
+  ...(unseen > 0 ? [words.unseen(unseen)] : []),
+  ...(openCases > 0 ? [words.openCases(openCases, casesWithoutOwner)] : []),
+  ...(silentHosts > 0 ? [words.silent(silentHosts)] : []),
+];
+
+function weekLines(content: Week, words: Words): string[] {
+  const { total, before, levels, openSevere, real, casesOpened, casesClosed } = content;
+  const alerts = words.weekAlerts(total, before);
   return [
-    total === 0 ? words.quiet : `${words.newAlerts(total)}: ${listOf(words, byLevel)}`,
-    ...(unseen > 0 ? [words.unseen(unseen)] : []),
-    ...(openCases > 0 ? [words.openCases(openCases, casesWithoutOwner)] : []),
-    ...(silentHosts > 0 ? [words.silent(silentHosts)] : []),
+    total === 0 ? alerts : `${alerts}: ${byLevel(levels, words)}`,
+    ...(openSevere > 0 ? [words.openSevere(openSevere)] : []),
+    ...(real > 0 ? [words.real(real)] : []),
+    ...(casesOpened + casesClosed > 0 ? [words.casesOf(casesOpened, casesClosed)] : []),
+    ...waiting(content, words),
+  ];
+}
+
+function summaryLines(content: Counted, words: Words): string[] {
+  const { total, levels, hosts } = content;
+  return [
+    total === 0 ? words.quiet : `${words.newAlerts(total)}: ${byLevel(levels, words)}`,
+    ...waiting(content, words),
     ...(hosts.length > 0
       ? [
           `${words.lookFirst}: ${listOf(
@@ -274,6 +335,21 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
         lines: summaryLines(content, words),
         link: link(words.open.dashboard, '/'),
       };
+    case 'week': {
+      const days = new Intl.DateTimeFormat(words.locale, {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: 'long',
+      });
+      const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
+      const range = days.formatRange(at(content.week), at(addDays(content.week, 6)));
+      return {
+        // It comes with thin spaces, which some programs draw as a box.
+        title: words.week(range.replace(/\s/gu, ' ')),
+        lines: weekLines(content, words),
+        link: link(words.open.report, `/reports?week=${content.week}`),
+      };
+    }
     case 'test':
       return {
         title: words.test.title,

@@ -16,6 +16,7 @@ import {
   RISK_IMPORTANCE,
   RISK_POINTS,
   importanceSchema,
+  isSharedAccount,
   riskLevel,
   type AddressFacts,
   type Alert,
@@ -234,6 +235,18 @@ export async function listEntities(
 export interface EntityName {
   kind: EntityKind;
   name: string;
+}
+
+/** Whoever an alert names, but for the accounts that every machine has (S28). */
+export function namesOf({ host, entities }: Pick<Alert, 'host' | 'entities'>): EntityName[] {
+  const hosts = host === null ? entities.hosts : [host, ...entities.hosts];
+  return [
+    ...hosts.map((name) => ({ kind: 'host' as const, name })),
+    ...entities.users
+      .filter((name) => !isSharedAccount(name))
+      .map((name) => ({ kind: 'user' as const, name })),
+    ...entities.ips.map((name) => ({ kind: 'address' as const, name })),
+  ];
 }
 
 /** One for each name, in the same order; a name that is there twice, the first time. */

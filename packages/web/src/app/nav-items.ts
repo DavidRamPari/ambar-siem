@@ -10,6 +10,7 @@ import {
   BellOff,
   BellRing,
   Cable,
+  FileText,
   FileUp,
   FolderOpen,
   Gauge,
@@ -33,6 +34,7 @@ export type NavKey =
   | 'alerts'
   | 'cases'
   | 'risk'
+  | 'reports'
   | 'events'
   | 'attack'
   | 'rules'
@@ -68,6 +70,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/alerts', key: 'alerts', icon: Bell },
       { to: '/cases', key: 'cases', icon: FolderOpen },
       { to: '/risk', key: 'risk', icon: Gauge },
+      { to: '/reports', key: 'reports', icon: FileText },
     ],
   },
   {

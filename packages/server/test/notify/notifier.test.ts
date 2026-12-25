@@ -34,6 +34,7 @@ const ALL_DAY: DestinationRules = {
   hours: null,
   cases: true,
   summaryAt: null,
+  summaryOf: 'day',
   timeZone: 'America/Lima',
 };
 const critical: AlertRuleInfo = { ...RULES.bruteforce, id: 'c', level: 'critical' };
@@ -469,6 +470,45 @@ describe('cases and the summary', () => {
     ]);
     await pass(24 * HOUR, 20 * MINUTE);
     expect(got['one']).toHaveLength(2);
+  });
+
+  it('makes the summary of the week on Monday, with the numbers of its report (S35)', async () => {
+    await destination('one', { level: null, cases: false, summaryAt: '08:30', summaryOf: 'week' });
+    const raisedAt = (at: string, rule?: AlertRuleInfo) => {
+      clock = Date.parse(at);
+      return raise(rule);
+    };
+    // The Sunday before at 23:00 in Lima, which is Monday in UTC.
+    await raisedAt('2026-12-21T04:00:00.000Z');
+    const real = await raisedAt('2026-12-21T06:00:00.000Z', critical);
+    await raisedAt('2026-12-27T20:00:00.000Z', RULES.bruteforce);
+    // This one is of the week that begins.
+    await raisedAt('2026-12-28T06:00:00.000Z');
+    await db.pool.query(
+      `UPDATE alerts SET status = 'closed', resolution = 'true_positive' WHERE id = $1`,
+      [real],
+    );
+    clock = Date.parse('2026-12-28T13:00:00.000Z'); // Monday, 08:00.
+    await pass(29 * MINUTE, 5 * MINUTE);
+    expect(got['one']).toBeUndefined();
+    await pass(3 * HOUR, 10 * MINUTE);
+    expect(got['one']?.map(({ body }) => body)).toMatchObject([
+      {
+        type: 'summary.week',
+        data: {
+          week: '2026-12-21',
+          total: 2,
+          levels: { critical: 1, high: 1 },
+          before: 1,
+          openSevere: 1,
+          real: 1,
+          casesOpened: 0,
+          unseen: 3,
+        },
+      },
+    ]);
+    await pass(5 * 24 * HOUR, 6 * HOUR);
+    expect(got['one']).toHaveLength(1);
   });
 });
 

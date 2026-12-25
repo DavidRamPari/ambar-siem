@@ -26,6 +26,8 @@ export const LoginPage = page(() => import('../features/auth/LoginPage'));
 export const AccountPage = page(() => import('../features/auth/AccountPage'));
 export const CasePage = page(() => import('../features/cases/CasePage'));
 export const CasesPage = page(() => import('../features/cases/CasesPage'));
+export const CaseReportPage = page(() => import('../features/reports/CaseReportPage'));
+export const WeekReportPage = page(() => import('../features/reports/WeekReportPage'));
 export const AccountsPage = page(() => import('../features/auth/AccountsPage'));
 export const SecurityPage = page(() => import('../features/auth/SecurityPage'));
 export const MorePage = page(() => import('./MorePage'));

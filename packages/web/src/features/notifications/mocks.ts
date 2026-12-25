@@ -34,6 +34,7 @@ const RULES: DestinationRules = {
   hours: null,
   cases: false,
   summaryAt: null,
+  summaryOf: 'day',
   timeZone: 'America/Lima',
 };
 const NEW = {

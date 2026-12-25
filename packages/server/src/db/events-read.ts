@@ -210,8 +210,8 @@ export async function eventsAt(
  * before the first, and one can be dated after the last by as much as the pipeline accepts,
  * a week at most (`MAX_FUTURE_SKEW_SECONDS`). A day more on each side costs nothing.
  */
-const BEFORE_ALERT_MS = DAY_MS;
-const AFTER_ALERT_MS = 8 * DAY_MS;
+export const BEFORE_ALERT_MS = DAY_MS;
+export const AFTER_ALERT_MS = 8 * DAY_MS;
 
 /** The events linked to each of these alerts, in no order. An alert without any is not there. */
 export async function eventsOfAlerts(

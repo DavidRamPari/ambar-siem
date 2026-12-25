@@ -9,6 +9,7 @@ import { getResponse, http, HttpResponse } from 'msw';
 import { API_BASE } from '../api/client';
 import { takeAnyPassword } from '../features/auth/account-mocks';
 import type { LiveSource } from '../features/live/live-source';
+import { downloadText } from '../lib/download';
 import { createMockDb } from '../mocks/fixtures/build';
 import { handlers, mockDb, replaceMockDb } from '../mocks/handlers';
 import { createMockLiveSource } from '../mocks/live';
@@ -44,6 +45,21 @@ const guides = (ask: typeof fetch) =>
     return HttpResponse.json(answer);
   });
 
+/**
+ * A link to a file of the API is followed by the browser and not by the page, and here there is
+ * nobody to answer it: the page asks for the file and offers it.
+ */
+function offerFiles(event: MouseEvent): void {
+  const link = event.target instanceof Element ? event.target.closest('a[download]') : null;
+  if (!(link instanceof HTMLAnchorElement) || !link.pathname.startsWith(`${API_BASE}/`)) return;
+  event.preventDefault();
+  void window.fetch(link.href).then(async (answer) => {
+    const given = /filename="([^"]+)"/.exec(answer.headers.get('content-disposition') ?? '')?.[1];
+    const type = answer.headers.get('content-type') ?? undefined;
+    if (answer.ok) downloadText(given ?? link.download, await answer.text(), type);
+  });
+}
+
 /** Takes the place of the server for the requests of the page, and gives its live alerts. */
 export function startDemo(): LiveSource {
   replaceMockDb(createMockDb({ ordinary: ORDINARY }));
@@ -57,5 +73,6 @@ export function startDemo(): LiveSource {
     if (!new URL(request.url).pathname.startsWith(`${API_BASE}/`)) return ask(request);
     return (await getResponse(all, request)) ?? new Response(null, { status: 404 });
   };
+  document.addEventListener('click', offerFiles);
   return createMockLiveSource(mockDb);
 }

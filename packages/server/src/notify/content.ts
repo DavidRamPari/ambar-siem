@@ -11,15 +11,19 @@ import {
   levelSchema,
   resolutionSchema,
   utcTimestampSchema,
+  weekSchema,
   type Level,
 } from '@centinela/shared';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
+import { casesDuring } from '../db/cases.js';
 import { listEntities } from '../db/entities.js';
 import { hostStates } from '../db/hosts.js';
 import { toCount } from '../db/sql.js';
+import { alertsOfWeek, waitingNow } from '../db/week.js';
+import { daysOfWeek } from '../reports/week-days.js';
 
 /** How many alerts, or changes of cases, a message names one by one. */
 export const MAX_NAMED = 10;
@@ -76,6 +80,25 @@ export const contentSchema = z.discriminatedUnion('kind', [
     silentHosts: z.int().nonnegative(),
     /** Those with more points of risk. */
     hosts: z.array(z.object({ name: z.string(), points: z.number() })).max(MAX_HOSTS),
+  }),
+  z.object({
+    kind: z.literal('week'),
+    /** Its Monday. */
+    week: weekSchema,
+    total: z.int().nonnegative(),
+    levels: levelsSchema,
+    /** Alerts of the week before. */
+    before: z.int().nonnegative(),
+    /** Of level high or critical, and still open. */
+    openSevere: z.int().nonnegative(),
+    /** Closed as a true positive. */
+    real: z.int().nonnegative(),
+    casesOpened: z.int().nonnegative(),
+    casesClosed: z.int().nonnegative(),
+    unseen: z.int().nonnegative(),
+    openCases: z.int().nonnegative(),
+    casesWithoutOwner: z.int().nonnegative(),
+    silentHosts: z.int().nonnegative(),
   }),
   z.object({ kind: z.literal('test') }),
 ]);
@@ -163,6 +186,35 @@ export async function casesContent(
   });
   if (changes.length === 0) return null;
   return { kind: 'cases', total: changes.length, changes: changes.slice(-MAX_NAMED) };
+}
+
+/** The week of a Monday, as its report has it (S35), and what is still open. */
+export async function weekContent(
+  client: PoolClient,
+  { week, timeZone }: { week: string; timeZone: string },
+  now: Date,
+): Promise<Content> {
+  const { before, days, to } = daysOfWeek(week, timeZone);
+  const { byLevel, before: then, outcome } = await alertsOfWeek(client, before, days, to);
+  const cases = await casesDuring(client, { from: days[0]?.from ?? before, to }, 0);
+  const { unseen, openCases, casesWithoutOwner } = await waitingNow(client);
+  const hosts = await hostStates(client, now);
+  const levels = Object.fromEntries(Object.entries(byLevel).filter(([, count]) => count > 0));
+  return {
+    kind: 'week',
+    week,
+    total: sum(byLevel),
+    levels,
+    before: sum(then),
+    openSevere: outcome.openSevere,
+    real: outcome.truePositive,
+    casesOpened: cases.opened,
+    casesClosed: cases.closed,
+    unseen: sum(unseen),
+    openCases,
+    casesWithoutOwner,
+    silentHosts: hosts.filter(({ status }) => status === 'silent').length,
+  };
 }
 
 /** The last 24 hours, and what is still open. */

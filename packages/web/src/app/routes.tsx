@@ -12,6 +12,7 @@ import {
   AlertsPage,
   AttackPage,
   CasePage,
+  CaseReportPage,
   CasesPage,
   ConnectorsPage,
   EditRulePage,
@@ -30,6 +31,7 @@ import {
   RulesPage,
   SecurityPage,
   ThreatListsPage,
+  WeekReportPage,
 } from './lazy-pages';
 import { PageError } from './PageError';
 
@@ -73,8 +75,10 @@ export const routes: RouteObject[] = [
           { path: 'alerts/:id', element: <AlertDetailPage /> },
           { path: 'cases', element: <CasesPage /> },
           { path: 'cases/:id', element: <CasePage /> },
+          { path: 'cases/:id/report', element: <CaseReportPage /> },
           { path: 'risk', element: <EntitiesPage /> },
           { path: 'risk/:kind/:name', element: <EntityPage /> },
+          { path: 'reports', element: <WeekReportPage /> },
           { path: 'events', element: <EventsPage /> },
           { path: 'attack', element: <AttackPage /> },
           { path: 'rules', element: <RulesPage /> },

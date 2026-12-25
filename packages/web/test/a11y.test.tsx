@@ -34,6 +34,8 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
     { name: 'cases', path: '/cases?state=all' },
     { name: 'a case', path: `/cases/${cases.get('open')}` },
     { name: 'a case that ended', path: `/cases/${cases.get('closed')}` },
+    { name: 'the report of a case', path: `/cases/${cases.get('open')}/report` },
+    { name: 'the summary of a week', path: '/reports' },
     { name: 'events', path: '/events' },
     { name: 'attack', path: '/attack' },
     { name: 'rules', path: '/rules' },
