@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import type { FieldValue, NormalizedEvent } from '@centinela/shared';
 import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
 import { recentSenders } from '../../src/db/arrivals.js';
@@ -17,6 +18,7 @@ import { ownRules, versionsOf, writeVersion } from '../../src/db/own-rules.js';
 import { loadRuleState, saveRuleState } from '../../src/db/rule-state.js';
 import { withTransaction } from '../../src/db/sql.js';
 import { createStreamRegistry } from '../../src/db/streams.js';
+import { createRecords } from '../../src/records/index.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
@@ -74,6 +76,7 @@ describe('migrations', () => {
       'notices',
       'own_rules',
       'pgmigrations',
+      'record_links',
       'rule_exceptions',
       'rule_state',
       'saved_searches',
@@ -1283,5 +1286,46 @@ describe('migration 027: the copies of the database (S45)', () => {
     );
     expect(rows).toEqual([{ copies: null, samples: 'health_samples' }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['027_backups']);
+  });
+});
+
+describe('migration 028: the chain of what was done (S41)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('has one link for each row, with a seal of 32 bytes', async () => {
+    const add = (link: number, kind: string, row: string, bytes = 32) =>
+      db.pool.query(
+        `INSERT INTO record_links (link, kind, row_id, linked_at, seal)
+         VALUES ($1, $2, $3, now(), $4)`,
+        [link, kind, row, Buffer.alloc(bytes)],
+      );
+    const [one, two] = [randomUUID(), randomUUID()];
+    await add(1, 'audit', one);
+    await add(2, 'case', one);
+    await expect(add(2, 'audit', two)).rejects.toMatchObject({ code: '23505' });
+    await expect(add(3, 'audit', one)).rejects.toMatchObject({ code: '23505' });
+    await expect(add(0, 'audit', two)).rejects.toMatchObject({ code: '23514' });
+    await expect(add(3, 'other', two)).rejects.toMatchObject({ code: '23514' });
+    await expect(add(3, 'audit', two, 31)).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('goes down and up again, and the rows stay', async () => {
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', action: 'auth.login' }),
+    );
+    await downPast(db, '028_record-links');
+    expect((await db.pool.query('SELECT actor FROM audit_log')).rows).toEqual([{ actor: 'ana' }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['028_record-links']);
+    // Going on from there, it gets its link again.
+    const records = createRecords({
+      pool: db.pool,
+      log: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+    });
+    await records.watchOnce();
+    expect(records.last()).toMatchObject({ entries: 1, total: 0 });
   });
 });

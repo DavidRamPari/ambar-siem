@@ -1,17 +1,20 @@
 /**
- * Five monitors about Ámbar itself (S46, S45, ARCHITECTURE §7.1): its disk is about to fill, more
- * arrives than it can take, most of what a host sends is lost, what a host sends says another
- * hour, and there is no good copy of the database. What each one looks at is written down each minute with its sample (health/signs.ts), so
- * when it began is known also after the server starts again, and there is one alert for each time
- * that it happens.
+ * Six monitors about Ámbar itself (S46, S45, S41, ARCHITECTURE §7.1): somebody changed the audit
+ * log by hand, its disk is about to fill, more arrives than it can take, most of what a host sends
+ * is lost, what a host sends says another hour, and there is no good copy of the database. What
+ * each one looks at is written down each minute with its sample (health/signs.ts), so when it began
+ * is known also after the server starts again, and there is one alert for each time that it
+ * happens.
  */
 import type { MonitorMeta } from '@centinela/shared';
+import { loadAttackIndexSync } from '@centinela/shared/node';
 import {
   COPIES_SIGN,
   DISK_LOW_SIGN,
   INGEST_BUSY_SIGN,
   LATE_SIGN,
   readSign,
+  RECORDS_SIGN,
   UNREAD_SIGN,
 } from '../health/signs.js';
 import type { SignSince } from '../health/store.js';
@@ -21,6 +24,23 @@ import { monitorRuleInfo } from './rule-info.js';
 const MINUTE_MS = 60_000;
 // They are about Ámbar and not about what somebody did.
 const NO_ATTACK = { techniques: [], tactics: [] };
+
+const TAMPERING = ['T1565.001', 'T1070'];
+
+export const RECORDS_CHANGED: MonitorMeta = {
+  id: 'centinela-records-changed',
+  level: 'critical',
+  title: {
+    en: 'Somebody changed the audit log of Ámbar',
+    es: 'Alguien cambió el registro de auditoría de Ámbar',
+  },
+  description: {
+    en: 'Entries of the audit log, or of the history of the cases, are not as Ámbar wrote them: they say something else, they are gone, or Ámbar did not write them. Nobody can do that from the dashboard, only with access to the database. The Audit log page says which ones. Take a copy of the database before anything else, and compare it with an older one: it still has what those entries said.',
+    es: 'Hay entradas del registro de auditoría, o del historial de los casos, que no están como Ámbar las escribió: dicen otra cosa, ya no están o Ámbar no las escribió. Desde el panel nadie puede hacer eso, solo con acceso a la base de datos. La página del registro de auditoría dice cuáles son. Antes de nada guarda una copia de la base de datos y compárala con una más antigua, que todavía tiene lo que decían esas entradas.',
+  },
+  techniques: TAMPERING,
+  tactics: loadAttackIndexSync().tacticsFor(TAMPERING),
+};
 
 export const DISK_LOW: MonitorMeta = {
   id: 'centinela-disk-low',
@@ -97,12 +117,17 @@ export const COPIES_FAILING: MonitorMeta = {
  * an alert.
  */
 const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = new Map([
+  [RECORDS_SIGN, { meta: RECORDS_CHANGED, minutes: 0 }],
   [DISK_LOW_SIGN, { meta: DISK_LOW, minutes: 10 }],
   [INGEST_BUSY_SIGN, { meta: INGEST_BUSY, minutes: 60 }],
   [UNREAD_SIGN, { meta: LINES_UNREAD, minutes: 30 }],
   [LATE_SIGN, { meta: HOST_LATE, minutes: 60 }],
   [COPIES_SIGN, { meta: COPIES_FAILING, minutes: 60 }],
 ]);
+
+/** What nobody would take for the server having been off: it is told also while the rest waits. */
+export const isToldAtOnce = ({ sign }: Pick<SignSince, 'sign'>): boolean =>
+  readSign(sign).name === RECORDS_SIGN;
 
 export const OWN_SIGNS: readonly MonitorMeta[] = [...MONITOR_OF.values()].map(({ meta }) => meta);
 

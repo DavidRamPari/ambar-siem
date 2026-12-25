@@ -60,6 +60,8 @@ export type CopyProblem = z.infer<typeof copyProblemSchema>;
 
 /** What is wrong, in the order in which it is said: the first ones lose something. */
 export const statusProblemSchema = z.discriminatedUnion('code', [
+  /** Things in the audit log or in the history of the cases that are not as they were written. */
+  z.object({ code: z.literal('records_changed'), entries: z.int().positive() }),
   /** The database does not take the alerts, which wait in the memory of the server. */
   z.object({ code: z.literal('alerts_held'), alerts: count }),
   z.object({ code: z.literal('disk_low'), disk: diskSchema }),

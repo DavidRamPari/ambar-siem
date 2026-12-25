@@ -12,6 +12,7 @@ import type { Notifier } from './notify/index.js';
 import type { Pipeline } from './pipeline/orchestrator.js';
 import type { RuleCatalog } from './pipeline/rule-catalog.js';
 import type { SseHub } from './realtime/hub.js';
+import type { Records } from './records/index.js';
 import type { Responder } from './response/index.js';
 
 /** Everything the HTTP layer needs; built once in `index.ts`, replaced by fakes in tests. */
@@ -34,6 +35,8 @@ export interface AppDeps {
   responder: Responder;
   /** How the server itself is (S46). */
   health: Health;
+  /** Whether the audit log and the history of the cases are as they were written (S41). */
+  records: Records;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */
   connectors?: Connectors;
   /** In which country an address is (S28); absent, none is shown. */

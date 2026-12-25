@@ -212,6 +212,7 @@ export function copiesProblem(
 
 // ---- their names ---------------------------------------------------------------------------
 
+export const RECORDS_SIGN = 'records_changed';
 export const DISK_LOW_SIGN = 'disk_low';
 export const INGEST_BUSY_SIGN = 'ingest_busy';
 export const UNREAD_SIGN = 'lines_unread';

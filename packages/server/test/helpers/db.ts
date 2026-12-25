@@ -13,8 +13,9 @@
  */
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { DEV_DATABASE_URL } from '../../src/config.js';
+import { DEV_DATABASE_URL, DEV_SESSION_SECRET } from '../../src/config.js';
 import { runMigrations } from '../../src/db/migrate.js';
+import { sealRecordsOf } from '../../src/records/links.js';
 
 export interface TestDatabase {
   pool: pg.Pool;
@@ -47,6 +48,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     // Its connections in pg_stat_activity, where those of the other tests are too.
     application_name: schema,
   });
+  sealRecordsOf(pool, DEV_SESSION_SECRET);
 
   let cleaned = false;
   return {

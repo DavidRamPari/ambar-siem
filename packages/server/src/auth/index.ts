@@ -8,6 +8,7 @@ import { createHmac } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { ConfigError, type Config } from '../config.js';
+import type { Records } from '../records/index.js';
 import { createAccountsRouter } from './accounts-router.js';
 import { retireConfigurationAccount, writeConfigurationAccount } from './accounts.js';
 import { createAdminRouter } from './admin-router.js';
@@ -87,7 +88,15 @@ export function configurationAccountWriter(config: Config, pool: Pool): () => Pr
   };
 }
 
-export function createAuth({ config, pool }: { config: Config; pool: Pool }): Auth {
+export function createAuth({
+  config,
+  pool,
+  records,
+}: {
+  config: Config;
+  pool: Pool;
+  records: Records;
+}): Auth {
   const ready = configurationAccountWriter(config, pool);
   const sessions = sessionStoreFor(config, pool);
   const guard = createSessionGuard({
@@ -121,7 +130,7 @@ export function createAuth({ config, pool }: { config: Config; pool: Pool }): Au
   authRouter.use(createOwnAccountRouter(parts));
   const adminRouter = Router();
   adminRouter.use(createAccountsRouter(parts));
-  adminRouter.use(createAdminRouter({ pool }));
+  adminRouter.use(createAdminRouter({ pool, records }));
   return {
     ...guard,
     ready,

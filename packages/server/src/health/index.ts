@@ -24,6 +24,7 @@ import type { Logger } from '../logger.js';
 import { failingDestinations } from '../notify/store.js';
 import type { Pipeline } from '../pipeline/orchestrator.js';
 import type { RuleCatalog } from '../pipeline/rule-catalog.js';
+import type { Records } from '../records/index.js';
 import { version } from '../version.js';
 import { diskRoom, type DiskRoom } from './disk.js';
 import { metricsText, type Metric } from './metrics.js';
@@ -38,6 +39,7 @@ import {
   isDiskLow,
   lagNow,
   lateHosts,
+  RECORDS_SIGN,
   signOfLate,
   signOfUnread,
   type Copies,
@@ -84,6 +86,7 @@ export interface HealthOptions {
   rules: Pick<RuleCatalog, 'list'>;
   archive: Pick<EventArchive, 'failingSince' | 'askedDays'>;
   connectors?: Pick<Connectors, 'available'> | undefined;
+  records: Pick<Records, 'last'>;
   retention: RetentionPolicy;
   /** What an event waits on purpose for those of slower machines. */
   reorderWindowMs: number;
@@ -150,6 +153,7 @@ export function createHealth(options: HealthOptions): Health {
     busyMs += work.busyMs;
     refusals.add(refused);
     const signs = [
+      ...(options.records.last().total > 0 ? [RECORDS_SIGN] : []),
       ...(disk !== null && isDiskLow(disk) ? [DISK_LOW_SIGN] : []),
       ...(refusals.sustained() > 0 ? [INGEST_BUSY_SIGN] : []),
       ...unread.hosts(pipeline.senders).map(signOfUnread),
@@ -220,7 +224,9 @@ export function createHealth(options: HealthOptions): Health {
       .map(({ name }) => name);
     const silent = hosts.filter(({ status }) => status === 'silent').length;
     const copy = copiesProblem(copies, at);
+    const { total: wrong } = options.records.last();
     return [
+      ...(wrong > 0 ? [{ code: 'records_changed' as const, entries: wrong }] : []),
       ...(held > 0 ? [{ code: 'alerts_held' as const, alerts: held }] : []),
       ...(disk !== null && isDiskLow(disk) ? [{ code: 'disk_low' as const, disk }] : []),
       ...(waits > 0 ? [{ code: 'ingest_busy' as const, refused: waits }] : []),
