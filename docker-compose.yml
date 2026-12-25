@@ -42,10 +42,13 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      # Only for the start in which it changes (S41, see .env.example), as the one of the connectors.
+      SESSION_SECRET_PREVIOUS: ${SESSION_SECRET_PREVIOUS:-}
       REQUIRE_SECOND_FACTOR: ${REQUIRE_SECOND_FACTOR:-nobody}
       # Empty means connectors are off (S17): the key that encrypts their credentials,
       # `openssl rand -base64 32`, set in `.env` or in the environment.
       CONNECTOR_SECRET_KEY: ${CONNECTOR_SECRET_KEY:-}
+      CONNECTOR_SECRET_KEY_PREVIOUS: ${CONNECTOR_SECRET_KEY_PREVIOUS:-}
       # Empty means events are never removed (S19, see .env.example).
       EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-}
       EVENT_RETENTION_GB: ${EVENT_RETENTION_GB:-}

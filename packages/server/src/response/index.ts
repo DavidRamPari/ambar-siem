@@ -28,7 +28,7 @@ import { DeliveryFailure } from '../notify/failure.js';
 import type { NotifierLog } from '../notify/index.js';
 import { postSigned, storedWebhookSchema, type StoredWebhook } from '../notify/webhook.js';
 import type { SseHub } from '../realtime/hub.js';
-import { deriveKey, seal, unseal } from '../security/seal.js';
+import { deriveKey, seal, unseal, type SealedColumn } from '../security/seal.js';
 import {
   dueRuns,
   endRun,
@@ -82,16 +82,24 @@ export interface Responder {
   stop(): Promise<void>;
 }
 
+const PURPOSE = 'centinela action credentials v1';
+const bindingOf = (id: string) => `centinela:action:v1:${DEFAULT_TENANT_ID}:${id}`;
+export const ACTION_CREDENTIALS: SealedColumn = {
+  purpose: PURPOSE,
+  table: 'actions',
+  column: 'credentials',
+  row: ['id'],
+  belongsTo: ({ id = '' }) => bindingOf(id),
+};
+
 export function createResponder(options: ResponderOptions): Responder {
   const { pool, hub, log } = options;
   const now = options.now ?? (() => new Date());
   const fetch: Fetch = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
-  const key = deriveKey(options.sessionSecret, 'centinela action credentials v1');
+  const key = deriveKey(options.sessionSecret, PURPOSE);
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<void> | undefined;
-
-  const bindingOf = (id: string) => `centinela:action:v1:${DEFAULT_TENANT_ID}:${id}`;
 
   function open({ shown, credentials }: StoredAction): StoredWebhook | undefined {
     const text = unseal(key, credentials, bindingOf(shown.id));

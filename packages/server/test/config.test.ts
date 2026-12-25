@@ -361,6 +361,50 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('the secrets of before (S41)', () => {
+    const key = (byte: number) =>
+      Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 5 + byte) % 256)).toString('base64');
+
+    it('are none, unless a secret is being changed', () => {
+      const none = { sessionSecret: null, connectorKey: null };
+      expect(loadConfig({}).previous).toEqual(none);
+      // As Docker Compose hands them when nobody sets them.
+      const empty = { SESSION_SECRET_PREVIOUS: '', CONNECTOR_SECRET_KEY_PREVIOUS: '' };
+      expect(loadConfig(empty).previous).toEqual(none);
+      const compose = readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8');
+      for (const name of Object.keys(empty)) expect(compose).toContain(`${name}: \${${name}:-}`);
+    });
+
+    it('are read with the ones that take their place', () => {
+      const { previous } = loadConfig({
+        SESSION_SECRET: 'the new one',
+        SESSION_SECRET_PREVIOUS: 'the old one',
+        CONNECTOR_SECRET_KEY: key(1),
+        CONNECTOR_SECRET_KEY_PREVIOUS: key(2),
+      });
+      expect(previous.sessionSecret).toBe('the old one');
+      expect(previous.connectorKey?.toString('base64')).toBe(key(2));
+    });
+
+    it.each([
+      ['alone', { SESSION_SECRET_PREVIOUS: 'the-old-one' }],
+      ['the same', { SESSION_SECRET: 'the-old-one', SESSION_SECRET_PREVIOUS: 'the-old-one' }],
+      ['alone', { CONNECTOR_SECRET_KEY_PREVIOUS: key(3) }],
+      ['the same', { CONNECTOR_SECRET_KEY: key(3), CONNECTOR_SECRET_KEY_PREVIOUS: key(3) }],
+      ['no key', { CONNECTOR_SECRET_KEY: key(3), CONNECTOR_SECRET_KEY_PREVIOUS: 'the-old-one' }],
+    ])('are refused when they are %s, without saying them', (_, env) => {
+      let said = '';
+      try {
+        loadConfig(env);
+      } catch (err) {
+        said = String(err);
+      }
+      expect(said).toContain('_PREVIOUS');
+      expect(said).not.toContain('the-old-one');
+      expect(said).not.toContain(key(3));
+    });
+  });
+
   describe('retention of events (S19)', () => {
     it('is off until someone asks for it', () => {
       expect(loadConfig({}).retention).toEqual({ days: null, maxBytes: null });

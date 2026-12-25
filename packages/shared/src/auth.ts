@@ -390,6 +390,7 @@ export const AUDIT_ACTIONS = [
   'indicators.import',
   'indicators.delete',
   'audit.accept',
+  'secret.change',
 ] as const;
 export const auditActionSchema = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof auditActionSchema>;

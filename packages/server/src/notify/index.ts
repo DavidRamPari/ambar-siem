@@ -16,14 +16,13 @@ import {
   DEFAULT_TENANT_ID,
   addDays,
   type Destination,
-  type DestinationKind,
   type DestinationTest,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
 import type { Fetch } from '../connectors/http.js';
 import { withTransaction } from '../db/sql.js';
 import { createFailureLog } from '../failure-log.js';
-import { deriveKey, seal, unseal } from '../security/seal.js';
+import { deriveKey, seal, unseal, type SealedColumn } from '../security/seal.js';
 import {
   alertsContent,
   casesContent,
@@ -113,6 +112,17 @@ export interface NotifierOptions {
 
 type Sealed = Pick<Destination, 'id' | 'kind'>;
 
+const PURPOSE = 'centinela destination credentials v1';
+const bindingOf = (id: string, kind: string) =>
+  `centinela:destination:v1:${DEFAULT_TENANT_ID}:${id}:${kind}`;
+export const DESTINATION_CREDENTIALS: SealedColumn = {
+  purpose: PURPOSE,
+  table: 'destinations',
+  column: 'credentials',
+  row: ['id', 'kind'],
+  belongsTo: ({ id = '', kind = '' }) => bindingOf(id, kind),
+};
+
 export interface Notifier {
   seal(destination: Sealed, credentials: Credentials['credentials']): Buffer;
   /** What was sealed, or undefined when it cannot be read with this SESSION_SECRET. */
@@ -134,15 +144,12 @@ export function createNotifier(options: NotifierOptions): Notifier {
   const { pool, log } = options;
   const now = options.now ?? (() => new Date());
   const fetch: Fetch = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
-  const key = deriveKey(options.sessionSecret, 'centinela destination credentials v1');
+  const key = deriveKey(options.sessionSecret, PURPOSE);
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   const watched = createFailureLog(log, 'the notifier could not work');
   let running: Promise<void> | undefined;
   let forgotAt = 0;
-
-  const bindingOf = (id: string, kind: DestinationKind) =>
-    `centinela:destination:v1:${DEFAULT_TENANT_ID}:${id}:${kind}`;
 
   function open({ shown, credentials }: StoredDestination): Credentials | undefined {
     const text = unseal(key, credentials, bindingOf(shown.id, shown.kind));
