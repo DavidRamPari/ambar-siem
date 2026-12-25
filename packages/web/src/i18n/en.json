@@ -2554,7 +2554,7 @@
       "points": "Points",
       "total": "Total",
       "totalTimes": "{{sum}} × {{times}}, {{importance}}",
-      "howItCounts": "Each rule counts once, with its heaviest alert: critical {{critical}}, high {{high}}, medium {{medium}}, low {{low}}. After a day it is worth half, after a week a quarter, and after a month nothing. A closed alert does not count.",
+      "howItCounts": "Each rule counts once, with its heaviest alert: critical {{critical}}, high {{high}}, medium {{medium}}, low {{low}}. After a day it is worth half, after a week a quarter, and after a month nothing: since it was last seen, or since Ámbar raised it when its events came later than they say. A closed alert does not count.",
       "happened": "What happened, in order",
       "newest": "The newest {{value}}",
       "others": "Also in its alerts",

@@ -2554,7 +2554,7 @@
       "points": "Puntos",
       "total": "Total",
       "totalTimes": "{{sum}} × {{times}}, {{importance}}",
-      "howItCounts": "Cada regla cuenta una vez, con su alerta que más pesa: crítica {{critical}}, alta {{high}}, media {{medium}}, baja {{low}}. Pasado un día vale la mitad, pasada una semana la cuarta parte y pasado un mes nada. Una alerta cerrada no cuenta.",
+      "howItCounts": "Cada regla cuenta una vez, con su alerta que más pesa: crítica {{critical}}, alta {{high}}, media {{medium}}, baja {{low}}. Pasado un día vale la mitad, pasada una semana la cuarta parte y pasado un mes nada: desde la última vez que se vio, o desde que Ámbar la levantó si sus eventos llegaron después de la fecha que dicen. Una alerta cerrada no cuenta.",
       "happened": "Qué pasó, en orden",
       "newest": "Las {{value}} más nuevas",
       "others": "También en sus alertas",
