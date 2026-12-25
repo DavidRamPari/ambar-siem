@@ -139,9 +139,15 @@ take() {
 
   sums "$partial" >"$partial/files.sha256" || die folder "cannot read what was written"
   share_again "$partial"
-  sync "$FOLDER" 2>/dev/null || sync
+  # All that it has, and then its name: after a power cut there is a whole copy or none.
+  on_disk
   mv "$partial" "$FOLDER/copies/$1" || die folder "cannot write in the folder of the copies"
+  on_disk
 }
+
+# What was written in the folder is on its disk, and not only in the memory of the machine. With
+# the name of a folder alone, `sync` keeps the names that are in it and nothing of what they have.
+on_disk() { sync --file-system "$FOLDER" 2>/dev/null || sync; }
 
 # What pg_dump could not do may be to write.
 not_dumped() {
@@ -316,6 +322,8 @@ now() {
     # It stays for whoever wants to look at it, with a name that nobody brings back by mistake.
     [ ! -d "$copy" ] || mv "$copy" "$copy-$problem"
     rm -rf "$FOLDER/copies/.partial" "$FOLDER/events/.partial" 2>/dev/null || true
+    # Its good name does not come back with a power cut either.
+    on_disk
   fi
   tell "INSERT INTO backups (name, folder, started_at, finished_at, problem, bytes, events, days, tried_days)
       VALUES (:'name', :'folder', :'started', now(), nullif(:'problem', ''), :'bytes', :'events', :'days', :'tried')" \

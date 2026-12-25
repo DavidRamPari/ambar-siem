@@ -373,4 +373,58 @@ PATH=\${PATH#*:} exec date "$@"
     expect(again.code).toBe(0);
     expect(await taken()).toEqual([{ problem: null }]);
   });
+
+  it('has all of a copy on the disk before its name, and its name before the database knows', async () => {
+    // What a power cut leaves is what the disk was asked to keep. `sync` with a folder keeps the
+    // names that are in it and nothing of what they have: of a copy that was said to be good, only
+    // the files of pg_dump were there afterwards, in `.partial`, and no other one was ever taken.
+    const programs = join(folder, 'kept');
+    const asked = join(folder, 'asked');
+    await mkdir(programs);
+    await writeFile(
+      join(programs, 'sync'),
+      `#!/bin/bash
+# What the folder has and what the database knows each time that the disk is asked to keep it.
+{
+  printf '%s|' "$*"
+  ls -A "$BACKUP_FOLDER/copies" | tr '\\n' ' '
+  printf '|'
+  ls -A "$BACKUP_FOLDER/copies/.partial" 2>/dev/null | tr '\\n' ' '
+  printf '|'
+  psql --no-psqlrc -Atc 'SELECT count(*) FROM backups'
+} >>"$ASKED"
+exec /usr/bin/sync "$@"
+`,
+      { mode: 0o755 },
+    );
+    const known = (await pool.query('SELECT 1 FROM backups')).rowCount;
+    const { code } = await run(['now'], {
+      PATH: `${programs}:${BIN ?? ''}:/usr/bin:/bin`,
+      ASKED: asked,
+    });
+    expect(code).toBe(0);
+    const copy = (await last())?.name ?? '';
+    const times = (await readFile(asked, 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => {
+        const [args = '', names = '', partial = '', rows = ''] = line.split('|');
+        return {
+          wholeDisk: /(^| )(-f|--file-system)( |$)/.test(args),
+          names: names.trim().split(' '),
+          partial: partial.trim().split(' '),
+          rows: Number(rows),
+        };
+      });
+    // First everything that the copy has, while it has no name yet.
+    const [files, name] = times;
+    expect(files).toMatchObject({ wholeDisk: true, rows: known });
+    expect(files?.names).toContain('.partial');
+    expect(files?.names).not.toContain(copy);
+    expect(files?.partial).toEqual(expect.arrayContaining(['files.sha256', 'settings.tar']));
+    // Then its name, and only after that the database is told.
+    expect(name).toMatchObject({ wholeDisk: true, rows: known });
+    expect(name?.names).toContain(copy);
+    expect(name?.names).not.toContain('.partial');
+  });
 });
