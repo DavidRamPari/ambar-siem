@@ -63,18 +63,18 @@ export function Sheet({
     <TitleLevel value={level}>
       {/* The colours say how bad something is, so they are printed too. */}
       <article className="mx-auto max-w-[860px] rounded-panel border border-line bg-raised px-5 py-6 [print-color-adjust:exact] sm:px-12 sm:py-10 print:max-w-none print:rounded-none print:border-0 print:bg-transparent print:p-0">
-        <div className="mb-8 flex items-center justify-between gap-4 border-b border-line-strong pb-4">
+        <div className="mb-8 flex items-center justify-between gap-4 border-b border-line-strong pb-4 print:mb-6">
           <Lockup size="md" />
           <p className="text-right text-muted">{kind}</p>
         </div>
-        <header className="mb-8">
+        <header className="mb-8 print:mb-6">
           <SheetHeading below={0} className="text-title font-bold text-balance break-words text-fg">
             {title}
           </SheetHeading>
           {about}
         </header>
-        <div className="flex flex-col gap-9">{children}</div>
-        <footer className="mt-10 break-before-avoid break-inside-avoid border-t border-line-strong pt-4 text-small text-muted">
+        <div className="flex flex-col gap-9 print:gap-5">{children}</div>
+        <footer className="mt-10 break-before-avoid break-inside-avoid border-t border-line-strong pt-4 text-small text-muted print:mt-4 print:pt-2">
           <p>
             {by === undefined ? null : `${t('reports.made', { date: format.dateTime(at), by })} `}
             {t('reports.zone', { zone: timeZone })}

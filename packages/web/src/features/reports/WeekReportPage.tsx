@@ -337,7 +337,7 @@ function CaseLine({ found }: { found: Case }) {
   const { t } = useTranslation();
   const { id, number, title, level, resolution, summary, owner } = found;
   return (
-    <li className="break-inside-avoid border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0">
+    <li className="break-inside-avoid border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0 print:py-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="min-w-0 break-words text-fg">
           <span className="font-mono text-muted">{number}</span>{' '}
@@ -374,7 +374,7 @@ function Rule({ rule }: { rule: WeekRule }) {
   const { title, level, alerts, hosts, falsePositives, explained, author, url, license } = rule;
   const counted = (count: number) => ({ count, value: format.number(count) });
   return (
-    <li className="break-inside-avoid border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0">
+    <li className="break-inside-avoid border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 print:py-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <SheetHeading below={2} className="min-w-0 font-bold break-words text-fg">
           {title}
