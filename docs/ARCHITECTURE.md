@@ -1610,6 +1610,7 @@ CREATE TABLE events_other PARTITION OF events DEFAULT;
 - **Retention** (`packages/server/src/retention.ts`). Every ten minutes the server removes the days that ended more than `EVENT_RETENTION_DAYS` ago, and then the oldest while all of them take more than `EVENT_RETENTION_GB`. Without either, events are never removed. Yesterday and today always stay. What is in `events_other` leaves when it arrived longer ago than the days kept. Nothing is removed in the first ten minutes after a start, and the log says at the start which days would go: without an archive (§8.8), a removed day does not come back. When everything from before today would leave at once, because the server was stopped for longer than the retention or its clock jumped, it stays until the server has had three days in a row, so a wrong clock does not erase the history.
 - **An alert keeps its events.** Removing a day moves the events an alert holds to `events_other`, where they stay as long as the alert does. The rest goes with the table, whose disk is given back at once.
 - **A day that ended has its indexes rebuilt** (S20b). An index that is filled event by event leaves its pages part empty, and built from all the events at once it takes a third less. Every ten minutes the server does it for one day, the newest that ended more than two hours ago, with `REINDEX TABLE CONCURRENTLY`: the day is read and written meanwhile, and a day of 70,000 events takes a few seconds. The comment of the day's table says that it is done, and with how many events, because a day that grows a fifth afterwards is done again. When the server stops, it stops it in PostgreSQL too. What that leaves halfway serves nothing, and the next time removes it.
+- **Its events are counted too** (S53), so that the numbers of a month do not go over all of them (§8.23).
 - **It is written down.** Each day removed is a row in the audit log, in the same transaction: action `events.expire`, no actor, the day as target, and how many events left, how many stay, the disk and the reason (`age`, `size`, or `restored` for a day that had been brought back, §8.8).
 - **Ids only grow.** An id begins with the millisecond it was made, so ids say when an event arrived, which `ts` does not: the counts of §8.3, the detector's position (§6.3) and the retention of `events_other` read it. When the server starts, new ids go on after the newest one stored, also if its clock was set back meanwhile (S12-R09). They do not follow one more than a day ahead of the clock, which comes from a clock that was wrong; the log then says how far behind the clock is.
 - **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, six a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past three months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so with the value to set, at the start and when days come back from the archive; `docker-compose.yml` sets 512, enough for two years.
@@ -2071,6 +2072,27 @@ CREATE TABLE account_identities (
   UNIQUE (tenant_id, issuer, subject)                 -- and nobody opens two
 );
 ```
+
+### 8.23 What the events of a day add up to (S53, migration 032)
+
+```sql
+CREATE TABLE event_day_counts (
+  day date PRIMARY KEY,                       -- in UTC, as the tables of the days
+  id uuid NOT NULL UNIQUE,                    -- which count it is
+  counted_at timestamptz NOT NULL,
+  slots integer[],                            -- events in each five minutes, 288 of them
+  addresses boolean NOT NULL, users boolean NOT NULL  -- whether the two lists have the day
+);
+CREATE TABLE event_day_addresses (day date, src_ip inet, events integer, PRIMARY KEY (day, src_ip));
+CREATE TABLE event_day_users (day date, user_name text, events integer, PRIMARY KEY (day, user_name));
+```
+
+The Overview says how many events there are in each hour or day of its range, and from which addresses and of which users. For the last thirty days that was going over every event of them. But a day that ended does not change, so it is counted once, two hours after it ends, by whoever looks after the days (§8.5), ten of them in each turn. `event-totals.ts` adds up the days that are whole in a range and counted, and reads the events of the rest: of today and of part of the first day. The week that a report is about is counted in the same way. The numbers are those that reading everything would give, and a test compares them over ranges, steps and clocks chosen at random.
+
+- **A count that is there is right.** Whoever stores events of a day before today takes its count away afterwards in the same transaction, and so does whoever removes a day or brings one back from the archive. To count a day, a row says first that it is being done and which count it is, while for a moment nobody writes in that day. Then its events are counted without stopping anybody. In the end the row gets the numbers if it is still the same one. If events came meanwhile it is not there, and the next turn counts the day again.
+- **Five minutes** are the shortest step of a chart, and every clock of the world is a whole number of them away from UTC. A range that is asked for with any other offset is read from the events.
+- **How many addresses there are is chosen by whoever attacks.** Of a day with more than 50,000, or with as many users, that list is not kept, and only its events are read as before.
+- **It can be lost.** All of it comes from `events`. The migration leaves the tables empty, and they fill in some hours.
 
 ## 9. HTTP API
 

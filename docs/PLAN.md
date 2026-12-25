@@ -1457,3 +1457,25 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S48.** The twenty-four hours of the roadmap in twenty-four hours, which need a machine that is only for that: a day of logs goes by in two hours here.
+
+## S53 — The numbers of a month
+
+**Depends on.** S19 for the days, S20b for the work that is done when one ends, and S48 for the size at which it matters ([decisions/S53.md](decisions/S53.md)).
+
+**Owns.** `packages/server/src/db/day-counts.ts` and `event-totals.ts`; migration 032; `packages/server/test/db/day-counts.test.ts`; and `docs/decisions/S53.md`.
+
+**Goal.** The Overview of thirty days answers in less than a second with many hosts, and says the same.
+
+**Build.**
+
+1. How many events each day that ended has, in each five minutes, from each address and of each user, counted once.
+2. The numbers of the Overview and of the report of a week from them, and from the events of the days that are not whole.
+3. The count of a day taken away by whatever changes its events, and made again.
+
+**Acceptance.**
+
+- For any range, step and clock the numbers are those that reading every event gives.
+- Events that come while a day is counted, before or after, are never left out.
+- The Overview of thirty days takes less than a second where it took four.
+- Storing events is no slower.
+- No gate drops.

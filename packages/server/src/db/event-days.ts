@@ -61,6 +61,27 @@ export function isLockFailure(err: unknown): boolean {
   return err instanceof Error && 'code' in err && (err.code === '55P03' || err.code === '40P01');
 }
 
+/**
+ * Take away what the events of these days (`2026-12-22`) add up to (S53, `day-counts.ts`), after
+ * changing them and in the same transaction. In that order: a count that began meanwhile either
+ * waited for the change or finds itself gone.
+ */
+export async function forgetCounts(client: PoolClient, days: readonly string[]): Promise<void> {
+  if (days.length === 0) return;
+  await client.query('DELETE FROM event_day_counts WHERE day = ANY($1::date[])', [days]);
+}
+
+/** The days of these events that can have been counted: those before today. */
+export function daysBefore(events: readonly { ts: string }[], nowMs: number): string[] {
+  const today = dayName(startOfDay(nowMs));
+  const days = new Set<string>();
+  for (const { ts } of events) {
+    const day = ts.slice(0, 10);
+    if (day < today) days.add(day);
+  }
+  return [...days];
+}
+
 /** Run `fn` in a transaction, as the only process that is changing the days. */
 export function changeDays<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
   return withTransaction(pool, async (client) => {
@@ -429,6 +450,9 @@ export function removeEventDay(
         WHERE id IN (SELECT event_id FROM alert_events)`,
     );
     await client.query(`DROP TABLE ${table}`);
+    await forgetCounts(client, [day]);
+    await client.query('DELETE FROM event_day_addresses WHERE day = $1', [day]);
+    await client.query('DELETE FROM event_day_users WHERE day = $1', [day]);
     const held = rowCount ?? 0;
     const removed: RemovedDay = { day, reason, events: all - held, kept: held, bytes };
     await recordAudit(
