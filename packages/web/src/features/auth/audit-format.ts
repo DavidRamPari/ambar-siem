@@ -10,9 +10,16 @@ export function actionKey<A extends AuditAction>(action: A): Underscored<A> {
   return action.replace('.', '_') as Underscored<A>;
 }
 
+/** The name of the key that a program did it with (S41), which is said beside the actor. */
+export function keyOf({ actor, details: { key } }: AuditEntry): string | undefined {
+  return actor !== null && typeof key === 'string' ? key : undefined;
+}
+
 /** `key=value` pairs; JSON for anything that is not a string. Rendered as text. */
-export function formatDetails(details: AuditEntry['details']): string {
-  return Object.entries(details)
+export function formatDetails(entry: AuditEntry): string {
+  const said = keyOf(entry) === undefined ? undefined : 'key';
+  return Object.entries(entry.details)
+    .filter(([key]) => key !== said)
     .map(([key, value]) => `${key}=${typeof value === 'string' ? value : JSON.stringify(value)}`)
     .join(' ');
 }

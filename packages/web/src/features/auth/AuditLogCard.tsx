@@ -10,6 +10,7 @@ import {
   isAuditAction,
   type AuditEntry,
 } from '@centinela/shared';
+import { clsx } from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -24,7 +25,7 @@ import { EmptyState, ErrorState, RefreshFailed, Updating } from '../../component
 import { useFormat } from '../../lib/format';
 import { usePhone } from '../../lib/media';
 import { RecordCheck } from './RecordCheck';
-import { actionKey, formatDetails, targetLink } from './audit-format';
+import { actionKey, formatDetails, keyOf, targetLink } from './audit-format';
 import { useAuditLog } from './hooks';
 
 export function AuditLogCard() {
@@ -57,6 +58,17 @@ export function AuditLogCard() {
     );
   };
 
+  /** A program did it, with a key of the person (S41). */
+  const keyText = (entry: AuditEntry, className: string) => {
+    const key = keyOf(entry);
+    return key === undefined ? null : (
+      <Truncate
+        text={t('auth.audit.withKey', { key })}
+        className={clsx('text-small text-muted', className)}
+      />
+    );
+  };
+
   // Fixed widths for the short columns; the details take what is left (S6 known gap).
   const columns: Array<Column<AuditEntry>> = [
     {
@@ -73,7 +85,14 @@ export function AuditLogCard() {
       id: 'actor',
       header: t('auth.audit.actor'),
       cell: (entry) =>
-        entry.actor ? <Truncate text={entry.actor} mono className="max-w-[9rem]" /> : <None />,
+        entry.actor ? (
+          <>
+            <Truncate text={entry.actor} mono className="max-w-[9rem]" />
+            {keyText(entry, 'max-w-[9rem]')}
+          </>
+        ) : (
+          <None />
+        ),
       className: 'w-36',
     },
     {
@@ -103,7 +122,7 @@ export function AuditLogCard() {
       id: 'details',
       header: t('auth.audit.details'),
       cell: (entry) => {
-        const details = formatDetails(entry.details);
+        const details = formatDetails(entry);
         return details ? <Truncate text={details} mono /> : <None />;
       },
       className: 'hidden @5xl:table-cell w-full max-w-0',
@@ -173,6 +192,7 @@ export function AuditLogCard() {
                             {entry.actor ? (
                               <Truncate text={entry.actor} mono className="max-w-[8rem]" />
                             ) : null}
+                            {keyText(entry, 'max-w-[12rem]')}
                             {entry.target ? targetText(entry, 'max-w-[12rem]') : null}
                           </span>
                         </span>

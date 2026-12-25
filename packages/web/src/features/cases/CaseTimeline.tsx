@@ -157,6 +157,11 @@ function EntryStep({ entry }: { entry: CaseEntry }) {
       </span>
       <div className="min-w-0">
         <p className="font-semibold break-words text-fg">{didText(t, entry)}</p>
+        {entry.key === undefined ? null : (
+          <p className="text-small break-words text-muted">
+            {t('auth.audit.withKey', { key: entry.key })}
+          </p>
+        )}
         {more}
       </div>
     </div>

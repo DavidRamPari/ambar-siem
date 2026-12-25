@@ -3,6 +3,9 @@ import {
   accountListSchema,
   accountSchema,
   accountWithPasswordSchema,
+  apiKeyCreatedSchema,
+  apiKeyListSchema,
+  apiKeySchema,
   auditPageSchema,
   ingestTokenCreatedSchema,
   ingestTokenListSchema,
@@ -14,6 +17,7 @@ import {
   setupStateSchema,
   type AccountCreateBody,
   type AccountUpdateBody,
+  type ApiKeyCreateBody,
   type ConfirmBody,
   type IngestTokenCreateBody,
   type LoginBody,
@@ -61,6 +65,14 @@ export const authApi = {
     apiRequest('/auth/second-factor/off', z.undefined(), { method: 'POST', json: body }),
   newRecoveryCodes: (body: ConfirmBody) =>
     apiRequest('/auth/recovery-codes', recoveryCodesSchema, { method: 'POST', json: body }),
+  listOwnKeys: (signal?: AbortSignal) => apiRequest('/auth/keys', apiKeyListSchema, { signal }),
+  createKey: (body: ApiKeyCreateBody) =>
+    apiRequest('/auth/keys', apiKeyCreatedSchema, { method: 'POST', json: body }),
+  revokeOwnKey: (id: string) =>
+    apiRequest(`/auth/keys/${enc(id)}/revoke`, apiKeySchema, { method: 'POST' }),
+  listKeys: (signal?: AbortSignal) => apiRequest('/keys', apiKeyListSchema, { signal }),
+  revokeKey: (id: string) =>
+    apiRequest(`/keys/${enc(id)}/revoke`, apiKeySchema, { method: 'POST' }),
   listAccounts: (signal?: AbortSignal) => apiRequest('/accounts', accountListSchema, { signal }),
   createAccount: (body: AccountCreateBody) =>
     apiRequest('/accounts', accountWithPasswordSchema, { method: 'POST', json: body }),
