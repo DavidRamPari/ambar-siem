@@ -214,12 +214,26 @@ export function newBodyOf(kind: DestinationKind, draft: Draft): Read<Destination
   );
 }
 
-/** The same for one that there is: when no secret is written, it keeps the one that it has. */
-export function changesOf(kind: DestinationKind, draft: Draft): Read<DestinationUpdateBody> {
-  const credentials = credentialsOf(kind, draft);
+/**
+ * The same for one that there is: when no secret is written, it keeps the one that it has. The
+ * password of a mail server is the exception when the server is another one than `before`: it
+ * was written for that one and the server does not take it to another, so it is asked for again,
+ * and a server that asks for no user gets none.
+ */
+export function changesOf(
+  kind: DestinationKind,
+  draft: Draft,
+  before?: Destination,
+): Read<DestinationUpdateBody> {
+  const written = credentialsOf(kind, draft);
+  const sameHost = (host: string) => host.toLowerCase() === draft.host.trim().toLowerCase();
+  const moved =
+    written === undefined && before?.kind === 'email' && !sameHost(before.settings.host);
+  const forgotten = moved && draft.username.trim() === '';
+  const credentials = forgotten ? { password: '' } : written;
   return read<DestinationUpdateBody>(
     destinationUpdateBodySchema,
     { ...common(kind, draft), ...(credentials && { credentials }) },
-    [],
+    moved && !forgotten ? ['password'] : [],
   );
 }

@@ -271,7 +271,7 @@ function Change({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const read = changesOf(kind, draft);
+    const read = changesOf(kind, draft, destination);
     setInvalid(read.invalid);
     const { body } = read;
     if (body === undefined) return;

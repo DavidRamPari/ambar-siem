@@ -401,6 +401,24 @@ describe('what is written', () => {
     }
   });
 
+  it('asks for the password again when the mail server is another one', () => {
+    const mail = mockDestinations().find(({ kind }) => kind === 'email');
+    if (mail?.kind !== 'email') throw new Error('no mailbox among the mocks');
+    const read = (changes: Partial<Draft>) =>
+      changesOf('email', { ...draftOf(mail), ...changes }, mail);
+    // The one that it has is of the server that it was written for, and is not taken to another.
+    expect(read({ host: 'smtp.another.example' }).invalid).toBe('password');
+    expect(read({ host: 'smtp.another.example', password: 'another' }).invalid).toBeUndefined();
+    // Another port, or another way to encrypt, is the same server.
+    expect(read({ port: '465', security: 'tls' }).invalid).toBeUndefined();
+    expect(read({ host: ' SMTP.example.org ' }).invalid).toBeUndefined();
+    // A server that asks for no user gets no password: the one that there was is forgotten.
+    expect(read({ host: 'relay.internal', username: '' }).body).toMatchObject({
+      credentials: { password: '' },
+    });
+    expect(read({ username: '' }).body).not.toHaveProperty('credentials');
+  });
+
   it('says the first thing to put right, in the order of the form', () => {
     const draft = emptyDraft('en');
     const first = (kind: Destination['kind'], changes: Partial<Draft>) =>
