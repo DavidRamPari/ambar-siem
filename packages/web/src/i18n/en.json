@@ -3053,7 +3053,7 @@
     },
     "gets": {
       "title": "What your program gets",
-      "explain": "A signed POST for each approval. The same one can come twice if the first answer was lost: webhook-id says which one it is. What comes in target was in a log, so take it as a value and never as a command.",
+      "explain": "A signed POST for each approval. The same one can come twice if the first answer was lost: webhook-id says which one it is. Answer 2xx only when it is done, because the case says so then. What comes in target was in a log, so take it as a value and never as a command.",
       "body": "Example of the body",
       "example": "A program in Python that blocks an address, to begin from"
     },

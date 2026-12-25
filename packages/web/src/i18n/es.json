@@ -3053,7 +3053,7 @@
     },
     "gets": {
       "title": "Qué recibe tu programa",
-      "explain": "Un POST firmado por cada aprobación. El mismo puede llegar dos veces si se perdió la primera respuesta: webhook-id dice cuál es. Lo que viene en target estaba en un registro, así que tómalo como un valor y nunca como una orden.",
+      "explain": "Un POST firmado por cada aprobación. El mismo puede llegar dos veces si se perdió la primera respuesta: webhook-id dice cuál es. Responde 2xx solo cuando esté hecho, porque eso dirá el caso. Lo que viene en target estaba en un registro, así que tómalo como un valor y nunca como una orden.",
       "body": "Ejemplo de lo que llega",
       "example": "Un programa en Python que bloquea una dirección, para empezar"
     },
