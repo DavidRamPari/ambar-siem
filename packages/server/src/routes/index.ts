@@ -19,6 +19,7 @@ import { createArchiveRouter } from './archive.js';
 import { createAttackRouter } from './attack.js';
 import { createCasesRouter } from './cases.js';
 import { createConnectorsRouter } from './connectors.js';
+import { createDestinationsRouter } from './destinations.js';
 import { createEntitiesRouter, createInventoryRouter } from './entities.js';
 import { createEventsRouter } from './events.js';
 import { createExceptionsRouter } from './exceptions.js';
@@ -64,6 +65,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createSearchesRouter(deps));
   router.use(createAlertsRouter(deps));
   router.use(createCasesRouter(deps));
+  router.use(createDestinationsRouter(deps));
   router.use(createRulesRouter(deps));
   router.use(createHuntsRouter(deps));
   router.use(createExceptionsRouter(deps));

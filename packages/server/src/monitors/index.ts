@@ -5,8 +5,8 @@
  * So they are outside the engine and outside its determinism guarantee, and tests run
  * them with an injected clock.
  *
- * One of them (S22) is about Centinela itself: its archive, which keeps the database from
- * growing.
+ * Two of them are about Centinela itself: its archive (S22), which keeps the database from
+ * growing, and its notifications (S34).
  *
  * A monitor must not take Centinela's own absence for a host's: the runner raises nothing
  * until its runs have followed each other for `MONITOR_GRACE_MS` since it started, since
@@ -17,13 +17,16 @@ import type { Pool } from 'pg';
 import { hostStates } from '../db/hosts.js';
 import type { AlertPublisher, AlertSink } from '../pipeline/types.js';
 import type { EventArchive } from '../archive/index.js';
+import { failingDestinations } from '../notify/store.js';
 import { ARCHIVE_STUCK, archiveStuckCandidates } from './archive-stuck.js';
 import { HOST_SILENT, silentHostCandidates } from './host-silent.js';
+import { NOTICES_STUCK, noticesStuckCandidates } from './notices-stuck.js';
 
 export { ARCHIVE_STUCK } from './archive-stuck.js';
 export { HOST_SILENT } from './host-silent.js';
+export { NOTICES_STUCK } from './notices-stuck.js';
 
-export const MONITORS: readonly MonitorMeta[] = [HOST_SILENT, ARCHIVE_STUCK];
+export const MONITORS: readonly MonitorMeta[] = [HOST_SILENT, ARCHIVE_STUCK, NOTICES_STUCK];
 
 const BY_ID: ReadonlyMap<string, MonitorMeta> = new Map(MONITORS.map((m) => [m.id, m]));
 
@@ -119,6 +122,8 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
     const hosts = await hostStates(options.pool, at);
     const silences = await lastRaised(options.pool, HOST_SILENT.id);
     const stuck = await lastRaised(options.pool, ARCHIVE_STUCK.id);
+    const failing = await failingDestinations(options.pool);
+    const untold = await lastRaised(options.pool, NOTICES_STUCK.id);
     if (watchedMs < graceMs) return 0;
     const candidates = [
       ...silentHostCandidates(hosts, silences, at),
@@ -127,6 +132,7 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
         stuck.get(ARCHIVE_STUCK.id),
         at,
       ),
+      ...noticesStuckCandidates(failing, untold, at),
     ];
     if (candidates.length === 0) return 0;
     const { created, updated } = await options.sink.upsert(candidates);

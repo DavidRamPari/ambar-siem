@@ -15,6 +15,8 @@ import { createEventArchive } from '../../src/archive/index.js';
 import { createHunts } from '../../src/hunts.js';
 import { createIndicatorRunner, createIndicators } from '../../src/indicators/index.js';
 import { createLogger } from '../../src/logger.js';
+import { DeliveryFailure } from '../../src/notify/failure.js';
+import { createNotifier, type NotifierOptions } from '../../src/notify/index.js';
 import { createPipeline, type PipelineOptions } from '../../src/pipeline/index.js';
 import { createRuleCatalog } from '../../src/pipeline/rule-catalog.js';
 import { repoRoot } from '../../src/paths.js';
@@ -40,6 +42,8 @@ export interface TestAppOptions {
   connectorFetch?: Fetch;
   /** The clock connectors read (S17). */
   connectorNow?: () => Date;
+  /** The network and the clock of the notifications (S34); by default every request fails. */
+  notifier?: Pick<NotifierOptions, 'fetch' | 'mail' | 'now'>;
   /** Where the server logs, to read what it wrote; by default the configured level, stdout. */
   logStream?: DestinationStream;
   /** What searches may take of the database (S20). */
@@ -95,6 +99,14 @@ export function createTestApp(options: TestAppOptions) {
     config,
     logger,
     pool: options.pool,
+    notifier: createNotifier({
+      pool: options.pool,
+      sessionSecret: config.sessionSecret,
+      log: logger,
+      fetch: noNetwork,
+      mail: () => Promise.reject(new DeliveryFailure('unreachable')),
+      ...options.notifier,
+    }),
     pipeline,
     rules,
     hunts: createHunts({

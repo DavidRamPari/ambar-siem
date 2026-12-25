@@ -19,6 +19,7 @@ import { createLogger } from './logger.js';
 import { MONITOR_GRACE_MS, createMonitorRunner } from './monitors/index.js';
 import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
 import { createRuleCatalog } from './pipeline/rule-catalog.js';
+import { createNotifier } from './notify/index.js';
 import { createSseHub } from './realtime/hub.js';
 import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
@@ -132,10 +133,13 @@ const indicatorRunner = createIndicatorRunner({
 const countries = createCountries(config.countryDatabase, {
   onError: (err) => logger.warn({ err }, 'the database of countries cannot be read'),
 });
+// Who is told about new alerts and cases (ARCHITECTURE §7.4).
+const notifier = createNotifier({ pool, sessionSecret: config.sessionSecret, log: logger });
 const app = createApp({
   config,
   logger,
   pool,
+  notifier,
   pipeline,
   rules,
   hunts,
@@ -196,6 +200,7 @@ logger.info(
 );
 await connectors.start();
 indicatorRunner.start();
+notifier.start();
 
 // The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
 // past the retention, never in the first ten minutes.
@@ -245,6 +250,7 @@ const shutdown = createShutdown({
     await hunts.close();
     await indicatorRunner.stop();
     await monitors.stop();
+    await notifier.stop();
     await retention.stop();
     await archive.stop();
     pipeline.stop();

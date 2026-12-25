@@ -28,6 +28,7 @@ import {
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import { queueCaseEntry } from '../notify/queue.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
 import { SqlParams, whereClause } from './sql.js';
 
@@ -264,7 +265,7 @@ export async function casesNear(db: Queryable, alert: Alert): Promise<CaseLink[]
 // What changes a case
 // ---------------------------------------------------------------------------
 
-/** A row more in what was done. */
+/** A row more in what was done, which whoever has to know is told (S34). */
 export async function writeEntry(
   client: PoolClient,
   caseId: string,
@@ -272,11 +273,13 @@ export async function writeEntry(
   action: CaseAction,
   now: Date,
 ): Promise<void> {
+  const id = uuidv7();
   await client.query(
     `INSERT INTO case_entries (tenant_id, id, case_id, at, made_by, action)
      VALUES ($1, $2, $3, $4, $5, $6)`,
-    [DEFAULT_TENANT_ID, uuidv7(), caseId, now, by, JSON.stringify(action)],
+    [DEFAULT_TENANT_ID, id, caseId, now, by, JSON.stringify(action)],
   );
+  await queueCaseEntry(client, id, action.kind, now);
   await client.query('UPDATE cases SET updated_at = $3 WHERE tenant_id = $1 AND id = $2', [
     DEFAULT_TENANT_ID,
     caseId,

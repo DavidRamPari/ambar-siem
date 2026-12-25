@@ -1,0 +1,87 @@
+/**
+ * A POST to a destination (S34). As with the connectors (S17-07), what answers is not trusted:
+ * there is a time limit, a redirect is never followed, since it would take the message to an
+ * address that nobody wrote, and of the answer only its status is kept, and a little of its
+ * body for the kinds that say something there.
+ */
+import type { DeliveryErrorCode } from '@centinela/shared';
+import { retryAfterMs, type Fetch } from '../connectors/http.js';
+import { version } from '../version.js';
+import { DeliveryFailure, connectionFailure } from './failure.js';
+
+export const SEND_TIMEOUT_MS = 15_000;
+/** What is read of an answer; the ones that say something are far shorter. */
+const MAX_ANSWER_CHARS = 4096;
+
+function codeFor(status: number): DeliveryErrorCode {
+  if (status === 408 || status === 429) return 'busy';
+  if (status === 401 || status === 403) return 'not_allowed';
+  if (status === 404 || status === 410) return 'gone';
+  return status >= 500 ? 'failing' : 'refused';
+}
+
+export interface Answer {
+  status: number;
+  ok: boolean;
+  text: string;
+  retryAfterMs: number | undefined;
+}
+
+/** The first characters of a body; the rest is not read. */
+async function firstChars(response: Response): Promise<string> {
+  if (response.body === null) return '';
+  const decoder = new TextDecoder();
+  let text = '';
+  // Leaving the loop cancels what is left of the body.
+  for await (const chunk of response.body as AsyncIterable<Uint8Array>) {
+    text += decoder.decode(chunk, { stream: true });
+    if (text.length >= MAX_ANSWER_CHARS) break;
+  }
+  return text.slice(0, MAX_ANSWER_CHARS);
+}
+
+export interface PostOptions {
+  fetch: Fetch;
+  url: string;
+  body: string;
+  headers?: Record<string, string>;
+  now: Date;
+  signal?: AbortSignal | undefined;
+}
+
+/** Sends `body`, which is JSON, and says what was answered, whatever it is. */
+export async function post(options: PostOptions): Promise<Answer> {
+  const timeout = AbortSignal.timeout(SEND_TIMEOUT_MS);
+  try {
+    const response = await options.fetch(options.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'User-Agent': `Ambar/${version}`,
+        ...options.headers,
+      },
+      body: options.body,
+      signal: options.signal === undefined ? timeout : AbortSignal.any([timeout, options.signal]),
+      redirect: 'manual',
+    });
+    return {
+      status: response.status,
+      ok: response.status >= 200 && response.status < 300,
+      text: await firstChars(response),
+      retryAfterMs: retryAfterMs(response.headers.get('retry-after'), options.now),
+    };
+  } catch (err) {
+    throw connectionFailure(err);
+  }
+}
+
+/** The failure that an answer is, unless it is a good one. */
+export function failureOf(answer: Answer, code?: DeliveryErrorCode): DeliveryFailure {
+  return new DeliveryFailure(code ?? codeFor(answer.status), answer.status, answer.retryAfterMs);
+}
+
+/** Sends `body`; anything that is not a 2xx is a failure. */
+export async function postOrFail(options: PostOptions): Promise<void> {
+  const answer = await post(options);
+  if (!answer.ok) throw failureOf(answer);
+}
