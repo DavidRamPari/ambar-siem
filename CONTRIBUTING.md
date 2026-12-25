@@ -19,7 +19,7 @@ These are small and self-contained. The first four are known gaps listed in the 
 - The alerts table shows Windows users without their domain; the alert page already shows it.
 - The Overview stops counting at "200+" new alerts; an exact count needs a small API change.
 - Chart axis width is estimated from the label length instead of measured.
-- Firefox has not been reviewed; Chromium and WebKit have.
+- Firefox and Safari have not been looked at with the design of today; Chromium has.
 - More message patterns for the Linux auth log, each with its test.
 
 ## Setting up
