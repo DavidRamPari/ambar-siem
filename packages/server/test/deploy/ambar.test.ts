@@ -31,7 +31,7 @@ import { TEST_AUTHORITY, TEST_AUTHORITY_FINGERPRINT } from '../helpers/certifica
 const FAKE_DOCKER = `#!/bin/bash
 printf '%s\\n' "$*" >> "$FAKE/calls"
 case "$*" in
-  *' up --detach '*) echo "$PROXY_CONFIGURATION" >> "$FAKE/proxies" ;;
+  *' up --detach '*) echo "$PROXY_CONFIGURATION" >> "$FAKE/proxies"; : > "$FAKE/database"; rm -f "$FAKE/stopped" ;;
   'info --format'*) echo "$FAKE" ;;
   'volume inspect ambar_database') [ -e "$FAKE/database" ] ;;
   *' exec -T proxy cat '*) cat "$FAKE/root.crt" ;;
@@ -42,7 +42,7 @@ case "$*" in
   *' run --rm --no-deps -T backup now') [ ! -e "$FAKE/bad-copy" ] ;;
   *' run --rm --no-deps -T backup restore '*) echo "$BACKUP_DIR" > "$FAKE/restored-from"; [ ! -e "$FAKE/bad-copy" ] ;;
   *' exec -T backup bash /ambar/backup.sh last') cat "$FAKE/last" ;;
-  *' exec -T postgres psql '*) cat "$FAKE/migration" ;;
+  *' exec -T postgres psql '*) [ ! -e "$FAKE/stopped" ] && cat "$FAKE/migration" ;;
   *' run --rm --no-deps -T proxy tar '*) cat > "$FAKE/given" ;;
 esac
 `;
@@ -136,6 +136,11 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   }
   const install = (...args: string[]) =>
     ambar(['install', '--host', 'siem.lan', '--port', port, '--copies', copies(), ...args]);
+  /** As `compose down --volumes` and deleting its settings: nothing of it is left. */
+  const uninstall = async () => {
+    await rm(join(folder, 'deploy', '.env'));
+    await rm(join(fake, 'database'));
+  };
   const copies = () => join(folder, 'copies of ambar');
   const calls = async () => (await readFile(join(fake, 'calls'), 'utf8')).trim().split('\n');
   async function settings(): Promise<Record<string, string>> {
@@ -235,7 +240,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   it('makes other secrets each time', async () => {
     await install();
     const first = await settings();
-    await rm(join(folder, 'deploy', '.env'));
+    await uninstall();
     await install();
     const second = await settings();
     for (const name of [
@@ -324,7 +329,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     // It was given, and not taken from the proxy.
     expect((await calls()).some((call) => call.includes('proxy cat'))).toBe(false);
 
-    await rm(join(folder, 'deploy', '.env'));
+    await uninstall();
     await install(...files);
     expect((await settings())['HTTPS_CA_FILE']).toBe('');
   });
@@ -501,6 +506,38 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect((await steps()).at(-1)).toBe('run backup now');
       await ambar(['apply', '--without-copy']);
       expect((await steps()).at(-1)).toMatch(/^up /);
+    });
+
+    it('takes one before the change also when Ámbar was stopped to put the new version', async () => {
+      await install();
+      // "Stop it, bring the new version, start it." A database that is stopped does not say which
+      // changes it has, and that was taken for a new installation: no copy, and not a word.
+      await ambar(['compose', 'stop']);
+      await write('stopped', '');
+      await write('migration', '010_events-by-day\n');
+      const { out, code } = await ambar(['apply']);
+      expect(out).toContain('This version changes the database, so a copy goes first.');
+      expect(code).toBe(0);
+      expect((await steps()).slice(-4)).toEqual([
+        'up postgres',
+        'build',
+        'run backup now',
+        'up --wait-timeout 3600 --remove-orphans',
+      ]);
+    });
+
+    it('does not start a version of before on a database that a newer one changed', async () => {
+      await install();
+      const before = (await steps()).length;
+      // After `git checkout` of an older version, `apply` and not `restore`.
+      await write('migration', '999_of-the-future\n');
+      const { out, code } = await ambar(['apply']);
+      expect(code).toBe(1);
+      expect(out).toContain('was changed by a newer version of Ámbar');
+      expect(out).toContain('999_of-the-future');
+      expect(out).toContain('./deploy/ambar restore');
+      // What runs, which is the newer one, is left as it is.
+      expect((await steps()).slice(before)).toEqual([]);
     });
 
     it('does not mix those of two installations', async () => {

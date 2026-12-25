@@ -429,28 +429,45 @@ TEXT
 }
 
 start_ambar() {
+  local has
+  has=$(stored_migration) || exit 1
+  # A version of before cannot read a database that a newer one changed, and would start on it
+  # without a word: it only looks for changes that it has and the database does not.
+  if [ -n "$has" ] && [ ! -f "$HERE/../packages/server/migrations/$has.sql" ]; then
+    fail \
+      "The database was changed by a newer version of Ámbar than the one in this folder (its last change is $has), and this one cannot read it. Nothing was touched. To go on with the newer one: git pull. To go back to this one, bring back the copy of before that change: ./deploy/ambar restore" \
+      "La base de datos la cambió una versión de Ámbar más nueva que la de esta carpeta (su último cambio es $has), y esta no puede leerla. No se tocó nada. Para seguir con la más nueva: git pull. Para volver a esta, trae la copia de antes de ese cambio: ./deploy/ambar restore"
+  fi
   compose build --pull || fail \
     "It could not be built; the reason is above. When it is solved: ./deploy/ambar apply" \
     "No se pudo construir; el motivo está arriba. Cuando esté resuelto: ./deploy/ambar apply"
-  copy_before_change
+  # And a newer one cannot be undone, so there is a copy to go back with.
+  if [ -n "$has" ] && [ "$has" != "$(last_migration)" ] && [ -z "${WITHOUT_COPY:-}" ]; then
+    title "This version changes the database, so a copy goes first." \
+      "Esta versión cambia la base de datos, así que antes va una copia."
+    take_copy || fail \
+      "Without a good copy there is no way back. When it is solved: ./deploy/ambar apply. To go on without one: ./deploy/ambar apply --without-copy" \
+      "Sin una copia buena no hay vuelta atrás. Cuando esté resuelto: ./deploy/ambar apply. Para seguir sin ella: ./deploy/ambar apply --without-copy"
+  fi
   compose up --detach --wait --wait-timeout 3600 --remove-orphans || fail \
     "It did not start: ./deploy/ambar check says what is missing. When it is solved: ./deploy/ambar apply" \
     "No arrancó: ./deploy/ambar check dice qué falta. Cuando esté resuelto: ./deploy/ambar apply"
   [ "$(setting CERTIFICATE)" != own-authority ] || copy_authority
 }
 
-# A version of before cannot read a database that a newer one changed, so there is a copy to go
-# back with.
-copy_before_change() {
-  local has
-  has=$(compose exec -T postgres psql -U ambar -d ambar -Atc \
-    "SELECT name FROM pgmigrations ORDER BY run_on DESC, id DESC LIMIT 1" 2>/dev/null) || return 0
-  [ -n "$has" ] && [ "$has" != "$(last_migration)" ] && [ -z "${WITHOUT_COPY:-}" ] || return 0
-  title "This version changes the database, so a copy goes first." \
-    "Esta versión cambia la base de datos, así que antes va una copia."
-  take_copy || fail \
-    "Without a good copy there is no way back. When it is solved: ./deploy/ambar apply. To go on without one: ./deploy/ambar apply --without-copy" \
-    "Sin una copia buena no hay vuelta atrás. Cuando esté resuelto: ./deploy/ambar apply. Para seguir sin ella: ./deploy/ambar apply --without-copy"
+# The last change that the database of this machine has. Nothing for a new installation, which has
+# no database yet, and for a database in which Ámbar never started.
+stored_migration() {
+  local asks=(compose exec -T postgres psql -U ambar -d ambar -Atc
+    'SELECT name FROM pgmigrations ORDER BY run_on DESC, id DESC LIMIT 1')
+  docker volume inspect ambar_database >/dev/null 2>&1 || return 0
+  "${asks[@]}" 2>/dev/null && return
+  # It is stopped, as when somebody stops Ámbar to put a new version, and it is asked all the same:
+  # a database that does not answer is not one that has nothing to lose.
+  compose up --detach --wait postgres >&2 || fail \
+    "The database does not start: ./deploy/ambar compose logs postgres" \
+    "La base de datos no arranca: ./deploy/ambar compose logs postgres"
+  "${asks[@]}" 2>/dev/null || true
 }
 
 take_copy() { compose run --rm --no-deps -T backup now </dev/null; }
