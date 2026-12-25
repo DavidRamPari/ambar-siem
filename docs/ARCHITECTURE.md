@@ -58,7 +58,8 @@ flowchart LR
 ```text
 centinela/
   CLAUDE.md                    instructions for Claude sessions
-  docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY, INSTALL
+  docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY, INSTALL, GUIDE
+    api/  openapi.json         the reference of the API, written by `npm run api:reference` (S47)
   data/mitre-attack/           compact ATT&CK tactics and techniques (from mitre/cti)
   rules/
     sigma/                     vendored SigmaHQ subset (DRL 1.1) + regression samples, written by `npm run rules:update` (S31)
@@ -95,6 +96,7 @@ centinela/
     collector/                 syslog collector: listeners, framing, disk spool, forwarder (S16)
   deploy/                      the installer for an organization: ambar, its Docker Compose file, the HTTPS proxy (S43, INSTALL.md) and the copies (backup.sh, S45)
   scripts/                     cloud-session-start.sh, demo helpers
+    api-reference/             the reference of the API, from the list of endpoints and the schemas (S47)
     captures/                  sanitized captures of what shippers send, and how to record one (S14)
   tools/content-pack/          Python tool using the Claude Message Batches API
 ```
@@ -1965,6 +1967,8 @@ CREATE TABLE backups (
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
 
+The reference has every field of every endpoint, with who can use it: [api/](api/README.md), and [openapi.json](openapi.json) for programs. `npm run api:reference` makes both from the list in `packages/shared/src/endpoints.ts` and from the schemas, and the tests hold the answers of the server against it (S47). The table below says what each one is for and what is decided about it.
+
 | Method and path | Purpose | Main parameters | Response |
 | --- | --- | --- | --- |
 | `GET /api/health` | liveness and database check | — | `{ status, db, version }` |
@@ -2194,6 +2198,7 @@ Either way somebody can always enter: the last administrator who can cannot be d
 | Captures | Vitest + real PostgreSQL | each sanitized capture in `scripts/captures/captures.json` through the ingest endpoint, with the accepted lines and alerts it must give; no address, SID, e-mail address or SSH key fingerprint outside the placeholders (S14) |
 | UI | Vitest + React Testing Library + MSW | filters, triage actions, i18n parity, hostile strings |
 | Collector | Vitest, real sockets, certificates made with `openssl` in the test | framing, TLS, allowed networks, the hosts and certificate names of senders, limits, the spool across an outage and a restart; end to end with the server (S16) |
+| Reference | in every test of the server | each JSON answer of the API, and each query and body that it took, is read with the schema that the reference says for that endpoint and status, and nothing can be missing or be more (S47, `test/helpers/reference.ts`) |
 | Hostile input | Vitest | XML with entities, a DOCTYPE, deep nesting and a megabyte of attributes rejected within a time bound, and an event that ends early read up to the cut within it (S15, `test/parsers/sysmon-linux-xml.test.ts`, `sysmon-linux-cut.test.ts`) |
 | Connectors | Vitest + real PostgreSQL, an injected `fetch` and clock | pages built from Microsoft's documented format, and 32 anonymized records of a trial tenant (S17-T01), replayed through the connector: every record stored once across restarts, a failed transaction and failed pages; backoff, `Retry-After` and lost content without waiting; the token kept to the tenant's feed; no credential in any answer, audit row or log line (S17). `m365-network.test.ts` talks to HTTP servers on the test machine through Node's own `fetch`: redirects, answers without end and compressed ones (S17 review) |
 
