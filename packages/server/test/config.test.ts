@@ -423,6 +423,43 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('how the server itself is (S46)', () => {
+    it('gives metrics to nobody until there is a token for them', () => {
+      expect(loadConfig({}).metricsToken).toBeNull();
+      expect(loadConfig({ METRICS_TOKEN: ' ' }).metricsToken).toBeNull();
+      expect(loadConfig({ METRICS_TOKEN: 'for-prometheus' }).metricsToken).toBe('for-prometheus');
+    });
+
+    it('wants a long one in production', () => {
+      const production = {
+        NODE_ENV: 'production',
+        INGEST_TOKEN: strongToken,
+        DATABASE_URL: productionDb,
+        ...productionAuth,
+      };
+      expect(() => loadConfig({ ...production, METRICS_TOKEN: 'for-prometheus' })).toThrow(
+        /METRICS_TOKEN: must be at least 32 characters/,
+      );
+      expect(loadConfig({ ...production, METRICS_TOKEN: 'm'.repeat(32) }).metricsToken).toBe(
+        'm'.repeat(32),
+      );
+      expect(loadConfig(production).metricsToken).toBeNull();
+    });
+
+    it('looks at the disk where the program is unless it is told another', () => {
+      expect(loadConfig({}).databaseDisk).toBe(resolve(repoRoot));
+      const elsewhere = resolve('/var/lib/postgresql');
+      expect(loadConfig({ DATABASE_DISK: elsewhere }).databaseDisk).toBe(elsewhere);
+    });
+
+    it('takes the token from Docker Compose', () => {
+      const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
+        services: { server: { environment: Record<string, string> } };
+      };
+      expect(compose.services.server.environment['METRICS_TOKEN']).toBe('${METRICS_TOKEN:-}');
+    });
+  });
+
   it('never includes secret values in error messages', () => {
     const secret = 'short-but-secret';
     try {

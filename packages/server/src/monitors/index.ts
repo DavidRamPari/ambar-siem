@@ -5,8 +5,8 @@
  * So they are outside the engine and outside its determinism guarantee, and tests run
  * them with an injected clock.
  *
- * Two of them are about Centinela itself: its archive (S22), which keeps the database from
- * growing, and its notifications (S34).
+ * The others are about Centinela itself: its archive (S22), which keeps the database from
+ * growing, its notifications (S34), its disk, and what it cannot take, read or date (S46).
  *
  * A monitor must not take Centinela's own absence for a host's: the runner raises nothing
  * until its runs have followed each other for `MONITOR_GRACE_MS` since it started, since
@@ -15,18 +15,29 @@
 import type { MonitorMeta } from '@centinela/shared';
 import type { Pool } from 'pg';
 import { hostStates } from '../db/hosts.js';
+import { signsNow } from '../health/store.js';
 import type { AlertPublisher, AlertSink } from '../pipeline/types.js';
 import type { EventArchive } from '../archive/index.js';
 import { failingDestinations } from '../notify/store.js';
 import { ARCHIVE_STUCK, archiveStuckCandidates } from './archive-stuck.js';
 import { HOST_SILENT, silentHostCandidates } from './host-silent.js';
 import { NOTICES_STUCK, noticesStuckCandidates } from './notices-stuck.js';
+import { DISK_LOW, HOST_LATE, INGEST_BUSY, LINES_UNREAD, ownSignCandidates } from './own-signs.js';
 
 export { ARCHIVE_STUCK } from './archive-stuck.js';
 export { HOST_SILENT } from './host-silent.js';
 export { NOTICES_STUCK } from './notices-stuck.js';
+export { DISK_LOW, HOST_LATE, INGEST_BUSY, LINES_UNREAD } from './own-signs.js';
 
-export const MONITORS: readonly MonitorMeta[] = [HOST_SILENT, ARCHIVE_STUCK, NOTICES_STUCK];
+export const MONITORS: readonly MonitorMeta[] = [
+  HOST_SILENT,
+  ARCHIVE_STUCK,
+  NOTICES_STUCK,
+  DISK_LOW,
+  INGEST_BUSY,
+  LINES_UNREAD,
+  HOST_LATE,
+];
 
 const BY_ID: ReadonlyMap<string, MonitorMeta> = new Map(MONITORS.map((m) => [m.id, m]));
 
@@ -79,14 +90,17 @@ export interface MonitorRunnerOptions {
 }
 
 /**
- * When each dedup key of a monitor last raised or added to an alert: its alerts' newest
+ * When each dedup key of some monitors last raised or added to an alert: its alerts' newest
  * `last_seen`, which a monitor sets to the wall clock of the run that raised it.
  */
-export async function lastRaised(pool: Pool, monitorId: string): Promise<Map<string, Date>> {
+export async function lastRaised(
+  pool: Pool,
+  ...monitorIds: readonly string[]
+): Promise<Map<string, Date>> {
   const { rows } = await pool.query<{ dedup_key: string; last_seen: Date }>(
     `SELECT dedup_key, max(last_seen) AS last_seen FROM alerts
-      WHERE rule_id = $1 AND rule_type = 'system' GROUP BY dedup_key`,
-    [monitorId],
+      WHERE rule_id = ANY($1) AND rule_type = 'system' GROUP BY dedup_key`,
+    [monitorIds],
   );
   return new Map(rows.map((row) => [row.dedup_key, row.last_seen]));
 }
@@ -124,6 +138,14 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
     const stuck = await lastRaised(options.pool, ARCHIVE_STUCK.id);
     const failing = await failingDestinations(options.pool);
     const untold = await lastRaised(options.pool, NOTICES_STUCK.id);
+    const signs = await signsNow(options.pool, at);
+    const told = await lastRaised(
+      options.pool,
+      DISK_LOW.id,
+      INGEST_BUSY.id,
+      LINES_UNREAD.id,
+      HOST_LATE.id,
+    );
     if (watchedMs < graceMs) return 0;
     const candidates = [
       ...silentHostCandidates(hosts, silences, at),
@@ -133,6 +155,7 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
         at,
       ),
       ...noticesStuckCandidates(failing, untold, at),
+      ...ownSignCandidates(signs, told, at),
     ];
     if (candidates.length === 0) return 0;
     const { created, updated } = await options.sink.upsert(candidates);

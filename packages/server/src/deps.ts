@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import type { Connectors } from './connectors/index.js';
 import type { Countries } from './context/countries.js';
 import type { SearchLimits } from './db/search-reader.js';
+import type { Health } from './health/index.js';
 import type { Hunts } from './hunts.js';
 import type { IndicatorRunner, Indicators } from './indicators/index.js';
 import type { Logger } from './logger.js';
@@ -31,6 +32,8 @@ export interface AppDeps {
   notifier: Notifier;
   /** Tells the programs of the organization what somebody approved (S36). */
   responder: Responder;
+  /** How the server itself is (S46). */
+  health: Health;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */
   connectors?: Connectors;
   /** In which country an address is (S28); absent, none is shown. */

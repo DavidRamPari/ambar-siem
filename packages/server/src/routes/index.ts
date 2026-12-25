@@ -1,6 +1,7 @@
 /**
  * Router registry: every `/api` route is mounted here, in this order:
- * health → ingest (own body parsers, limits and credentials) → auth (sign-in is public) →
+ * health and metrics (a token of their own) → ingest (own body parsers, limits and
+ * credentials) → auth (sign-in is public) →
  * session guard and CSRF check → rules of the dashboard and the inventory (longer bodies) →
  * JSON body parser → resource routers.
  *
@@ -35,6 +36,7 @@ import { createResponseRouter } from './response.js';
 import { createRulesRouter } from './rules.js';
 import { createSearchesRouter } from './searches.js';
 import { createStatsRouter } from './stats.js';
+import { createMetricsRouter, createStatusRouter } from './status.js';
 import { createStreamRouter } from './stream.js';
 
 /** Largest JSON body the API accepts (triage notes, bulk id lists). */
@@ -43,6 +45,7 @@ export const JSON_BODY_LIMIT = '100kb';
 /** For no role in particular: without a session, or for whoever has one. */
 const OPEN_ROUTES: ReadonlySet<string> = new Set([
   'GET /health',
+  'GET /metrics',
   'POST /ingest',
   'POST /auth/login',
   'GET /auth/me',
@@ -57,6 +60,7 @@ const OPEN_ROUTES: ReadonlySet<string> = new Set([
 export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   const router = Router();
   router.use(createHealthRouter(deps));
+  router.use(createMetricsRouter(deps));
   router.use(createIngestRouter(deps, auth));
   router.use(auth.authRouter);
   router.use(auth.requireSession(), auth.requireCsrf);
@@ -78,6 +82,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createArchiveRouter(deps));
   router.use(createPlaybookRouter(deps));
   router.use(createStatsRouter(deps));
+  router.use(createStatusRouter(deps));
   router.use(createAttackRouter(deps));
   router.use(createHostsRouter(deps));
   router.use(createEntitiesRouter(deps));

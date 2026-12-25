@@ -62,6 +62,7 @@ describe('migrations', () => {
       'event_restores',
       'events',
       'events_other',
+      'health_samples',
       'hosts',
       'hunts',
       'indicator_lists',
@@ -1218,5 +1219,37 @@ describe('migration 025: tasks and actions (S36)', () => {
     expect(rows).toEqual([{ actions: null, runs: null, tasks: null, cases: 1, said: 1 }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['025_response']);
     await expect(getCase(db.pool, id)).resolves.toMatchObject({ waitingActions: 0 });
+  });
+});
+
+describe('migration 026: how the server itself is (S46)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('has one sample for each moment, and a disk whole or not at all', async () => {
+    const add = (at: string, free: number | null, total: number | null) =>
+      db.pool.query(
+        `INSERT INTO health_samples (at, events, rejected, refused, busy_ms, evaluated, rules_ms,
+                                     waiting, held_alerts, database_bytes, disk_free, disk_total,
+                                     memory_bytes)
+         VALUES ($1, 0, 0, 0, 0, 0, 0, 0, 0, 1, $2, $3, 1)`,
+        [at, free, total],
+      );
+    await add('2026-12-25T10:00:00Z', 1, 2);
+    await add('2026-12-25T10:01:00Z', null, null);
+    await expect(add('2026-12-25T10:01:00Z', 1, 2)).rejects.toMatchObject({ code: '23505' });
+    await expect(add('2026-12-25T10:02:00Z', 1, null)).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('goes down and up again, and takes nothing else with it', async () => {
+    await downPast(db, '026_health');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('health_samples') AS samples, to_regclass('case_tasks')::text AS tasks`,
+    );
+    expect(rows).toEqual([{ samples: null, tasks: 'case_tasks' }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['026_health']);
   });
 });

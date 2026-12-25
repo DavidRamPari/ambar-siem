@@ -1,0 +1,466 @@
+/**
+ * How Ámbar itself is (S46, ARCHITECTURE §7.7). Each minute it writes down what it took in, how
+ * long the rules needed, the size of the database, the room of its disk and what is wrong. From
+ * that come the page of Health, the metrics and three of the monitors.
+ *
+ * It reads the wall clock and is outside the detection engine: no alert of a rule depends on it.
+ */
+import {
+  MAX_STATUS_HOSTS,
+  STATUS_PROBLEM_CODES,
+  type Disk,
+  type Status,
+  type StatusProblem,
+} from '@centinela/shared';
+import type { Pool } from 'pg';
+import type { EventArchive } from '../archive/index.js';
+import { failingConnectors } from '../connectors/store.js';
+import type { Connectors } from '../connectors/index.js';
+import { isDatabaseAway } from '../db/away.js';
+import { dayName, readEventDays, type RetentionPolicy } from '../db/event-days.js';
+import { hostStates, type HostState } from '../db/hosts.js';
+import { createFailureLog } from '../failure-log.js';
+import type { Logger } from '../logger.js';
+import { failingDestinations } from '../notify/store.js';
+import type { Pipeline } from '../pipeline/orchestrator.js';
+import type { RuleCatalog } from '../pipeline/rule-catalog.js';
+import { version } from '../version.js';
+import { diskRoom, type DiskRoom } from './disk.js';
+import { metricsText, type Metric } from './metrics.js';
+import {
+  createRefusals,
+  createUnread,
+  daysLeft,
+  DISK_LOW_SIGN,
+  INGEST_BUSY_SIGN,
+  isDiskLow,
+  lagNow,
+  lateHosts,
+  signOfLate,
+  signOfUnread,
+  type StreamCount,
+} from './signs.js';
+import {
+  databaseBytes,
+  forgetSamples,
+  growthPerDay,
+  insertSample,
+  lastArrival,
+  readHistory,
+  streamCounts,
+  type Sample,
+} from './store.js';
+
+export const HEALTH_INTERVAL_MS = 60_000;
+/** What fails for less than this may only be somebody who is starting it again. */
+const STUCK_AFTER_MS = 10 * 60_000;
+/** Samples between two times that the old ones are deleted. */
+const FORGET_EVERY = 60;
+/** What is wrong with each of a thousand hosts is one thing, and does not go in every sample. */
+const MAX_SIGNS = 100;
+
+export interface Health {
+  /** Somebody who sends, with a token that is right, was told to wait. */
+  toldToWait(): void;
+  /** Write down how things are now. */
+  sampleOnce(): Promise<void>;
+  /** What the page shows. */
+  read(): Promise<Status>;
+  /** What Prometheus reads. */
+  metrics(): Promise<string>;
+  /** Take a sample now and another one each minute. */
+  start(): void;
+  stop(): Promise<void>;
+}
+
+export interface HealthOptions {
+  pool: Pool;
+  pipeline: Pick<Pipeline, 'stats' | 'takeWork' | 'senders'>;
+  rules: Pick<RuleCatalog, 'list'>;
+  archive: Pick<EventArchive, 'failingSince' | 'askedDays'>;
+  connectors?: Pick<Connectors, 'available'> | undefined;
+  retention: RetentionPolicy;
+  /** What an event waits on purpose for those of slower machines. */
+  reorderWindowMs: number;
+  /** A folder of the disk whose room is told. */
+  diskPath: string;
+  log: Pick<Logger, 'error' | 'info'>;
+  now?: () => Date;
+  intervalMs?: number;
+  readDisk?: (path: string) => Promise<DiskRoom | null>;
+}
+
+/** The last sample with what is only in the memory of the server. */
+interface Reading {
+  sample: Sample;
+  disk: Disk | null;
+  perDay: number | null;
+}
+
+export function createHealth(options: HealthOptions): Health {
+  const { pool, pipeline, retention, log } = options;
+  const now = options.now ?? (() => new Date());
+  const readDisk = options.readDisk ?? diskRoom;
+  const startedAt = now();
+  const refusals = createRefusals();
+  const unread = createUnread();
+  let streams: readonly StreamCount[] = [];
+  let refused = 0;
+  let refusedTotal = 0;
+  let rulesMs = 0;
+  let busyMs = 0;
+  let before = pipeline.stats();
+  let samples = 0;
+  let latest: Reading | undefined;
+  let running: Promise<void> | undefined;
+  let timer: NodeJS.Timeout | undefined;
+  const watched = createFailureLog(log, 'could not write down how the server is');
+
+  /** Days of events in the database, without those that somebody brought back for a while. */
+  async function daysOfEvents(at: Date): Promise<number> {
+    const asked = new Set((await options.archive.askedDays()).map(({ day }) => day));
+    const days = await readEventDays(pool);
+    return days.filter(({ startMs }) => startMs <= at.getTime() && !asked.has(dayName(startMs)))
+      .length;
+  }
+
+  async function take(): Promise<void> {
+    const at = now();
+    const bytes = await databaseBytes(pool);
+    const perDay = await growthPerDay(pool, at);
+    const days = await daysOfEvents(at);
+    streams = await streamCounts(pool);
+    unread.add(at, streams);
+    const room = await readDisk(options.diskPath);
+    const disk =
+      room === null
+        ? null
+        : { ...room, daysLeft: daysLeft(room.free, { bytes, perDay, days }, retention) };
+    // What was counted is taken only now that nothing before it can fail, and is lost with a
+    // sample that the database does not take: the minutes that it was down have none.
+    const stats = pipeline.stats();
+    const work = pipeline.takeWork();
+    rulesMs += work.rulesMs;
+    busyMs += work.busyMs;
+    refusals.add(refused);
+    const signs = [
+      ...(disk !== null && isDiskLow(disk) ? [DISK_LOW_SIGN] : []),
+      ...(refusals.sustained() > 0 ? [INGEST_BUSY_SIGN] : []),
+      ...unread.hosts(pipeline.senders).map(signOfUnread),
+      ...lateHosts(streams, pipeline.senders, at).map(signOfLate),
+    ].slice(0, MAX_SIGNS);
+    const sample: Sample = {
+      at,
+      events: stats.accepted - before.accepted,
+      rejected: stats.rejected - before.rejected,
+      refused,
+      busyMs: work.busyMs,
+      evaluated: work.evaluated,
+      rulesMs: work.rulesMs,
+      longestWaitMs: work.longestWaitMs,
+      waiting: stats.buffered,
+      heldAlerts: stats.heldAlerts,
+      databaseBytes: bytes,
+      disk: room,
+      memoryBytes: process.memoryUsage.rss(),
+      signs,
+    };
+    before = stats;
+    refused = 0;
+    latest = { sample, disk, perDay };
+    await insertSample(pool, sample);
+    if (samples % FORGET_EVERY === 0) {
+      await forgetSamples(pool, at);
+    }
+    samples += 1;
+  }
+
+  // One at a time: a slow database must not have two that count the same minute.
+  const sampleOnce = (): Promise<void> => {
+    running ??= take().finally(() => {
+      running = undefined;
+    });
+    return running;
+  };
+
+  /** The last reading; the first one is taken when somebody looks before it is time. */
+  async function reading(): Promise<Reading> {
+    if (latest === undefined) await sampleOnce();
+    if (latest === undefined) throw new Error('there is no sample yet');
+    return latest;
+  }
+
+  const stuckSince = (since: Date | null, at: Date): Date | null =>
+    since !== null && at.getTime() - since.getTime() >= STUCK_AFTER_MS ? since : null;
+
+  /** What is wrong now, what loses something first. */
+  async function problemsAt(
+    at: Date,
+    disk: Disk | null,
+    hosts: readonly HostState[],
+  ): Promise<StatusProblem[]> {
+    const held = pipeline.stats().heldAlerts;
+    const waits = refusals.sustained();
+    const lost = unread.hosts(pipeline.senders);
+    const late = lateHosts(streams, pipeline.senders, at);
+    const stuck = stuckSince(options.archive.failingSince(), at);
+    const untold = (await failingDestinations(pool))
+      .filter(({ since }) => stuckSince(since, at) !== null)
+      .map(({ name }) => name);
+    const unheard = (await failingConnectors(pool, options.connectors?.available ?? false))
+      .filter(({ since }) => stuckSince(since, at) !== null)
+      .map(({ name }) => name);
+    const silent = hosts.filter(({ status }) => status === 'silent').length;
+    return [
+      ...(held > 0 ? [{ code: 'alerts_held' as const, alerts: held }] : []),
+      ...(disk !== null && isDiskLow(disk) ? [{ code: 'disk_low' as const, disk }] : []),
+      ...(waits > 0 ? [{ code: 'ingest_busy' as const, refused: waits }] : []),
+      ...(lost.length > 0 ? [{ code: 'lines_unread' as const, ...some(lost) }] : []),
+      ...(silent > 0 ? [{ code: 'hosts_silent' as const, hosts: silent }] : []),
+      ...(late.length > 0 ? [{ code: 'hosts_late' as const, ...some(late) }] : []),
+      ...(unheard.length > 0 ? [{ code: 'connectors_failing' as const, names: unheard }] : []),
+      ...(untold.length > 0 ? [{ code: 'notices_stuck' as const, names: untold }] : []),
+      ...(stuck === null ? [] : [{ code: 'archive_stuck' as const, since: stuck.toISOString() }]),
+    ];
+  }
+
+  /** The first of them, and how many more there are. */
+  const some = <T>(hosts: readonly T[]): { hosts: T[]; more: number } => ({
+    hosts: hosts.slice(0, MAX_STATUS_HOSTS),
+    more: Math.max(0, hosts.length - MAX_STATUS_HOSTS),
+  });
+
+  /** What the metrics have of the database; null when it cannot be used. */
+  async function fromDatabase(at: Date) {
+    try {
+      const { disk } = await reading();
+      const hosts = await hostStates(pool, at);
+      return { hosts, problems: await problemsAt(at, disk, hosts) };
+    } catch (err) {
+      if (isDatabaseAway(err)) return null;
+      throw err;
+    }
+  }
+
+  const enabledRules = (): number => options.rules.list().filter((rule) => rule.enabled).length;
+
+  return {
+    toldToWait() {
+      refused += 1;
+      refusedTotal += 1;
+    },
+
+    sampleOnce,
+
+    async read() {
+      const { sample, disk, perDay } = await reading();
+      const at = now();
+      const { hours, days, events, rejected, perMinute, busy, delayMs } = await readHistory(
+        pool,
+        at,
+      );
+      const lastAt = await lastArrival(pool);
+      return {
+        at: at.toISOString(),
+        version,
+        startedAt: startedAt.toISOString(),
+        problems: await problemsAt(at, disk, await hostStates(pool, at)),
+        ingest: { perMinute, events, rejected, lastAt: lastAt?.toISOString() ?? null },
+        detection: {
+          rules: enabledRules(),
+          delayMs,
+          windowMs: options.reorderWindowMs,
+          busy,
+          waiting: pipeline.stats().buffered,
+        },
+        database: {
+          bytes: sample.databaseBytes,
+          perDay,
+          keepDays: retention.days,
+          keepBytes: retention.maxBytes,
+        },
+        disk,
+        memory: sample.memoryBytes,
+        hours,
+        days,
+      };
+    },
+
+    async metrics() {
+      const at = now();
+      const stats = pipeline.stats();
+      // What is in the memory of the server is told also while there is no database.
+      const known = await fromDatabase(at);
+      const sample = latest?.sample;
+      const room = await readDisk(options.diskPath);
+      const { user, system } = process.cpuUsage();
+      const metrics: Metric[] = [
+        {
+          name: 'centinela_info',
+          help: 'The version of the server.',
+          type: 'gauge',
+          value: { label: 'version', values: [[version, 1]] },
+        },
+        {
+          name: 'centinela_database_up',
+          help: 'Whether the database can be used: 1 when it can.',
+          type: 'gauge',
+          value: known === null ? 0 : 1,
+        },
+        {
+          name: 'centinela_events_total',
+          help: 'Events stored since the start.',
+          type: 'counter',
+          value: stats.accepted,
+        },
+        {
+          name: 'centinela_lines_rejected_total',
+          help: 'Lines that arrived and could not be made into an event.',
+          type: 'counter',
+          value: stats.rejected,
+        },
+        {
+          name: 'centinela_requests_told_to_wait_total',
+          help: 'Requests of a sender with a valid token that were answered 429 or 503.',
+          type: 'counter',
+          value: refusedTotal,
+        },
+        {
+          name: 'centinela_events_evaluated_total',
+          help: 'Events that the rules have looked at.',
+          type: 'counter',
+          value: stats.evaluated,
+        },
+        {
+          name: 'centinela_events_late_total',
+          help: 'Events that arrived after others that happened later had been looked at.',
+          type: 'counter',
+          value: stats.late,
+        },
+        {
+          name: 'centinela_busy_seconds_total',
+          help: 'Time that it has been taking something in, one call at a time, as of the last minute.',
+          type: 'counter',
+          value: busyMs / 1000,
+        },
+        {
+          name: 'centinela_rules_seconds_total',
+          help: 'Of that, the time that the rules have worked, as of the last minute.',
+          type: 'counter',
+          value: rulesMs / 1000,
+        },
+        {
+          name: 'centinela_detection_delay_seconds',
+          help: 'The longest that an event of the last minute waited for the rules.',
+          type: 'gauge',
+          value: typeof sample?.longestWaitMs === 'number' ? sample.longestWaitMs / 1000 : null,
+        },
+        {
+          name: 'centinela_ingest_lag_seconds',
+          help: 'The most that the events of a host that sends now are late, or early.',
+          type: 'gauge',
+          value:
+            streams.reduce(
+              (most, one) => Math.max(most, Math.abs(lagNow(one, pipeline.senders, at) ?? 0)),
+              0,
+            ) / 1000,
+        },
+        {
+          name: 'centinela_events_waiting',
+          help: 'Events stored that the rules have not looked at yet.',
+          type: 'gauge',
+          value: stats.buffered,
+        },
+        {
+          name: 'centinela_alerts_held',
+          help: 'Alerts that wait because the database did not take them.',
+          type: 'gauge',
+          value: stats.heldAlerts,
+        },
+        {
+          name: 'centinela_rules_enabled',
+          help: 'Rules that are on.',
+          type: 'gauge',
+          value: enabledRules(),
+        },
+        {
+          name: 'centinela_hosts',
+          help: 'Hosts by how they are.',
+          type: 'gauge',
+          value: known && {
+            label: 'status',
+            values: (['ok', 'silent', 'waiting'] as const).map((status) => [
+              status,
+              known.hosts.filter((host) => host.status === status).length,
+            ]),
+          },
+        },
+        {
+          name: 'centinela_database_bytes',
+          help: 'Size of the database.',
+          type: 'gauge',
+          value: sample?.databaseBytes ?? null,
+        },
+        {
+          name: 'centinela_disk_free_bytes',
+          help: 'Room that is left in the disk.',
+          type: 'gauge',
+          value: room?.free ?? null,
+        },
+        {
+          name: 'centinela_disk_size_bytes',
+          help: 'Size of the disk.',
+          type: 'gauge',
+          value: room?.total ?? null,
+        },
+        {
+          name: 'centinela_problem',
+          help: 'What the Health page says that is wrong: 1 while it is.',
+          type: 'gauge',
+          value: known && {
+            label: 'code',
+            values: STATUS_PROBLEM_CODES.map((code) => [
+              code,
+              known.problems.some((problem) => problem.code === code) ? 1 : 0,
+            ]),
+          },
+        },
+        {
+          name: 'process_resident_memory_bytes',
+          help: 'Memory of the server.',
+          type: 'gauge',
+          value: process.memoryUsage.rss(),
+        },
+        {
+          name: 'process_cpu_seconds_total',
+          help: 'Processor time of the server.',
+          type: 'counter',
+          value: (user + system) / 1e6,
+        },
+        {
+          name: 'process_start_time_seconds',
+          help: 'When the server started, in seconds since 1970.',
+          type: 'gauge',
+          value: startedAt.getTime() / 1000,
+        },
+      ];
+      return metricsText(metrics);
+    },
+
+    start() {
+      if (timer !== undefined) return;
+      const run = () => {
+        void watched(sampleOnce());
+      };
+      run();
+      timer = setInterval(run, options.intervalMs ?? HEALTH_INTERVAL_MS);
+      timer.unref();
+    },
+
+    async stop() {
+      clearInterval(timer);
+      timer = undefined;
+      await running?.catch(() => undefined);
+    },
+  };
+}

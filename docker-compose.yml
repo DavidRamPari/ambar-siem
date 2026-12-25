@@ -52,6 +52,8 @@ services:
       # Empty means that what is removed is gone (S22). A folder of this machine is seen by the
       # server under the name below, and its user, 1000, has to be able to write in it.
       EVENT_ARCHIVE_DIR: ${EVENT_ARCHIVE_DIR:+/var/lib/centinela/archive}
+      # Empty means that there are no metrics for Prometheus (S46, see .env.example).
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       # In which country an address is (S28); there is no file until somebody brings it.
       COUNTRY_DATABASE: /var/lib/centinela/countries/countries.mmdb
     volumes:
