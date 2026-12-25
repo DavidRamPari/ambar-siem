@@ -21,6 +21,7 @@ import {
   EntityPage,
   EventsPage,
   ExceptionsPage,
+  HealthPage,
   HostsPage,
   IngestPage,
   LoginPage,
@@ -114,6 +115,7 @@ export const routes: RouteObject[] = [
           { path: 'threats', element: <ThreatListsPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'actions', element: <ActionsPage /> },
+          { path: 'health', element: <HealthPage /> },
           { path: 'account', element: <AccountPage /> },
           {
             path: 'accounts',

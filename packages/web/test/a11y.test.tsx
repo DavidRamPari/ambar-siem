@@ -50,6 +50,7 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
     { name: 'ingest', path: '/ingest' },
     { name: 'accounts', path: '/accounts' },
     { name: 'security', path: '/security' },
+    { name: 'health', path: '/health' },
     { name: 'your account', path: '/account' },
     { name: 'more', path: '/more' },
   ];

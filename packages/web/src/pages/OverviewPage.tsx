@@ -15,6 +15,7 @@ import {
   SourcesPanel,
   TopPanels,
 } from '../features/overview/Panels';
+import { HealthNotice } from '../features/health/HealthNotice';
 import { BarListSkeleton, ChartSkeleton } from '../features/overview/skeletons';
 import { LivePill } from '../features/live/LiveIndicator';
 import { useParamUpdater } from '../lib/search-params';
@@ -114,6 +115,7 @@ export default function OverviewPage() {
   return (
     <section>
       {header}
+      <HealthNotice />
       {refreshFailed ? (
         <RefreshFailed error={refreshFailed.error} onRetry={() => refreshFailed.refetch()} />
       ) : null}

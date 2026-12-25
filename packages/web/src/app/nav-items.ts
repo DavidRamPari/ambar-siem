@@ -15,6 +15,7 @@ import {
   FolderOpen,
   Gauge,
   Grid3x3,
+  HeartPulse,
   KeyRound,
   LayoutDashboard,
   Menu,
@@ -47,7 +48,8 @@ export type NavKey =
   | 'notifications'
   | 'actions'
   | 'accounts'
-  | 'security';
+  | 'security'
+  | 'health';
 
 export interface NavItem {
   to: string;
@@ -95,6 +97,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/actions', key: 'actions', icon: Zap },
       { to: '/accounts', key: 'accounts', icon: Users, role: 'admin' },
       { to: '/security', key: 'security', icon: KeyRound, role: 'admin' },
+      { to: '/health', key: 'health', icon: HeartPulse },
     ],
   },
 ];

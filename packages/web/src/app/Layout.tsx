@@ -9,6 +9,8 @@ import { LoadingState } from '../components/ui/States';
 import { ToastProvider } from '../components/ui/Toasts';
 import { DemoNotice } from '../demo/DemoNotice';
 import { IS_DEMO } from '../demo/is-demo';
+import { useStatus } from '../features/health/hooks';
+import { inShort } from '../features/health/says';
 import { useFreshAlerts } from '../features/live/live-context';
 import { LiveUpdates } from '../features/live/LiveUpdates';
 import { usePhone } from '../lib/media';
@@ -95,9 +97,13 @@ function Shell() {
   );
 }
 
-/** The phone's bottom bar: Overview, Alerts with its count, Events and More. */
+/**
+ * The phone's bottom bar: Overview, Alerts with its count, Events and More, which has a mark while
+ * something is wrong with the server: what it is is behind it, at the foot of the menu.
+ */
 function BottomBar({ newAlerts }: { newAlerts: number | undefined }) {
   const { t } = useTranslation();
+  const problems = useStatus().data?.problems ?? [];
   const items: ReadonlyArray<NavItem & { label: string }> = [
     ...BOTTOM_ITEMS.map((item) => ({ ...item, label: t(`nav.${item.key}`) })),
     { to: '/more', key: 'overview', icon: MORE_ICON, label: t('nav.more') },
@@ -132,8 +138,17 @@ function BottomBar({ newAlerts }: { newAlerts: number | undefined }) {
                       className="absolute -top-2 left-3 px-[5px] text-[11px] leading-4"
                     />
                   ) : null}
+                  {item.to === '/more' && problems.length > 0 ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-0.5 -right-1.5 size-2 rounded-full bg-danger"
+                    />
+                  ) : null}
                 </span>
                 {item.label}
+                {item.to === '/more' && problems.length > 0 ? (
+                  <span className="sr-only">{`, ${inShort(problems, t)}`}</span>
+                ) : null}
               </NavLink>
             </li>
           );
