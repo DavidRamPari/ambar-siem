@@ -12,7 +12,6 @@ import { DataTable, TableSkeleton, type Column } from '../../components/ui/DataT
 import { None } from '../../components/ui/None';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, RefreshFailed } from '../../components/ui/States';
-import { useToasts } from '../../components/ui/toast-context';
 import { Truncate } from '../../components/ui/Truncate';
 import { useDocumentTitle } from '../../lib/document-title';
 import { useFormat } from '../../lib/format';
@@ -29,7 +28,6 @@ export default function NotificationsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('pages.notifications.title'));
   const format = useFormat();
-  const toasts = useToasts();
   const inWords = useRulesInWords();
   const can = useCan('admin');
   const destinations = useDestinations();
@@ -152,7 +150,6 @@ export default function NotificationsPage() {
             setAdding(false);
             setSecret(signingSecret);
             setOpenId(destination.id);
-            toasts.push({ title: t('notifications.added', { name: destination.name }) });
           }}
         />
       ) : null}
@@ -182,7 +179,8 @@ function Name({ destination }: { destination: Destination }) {
         strokeWidth={1.75}
         className="mt-0.5 size-[18px] shrink-0 text-muted"
       />
-      <span className="flex min-w-0 flex-col">
+      {/* The line of the row is the one of the name, not the foot of the picture. */}
+      <span className="flex min-w-0 flex-col self-baseline">
         <Truncate text={destination.name} className="max-w-[20rem] font-bold text-fg" />
         <Truncate
           text={where === null ? kind : t('notifications.kindTo', { kind, where })}

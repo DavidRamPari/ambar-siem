@@ -102,12 +102,15 @@ function HowItGoes({ destination }: { destination: Destination }) {
   const { kind, enabled, failingSince, error, nextAttemptAt, lastSentAt, waiting } = destination;
 
   const sentences = [
-    lastSentAt === null
-      ? t('notifications.now.never')
-      : t('notifications.now.last', { when: format.relative(lastSentAt) }),
-    ...(waiting === 0
-      ? []
-      : [t('notifications.now.waiting', { count: waiting, value: format.number(waiting) })]),
+    lastSentAt !== null
+      ? t('notifications.now.last', { when: format.relative(lastSentAt) })
+      : waiting > 0
+        ? t('notifications.now.none')
+        : t('notifications.now.nothing'),
+    ...(waiting > 0
+      ? [t('notifications.now.waiting', { count: waiting, value: format.number(waiting) })]
+      : []),
+    ...(lastSentAt === null && can && test.data === undefined ? [t('notifications.now.try')] : []),
   ];
   return (
     <section className="flex flex-col gap-3">
@@ -199,6 +202,8 @@ function LastMessages({ destination: { id, language } }: { destination: Destinat
   const titleId = useId();
   const messages = useLastMessages(id);
   const items = messages.data?.items;
+  // What the page says of it is that there has been nothing to tell.
+  if (items?.length === 0) return null;
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
       <h3 id={titleId} className="font-bold text-fg">
@@ -210,8 +215,6 @@ function LastMessages({ destination: { id, language } }: { destination: Destinat
         ) : (
           <SkeletonLines lines={3} />
         )
-      ) : items.length === 0 ? (
-        <p className="text-muted">{t('notifications.messages.none')}</p>
       ) : (
         <ul className="flex max-h-56 flex-col overflow-y-auto" tabIndex={0}>
           {items.map(({ id: messageId, title, createdAt, sentAt }) => (

@@ -13,13 +13,16 @@ import { apiRequest } from '../../api/client';
 
 const ROOT = ['destinations'] as const;
 /** Messages go out by the clock of the server, not when somebody looks. */
-export const REFRESH_MS = 15_000;
+const REFRESH_MS = 15_000;
+/** While there is something about to go. */
+const REFRESH_SOON_MS = 4_000;
 
 export function useDestinations() {
   return useQuery({
     queryKey: [...ROOT, 'list'],
     queryFn: ({ signal }) => apiRequest('/destinations', destinationListSchema, { signal }),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: ({ state }) =>
+      state.data?.items.some(({ waiting }) => waiting > 0) ? REFRESH_SOON_MS : REFRESH_MS,
   });
 }
 
@@ -28,7 +31,8 @@ export function useLastMessages(id: string) {
     queryKey: [...ROOT, 'messages', id],
     queryFn: ({ signal }) =>
       apiRequest(`/destinations/${id}/messages`, destinationMessagesSchema, { signal }),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: ({ state }) =>
+      state.data?.items.some(({ sentAt }) => sentAt === null) ? REFRESH_SOON_MS : REFRESH_MS,
   });
 }
 

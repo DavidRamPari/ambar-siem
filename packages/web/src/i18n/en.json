@@ -2474,7 +2474,6 @@
   },
   "notifications": {
     "add": "Add a destination",
-    "added": "Destination added: {{name}}",
     "loading": "Loading the destinations",
     "empty": "Nobody is told anything yet",
     "emptyHint": "Add a place that your team already looks at: a mailbox, a channel or a group. Ámbar writes there when there is a new alert, so nobody has to keep the dashboard open.",
@@ -2522,10 +2521,12 @@
       "failing": "Not going out"
     },
     "now": {
-      "never": "No message has gone out yet.",
+      "nothing": "There has been nothing to tell yet.",
+      "none": "No message has gone out yet.",
+      "try": "Send a test to see that it arrives.",
       "last": "The last message went out {{when}}.",
-      "waiting_one": "{{value}} thing is waiting to be told.",
-      "waiting_other": "{{value}} things are waiting to be told.",
+      "waiting_one": "There is {{value}} thing waiting to be told.",
+      "waiting_other": "There are {{value}} things waiting to be told.",
       "failing": "Nothing has gone out since {{since}}, and nothing is lost: it goes when this works again.",
       "again": "It is tried again at {{time}}.",
       "paused": "It is told nothing until somebody turns it on. What happens in the meantime is not told later."
@@ -2537,7 +2538,6 @@
     },
     "messages": {
       "title": "Last messages",
-      "none": "There are none yet. Send a test to see that it arrives.",
       "waiting": "Waiting"
     },
     "secret": {
@@ -2567,7 +2567,8 @@
         "join": "Add the bot to the group or the channel. For a chat with you alone, write to the bot first.",
         "number": "The number of the chat is at the end of its address, minus sign included. Yours is the one of Saved Messages. See it in"
       },
-      "webhook": "Each message is a POST with JSON. It is signed with a key that you see once, when you add the destination, as this says:"
+      "webhook": "Each message is a POST with JSON. It is signed with a key that you see once, when you add the destination, as this says:",
+      "again": "How to get another one"
     },
     "fields": {
       "name": "Name",
@@ -2680,7 +2681,7 @@
       "gone": "{{host}} says that nobody is at that address. Make another one and write it here.",
       "noChat": "Telegram does not find that chat. Check its number, and that the bot is in it.",
       "busy": "{{host}} asks to wait. It is tried again by itself.",
-      "failing": "{{host}} has a problem of its own. It is tried again by itself.",
+      "failing": "Something is failing at {{host}}. It is tried again by itself.",
       "unreadable": "The SESSION_SECRET of this server changed, and with the new one the password, token or address cannot be read. Write it again.",
       "internal": "Something failed in Ámbar. The log of the server says more.",
       "answer": "It answered {{status}}."

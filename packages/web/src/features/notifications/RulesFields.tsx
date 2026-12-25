@@ -57,7 +57,7 @@ export function RulesFields({ draft, onChange, invalid }: FieldsProps) {
             value={draft.summaryAt}
             aria-invalid={invalid === 'summaryAt' || undefined}
             onChange={(event) => onChange({ summaryAt: event.target.value })}
-            className="ml-[26px] w-32"
+            className="ml-[26px] w-40"
           />
         ) : null}
       </Part>
@@ -89,7 +89,7 @@ export function RulesFields({ draft, onChange, invalid }: FieldsProps) {
                   value={draft[edge]}
                   aria-invalid={invalid === 'hours' || undefined}
                   onChange={(event) => onChange({ [edge]: event.target.value })}
-                  className="w-32"
+                  className="w-40"
                 />
               ))}
             </div>

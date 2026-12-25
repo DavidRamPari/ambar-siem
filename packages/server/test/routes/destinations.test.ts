@@ -303,6 +303,16 @@ describe('destinations API', () => {
       ['ana abrió el caso 3', true],
       ['Ámbar puede escribir aquí', false],
     ]);
+    // What waits is counted by what it tells, and not by messages.
+    const waits = (content: string) =>
+      db.pool.query(
+        `INSERT INTO messages (tenant_id, id, destination_id, content, created_at)
+         SELECT tenant_id, gen_random_uuid(), id, $1, now() FROM destinations`,
+        [content],
+      );
+    await waits('{"kind":"alerts","total":4}');
+    await waits('{"kind":"summary","total":200}');
+    expect((await list())[0]?.waiting).toBe(1 + 4 + 1);
     await request(app).get(`/api/destinations/${UNKNOWN}/messages`).expect(404);
   });
 

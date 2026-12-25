@@ -79,13 +79,13 @@ describe('the page', () => {
   it('says of each place what it is told, when, and whether it arrives', async () => {
     openPage();
     expect(await rowOf('Security channel')).toHaveTextContent(
-      /SlackCritical and high alerts and casesAt any hour12 minutes agoOn$/,
+      /SlackCritical and high alerts, casesAt any hour12 minutes agoOn$/,
     );
     expect(await rowOf('On call')).toHaveTextContent(
       /Telegram, -1001234567890Critical alertsAt any hour9 hours agoOn$/,
     );
     expect(await rowOf('IT manager')).toHaveTextContent(
-      /Email, it\.manager@example\.orgA summary at 08:00At any hour6 hours agoOn$/,
+      /Email, it\.manager@example\.orgA summary at 08:00Every day6 hours agoOn$/,
     );
     expect(await rowOf('Tickets')).toHaveTextContent(
       /Webhook, tickets\.example\.orgAlerts from medium upMon to Fri, 09:00 to 18:00\. The critical ones at any hour\.2 hours agoNot going out$/,
@@ -147,7 +147,8 @@ describe('a new destination', () => {
     expect(await violations()).toEqual([]);
     await user.click(dialog.getByRole('button', { name: 'Add' }));
     const made = within(await screen.findByRole('dialog', { name: 'Guardia' }));
-    expect(made.getByText(/^No message has gone out yet/)).toBeVisible();
+    expect(made.getByText(/^There has been nothing to tell yet\. Send a test/)).toBeVisible();
+    await waitFor(() => expect(made.queryByRole('region', { name: 'Last messages' })).toBeNull());
     expect(requests).toEqual([
       {
         method: 'POST',
@@ -257,13 +258,13 @@ describe('a new destination', () => {
 describe('a destination', () => {
   it('says why nothing goes out, and what waits', async () => {
     const { user, dialog } = await openOne('Tickets');
-    expect(dialog.getByText(/^tickets\.example\.org has a problem of its own/)).toHaveTextContent(
+    expect(dialog.getByText(/^Something is failing at tickets\.example\.org/)).toHaveTextContent(
       /It answered 503\.$/,
     );
     expect(dialog.getByText(/^Nothing has gone out since .* nothing is lost/)).toHaveTextContent(
       /It is tried again at \d\d:\d\d\.$/,
     );
-    expect(dialog.getByText(/3 things are waiting to be told\.$/)).toBeVisible();
+    expect(dialog.getByText(/There are 3 things waiting to be told\.$/)).toBeVisible();
     const messages = within(dialog.getByRole('region', { name: 'Last messages' }));
     expect((await messages.findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
       '2 alertas nuevasWaiting',

@@ -2474,7 +2474,6 @@
   },
   "notifications": {
     "add": "Agregar un destino",
-    "added": "Destino agregado: {{name}}",
     "loading": "Cargando los destinos",
     "empty": "Todavía no se avisa a nadie",
     "emptyHint": "Agrega un lugar que tu equipo ya mira: un correo, un canal o un grupo. Ámbar escribe ahí cuando hay una alerta nueva, así nadie tiene que dejar el panel abierto.",
@@ -2522,10 +2521,12 @@
       "failing": "No está saliendo"
     },
     "now": {
-      "never": "Todavía no salió ningún mensaje.",
+      "nothing": "Todavía no hubo nada que avisar.",
+      "none": "Todavía no salió ningún mensaje.",
+      "try": "Envía una prueba para ver que llega.",
       "last": "El último mensaje salió {{when}}.",
-      "waiting_one": "{{value}} cosa espera para avisarse.",
-      "waiting_other": "{{value}} cosas esperan para avisarse.",
+      "waiting_one": "Hay {{value}} cosa por avisar.",
+      "waiting_other": "Hay {{value}} cosas por avisar.",
       "failing": "No sale nada desde el {{since}}, y nada se pierde: sale cuando esto vuelva a funcionar.",
       "again": "Se intenta de nuevo a las {{time}}.",
       "paused": "No se le avisa nada hasta que alguien lo active. Lo que pase mientras tanto no se avisa después."
@@ -2537,7 +2538,6 @@
     },
     "messages": {
       "title": "Últimos mensajes",
-      "none": "Todavía no hay. Envía una prueba para ver que llega.",
       "waiting": "Esperando"
     },
     "secret": {
@@ -2567,7 +2567,8 @@
         "join": "Agrega el bot al grupo o al canal. Para un chat contigo solamente, escríbele primero al bot.",
         "number": "El número del chat está al final de su dirección, con el signo menos. El tuyo es el de Mensajes guardados. Míralo en"
       },
-      "webhook": "Cada mensaje es un POST con JSON. Va firmado con una clave que ves una vez, al agregar el destino, como dice"
+      "webhook": "Cada mensaje es un POST con JSON. Va firmado con una clave que ves una vez, al agregar el destino, como dice",
+      "again": "Cómo conseguir otra"
     },
     "fields": {
       "name": "Nombre",
@@ -2680,7 +2681,7 @@
       "gone": "{{host}} dice que no hay nadie en esa dirección. Crea otra y escríbela aquí.",
       "noChat": "Telegram no encuentra ese chat. Revisa su número y que el bot esté en él.",
       "busy": "{{host}} pide esperar. Se intenta de nuevo solo.",
-      "failing": "{{host}} tiene un problema propio. Se intenta de nuevo solo.",
+      "failing": "Algo está fallando en {{host}}. Se intenta de nuevo solo.",
       "unreadable": "El SESSION_SECRET de este servidor cambió, y con el nuevo no se puede leer la contraseña, el token o la dirección. Escríbela de nuevo.",
       "internal": "Algo falló en Ámbar. El registro del servidor dice más.",
       "answer": "Respondió {{status}}."

@@ -59,7 +59,10 @@ const COLUMNS = `d.id, d.kind, d.name, d.settings, d.credentials, d.host, d.lang
   d.error_code, d.error_status, d.error_at, d.next_attempt_at, d.created_at, d.updated_at,
   (SELECT count(*) FROM notices n
     WHERE n.tenant_id = d.tenant_id AND n.destination_id = d.id)
-  + (SELECT count(*) FROM messages m
+  -- What a message that waits has to tell; a summary is one thing, whatever it counts.
+  + (SELECT COALESCE(sum(CASE WHEN m.content->>'kind' IN ('alerts', 'cases')
+                              THEN (m.content->>'total')::int ELSE 1 END), 0)
+       FROM messages m
       WHERE m.tenant_id = d.tenant_id AND m.destination_id = d.id AND m.sent_at IS NULL)
   AS waiting`;
 
