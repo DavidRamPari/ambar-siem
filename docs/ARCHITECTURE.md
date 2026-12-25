@@ -84,6 +84,8 @@ centinela/
         monitors/              checks on Centinela's own inputs, raising system alerts (S14)
         captures/              the capture sanitizer, npm run captures:sanitize (S14)
         connectors/            sources Centinela polls: scheduler, sealed credentials, m365/ (S17)
+        notify/                messages to the destinations of the notifications (S34)
+        reports/               the report of a case, its evidence and the summary of a week (S35)
     web/
       src/
         app/  pages/  features/<area>/  components/ui/  api/  i18n/  mocks/
@@ -1205,7 +1207,7 @@ A case is what somebody works on: alerts that belong together, one person who ha
 
 A destination is a place where Ámbar tells people about new alerts and cases: a mailbox, a channel of Slack or of Microsoft Teams, a chat of Telegram, or a webhook (`packages/shared/src/destinations.ts`, `packages/server/src/notify/`, [decisions/S34.md](decisions/S34.md)). There are 20 at most, each with its own rules and its own language.
 
-**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again), and a summary of the last 24 hours at an hour of the day. An alert is told once, when it is raised: more events that fold into it are not another message.
+**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again), and a summary at an hour of the day: of the last 24 hours, every day, or of the week that ended, on Mondays (S35). An alert is told once, when it is raised: more events that fold into it are not another message.
 
 **When.** At any hour, or in some hours of some days, in the time zone of the destination. Outside of them, what reaches a second level is told at once, and the rest is held until the hours begin and then told together, without the alerts that somebody has looked at in the meantime.
 
@@ -1230,13 +1232,13 @@ One destination has one message on its way at a time, which a row lock and a tim
 | `webhook-timestamp` | the seconds since 1970 when it was sent |
 | `webhook-signature` | `v1,` and the HMAC-SHA256, in base64, of the id, the time and the body joined by dots |
 
-The body is `{ type, timestamp, data }`, with `type` one of `alerts.new`, `cases.changed`, `summary` and `test`. No request follows a redirect, each has fifteen seconds, and what is answered is read up to a limit and never shown.
+The body is `{ type, timestamp, data }`, with `type` one of `alerts.new`, `cases.changed`, `summary`, `summary.week` and `test`. No request follows a redirect, each has fifteen seconds, and what is answered is read up to a limit and never shown.
 
 ### 7.5 Reports (S35)
 
 Two pages for people who do not work in the dashboard (`packages/shared/src/reports.ts`, `packages/server/src/reports/`, [decisions/S35.md](decisions/S35.md)). Both are made when somebody opens them, from what there is at that moment, and say when that was. Nothing of them is stored. They are printed, or saved as PDF, with the browser.
 
-**The report of a case.** What happened and how it ended, who it was about, what each rule found and what people did, in the order in which it happened. The alerts of one rule are one thing, with what the rule means in words for somebody who does not know it (§5.7), who wrote the rule and under which license, the first two of its events and the last one as they were written, and how many more there are.
+**The report of a case.** What happened and how it ended, who it was about, what each rule found and what people did, in the order in which it happened. The alerts of one rule are one thing, with what the rule means in words for somebody who does not know it (the summary of its playbook, S7), who wrote the rule and under which license, the first two of its events and the last one as they were written, and how many more there are.
 
 **The evidence.** Every event of the alerts of the case in one file, a line each and in the order in which they happened, written as in the archive (§8.8). An alert keeps 100 of its events at most (§7), and these stay in the server when their day leaves (§8.5), so a case has its evidence for as long as it exists. The report says how many events the file has, its size and its SHA-256: who receives both can check that the file is the one that the report is about. The file is read twice, once to know what it is and once to send it, and when the two do not agree the connection is cut before its end. Who took it, and its SHA-256, are in the audit log.
 
@@ -1246,8 +1248,10 @@ Two pages for people who do not work in the dashboard (`packages/shared/src/repo
 - Cases that were open at some moment of it, how many began and ended, and the median of how long they took.
 - The rules that raised them, the most severe first, five at most, with what each one means.
 - How many hosts were sending and how many events there are of the week. When some of them have left the server (§8.5) there is no number, instead of a wrong one.
-- Exceptions that somebody added, since they hide things on purpose.
+- Each exception that somebody added, with its reason, who added it and until when: it hides something on purpose, and somebody else than who wrote it should see it.
 - What waits now: alerts that nobody has looked at, cases that nobody has, hosts that went silent. Only until a week after it ended.
+
+The week that goes on has its numbers until now, and is not compared with the one before. A destination of the notifications can get this summary on Mondays (§7.4).
 
 ## 8. Storage (PostgreSQL 16)
 
