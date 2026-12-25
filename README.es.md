@@ -9,17 +9,21 @@
 
 [English](README.md) | **Español**
 
-Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de equipos de red como los firewalls FortiGate y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 3,094 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con tres comandos, o puedes **[abrir la demo](https://davidrampari.github.io/ambar-siem/)**, que corre en tu navegador sin instalar nada.
+Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de equipos de red como los firewalls FortiGate y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 3,094 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con cuatro comandos, o puedes **[abrir la demo](https://davidrampari.github.io/ambar-siem/)**: el panel solo, con datos inventados, en tu navegador y sin instalar nada.
 
 ![El Resumen: alertas nuevas por severidad y las primeras que conviene revisar](docs/screenshots/overview.png)
 
 ![Demostración: el Resumen, la alerta crítica con su línea de tiempo y su guía de respuesta en español, la matriz ATT&CK y una alerta que llega en vivo](docs/screenshots/demo.gif)
 
-<sub>Grabado en la aplicación real con los datos de demostración (41 s). Más capturas en [docs/screenshots](docs/screenshots).</sub>
+<sub>Grabado en la versión 0.3 con los datos de demostración (43 s). Desde entonces el menú tiene más: casos, informes, notificaciones, acciones, cuentas y estado. Más capturas en [docs/screenshots](docs/screenshots).</sub>
 
 ## Qué es y qué no es
 
-Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes ni clústeres, y lee diez tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas. El proyecto se llamó Centinela hasta diciembre de 2026, y el código todavía usa ese nombre por dentro: los paquetes, la configuración y la base de datos.
+Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes ni clústeres, y lee diez tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas.
+
+Un solo comando lo instala en el servidor de una organización ([docs/INSTALL.es.md](docs/INSTALL.es.md)), pero ninguna lo usa todavía. Con eventos reales se comprobó en un laboratorio casero, durante siete días: dos máquinas y una cuenta de prueba de Microsoft 365 ([notas de la 0.2](docs/releases/0.2.0.md#checked-with-real-data)). Los demás números de aquí salen de eventos generados y de las muestras de SigmaHQ, y nadie de afuera ha revisado su seguridad.
+
+El proyecto se llamó Centinela hasta diciembre de 2026, y el código todavía usa ese nombre por dentro: los paquetes, la configuración y la base de datos.
 
 ## Puntos destacados
 
@@ -37,13 +41,13 @@
 
 - _Contenido de log hostil:_ se muestra solo como texto (una regla de lint prohíbe `dangerouslySetInnerHTML`), bajo una Content Security Policy estricta, y se guarda solo con SQL parametrizado.
 - _ReDoS:_ las expresiones regulares de las reglas corren en un motor propio, en un tiempo que solo depende del largo del texto, recortado a 8,192 caracteres; las de los parsers están ancladas y sin cuantificadores anidados, y nunca se construye una expresión regular a partir del contenido de un log.
-- _Fuerza bruta:_ contraseñas con argon2id, bloqueo por IP tras 5 fallos durante 15 minutos, límites de solicitudes en el inicio de sesión y en la ingesta, y como máximo 4 verificaciones de contraseña simultáneas.
+- _Fuerza bruta:_ contraseñas con argon2id, segundo factor y llaves de acceso (passkeys), 15 minutos de espera para la dirección que falla 5 veces como una cuenta o 20 como cualquiera, límites de solicitudes en el inicio de sesión y en la ingesta, y como máximo 4 verificaciones de contraseña simultáneas.
 - _CSRF:_ un token de doble envío ligado a la sesión, más cookies `SameSite=Strict`.
 - _Direcciones de cliente falsificadas:_ `X-Forwarded-For` solo se acepta de los proxies que indica `TRUST_PROXY`, y `TRUST_PROXY=true` se rechaza.
 
 La guía para operadores es [docs/SECURITY.md](docs/SECURITY.md) (en inglés).
 
-**Prácticas de ingeniería.** TypeScript en modo estricto con zod en cada frontera; 4,595 pruebas en 242 archivos (Vitest, Supertest contra un PostgreSQL real, React Testing Library); CI en cada pull request (lint, typecheck, migraciones, pruebas, build); y un registro de decisiones por cada sesión ([docs/decisions](docs/decisions)).
+**Prácticas de ingeniería.** TypeScript en modo estricto con zod en cada frontera; más de 6,000 pruebas en más de 300 archivos (Vitest, Supertest contra un PostgreSQL real, React Testing Library); CI en cada pull request (lint, typecheck, migraciones, pruebas, build); y un registro de decisiones por cada sesión ([docs/decisions](docs/decisions)).
 
 **Un dataset público.** El mismo generador cubrió todas las carpetas de reglas de SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` y `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) reúne guías bilingües para **3,784 de 3,804 reglas**; el motor de Ámbar comprobó sus eventos de prueba en todas las reglas que soporta, y **pasan 14,660 de 14,661 casos (99.9 %)**. El que falla reveló una regla de SigmaHQ que ningún evento puede activar; SigmaHQ incorporó el arreglo ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
 
@@ -97,7 +101,7 @@ Sign in as admin / centinela-dev (development credentials).
 
 Abre <http://localhost:8080> e inicia sesión como `admin` con la contraseña `centinela-dev`. El idioma del panel se cambia en la barra lateral (Preferencias). Los datos terminan en la hora actual: elige **Últimos 7 días** para ver todos los escenarios. `--wait` solo termina cuando PostgreSQL y el servidor están sanos (con las migraciones aplicadas), así que nada compite con el arranque de la base de datos.
 
-- Si ejecutas la demostración otra vez, se niega a cargar una segunda copia: `npm run demo -- --reset` reemplaza los datos (conserva qué reglas están activadas).
+- Si ejecutas la demostración otra vez, se niega a cargar una segunda copia. Para empezar de nuevo, borra la base de datos con `docker compose down -v` y repite los dos últimos comandos.
 - Para ver llegar una alerta en vivo, deja el panel abierto y envía doce inicios de sesión SSH fallidos seguidos de uno exitoso desde la misma dirección:
 
   ```bash
@@ -112,7 +116,7 @@ Abre <http://localhost:8080> e inicia sesión como `admin` con la contraseña `c
 
   La respuesta indica `"alertsCreated":2`: la fuerza bruta (alta) y el inicio de sesión exitoso posterior (crítica) aparecen como notificaciones.
 
-- Detén el entorno con `docker compose down` (agrega `-v` para borrar el volumen de la base de datos).
+- Detén el entorno con `docker compose down`, que conserva los datos.
 - Si un puerto está ocupado, define `POSTGRES_PORT`, `SERVER_PORT` o `WEB_PORT` en un archivo `.env` (copia [`.env.example`](.env.example)); si cambias el puerto de PostgreSQL, ajusta también `DATABASE_URL` para que `npm run demo` lo encuentre.
 
 ### Desarrollo
@@ -128,11 +132,11 @@ npm run dev                            # API en :3000 (modo watch), panel en htt
 | Script | Qué hace |
 | --- | --- |
 | `npm run dev` | servidor de la API y servidor de desarrollo de Vite juntos |
-| `npm run build` | compila `shared` y luego `server`, `web` y `loggen` |
+| `npm run build` | compila `shared` y luego `server`, `web`, `loggen` y `collector` |
 | `npm test` | Vitest en todos los paquetes (necesita PostgreSQL) |
 | `npm run lint` · `npm run typecheck` · `npm run format` | ESLint y revisión de Prettier · `tsc` en cada paquete · Prettier con escritura |
 | `npm run db:migrate` | aplica las migraciones pendientes a `DATABASE_URL` |
-| `npm run demo [-- --reset]` | genera, ingiere y detecta el conjunto de demostración, y lo contrasta con la verdad de referencia |
+| `npm run demo` | genera, ingiere y detecta el conjunto de demostración, y lo contrasta con la verdad de referencia |
 | `npm run ingest -- --source <tipo> --host <nombre> --file <ruta>` | ingiere un archivo de log por el pipeline (`linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald`, `m365_audit`) |
 | `npm run loggen -- [--small] [--seed n] [--out dir]` | escribe los logs de demostración y `ground-truth.json` (por defecto en `samples/`) |
 | `npm run rules:report` · `npm run bench` | informe de carga de reglas ([docs/rules-report.md](docs/rules-report.md)) · benchmark del motor |
@@ -167,14 +171,14 @@ curl -X POST 'http://localhost:8080/api/ingest?source=linux_auth&host=bastion-01
   --data-binary @/var/log/auth.log
 ```
 
-**Rechazos en producción.** Con `NODE_ENV=production` el servidor se niega a arrancar, nombrando la variable pero nunca su valor, si falta `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` o `SESSION_SECRET`; si el hash no es argon2id, es más débil que el mínimo de OWASP (19 MiB, 2 iteraciones) o acepta la contraseña de desarrollo; si `SESSION_SECRET` o `INGEST_TOKEN` tiene menos de 32 caracteres o es un valor de desarrollo; o si `DATABASE_URL` usa la contraseña de la base de datos de desarrollo. `TRUST_PROXY=true` se rechaza en cualquier entorno. Todas las variables están documentadas en [`.env.example`](.env.example).
+**Rechazos en producción.** Con `NODE_ENV=production` el servidor se niega a arrancar, nombrando la variable pero nunca su valor, si falta `SESSION_SECRET` o no hay un primer administrador: ni `ADMIN_USERNAME` con `ADMIN_PASSWORD_HASH` ni un `SETUP_CODE` de 20 caracteres como mínimo; si el hash no es argon2id, es más débil que el mínimo de OWASP (19 MiB, 2 iteraciones) o acepta la contraseña de desarrollo; si `SESSION_SECRET` o `INGEST_TOKEN` tiene menos de 32 caracteres o es un valor de desarrollo, o si `METRICS_TOKEN` está y es más corto; o si `DATABASE_URL` usa la contraseña de la base de datos de desarrollo. `TRUST_PROXY=true` se rechaza en cualquier entorno. Todas las variables están documentadas en [`.env.example`](.env.example).
 
 ### Ejecutarlo en tu propio servidor
 
-El archivo de Compose es para uso local: corre con secretos de desarrollo y publica cada puerto solo en 127.0.0.1. En un servidor:
+[docs/INSTALL.es.md](docs/INSTALL.es.md) hace todo esto con un solo comando. Lo que sigue es para quien lo hace de otra manera. El archivo de Compose de esta carpeta es para uso local: corre con secretos de desarrollo y publica cada puerto solo en 127.0.0.1. En un servidor:
 
 1. Construye las dos imágenes (`docker build -f packages/server/Dockerfile .` y `docker build -f packages/web/Dockerfile .`) y ejecútalas junto a una base de datos PostgreSQL 16 propia. Aplica las migraciones con `node packages/server/dist/db/cli/migrate.js` en la imagen del servidor antes de arrancarlo (el archivo de Compose lo hace), y apunta el contenedor web al servidor con `API_UPSTREAM` (por defecto `http://server:3000`).
-2. Define `NODE_ENV=production`, `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (con `npm run hash-password`), y `SESSION_SECRET` e `INGEST_TOKEN` con `openssl rand -hex 32`. Guárdalos en tu gestor de secretos, no en el repositorio.
+2. Define `NODE_ENV=production`, `DATABASE_URL`, `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` (con `npm run hash-password`), o `SETUP_CODE` en lugar de los dos, y `SESSION_SECRET` e `INGEST_TOKEN` con `openssl rand -hex 32`. Guárdalos en tu gestor de secretos, no en el repositorio.
 3. Pon un terminador TLS delante del contenedor web, sirve el panel y `/api` desde un mismo origen (el nginx incluido hace de proxy de `/api`) y envía HSTS desde el terminador. Sobre HTTPS, y siempre con `NODE_ENV=production`, las cookies de sesión y de CSRF son cookies `__Host-` con `Secure`.
 4. Define `TRUST_PROXY` con el número de proxies delante de la API (`1` solo para el nginx incluido) o con sus direcciones o subredes, para que los límites de solicitudes, el bloqueo de inicio de sesión y el registro de auditoría vean la IP real del cliente. Sin esa variable todas las solicitudes parecen venir del proxy, y un solo bloqueo deja fuera a todo el mundo.
 5. Si quieres vistas previas de enlaces, construye la imagen web con `--build-arg VITE_PUBLIC_URL=https://tu.host`.
@@ -188,7 +192,7 @@ docker compose up -d --wait postgres
 npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run build
 ```
 
-`npm test` ejecuta 4,595 pruebas en 242 archivos de los cinco paquetes; cada prueba de base de datos crea un esquema desechable. Cubren cada tipo de mensaje de los parsers, cada modificador y construcción de la gramática, las ventanas de correlación en sus límites, cada endpoint de la API con su validación y paginación, la autenticación (bloqueo, CSRF, los dos modos de cookies, un `401` en cada ruta protegida), las búsquedas y las reglas sobre la historia comparadas con una versión más simple de sí mismas sobre eventos al azar, los 24 escenarios de punta a punta, las muestras de regresión de SigmaHQ, los casos del paquete de contenido y el panel (paridad de claves de i18n, cadenas hostiles mostradas como texto, navegación con teclado, reglas de accesibilidad en cada página, contraste, la Content Security Policy). La CI ejecuta la misma secuencia en el runner de dos CPU de GitHub ([`ci.yml`](.github/workflows/ci.yml)).
+`npm test` ejecuta más de 6,000 pruebas en más de 300 archivos de los cinco paquetes, en unos veinte minutos con dos núcleos; cada prueba de base de datos crea un esquema desechable. Cubren cada tipo de mensaje de los parsers, cada modificador y construcción de la gramática, las ventanas de correlación en sus límites, cada endpoint de la API con su validación y paginación, la autenticación (bloqueo, CSRF, los dos modos de cookies, un `401` en cada ruta protegida), las búsquedas y las reglas sobre la historia comparadas con una versión más simple de sí mismas sobre eventos al azar, los 24 escenarios de punta a punta, las muestras de regresión de SigmaHQ, los casos del paquete de contenido y el panel (paridad de claves de i18n, cadenas hostiles mostradas como texto, navegación con teclado, reglas de accesibilidad en cada página, contraste, la Content Security Policy). La CI ejecuta la misma secuencia en el runner de dos CPU de GitHub ([`ci.yml`](.github/workflows/ci.yml)).
 
 ## Hoja de ruta y limitaciones conocidas
 
@@ -200,10 +204,11 @@ Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 - **Los contadores del Resumen** se detienen en "200+" alertas nuevas; un conteo exacto requiere cambiar la API ([S7b-15](docs/decisions/S7b.md)).
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).
 - **Los usuarios de Windows** aparecen sin su dominio en la tabla de alertas; la página de la alerta muestra `DOMINIO\nombre` ([S7b-15](docs/decisions/S7b.md)).
-- **Firefox** no se revisó; Chromium y WebKit sí ([S7b-18](docs/decisions/S7b.md)).
+- **Un equipo Windows que escribe muchos eventos de golpe** puede perder algunos. Fluent Bit lee su registro al ritmo que trae de fábrica, y en el laboratorio una ráfaga de 830 eventos por segundo perdió 50,250 ([notas de la 0.2](docs/releases/0.2.0.md#checked-with-real-data)).
+- **Firefox y Safari** no se miraron con el diseño de hoy, solo Chromium ([S50-11](docs/decisions/S50.md)).
 - El estado de detección está en un solo proceso ([modelo de amenazas](docs/THREAT_MODEL.md#residual-risks)).
 
-Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0. Sus dos primeras fases están cerradas: la ingesta real, con siete días de eventos reales de tres fuentes y ninguno perdido ([notas de la 0.2](docs/releases/0.2.0.md)), y el almacenamiento y la búsqueda a escala, con tres meses de eventos generados de 35 hosts en una máquina pequeña ([notas de la 0.3](docs/releases/0.3.0.md)). La tercera, una detección más fuerte, está construida y espera dos semanas en una red real. La cuarta, para equipos, está construida: cuentas, roles, casos, notificaciones, informes, y tareas y acciones que una persona aprueba. De ella queda un resumen de un caso hecho con IA, opcional y con la clave de cada cliente. De la sexta ya está la página que dice si Ámbar mismo funciona.
+Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0, y dice cómo va cada fase. Las dos primeras están cerradas: la ingesta real, con siete días de eventos reales en los que no faltó nada de lo que mandaron las dos máquinas ([notas de la 0.2](docs/releases/0.2.0.md)), y el almacenamiento y la búsqueda a escala, con tres meses de eventos generados de 35 hosts en una máquina pequeña ([notas de la 0.3](docs/releases/0.3.0.md)). La tercera, una detección más fuerte, está construida y espera dos semanas en una red real. Lo que vino después de la versión 0.3 está en `main` y todavía en ninguna versión: cuentas con roles, segundo factor, llaves de acceso (passkeys) y el inicio de sesión de la organización; casos, notificaciones, informes, y acciones que una persona aprueba; claves para programas; y el instalador, las copias de cada noche y la página que dice si Ámbar mismo funciona. Lo que no está construido: un resumen de un caso hecho con IA, opcional y con la clave de cada cliente, y varias organizaciones en una sola instalación. Después viene una revisión de seguridad.
 
 ## Guía del repositorio
 
@@ -217,15 +222,18 @@ Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1
 | `rules/` | reglas de SigmaHQ incluidas (`sigma/`) y reglas propias de Ámbar (`centinela/`, `correlation/`) |
 | `content/` | guías de respuesta bilingües y casos de prueba por regla ([content/README.md](content/README.md)) |
 | `data/mitre-attack/` | datos de referencia compactos de MITRE ATT&CK |
-| `docs/` | [arquitectura](docs/ARCHITECTURE.md), [detección](docs/DETECTION.md), [modelo de amenazas](docs/THREAT_MODEL.md), [guía de seguridad](docs/SECURITY.md), [plan de construcción](docs/PLAN.md), [decisiones](docs/DECISIONS.md) (en inglés) |
+| `deploy/` | el instalador para una organización: su script, su archivo de Compose, el proxy y las copias ([docs/INSTALL.es.md](docs/INSTALL.es.md)) |
+| `examples/` | un programa que bloquea una dirección cuando una persona lo aprueba, para empezar el tuyo desde ahí |
+| `scripts/` | la demostración, las mediciones de capacidad y lo que escribe la referencia de la API |
+| `docs/` | para usarlo: [instalación](docs/INSTALL.es.md) y [guía](docs/GUIDE.es.md) y, en inglés, [seguridad](docs/SECURITY.md), [API](docs/api/README.md) y [capacidad](docs/CAPACITY.md). Cómo está hecho, en inglés: [arquitectura](docs/ARCHITECTURE.md), [detección](docs/DETECTION.md), [modelo de amenazas](docs/THREAT_MODEL.md), [hoja de ruta](docs/ROADMAP.md), [plan de construcción](docs/PLAN.md), [decisiones](docs/DECISIONS.md) |
 | `tools/content-pack/` | la herramienta en Python que generó el paquete de contenido |
 
 ## Créditos
 
-- **SigmaHQ.** Las reglas de [`rules/sigma/`](rules/sigma) vienen de [SigmaHQ](https://github.com/SigmaHQ/sigma), en el commit que dice [su README](rules/sigma/README.md), bajo la [Detection Rule License 1.1](rules/sigma/LICENSE.Detection.Rules.md). Cada alerta, página de regla y guía de respuesta muestra el autor de la regla, un enlace a ella y la licencia. Las seis reglas sin guía están en [content/README.md](content/README.md#rules-without-content).
+- **SigmaHQ.** Las reglas de [`rules/sigma/`](rules/sigma) vienen de [SigmaHQ](https://github.com/SigmaHQ/sigma), en el commit que dice [su README](rules/sigma/README.md), bajo la [Detection Rule License 1.1](rules/sigma/LICENSE.Detection.Rules.md). Cada alerta, página de regla y guía de respuesta muestra el autor de la regla, un enlace a ella y la licencia. Las tres reglas sin guía están en [content/README.md](content/README.md#rules-without-content).
 - **MITRE ATT&CK®.** Tácticas y técnicas de [mitre/cti](https://github.com/mitre/cti) (matriz Enterprise modificada el 2026-07-31). © The MITRE Corporation. Esta obra se reproduce y distribuye con el permiso de The MITRE Corporation.
 - **Tipografías.** [Atkinson Hyperlegible Next y Atkinson Hyperlegible Mono](packages/web/src/assets/fonts) del Braille Institute, bajo la SIL Open Font License 1.1, alojadas en el propio servidor.
-- **Guías de respuesta.** Todas las guías de [`content/`](content) se generaron con IA, con [`tools/content-pack`](tools/content-pack), y llevan la etiqueta "Generada con IA — revísala antes de usarla" en el panel y `"review": "unreviewed"` en su archivo hasta que una persona las revise.
+- **Guías de respuesta.** Todas las guías de [`content/`](content) se escribieron con IA, todas menos quince con [`tools/content-pack`](tools/content-pack), y llevan la etiqueta "Generada con IA — revísala antes de usarla" en el panel y `"review": "unreviewed"` en su archivo hasta que una persona las revise.
 
 ## Contribuir
 
