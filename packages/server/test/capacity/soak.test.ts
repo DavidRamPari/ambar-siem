@@ -9,6 +9,7 @@ import {
   nextTurn,
   percentile,
   withNextDay,
+  type Day,
 } from '../../../../scripts/soak/plan.js';
 import { createShipper, nothingSent } from '../../../../scripts/soak/shipper.js';
 
@@ -16,12 +17,16 @@ const HOUR_MS = 60 * 60_000;
 const START_MS = Date.UTC(2026, 9, 25);
 
 describe('dayOf', () => {
-  const day = dayOf({ sites: 2, seed: 42, startMs: START_MS });
-  const hosts = new Set(day.streams.map(({ host }) => host));
+  const [day, other] = [0, 1].map((site) =>
+    dayOf({ site, seed: 42 + site, startMs: START_MS }),
+  ) as [Day, Day];
+  const hostsOf = ({ streams }: Day) => new Set(streams.map(({ host }) => host));
 
-  it('has the seven hosts of each site under names of their own, and every line in its order', () => {
-    expect(hosts.size).toBe(14);
-    for (const { lines } of day.streams) {
+  it('has the seven hosts of a site under names of their own, and every line in its order', () => {
+    expect(hostsOf(day).size).toBe(7);
+    expect(hostsOf(other).size).toBe(7);
+    expect(new Set([...hostsOf(day), ...hostsOf(other)]).size).toBe(14);
+    for (const { lines } of [...day.streams, ...other.streams]) {
       const times = lines.map(({ at }) => at);
       expect(times).toEqual(times.toSorted((a, b) => a - b));
       expect(times[0]).toBeGreaterThanOrEqual(START_MS);
@@ -29,7 +34,7 @@ describe('dayOf', () => {
   });
 
   it('gives way to the next one, although its last lines are from after midnight', () => {
-    const next = dayOf({ sites: 1, seed: 44, startMs: START_MS + 24 * HOUR_MS });
+    const next = dayOf({ site: 0, seed: 44, startMs: START_MS + 24 * HOUR_MS });
     let over = 0;
     for (const { host, source, lines } of next.streams) {
       const before = day.streams.find((one) => one.host === host && one.source === source);
@@ -44,21 +49,30 @@ describe('dayOf', () => {
   });
 
   it('says whom each attack comes from as the lines of its site do', () => {
-    expect(day.attacks.length).toBeGreaterThan(0);
-    const texts = day.streams.flatMap(({ lines }) => lines.map(({ text }) => text)).join('\n');
-    for (const { entities } of day.attacks) {
-      for (const ip of entities.ips) expect(texts).toContain(ip);
+    for (const { attacks, streams } of [day, other]) {
+      expect(attacks.length).toBeGreaterThan(0);
+      const texts = streams.flatMap(({ lines }) => lines.map(({ text }) => text)).join('\n');
+      for (const { entities } of attacks) {
+        for (const ip of entities.ips) expect(texts).toContain(ip);
+      }
     }
-    const addresses = day.attacks.map(({ entities }) => entities.ips.join());
-    expect(new Set(addresses).size).toBeGreaterThan(1);
+  });
+
+  it('leaves out what happens after the end', () => {
+    const untilMs = START_MS + 6 * HOUR_MS;
+    const part = dayOf({ site: 0, seed: 42, startMs: START_MS, untilMs });
+    const all = day.streams.flatMap(({ lines }) => lines);
+    const lines = part.streams.flatMap(({ lines }) => lines);
+    expect(lines).toHaveLength(all.filter(({ at }) => at <= untilMs).length);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.length).toBeLessThan(all.length);
+    for (const { end } of part.attacks) expect(Date.parse(end)).toBeLessThanOrEqual(untilMs);
+    expect(part.attacks.length).toBeLessThan(day.attacks.length);
   });
 
   it('is the same for the same seed, and another for another', () => {
-    const again = dayOf({ sites: 2, seed: 42, startMs: START_MS });
-    expect(again.streams.map(({ lines }) => lines.length)).toEqual(
-      day.streams.map(({ lines }) => lines.length),
-    );
-    expect(dayOf({ sites: 2, seed: 43, startMs: START_MS }).streams).not.toEqual(day.streams);
+    expect(dayOf({ site: 0, seed: 42, startMs: START_MS })).toEqual(day);
+    expect(dayOf({ site: 0, seed: 43, startMs: START_MS }).streams).not.toEqual(day.streams);
   });
 });
 

@@ -22,38 +22,44 @@ export interface Stream {
 
 export interface Day {
   streams: Stream[];
-  /** The attacks of the day, with the names and the addresses of their site. */
+  /** The attacks of the day, with the addresses of their site. */
   attacks: ScenarioTruth[];
 }
 
-/** One day of `sites` copies of the demo company, seven hosts each, from `startMs` on. */
+/**
+ * One day of a copy of the demo company, whose seven hosts have the names of its `site`, from
+ * `startMs` on. What happens after `untilMs` is left out, attacks that end later included.
+ */
 export function dayOf({
-  sites,
+  site,
   seed,
   startMs,
+  untilMs = Infinity,
 }: {
-  sites: number;
+  site: number;
   seed: number;
   startMs: number;
+  untilMs?: number;
 }): Day {
+  const { lines, groundTruth } = generate({ seed, days: 1, startMs, small: false });
   const streams = new Map<string, Stream>();
-  const attacks: ScenarioTruth[] = [];
-  for (let site = 0; site < sites; site += 1) {
-    const { lines, groundTruth } = generate({ seed: seed + site, days: 1, startMs, small: false });
-    for (const { host, file, tsUs, text } of lines) {
-      const key = `${site}/${host}/${file}`;
-      let stream = streams.get(key);
-      if (stream === undefined) {
-        stream = { host: atSite(host, site), source: FILE_SOURCES[file], lines: [] };
-        streams.set(key, stream);
-      }
-      stream.lines.push({ at: tsUs / 1000, text: atSite(text, site) });
+  for (const { host, file, tsUs, text } of lines) {
+    const at = tsUs / 1000;
+    if (at > untilMs) continue;
+    const key = `${host}/${file}`;
+    let stream = streams.get(key);
+    if (stream === undefined) {
+      stream = { host: atSite(host, site), source: FILE_SOURCES[file], lines: [] };
+      streams.set(key, stream);
     }
-    for (const attack of groundTruth.scenarios) {
-      const { ips, users } = attack.entities;
-      attacks.push({ ...attack, entities: { ips: ips.map((ip) => atSite(ip, site)), users } });
-    }
+    stream.lines.push({ at, text: atSite(text, site) });
   }
+  const attacks = groundTruth.scenarios
+    .filter(({ end }) => Date.parse(end) <= untilMs)
+    .map((attack) => {
+      const { ips, users } = attack.entities;
+      return { ...attack, entities: { ips: ips.map((ip) => atSite(ip, site)), users } };
+    });
   return { streams: [...streams.values()], attacks };
 }
 
