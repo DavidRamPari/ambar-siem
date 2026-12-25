@@ -86,8 +86,18 @@ export type DestinationRulesInput = z.input<typeof destinationRulesSchema>;
 /** An address as mail servers take it, without a name or anything that could be a header. */
 export const emailAddressSchema = z.email().max(254);
 
+/**
+ * The server of the mail is no address of whoever hosts the machine either (`OF_THE_HOSTING`).
+ * A system takes an address written as one number, or in hexadecimal, as a URL does, so it is
+ * read as one before it is compared.
+ */
+const mailHostSchema = hostNameSchema.refine((host) => {
+  const read = URL.canParse(`http://${host}`) ? new URL(`http://${host}`).hostname : host;
+  return !OF_THE_HOSTING.some((address) => address.test(read));
+}, 'must not be an address of whoever hosts this machine');
+
 export const emailSettingsSchema = z.strictObject({
-  host: hostNameSchema,
+  host: mailHostSchema,
   port: z.int().min(1).max(65_535),
   /** `tls` from the first byte (465), or `starttls`, which is asked for and not optional (587). */
   security: z.enum(['tls', 'starttls']),
