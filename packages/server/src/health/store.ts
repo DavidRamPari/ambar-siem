@@ -211,7 +211,6 @@ export async function readHistory(pool: Pool, now: Date): Promise<History> {
   };
 }
 
-/** When the last event arrived, whoever sent it. */
 /** What was done of what there is to do after installing it (S43). */
 export async function stepsDone(
   pool: Pool,
@@ -257,6 +256,7 @@ export async function labelsOfTokens(pool: Pool, tokens: readonly string[]): Pro
   return names.sort((a, b) => a.localeCompare(b, 'en'));
 }
 
+/** When the last event arrived, whoever sent it. */
 export async function lastArrival(pool: Pool): Promise<Date | null> {
   const { rows } = await pool.query<{ at: Date | null }>(
     'SELECT max(last_seen_at) AS at FROM ingest_streams WHERE accepted > 0',

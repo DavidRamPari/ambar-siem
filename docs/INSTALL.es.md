@@ -145,7 +145,7 @@ Cada noche, a las 03:00, Ámbar toma una copia de todo: los eventos, las alertas
 
 **Ponlas en otro lugar.** La carpeta que viene sola, `/var/backups/ambar`, es de la misma máquina, y con un disco que se rompe se van las dos. `BACKUP_DIR` puede ser otro disco o una carpeta de la red que esta máquina tenga montada. Cuando no está montada, la copia lo dice, en vez de escribir en la carpeta vacía que queda. Para llevarlas más lejos, copia esa carpeta con lo que usas para lo demás: sus archivos no cambian una vez escritos.
 
-**Tienen todos los secretos.** Quien puede leer la carpeta tiene los eventos, los hashes de las contraseñas y las llaves de lo que está cifrado. Déjasela a `root`, y cifra lo que salga de tu red.
+**Tienen todos los secretos.** Quien puede leer la carpeta tiene los eventos, los hashes de las contraseñas y las llaves de lo que está cifrado. Quien puede escribir en ella elige qué se trae de vuelta. Déjasela a `root`, y cifra lo que salga de tu red.
 
 **Tomar una ahora:** `sudo ./deploy/ambar backup`.
 
@@ -159,7 +159,7 @@ cd /opt/ambar
 sudo ./deploy/ambar restore /mnt/nas/ambar
 ```
 
-Queda como estaba esa noche: las mismas cuentas, los mismos ajustes y la misma autoridad, así que las máquinas que envían logs no se enteran, si el nombre de antes lleva a la máquina nueva. Desde entonces las copias van a esa carpeta.
+Queda como estaba esa noche: las mismas cuentas, los mismos ajustes y la misma autoridad, así que las máquinas que envían logs no se enteran, si el nombre de antes lleva a la máquina nueva. Desde entonces las copias van a esa carpeta. Lo que alguien revocó o desactivó después de esa noche vuelve a funcionar, así que mira **Cuentas** y **Seguridad** cuando esté de vuelta.
 
 En la máquina donde está Ámbar, `sudo ./deploy/ambar restore` pone la última copia en el lugar de todo lo que hay ahora, y pregunta antes. `--copy 20261224T080000Z` trae otra, por el nombre de su carpeta en `copies/`.
 
