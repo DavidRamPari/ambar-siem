@@ -108,7 +108,7 @@ beforeEach(async () => {
   clock = NOW;
   dir = await mkdtemp(join(tmpdir(), 'archive-'));
   await db.pool.query(
-    'TRUNCATE alert_events, alerts, events, audit_log, event_archives, event_restores',
+    'TRUNCATE case_alerts, alert_events, alerts, events, audit_log, event_archives, event_restores',
   );
   for (const { startMs } of await readEventDays(db.pool)) {
     await db.pool.query(`DROP TABLE ${dayTable(startMs)}`);

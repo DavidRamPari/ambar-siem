@@ -6,6 +6,7 @@
  */
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { mockCaseOf } from '../src/features/cases/mocks';
 import { mockDb } from '../src/mocks/handlers';
 import { violations } from './axe';
 import { renderApp } from './render';
@@ -15,7 +16,13 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
   const db = mockDb();
   const alert = db.alerts[0];
   const rule = db.rules[0];
-  if (!alert || !rule) throw new Error('fixtures are empty');
+  const cases = new Map(
+    db.alerts.flatMap(({ id }) => {
+      const found = mockCaseOf(db, id);
+      return found ? [[found.state, found.id] as const] : [];
+    }),
+  );
+  if (!alert || !rule || cases.size < 2) throw new Error('fixtures are empty');
   return [
     { name: 'sign-in', path: '/login', auth: 'signed-out' },
     { name: 'overview', path: '/' },
@@ -24,6 +31,9 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
     { name: 'one host', path: '/risk/host/db-01' },
     { name: 'alerts', path: '/alerts?range=30d' },
     { name: 'alert', path: `/alerts/${alert.id}` },
+    { name: 'cases', path: '/cases?state=all' },
+    { name: 'a case', path: `/cases/${cases.get('open')}` },
+    { name: 'a case that ended', path: `/cases/${cases.get('closed')}` },
     { name: 'events', path: '/events' },
     { name: 'attack', path: '/attack' },
     { name: 'rules', path: '/rules' },

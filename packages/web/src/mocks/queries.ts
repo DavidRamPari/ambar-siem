@@ -25,6 +25,7 @@ import {
   type StatsOverviewResponse,
 } from '@centinela/shared';
 import { mockWaits } from '../features/attack/mocks';
+import { mockCaseOf } from '../features/cases/mocks';
 import { mockAbout } from '../features/entities/mocks';
 import { mockThreats } from '../features/threats/mocks';
 import { matchesSearch, valueOf } from './event-search';
@@ -173,6 +174,7 @@ export function alertDetail(db: MockDb, id: string) {
     why,
     ...mockAbout(db, alert),
     threats: mockThreats(alert.entities.ips),
+    inCase: mockCaseOf(db, alert.id),
   };
   return detail;
 }

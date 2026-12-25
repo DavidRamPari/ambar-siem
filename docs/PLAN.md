@@ -1086,3 +1086,35 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S32.** Assigning alerts and asking a second person to agree with an exception (S33), signing in with Google or Microsoft, passkeys, and closing one's sessions one by one (S40).
+
+---
+
+## S33 — Cases
+
+**Depends on.** S32 for the people who can have one, S28 for who the alerts are about, and S50 for the design ([decisions/S33.md](decisions/S33.md)).
+
+**Owns.** `cases.ts` and `case-link.ts` in `packages/shared/src/`; `routes/cases.ts`, `db/cases.ts` and migration 023 in `packages/server/`; `features/cases/` in the dashboard; `docs/decisions/S33.md`; and §7.3 and §8.14 of the architecture.
+
+**Goal.** What somebody does about an attack has a place: who has it, what was found and done, and how it ended.
+
+**Build.**
+
+1. Cases with a number, a title, an owner and their alerts, each alert in one case at most.
+2. What could go with an alert or with a case, offered and never chosen by itself.
+3. Comments and everything else that is done, written once and never changed.
+4. Closing with a resolution and a summary, which also closes the alerts that are open.
+5. A page with one timeline of what happened and what was done, and a list with how many wait and how long they take.
+6. The way in from an alert, from several that were ticked in the list, and from nothing.
+
+**Acceptance.**
+
+- A scenario of the demo ends as a case with its whole timeline: every rule that it raises is there, in the order in which it happened.
+- Two people who change the same case at once do not lose what the other did, and two cases opened at once have two numbers.
+- An alert that is in a case cannot be put in another, and whoever tries is told in which one it is.
+- Whoever only looks sees everything and changes nothing.
+- What is done in a case is in the audit log with who did it, and whoever has the case open sees it without loading the page again.
+- What somebody writes is only ever shown as text.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S33.** Telling somebody about a case, and a second person who agrees with an exception (S34); files in a case and its report (S35); the steps of a playbook as tasks (S36).

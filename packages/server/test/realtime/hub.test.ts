@@ -80,6 +80,15 @@ describe('SSE hub', () => {
     hub.close();
   });
 
+  it('says which case somebody changed, and nothing of what it was (S33)', () => {
+    const hub = createSseHub();
+    hub.caseChanged(alert.id); // Nobody is there to be told.
+    const { res } = connect(hub);
+    hub.caseChanged(alert.id);
+    expect(res.chunks.at(-1)).toBe(`event: case.changed\ndata: {"id":"${alert.id}"}\n\n`);
+    hub.close();
+  });
+
   it('keeps attacker-controlled text inside one data line', () => {
     const hub = createSseHub();
     const { res } = connect(hub);

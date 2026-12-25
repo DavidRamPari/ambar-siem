@@ -329,6 +329,7 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
       ],
       countries: null,
       threats: [],
+      inCase: null,
     });
     expect(detail.alert).toMatchObject({
       ruleType: 'system',

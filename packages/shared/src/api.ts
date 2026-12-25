@@ -16,6 +16,7 @@ import {
   resolutionSchema,
   techniqueIdSchema,
 } from './alerts.js';
+import { caseLinkSchema } from './case-link.js';
 import { countrySourceSchema, entitySchema } from './entities.js';
 import {
   normalizedEventSchema,
@@ -375,6 +376,8 @@ export const alertDetailResponseSchema = z.object({
   countries: countrySourceSchema.nullable().default(null),
   /** What its addresses, names and files are in the lists of threat indicators, now (S27). */
   threats: z.array(knownThreatSchema).default([]),
+  /** The case that it is in (S33); null when it is in none. */
+  inCase: caseLinkSchema.nullable().default(null),
 });
 export type AlertDetailResponse = z.infer<typeof alertDetailResponseSchema>;
 

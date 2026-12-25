@@ -41,6 +41,7 @@ import { Timeline } from '../features/alerts/timeline/Timeline';
 import { TechniqueList } from '../features/attack/TechniqueList';
 import { NamesOf } from '../features/entities/NamesOf';
 import { CountryCredit } from '../features/entities/parts';
+import { AlertCase } from '../features/cases/AlertCase';
 import { AlertException } from '../features/exceptions/AlertException';
 import { KnownThreats } from '../features/threats/KnownThreats';
 import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
@@ -161,7 +162,7 @@ function AlertView({
   const { t, i18n } = useTranslation();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const phone = usePhone();
-  const { alert, rule, monitor, events, why, about, countries, threats } = data;
+  const { alert, rule, monitor, events, why, about, countries, threats, inCase } = data;
   const system = alert.ruleType === 'system';
   const triage = useTriage(alert);
   const can = useCan('analyst');
@@ -212,6 +213,7 @@ function AlertView({
         <div className={BESIDE}>
           <div className="flex flex-col gap-4 xl:sticky xl:top-6">
             <TriagePanel triage={triage} />
+            <AlertCase alert={alert} inCase={inCase} />
             {rule && can ? <AlertException alert={alert} /> : null}
             {alert.host && !system ? (
               <OnThisHost

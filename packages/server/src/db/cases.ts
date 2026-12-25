@@ -1,0 +1,454 @@
+/**
+ * Cases as they are stored (S33, ARCHITECTURE §8.14). How many alerts a case has, which is the
+ * highest and when the first was raised are not kept: each read asks its alerts, so they are
+ * right whatever happened to one of them meanwhile.
+ *
+ * What changes a case takes the client of a transaction in which `lockCase` found it.
+ */
+import {
+  CASE_TIMES_DAYS,
+  DEFAULT_TENANT_ID,
+  LEVELS,
+  MAX_CASE_ALERTS,
+  MAX_NAMED_ALERTS,
+  MAX_NEAR_ALERTS,
+  NEAR_HOURS,
+  caseActionSchema,
+  caseSchema,
+  isSharedAccount,
+  type Alert,
+  type Case,
+  type CaseAction,
+  type CaseEntry,
+  type CaseLink,
+  type CasePerson,
+  type CaseState,
+  type CaseTimes,
+  type Resolution,
+} from '@centinela/shared';
+import type { Pool, PoolClient } from 'pg';
+import { v7 as uuidv7 } from 'uuid';
+import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
+import { SqlParams, whereClause } from './sql.js';
+
+type Queryable = Pool | PoolClient;
+
+const weightOf = (level: string) =>
+  `CASE ${level} ${LEVELS.map((name, i) => `WHEN '${name}' THEN ${i + 1}`).join(' ')} END`;
+
+const FROM = `
+  FROM cases c
+  LEFT JOIN accounts o ON o.tenant_id = c.tenant_id AND o.id = c.owner_id
+  CROSS JOIN LATERAL (
+    SELECT count(*)::int AS alerts,
+           count(*) FILTER (WHERE a.status <> 'closed')::int AS open_alerts,
+           max(${weightOf('a.level')}) AS weight,
+           min(a.created_at) AS first_alert_at
+      FROM case_alerts ca JOIN alerts a ON a.id = ca.alert_id
+     WHERE ca.tenant_id = c.tenant_id AND ca.case_id = c.id
+  ) s`;
+const COLUMNS = `c.id, c.number, c.title, c.opened_at, c.opened_by, c.closed_at, c.closed_by,
+  c.resolution, c.summary, c.updated_at, o.id AS owner_id, o.username AS owner_username,
+  o.name AS owner_name, s.alerts, s.open_alerts, s.weight, s.first_alert_at`;
+
+interface CaseRow {
+  id: string;
+  number: number;
+  title: string;
+  opened_at: Date;
+  opened_by: string;
+  closed_at: Date | null;
+  closed_by: string | null;
+  resolution: string | null;
+  summary: string | null;
+  updated_at: Date;
+  owner_id: string | null;
+  owner_username: string | null;
+  owner_name: string | null;
+  alerts: number;
+  open_alerts: number;
+  weight: number | null;
+  first_alert_at: Date | null;
+}
+
+function caseFromRow(row: CaseRow): Case {
+  return caseSchema.parse({
+    id: row.id,
+    number: row.number,
+    title: row.title,
+    state: row.closed_at === null ? 'open' : 'closed',
+    level: row.weight === null ? null : LEVELS[row.weight - 1],
+    owner:
+      row.owner_id === null
+        ? null
+        : { id: row.owner_id, username: row.owner_username, name: row.owner_name },
+    alerts: row.alerts,
+    openAlerts: row.open_alerts,
+    firstAlertAt: row.first_alert_at?.toISOString() ?? null,
+    openedAt: row.opened_at.toISOString(),
+    openedBy: row.opened_by,
+    closedAt: row.closed_at?.toISOString() ?? null,
+    closedBy: row.closed_by,
+    resolution: row.resolution,
+    summary: row.summary,
+    updatedAt: row.updated_at.toISOString(),
+  });
+}
+
+export async function getCase(db: Queryable, id: string): Promise<Case | undefined> {
+  const { rows } = await db.query<CaseRow>(
+    `SELECT ${COLUMNS} ${FROM} WHERE c.tenant_id = $1 AND c.id = $2`,
+    [DEFAULT_TENANT_ID, id],
+  );
+  return rows[0] && caseFromRow(rows[0]);
+}
+
+export interface CaseFilter {
+  state?: readonly CaseState[] | undefined;
+  /** Null: those that nobody has. */
+  ownerId?: string | null | undefined;
+  /** Words of the title, or the number of the case. */
+  text?: string | undefined;
+  /** Only those that were opened before this one. */
+  before?: number | undefined;
+  limit: number;
+}
+
+/** What `LIKE` takes for itself and what it is told to take as it is. */
+const literally = (text: string) => text.replace(/[\\%_]/g, (letter) => `\\${letter}`);
+
+/** The last to be opened go first. */
+export async function listCases(
+  pool: Pool,
+  { state, ownerId, text, before, limit }: CaseFilter,
+): Promise<{ items: Case[]; more: boolean }> {
+  const params = new SqlParams();
+  const conditions = [`c.tenant_id = ${params.add(DEFAULT_TENANT_ID)}`];
+  if (state?.length === 1) {
+    conditions.push(`c.closed_at IS ${state[0] === 'open' ? '' : 'NOT '}NULL`);
+  }
+  if (ownerId === null) conditions.push('c.owner_id IS NULL');
+  else if (ownerId !== undefined) conditions.push(`c.owner_id = ${params.add(ownerId)}`);
+  for (const word of text?.split(/\s+/) ?? []) {
+    const inTitle = `lower(c.title) LIKE lower(${params.add(`%${literally(word)}%`)})`;
+    const number = /^#?(\d{1,9})$/.exec(word)?.[1];
+    conditions.push(
+      number === undefined ? inTitle : `(${inTitle} OR c.number = ${params.add(Number(number))})`,
+    );
+  }
+  if (before !== undefined) conditions.push(`c.number < ${params.add(before)}`);
+  const { rows } = await pool.query<CaseRow>(
+    `SELECT ${COLUMNS} ${FROM} ${whereClause(conditions)}
+      ORDER BY c.number DESC LIMIT ${params.add(limit + 1)}`,
+    params.values,
+  );
+  return { items: rows.slice(0, limit).map(caseFromRow), more: rows.length > limit };
+}
+
+/** The alerts of a case, the first to happen first. */
+export async function alertsOfCase(db: Queryable, id: string): Promise<Alert[]> {
+  const { rows } = await db.query<AlertRow>(
+    `SELECT ${ALERT_COLUMNS}
+       FROM case_alerts ca JOIN alerts a ON a.id = ca.alert_id
+      WHERE ca.tenant_id = $1 AND ca.case_id = $2
+      ORDER BY a.first_seen, a.id LIMIT $3`,
+    [DEFAULT_TENANT_ID, id, MAX_CASE_ALERTS],
+  );
+  return rows.map(alertFromRow);
+}
+
+/** What was done in a case, in the order in which it was. */
+export async function entriesOfCase(db: Queryable, id: string): Promise<CaseEntry[]> {
+  const { rows } = await db.query<{ id: string; at: Date; made_by: string; action: unknown }>(
+    `SELECT id, at, made_by, action FROM case_entries
+      WHERE tenant_id = $1 AND case_id = $2 ORDER BY seq`,
+    [DEFAULT_TENANT_ID, id],
+  );
+  return rows.map(({ id, at, made_by: by, action }) => ({
+    id,
+    at: at.toISOString(),
+    by,
+    action: caseActionSchema.safeParse(action).data ?? null,
+  }));
+}
+
+/** The case that an alert is in. */
+export async function caseOfAlert(db: Queryable, alertId: string): Promise<CaseLink | null> {
+  const { rows } = await db.query<{ id: string; number: number; title: string; closed: boolean }>(
+    `SELECT c.id, c.number, c.title, c.closed_at IS NOT NULL AS closed
+       FROM case_alerts ca JOIN cases c ON c.tenant_id = ca.tenant_id AND c.id = ca.case_id
+      WHERE ca.tenant_id = $1 AND ca.alert_id = $2`,
+    [DEFAULT_TENANT_ID, alertId],
+  );
+  return rows[0] ? linkFromRow(rows[0]) : null;
+}
+
+const linkFromRow = (row: { id: string; number: number; title: string; closed: boolean }) => ({
+  id: row.id,
+  number: row.number,
+  title: row.title,
+  state: row.closed ? ('closed' as const) : ('open' as const),
+});
+
+/** Who can have a case: the accounts that can work on it and are not disabled. */
+export async function casePeople(db: Queryable): Promise<CasePerson[]> {
+  const { rows } = await db.query<CasePerson>(
+    `SELECT id, username, name FROM accounts
+      WHERE tenant_id = $1 AND disabled_at IS NULL AND role IN ('analyst', 'admin')
+      ORDER BY lower(coalesce(nullif(name, ''), username)), username`,
+    [DEFAULT_TENANT_ID],
+  );
+  return rows;
+}
+
+// ---------------------------------------------------------------------------
+// What is near
+// ---------------------------------------------------------------------------
+
+/**
+ * SQL for "`a` names something that `alerts` name, not far from them in time". Accounts that
+ * every machine has say nothing about who it was, so two alerts are not near for them.
+ */
+function nearTo(alerts: readonly Alert[], params: SqlParams): string {
+  const lower = (names: readonly string[]) => [...new Set(names.map((name) => name.toLowerCase()))];
+  const hosts = lower(alerts.flatMap(({ host, entities }) => [host ?? [], entities.hosts].flat()));
+  const users = lower(
+    alerts.flatMap(({ entities }) => entities.users).filter((name) => !isSharedAccount(name)),
+  );
+  const addresses = lower(alerts.flatMap(({ entities }) => entities.ips));
+  const named = (kind: 'hosts' | 'users' | 'ips', names: string[]) =>
+    `EXISTS (SELECT 1 FROM jsonb_array_elements_text(a.entities -> '${kind}') AS n(name)
+              WHERE lower(n.name) = ANY(${params.add(names)}::text[]))`;
+  const margin = NEAR_HOURS * 60 * 60 * 1000;
+  const since = Math.min(...alerts.map(({ firstSeen }) => Date.parse(firstSeen))) - margin;
+  const until = Math.max(...alerts.map(({ lastSeen }) => Date.parse(lastSeen))) + margin;
+  return `a.last_seen >= ${params.add(new Date(since))} AND a.first_seen <= ${params.add(new Date(until))}
+      AND (lower(a.host) = ANY(${params.add(hosts)}::text[]) OR ${named('hosts', hosts)}
+           OR ${named('users', users)} OR ${named('ips', addresses)})`;
+}
+
+/** Open alerts of no case that are near some; the highest go first. */
+export async function alertsNear(db: Queryable, alerts: readonly Alert[]): Promise<Alert[]> {
+  if (alerts.length === 0) return [];
+  const params = new SqlParams();
+  const { rows } = await db.query<AlertRow>(
+    `SELECT ${ALERT_COLUMNS} FROM alerts a
+      WHERE a.tenant_id = ${params.add(DEFAULT_TENANT_ID)} AND a.status <> 'closed'
+        AND a.id <> ALL(${params.add(alerts.map(({ id }) => id))}::uuid[])
+        AND ${nearTo(alerts, params)}
+        AND NOT EXISTS (SELECT 1 FROM case_alerts ca
+                         WHERE ca.tenant_id = a.tenant_id AND ca.alert_id = a.id)
+      ORDER BY ${weightOf('a.level')} DESC, a.last_seen DESC, a.id
+      LIMIT ${params.add(MAX_NEAR_ALERTS)}`,
+    params.values,
+  );
+  return rows.map(alertFromRow);
+}
+
+/** Open cases with an alert that is near this one; the last to be opened go first. */
+export async function casesNear(db: Queryable, alert: Alert): Promise<CaseLink[]> {
+  const params = new SqlParams();
+  const { rows } = await db.query<{ id: string; number: number; title: string; closed: boolean }>(
+    `SELECT c.id, c.number, c.title, false AS closed FROM cases c
+      WHERE c.tenant_id = ${params.add(DEFAULT_TENANT_ID)} AND c.closed_at IS NULL
+        AND EXISTS (SELECT 1 FROM case_alerts ca JOIN alerts a ON a.id = ca.alert_id
+                     WHERE ca.tenant_id = c.tenant_id AND ca.case_id = c.id
+                       AND ${nearTo([alert], params)})
+      ORDER BY c.number DESC LIMIT 5`,
+    params.values,
+  );
+  return rows.map(linkFromRow);
+}
+
+// ---------------------------------------------------------------------------
+// What changes a case
+// ---------------------------------------------------------------------------
+
+/** A row more in what was done. */
+export async function writeEntry(
+  client: PoolClient,
+  caseId: string,
+  by: string,
+  action: CaseAction,
+  now: Date,
+): Promise<void> {
+  await client.query(
+    `INSERT INTO case_entries (tenant_id, id, case_id, at, made_by, action)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [DEFAULT_TENANT_ID, uuidv7(), caseId, now, by, JSON.stringify(action)],
+  );
+  await client.query('UPDATE cases SET updated_at = $3 WHERE tenant_id = $1 AND id = $2', [
+    DEFAULT_TENANT_ID,
+    caseId,
+    now,
+  ]);
+}
+
+export interface NewCase {
+  title: string;
+  ownerId: string | null;
+  by: string;
+  now: Date;
+}
+
+/** A case without alerts yet, with the next number. */
+export async function openCase(
+  client: PoolClient,
+  { title, ownerId, by, now }: NewCase,
+): Promise<{ id: string; number: number }> {
+  // One at a time: two that begin together do not get the same number.
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext('centinela.cases'))`);
+  const { rows } = await client.query<{ id: string; number: number }>(
+    `INSERT INTO cases (tenant_id, id, number, title, owner_id, opened_at, opened_by, updated_at)
+     SELECT $1, $2, coalesce(max(number), 0) + 1, $3, $4, $5, $6, $5
+       FROM cases WHERE tenant_id = $1
+     RETURNING id, number`,
+    [DEFAULT_TENANT_ID, uuidv7(), title, ownerId, now, by],
+  );
+  const row = rows[0];
+  if (row === undefined) throw new Error('the case was not stored');
+  return row;
+}
+
+/** The case, which nobody else changes until the transaction ends. */
+export async function lockCase(client: PoolClient, id: string): Promise<Case | undefined> {
+  const { rowCount } = await client.query(
+    'SELECT 1 FROM cases WHERE tenant_id = $1 AND id = $2 FOR UPDATE',
+    [DEFAULT_TENANT_ID, id],
+  );
+  return rowCount === 0 ? undefined : getCase(client, id);
+}
+
+/** Some alerts, for what is said of them afterwards. */
+export interface MovedAlerts {
+  ids: string[];
+  /** As an entry of the case names them. */
+  named: { count: number; first: { id: string; title: string }[] };
+}
+
+const moved = (rows: readonly { id: string; title: string }[]): MovedAlerts => ({
+  ids: rows.map(({ id }) => id),
+  named: { count: rows.length, first: rows.slice(0, MAX_NAMED_ALERTS) },
+});
+
+/**
+ * Puts alerts in a case. Those that are in it already, or that do not exist, are left out;
+ * `taken` are the numbers of the cases that have some of them, and then nothing is done.
+ */
+export async function addAlerts(
+  client: PoolClient,
+  caseId: string,
+  ids: readonly string[],
+  by: string,
+  now: Date,
+): Promise<{ taken: number[] } | MovedAlerts> {
+  const { rows } = await client.query<{ id: string; title: string }>(
+    `WITH added AS (
+       INSERT INTO case_alerts (tenant_id, alert_id, case_id, added_at, added_by)
+       SELECT $1, a.id, $2, $4, $5 FROM alerts a WHERE a.id = ANY($3::uuid[])
+       ON CONFLICT (tenant_id, alert_id) DO NOTHING
+       RETURNING alert_id
+     )
+     SELECT a.id, a.rule_title AS title FROM alerts a JOIN added ON added.alert_id = a.id
+      ORDER BY ${weightOf('a.level')} DESC, a.first_seen, a.id`,
+    [DEFAULT_TENANT_ID, caseId, ids, now, by],
+  );
+  const others = await client.query<{ number: number }>(
+    `SELECT DISTINCT c.number
+       FROM case_alerts ca JOIN cases c ON c.tenant_id = ca.tenant_id AND c.id = ca.case_id
+      WHERE ca.tenant_id = $1 AND ca.alert_id = ANY($2::uuid[]) AND ca.case_id <> $3
+      ORDER BY c.number`,
+    [DEFAULT_TENANT_ID, ids, caseId],
+  );
+  if (others.rows.length > 0) return { taken: others.rows.map(({ number }) => number) };
+  return moved(rows);
+}
+
+/** Takes alerts out of a case; those that are not in it are left out. */
+export async function removeAlerts(
+  client: PoolClient,
+  caseId: string,
+  ids: readonly string[],
+): Promise<MovedAlerts> {
+  const { rows } = await client.query<{ id: string; title: string }>(
+    `WITH removed AS (
+       DELETE FROM case_alerts
+        WHERE tenant_id = $1 AND case_id = $2 AND alert_id = ANY($3::uuid[])
+        RETURNING alert_id
+     )
+     SELECT a.id, a.rule_title AS title FROM alerts a JOIN removed ON removed.alert_id = a.id
+      ORDER BY ${weightOf('a.level')} DESC, a.first_seen, a.id`,
+    [DEFAULT_TENANT_ID, caseId, ids],
+  );
+  return moved(rows);
+}
+
+export async function writeCase(
+  client: PoolClient,
+  id: string,
+  { title, ownerId }: { title: string; ownerId: string | null },
+): Promise<void> {
+  await client.query(
+    'UPDATE cases SET title = $3, owner_id = $4 WHERE tenant_id = $1 AND id = $2',
+    [DEFAULT_TENANT_ID, id, title, ownerId],
+  );
+}
+
+/** Closes a case, or opens it again with `null`. */
+export async function writeEnd(
+  client: PoolClient,
+  id: string,
+  end: { at: Date; by: string; resolution: Resolution; summary: string } | null,
+): Promise<void> {
+  await client.query(
+    `UPDATE cases SET closed_at = $3, closed_by = $4, resolution = $5, summary = $6
+      WHERE tenant_id = $1 AND id = $2`,
+    [DEFAULT_TENANT_ID, id, end?.at, end?.by, end?.resolution, end?.summary],
+  );
+}
+
+// ---------------------------------------------------------------------------
+// How long they take
+// ---------------------------------------------------------------------------
+
+/**
+ * Seconds from the first alert of a case until somebody opened it and until it was closed. A
+ * case that began without alerts counts from when it was opened.
+ */
+export async function caseTimes(pool: Pool, now: Date = new Date()): Promise<CaseTimes> {
+  const { rows } = await pool.query<{
+    opened: number;
+    closed: number;
+    open: number;
+    without_owner: number;
+    to_open: number | null;
+    to_close: number | null;
+  }>(
+    `SELECT count(*) FILTER (WHERE recent)::int AS opened,
+            count(*) FILTER (WHERE recent AND closed_at IS NOT NULL)::int AS closed,
+            count(*) FILTER (WHERE closed_at IS NULL)::int AS open,
+            count(*) FILTER (WHERE closed_at IS NULL AND owner_id IS NULL)::int AS without_owner,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM opened_at - since))
+              FILTER (WHERE recent AND since < opened_at) AS to_open,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM closed_at - since))
+              FILTER (WHERE recent AND closed_at IS NOT NULL) AS to_close
+       FROM (
+         SELECT c.opened_at, c.closed_at, c.owner_id,
+                c.opened_at >= $2::timestamptz - $3 * interval '1 day' AS recent,
+                least(c.opened_at, s.first_alert_at) AS since
+           ${FROM}
+          WHERE c.tenant_id = $1
+       ) counted`,
+    [DEFAULT_TENANT_ID, now, CASE_TIMES_DAYS],
+  );
+  const row = rows[0];
+  return {
+    days: CASE_TIMES_DAYS,
+    opened: row?.opened ?? 0,
+    closed: row?.closed ?? 0,
+    open: row?.open ?? 0,
+    withoutOwner: row?.without_owner ?? 0,
+    toOpen: row?.to_open ?? null,
+    toClose: row?.to_close ?? null,
+  };
+}

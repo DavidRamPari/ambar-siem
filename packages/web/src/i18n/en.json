@@ -24,6 +24,7 @@
   "nav": {
     "overview": "Overview",
     "alerts": "Alerts",
+    "cases": "Cases",
     "risk": "Risk",
     "events": "Events",
     "attack": "ATT&CK",
@@ -320,6 +321,11 @@
         "account_update": "Account changed",
         "account_password": "Temporary password given",
         "account_second_factor_off": "Second factor of another account turned off",
+        "case_open": "Case opened",
+        "case_update": "Case changed",
+        "case_comment": "Comment in a case",
+        "case_close": "Case closed",
+        "case_reopen": "Case opened again",
         "alert_triage": "Alert triaged",
         "alert_bulk_triage": "Alerts triaged in bulk",
         "rule_update": "Rule changed",
@@ -892,6 +898,169 @@
       "archiveHint": "What is wrong with the archive is said there. Fix it before the disk of the database fills."
     },
     "timesIn": "{{times}} in {{span}}"
+  },
+  "cases": {
+    "title": "Cases",
+    "one": "Case",
+    "description": "Alerts that belong together, with somebody who has them and what was done.",
+    "numbered": "Case {{number}}: {{title}}",
+    "loading": "Loading the cases…",
+    "loadingOne": "Loading the case…",
+    "notFound": "There is no such case",
+    "search": "Search by title or number",
+    "owner": "Who has it",
+    "nobody": "Nobody yet",
+    "me": "Me",
+    "personMe": "{{name}} (you)",
+    "cancel": "Cancel",
+    "failed": "The case could not be changed",
+    "openedBy": "Opened by {{by}}, {{date}}",
+    "about": "Who it is about",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "alerts_one": "{{value}} alert",
+    "alerts_other": "{{value}} alerts",
+    "states": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "shown": {
+      "open": "Open",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "owners": {
+      "all": "Whoever has them",
+      "me": "Mine",
+      "nobody": "Without an owner"
+    },
+    "table": {
+      "number": "No.",
+      "title": "Case",
+      "level": "Level",
+      "alerts": "Alerts",
+      "state": "State",
+      "opened": "Opened",
+      "updated": "Last change"
+    },
+    "times": {
+      "label": "How many there are, and how long they take",
+      "open_one": "open",
+      "open_other": "open",
+      "withoutOwner": "without an owner",
+      "toOpen": "until somebody has it",
+      "toClose": "until it is closed",
+      "hint_one": "From the first alert, for half of the cases of the last day.",
+      "hint_other": "From the first alert, for half of the cases of the last {{count}} days."
+    },
+    "empty": {
+      "open": "There are no open cases",
+      "hint": "Open one from an alert that somebody has to look into, with the others that go with it.",
+      "closed": "No case was closed yet",
+      "found": "No case is like that"
+    },
+    "pick": {
+      "all_one": "This one",
+      "all_other": "All {{count}}",
+      "one": "Choose {{title}}"
+    },
+    "open": {
+      "title": "Open a case",
+      "name": "What is it about?",
+      "nameHint": "One line that the others understand without opening it.",
+      "with_one": "With this alert",
+      "with_other": "With these {{count}} alerts",
+      "submit": "Open the case",
+      "submitWith_one": "Open with {{count}} alert",
+      "submitWith_other": "Open with {{count}} alerts",
+      "invalid": "Write what the case is about, in one line.",
+      "done": "Case {{number}} is open"
+    },
+    "rename": {
+      "title": "Change the title",
+      "save": "Save"
+    },
+    "near": {
+      "title": "Could go with it",
+      "hint": "Open alerts of no case, about the same host, user or address, at most a day apart.",
+      "add": "Bring them",
+      "addSome_one": "Bring {{count}} alert",
+      "addSome_other": "Bring {{count}} alerts"
+    },
+    "ofAlert": {
+      "title": "Does it need more than a look?",
+      "in": "In case {{number}}",
+      "none": "A case has somebody who works on it, and keeps what was done.",
+      "near_one": "There is {{count}} more open alert about the same. A case holds them together.",
+      "near_other": "There are {{count}} more open alerts about the same. A case holds them together.",
+      "cases": "Open cases about the same",
+      "add": "Add it",
+      "addTo": "Add it to case {{number}}",
+      "added": "It is in case {{number}} now"
+    },
+    "timeline": {
+      "title": "What happened and what was done",
+      "more_one": "Show {{count}} more alert",
+      "more_other": "Show {{count}} more alerts",
+      "remove": "Take “{{title}}” out of the case",
+      "removeShort": "Take out of the case",
+      "removed": "The alert is out of the case"
+    },
+    "did": {
+      "opened": "{{by}} opened the case",
+      "openedWith_one": "{{by}} opened the case with {{count}} alert",
+      "openedWith_other": "{{by}} opened the case with {{count}} alerts",
+      "comment": "{{by}} wrote",
+      "added_one": "{{by}} brought {{count}} alert",
+      "added_other": "{{by}} brought {{count}} alerts",
+      "removed_one": "{{by}} took {{count}} alert out",
+      "removed_other": "{{by}} took {{count}} alerts out",
+      "took": "{{by}} has it now",
+      "gave": "{{by}} gave it to {{to}}",
+      "left": "{{by}} left it without an owner",
+      "title": "{{by}} changed the title to “{{title}}”",
+      "closed": "{{by}} closed it: {{resolution}}",
+      "closedAlerts_one": "The alert that was still open was closed with it.",
+      "closedAlerts_other": "{{count}} alerts that were open were closed with it.",
+      "reopened": "{{by}} opened it again",
+      "unknown": "{{by}} did something that this version cannot show"
+    },
+    "comment": {
+      "label": "Write what you found or did",
+      "hint": "It stays as you write it: it cannot be changed or removed.",
+      "submit": "Add to the case"
+    },
+    "work": {
+      "title": "What to do now",
+      "take": "I take it",
+      "resolution": "How did it end?",
+      "summary": "What happened, and what was done",
+      "summaryHint": "For whoever reads it in a month.",
+      "missing": "Say how it ended, and what happened.",
+      "close": "Close the case",
+      "closesAlerts_one": "It also closes the alert that is still open.",
+      "closesAlerts_other": "It also closes its {{count}} open alerts.",
+      "closed": "Case {{number}} is closed",
+      "ended": "Closed by {{by}}, {{date}}",
+      "reopen": "Open it again",
+      "endedTitle": "How it ended"
+    },
+    "took": {
+      "title": "How long it took",
+      "first": "Ámbar raised it",
+      "opened": "Somebody had it",
+      "closed": "Closed",
+      "after": "{{span}} later",
+      "atOnce": "At once",
+      "not": "Not yet"
+    },
+    "conflicts": {
+      "in-other-case": "Some of those alerts are in another case already ({{cases}}).",
+      "too-many-alerts": "A case can have 500 alerts at most.",
+      "closed": "Somebody closed the case meanwhile. Open it again first.",
+      "not-closed": "The case is not closed.",
+      "owner": "That account cannot have cases any more."
+    }
   },
   "triage": {
     "note": "Note",

@@ -42,6 +42,7 @@ export const queryKeys = {
 /** Roots invalidated when alerts change (triage, live updates). */
 export const ALERT_DEPENDENT_KEYS = [
   ['alerts'],
+  ['cases'],
   ['stats'],
   ['attack'],
   ['rules'],
