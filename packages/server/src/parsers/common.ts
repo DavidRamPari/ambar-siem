@@ -47,6 +47,16 @@ export function toWellFormed(value: string): string {
   return value.replace(LONE_SURROGATE, '\uFFFD');
 }
 
+/**
+ * A text without the NUL character, which PostgreSQL takes neither in `text` nor in `jsonb`.
+ * `sanitizeLine` takes it out of a line, and a parser that decodes something of that line, as the
+ * query of a web request (`%00`), can make one again. PostgreSQL then refuses the event, and an
+ * event that it refuses is never evaluated: the line of whoever wrote it would not be there.
+ */
+export function withoutNul(value: string): string {
+  return value.includes('\u0000') ? value.replaceAll('\u0000', '\uFFFD') : value;
+}
+
 /** Cut a string to `max` characters without leaving half a surrogate pair. */
 export function truncate(value: string, max: number = MAX_FIELD_LENGTH): string {
   return value.length > max ? toWellFormed(value.slice(0, max)) : value;
@@ -106,11 +116,12 @@ export interface EventDraft {
  * `user.name`, `source.ip`, `source.port`) so rules can rely on them for every source.
  */
 export function buildEvent(draft: EventDraft): ParseResult {
-  const host = truncate(draft.host, 255);
+  // Whatever a parser did with its line, nothing of the event has what the database refuses.
+  const host = truncate(withoutNul(draft.host), 255);
   const user =
     draft.user === undefined || draft.user === ''
       ? undefined
-      : truncate(draft.user, MAX_USER_LENGTH);
+      : truncate(withoutNul(draft.user), MAX_USER_LENGTH);
   const fields: Record<string, FieldValue> = {
     'event.action': draft.action,
     'event.outcome': draft.outcome,
@@ -122,7 +133,7 @@ export function buildEvent(draft: EventDraft): ParseResult {
   if (draft.srcPort !== undefined) fields['source.port'] = draft.srcPort;
   for (const [key, value] of Object.entries(draft.fields)) {
     if (value === undefined) continue;
-    fields[key] = typeof value === 'string' ? truncate(value) : value;
+    fields[key] = typeof value === 'string' ? truncate(withoutNul(value)) : value;
   }
   return {
     ok: true,
@@ -137,7 +148,7 @@ export function buildEvent(draft: EventDraft): ParseResult {
       ...(user === undefined ? {} : { user }),
       ...(draft.srcIp === undefined ? {} : { srcIp: draft.srcIp }),
       ...(draft.srcPort === undefined ? {} : { srcPort: draft.srcPort }),
-      message: truncate(draft.message),
+      message: truncate(withoutNul(draft.message)),
       fields,
     },
   };

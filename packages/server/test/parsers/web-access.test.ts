@@ -220,4 +220,20 @@ describe('decodeQuery', () => {
   it('falls back to byte-wise decoding for malformed escapes', () => {
     expect(decodeQuery('a=%E0%A4%A&b=%41')).toBe('a=à¤%A&b=A');
   });
+
+  it('never gives the character that PostgreSQL does not store', () => {
+    expect(decodeQuery('q=1%00')).toBe('q=1\uFFFD');
+    // Also by the way of the escapes that are wrong.
+    expect(decodeQuery('q=%zz%00&b=%41')).toBe('q=%zz\uFFFD&b=A');
+  });
+});
+
+describe('a request with a null character in its query', () => {
+  it('is an event like any other, with nothing that the database refuses', () => {
+    const event = parse(line("GET /products?id=1'%20OR%201=1--%00 HTTP/1.1"));
+    // What the server logged stays as it was written, for the rules.
+    expect(event.fields['cs-uri-query']).toBe("id=1'%20OR%201=1--%00");
+    expect(event.fields['url.query_decoded']).toBe("id=1' OR 1=1--\uFFFD");
+    expect(JSON.stringify(event)).not.toContain('\\u0000');
+  });
 });

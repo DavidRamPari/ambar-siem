@@ -11,7 +11,7 @@
  */
 import type { FieldValue, LogSource, SourceType } from '@centinela/shared';
 import type { IngestContext, Parser, ParseResult } from '../pipeline/types.js';
-import { buildEvent, normalizeIp, parseCount, reject, sanitizeLine } from './common.js';
+import { buildEvent, normalizeIp, parseCount, reject, sanitizeLine, withoutNul } from './common.js';
 import { parseAccessLogTime } from './time.js';
 
 /**
@@ -27,15 +27,20 @@ function absent(value: string | undefined): string | undefined {
   return value === undefined || value === '-' || value === '' ? undefined : value;
 }
 
-/** Best-effort decoding of a query string, for display only (`url.query_decoded`). */
+/**
+ * Best-effort decoding of a query string, for display only (`url.query_decoded`). `%00` is a NUL
+ * character, which the database does not store: it is shown as U+FFFD, like one in the line.
+ */
 export function decodeQuery(query: string): string {
   const spaced = query.replaceAll('+', ' ');
   try {
-    return decodeURIComponent(spaced);
+    return withoutNul(decodeURIComponent(spaced));
   } catch {
     // Malformed escapes: decode the valid `%XX` sequences byte by byte (Latin-1).
-    return spaced.replace(/%([0-9A-Fa-f]{2})/g, (_, hex: string) =>
-      String.fromCharCode(parseInt(hex, 16)),
+    return withoutNul(
+      spaced.replace(/%([0-9A-Fa-f]{2})/g, (_, hex: string) =>
+        String.fromCharCode(parseInt(hex, 16)),
+      ),
     );
   }
 }
