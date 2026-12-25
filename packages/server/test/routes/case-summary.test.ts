@@ -283,6 +283,9 @@ describe('the summary of a case', () => {
     const { draft, ask, app, id, asked } = await start(answer);
     const { sha256 } = await draft();
     const res = await ask({ sha256 }).expect(502);
+    // It may have left all the same, so it is in the audit log.
+    const audit = await request(app).get('/api/audit?action=case.summary').expect(200);
+    expect(auditPageSchema.parse(audit.body).items).toMatchObject([{ details: { sha256 } }]);
     expect(problemSchema.parse(res.body).errors).toEqual([{ path: code, message: status }]);
     expect(JSON.stringify(res.body)).not.toMatch(/bad key|Welcome|sk-a/);
     expect(asked).toHaveLength(1);

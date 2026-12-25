@@ -1384,6 +1384,8 @@ What happened in a case and what was done about it, in three short paragraphs fo
 
 **What comes back** is not trusted: 50 seconds at most, no redirect followed, 200,000 characters read, and of them only the text of the first choice, without control characters and cut at 4,000. It is an entry of the case (§7.3), so nothing changes it afterwards, with the model, the service and who asked. Whoever reads it is told that an AI wrote it, on the page of the case and in its report. It closes nothing and is not the summary with which a person closes a case. What an AI wrote is not told to it the next time.
 
+**Before it leaves** it is in the audit log, with the service, the model and the SHA-256 of what is sent, so that it is known also when nothing comes back.
+
 **When there is none**, `502` says why with one of the codes of a notification (§7.4) or `unreadable`, for an answer without a text, and the case stays as it was. Of what the service said only its status is told. Each account can ask for 20 an hour.
 
 ## 8. Storage (PostgreSQL 16)

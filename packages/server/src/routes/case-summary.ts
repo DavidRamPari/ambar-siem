@@ -10,15 +10,18 @@ import {
   caseSummaryBodySchema,
   caseSummaryQuerySchema,
   uuidParamsSchema,
+  type AttackIndex,
   type CaseSummaryDraft,
   type PlaybookLanguage,
 } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import { Router } from 'express';
-import { authOf } from '../auth/guard.js';
+import { recordAudit } from '../auth/audit.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { tasksOfCase } from '../db/case-tasks.js';
-import { alertsOfCase, entriesOfCase, getCase } from '../db/cases.js';
+import { alertsOfCase, entriesOfCase, getCase, lockCase, writeEntry } from '../db/cases.js';
+import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
@@ -39,15 +42,16 @@ export function createCaseSummaryRouter(
 ): Router {
   const { pool, summaries, config, rules, logger } = deps;
   const router = Router();
-  const { change } = createCaseChanges(deps);
+  const { answer } = createCaseChanges(deps);
   const asked = createWindowCounter({ windowMs: 60 * 60_000, limit: SUMMARIES_PER_HOUR });
+  let attack: AttackIndex | undefined;
 
   /** What the AI would be told of a case now, and who would be asked. */
   async function draftOf(
     id: string,
     lang: PlaybookLanguage,
     written: boolean,
-  ): Promise<{ service: Summaries; draft: CaseSummaryDraft; labels: Labels }> {
+  ): Promise<{ service: Summaries; number: number; draft: CaseSummaryDraft; labels: Labels }> {
     if (summaries === undefined) {
       throw new HttpError(404, 'Nobody said with which service the summaries are written');
     }
@@ -62,7 +66,7 @@ export function createCaseSummaryRouter(
       tasks: await tasksOfCase(pool, id),
       involved: await involvedIn(deps, alerts, new Date()),
       explain: createExplain({ config, rules }, lang),
-      attack: loadAttackIndexSync(),
+      attack: (attack ??= loadAttackIndexSync()),
       lang,
       written,
     });
@@ -70,6 +74,7 @@ export function createCaseSummaryRouter(
     const sha256 = createHash('sha256').update(`${instructions}\n\n${facts}`).digest('hex');
     return {
       service: summaries,
+      number: found.number,
       labels,
       draft: { writer: summaries.writer, instructions, facts, labels: labels.count(), sha256 },
     };
@@ -86,17 +91,30 @@ export function createCaseSummaryRouter(
   router.post('/cases/:id/summary', allow('analyst', { peopleOnly: true }), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const { lang, written, sha256 } = validate(caseSummaryBodySchema, req.body, 'body');
-    const { service, draft, labels } = await draftOf(id, lang, written);
+    const { service, number, draft, labels } = await draftOf(id, lang, written);
     if (draft.sha256 !== sha256) {
       throw conflict('other-facts', 'the case is not as it was when this was shown');
     }
-    const account = authOf(res).session.account.id;
+    const { id: account, username } = authOf(res).session.account;
     const wait = asked.wait(account);
     if (wait > 0) {
       const detail = `At most ${SUMMARIES_PER_HOUR} summaries an hour`;
       throw new HttpError(429, detail, undefined, { 'Retry-After': String(wait) });
     }
     asked.add(account);
+
+    const { host, model } = draft.writer;
+    // Before it leaves, so that it is known also when nothing comes back. Which text it was is
+    // said by its SHA-256.
+    await withTransaction(pool, (client) =>
+      recordAudit(client, {
+        actor: username,
+        action: 'case.summary',
+        target: id,
+        origin: originOf(req, res),
+        details: { number, host, model, lang, written, sha256 },
+      }),
+    );
 
     const gone = new AbortController();
     res.on('close', () => gone.abort());
@@ -113,14 +131,13 @@ export function createCaseSummaryRouter(
         { path: code, message: err.status === null ? '' : String(err.status) },
       ]);
     }
-    const { host, model } = draft.writer;
-    await change(req, res, 'case.summary', undefined, () =>
-      Promise.resolve({
-        action: { kind: 'summary', text, lang, host, model },
-        // Which text left, by its SHA-256, and whether it had what people wrote.
-        audit: { host, model, lang, written, sha256 },
-      }),
-    );
+    await withTransaction(pool, async (client) => {
+      if ((await lockCase(client, id)) === undefined) throw caseNotFound();
+      const by = { username, key: null };
+      const now = new Date();
+      await writeEntry(client, id, by, { kind: 'summary', text, lang, host, model }, now);
+    });
+    await answer(res, id);
   });
 
   return router;
