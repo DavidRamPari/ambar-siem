@@ -471,6 +471,9 @@ describe('the provider of the organization', () => {
     expect((await setup(without.app)).body).toMatchObject({ provider: null });
     const none = await send('get', '/auth/provider', admin, undefined, without.app).expect(200);
     expect(none.body).toEqual({ provider: null });
-    await request(without.app).get('/api/auth/login/provider').expect(401);
+    for (const path of ['/provider', '/provider/return?state=x&code=y']) {
+      await request(without.app).get(`/api/auth/login${path}`).expect(404);
+    }
+    await send('post', '/auth/provider/link', admin, {}, without.app).expect(404);
   });
 });

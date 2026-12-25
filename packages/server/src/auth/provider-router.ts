@@ -82,13 +82,24 @@ export interface ProviderRouterOptions extends AuthRouterOptions {
   logger: Logger;
 }
 
-/** Where there is no provider in the configuration: that there is none. */
+/** Where there is no provider in the configuration: each of its routes says that there is none. */
 export function createNoProviderRouter({ guard }: Pick<AuthRouterOptions, 'guard'>): Router {
   const router = Router();
-  router.get('/auth/provider', guard.requireSession(), (_req, res) => {
+  const own = [guard.requireSession(), guard.requireCsrf];
+  const none = (): never => {
+    throw new HttpError(404, 'There is no provider to sign in with', [
+      { path: 'SIGN_IN_ISSUER', message: 'is not in the configuration' },
+    ]);
+  };
+  router.get('/auth/login/provider', none);
+  router.get('/auth/login/provider/return', none);
+  router.post('/auth/login/provider/code', none);
+  router.get('/auth/provider', ...own, (_req, res) => {
     const response: OwnProvider = { provider: null };
     res.json(response);
   });
+  router.post('/auth/provider/link', ...own, none);
+  router.delete('/auth/provider', ...own, none);
   return router;
 }
 
