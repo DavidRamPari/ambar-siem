@@ -25,6 +25,27 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S15 | Sysmon for Linux and journald | S10 | done (PR #29) |
 | S16 | Syslog receiver | S11, S12 | done (PRs #24 and #26) |
 | S17 | Microsoft 365 connector | S11, S12 | done (PR #30) |
+| S15b | Linux on a real machine | S15 | done (PR #53) |
+| S49 | The design contract, the name and the license | S7b | done (PR #37) |
+| S50 | The new design on every screen, and its review (S50b) | S49 | done (PR #47) |
+| S18 | What a month of events costs | S17 | done (PRs #44 and #66) |
+| S19 | Events by day and their retention | S18 | done (PR #45) |
+| S19b | Each value of an event once | S19 | done (PR #46) |
+| S20 | Searching events | S19b | done (PR #49) |
+| S20b | Smaller events | S20 | done (PR #50) |
+| S21 | A rule over the stored events | S20 | done (PR #51) |
+| S21b | Why an alert was triggered | S21 | done (PR #54) |
+| S22 | The archive | S19 | done (PR #55) |
+| S24 | The whole correlation specification | S12 | done (PR #56) |
+| S26 | Exceptions, levels and noise | S24 | done (PR #57) |
+| S31 | The rules of SigmaHQ, kept up to date | S9 | done (PR #58) |
+| S25 | SigmaHQ's rules for no product | S31 | done (PR #59) |
+| S29 | What the connected sources can see | S25, S31 | done (PR #60) |
+| S30 | Rules written in the dashboard, and what was left of it (S30b, S30c) | S21, S24, S26, S29 | done (PRs #61, #62 and #64) |
+| S28 | Who the alerts are about | S26, S30 | done (PR #67) |
+| S27 | Threat indicators | S20, S28, S30 | done (PR #68) |
+| S51 | A demo on the web | S28 | done (PR #69) |
+| S52 | The response guides that were missing | S31 | done (PR #70) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
