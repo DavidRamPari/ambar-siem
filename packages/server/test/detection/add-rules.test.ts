@@ -134,6 +134,26 @@ describe('addRules', () => {
     expect(added.named('fail')?.meta.id).toBe(FAIL);
   });
 
+  it('leaves the literals of the first set as they were, however many times a rule changes', () => {
+    // Those of a rule that was added stayed in the index of the repository when it was no more.
+    const rules = base();
+    const before = rules.literals.size;
+    let last = rules;
+    for (let round = 0; round < 5; round += 1) {
+      const looks = { s: { 'user.name|contains': [`one${round}`, `two${round}`] }, condition: 's' };
+      const text = sigmaRule({ id: uuid(3), title: 'Mine', detection: looks });
+      last = addRules(rules, [own(uuid(3), text)]);
+    }
+    expect(rules.literals.size).toBe(before);
+    expect(last.literals.size).toBe(before + 2);
+    const event = (user: string) =>
+      makeEvent({ ts: at(0), user, fields: { 'event.outcome': 'failure' } });
+    expect(titles(createEngine(last), event('someone4'))).toEqual(['Test rule fail', 'Mine']);
+    expect(titles(createEngine(last), event('someone3'))).toEqual(['Test rule fail']);
+    expect(titles(createEngine(last), event('root'))).toEqual(['Test rule fail', 'Test rule root']);
+    expect(titles(createEngine(rules), event('someone4'))).toEqual(['Test rule fail']);
+  });
+
   it('says what it could not read', () => {
     const added = addRules(base(), [own(uuid(7), 'title: [')]);
     expect(added.rules).toHaveLength(2);

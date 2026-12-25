@@ -251,7 +251,8 @@ export class EventView {
    * slot -1) matches; one scan per field and event. Empty when the field is absent.
    */
   literals(index: LiteralIndex, slot: number, field: string | null): ReadonlySet<number> {
-    if (this.literalIndex !== index) {
+    // The index of the rules that were added has those of the repository too (`addRules`).
+    if (this.literalIndex?.has(index) !== true) {
       this.literalIndex = index;
       this.literalSets = [];
     }

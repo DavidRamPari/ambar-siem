@@ -22,7 +22,7 @@ import type {
   CorrelationSettings,
   MatchFields,
 } from '../types.js';
-import type { LiteralIndex } from '../sigma/literal-index.js';
+import { LiteralIndex } from '../sigma/literal-index.js';
 import type { RuleSource } from './loader.js';
 import { alertRuleInfo, buildRuleMeta } from './meta.js';
 import { describeIssue, ruleHeaderSchema, type RuleHeader } from './schema.js';
@@ -254,14 +254,16 @@ function copyOf(old: RuleMeta, source: string, compiled: CompiledRule | null): R
 /**
  * A rule set with some rules more, in the time that it takes to compile those: reading the three
  * thousand of the repository again takes two seconds. It is what `buildRuleSet` would give with
- * all of them, but for the literals of rules that were added before and are no more.
+ * all of them. `base` is left as it was, its index of literals too: those of the rules that are
+ * added go in one of their own, which is gone with them.
  *
  * An update can bring a rule with the id of one that somebody had already added here. What was
  * running goes on, and the new one is left out.
  */
 export function addRules(base: RuleSet, sources: readonly RuleSource[]): RuleSet {
   if (sources.length === 0) return base;
-  const { options, literals } = base;
+  const { options } = base;
+  const literals = new LiteralIndex(base.literals);
   const errors = [...base.errors];
   const ids = new Names();
   const added = readRules(sources, options, ids, errors);

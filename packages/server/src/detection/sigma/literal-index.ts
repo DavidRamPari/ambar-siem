@@ -58,10 +58,31 @@ export class LiteralIndex {
   private readonly ids = new Map<string, number>();
   private readonly owners: LiteralField[] = [];
   private readonly lengths: number[] = [];
+  /** The id of the first literal that is of this one, and not of `base`. */
+  private readonly first: number;
+
+  /**
+   * With `base`, the literals of other rules and those that are registered here, in the ids that
+   * come after theirs. `base` stays as it is: the rules that are added to those of the repository
+   * (S30) registered theirs in its index, where they stayed when the rules were changed or
+   * deleted, 1.1 MB for each change of a rule with 4,000 values (S25-S30 review).
+   */
+  constructor(private readonly base?: LiteralIndex) {
+    this.first = base?.size ?? 0;
+  }
 
   /** Number of distinct literals registered. */
   get size(): number {
-    return this.ids.size;
+    return this.first + this.ids.size;
+  }
+
+  /** Whether the literals of another index are all here, with the same ids. */
+  has(other: LiteralIndex): boolean {
+    return this === other || this.base?.has(other) === true;
+  }
+
+  private idOf(key: string): number | undefined {
+    return this.base?.idOf(key) ?? this.ids.get(key);
   }
 
   /**
@@ -71,9 +92,9 @@ export class LiteralIndex {
   register(slot: number, field: string | null, shape: LiteralShape, literal: string): number {
     if (literal === '') throw new UnsupportedRuleError('detection:empty-literal');
     const key = `${slot}\u0000${shape}\u0000${literal}`;
-    const existing = this.ids.get(key);
+    const existing = this.idOf(key);
     if (existing !== undefined) return existing;
-    const id = this.ids.size;
+    const id = this.size;
     this.ids.set(key, id);
     this.owners.push({ slot, field });
     this.lengths.push(literal.length);
@@ -88,7 +109,11 @@ export class LiteralIndex {
 
   /** The field a literal id belongs to. */
   fieldOf(id: number): LiteralField | undefined {
-    return this.owners[id];
+    return id < this.first ? this.base?.fieldOf(id) : this.owners[id - this.first];
+  }
+
+  private lengthOf(id: number): number {
+    return id < this.first ? (this.base?.lengthOf(id) ?? 0) : (this.lengths[id - this.first] ?? 0);
   }
 
   /**
@@ -97,13 +122,18 @@ export class LiteralIndex {
    */
   likelihood(ids: ReadonlySet<number>): number {
     let sum = 0;
-    for (const id of ids) sum += 2 ** -(this.lengths[id] ?? 0);
+    for (const id of ids) sum += 2 ** -this.lengthOf(id);
     return sum;
   }
 
   /** Ids of every literal of the field that the lower-cased value matches. */
   match(slot: number, value: string): ReadonlySet<number> {
-    return this.fields.get(slot)?.match(value) ?? EMPTY;
+    const own = this.fields.get(slot)?.match(value);
+    if (this.base === undefined) return own ?? EMPTY;
+    const others = this.base.match(slot, value);
+    if (own === undefined || own.size === 0) return others;
+    for (const id of others) own.add(id);
+    return own;
   }
 }
 
