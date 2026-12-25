@@ -14,13 +14,31 @@ describe('labels', () => {
 
   it('hides every name in what somebody wrote, the longest first', () => {
     const labels = createLabels();
-    labels.of('HOST', 'web-01');
-    labels.of('HOST', 'web-01.corp.example.com');
-    labels.of('USER', 'maria');
-    labels.of('IP', '203.0.113.7');
+    labels.know('HOST', 'web-01');
+    labels.know('HOST', 'web-01.corp.example.com');
+    labels.know('USER', 'maria');
+    labels.know('IP', '203.0.113.7');
+    labels.know('USER', 'jose');
     expect(
       labels.hide('MARIA entered web-01.corp.example.com from 203.0.113.7, and then Web-01.'),
-    ).toBe('USER-1 entered HOST-2 from IP-1, and then HOST-1.');
+    ).toBe('USER-1 entered HOST-1 from IP-1, and then HOST-2.');
+    // Of jose nobody spoke.
+    expect(labels.count()).toBe(4);
+    expect(labels.show('HOST-2 and HOST-1')).toBe('web-01 and web-01.corp.example.com');
+  });
+
+  it('gives one label to a name that is of a host and of a user', () => {
+    const labels = createLabels();
+    labels.know('HOST', 'backup');
+    labels.know('USER', 'backup');
+    expect(labels.hide('backup, and Backup')).toBe('HOST-1, and HOST-1');
+  });
+
+  it('leaves what says of nobody who they are', () => {
+    const labels = createLabels();
+    for (const name of ['-', 'a', '', '.', '...']) labels.know('USER', name);
+    labels.know('IP', '::1');
+    expect(labels.hide('a well-known one - from ::1...')).toBe('a well-known one - from IP-1...');
   });
 
   it('takes the domain that goes with a name too', () => {
@@ -51,10 +69,10 @@ describe('labels', () => {
 
   it('reads no pattern in a name', () => {
     const labels = createLabels();
-    labels.of('USER', '.*');
-    labels.of('USER', '$&(');
-    expect(labels.hide('a .* b $&( c')).toBe('a USER-1 b USER-2 c');
-    expect(labels.show('USER-1 and USER-2')).toBe('.* and $&(');
+    labels.know('USER', 'x.*y');
+    labels.know('USER', '$&1(a');
+    expect(labels.hide('a x.*y b $&1(a c xaay')).toBe('a USER-1 b USER-2 c xaay');
+    expect(labels.show('USER-1 and USER-2')).toBe('x.*y and $&1(a');
   });
 
   it('puts the names back however the AI wrote the labels, and leaves those that are not', () => {
@@ -66,12 +84,12 @@ describe('labels', () => {
     );
   });
 
-  it('stays quick with a long text and many names', () => {
+  it('goes through a text once, however many names there are', () => {
     const labels = createLabels();
-    for (let i = 0; i < 300; i += 1) labels.of('HOST', `host-${i}`);
-    const text = 'aaaa@'.repeat(800) + ' host-299 '.repeat(200);
-    const hidden = labels.hide(text);
-    expect(hidden).toContain('HOST-300');
-    expect(hidden).not.toContain('host-299');
+    for (let i = 0; i < 50_000; i += 1) labels.know('USER', `user${i}`);
+    // Made to be slow: of every length, and all of them begin as a word that is everywhere.
+    for (let i = 4; i < 500; i += 1) labels.know('USER', 'the'.padEnd(i, 'x'));
+    const text = `${'aaaa@'.repeat(400)} ${'the user49999 '.repeat(140)}`;
+    for (let i = 0; i < 60; i += 1) expect(labels.hide(text)).not.toContain('user49999');
   });
 });

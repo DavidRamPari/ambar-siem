@@ -1484,7 +1484,7 @@
       "inside": "{{model}} writes it, in {{host}}. It is in your own network, so nothing leaves it.",
       "outside": "{{model}} writes it, in {{host}}. It is outside of your network.",
       "written": "Send what people wrote too",
-      "writtenHint": "The title, the comments, the notes and the reasons. A name that no alert has is not hidden there: read it before.",
+      "writtenHint": "The title, the comments, the notes, the reasons and what your own rules say. A name that no alert has is not hidden there: read it before.",
       "loading": "Preparing what would be sent…",
       "sent": "This is all that is sent",
       "labels_one": "{{count}} name has a label in its place. It is put back in what comes back.",

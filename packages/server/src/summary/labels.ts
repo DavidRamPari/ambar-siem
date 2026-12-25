@@ -8,13 +8,15 @@ import ipaddr from 'ipaddr.js';
 export type LabelKind = 'HOST' | 'USER' | 'IP' | 'PERSON';
 
 export interface Labels {
+  /** A name that has to be hidden wherever it is written. It gets a label when it is told. */
+  know(kind: LabelKind, name: string): void;
   /** The label of a name, the same one each time that it is asked for. */
   of(kind: LabelKind, name: string): string;
   /** What somebody wrote, with the label of each name that is in it. */
   hide(text: string): string;
   /** What the AI wrote, with the names in the place of their labels. */
   show(text: string): string;
-  /** How many names have one. */
+  /** How many names were told as a label. */
   count(): number;
 }
 
@@ -52,64 +54,119 @@ function wholeStart(text: string, start: number): number {
   return first === start - 1 ? start : first;
 }
 
-type Piece = string | { label: string };
+interface Name {
+  kind: LabelKind;
+  name: string;
+}
 
-function replaceName(text: string, name: string, label: string): Piece[] {
-  const lower = folded(text);
-  const wanted = folded(name);
-  const pieces: Piece[] = [];
-  let rest = 0;
-  for (let at = lower.indexOf(wanted); at !== -1; at = lower.indexOf(wanted, at + 1)) {
-    if (at < rest) continue;
-    const end = at + wanted.length;
-    // Part of a longer word is not the name: `web` in `website`.
-    if (at > 0 && inName(text.charAt(at - 1)) && inName(text.charAt(at))) continue;
-    if (inName(text.charAt(end)) && inName(text.charAt(end - 1))) continue;
-    const start = Math.max(wholeStart(text, at), rest);
-    pieces.push(text.slice(rest, start), { label });
-    rest = wholeEnd(text, end);
+/** Where a name is in a text. */
+interface Place {
+  start: number;
+  end: number;
+  name: Name;
+}
+
+const SAYS_WHO = /[\p{L}\p{N}].*[\p{L}\p{N}]/su;
+
+/** With how many letters a name is looked for before it is compared whole. */
+const FIRST_LETTERS = 3;
+
+/**
+ * The names to look for. A case can have tens of thousands of them, chosen by whoever tries to
+ * sign in, so a text is gone through once and not once for each name.
+ */
+class Names {
+  private readonly byLetters = new Map<string, Name>();
+  /** By their first letters, how long the names are that begin so. */
+  private readonly lengths = new Map<string, Set<number>>();
+
+  add(name: Name): void {
+    const letters = folded(name.name);
+    // One letter or a hyphen says of nobody who they are, and would be hidden all over a text.
+    if (name.kind !== 'IP' && !SAYS_WHO.test(letters)) return;
+    if (this.byLetters.has(letters)) return;
+    this.byLetters.set(letters, name);
+    const first = letters.slice(0, FIRST_LETTERS);
+    const known = this.lengths.get(first);
+    if (known === undefined) this.lengths.set(first, new Set([letters.length]));
+    else known.add(letters.length);
   }
-  pieces.push(text.slice(rest));
-  return pieces;
+
+  /** Every name that is in a text, also inside of another one. The longest go first. */
+  in(text: string): Place[] {
+    const lower = folded(text);
+    const places: Place[] = [];
+    for (let start = 0; start < lower.length; start += 1) {
+      // Part of a longer word is not the name: `web` in `website`.
+      if (start > 0 && inName(text.charAt(start - 1)) && inName(text.charAt(start))) continue;
+      const most = Math.min(FIRST_LETTERS, lower.length - start);
+      for (let first = 1; first <= most; first += 1) {
+        for (const length of this.lengths.get(lower.slice(start, start + first)) ?? []) {
+          const end = start + length;
+          if (end > lower.length) continue;
+          if (inName(text.charAt(end)) && inName(text.charAt(end - 1))) continue;
+          const name = this.byLetters.get(lower.slice(start, end));
+          if (name !== undefined) places.push({ start, end, name });
+        }
+      }
+    }
+    return places.sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
+  }
 }
 
 /** A label as an AI may write it: in lower case, or with another kind of hyphen. */
-const LABEL = /\b(HOST|USER|IP|PERSON)[-\u2010-\u2015]([1-9]\d{0,3})\b/giu;
+const LABEL = /\b(HOST|USER|IP|PERSON)[-\u2010-\u2015]([1-9]\d{0,5})\b/giu;
 
 export function createLabels(): Labels {
-  const byKey = new Map<string, { kind: LabelKind; name: string; label: string }>();
+  const names = new Names();
+  const byName = new Map<string, string>();
   const byLabel = new Map<string, string>();
   const next: Record<LabelKind, number> = { HOST: 1, USER: 1, IP: 1, PERSON: 1 };
 
+  const know = (kind: LabelKind, name: string) => names.add({ kind, name });
+
   function of(kind: LabelKind, name: string): string {
     const key = `${kind} ${name.toLowerCase()}`;
-    const known = byKey.get(key);
-    if (known !== undefined) return known.label;
+    const known = byName.get(key);
+    if (known !== undefined) return known;
     const label = `${kind}-${next[kind]}`;
     next[kind] += 1;
-    byKey.set(key, { kind, name, label });
+    byName.set(key, label);
     byLabel.set(label, name);
+    know(kind, name);
     return label;
   }
 
   return {
+    know,
     of,
     hide(text) {
       // Addresses that no alert names, of the network and of mail, are somebody's all the same.
       for (const word of text.split(/[\s"'<>()[\]{},;=|]+/)) {
         const bare = word.replace(/[.:!?]+$/, '');
-        if (ipaddr.isValid(bare) && /[.:]/.test(bare)) of('IP', bare);
-        else if (/^[^@]+@[^@]+$/.test(bare)) of('USER', bare);
+        if (ipaddr.isValid(bare) && /[.:]/.test(bare)) know('IP', bare);
+        else if (/^[^@]+@[^@]+$/.test(bare)) know('USER', bare);
       }
-      // The longest first: `web-01.corp` before `web-01`.
-      const names = [...byKey.values()].toSorted((a, b) => b.name.length - a.name.length);
-      let pieces: Piece[] = [text];
-      for (const { name, label } of names) {
-        pieces = pieces.flatMap((piece) =>
-          typeof piece === 'string' ? replaceName(piece, name, label) : [piece],
-        );
+      const places: Place[] = [];
+      for (const { start, end, name } of names.in(text)) {
+        const i = places.findLastIndex((one) => one.start < end) + 1;
+        const from = places[i - 1]?.end ?? 0;
+        // It is inside of a longer one: `web-01` in `web-01.corp`.
+        if (from > start) continue;
+        const free = text.slice(from, places[i]?.start);
+        places.splice(i, 0, {
+          start: from + wholeStart(free, start - from),
+          end: from + wholeEnd(free, end - from),
+          name,
+        });
       }
-      return pieces.map((piece) => (typeof piece === 'string' ? piece : piece.label)).join('');
+      let hidden = '';
+      let rest = 0;
+      for (const { start, end, name } of places) {
+        hidden += text.slice(rest, start) + of(name.kind, name.name);
+        rest = end;
+      }
+      return hidden + text.slice(rest);
     },
     show: (text) =>
       text.replace(

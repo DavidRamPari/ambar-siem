@@ -164,6 +164,35 @@ describe('the summary of a case', () => {
     expect((await draft()).facts).not.toContain('Lima');
   });
 
+  it('takes what a rule of the organization says as what people wrote', async () => {
+    const { app, draft, act } = await start();
+    const rule = { id: '4b1f6a6c-93a5-4c26-9b0e-0f5c8f1f2a11', title: 'Ana enters at night' };
+    const source = `title: ${rule.title}
+id: ${rule.id}
+description: She works in Lima until six.
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection:
+        user.name: ana
+    condition: selection
+level: low
+`;
+    await request(app).post('/api/rules').send({ source }).expect(201);
+    await act('alerts', { alertIds: [await alert({ rule: { ...RULES.removed, ...rule } })] });
+
+    const without = (await draft()).facts;
+    expect(without).toContain('1. [critical] «USER-1 enters at night»\n');
+    expect(without).not.toContain('Lima');
+    expect((await draft('&written=true')).facts).toContain(
+      'What it means: «She works in Lima until six.»',
+    );
+    // Nobody knows whose a rule was that is not there any more.
+    await request(app).delete(`/api/rules/${rule.id}`).expect(204);
+    expect((await draft()).facts).toContain('1. [critical] «USER-1 enters at night»\n');
+  });
+
   it('sends what was seen and nothing else, and leaves the answer in the case', async () => {
     const written =
       'Somebody at IP-1 guessed the password of user-1 on HOST\u20111.\n\nHOST-9 is not.';

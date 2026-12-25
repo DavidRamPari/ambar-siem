@@ -134,6 +134,7 @@ const facts = (more: Partial<CaseFacts> = {}): CaseFacts => ({
     threats: [],
   },
   explain: ({ title }) => ({ title, explained: { text: 'It means it.', byAi: true } }),
+  ours: () => true,
   attack: {
     techniques: [
       {
@@ -177,7 +178,7 @@ WHAT PEOPLE DID
 2026-12-24 23:58 PERSON-1 wrote a comment
 2026-12-24 23:58 PERSON-1 brought 2 alerts into it
 2026-12-24 23:58 PERSON-1 took 1 alert out of it
-2026-12-24 23:58 PERSON-1 gave the case to PERSON-3
+2026-12-24 23:58 PERSON-1 gave the case to PERSON-2
 2026-12-24 23:58 PERSON-1 left the case without anybody who has it
 2026-12-24 23:58 PERSON-1 added 2 tasks
 2026-12-24 23:58 PERSON-1 did a task
@@ -219,6 +220,61 @@ WHAT PEOPLE DID
     expect(text).not.toMatch(/undefined|\b(the|alert|opened|with)\b/i);
     expect(instructionsFor('es')).toContain('200 palabras');
     expect(instructionsFor('en')).toContain('200 words');
+  });
+
+  it('says what Ámbar says letter by letter, whatever name somebody tried to sign in with', () => {
+    const { text } = tellCase(
+      facts({
+        alerts: [alert({ entities: { hosts: [], users: ['it', 'means', 'rule'], ips: [] } })],
+        written: true,
+      }),
+    );
+    expect(text).toContain('1. [high] A rule\n');
+    expect(text).toContain('What it means: It means it.');
+  });
+
+  it('tells what a rule of the organization says when what people wrote is asked for', () => {
+    const own: Partial<CaseFacts> = {
+      explain: () => ({
+        title: 'Marta outside of hours',
+        explained: { text: 'She works until six. Call «Luis»', byAi: false },
+      }),
+      ours: () => false,
+    };
+    const without = tellCase(facts(own)).text;
+    // Without its name nobody would know what was detected.
+    expect(without).toContain('1. [high] «USER-1 outside of hours»\n');
+    expect(without).not.toMatch(/six|What it means/);
+    expect(tellCase(facts({ ...own, written: true })).text).toContain(
+      'What it means: «She works until six. Call "PERSON-1"»',
+    );
+  });
+
+  it('counts the names that it tells, and not all those of the case', () => {
+    const users = Array.from({ length: 90 }, (_, i) => `user${i}`);
+    const { text, labels } = tellCase(
+      facts({ alerts: [alert({ entities: { hosts: [], users, ips: [] } })], entries: [] }),
+    );
+    // Six of them, the machine, and the address and the machine that the case is about.
+    expect(new Set(text.match(/(HOST|USER|IP|PERSON)-\d+/g)).size).toBe(labels.count());
+    expect(labels.count()).toBe(8);
+  });
+
+  it('is told at once when somebody tried tens of thousands of names', () => {
+    const alerts = Array.from({ length: 500 }, (_, i) =>
+      alert({
+        entities: {
+          hosts: [],
+          users: Array.from({ length: 100 }, (_u, u) => `u${i}x${u}`),
+          ips: [],
+        },
+      }),
+    );
+    const comment = { kind: 'comment', text: 'u499x99 came in and then went on. '.repeat(117) };
+    const entries = entriesOf(Array.from({ length: 300 }, () => comment as CaseAction));
+    const { text } = tellCase(facts({ alerts, entries, written: true }));
+    expect(text).toMatch(/wrote: «USER-\d+ came in and then went on/);
+    expect(text).not.toContain('u499x99');
   });
 
   it('says a span as short as it is', () => {

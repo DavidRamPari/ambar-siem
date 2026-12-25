@@ -1484,7 +1484,7 @@
       "inside": "Lo escribe {{model}}, en {{host}}. Está en tu propia red, así que nada sale de ella.",
       "outside": "Lo escribe {{model}}, en {{host}}. Está fuera de tu red.",
       "written": "Enviar también lo que escribieron las personas",
-      "writtenHint": "El título, los comentarios, las notas y los motivos. Un nombre que ninguna alerta tiene no se tapa ahí: léelo antes.",
+      "writtenHint": "El título, los comentarios, las notas, los motivos y lo que dicen tus propias reglas. Un nombre que ninguna alerta tiene no se tapa ahí: léelo antes.",
       "loading": "Preparando lo que se enviaría…",
       "sent": "Esto es todo lo que se envía",
       "labels_one": "{{count}} nombre tiene una etiqueta en su lugar. En lo que vuelve se pone de nuevo.",

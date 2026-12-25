@@ -25,6 +25,7 @@ import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { monitorMeta } from '../monitors/index.js';
 import { DeliveryFailure } from '../notify/failure.js';
 import { involvedIn } from '../reports/case-report.js';
 import { createExplain } from '../reports/explain.js';
@@ -66,6 +67,10 @@ export function createCaseSummaryRouter(
       tasks: await tasksOfCase(pool, id),
       involved: await involvedIn(deps, alerts, new Date()),
       explain: createExplain({ config, rules }, lang),
+      // One that is not there any more can be one that the organization wrote.
+      ours: (ruleId) =>
+        monitorMeta(ruleId) !== undefined ||
+        (rules.get(ruleId) !== undefined && rules.own(ruleId) === undefined),
       attack: (attack ??= loadAttackIndexSync()),
       lang,
       written,
