@@ -2,7 +2,7 @@
 
 [English](INSTALL.md) | **Español**
 
-Un solo comando pone Ámbar en una máquina Linux, con HTTPS desde el primer minuto y con secretos que nadie más tiene. Hace tres preguntas y termina con un enlace para crear tu cuenta.
+Un solo comando pone Ámbar en una máquina Linux, con HTTPS desde el primer minuto y con secretos que nadie más tiene. Hace cuatro preguntas y termina con un enlace para crear tu cuenta.
 
 Para verlo antes, [la demo](https://davidrampari.github.io/ambar-siem/) corre en el navegador y no necesita nada. Para probarlo en una laptop o cambiar su código, mira [Inicio rápido](../README.es.md#inicio-rápido).
 
@@ -10,6 +10,7 @@ Para verlo antes, [la demo](https://davidrampari.github.io/ambar-siem/) corre en
 
 - **Una máquina Linux siempre encendida,** física o virtual, con 2 núcleos, 4 GB de memoria y un SSD.
 - **Disco para los eventos.** Treinta y cinco máquinas escriben unos 10 GB al mes, así que 90 días de ellas son 30 GB ([CAPACITY.md](CAPACITY.md)).
+- **Otro lugar para las copias:** otro disco o una carpeta de la red, con la décima parte de eso ([Copias](#copias)).
 - **Docker Engine con su complemento compose,** de [su página oficial](https://docs.docker.com/engine/install/), y `git`.
 - **Los puertos 443 y 80,** a los que tienen que llegar los equipos que abren el panel y las máquinas que envían sus logs. No se abre nada más.
 - **Un nombre,** como `siem.empresa.lan`, en el DNS de la red. Una dirección también sirve, pero el día que cambie hay que decirle la nueva a cada máquina.
@@ -34,6 +35,7 @@ Las preguntas:
 1. **¿Con qué se va a abrir?** El nombre, o la dirección de la máquina.
 2. **¿Se llega a ella desde Internet?** Solo lo pregunta con un nombre que podría ser público, para saber quién firma su certificado ([Su certificado](#su-certificado)).
 3. **¿Cuántos días de eventos se guardan?** Los más viejos salen solos. Sin un límite, un día se llena el disco.
+4. **¿A dónde va la copia de cada noche?** Una carpeta de esta máquina, mejor si es de otro disco o de la red ([Copias](#copias)).
 
 La primera vez tarda unos minutos, porque construye Ámbar en tu máquina. Después muestra un enlace:
 
@@ -48,7 +50,7 @@ Crea tu cuenta en este enlace. Sirve una vez, y solo lo tienes tú:
 También se puede decir todo en la misma línea, y entonces no pregunta nada. `./deploy/ambar help` tiene todas las opciones:
 
 ```bash
-sudo ./deploy/ambar install --host siem.empresa.lan --days 180
+sudo ./deploy/ambar install --host siem.empresa.lan --days 180 --copies /mnt/nas/ambar
 ```
 
 ## Su certificado
@@ -102,12 +104,13 @@ El panel dice lo que falta:
 | Variable | Qué hace |
 | --- | --- |
 | `EVENT_RETENTION_DAYS` | cuántos días de eventos se guardan |
+| `BACKUP_DIR`, `BACKUP_TIME`, `BACKUP_KEEP_DAYS` | dónde van las copias, a qué hora de esta máquina, y cuántos días se quedan |
 | `EVENT_ARCHIVE_DIR` | una carpeta de esta máquina para los días que salen, como archivos comprimidos que pueden volver. El usuario 1000 tiene que poder escribir en ella |
 | `REQUIRE_SECOND_FACTOR` | `administrators` o `everybody`: qué cuentas tienen que tener uno |
 | `METRICS_TOKEN` | deja que Prometheus lea cómo está Ámbar ([SECURITY.md](SECURITY.md#whether-it-works), en inglés) |
 | `AMBAR_HOST` | otro nombre. Las máquinas que envían logs siguen con el anterior hasta que las agregues otra vez |
 
-**Una versión nueva.** Primero se construye, y lo que estaba en marcha se detiene solo unos segundos. Quienes envían logs los guardan mientras tanto:
+**Una versión nueva.** Primero se construye, y lo que estaba en marcha se detiene solo unos segundos. Quienes envían logs los guardan mientras tanto. Cuando cambia la base de datos toma antes una copia, y sin una buena no sigue:
 
 ```bash
 cd /opt/ambar
@@ -115,23 +118,7 @@ sudo git pull
 sudo ./deploy/ambar apply
 ```
 
-**Una copia, antes de una versión nueva y cada cierto tiempo.** Son tres cosas: la base de datos, la autoridad que firma el certificado, que conocen todas las máquinas que envían logs, y `deploy/.env`, sin el que no se puede leer lo que está cifrado en la base. Las tres tienen secretos, así que guárdalas donde no llegue nadie más, y en otra máquina:
-
-```bash
-sudo ./deploy/ambar compose exec -T postgres pg_dump -U ambar -Fc ambar > ambar.dump
-sudo ./deploy/ambar compose exec -T proxy tar -C /data -c caddy > ambar-certificates.tar
-sudo cp deploy/.env ambar.env
-```
-
-**Traer una copia a otra máquina,** que tiene Ámbar en `/opt/ambar` y donde no se ha instalado. Las máquinas que envían logs no se enteran, si el nombre de antes lleva a esta:
-
-```bash
-sudo cp ambar.env deploy/.env
-sudo ./deploy/ambar compose run --rm --no-deps -T proxy tar -C /data -x < ambar-certificates.tar
-sudo ./deploy/ambar compose up --detach --wait postgres
-sudo ./deploy/ambar compose exec -T postgres pg_restore -U ambar -d ambar --clean --if-exists --exit-on-error < ambar.dump
-sudo ./deploy/ambar apply
-```
+Para volver a la versión de antes, trae esa copia con ella: `sudo git checkout <el commit de antes>` y `sudo ./deploy/ambar restore --replace`.
 
 **Nadie puede entrar.** Desde el servidor, una contraseña temporal para una cuenta, o quitarle el segundo factor:
 
@@ -144,6 +131,37 @@ sudo ./deploy/ambar accounts second-factor-off ana.torres
 **Detenerlo y arrancarlo.** `sudo ./deploy/ambar compose stop` y `sudo ./deploy/ambar compose start`. Cuando la máquina se reinicia, Ámbar arranca solo.
 
 **Quitarlo.** `sudo ./deploy/ambar compose down` lo quita y deja los datos. Con `--volumes` después de `down` se van también los datos, para siempre.
+
+## Copias
+
+Cada noche, a las 03:00, Ámbar toma una copia de todo: los eventos, las alertas, las cuentas, las reglas, los ajustes y los certificados. Después la trae de vuelta a una base de datos aparte, que luego se borra, y cuenta cada tabla. Una copia que nadie ha traído de vuelta es solo una esperanza.
+
+- **Ocupa poco.** Un día de eventos se escribe una vez, y las copias lo comparten. Así, una noche cuesta un día de eventos y uno o dos minutos, tenga lo que tenga el historial, y todas las copias juntas ocupan la décima parte de la base.
+- **Cada noche trae de vuelta** todo menos los eventos, los días de eventos que son nuevos y uno de los otros, distinto cada noche. El resto de los archivos se compara con su SHA-256.
+- **Dice cómo le fue.** La página **Estado** tiene la última buena. Cuando una no es buena, o no hay ninguna desde hace día y medio, dice por qué, y una hora después sale una alerta, que va a donde van las demás.
+- **Se quedan 14 días,** una de cada día. La última buena no se va nunca.
+
+**Ponlas en otro lugar.** La carpeta que viene sola, `/var/backups/ambar`, es de la misma máquina, y con un disco que se rompe se van las dos. `BACKUP_DIR` puede ser otro disco o una carpeta de la red que esta máquina tenga montada. Cuando no está montada, la copia lo dice, en vez de escribir en la carpeta vacía que queda. Para llevarlas más lejos, copia esa carpeta con lo que usas para lo demás: sus archivos no cambian una vez escritos.
+
+**Tienen todos los secretos.** Quien puede leer la carpeta tiene los eventos, los hashes de las contraseñas y las llaves de lo que está cifrado. Déjasela a `root`, y cifra lo que salga de tu red.
+
+**Tomar una ahora:** `sudo ./deploy/ambar backup`.
+
+### Traer una de vuelta
+
+En una máquina nueva, con Docker y la carpeta de las copias a mano:
+
+```bash
+sudo git clone https://github.com/DavidRamPari/ambar-siem.git /opt/ambar
+cd /opt/ambar
+sudo ./deploy/ambar restore /mnt/nas/ambar
+```
+
+Queda como estaba esa noche: las mismas cuentas, los mismos ajustes y la misma autoridad, así que las máquinas que envían logs no se enteran, si el nombre de antes lleva a la máquina nueva. Desde entonces las copias van a esa carpeta.
+
+En la máquina donde está Ámbar, `sudo ./deploy/ambar restore` pone la última copia en el lugar de todo lo que hay ahora, y pregunta antes. `--copy 20261224T080000Z` trae otra, por el nombre de su carpeta en `copies/`.
+
+Cada diez millones de eventos tardan unos minutos. Sin Ámbar, los archivos son de `pg_dump`, y los puede leer el `pg_restore` de PostgreSQL 16.
 
 ## Qué queda abierto
 
@@ -163,6 +181,7 @@ Empieza por `sudo ./deploy/ambar check`. Dice qué está mal, y dónde mirar.
 | El navegador no confía en el certificado | [Su certificado](#su-certificado) |
 | Una página vacía, o un error del certificado, con otro nombre | Solo responde al nombre que le diste. Cambia `AMBAR_HOST` y ejecuta `apply` |
 | El enlace dice que su código no es el correcto | Copia otra vez el enlace entero, de `sudo ./deploy/ambar check` |
+| La copia no es buena | `sudo ./deploy/ambar compose logs backup` tiene el motivo. Los más comunes son un disco que no está montado y uno que está lleno |
 | Una máquina no aparece | En esa máquina, `curl --cacert /var/lib/fluent-bit/centinela/centinela-ca.crt https://siem.empresa.lan/api/health` tiene que responder `ok`. Si responde, mira el log de Fluent Bit |
 | Eventos con otra hora | El reloj o la zona horaria de esa máquina. La página Estado dice cuál es |
 
