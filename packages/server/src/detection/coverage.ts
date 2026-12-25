@@ -14,9 +14,10 @@ import {
 } from '@centinela/shared';
 import { feedsFor } from '../parsers/given.js';
 import { readArrivalKey, type ArrivalKey } from './arrivals.js';
+import { meets } from './correlation/settings.js';
 import { logsourceKey } from './routing.js';
 import type { RuleSet } from './rules/ruleset.js';
-import type { CompiledRule } from './types.js';
+import type { CompiledCorrelation, CompiledRule } from './types.js';
 
 /** Somebody who has sent something lately (`db/arrivals.ts`). */
 export interface Sender {
@@ -55,25 +56,48 @@ const COMES_WITH: ReadonlyArray<readonly [there: string, also: string]> = [
   ],
 ];
 
-/** What a rule needs: a log, all of these or one of these. */
-type Needs = string | { readonly every: boolean; readonly of: readonly Needs[] };
+/** What a rule needs: a log, or so many of these. */
+type Needs = string | { readonly atLeast: number; readonly of: readonly Needs[] };
+
+/**
+ * How many of its rules a correlation needs to have logs. One that counts what any of them
+ * matched needs one, and one that waits for all of them to match, all. One that waits for some
+ * of them, as `temporal` with `gte: 2`, needs as many as its number asks for: with the logs of
+ * one alone it was said to have something to look at, and nothing could trigger it (S25-S30
+ * review). In a sequence a rule can be several of the steps.
+ */
+function leastOf({ type, limits, refs, decidedBy }: CompiledCorrelation): number {
+  if (!type.startsWith('temporal') || decidedBy !== 'match') return 1;
+  const times = new Map<string, number>();
+  for (const id of refs) times.set(id, type === 'temporal' ? 1 : (times.get(id) ?? 0) + 1);
+  const steps = [...times.values()].reduce((sum, n) => sum + n, 0);
+  let asked = steps;
+  if (Object.keys(limits).length > 0) {
+    asked = 1;
+    while (asked < steps && !meets(limits, asked)) asked += 1;
+  }
+  // The rules that are most of the steps first: the fewest that can be that many steps.
+  let [rules, taken] = [0, 0];
+  for (const n of [...times.values()].sort((a, b) => b - a)) {
+    if (taken >= asked) break;
+    taken += n;
+    rules += 1;
+  }
+  return Math.max(1, rules);
+}
 
 function needsOf(rule: CompiledRule, ruleSet: RuleSet): Needs {
   if (rule.kind === 'sigma') return logsourceKey(rule.logsource);
-  const of = rule.refs.flatMap((id) => {
+  const of = [...new Set(rule.refs)].flatMap((id) => {
     const compiled = ruleSet.rule(id)?.compiled;
     return compiled ? [needsOf(compiled, ruleSet)] : [];
   });
-  // One that waits for every rule to match, or one that counts what any of them matched.
-  const every = rule.type.startsWith('temporal') && Object.keys(rule.limits).length === 0;
-  return { every, of };
+  return { atLeast: leastOf(rule), of };
 }
 
 function arrives(needs: Needs, logs: ReadonlySet<string>): boolean {
   if (typeof needs === 'string') return logs.has(needs);
-  return needs.every
-    ? needs.of.every((one) => arrives(one, logs))
-    : needs.of.some((one) => arrives(one, logs));
+  return needs.of.filter((one) => arrives(one, logs)).length >= needs.atLeast;
 }
 
 /** `windows` for the feeds of a Windows machine, and so on; those of a service are on their own. */
