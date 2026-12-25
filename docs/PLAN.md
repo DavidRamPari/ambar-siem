@@ -1215,7 +1215,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 ## S43 — An installation in one command
 
-**Depends on.** S32 for the accounts, S14 for the hosts, S46 for what is said of the server, S22 for the archive and S50 for the design ([decisions/S43.md](decisions/S43.md)). It is of phase 5, and comes before it because the pilot of phase 3 needs an installation that somebody else can do.
+**Depends on.** S32 for the accounts, S14 for the hosts, S46 for what is said of the server, S22 for the archive and S50 for the design ([decisions/S43.md](decisions/S43.md)). It is of phase 6, and comes before it because the pilot of phase 3 needs an installation that somebody else can do.
 
 **Owns.** `deploy/`; `docs/INSTALL.md` and `docs/INSTALL.es.md`; `auth/setup-router.ts` and `security/authority.ts` in `packages/server/`; `features/auth/SetupPage.tsx` and `features/overview/FirstSteps.tsx` in the dashboard; and `docs/decisions/S43.md`.
 
