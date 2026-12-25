@@ -28,14 +28,24 @@ interface OwnRuleRow {
   written_at: Date;
 }
 
-/** Those that nobody deleted, in the order of their ids. */
+/**
+ * Those that nobody deleted, in the order of their ids. A rule that was deleted and written again
+ * was created by whoever wrote it again: its first text of all can be of somebody else, who
+ * deleted theirs (S25-S30 review).
+ */
 export async function ownRules(pool: Pool): Promise<OwnRule[]> {
   const { rows } = await pool.query<OwnRuleRow>(
     `SELECT rule_id, version, source, created_by, created_at, written_by, written_at
        FROM (SELECT DISTINCT ON (rule_id) rule_id, version, source, written_by, written_at
                FROM own_rules ORDER BY rule_id, version DESC) AS last
-       JOIN (SELECT rule_id, written_by AS created_by, written_at AS created_at
-               FROM own_rules WHERE version = 1) AS first USING (rule_id)
+       JOIN LATERAL (
+              SELECT written_by AS created_by, written_at AS created_at
+                FROM own_rules AS first
+               WHERE first.rule_id = last.rule_id
+                 AND first.version > coalesce(
+                       (SELECT max(gone.version) FROM own_rules AS gone
+                         WHERE gone.rule_id = last.rule_id AND gone.source IS NULL), 0)
+               ORDER BY first.version LIMIT 1) AS first ON true
       WHERE source IS NOT NULL
       ORDER BY rule_id`,
   );
