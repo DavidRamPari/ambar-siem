@@ -1,0 +1,1 @@
+import"./client-Dq9x-5GU.js";import{tt as e}from"./index-DeAMLRnL.js";var t=e=>`/cases/${e}`,n=({name:e,username:t})=>e===``?t:e;function r(t){let[n]=t.toSorted((t,n)=>e(n.level)-e(t.level));return n===void 0?``:(n.host!==null&&t.every(({host:e})=>e===n.host)?`${n.ruleTitle} (${n.host})`:n.ruleTitle).replace(/[\p{Cc}\p{Cf}]+/gu,` `).slice(0,200)}export{n,r,t};

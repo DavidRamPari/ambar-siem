@@ -1,0 +1,1 @@
+var e=()=>new Intl.DateTimeFormat().resolvedOptions().timeZone;export{e as t};

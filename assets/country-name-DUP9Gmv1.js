@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{_ as t}from"./react-BOxAsxwU.js";import{t as n}from"./format-Bnrs8N1v.js";var r=e(t(),1);function i(){let{locale:e}=n();return(0,r.useMemo)(()=>{let t=new Intl.DisplayNames([e],{type:`region`,fallback:`code`});return e=>{try{return t.of(e)??e}catch{return e}}},[e])}export{i as t};
