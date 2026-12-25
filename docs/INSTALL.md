@@ -136,6 +136,7 @@ Each night, at 03:00, Ámbar takes a copy of everything: the events, the alerts,
 - **Each night it brings back** all but the events, the days of events that are new and one of the others, another each night. The rest of the files are compared with their SHA-256.
 - **It says how it went.** The page **Health** has the last good one. When one is not good, or there is none for a day and a half, it says why, and an hour later there is an alert, which goes where the others do.
 - **They stay for 14 days,** one of each day. The last good one never goes.
+- **The archive is apart.** With `EVENT_ARCHIVE_DIR`, the days of events that left the database are in that folder and not in the copies. Copy it as well: a database that comes back without it lets no other day leave until it is there.
 
 **Put them in another place.** The folder that comes by itself, `/var/backups/ambar`, is of the same machine, and with a disk that breaks both go. `BACKUP_DIR` can be another disk or a folder of the network that this machine has mounted. When it is not mounted, the copy says so instead of writing in the empty folder that is left. To take them further, copy that folder with what you use for the rest: its files do not change once they are written.
 

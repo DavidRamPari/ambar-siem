@@ -443,7 +443,11 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
 
   describe('the copies', () => {
     /** A folder with a copy of an installation, which had other secrets. */
-    async function copied(name = '20261224T080000Z', migration = lastMigration): Promise<string> {
+    async function copied(
+      name = '20261224T080000Z',
+      migration = lastMigration,
+      more = '',
+    ): Promise<string> {
       const from = join(folder, 'usb');
       const copy = join(from, 'copies', name);
       const was = join(folder, 'was');
@@ -451,7 +455,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       await mkdir(join(was, 'certificate'), { recursive: true });
       await mkdir(join(was, 'caddy'), { recursive: true });
       await mkdir(copy, { recursive: true });
-      const text = `AMBAR_HOST=old.lan\nHTTPS_PORT=${port}\nCERTIFICATE=own-authority\nBACKUP_DIR=/of/before\nDATABASE_PASSWORD=of-before\nSESSION_SECRET=of-the-copy\n`;
+      const text = `AMBAR_HOST=old.lan\nHTTPS_PORT=${port}\nCERTIFICATE=own-authority\nBACKUP_DIR=/of/before\nDATABASE_PASSWORD=of-before\nSESSION_SECRET=of-the-copy\n${more}`;
       await writeFile(join(was, '.env'), text);
       await writeFile(join(was, 'authority', 'ca.crt'), TEST_AUTHORITY);
       await writeFile(join(was, 'caddy', 'root.key'), 'its key');
@@ -465,9 +469,13 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     }
     /** Writes down what the files of a copy are, as whoever takes it does, or whoever changes it. */
     const summed = (copy: string) =>
-      execFileSync('sh', ['-c', 'sha256sum settings.tar certificates.tar migration >files.sha256'], {
-        cwd: copy,
-      });
+      execFileSync(
+        'sh',
+        ['-c', 'sha256sum settings.tar certificates.tar migration >files.sha256'],
+        {
+          cwd: copy,
+        },
+      );
     /** What was done with the containers, in its order. */
     const steps = async () =>
       (await calls()).flatMap((call) => {
@@ -577,6 +585,20 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
         'build',
         'up --wait-timeout 3600 --remove-orphans',
       ]);
+    });
+
+    it('says that the archive of events is not in the copies, when there was one', async () => {
+      // The copies have what the database had. In another machine the days that had left it are
+      // not there, and until their folder is no other day leaves: the database grows.
+      const archive = 'EVENT_ARCHIVE_DIR=/mnt/archive\n';
+      const { code, out } = await ambar(['restore', await copied(undefined, undefined, archive)]);
+      expect(code).toBe(0);
+      expect(out).toContain('The archive of events is not in the copies.');
+      expect(out).toContain('/mnt/archive, which has to be in this machine too');
+      await uninstall();
+      const without = await ambar(['restore', await copied()]);
+      expect(without.code).toBe(0);
+      expect(without.out).not.toContain('The archive of events');
     });
 
     it('puts one in the place of what there is only when somebody says so', async () => {

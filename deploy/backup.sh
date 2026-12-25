@@ -458,8 +458,9 @@ explain() {
   cat >"$FOLDER/README.txt" <<'TEXT'
 Copies of Ámbar (https://github.com/DavidRamPari/ambar-siem).
 
-They have every event, every account and every secret of the installation. Whoever can read
-this folder can read all of it.
+They have all that the database had: its events, every account and every secret of the
+installation. Whoever can read this folder can read all of it. The days of events that had left
+the database for the archive (EVENT_ARCHIVE_DIR) are in that other folder, and not here.
 
 To bring the last one back, in a machine with Docker and the same version of Ámbar or a newer one:
 
@@ -470,9 +471,11 @@ pg_restore of PostgreSQL 16.
 
 ----
 
-Copias de Ámbar. Tienen todos los eventos, las cuentas y los secretos de la instalación: quien
-puede leer esta carpeta puede leerlo todo. Para traer la última, en una máquina con Docker y la
-misma versión de Ámbar o una más nueva:
+Copias de Ámbar. Tienen todo lo que tenía la base de datos: sus eventos, las cuentas y los
+secretos de la instalación. Quien puede leer esta carpeta puede leerlo todo. Los días de eventos
+que habían salido de la base de datos hacia el archivo (EVENT_ARCHIVE_DIR) están en esa otra
+carpeta, y no aquí. Para traer la última, en una máquina con Docker y la misma versión de Ámbar o
+una más nueva:
 
   sudo ./deploy/ambar restore <esta carpeta>
 TEXT

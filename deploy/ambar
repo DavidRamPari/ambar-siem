@@ -570,7 +570,7 @@ leave_known_settings() {
 
 # Everything as it was when the copy was taken: the database, the settings and the certificates.
 restore_ambar() {
-  local folder='' name='' replace='' installed='' copy password='' copies='' port odd readable newer=''
+  local folder='' name='' replace='' installed='' copy password='' copies='' port odd readable newer='' archive
   while [ $# -gt 0 ]; do
     case $1 in
       --copy)
@@ -679,6 +679,11 @@ restore_ambar() {
   [ -z "$odd" ] || say \
     "Its settings had something that is not of Ámbar, and it was left out: ${odd//$'\n'/, }. If you wrote it, add it to deploy/.env again, and then: ./deploy/ambar apply" \
     "Sus ajustes tenían algo que no es de Ámbar, y se dejó fuera: ${odd//$'\n'/, }. Si lo escribiste tú, agrégalo otra vez en deploy/.env, y después: ./deploy/ambar apply"
+  # The copies have what the database had, and the days that had left it are in another folder.
+  archive=$(setting EVENT_ARCHIVE_DIR)
+  [ -z "$archive" ] || say \
+    "The archive of events is not in the copies. The days that had left the database are in its folder, $archive, which has to be in this machine too: while it is not, no other day leaves the database (docs/SECURITY.md, \"Keep what leaves\")." \
+    "El archivo de eventos no está en las copias. Los días que habían salido de la base de datos están en su carpeta, $archive, que también tiene que estar en esta máquina: mientras no esté, ningún otro día sale de la base de datos (docs/SECURITY.md, «Keep what leaves»)."
   check_ambar || true
 }
 

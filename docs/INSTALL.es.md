@@ -142,6 +142,7 @@ Cada noche, a las 03:00, Ámbar toma una copia de todo: los eventos, las alertas
 - **Cada noche trae de vuelta** todo menos los eventos, los días de eventos que son nuevos y uno de los otros, distinto cada noche. El resto de los archivos se compara con su SHA-256.
 - **Dice cómo le fue.** La página **Estado** tiene la última buena. Cuando una no es buena, o no hay ninguna desde hace día y medio, dice por qué, y una hora después sale una alerta, que va a donde van las demás.
 - **Se quedan 14 días,** una de cada día. La última buena no se va nunca.
+- **El archivo va aparte.** Con `EVENT_ARCHIVE_DIR`, los días de eventos que salieron de la base de datos están en esa carpeta y no en las copias. Cópiala también: una base de datos que vuelve sin ella no deja salir ningún otro día hasta que esté.
 
 **Ponlas en otro lugar.** La carpeta que viene sola, `/var/backups/ambar`, es de la misma máquina, y con un disco que se rompe se van las dos. `BACKUP_DIR` puede ser otro disco o una carpeta de la red que esta máquina tenga montada. Cuando no está montada, la copia lo dice, en vez de escribir en la carpeta vacía que queda. Para llevarlas más lejos, copia esa carpeta con lo que usas para lo demás: sus archivos no cambian una vez escritos.
 
