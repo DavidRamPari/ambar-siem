@@ -9,11 +9,13 @@ import { getResponse, http, HttpResponse } from 'msw';
 import { API_BASE } from '../api/client';
 import { takeAnyPassword } from '../features/auth/account-mocks';
 import type { LiveSource } from '../features/live/live-source';
+import { initialLanguage, isLanguage } from '../i18n';
 import { downloadText } from '../lib/download';
 import { createMockDb } from '../mocks/fixtures/build';
 import { handlers, mockDb, replaceMockDb } from '../mocks/handlers';
 import { createMockLiveSource } from '../mocks/live';
 import { problem, queryObject } from '../mocks/respond';
+import { sayIn } from './words';
 
 /** Of a company on any day. */
 const ORDINARY = { today: 2_400, before: 2_300 };
@@ -60,6 +62,15 @@ function offerFiles(event: MouseEvent): void {
   });
 }
 
+/** An answer, with what the people of the company wrote in the language of the page. */
+async function inItsLanguage(answer: Response): Promise<Response> {
+  if (!/^application\/json\b/.test(answer.headers.get('content-type') ?? '')) return answer;
+  const { lang } = document.documentElement;
+  const said = sayIn(isLanguage(lang) ? lang : initialLanguage(), await answer.json());
+  const { status, headers } = answer;
+  return new Response(JSON.stringify(said), { status, headers });
+}
+
 /** Takes the place of the server for the requests of the page, and gives its live alerts. */
 export function startDemo(): LiveSource {
   replaceMockDb(createMockDb({ ordinary: ORDINARY }));
@@ -71,7 +82,8 @@ export function startDemo(): LiveSource {
   window.fetch = async (input, init) => {
     const request = new Request(input, init);
     if (!new URL(request.url).pathname.startsWith(`${API_BASE}/`)) return ask(request);
-    return (await getResponse(all, request)) ?? new Response(null, { status: 404 });
+    const answer = await getResponse(all, request);
+    return answer ? inItsLanguage(answer) : new Response(null, { status: 404 });
   };
   document.addEventListener('click', offerFiles);
   return createMockLiveSource(mockDb);

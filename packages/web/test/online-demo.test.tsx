@@ -1,10 +1,17 @@
-import { alertsPageSchema, playbookResponseSchema, sessionInfoSchema } from '@centinela/shared';
+import {
+  alertsPageSchema,
+  caseDetailSchema,
+  casePageSchema,
+  playbookResponseSchema,
+  sessionInfoSchema,
+} from '@centinela/shared';
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Providers } from '../src/app/providers';
 import { createQueryClient } from '../src/app/query-client';
 import { DemoNotice } from '../src/demo/DemoNotice';
 import { startDemo } from '../src/demo/start';
+import { SAID } from '../src/demo/words';
 import { createI18n, type Language } from '../src/i18n';
 import { mockDb } from '../src/mocks/handlers';
 import { contentSecurityPolicy, policyInPage } from '../security/headers';
@@ -113,6 +120,62 @@ describe('the demo on the web', () => {
       expect(res.status, path).toBe(200);
       expect(await res.text(), path).not.toMatch(/<\w/);
     }
+  });
+
+  it('says what people wrote in the language of the page, and in no other', async () => {
+    // As in the demo, without the markup that the tests put after some of them.
+    vi.stubEnv('VITE_ONLINE_DEMO', 'true');
+    vi.resetModules();
+    (await import('../src/demo/start')).startDemo();
+    const texts: string[] = [];
+    const read = async (path: string): Promise<unknown> => {
+      const text = await (await ask(`/api/${path}`)).text();
+      texts.push(text);
+      return JSON.parse(text);
+    };
+    for (const [language, own, other] of [
+      ['en', 0, 1],
+      ['es', 1, 0],
+    ] as const) {
+      document.documentElement.lang = language;
+      texts.length = 0;
+      const { items } = casePageSchema.parse(await read('cases?state=open,closed'));
+      for (const { id } of items) await read(`cases/${id}`);
+      for (const path of [
+        'actions',
+        'destinations',
+        'accounts',
+        'hosts',
+        'searches',
+        'indicators/lists',
+        'exceptions?state=active',
+        'exceptions?state=past',
+        'entities/host/db-01',
+        'entities/user/deploy',
+        'entities/address/198.51.100.77',
+        'alerts?limit=200&status=closed',
+        'alerts?limit=200&status=acknowledged',
+      ]) {
+        await read(path);
+      }
+      const all = texts.join('\n');
+      // Each one is somewhere: one that nobody says any more does not stay in the list.
+      for (const pair of SAID) {
+        expect(all, pair[own]).toContain(JSON.stringify(pair[own]));
+        expect(all).not.toContain(JSON.stringify(pair[other]));
+      }
+    }
+  });
+
+  it('leaves what a visitor writes as they wrote it', async () => {
+    document.documentElement.lang = 'es';
+    const res = await ask('/api/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Somebody is asking for keys' }),
+    });
+    expect(res.status).toBe(201);
+    expect(caseDetailSchema.parse(await res.json()).case.title).toBe('Somebody is asking for keys');
   });
 
   it('offers the files that a link asks the server for, which here nobody answers', async () => {
