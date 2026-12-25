@@ -41,7 +41,8 @@ describe('migrations', () => {
       [db.schema],
     );
     expect(rows.map((r) => r.table_name)).toEqual([
-      'admin_sessions',
+      'account_recovery_codes',
+      'accounts',
       'alert_events',
       'alerts',
       'audit_log',
@@ -64,6 +65,7 @@ describe('migrations', () => {
       'rule_exceptions',
       'rule_state',
       'saved_searches',
+      'sessions',
       'tenants',
     ]);
   });

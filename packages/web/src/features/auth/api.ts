@@ -1,12 +1,23 @@
-/** Sign-in, ingest tokens and the audit log (S6) over the typed client. */
+/** Sign-in, accounts (S32), ingest tokens and the audit log (S6) over the typed client. */
 import {
+  accountListSchema,
+  accountSchema,
+  accountWithPasswordSchema,
   auditPageSchema,
   ingestTokenCreatedSchema,
   ingestTokenListSchema,
   ingestTokenSchema,
+  recoveryCodesSchema,
+  secondFactorDraftSchema,
   sessionInfoSchema,
+  type AccountCreateBody,
+  type AccountUpdateBody,
+  type ConfirmBody,
   type IngestTokenCreateBody,
   type LoginBody,
+  type PasswordBody,
+  type SecondFactorOffBody,
+  type SecondFactorOnBody,
 } from '@centinela/shared';
 import { z } from 'zod';
 import { apiRequest, type QueryParams } from '../../api/client';
@@ -25,6 +36,28 @@ export const authApi = {
     }),
   logout: () =>
     apiRequest('/auth/logout', z.undefined(), { method: 'POST', notifyUnauthorized: false }),
+  changePassword: (body: PasswordBody) =>
+    apiRequest('/auth/password', sessionInfoSchema, { method: 'POST', json: body }),
+  draftSecondFactor: (body: ConfirmBody) =>
+    apiRequest('/auth/second-factor/draft', secondFactorDraftSchema, {
+      method: 'POST',
+      json: body,
+    }),
+  turnOnSecondFactor: (body: SecondFactorOnBody) =>
+    apiRequest('/auth/second-factor', recoveryCodesSchema, { method: 'POST', json: body }),
+  turnOffSecondFactor: (body: SecondFactorOffBody) =>
+    apiRequest('/auth/second-factor/off', z.undefined(), { method: 'POST', json: body }),
+  newRecoveryCodes: (body: ConfirmBody) =>
+    apiRequest('/auth/recovery-codes', recoveryCodesSchema, { method: 'POST', json: body }),
+  listAccounts: (signal?: AbortSignal) => apiRequest('/accounts', accountListSchema, { signal }),
+  createAccount: (body: AccountCreateBody) =>
+    apiRequest('/accounts', accountWithPasswordSchema, { method: 'POST', json: body }),
+  updateAccount: (id: string, body: AccountUpdateBody) =>
+    apiRequest(`/accounts/${enc(id)}`, accountSchema, { method: 'PATCH', json: body }),
+  resetPassword: (id: string) =>
+    apiRequest(`/accounts/${enc(id)}/password`, accountWithPasswordSchema, { method: 'POST' }),
+  turnOffSecondFactorOf: (id: string) =>
+    apiRequest(`/accounts/${enc(id)}/second-factor/off`, accountSchema, { method: 'POST' }),
   listTokens: (signal?: AbortSignal) => apiRequest('/tokens', ingestTokenListSchema, { signal }),
   createToken: (body: IngestTokenCreateBody) =>
     apiRequest('/tokens', ingestTokenCreatedSchema, { method: 'POST', json: body }),

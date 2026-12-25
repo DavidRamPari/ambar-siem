@@ -10,8 +10,9 @@
  * The output is one `ADMIN_PASSWORD_HASH='…'` line for `.env`; the single quotes keep
  * the `$` characters literal for Docker Compose and shells.
  */
+import { MIN_PASSWORD_LENGTH } from '@centinela/shared';
 import { DEV_ADMIN_PASSWORD } from '../config.js';
-import { MIN_PASSWORD_LENGTH, hashPassword } from './password.js';
+import { hashPassword } from './password.js';
 
 export const USAGE = `Usage: npm run hash-password
 

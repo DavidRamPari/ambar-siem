@@ -20,7 +20,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { withMarkup } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
-import { audit, MOCK_USERNAME } from '../auth/mocks';
+import { audit, MOCK_USERNAME, mockActor } from '../auth/mocks';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
@@ -212,7 +212,7 @@ export function createThreatsHandlers() {
       });
       all().push(made);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'indicators.create',
         target: made.list.name,
         details: { id: made.list.id },
@@ -233,7 +233,7 @@ export function createThreatsHandlers() {
       );
       mock.list = { ...mock.list, ...said };
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'indicators.update',
         target: mock.list.name,
         details: { id: mock.list.id, ...said },
@@ -246,7 +246,7 @@ export function createThreatsHandlers() {
       if (mock === undefined) return notFound();
       lists = all().filter((one) => one !== mock);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'indicators.delete',
         target: mock.list.name,
         details: { id: mock.list.id },
@@ -293,7 +293,7 @@ export function createThreatsHandlers() {
           },
         };
         audit({
-          actor: MOCK_USERNAME,
+          actor: mockActor(),
           action: 'indicators.import',
           target: mock.list.name,
           details: { id: mock.list.id, added: result.added },

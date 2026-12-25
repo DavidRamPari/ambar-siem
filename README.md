@@ -19,7 +19,7 @@
 
 ## What it is, and what it is not
 
-Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents, no clustering and no per-analyst accounts, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests. The project was called Centinela until December 2026, and the code still uses that name inside: the packages, the settings and the database.
+Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents and no clustering, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests. The project was called Centinela until December 2026, and the code still uses that name inside: the packages, the settings and the database.
 
 ## Highlights
 
@@ -141,6 +141,7 @@ npm run dev                            # API on :3000 (watch mode), dashboard on
 | `npm run capacity` | generate months of events, load them and measure ingest, disk and searches ([docs/CAPACITY.md](docs/CAPACITY.md)) |
 | `npm run demo:online -- --base /path/` | build the dashboard as a page with invented data that needs no server, as the demo on the web |
 | `npm run hash-password` · `npm run audit` | argon2id hash for the admin password · `npm audit --audit-level=high` |
+| `npm run accounts -- <command>` | the accounts, from the server, for when nobody can enter ([docs/SECURITY.md](docs/SECURITY.md#second-factor)) |
 
 ## Signing in, tokens and production
 
@@ -151,6 +152,8 @@ ADMIN_PASSWORD_HASH='$argon2id$v=19$m=65536,p=4,t=3$…'
 ```
 
 Keep the single quotes: the hash contains `$`, which the shell and Docker Compose would otherwise expand. The command never takes the password from its arguments, needs at least 12 characters and refuses the development password.
+
+**Accounts.** An administrator adds one for each person in the dashboard, with a role: read only, analyst or administrator. Each person can turn on a second factor for theirs, and `REQUIRE_SECOND_FACTOR` asks it of administrators or of everybody ([docs/SECURITY.md](docs/SECURITY.md#accounts-and-roles)).
 
 **Dependency audit.** `npm run audit` fails on high or critical advisories (`npm audit --audit-level=high`).
 
@@ -196,9 +199,9 @@ Known gaps, from the session decision records:
 - **Chart axis width** is estimated from the label length, not measured ([S7b-15](docs/decisions/S7b.md)).
 - **Windows users** appear without their domain in the alerts table; the alert page shows `DOMAIN\name` ([S7b-15](docs/decisions/S7b.md)).
 - **Firefox** was not reviewed; Chromium and WebKit were ([S7b-18](docs/decisions/S7b.md)).
-- One admin account without a second factor, and detection state in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
+- Detection state is in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
 
-Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first two phases are closed: real ingestion, with seven days of real events from three sources and none lost ([notes of 0.2](docs/releases/0.2.0.md)), and storage and search at scale, with three months of generated events of 35 hosts on one small machine ([notes of 0.3](docs/releases/0.3.0.md)). The third, stronger detection, is built and waits for two weeks in a real network. After it come accounts for each analyst, cases and notifications.
+Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first two phases are closed: real ingestion, with seven days of real events from three sources and none lost ([notes of 0.2](docs/releases/0.2.0.md)), and storage and search at scale, with three months of generated events of 35 hosts on one small machine ([notes of 0.3](docs/releases/0.3.0.md)). The third, stronger detection, is built and waits for two weeks in a real network. The fourth has begun with accounts and roles; cases and notifications come next.
 
 ## Repository guide
 

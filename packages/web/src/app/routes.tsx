@@ -1,10 +1,13 @@
 import { Suspense } from 'react';
 import type { RouteObject } from 'react-router';
 import { LoadingState } from '../components/ui/States';
+import { OnlyFor } from '../features/auth/access';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { Layout } from './Layout';
 import {
+  AccountPage,
+  AccountsPage,
   AlertDetailPage,
   AlertsPage,
   AttackPage,
@@ -36,8 +39,9 @@ const withoutFrame = (
 
 /**
  * Route table shared by the browser router and the memory router used in tests. The sign-in
- * page is public; every other page is behind the session gate (S6). A page that breaks is
- * replaced by `PageError` and the frame around it stays.
+ * page is public; every other page is behind the session gate (S6), and some are only for a
+ * role that can use them (S32). A page that breaks is replaced by `PageError` and the frame
+ * around it stays.
  */
 export const routes: RouteObject[] = [
   {
@@ -69,15 +73,52 @@ export const routes: RouteObject[] = [
           { path: 'events', element: <EventsPage /> },
           { path: 'attack', element: <AttackPage /> },
           { path: 'rules', element: <RulesPage /> },
-          { path: 'rules/new', element: <NewRulePage /> },
+          {
+            path: 'rules/new',
+            element: (
+              <OnlyFor role="analyst">
+                <NewRulePage />
+              </OnlyFor>
+            ),
+          },
           { path: 'rules/:id', element: <RuleDetailPage /> },
-          { path: 'rules/:id/edit', element: <EditRulePage /> },
+          {
+            path: 'rules/:id/edit',
+            element: (
+              <OnlyFor role="analyst">
+                <EditRulePage />
+              </OnlyFor>
+            ),
+          },
           { path: 'exceptions', element: <ExceptionsPage /> },
-          { path: 'ingest', element: <IngestPage /> },
+          {
+            path: 'ingest',
+            element: (
+              <OnlyFor role="analyst">
+                <IngestPage />
+              </OnlyFor>
+            ),
+          },
           { path: 'hosts', element: <HostsPage /> },
           { path: 'connectors', element: <ConnectorsPage /> },
           { path: 'threats', element: <ThreatListsPage /> },
-          { path: 'security', element: <SecurityPage /> },
+          { path: 'account', element: <AccountPage /> },
+          {
+            path: 'accounts',
+            element: (
+              <OnlyFor role="admin">
+                <AccountsPage />
+              </OnlyFor>
+            ),
+          },
+          {
+            path: 'security',
+            element: (
+              <OnlyFor role="admin">
+                <SecurityPage />
+              </OnlyFor>
+            ),
+          },
           { path: 'more', element: <MorePage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

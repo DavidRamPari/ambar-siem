@@ -13,6 +13,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, RefreshFailed } from '../../components/ui/States';
 import { useDocumentTitle } from '../../lib/document-title';
 import { useFormat } from '../../lib/format';
+import { Can } from '../auth/access';
 import { AddHostDrawer } from './AddHost';
 import { HostsTable } from './HostsTable';
 import { useHosts } from './hooks';
@@ -70,9 +71,11 @@ export default function HostsPage() {
         title={t('hosts.title')}
         description={t('hosts.description')}
         actions={
-          <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
-            {t('hosts.add.title')}
-          </Button>
+          <Can role="admin">
+            <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
+              {t('hosts.add.title')}
+            </Button>
+          </Can>
         }
       />
       {hosts.data === undefined ? (

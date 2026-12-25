@@ -15,6 +15,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { SkeletonText } from '../components/ui/Skeleton';
 import { lineWidth } from '../components/ui/skeleton-widths';
 import { EmptyState, ErrorState, RefreshFailed, Updating } from '../components/ui/States';
+import { Can } from '../features/auth/access';
 import { Maturity } from '../features/rules/Maturity';
 import { RuleFilterBar } from '../features/rules/RuleFilterBar';
 import { readRuleFilters, ruleQueryParams } from '../features/rules/rule-filters';
@@ -136,9 +137,11 @@ export default function RulesPage() {
         title={t('pages.rules.title')}
         description={t('pages.rules.description')}
         actions={
-          <ButtonLink to="/rules/new" variant="primary" icon={Plus}>
-            {t('ruleEditor.newTitle')}
-          </ButtonLink>
+          <Can role="analyst">
+            <ButtonLink to="/rules/new" variant="primary" icon={Plus}>
+              {t('ruleEditor.newTitle')}
+            </ButtonLink>
+          </Can>
         }
       />
       <RuleFilterBar key={`${filters.q ?? ''}|${filters.technique ?? ''}`} filters={filters} />

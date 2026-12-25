@@ -22,6 +22,7 @@ import { ErrorState } from '../../components/ui/States';
 import { Truncate } from '../../components/ui/Truncate';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { useCan } from '../auth/hooks';
 import { LIMIT_OPTIONS, isOffered, limitValue } from './form';
 import { useUpdateHost } from './hooks';
 
@@ -177,23 +178,24 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
         host.note ? <Truncate text={host.note} className="max-w-[16rem]" /> : <None feminine />,
       className: 'hidden @[88rem]:table-cell',
     },
-    {
-      id: 'actions',
-      header: <span className="sr-only">{t('hosts.columns.actions')}</span>,
-      cell: (host) => (
-        <Button
-          size="sm"
-          variant="quiet"
-          icon={Pencil}
-          aria-label={t('hosts.changeHost', { host: host.name })}
-          onClick={() => setEditing(host)}
-        >
-          {t('hosts.change')}
-        </Button>
-      ),
-      className: 'w-px whitespace-nowrap',
-    },
   ];
+  const actions: Column<HostSummary> = {
+    id: 'actions',
+    header: <span className="sr-only">{t('hosts.columns.actions')}</span>,
+    cell: (host) => (
+      <Button
+        size="sm"
+        variant="quiet"
+        icon={Pencil}
+        aria-label={t('hosts.changeHost', { host: host.name })}
+        onClick={() => setEditing(host)}
+      >
+        {t('hosts.change')}
+      </Button>
+    ),
+    className: 'w-px whitespace-nowrap',
+  };
+  const own = useCan('admin') ? [...columns, actions] : columns;
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -205,11 +207,11 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
         )}
       >
         {hosts === undefined ? (
-          <TableSkeleton label={t('hosts.loading')} columns={columns} rows={6} />
+          <TableSkeleton label={t('hosts.loading')} columns={own} rows={6} />
         ) : (
           <DataTable
             caption={t('hosts.table')}
-            columns={columns}
+            columns={own}
             rows={hosts}
             getRowId={(host) => host.name}
             rowLabel={(host) => `${host.name}, ${t(`hosts.status.${host.status}`)}`}

@@ -13,6 +13,7 @@ import {
 import { Router, type Response } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { EXPORT_TYPES, exportEvents } from '../db/event-export.js';
 import {
   countEvents,
@@ -101,7 +102,7 @@ export function createEventsRouter({
     };
   }
 
-  router.get('/events', async (req, res) => {
+  router.get('/events', allow('viewer'), async (req, res) => {
     const query = validate(eventsQuerySchema, req.query, 'query');
     const filter = {
       ...conditionsOf(query),
@@ -111,7 +112,7 @@ export function createEventsRouter({
     res.json(await searchesOf(res)((db) => listEvents(db, filter)));
   });
 
-  router.get('/events/values', async (req, res) => {
+  router.get('/events/values', allow('viewer'), async (req, res) => {
     const query = validate(eventValuesQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
     const values: EventValues = await searchesOf(res)((db) =>
@@ -120,7 +121,7 @@ export function createEventsRouter({
     res.json(values);
   });
 
-  router.get('/events/histogram', async (req, res) => {
+  router.get('/events/histogram', allow('viewer'), async (req, res) => {
     const query = validate(eventHistogramQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
     const histogram: EventHistogram = await searchesOf(res)((db) =>
@@ -129,7 +130,7 @@ export function createEventsRouter({
     res.json(histogram);
   });
 
-  router.get('/events/export', async (req, res) => {
+  router.get('/events/export', allow('analyst'), async (req, res) => {
     const query = validate(eventExportQuerySchema, req.query, 'query');
     const { format, ...asked } = query;
     // Asked with the end of the period fixed, so every page is of the same events.
@@ -138,7 +139,7 @@ export function createEventsRouter({
     const found = await run((db) => countEvents(db, conditions, MAX_EXPORTED_EVENTS + 1));
     const partial = found > MAX_EXPORTED_EVENTS;
     await recordAudit(pool, {
-      actor: authOf(res).session.username,
+      actor: authOf(res).session.account.username,
       action: 'events.export',
       ip: clientIp(req),
       details: {
@@ -164,7 +165,7 @@ export function createEventsRouter({
     res.end();
   });
 
-  router.get('/events/:id', async (req, res) => {
+  router.get('/events/:id', allow('viewer'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const event = await getEvent(pool, id);
     if (!event) throw new HttpError(404, 'Event not found');

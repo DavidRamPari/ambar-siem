@@ -1,13 +1,17 @@
 /**
- * Server-side sessions in PostgreSQL (`admin_sessions`).
+ * Server-side sessions in PostgreSQL (`sessions`).
  *
  * The cookie carries a random 256-bit token. The table stores only HMAC-SHA256 of the token,
- * keyed with SESSION_SECRET and the admin's password hash (`sessionKeyFor`), so neither a
- * database dump nor a SQL injection elsewhere yields usable cookies, rows cannot be forged
- * without the secret, and changing the password ends every session. A session ends after `idleMs` without
- * requests or at `expiresAt`, whichever comes first; sign-out deletes the row.
+ * keyed with SESSION_SECRET, so neither a database dump nor a SQL injection elsewhere yields
+ * usable cookies, and rows cannot be forged without the secret. A session belongs to an account
+ * and is good only while the account can sign in with the password of then: another password,
+ * or the account disabled, ends it at once (S32). It also ends after `idleMs` without requests
+ * or at `expiresAt`, whichever comes first; sign-out deletes the row.
+ *
+ * What the account may do is read with each request, so another role takes effect at once.
  */
 import { createHmac, randomBytes } from 'node:crypto';
+import { DEFAULT_TENANT_ID, type AccountOrigin, type Role } from '@centinela/shared';
 import type { Pool } from 'pg';
 
 /** base64url of 32 random bytes. */
@@ -16,22 +20,39 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const TOUCH_INTERVAL_MS = 60_000;
 const MAX_USER_AGENT_LENGTH = 512;
 
+/** Who is signed in, as the account is now. */
+export interface SessionAccount {
+  id: string;
+  username: string;
+  name: string;
+  role: Role;
+  origin: AccountOrigin;
+  secondFactor: boolean;
+  /** It signed in with a temporary password and has not chosen one. */
+  temporaryPassword: boolean;
+}
+
 export interface Session {
   idHash: Buffer;
-  username: string;
+  account: SessionAccount;
   createdAt: Date;
   expiresAt: Date;
 }
 
 export interface NewSession {
-  username: string;
+  accountId: string;
+  /** The password that was checked: with another one meanwhile there is no session. */
+  passwordVersion: number;
   ip: string | null;
   userAgent: string | null;
 }
 
 export interface SessionStore {
-  /** Create a session; the token goes into the cookie and is never stored. */
-  create(input: NewSession): Promise<{ token: string; session: Session }>;
+  /**
+   * Create a session; the token goes into the cookie and is never stored. Undefined when the
+   * account was disabled, or got another password, since it was checked.
+   */
+  create(input: NewSession): Promise<{ token: string; session: Session } | undefined>;
   /** The live session for a cookie token. `touch` records the request (idle timeout). */
   find(token: string, options?: { touch?: boolean }): Promise<Session | undefined>;
   /** Delete the session of a cookie token (sign-out); unknown tokens are ignored. */
@@ -53,22 +74,37 @@ export function isSessionToken(value: string): boolean {
   return TOKEN_PATTERN.test(value);
 }
 
-/**
- * The key the session store hashes tokens with: SESSION_SECRET bound to the admin's password
- * hash. A new ADMIN_PASSWORD_HASH (the password was changed) therefore ends every session, as
- * a new SESSION_SECRET does; otherwise a stolen session would outlive the password change
- * until its maximum age. Old rows no longer match any cookie and are purged when they expire.
- */
-export function sessionKeyFor(sessionSecret: string, passwordHash: string): string {
-  return createHmac('sha256', sessionSecret)
-    .update(`session-key:${passwordHash}`, 'utf8')
-    .digest('base64url');
-}
-
 interface SessionRow {
+  id: string;
   username: string;
+  name: string;
+  role: Role;
+  origin: AccountOrigin;
+  second_factor: boolean;
+  temporary_password: boolean;
   created_at: Date;
   expires_at: Date;
+}
+
+/** The columns of `accounts a` that a session carries. */
+const ACCOUNT = `a.id, a.username, a.name, a.role, a.origin,
+  a.second_factor IS NOT NULL AS second_factor, a.temporary_until IS NOT NULL AS temporary_password`;
+
+function sessionFromRow(idHash: Buffer, row: SessionRow): Session {
+  return {
+    idHash,
+    account: {
+      id: row.id,
+      username: row.username,
+      name: row.name,
+      role: row.role,
+      origin: row.origin,
+      secondFactor: row.second_factor,
+      temporaryPassword: row.temporary_password,
+    },
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  };
 }
 
 export function createSessionStore({
@@ -82,7 +118,7 @@ export function createSessionStore({
 
   async function purgeExpired(): Promise<number> {
     const { rowCount } = await pool.query(
-      `DELETE FROM admin_sessions
+      `DELETE FROM sessions
         WHERE expires_at <= now() OR last_seen_at <= now() - $1::double precision * interval '1 millisecond'`,
       [idleMs],
     );
@@ -93,27 +129,34 @@ export function createSessionStore({
     idHash,
     purgeExpired,
 
-    async create({ username, ip, userAgent }) {
+    async create({ accountId, passwordVersion, ip, userAgent }) {
       await purgeExpired();
       const token = randomBytes(32).toString('base64url');
       const hash = idHash(token);
       const { rows } = await pool.query<SessionRow>(
-        `INSERT INTO admin_sessions (id_hash, username, expires_at, ip, user_agent)
-         VALUES ($1, $2, now() + $3::double precision * interval '1 millisecond', $4, $5)
-         RETURNING username, created_at, expires_at`,
-        [hash, username, maxAgeMs, ip, userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null],
+        `WITH made AS (
+           INSERT INTO sessions
+             (id_hash, tenant_id, account_id, password_version, expires_at, ip, user_agent)
+           SELECT $1, tenant_id, id, password_version,
+                  now() + $5::double precision * interval '1 millisecond', $6, $7
+             FROM accounts
+            WHERE tenant_id = $2 AND id = $3 AND password_version = $4 AND disabled_at IS NULL
+           RETURNING tenant_id, account_id, created_at, expires_at
+         )
+         SELECT ${ACCOUNT}, made.created_at, made.expires_at
+           FROM made JOIN accounts a ON a.tenant_id = made.tenant_id AND a.id = made.account_id`,
+        [
+          hash,
+          DEFAULT_TENANT_ID,
+          accountId,
+          passwordVersion,
+          maxAgeMs,
+          ip,
+          userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+        ],
       );
       const row = rows[0];
-      if (!row) throw new Error('session insert returned no row');
-      return {
-        token,
-        session: {
-          idHash: hash,
-          username: row.username,
-          createdAt: row.created_at,
-          expiresAt: row.expires_at,
-        },
-      };
+      return row && { token, session: sessionFromRow(hash, row) };
     },
 
     async find(token, { touch = true } = {}) {
@@ -122,35 +165,33 @@ export function createSessionStore({
       // One round trip: read the live session and, when asked and due, record the request.
       const { rows } = await pool.query<SessionRow>(
         `WITH live AS (
-           SELECT id_hash, username, created_at, expires_at, last_seen_at
-             FROM admin_sessions
-            WHERE id_hash = $1
-              AND expires_at > now()
-              AND last_seen_at > now() - $2::double precision * interval '1 millisecond'
+           SELECT s.id_hash, s.last_seen_at, ${ACCOUNT}, s.created_at, s.expires_at
+             FROM sessions s
+             JOIN accounts a ON a.tenant_id = s.tenant_id AND a.id = s.account_id
+            WHERE s.id_hash = $1
+              AND s.expires_at > now()
+              AND s.last_seen_at > now() - $2::double precision * interval '1 millisecond'
+              AND s.password_version = a.password_version
+              AND a.disabled_at IS NULL
          ), touched AS (
-           UPDATE admin_sessions s SET last_seen_at = now()
+           UPDATE sessions s SET last_seen_at = now()
              FROM live
             WHERE $3::boolean
               AND s.id_hash = live.id_hash
               AND live.last_seen_at < now() - $4::double precision * interval '1 millisecond'
          )
-         SELECT username, created_at, expires_at FROM live`,
+         SELECT id, username, name, role, origin, second_factor, temporary_password,
+                created_at, expires_at
+           FROM live`,
         [hash, idleMs, touch, TOUCH_INTERVAL_MS],
       );
       const row = rows[0];
-      return row
-        ? {
-            idHash: hash,
-            username: row.username,
-            createdAt: row.created_at,
-            expiresAt: row.expires_at,
-          }
-        : undefined;
+      return row && sessionFromRow(hash, row);
     },
 
     async delete(token) {
       if (!isSessionToken(token)) return;
-      await pool.query('DELETE FROM admin_sessions WHERE id_hash = $1', [idHash(token)]);
+      await pool.query('DELETE FROM sessions WHERE id_hash = $1', [idHash(token)]);
     },
   };
 }

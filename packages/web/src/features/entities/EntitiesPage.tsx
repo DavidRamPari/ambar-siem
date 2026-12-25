@@ -24,6 +24,7 @@ import { Truncate } from '../../components/ui/Truncate';
 import { useDocumentTitle } from '../../lib/document-title';
 import { useFormat } from '../../lib/format';
 import { readTextParam, useParamUpdater } from '../../lib/search-params';
+import { Can } from '../auth/access';
 import { useEntities, type EntityFilters } from './hooks';
 import { InventoryDrawer } from './InventoryDrawer';
 import { entityPath } from './links';
@@ -122,9 +123,11 @@ export default function EntitiesPage() {
         title={t('pages.risk.title')}
         description={t('pages.risk.description')}
         actions={
-          <Button icon={ClipboardList} onClick={() => setInventory(true)}>
-            {t('entities.inventory.open')}
-          </Button>
+          <Can role="analyst">
+            <Button icon={ClipboardList} onClick={() => setInventory(true)}>
+              {t('entities.inventory.open')}
+            </Button>
+          </Can>
         }
       />
       <div className="mb-4 flex flex-wrap items-end gap-x-5 gap-y-3">

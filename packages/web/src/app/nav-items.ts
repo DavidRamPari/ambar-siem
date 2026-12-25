@@ -1,7 +1,9 @@
 /**
  * The menu of direction D (DESIGN.md §5, S50-01): three groups by task. The side bar (from
- * 1024 px), the phone's bottom bar and its "More" page all draw from this table.
+ * 1024 px), the phone's bottom bar and its "More" page all draw from this table. A page that
+ * the role of an account does not open is not in its menu (S32).
  */
+import type { Role } from '@centinela/shared';
 import {
   Activity,
   Bell,
@@ -16,10 +18,12 @@ import {
   ScrollText,
   Server,
   ShieldAlert,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useOverviewStats } from '../api/hooks';
+import { useCan } from '../features/auth/hooks';
 import { seriesQuery } from '../lib/time-range';
 
 export type NavKey =
@@ -34,17 +38,25 @@ export type NavKey =
   | 'connectors'
   | 'threats'
   | 'ingest'
+  | 'accounts'
   | 'security';
 
 export interface NavItem {
   to: string;
   key: NavKey;
   icon: LucideIcon;
+  /** The least role that opens it; without one, any. */
+  role?: Exclude<Role, 'viewer'>;
 }
 
 export type NavGroupKey = 'watch' | 'investigate' | 'configure';
 
-export const NAV_GROUPS: ReadonlyArray<{ key: NavGroupKey; items: readonly NavItem[] }> = [
+export interface NavGroup {
+  key: NavGroupKey;
+  items: readonly NavItem[];
+}
+
+export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: 'watch',
     items: [
@@ -68,8 +80,9 @@ export const NAV_GROUPS: ReadonlyArray<{ key: NavGroupKey; items: readonly NavIt
       { to: '/hosts', key: 'hosts', icon: Server },
       { to: '/connectors', key: 'connectors', icon: Cable },
       { to: '/threats', key: 'threats', icon: ShieldAlert },
-      { to: '/ingest', key: 'ingest', icon: FileUp },
-      { to: '/security', key: 'security', icon: KeyRound },
+      { to: '/ingest', key: 'ingest', icon: FileUp, role: 'analyst' },
+      { to: '/accounts', key: 'accounts', icon: Users, role: 'admin' },
+      { to: '/security', key: 'security', icon: KeyRound, role: 'admin' },
     ],
   },
 ];
@@ -83,10 +96,21 @@ export const BOTTOM_ITEMS: readonly NavItem[] = [
 export const MORE_ICON = Menu;
 
 /** Pages reached from "More" on a phone: those not in the bottom bar. */
-export const MORE_GROUPS = NAV_GROUPS.map((group) => ({
+export const MORE_GROUPS: readonly NavGroup[] = NAV_GROUPS.map((group) => ({
   ...group,
   items: group.items.filter((item) => !BOTTOM_ITEMS.some((bottom) => bottom.key === item.key)),
 })).filter((group) => group.items.length > 0);
+
+/** `groups` with only what the account that is signed in opens. */
+export function useOwnGroups(groups: readonly NavGroup[]): NavGroup[] {
+  const can = { analyst: useCan('analyst'), admin: useCan('admin') };
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(({ role }) => role === undefined || can[role]),
+    }))
+    .filter((group) => group.items.length > 0);
+}
 
 /** New alerts in the last 24 hours, the number on Alerts in the menu (the Overview's figure). */
 export function useNewAlertCount(): number | undefined {

@@ -42,6 +42,7 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      REQUIRE_SECOND_FACTOR: ${REQUIRE_SECOND_FACTOR:-nobody}
       # Empty means connectors are off (S17): the key that encrypts their credentials,
       # `openssl rand -base64 32`, set in `.env` or in the environment.
       CONNECTOR_SECRET_KEY: ${CONNECTOR_SECRET_KEY:-}

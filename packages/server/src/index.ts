@@ -1,6 +1,7 @@
 /** Server entry point: configuration, database pool, pipeline, HTTP server, signals. */
 import { createApp } from './app.js';
 import { createEventArchive } from './archive/index.js';
+import { configurationAccountWriter } from './auth/index.js';
 import { isDevPassword } from './auth/password.js';
 import { ConfigError, DEV_ADMIN_PASSWORD, loadConfig, type Config } from './config.js';
 import { createConnectors } from './connectors/index.js';
@@ -213,6 +214,16 @@ logger.info({ ...config.retention, archive: config.archiveDir }, 'retention of e
 // Content-pack playbooks (optional): read once now, served from memory.
 const content = loadContentPack(config.contentDir);
 logger.info({ playbooks: content.size, skipped: content.errors.length }, 'content pack loaded');
+
+// The account of ADMIN_USERNAME (S32), with the password that it has now. Whoever signs in
+// waits for it too, so the server starts without a database as it always did.
+await configurationAccountWriter(config, pool)().catch((err: unknown) => {
+  if (err instanceof ConfigError) {
+    console.error(err.message);
+    process.exit(1);
+  }
+  logger.warn({ err }, 'the account of the configuration is not ready yet; retrying on first use');
+});
 
 const server = app.listen(config.port, (err?: Error) => {
   if (err) {

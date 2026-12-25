@@ -1,18 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
+  ROLES,
+  accountCreateBodySchema,
+  accountListSchema,
+  accountUpdateBodySchema,
+  accountWithPasswordSchema,
   auditEntrySchema,
   auditPageSchema,
   auditQuerySchema,
+  hasRole,
   isAuditAction,
   ingestTokenCreateBodySchema,
   ingestTokenCreatedSchema,
   ingestTokenListSchema,
   ingestTokenSchema,
   loginBodySchema,
+  passwordBodySchema,
+  recoveryCodesSchema,
+  secondFactorDraftSchema,
+  secondFactorOnBodySchema,
   sessionInfoSchema,
 } from '../src/index.js';
 
+const session = {
+  id: '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e61',
+  username: 'ana.torres',
+  name: '',
+  role: 'analyst',
+  origin: 'dashboard',
+  secondFactor: true,
+  secondFactorRequired: false,
+  recoveryCodes: 10,
+  pending: null,
+  expiresAt: '2026-10-26T22:00:00.000Z',
+};
+const account = {
+  id: session.id,
+  username: 'ana.torres',
+  name: 'Ana Torres',
+  role: 'analyst',
+  origin: 'dashboard',
+  secondFactor: true,
+  temporaryUntil: null,
+  createdAt: '2026-10-26T10:00:00.000Z',
+  createdBy: 'admin',
+  lastSignInAt: null,
+  disabledAt: null,
+};
 const token = {
   id: '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f',
   label: 'web-01 shipper',
@@ -44,13 +79,81 @@ const cases: Array<{ name: string; schema: z.ZodType; valid: unknown; invalid: u
       { username: 'admin', password: '' },
       { username: 'admin', password: 'x', remember: true },
       { username: 'a'.repeat(129), password: 'x' },
+      { username: 'admin', password: 'x', code: ' ' },
+      { username: 'admin', password: 'x', code: '1'.repeat(41) },
     ],
   },
   {
     name: 'sessionInfoSchema',
     schema: sessionInfoSchema,
-    valid: { username: 'admin', expiresAt: '2026-10-26T22:00:00.000Z' },
-    invalid: [{ username: 'admin' }, { username: '', expiresAt: '2026-10-26T22:00:00.000Z' }],
+    valid: session,
+    invalid: [
+      { ...session, username: '' },
+      { ...session, role: 'owner' },
+      { ...session, pending: 'phone' },
+      { ...session, recoveryCodes: -1 },
+      // What the versions with one account answered.
+      { username: 'admin', expiresAt: '2026-10-26T22:00:00.000Z' },
+    ],
+  },
+  {
+    name: 'accountListSchema',
+    schema: accountListSchema,
+    valid: { items: [account, { ...account, temporaryUntil: account.createdAt }] },
+    invalid: [
+      { items: [{ ...account, origin: 'google' }] },
+      { items: [{ ...account, disabledAt: true }] },
+    ],
+  },
+  {
+    name: 'accountCreateBodySchema',
+    schema: accountCreateBodySchema,
+    valid: { username: ' ana.torres@example.com ', role: 'viewer' },
+    invalid: [
+      { username: 'ana.torres' },
+      { username: 'ana torres', role: 'viewer' },
+      { username: '.ana', role: 'viewer' },
+      { username: 'a'.repeat(65), role: 'viewer' },
+      { username: 'ana', role: 'root' },
+      { username: 'ana', role: 'viewer', name: 'Ana\u202eTorres' },
+      { username: 'ana', role: 'viewer', password: 'x' },
+    ],
+  },
+  {
+    name: 'accountUpdateBodySchema',
+    schema: accountUpdateBodySchema,
+    valid: { disabled: true },
+    invalid: [{}, { role: undefined }, { username: 'other' }],
+  },
+  {
+    name: 'accountWithPasswordSchema',
+    schema: accountWithPasswordSchema,
+    valid: { account, temporaryPassword: 'a'.repeat(16) },
+    invalid: [{ account }, { account, temporaryPassword: 'short' }],
+  },
+  {
+    name: 'passwordBodySchema',
+    schema: passwordBodySchema,
+    valid: { current: 'x', password: 'y' },
+    invalid: [{ password: 'y' }, { current: '', password: 'y' }],
+  },
+  {
+    name: 'secondFactorDraftSchema',
+    schema: secondFactorDraftSchema,
+    valid: { secret: 'ABCD EFGH IJKL MNOP', uri: 'otpauth://totp/x', draft: 'sealed' },
+    invalid: [{ secret: 'ABCD EFGH IJKL MNOP', uri: 'https://totp/x', draft: 'sealed' }],
+  },
+  {
+    name: 'secondFactorOnBodySchema',
+    schema: secondFactorOnBodySchema,
+    valid: { draft: 'sealed', code: '123 456' },
+    invalid: [{ draft: 'x'.repeat(1025), code: '123456' }, { draft: 'sealed' }],
+  },
+  {
+    name: 'recoveryCodesSchema',
+    schema: recoveryCodesSchema,
+    valid: { codes: ['aaaa-bbbb-cccc-dddd'] },
+    invalid: [{ codes: [] }, { codes: ['aaaa'] }],
   },
   {
     name: 'ingestTokenSchema',
@@ -156,6 +259,15 @@ describe('auth schemas', () => {
         expect(schema.safeParse(value).success, JSON.stringify(value)).toBe(false);
     },
   );
+
+  it('lets each role do what the one before it can (S32)', () => {
+    const can = ROLES.map((role) => ROLES.map((least) => hasRole(role, least)));
+    expect(can).toEqual([
+      [true, false, false],
+      [true, true, false],
+      [true, true, true],
+    ]);
+  });
 
   it('trims token labels', () => {
     expect(ingestTokenCreateBodySchema.parse({ label: '  shipper ' }).label).toBe('shipper');

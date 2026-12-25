@@ -15,6 +15,7 @@ import express, { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
 import { inventoryFile, readInventory } from '../context/inventory-file.js';
@@ -52,55 +53,60 @@ const NOTHING: Statement = { importance: 'normal', owner: null, note: null };
 export function createInventoryRouter({ pool }: Pick<AppDeps, 'pool'>): Router {
   const router = Router();
 
-  router.get('/inventory', async (_req, res) => {
+  router.get('/inventory', allow('analyst'), async (_req, res) => {
     const day = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="inventory-${day}.csv"`);
     res.send(inventoryFile(await listInventory(pool)));
   });
 
-  router.post('/inventory', express.json({ limit: FILE_LIMIT }), async (req, res) => {
-    const { text, apply } = validate(inventoryBodySchema, req.body, 'body');
-    const { rows, problems } = readInventory(text);
-    const actor = authOf(res).session.username;
-    const at = new Date();
-    const result = await withTransaction(pool, async (client): Promise<InventoryResult> => {
-      const before = await readStatements(client, rows);
-      const changes = rows.map(({ kind, name, ...said }, i) => {
-        const was = before[i] ?? null;
-        const now = { ...NOTHING, ...was, ...said };
-        return { kind, name, now, isNew: was === null, same: sameStatement(was ?? NOTHING, now) };
-      });
-      const added = changes.filter(({ isNew }) => isNew);
-      const changed = changes.filter(({ isNew, same }) => !isNew && !same);
-      const wanted = apply && problems.length === 0;
-      if (wanted) {
-        // A name with nothing said of it is still a row of the file: it goes in as seen once.
-        const entries = [...added, ...changed].map(({ kind, name, now }) => ({
-          kind,
-          name,
-          ...now,
-        }));
-        await stateEntities(client, entries, { by: actor, at, keepEmpty: true });
-        await checkRoom(client);
-        await recordAudit(client, {
-          actor,
-          action: 'entity.import',
-          ip: clientIp(req),
-          details: { added: added.length, changed: changed.length, rows: rows.length },
+  router.post(
+    '/inventory',
+    allow('analyst'),
+    express.json({ limit: FILE_LIMIT }),
+    async (req, res) => {
+      const { text, apply } = validate(inventoryBodySchema, req.body, 'body');
+      const { rows, problems } = readInventory(text);
+      const actor = authOf(res).session.account.username;
+      const at = new Date();
+      const result = await withTransaction(pool, async (client): Promise<InventoryResult> => {
+        const before = await readStatements(client, rows);
+        const changes = rows.map(({ kind, name, ...said }, i) => {
+          const was = before[i] ?? null;
+          const now = { ...NOTHING, ...was, ...said };
+          return { kind, name, now, isNew: was === null, same: sameStatement(was ?? NOTHING, now) };
         });
-      }
-      return {
-        added: added.length,
-        changed: changed.length,
-        same: rows.length - added.length - changed.length,
-        wrong: problems.length,
-        problems: problems.slice(0, MAX_INVENTORY_PROBLEMS),
-        applied: wanted,
-      };
-    });
-    res.json(result);
-  });
+        const added = changes.filter(({ isNew }) => isNew);
+        const changed = changes.filter(({ isNew, same }) => !isNew && !same);
+        const wanted = apply && problems.length === 0;
+        if (wanted) {
+          // A name with nothing said of it is still a row of the file: it goes in as seen once.
+          const entries = [...added, ...changed].map(({ kind, name, now }) => ({
+            kind,
+            name,
+            ...now,
+          }));
+          await stateEntities(client, entries, { by: actor, at, keepEmpty: true });
+          await checkRoom(client);
+          await recordAudit(client, {
+            actor,
+            action: 'entity.import',
+            ip: clientIp(req),
+            details: { added: added.length, changed: changed.length, rows: rows.length },
+          });
+        }
+        return {
+          added: added.length,
+          changed: changed.length,
+          same: rows.length - added.length - changed.length,
+          wrong: problems.length,
+          problems: problems.slice(0, MAX_INVENTORY_PROBLEMS),
+          applied: wanted,
+        };
+      });
+      res.json(result);
+    },
+  );
 
   return router;
 }
@@ -134,7 +140,7 @@ export function createEntitiesRouter({
     return entity;
   }
 
-  router.get('/entities', async (req, res) => {
+  router.get('/entities', allow('viewer'), async (req, res) => {
     const query = validate(entitiesQuerySchema, req.query, 'query');
     const response: EntityList = {
       ...(await listEntities(pool, new Date(), query, facts)),
@@ -143,7 +149,7 @@ export function createEntitiesRouter({
     res.json(response);
   });
 
-  router.get('/entities/:kind/:name', async (req, res) => {
+  router.get('/entities/:kind/:name', allow('viewer'), async (req, res) => {
     const name = nameOf(req.params);
     const now = new Date();
     const isAddress = name.kind === 'address';
@@ -164,7 +170,7 @@ export function createEntitiesRouter({
     res.json(response);
   });
 
-  router.patch('/entities/:kind/:name', async (req, res) => {
+  router.patch('/entities/:kind/:name', allow('analyst'), async (req, res) => {
     const name = nameOf(req.params);
     const patch = validate(entityPatchBodySchema, req.body, 'body');
     if (name.kind === 'user' && isSharedAccount(name.name)) {
@@ -172,7 +178,7 @@ export function createEntitiesRouter({
         { path: 'name', message: 'every machine has this account: say it of the host' },
       ]);
     }
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const entity = await withTransaction(pool, async (client) => {
       const [before] = await readStatements(client, [name]);
       const said = {

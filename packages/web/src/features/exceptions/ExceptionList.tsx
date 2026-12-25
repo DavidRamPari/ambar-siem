@@ -18,6 +18,7 @@ import { useToasts } from '../../components/ui/toast-context';
 import { describeError } from '../../lib/error-text';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { Can } from '../auth/access';
 import { useChangeException, useEndException } from './hooks';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -107,7 +108,7 @@ function ExceptionItem({ exception, ofRule }: { exception: RuleException; ofRule
           <End exception={exception} />
         </p>
       </div>
-      {state === 'ended' ? null : <Actions exception={exception} />}
+      <Can role="analyst">{state === 'ended' ? null : <Actions exception={exception} />}</Can>
     </li>
   );
 }

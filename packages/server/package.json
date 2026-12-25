@@ -14,6 +14,7 @@
     "test": "vitest run",
     "db:migrate": "tsx --conditions=@centinela/source src/db/cli/migrate.ts",
     "hash-password": "tsx --conditions=@centinela/source src/auth/cli/hash-password.ts",
+    "accounts": "tsx --conditions=@centinela/source src/auth/cli/accounts.ts",
     "ingest": "tsx --conditions=@centinela/source src/ingest/cli.ts",
     "rules:report": "tsx --conditions=@centinela/source src/detection/cli/report.ts",
     "rules:lint": "tsx --conditions=@centinela/source src/detection/cli/lint.ts",

@@ -8,7 +8,7 @@
  * `__Host-` cookie, or its unprefixed twin that a development server on plain-HTTP
  * localhost sets instead (the server clears the other one at sign-in). A `401`
  * tells the listeners registered with `onUnauthorized` (the auth gate sends the analyst to
- * the sign-in page).
+ * the sign-in page), and a `403` those of `onForbidden` (it asks again what the account can do).
  */
 import {
   CSRF_COOKIE,
@@ -62,15 +62,25 @@ export function readCookie(name: string): string | undefined {
   return undefined;
 }
 
-type UnauthorizedListener = () => void;
-const unauthorizedListeners = new Set<UnauthorizedListener>();
+type Listener = () => void;
+const unauthorizedListeners = new Set<Listener>();
+const forbiddenListeners = new Set<Listener>();
+
+function subscribe(listeners: Set<Listener>, listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 /** Called on every `401` answer (session missing or expired); returns an unsubscribe function. */
-export function onUnauthorized(listener: UnauthorizedListener): () => void {
-  unauthorizedListeners.add(listener);
-  return () => {
-    unauthorizedListeners.delete(listener);
-  };
+export function onUnauthorized(listener: Listener): () => void {
+  return subscribe(unauthorizedListeners, listener);
+}
+
+/** The same for every `403`: the role of the account may not be the one that the page knows. */
+export function onForbidden(listener: Listener): () => void {
+  return subscribe(forbiddenListeners, listener);
 }
 
 function retryAfter(res: Response): number | undefined {
@@ -151,6 +161,7 @@ export async function apiRequest<T extends z.ZodType>(
     if (res.status === 401 && options.notifyUnauthorized !== false) {
       for (const listener of unauthorizedListeners) listener();
     }
+    if (res.status === 403) for (const listener of forbiddenListeners) listener();
     const problem = problemSchema.safeParse(data);
     throw new ApiError(res.status, problem.success ? problem.data : undefined, retryAfter(res));
   }

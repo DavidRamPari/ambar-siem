@@ -31,7 +31,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { HOSTILE, withMarkup, type MockDb } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
-import { MOCK_USERNAME, audit } from '../auth/mocks';
+import { audit, mockActor } from '../auth/mocks';
 import { mockThreats } from '../threats/mocks';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -324,7 +324,7 @@ export function createEntitiesHandlers(getDb: () => MockDb) {
       if (importance === 'normal' && owner === null && note === null) said.delete(id);
       else said.set(id, { name: before.name, importance, owner, note });
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'entity.update',
         target: name,
         details: { kind, importance, owner, note },
@@ -359,7 +359,7 @@ export function createEntitiesHandlers(getDb: () => MockDb) {
       if (applied) {
         for (const { kind, ...row } of found) said.set(idOf(kind, row.name), row);
         audit({
-          actor: MOCK_USERNAME,
+          actor: mockActor(),
           action: 'entity.import',
           target: null,
           details: { added, changed: found.length - added - same, rows: found.length },

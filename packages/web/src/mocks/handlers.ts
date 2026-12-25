@@ -21,6 +21,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
 import { MOCK_COVERAGE, mockWaits } from '../features/attack/mocks';
+import { mockRoles } from '../features/auth/account-mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEntitiesHandlers, resetEntitiesMock } from '../features/entities/mocks';
@@ -90,6 +91,7 @@ export function mockIngest(source: string, text: string): IngestSummary {
 
 export function createHandlers(getDb: () => MockDb) {
   return [
+    mockRoles,
     ...createAuthHandlers(),
     ...createHostsHandlers(),
     ...createEntitiesHandlers(getDb),

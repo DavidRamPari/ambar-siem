@@ -5,10 +5,12 @@
  * JSON body parser → resource routers.
  *
  * Everything after the guard requires the dashboard session, including routes added
- * later: an unauthenticated request is refused before its body is read.
+ * later: an unauthenticated request is refused before its body is read. Each route says which
+ * role it needs (S32), and the server does not start with one that does not.
  */
 import express, { Router } from 'express';
 import type { Auth } from '../auth/index.js';
+import { assertRoles } from '../auth/roles.js';
 import { createPlaybookRouter } from '../content/router.js';
 import type { AppDeps } from '../deps.js';
 import { createIngestRouter } from '../ingest/router.js';
@@ -32,6 +34,20 @@ import { createStreamRouter } from './stream.js';
 
 /** Largest JSON body the API accepts (triage notes, bulk id lists). */
 export const JSON_BODY_LIMIT = '100kb';
+
+/** For no role in particular: without a session, or for whoever has one. */
+const OPEN_ROUTES: ReadonlySet<string> = new Set([
+  'GET /health',
+  'POST /ingest',
+  'POST /auth/login',
+  'GET /auth/me',
+  'POST /auth/logout',
+  'POST /auth/password',
+  'POST /auth/second-factor/draft',
+  'POST /auth/second-factor',
+  'POST /auth/second-factor/off',
+  'POST /auth/recovery-codes',
+]);
 
 export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   const router = Router();
@@ -60,5 +76,6 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(auth.trackStreams, createStreamRouter(deps));
   router.use(auth.adminRouter);
   router.use(createNotImplementedRouter());
+  assertRoles(router, OPEN_ROUTES);
   return router;
 }

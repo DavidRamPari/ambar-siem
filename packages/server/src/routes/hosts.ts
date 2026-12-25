@@ -25,6 +25,7 @@ import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
 import { MAX_ACTIVE_TOKENS, createToken } from '../auth/ingest-tokens.js';
+import { allow } from '../auth/roles.js';
 import { declareHost, getHost, listHosts, updateHost } from '../db/hosts.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
@@ -60,15 +61,15 @@ function invalidBody(path: string, message: string): HttpError {
 export function createHostsRouter({ pool }: AppDeps): Router {
   const router = Router();
 
-  router.get('/hosts', async (_req, res) => {
+  router.get('/hosts', allow('viewer'), async (_req, res) => {
     const response: HostList = { items: await listHosts(pool, new Date()) };
     res.json(response);
   });
 
-  router.patch('/hosts/:name', async (req, res) => {
+  router.patch('/hosts/:name', allow('admin'), async (req, res) => {
     const { name } = validate(hostNameParamsSchema, req.params, 'path');
     const body = validate(hostPatchBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const now = new Date();
     const host = await withTransaction(pool, async (client): Promise<HostSummary | undefined> => {
       // Only a host Centinela knows can be changed: a PATCH does not add hosts.
@@ -92,7 +93,7 @@ export function createHostsRouter({ pool }: AppDeps): Router {
     res.json(host);
   });
 
-  router.post('/hosts', async (req, res) => {
+  router.post('/hosts', allow('admin'), async (req, res) => {
     const body = validate(hostCreateBodySchema, req.body, 'body');
     // Checked before anything is stored, so a bad address leaves no token behind.
     try {
@@ -101,7 +102,7 @@ export function createHostsRouter({ pool }: AppDeps): Router {
       if (err instanceof ShipperConfigError) throw invalidBody('serverUrl', err.message);
       throw err;
     }
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const ip = clientIp(req);
     const now = new Date();
     const result = await withTransaction(pool, async (client) => {

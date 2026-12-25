@@ -1,7 +1,8 @@
-/** TanStack Query hooks for the session, ingest tokens and the audit log. */
-import type { SessionInfo } from '@centinela/shared';
+/** TanStack Query hooks for the session, the accounts, ingest tokens and the audit log. */
+import { hasRole, type AccountUpdateBody, type Role, type SessionInfo } from '@centinela/shared';
 import {
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -12,6 +13,7 @@ import { authApi } from './api';
 
 export const authKeys = {
   session: ['auth', 'session'] as const,
+  accounts: ['auth', 'accounts'] as const,
   tokens: ['auth', 'tokens'] as const,
   audit: (params: QueryParams) => ['auth', 'audit', params] as const,
 };
@@ -20,20 +22,31 @@ export const authKeys = {
 export const SESSION_CHECK_MS = 60_000;
 
 /** The signed-in analyst, or `null` when signed out. */
+const sessionQuery = queryOptions({
+  queryKey: authKeys.session,
+  queryFn: async ({ signal }): Promise<SessionInfo | null> => {
+    try {
+      return await authApi.me(signal);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return null;
+      throw err;
+    }
+  },
+});
+
 export function useSession() {
   return useQuery({
-    queryKey: authKeys.session,
-    queryFn: async ({ signal }): Promise<SessionInfo | null> => {
-      try {
-        return await authApi.me(signal);
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) return null;
-        throw err;
-      }
-    },
+    ...sessionQuery,
     refetchInterval: SESSION_CHECK_MS,
     staleTime: SESSION_CHECK_MS,
   });
+}
+
+/** Whether whoever is signed in has the role `least` or one that can do more (S32). */
+export function useCan(least: Role): boolean {
+  // Whoever checks the session every minute is `useSession`; here only what it found is read.
+  const { data } = useQuery({ ...sessionQuery, staleTime: Infinity });
+  return data ? hasRole(data.role, least) : false;
 }
 
 export function useLogin() {
@@ -48,6 +61,74 @@ export function useLogin() {
 
 export function useLogout() {
   return useMutation({ mutationFn: authApi.logout });
+}
+
+/** Another password: this browser gets a new session. */
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.changePassword,
+    onSuccess: (session) => {
+      queryClient.setQueryData(authKeys.session, session);
+    },
+  });
+}
+
+/** The second factor of one's own account. What changes is in the session at once. */
+export function useSecondFactor() {
+  const queryClient = useQueryClient();
+  const now = (recoveryCodes: number) => {
+    queryClient.setQueryData(authKeys.session, (session: SessionInfo | null | undefined) =>
+      session
+        ? {
+            ...session,
+            secondFactor: recoveryCodes > 0,
+            recoveryCodes,
+            pending: session.pending === 'second-factor' ? null : session.pending,
+          }
+        : session,
+    );
+  };
+  return {
+    draft: useMutation({ mutationFn: authApi.draftSecondFactor }),
+    turnOn: useMutation({
+      mutationFn: authApi.turnOnSecondFactor,
+      onSuccess: ({ codes }) => now(codes.length),
+    }),
+    turnOff: useMutation({ mutationFn: authApi.turnOffSecondFactor, onSuccess: () => now(0) }),
+    newCodes: useMutation({
+      mutationFn: authApi.newRecoveryCodes,
+      onSuccess: ({ codes }) => now(codes.length),
+    }),
+  };
+}
+
+export function useAccounts() {
+  return useQuery({
+    queryKey: authKeys.accounts,
+    queryFn: ({ signal }) => authApi.listAccounts(signal),
+  });
+}
+
+/** What an administrator does with the accounts of the others. */
+export function useAccountChanges() {
+  const queryClient = useQueryClient();
+  const onSuccess = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: authKeys.accounts }),
+      queryClient.invalidateQueries({ queryKey: authKeys.session }),
+      queryClient.invalidateQueries({ queryKey: ['auth', 'audit'] }),
+    ]);
+  return {
+    create: useMutation({ mutationFn: authApi.createAccount, onSuccess }),
+    update: useMutation({
+      mutationFn: ({ id, ...body }: AccountUpdateBody & { id: string }) =>
+        authApi.updateAccount(id, body),
+      onSuccess,
+    }),
+    resetPassword: useMutation({ mutationFn: authApi.resetPassword, onSuccess }),
+    turnOffSecondFactor: useMutation({ mutationFn: authApi.turnOffSecondFactorOf, onSuccess }),
+  };
 }
 
 export function useTokens() {

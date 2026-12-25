@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Panel } from '../../components/ui/Panel';
 import { SkeletonLines } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/States';
+import { Can } from '../auth/access';
 import { ExceptionList } from './ExceptionList';
 import { useExceptions } from './hooks';
 import { NewExceptionDrawer } from './NewException';
@@ -29,9 +30,11 @@ export function RuleExceptions({ rule }: { rule: RuleMeta }) {
       ) : (
         <ExceptionList items={items} label={t('exceptions.ofRule.title')} ofRule />
       )}
-      <Button icon={Plus} className="mt-3.5 w-fit" onClick={() => setAdding(true)}>
-        {t('exceptions.add')}
-      </Button>
+      <Can role="analyst">
+        <Button icon={Plus} className="mt-3.5 w-fit" onClick={() => setAdding(true)}>
+          {t('exceptions.add')}
+        </Button>
+      </Can>
       {adding ? <NewExceptionDrawer rule={rule} onClose={() => setAdding(false)} /> : null}
     </Panel>
   );

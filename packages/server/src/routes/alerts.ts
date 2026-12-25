@@ -12,6 +12,7 @@ import {
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
 import { getAlert, listAlerts, triageAlert, triageAlerts } from '../db/alerts.js';
@@ -52,7 +53,7 @@ export function createAlertsRouter({
 }: Pick<AppDeps, 'pool' | 'rules' | 'hub' | 'countries' | 'indicators'>) {
   const router = Router();
 
-  router.get('/alerts', async (req, res) => {
+  router.get('/alerts', allow('viewer'), async (req, res) => {
     const query = validate(alertsQuerySchema, req.query, 'query');
     const page = await listAlerts(pool, {
       ...resolveTimeRange(query),
@@ -69,9 +70,9 @@ export function createAlertsRouter({
     res.json(page);
   });
 
-  router.post('/alerts/bulk', async (req, res) => {
+  router.post('/alerts/bulk', allow('analyst'), async (req, res) => {
     const body = validate(alertBulkBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const updated = await withTransaction(pool, async (client) => {
       const alerts = await triageAlerts(client, body.ids, body);
       await recordAudit(client, {
@@ -92,7 +93,7 @@ export function createAlertsRouter({
     res.json(response);
   });
 
-  router.get('/alerts/:id', async (req, res) => {
+  router.get('/alerts/:id', allow('viewer'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const alert = await getAlert(pool, id);
     if (!alert) throw new HttpError(404, 'Alert not found');
@@ -124,10 +125,10 @@ export function createAlertsRouter({
     res.json(response);
   });
 
-  router.patch('/alerts/:id', async (req, res) => {
+  router.patch('/alerts/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const body = validate(alertPatchBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const result = await withTransaction(pool, async (client) => {
       const triaged = await triageAlert(client, id, body);
       if (triaged.ok) {

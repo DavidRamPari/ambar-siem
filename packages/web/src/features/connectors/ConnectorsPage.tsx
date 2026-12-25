@@ -15,6 +15,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { Panel } from '../../components/ui/Panel';
 import { EmptyState, ErrorState, LoadingState, RefreshFailed } from '../../components/ui/States';
 import { useDocumentTitle } from '../../lib/document-title';
+import { Can } from '../auth/access';
 import { AddConnectorDrawer } from './AddConnector';
 import { ConnectorList } from './ConnectorList';
 import { useConnectors } from './hooks';
@@ -55,9 +56,11 @@ export default function ConnectorsPage() {
         description={t('connectors.description')}
         actions={
           data?.available === true ? (
-            <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
-              {t('connectors.addAction')}
-            </Button>
+            <Can role="admin">
+              <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
+                {t('connectors.addAction')}
+              </Button>
+            </Can>
           ) : null
         }
       />

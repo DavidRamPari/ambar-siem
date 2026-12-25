@@ -12,7 +12,7 @@ import {
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
-import { audit, MOCK_USERNAME } from '../auth/mocks';
+import { audit, mockActor } from '../auth/mocks';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The days that the mock has archived, back from now. */
@@ -99,7 +99,7 @@ export function createArchiveHandlers() {
         return problem(404, 'Not Found', 'No day of that range is in the archive');
       }
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'events.restore',
         target: null,
         details: { ...range, days, keepDays },
@@ -124,7 +124,7 @@ export function createArchiveHandlers() {
       );
       if (asked.length > 0) {
         audit({
-          actor: MOCK_USERNAME,
+          actor: mockActor(),
           action: 'events.release',
           target: null,
           details: { ...body.data, days: asked.length },

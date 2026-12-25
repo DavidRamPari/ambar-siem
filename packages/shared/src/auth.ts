@@ -1,6 +1,7 @@
 /**
- * Authentication, ingest tokens and the audit log (session S6): request and response
- * schemas for `/api/auth/*`, `/api/tokens` and `/api/audit` (ARCHITECTURE §9).
+ * Authentication, ingest tokens and the audit log (session S6), and the accounts of the people
+ * who use the dashboard (S32): request and response schemas for `/api/auth/*`, `/api/accounts`,
+ * `/api/tokens` and `/api/audit` (ARCHITECTURE §9).
  */
 import { z } from 'zod';
 import { cursorSchema, csvEnumSchema, limitSchema, pageSchema } from './api.js';
@@ -26,25 +27,210 @@ export const LOCAL_CSRF_COOKIE = 'centinela-local-csrf';
 export const CSRF_HEADER = 'X-CSRF-Token';
 
 // ---------------------------------------------------------------------------
+// Roles (S32, ARCHITECTURE §12.1)
+// ---------------------------------------------------------------------------
+
+/**
+ * What an account may do, from the one that may least: each role can do all that the one
+ * before it can. `viewer` sees and changes nothing; `analyst` works with alerts and rules;
+ * `admin` also decides who enters and what is connected.
+ */
+export const ROLES = ['viewer', 'analyst', 'admin'] as const;
+export const roleSchema = z.enum(ROLES);
+export type Role = z.infer<typeof roleSchema>;
+
+/** Whether `role` can do what `least` can. */
+export function hasRole(role: Role, least: Role): boolean {
+  return ROLES.indexOf(role) >= ROLES.indexOf(least);
+}
+
+// ---------------------------------------------------------------------------
 // POST /api/auth/login, GET /api/auth/me, POST /api/auth/logout
 // ---------------------------------------------------------------------------
 
 export const MAX_USERNAME_LENGTH = 128;
+export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 1024;
+/** Six digits, or a recovery code of sixteen letters and digits, with spaces or dashes. */
+const codeSchema = z.string().trim().min(1).max(40);
 
 export const loginBodySchema = z.strictObject({
   username: z.string().min(1).max(MAX_USERNAME_LENGTH),
   password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
+  /** Of the second factor, for an account that has it. */
+  code: codeSchema.optional(),
 });
 export type LoginBody = z.infer<typeof loginBodySchema>;
 
+/** Where an account comes from: ADMIN_USERNAME and ADMIN_PASSWORD_HASH, or the dashboard. */
+export const accountOriginSchema = z.enum(['configuration', 'dashboard']);
+export type AccountOrigin = z.infer<typeof accountOriginSchema>;
+
 /** The signed-in analyst; answer of `POST /api/auth/login` and `GET /api/auth/me`. */
 export const sessionInfoSchema = z.object({
+  id: z.uuid(),
   username: z.string().min(1),
+  /** The name of the person; empty when nobody wrote it. */
+  name: z.string(),
+  role: roleSchema,
+  origin: accountOriginSchema,
+  /**
+   * Whether it signs in with a code besides the password, whether the configuration asks for
+   * it, and how many recovery codes it has.
+   */
+  secondFactor: z.boolean(),
+  secondFactorRequired: z.boolean(),
+  recoveryCodes: z.int().nonnegative(),
+  /**
+   * What it has to do before anything else: choose a password in the place of the temporary
+   * one, or turn on the second factor where the configuration asks for it.
+   */
+  pending: z.enum(['password', 'second-factor']).nullable(),
   /** Absolute end of the session; idle sessions end earlier. */
   expiresAt: utcTimestampSchema,
 });
 export type SessionInfo = z.infer<typeof sessionInfoSchema>;
+
+/**
+ * Why a sign-in was refused, in the `path` of the errors of its problem, for what is not a
+ * wrong user name or password: the dashboard asks for the code, or says it in words.
+ */
+export const SIGN_IN_REASONS = [
+  'code-needed',
+  'code-wrong',
+  'code-locked',
+  'code-unreadable',
+  'temporary-expired',
+] as const;
+export type SignInReason = (typeof SIGN_IN_REASONS)[number];
+
+// ---------------------------------------------------------------------------
+// One's own account: password and second factor (S32)
+// ---------------------------------------------------------------------------
+
+const passwordSchema = z.string().min(1).max(MAX_PASSWORD_LENGTH);
+
+/** Why a new password is not taken, in the `path` of the errors of its problem. */
+export const PASSWORD_PROBLEMS = ['too-short', 'same', 'has-username', 'repeated'] as const;
+export type PasswordProblem = (typeof PASSWORD_PROBLEMS)[number];
+
+/** `POST /api/auth/password`: what is wrong with the new one is answered as a `400`. */
+export const passwordBodySchema = z.strictObject({
+  current: passwordSchema,
+  password: passwordSchema,
+});
+export type PasswordBody = z.infer<typeof passwordBodySchema>;
+
+/** `POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`. */
+export const confirmBodySchema = z.strictObject({ password: passwordSchema });
+export type ConfirmBody = z.infer<typeof confirmBodySchema>;
+
+/** What an app of codes needs, before anything is kept. */
+export const secondFactorDraftSchema = z.object({
+  /** For whoever types it: base32, in groups of four. */
+  secret: z.string().min(16),
+  /** For whoever points the camera at it: `otpauth://totp/…`. */
+  uri: z.string().startsWith('otpauth://totp/'),
+  /** The same secret, sealed by the server, to give back with the first code. */
+  draft: z.string().min(1),
+});
+export type SecondFactorDraft = z.infer<typeof secondFactorDraftSchema>;
+
+/** `POST /api/auth/second-factor`: turns it on. */
+export const secondFactorOnBodySchema = z.strictObject({
+  draft: z.string().min(1).max(1024),
+  code: codeSchema,
+});
+export type SecondFactorOnBody = z.infer<typeof secondFactorOnBodySchema>;
+
+/** Shown once: each one signs in once in the place of a code. */
+export const recoveryCodesSchema = z.object({ codes: z.array(z.string().min(16)).min(1) });
+export type RecoveryCodes = z.infer<typeof recoveryCodesSchema>;
+
+/** `POST /api/auth/second-factor/off`. */
+export const secondFactorOffBodySchema = z.strictObject({
+  password: passwordSchema,
+  code: codeSchema,
+});
+export type SecondFactorOffBody = z.infer<typeof secondFactorOffBodySchema>;
+
+// ---------------------------------------------------------------------------
+// The accounts of the others: /api/accounts, for administrators (S32)
+// ---------------------------------------------------------------------------
+
+export const MAX_ACCOUNTS = 200;
+export const MAX_ACCOUNT_USERNAME_LENGTH = 64;
+export const MAX_ACCOUNT_NAME_LENGTH = 100;
+
+/** The name somebody signs in with. Two that differ only in capitals are the same. */
+export const accountUsernameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_ACCOUNT_USERNAME_LENGTH)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._@-]*$/, 'letters, digits, ".", "_", "@" and "-"');
+
+/** Printable text only: the name is shown to others and written to the audit log. */
+const accountNameSchema = z
+  .string()
+  .trim()
+  .max(MAX_ACCOUNT_NAME_LENGTH)
+  .regex(/^[^\p{Cc}\p{Cf}]*$/u, 'name must not contain control characters');
+
+export const accountSchema = z.object({
+  id: z.uuid(),
+  username: z.string().min(1),
+  name: z.string(),
+  role: roleSchema,
+  origin: accountOriginSchema,
+  secondFactor: z.boolean(),
+  /** Until when its temporary password works; null once the person chose their own. */
+  temporaryUntil: utcTimestampSchema.nullable(),
+  createdAt: utcTimestampSchema,
+  createdBy: z.string().nullable(),
+  lastSignInAt: utcTimestampSchema.nullable(),
+  /** An account is never deleted, since the audit log names it: it is disabled. */
+  disabledAt: utcTimestampSchema.nullable(),
+});
+export type Account = z.infer<typeof accountSchema>;
+
+export const accountListSchema = z.object({ items: z.array(accountSchema) });
+export type AccountList = z.infer<typeof accountListSchema>;
+
+export const accountCreateBodySchema = z.strictObject({
+  username: accountUsernameSchema,
+  name: accountNameSchema.default(''),
+  role: roleSchema,
+});
+export type AccountCreateBody = z.input<typeof accountCreateBodySchema>;
+
+export const accountUpdateBodySchema = z
+  .strictObject({
+    name: accountNameSchema.optional(),
+    role: roleSchema.optional(),
+    disabled: z.boolean().optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'say what changes',
+  });
+export type AccountUpdateBody = z.input<typeof accountUpdateBodySchema>;
+
+/** An account with the password to give to its owner, which is shown once. */
+export const accountWithPasswordSchema = z.object({
+  account: accountSchema,
+  temporaryPassword: z.string().min(16),
+});
+export type AccountWithPassword = z.infer<typeof accountWithPasswordSchema>;
+
+/** Why an account cannot be changed so, in the `path` of the errors of a `409`. */
+export const ACCOUNT_CONFLICTS = [
+  'username-taken',
+  'too-many',
+  'own-account',
+  'configuration',
+  'second-factor-required',
+] as const;
+export type AccountConflict = (typeof ACCOUNT_CONFLICTS)[number];
 
 // ---------------------------------------------------------------------------
 // Ingest tokens: GET/POST /api/tokens, POST /api/tokens/:id/revoke
@@ -122,6 +308,14 @@ export const AUDIT_ACTIONS = [
   'auth.login_failed',
   'auth.lockout',
   'auth.logout',
+  'auth.password',
+  'auth.second_factor_on',
+  'auth.second_factor_off',
+  'auth.recovery_codes',
+  'account.create',
+  'account.update',
+  'account.password',
+  'account.second_factor_off',
   'alert.triage',
   'alert.bulk_triage',
   'rule.update',

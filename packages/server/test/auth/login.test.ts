@@ -100,7 +100,8 @@ describe('sign-in, session and sign-out', () => {
 
       // Only a keyed hash of the token is stored.
       const { rows } = await db.pool.query<{ id_hash: Buffer; username: string; ip: string }>(
-        'SELECT id_hash, username, host(ip) AS ip FROM admin_sessions',
+        `SELECT s.id_hash, a.username, host(s.ip) AS ip
+           FROM sessions s JOIN accounts a ON a.id = s.account_id`,
       );
       const token = session?.value ?? '';
       const plain = createHash('sha256').update(`session:${token}`).digest();
@@ -217,11 +218,11 @@ describe('sign-in, session and sign-out', () => {
       const expired = await signIn(app);
       const idle = await signIn(app);
       await db.pool.query(
-        `UPDATE admin_sessions SET expires_at = now() - interval '1 second' WHERE id_hash = $1`,
+        `UPDATE sessions SET expires_at = now() - interval '1 second' WHERE id_hash = $1`,
         [idHash(expired.token)],
       );
       await db.pool.query(
-        `UPDATE admin_sessions SET last_seen_at = now() - interval '121 minutes' WHERE id_hash = $1`,
+        `UPDATE sessions SET last_seen_at = now() - interval '121 minutes' WHERE id_hash = $1`,
         [idHash(idle.token)],
       );
       expectProblem(await request(app).get('/api/auth/me').set('Cookie', expired.cookie), 401);
@@ -232,13 +233,13 @@ describe('sign-in, session and sign-out', () => {
       const session = await signIn(app);
       const lastSeen = async () => {
         const { rows } = await db.pool.query<{ last_seen_at: Date }>(
-          'SELECT last_seen_at FROM admin_sessions WHERE id_hash = $1',
+          'SELECT last_seen_at FROM sessions WHERE id_hash = $1',
           [idHash(session.token)],
         );
         return rows[0]?.last_seen_at.getTime() ?? 0;
       };
       await db.pool.query(
-        `UPDATE admin_sessions SET last_seen_at = now() - interval '10 minutes' WHERE id_hash = $1`,
+        `UPDATE sessions SET last_seen_at = now() - interval '10 minutes' WHERE id_hash = $1`,
         [idHash(session.token)],
       );
       const before = await lastSeen();

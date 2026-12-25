@@ -22,5 +22,7 @@ export const ConnectorsPage = page(() => import('../features/connectors/Connecto
 export const ExceptionsPage = page(() => import('../features/exceptions/ExceptionsPage'));
 export const ThreatListsPage = page(() => import('../features/threats/ThreatListsPage'));
 export const LoginPage = page(() => import('../features/auth/LoginPage'));
+export const AccountPage = page(() => import('../features/auth/AccountPage'));
+export const AccountsPage = page(() => import('../features/auth/AccountsPage'));
 export const SecurityPage = page(() => import('../features/auth/SecurityPage'));
 export const MorePage = page(() => import('./MorePage'));

@@ -15,7 +15,7 @@ import {
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES, withMarkup } from '../../mocks/fixtures/build';
-import { MOCK_USERNAME, addMockToken, audit, mockSignedIn } from '../auth/mocks';
+import { addMockToken, audit, mockActor, mockSignedIn } from '../auth/mocks';
 
 const MINUTE = 60_000;
 
@@ -162,7 +162,7 @@ export function createHostsHandlers() {
       if (body.data.note !== undefined) found.note = body.data.note;
       found.declared = true;
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'host.update',
         target: found.name,
         details: { ...body.data },
@@ -187,7 +187,7 @@ export function createHostsHandlers() {
         hosts: [name.replace(/[A-Z]+/g, (run) => run.toLowerCase())],
       });
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'host.create',
         target: name,
         details: { system, sources, token: token.id },
