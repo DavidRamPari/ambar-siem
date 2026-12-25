@@ -2,6 +2,7 @@ import type { RequestHandler, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { RateLimitOptions } from '../config.js';
 import { problem, sendProblem } from '../http/problem.js';
+import { IPV6_PREFIX } from './client-ip.js';
 
 /**
  * Per-client-IP rate limit (in memory) that answers `429` problem+json with the draft-8
@@ -16,6 +17,7 @@ export function createRateLimiter(
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    ipv6Subnet: IPV6_PREFIX,
     handler: (_req, res) => {
       sendProblem(res, problem(429, detail));
     },
