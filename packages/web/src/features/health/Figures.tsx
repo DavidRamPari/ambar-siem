@@ -13,7 +13,7 @@ export function Figures({ status }: { status: Status }) {
   const { t, i18n } = useTranslation();
   const format = useFormat();
   const { ingest, detection, database, disk, copy, problems } = status;
-  const low = problems.some(({ code }) => code === 'disk_low');
+  const low = problems.some(({ code }) => code === 'disk_low' || code === 'disk_full');
   const { events, rejected } = ingest;
   return (
     <dl

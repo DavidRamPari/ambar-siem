@@ -524,7 +524,9 @@
     "short": {
       "records_changed": "Registro cambiado",
       "alerts_held": "Alertas sin guardar",
+      "disk_full": "El disco está lleno",
       "disk_low": "Queda poco disco",
+      "token_spent": "Un token envió demasiado",
       "ingest_busy": "Llega más de lo que cabe",
       "lines_unread": "Líneas que no se leen",
       "hosts_silent_one": "{{count}} host sin datos",
@@ -550,6 +552,10 @@
         "text_one": "La base de datos no la acepta. Espera en la memoria del servidor y se guarda sola en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio.",
         "text_other": "La base de datos no las acepta. Esperan en la memoria del servidor y se guardan solas en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio."
       },
+      "disk_full": {
+        "title": "Ámbar ya no recibe eventos, porque el disco está lleno",
+        "text": "Lo que queda es para que la base de datos no se detenga. Los que envían guardan lo que tienen y vuelven a intentarlo, mientras les quepa. Guarda menos días de eventos o usa un disco más grande."
+      },
       "disk_low": {
         "title": "Queda poco espacio en el disco",
         "room": "Quedan {{free}} de {{total}}.",
@@ -557,6 +563,11 @@
         "roomDays_one": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena en {{count}} día.",
         "roomDays_other": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena en {{count}} días.",
         "text": "Cuando se llena ya no se guarda ningún evento ni sale ninguna alerta. Guarda menos días de eventos o usa un disco más grande."
+      },
+      "token_spent": {
+        "title_one": "Un token trajo todo lo que puede en un día",
+        "title_other": "{{count}} tokens trajeron todo lo que pueden en un día",
+        "text": "Ámbar no recibe nada más de {{names}} hasta que termine el día, en UTC. Puede que esa máquina envíe mucho más de lo normal, también porque alguien quiere llenar el disco o esconderse entre el ruido. Si es lo que envía siempre, INGEST_TOKEN_GB_PER_DAY le da más."
       },
       "ingest_busy": {
         "title": "Llega más de lo que puede recibir",

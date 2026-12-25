@@ -30,7 +30,9 @@ const disk = { free: 2 * GB, total: 40 * GB, daysLeft: 3 };
 const ALL: StatusProblem[] = [
   { code: 'records_changed', entries: 3 },
   { code: 'alerts_held', alerts: 1 },
+  { code: 'disk_full', disk },
   { code: 'disk_low', disk },
+  { code: 'token_spent', names: [withMarkup('web-02', HOSTILE.script), 'INGEST_TOKEN'] },
   { code: 'ingest_busy', refused: 48 },
   {
     code: 'lines_unread',
@@ -107,13 +109,15 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent(
-      '11 things to look at',
+      '13 things to look at',
     );
     const items = within(frame).getAllByRole('heading', { level: 3 });
     expect(items.map((item) => item.textContent)).toEqual([
       'Somebody changed the audit log',
       '1 alert waits to be saved',
+      'Ámbar takes no more events, because the disk is full',
       'There is little room left in the disk',
+      '2 tokens brought all that they can in a day',
       'More arrives than it can take',
       'There are lines that it cannot read',
       '2 hosts stopped sending',
@@ -126,6 +130,8 @@ describe('the page of Health', () => {
     for (const text of [
       '3 things in the log, or in the history of the cases, are not as Ámbar wrote them.',
       'There are 2 GB left of 40 GB, and as this week went it fills in 3 days.',
+      'Those who send keep what they have and try again',
+      'and INGEST_TOKEN until the day ends',
       'it told those who send to wait 48 times',
       '1,290 of 1,300 lines in the last hour',
       'not an access log line',
@@ -146,10 +152,7 @@ describe('the page of Health', () => {
       .map((link) => link.getAttribute('href'));
     expect(links).toEqual([
       '/security',
-      '/hosts',
-      '/hosts',
-      '/hosts',
-      '/hosts',
+      ...Array.from({ length: 6 }, () => '/hosts'),
       '/connectors',
       '/notifications',
       '/events',
@@ -166,7 +169,7 @@ describe('the page of Health', () => {
   it('is in Spanish too', async () => {
     mockProblems(ALL);
     renderApp({ path: '/health', language: 'es' });
-    const frame = await screen.findByRole('region', { name: '11 cosas por revisar' });
+    const frame = await screen.findByRole('region', { name: '13 cosas por revisar' });
     expect(frame).toHaveTextContent('1 alerta espera para guardarse');
     expect(frame).toHaveTextContent('Encendido hace 12 d 5 h');
     expect(frame).toHaveTextContent('No llega nada de m365 y branch.');
@@ -265,7 +268,7 @@ describe('the rest of the dashboard', () => {
     mockProblems(ALL);
     renderApp({ language: 'en' });
     const link = await screen.findByRole('link', { name: 'See what it is' });
-    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 4 more');
+    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 6 more');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
   });
@@ -291,6 +294,8 @@ describe('the alert of a monitor', () => {
     ['centinela-host-silent', 'Open the hosts page', '/hosts'],
     ['centinela-notices-stuck', 'Open the notifications page', '/notifications'],
     ['centinela-disk-low', 'Open the Health page', '/health'],
+    ['centinela-disk-full', 'Open the Health page', '/health'],
+    ['centinela-token-spent', 'Open the Health page', '/health'],
     ['centinela-host-late', 'Open the Health page', '/health'],
     ['centinela-copies-failing', 'Open the Health page', '/health'],
   ])('%s says where something can be done', async (ruleId, name, to) => {
@@ -359,7 +364,9 @@ describe('in words', () => {
     expect(ALL.filter(losesSomething).map(({ code }) => code)).toEqual([
       'records_changed',
       'alerts_held',
+      'disk_full',
       'disk_low',
+      'token_spent',
       'ingest_busy',
       'lines_unread',
     ]);
