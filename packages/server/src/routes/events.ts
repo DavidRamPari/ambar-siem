@@ -69,18 +69,20 @@ export function createEventsRouter({
   router.get('/events/values', allow('viewer'), async (req, res) => {
     const query = validate(eventValuesQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
-    const values: EventValues = await searchesOf(searches, res)((db) =>
-      frequentValues(db, query.fields, conditions, query.limit),
-    );
+    const values: EventValues = await searchesOf(
+      searches,
+      res,
+    )((db) => frequentValues(db, query.fields, conditions, query.limit));
     res.json(values);
   });
 
   router.get('/events/histogram', allow('viewer'), async (req, res) => {
     const query = validate(eventHistogramQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
-    const histogram: EventHistogram = await searchesOf(searches, res)((db) =>
-      eventHistogram(db, conditions, query),
-    );
+    const histogram: EventHistogram = await searchesOf(
+      searches,
+      res,
+    )((db) => eventHistogram(db, conditions, query));
     res.json(histogram);
   });
 

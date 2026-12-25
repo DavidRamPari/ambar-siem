@@ -13,6 +13,7 @@ import {
   type DestinationKind,
   type DestinationRulesInput,
   type EmailSettings,
+  mondayOf,
 } from '@centinela/shared';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -33,6 +34,7 @@ const rules: DestinationRulesInput = {
   hours: null,
   cases: false,
   summaryAt: null,
+  summaryOf: 'day',
   timeZone: 'America/Lima',
 };
 const common = { language: 'es', rules, dashboardUrl: 'https://ambar.example.org/' } as const;
@@ -194,6 +196,30 @@ describe('destinations API', () => {
       error: 'not_allowed',
     });
     await request(app).post(`/api/destinations/${UNKNOWN}/test`).expect(404);
+  });
+
+  it('begins with the next summary, and not with one whose time has passed', async () => {
+    const today = () => new Date().toISOString().slice(0, 10);
+    const lastOf = async (id: string) => {
+      const { rows } = await db.pool.query<{ day: string | null }>(
+        'SELECT summary_day::text AS day FROM destinations WHERE id = $1',
+        [id],
+      );
+      return rows[0]?.day;
+    };
+    const before = today();
+    const daily = { ...rules, summaryAt: '00:00', timeZone: 'UTC' };
+    const { id } = (await add({ ...webhook, rules: daily })).destination;
+    expect([before, today()]).toContain(await lastOf(id));
+    // Of the week that has begun there is no summary yet.
+    await patch(id, { kind: 'webhook', rules: { ...daily, summaryOf: 'week' } }).expect(200);
+    expect([before, today()].map(mondayOf)).toContain(await lastOf(id));
+    // One without it says nothing of a day, and another change leaves it as it is.
+    await db.pool.query(`UPDATE destinations SET summary_day = '2026-01-05' WHERE id = $1`, [id]);
+    await patch(id, { kind: 'webhook', name: 'Another name' }).expect(200);
+    expect(await lastOf(id)).toBe('2026-01-05');
+    await patch(id, { kind: 'webhook', rules: { ...daily, summaryAt: null } }).expect(200);
+    expect(await lastOf(id)).toBeNull();
   });
 
   it('changes one, whose secrets stay unless they are written again', async () => {

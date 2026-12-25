@@ -250,7 +250,17 @@ async function weekReport(
       hosts: mockHosts().filter(({ lastSeenAt }) => lastSeenAt !== null).length,
       events: db.events.length * 7,
     },
-    exceptions: { added: 1, inForce: exceptions.length },
+    exceptions: {
+      items: exceptions.slice(0, 1).map(({ id, ruleTitle, reason, createdBy, until }) => ({
+        id,
+        rule: ruleTitle,
+        reason,
+        createdBy,
+        until,
+      })),
+      added: Math.min(exceptions.length, 1),
+      inForce: exceptions.length,
+    },
     pending:
       now - to >= 7 * DAY_MS
         ? null

@@ -5,6 +5,7 @@
 import {
   DEFAULT_TENANT_ID,
   LEVELS,
+  type AddedException,
   type Level,
   type LevelCounts,
   type WeekReport,
@@ -152,19 +153,46 @@ export async function watchedInWeek(
   return { hosts, events: toCount(counted.rows[0]?.events) };
 }
 
-/** Exceptions that somebody added in the week, and those that are in force now. */
+/** The exceptions that somebody added in the week, and how many are in force now. */
 export async function exceptionsOfWeek(
   client: PoolClient,
   { from, to }: Period,
   now: Date,
-): Promise<WeekReport['exceptions']> {
-  const { rows } = await client.query<{ added: string; in_force: string }>(
-    `SELECT count(*) FILTER (WHERE created_at >= $2 AND created_at < $3) AS added,
-            count(*) FILTER (WHERE ended_at IS NULL AND until > $4) AS in_force
-       FROM rule_exceptions WHERE tenant_id = $1`,
-    [DEFAULT_TENANT_ID, from, to, now],
+  limit: number,
+): Promise<{
+  items: (Omit<AddedException, 'rule'> & { ruleId: string | null })[];
+  added: number;
+  inForce: number;
+}> {
+  const { rows } = await client.query<{
+    id: string;
+    rule_id: string | null;
+    reason: string;
+    created_by: string;
+    until: Date;
+    added: string;
+  }>(
+    `SELECT id, rule_id, reason, created_by, until, count(*) OVER () AS added
+       FROM rule_exceptions WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
+      ORDER BY created_at, id LIMIT $4`,
+    [DEFAULT_TENANT_ID, from, to, limit],
   );
-  return { added: toCount(rows[0]?.added), inForce: toCount(rows[0]?.in_force) };
+  const counted = await client.query<{ in_force: string }>(
+    `SELECT count(*) AS in_force FROM rule_exceptions
+      WHERE tenant_id = $1 AND ended_at IS NULL AND until > $2`,
+    [DEFAULT_TENANT_ID, now],
+  );
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      ruleId: row.rule_id,
+      reason: row.reason,
+      createdBy: row.created_by,
+      until: row.until.toISOString(),
+    })),
+    added: toCount(rows[0]?.added),
+    inForce: toCount(counted.rows[0]?.in_force),
+  };
 }
 
 /** What waits for somebody now, whenever it began. */

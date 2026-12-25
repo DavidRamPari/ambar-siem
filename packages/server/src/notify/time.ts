@@ -1,5 +1,5 @@
 /** Whether it is a time to tell somebody, where they are (S34). */
-import { LEVELS, type DestinationRules, type Level } from '@centinela/shared';
+import { LEVELS, mondayOf, type DestinationRules, type Level } from '@centinela/shared';
 
 /** What a clock on the wall says. */
 export interface LocalTime {
@@ -58,14 +58,27 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
 /** A server that was off at the time of the summary makes it when it is back, until here. */
 const LATE_MINUTES = 6 * 60;
 
-/** The day whose summary is to be made now, or null. */
-export function summaryDue(
-  { summaryAt, timeZone }: DestinationRules,
-  lastDay: string | null,
+/** The last summary whose time has come, by its day: today, or the Monday of this week. */
+export function lastSummary(
+  { summaryAt, summaryOf, timeZone }: DestinationRules,
   now: Date,
 ): string | null {
   if (summaryAt === null) return null;
   const { day, time } = localTime(now, timeZone);
-  const late = minutesOf(time) - minutesOf(summaryAt);
-  return late >= 0 && late <= LATE_MINUTES && day !== lastDay ? day : null;
+  const own = summaryOf === 'week' ? mondayOf(day) : day;
+  return day > own || time >= summaryAt ? own : null;
+}
+
+/** The day of the summary that is to be made now, or null; `lastDay` is the one of the last. */
+export function summaryDue(
+  rules: DestinationRules,
+  lastDay: string | null,
+  now: Date,
+): string | null {
+  const due = lastSummary(rules, now);
+  if (due === null || rules.summaryAt === null || (lastDay !== null && lastDay >= due)) return null;
+  // The one of a week is worth reading on another day of the next one.
+  if (rules.summaryOf === 'week') return due;
+  const late = minutesOf(localTime(now, rules.timeZone).time) - minutesOf(rules.summaryAt);
+  return late <= LATE_MINUTES ? due : null;
 }

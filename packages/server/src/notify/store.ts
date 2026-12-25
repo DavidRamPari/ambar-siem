@@ -324,7 +324,12 @@ export async function insertMessage(
   );
 }
 
-export async function noteSummary(client: PoolClient, id: string, day: string): Promise<void> {
+/** The day of the last summary, whose turn does not come again; null for none. */
+export async function noteSummary(
+  client: PoolClient,
+  id: string,
+  day: string | null,
+): Promise<void> {
   await client.query('UPDATE destinations SET summary_day = $3 WHERE tenant_id = $1 AND id = $2', [
     DEFAULT_TENANT_ID,
     id,

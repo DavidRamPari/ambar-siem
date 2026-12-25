@@ -431,6 +431,43 @@ describe('reports API', () => {
       expect((await week(ASKED)).watched.hosts).toBe(2);
     });
 
+    it('tells each exception that somebody added, for somebody else to see it', async () => {
+      const add = (ruleId: string | null, createdAt: string, until: string, ended = false) =>
+        db.pool.query(
+          `INSERT INTO rule_exceptions
+             (id, rule_id, conditions, reason, created_by, created_at, until, ended_by, ended_at)
+           VALUES (gen_random_uuid(), $1, '[]', $2, 'ana', $3, $4, $5, $6)`,
+          [
+            ruleId,
+            `from ${createdAt.slice(0, 10)}`,
+            createdAt,
+            until,
+            ended ? 'ana' : null,
+            ended ? createdAt : null,
+          ],
+        );
+      const later = new Date(Date.now() + 30 * 24 * HOUR).toISOString();
+      await add(RULES.bruteforce.id, '2026-12-08T10:00:00Z', later);
+      await add(null, '2026-12-09T10:00:00Z', later, true);
+      await add(RULES.removed.id, '2026-12-10T10:00:00Z', '2026-12-11T10:00:00.000Z');
+      await add(RULES.bruteforce.id, '2026-12-01T10:00:00Z', later);
+      const { exceptions } = await week(ASKED);
+      expect(exceptions).toMatchObject({
+        added: 3,
+        inForce: 2,
+        items: [
+          {
+            rule: RULES.bruteforce.title,
+            reason: 'from 2026-12-08',
+            createdBy: 'ana',
+            until: later,
+          },
+          { rule: null, reason: 'from 2026-12-09' },
+          { rule: RULES.removed.id, reason: 'from 2026-12-10' },
+        ],
+      });
+    });
+
     it('says how many events there were, unless some of them left the server', async () => {
       const inside = failures(3, HOUR).map((event) => ({
         ...event,

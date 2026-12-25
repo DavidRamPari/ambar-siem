@@ -1219,10 +1219,8 @@
       "events_one": "There is {{value}} event of the week.",
       "events_other": "There are {{value}} events of the week.",
       "eventsGone": "Some events of the week are not in the server any more, so how many there were is not said.",
-      "exceptions_one": "{{value}} exception was added.",
-      "exceptions_other": "{{value}} exceptions were added.",
-      "inForce_one": "{{value}} is in force today: with it, a rule does not tell about something that is known.",
-      "inForce_other": "{{value}} are in force today: with them, a rule does not tell about something that is known.",
+      "inForce_one": "{{value}} exception is in force today: with it, a rule does not tell about something that is known.",
+      "inForce_other": "{{value}} exceptions are in force today: with them, a rule does not tell about something that is known.",
       "ofLevel": {
         "critical_one": "{{value}} critical",
         "critical_other": "{{value}} critical",
@@ -1234,6 +1232,14 @@
         "low_other": "{{value}} low",
         "informational_one": "{{value}} informational",
         "informational_other": "{{value}} informational"
+      },
+      "exceptions": {
+        "title": "New exceptions",
+        "hint": "With an exception, a rule stops telling about something that somebody knows already. These were added in the week.",
+        "everyRule": "Every rule",
+        "by": "Added by {{by}}, until {{date}}.",
+        "more_one": "There is {{count}} more.",
+        "more_other": "There are {{count}} more."
       }
     }
   },
@@ -2766,7 +2772,12 @@
       "alerts": "New alerts",
       "noAlerts": "None",
       "cases": "When a case is opened, closed or given to somebody",
-      "summary": "A summary of the last 24 hours, every day",
+      "summary": {
+        "label": "A summary",
+        "none": "None",
+        "day": "Of the last 24 hours, every day",
+        "week": "Of the week that ended, on Mondays"
+      },
       "summaryAt": "At",
       "when": "When",
       "hours": {
@@ -2801,11 +2812,13 @@
         "informational": "Every alert"
       },
       "cases": "cases",
-      "summary": "a summary at {{time}}"
+      "summary": "a summary at {{time}}",
+      "week": "a summary of the week, on Mondays at {{time}}"
     },
     "when": {
       "always": "At any hour",
       "everyDay": "every day",
+      "onceAWeek": "once a week",
       "range": "{{from}} to {{to}}",
       "hours": "{{days}}, {{from}} to {{to}}.",
       "outside": {

@@ -100,6 +100,23 @@ describe('the page', () => {
     expect(await rowOf('IT manager')).toHaveTextContent(/Un resumen a las 08:00/);
   });
 
+  it('says which ones get the summary of the week (S35)', async () => {
+    const [channel, , manager] = mockDestinations();
+    if (channel === undefined || manager === undefined) throw new Error('no destinations');
+    const weekly = { summaryAt: '08:00', summaryOf: 'week' } as const;
+    setDestinations([
+      { ...channel, rules: { ...channel.rules, ...weekly } },
+      { ...manager, rules: { ...manager.rules, ...weekly } },
+    ]);
+    openPage();
+    expect(await rowOf('Security channel')).toHaveTextContent(
+      /Critical and high alerts, cases, a summary of the week, on Mondays at 08:00At any hour/,
+    );
+    expect(await rowOf('IT manager')).toHaveTextContent(
+      /A summary of the week, on Mondays at 08:00Once a week/,
+    );
+  });
+
   it('says what it is for when nobody is told anything', async () => {
     setDestinations([]);
     const { unmount } = openPage();
@@ -211,7 +228,10 @@ describe('a new destination', () => {
     await user.click(dialog.getByLabelText(/^When a case/));
     await user.click(dialog.getByRole('button', { name: 'Add' }));
     expect(dialog.getByRole('alert')).toHaveTextContent('Choose something to tell');
-    await user.click(dialog.getByLabelText(/^A summary/));
+    await user.selectOptions(
+      dialog.getByLabelText('A summary'),
+      'Of the week that ended, on Mondays',
+    );
     expect(dialog.getByLabelText('At')).toHaveValue('08:00');
     await user.selectOptions(dialog.getByLabelText('Time zone'), 'America/Bogota');
     await user.click(dialog.getByRole('button', { name: 'Español' }));
@@ -237,6 +257,7 @@ describe('a new destination', () => {
         cases: false,
         hours: null,
         summaryAt: '08:00',
+        summaryOf: 'week',
         timeZone: 'America/Bogota',
       },
     });
@@ -350,6 +371,7 @@ describe('what is written', () => {
     hours: { days: [6, 7], from: '10:00', to: '12:30', outside: null },
     cases: false,
     summaryAt: '07:15',
+    summaryOf: 'week',
     timeZone: 'UTC',
   };
   const good: Partial<Draft> = {
@@ -397,7 +419,7 @@ describe('what is written', () => {
     expect(first('slack', { working: true, days: [] })).toBe('days');
     expect(first('slack', { working: true, begins: '18:00', ends: '09:00' })).toBe('hours');
     expect(first('slack', { working: true, begins: '' })).toBe('hours');
-    expect(first('slack', { summary: true, summaryAt: '' })).toBe('summaryAt');
+    expect(first('slack', { summary: 'day', summaryAt: '' })).toBe('summaryAt');
     expect(first('slack', { timeZone: 'Lima' })).toBe('timeZone');
     expect(first('slack', { level: 'none', cases: false })).toBe('told');
     // A mail server that does not ask who sends needs no password.

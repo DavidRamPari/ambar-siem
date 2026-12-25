@@ -67,8 +67,10 @@ export const destinationRulesSchema = z
     hours: workingHoursSchema.nullable(),
     /** When a case is opened, given to somebody, closed or opened again. */
     cases: z.boolean(),
-    /** When it gets a summary of the last 24 hours, every day; null for never. */
+    /** At what time it gets a summary; null for never. */
     summaryAt: timeOfDaySchema.nullable(),
+    /** Of the last 24 hours, every day; or of the week that ended, on Mondays (S35). */
+    summaryOf: z.enum(['day', 'week']).default('day'),
     timeZone: timeZoneSchema,
   })
   .refine(({ level, cases, summaryAt }) => level !== null || cases || summaryAt !== null, {
@@ -386,7 +388,7 @@ export type DestinationConflict = (typeof DESTINATION_CONFLICTS)[number];
  * The three headers of that specification say its id, its time and its signature.
  */
 export const webhookBodySchema = z.object({
-  type: z.enum(['alerts.new', 'cases.changed', 'summary', 'test']),
+  type: z.enum(['alerts.new', 'cases.changed', 'summary', 'summary.week', 'test']),
   timestamp: utcTimestampSchema,
   data: z.record(z.string(), z.json()),
 });

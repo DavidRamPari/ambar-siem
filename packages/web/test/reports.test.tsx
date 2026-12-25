@@ -359,7 +359,19 @@ describe('the summary of a week', () => {
       ],
       moreRules: 1,
       watched: { hosts: 5, events: 123_456 },
-      exceptions: { added: 1, inForce: 2 },
+      exceptions: {
+        items: [
+          {
+            id: '00000000-0000-4000-8000-0000000000e1',
+            rule: null,
+            reason: 'Our own <b>scanner</b>',
+            createdBy: 'ana.torres',
+            until: '2027-01-30T12:00:00.000Z',
+          },
+        ],
+        added: 3,
+        inForce: 2,
+      },
       pending: {
         unseen: counts({ critical: 1, low: 4 }),
         openCases: 2,
@@ -400,7 +412,10 @@ describe('the summary of a week', () => {
     expect(watched).toHaveTextContent(
       '5 machines sent logs. There are 123,456 events of the week.',
     );
-    expect(watched).toHaveTextContent('1 exception was added. 2 are in force today');
+    expect(watched).toHaveTextContent('2 exceptions are in force today');
+    expect(await section('New exceptions')).toHaveTextContent(
+      'Every ruleOur own <b>scanner</b>Added by ana.torres, until Jan 30, 2027.There are 2 more.',
+    );
   });
 
   it('says that there is no number of events when some have left the server', async () => {
@@ -462,7 +477,7 @@ describe('a week in a few sentences', () => {
     rules: [],
     moreRules: 0,
     watched: { hosts: 0, events: 0 },
-    exceptions: { added: 0, inForce: 0 },
+    exceptions: { items: [], added: 0, inForce: 0 },
     pending: null,
     ...others,
   });

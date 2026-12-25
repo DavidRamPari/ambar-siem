@@ -10,6 +10,7 @@ const rules = (change: Partial<DestinationRules> = {}): DestinationRules => ({
   hours: { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00', outside: 'critical' },
   cases: false,
   summaryAt: null,
+  summaryOf: 'day',
   timeZone: LIMA,
   ...change,
 });
@@ -84,6 +85,31 @@ describe('the summary of the day', () => {
     expect(due('2026-12-23', '2026-12-24T19:01')).toBeNull();
     expect(due('2026-12-24', '2026-12-25T13:00')).toBe('2026-12-25');
     expect(summaryDue(rules(), null, utc('2026-12-24T13:00'))).toBeNull();
+  });
+});
+
+describe('the summary of the week', () => {
+  const weekly = rules({ summaryAt: '08:00', summaryOf: 'week' });
+  const due = (last: string | null, text: string) => summaryDue(weekly, last, utc(text));
+
+  it('is made on Mondays, once', () => {
+    expect(due('2026-12-21', '2026-12-28T12:59')).toBeNull(); // Monday, 07:59.
+    expect(due('2026-12-21', '2026-12-28T13:00')).toBe('2026-12-28');
+    expect(due('2026-12-28', '2026-12-28T13:00')).toBeNull();
+    expect(due('2026-12-28', '2027-01-03T23:00')).toBeNull(); // The Sunday after.
+    expect(due('2026-12-28', '2027-01-04T13:00')).toBe('2027-01-04');
+  });
+
+  it('is made on another day when the server was off on Monday', () => {
+    expect(due('2026-12-21', '2026-12-30T05:30')).toBe('2026-12-28'); // Wednesday, 00:30.
+    // Off for a month: only the last week is told.
+    expect(due('2026-11-30', '2026-12-30T05:30')).toBe('2026-12-28');
+  });
+
+  it('does not come at once to whoever had the one of the day', () => {
+    // The last one of the days was on Thursday, after the Monday of that week.
+    expect(due('2026-12-24', '2026-12-25T13:00')).toBeNull();
+    expect(due('2026-12-24', '2026-12-28T13:00')).toBe('2026-12-28');
   });
 });
 

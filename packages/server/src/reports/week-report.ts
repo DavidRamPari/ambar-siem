@@ -5,6 +5,7 @@
  */
 import {
   MAX_WEEK_CASES,
+  MAX_WEEK_EXCEPTIONS,
   MAX_WEEK_HOSTS,
   MAX_WEEK_RULES,
   type PlaybookLanguage,
@@ -49,7 +50,7 @@ export async function makeWeekReport(
     const found = await rulesOfWeek(client, period, MAX_WEEK_RULES);
     const cases = await casesDuring(client, period, MAX_WEEK_CASES);
     const watched = await watchedInWeek(client, period);
-    const exceptions = await exceptionsOfWeek(client, period, now);
+    const exceptions = await exceptionsOfWeek(client, period, now, MAX_WEEK_EXCEPTIONS);
     let pending: WeekReport['pending'] = null;
     if (now.getTime() - to.getTime() < RECENT_MS) {
       const hosts = await hostStates(client, now);
@@ -75,7 +76,14 @@ export async function makeWeekReport(
       rules: found.rules.map((rule) => ({ ...rule, ...explain(rule) })),
       moreRules: found.more,
       watched,
-      exceptions,
+      exceptions: {
+        ...exceptions,
+        items: exceptions.items.map(({ ruleId, ...exception }) => ({
+          ...exception,
+          // One of a rule that is not there any more is still told, by the id of the rule.
+          rule: ruleId === null ? null : (rules.get(ruleId)?.meta.title ?? ruleId),
+        })),
+      },
       pending,
     };
   });

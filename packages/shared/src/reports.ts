@@ -148,10 +148,11 @@ export type WeekReportQuery = z.input<typeof weekReportQuerySchema>;
 export const levelCountsSchema = z.record(levelSchema, count);
 export type LevelCounts = z.infer<typeof levelCountsSchema>;
 
-/** Rules, cases and hosts that a week names. */
+/** Rules, cases, hosts and exceptions that a week names. */
 export const MAX_WEEK_RULES = 5;
 export const MAX_WEEK_CASES = 10;
 export const MAX_WEEK_HOSTS = 10;
+export const MAX_WEEK_EXCEPTIONS = 10;
 
 export const weekRuleSchema = z.object({
   ruleId: z.string().min(1),
@@ -165,6 +166,16 @@ export const weekRuleSchema = z.object({
   explained: explanationSchema.nullable(),
 });
 export type WeekRule = z.infer<typeof weekRuleSchema>;
+
+export const addedExceptionSchema = z.object({
+  id: z.uuid(),
+  /** Null for every rule. */
+  rule: z.string().nullable(),
+  reason: z.string(),
+  createdBy: z.string(),
+  until: utcTimestampSchema,
+});
+export type AddedException = z.infer<typeof addedExceptionSchema>;
 
 /** Seconds that half of them took at most; null with none. */
 const medianSchema = z.number().nonnegative().nullable();
@@ -214,8 +225,12 @@ export const weekReportSchema = z.object({
     /** Events of the week; null when some of them have left the server. */
     events: count.nullable(),
   }),
-  /** Exceptions that somebody added, which leave out what a rule finds. */
-  exceptions: z.object({ added: count, inForce: count }),
+  /** They leave out what a rule finds, so whoever reads this sees each one that was added. */
+  exceptions: z.object({
+    items: z.array(addedExceptionSchema).max(MAX_WEEK_EXCEPTIONS),
+    added: count,
+    inForce: count,
+  }),
   /** What there is to do now. Null for a week that ended long ago. */
   pending: z
     .object({

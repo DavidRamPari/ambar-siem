@@ -1219,10 +1219,8 @@
       "events_one": "De la semana hay {{value}} evento.",
       "events_other": "De la semana hay {{value}} eventos.",
       "eventsGone": "Parte de los eventos de la semana ya no está en el servidor, así que no se dice cuántos fueron.",
-      "exceptions_one": "Se agregó {{value}} excepción.",
-      "exceptions_other": "Se agregaron {{value}} excepciones.",
-      "inForce_one": "Hoy hay {{value}} en vigor: con ella una regla no avisa de algo que ya se conoce.",
-      "inForce_other": "Hoy hay {{value}} en vigor: con ellas una regla no avisa de algo que ya se conoce.",
+      "inForce_one": "Hoy hay {{value}} excepción en vigor: con ella, una regla no avisa de algo que ya se conoce.",
+      "inForce_other": "Hoy hay {{value}} excepciones en vigor: con ellas, una regla no avisa de algo que ya se conoce.",
       "ofLevel": {
         "critical_one": "{{value}} crítica",
         "critical_other": "{{value}} críticas",
@@ -1234,6 +1232,14 @@
         "low_other": "{{value}} bajas",
         "informational_one": "{{value}} informativa",
         "informational_other": "{{value}} informativas"
+      },
+      "exceptions": {
+        "title": "Excepciones nuevas",
+        "hint": "Con una excepción, una regla deja de avisar de algo que alguien ya conoce. Estas se agregaron en la semana.",
+        "everyRule": "Todas las reglas",
+        "by": "La agregó {{by}}, hasta el {{date}}.",
+        "more_one": "Hay {{count}} más.",
+        "more_other": "Hay {{count}} más."
       }
     }
   },
@@ -2766,7 +2772,12 @@
       "alerts": "Alertas nuevas",
       "noAlerts": "Ninguna",
       "cases": "Cuando un caso se abre, se cierra o pasa a alguien",
-      "summary": "Un resumen de las últimas 24 horas, todos los días",
+      "summary": {
+        "label": "Un resumen",
+        "none": "Ninguno",
+        "day": "De las últimas 24 horas, todos los días",
+        "week": "De la semana que pasó, los lunes"
+      },
       "summaryAt": "A las",
       "when": "Cuándo",
       "hours": {
@@ -2801,11 +2812,13 @@
         "informational": "Todas las alertas"
       },
       "cases": "casos",
-      "summary": "un resumen a las {{time}}"
+      "summary": "un resumen a las {{time}}",
+      "week": "un resumen de la semana, los lunes a las {{time}}"
     },
     "when": {
       "always": "A cualquier hora",
       "everyDay": "todos los días",
+      "onceAWeek": "una vez por semana",
       "range": "{{from}} a {{to}}",
       "hours": "{{days}}, de {{from}} a {{to}}.",
       "outside": {

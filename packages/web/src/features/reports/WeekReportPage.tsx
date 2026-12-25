@@ -160,6 +160,11 @@ function WeekSheet({ report, range }: { report: WeekReport; range: string }) {
           ) : null}
         </SheetSection>
       )}
+      {report.exceptions.items.length === 0 ? null : (
+        <SheetSection title={t('reports.week.exceptions.title')}>
+          <NewExceptions exceptions={report.exceptions} />
+        </SheetSection>
+      )}
       <SheetSection title={t('reports.week.watched')}>
         <Watched report={report} />
       </SheetSection>
@@ -460,6 +465,35 @@ function LevelsIn({ counts }: { counts: LevelCounts }) {
   );
 }
 
+/** Each one hides something on purpose, so somebody else than who added it has to see it. */
+function NewExceptions({ exceptions: { items, added } }: Pick<WeekReport, 'exceptions'>) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (
+    <>
+      <p className="mb-3 max-w-[70ch] text-muted">{t('reports.week.exceptions.hint')}</p>
+      <ul className="flex flex-col gap-3">
+        {items.map(({ id, rule, reason, createdBy, until }) => (
+          <li key={id} className="break-inside-avoid">
+            <p className="font-semibold break-words text-fg">
+              {rule ?? t('reports.week.exceptions.everyRule')}
+            </p>
+            <p className="max-w-[70ch] [overflow-wrap:anywhere] break-words text-fg">{reason}</p>
+            <p className="text-small text-muted">
+              {t('reports.week.exceptions.by', { by: createdBy, date: format.date(until) })}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {added > items.length ? (
+        <p className="mt-3 text-muted">
+          {t('reports.week.exceptions.more', { count: added - items.length })}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function Watched({ report: { watched, exceptions } }: { report: WeekReport }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -474,13 +508,8 @@ function Watched({ report: { watched, exceptions } }: { report: WeekReport }) {
           ? t('reports.week.eventsGone')
           : t('reports.week.events', counted(watched.events))}
       </p>
-      {exceptions.added === 0 && exceptions.inForce === 0 ? null : (
-        <p>
-          {exceptions.added === 0
-            ? ''
-            : `${t('reports.week.exceptions', counted(exceptions.added))} `}
-          {exceptions.inForce === 0 ? '' : t('reports.week.inForce', counted(exceptions.inForce))}
-        </p>
+      {exceptions.inForce === 0 ? null : (
+        <p>{t('reports.week.inForce', counted(exceptions.inForce))}</p>
       )}
     </div>
   );
