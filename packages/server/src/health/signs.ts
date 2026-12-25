@@ -15,10 +15,13 @@ const MINUTE_MS = 60_000;
 /** PostgreSQL stops when its disk is full, and then no event is stored. */
 const LOW_SHARE = 0.05;
 const LOW_BYTES = 1e9;
+const LOW_RESERVES = 3;
 export const LOW_DAYS = 7;
 
-export function isDiskLow(disk: Disk): boolean {
-  if (disk.free < Math.max(disk.total * LOW_SHARE, LOW_BYTES)) return true;
+/** Said well before `reserveBytes`, from which on no event is taken (`room.ts`). */
+export function isDiskLow(disk: Disk, reserveBytes: number): boolean {
+  const low = Math.max(disk.total * LOW_SHARE, LOW_BYTES, reserveBytes * LOW_RESERVES);
+  if (disk.free < low) return true;
   return disk.daysLeft !== null && disk.daysLeft < LOW_DAYS;
 }
 
@@ -213,7 +216,9 @@ export function copiesProblem(
 // ---- their names ---------------------------------------------------------------------------
 
 export const RECORDS_SIGN = 'records_changed';
+export const DISK_FULL_SIGN = 'disk_full';
 export const DISK_LOW_SIGN = 'disk_low';
+export const TOKEN_SPENT_SIGN = 'token_spent';
 export const INGEST_BUSY_SIGN = 'ingest_busy';
 export const UNREAD_SIGN = 'lines_unread';
 export const LATE_SIGN = 'hosts_late';

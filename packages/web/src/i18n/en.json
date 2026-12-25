@@ -524,7 +524,9 @@
     "short": {
       "records_changed": "Audit log changed",
       "alerts_held": "Alerts that are not saved",
+      "disk_full": "The disk is full",
       "disk_low": "Little disk space left",
+      "token_spent": "A token sent too much",
       "ingest_busy": "More arrives than fits",
       "lines_unread": "Lines nobody can read",
       "hosts_silent_one": "{{count}} host without data",
@@ -550,6 +552,10 @@
         "text_one": "The database does not take it. It waits in the memory of the server, and is saved by itself as soon as it can be. See if the database is on and if its disk has room.",
         "text_other": "The database does not take them. They wait in the memory of the server, and are saved by themselves as soon as they can be. See if the database is on and if its disk has room."
       },
+      "disk_full": {
+        "title": "Ámbar takes no more events, because the disk is full",
+        "text": "What is left is for the database not to stop. Those who send keep what they have and try again, for as long as it fits. Keep fewer days of events, or give it a bigger disk."
+      },
       "disk_low": {
         "title": "There is little room left in the disk",
         "room": "There are {{free}} left of {{total}}.",
@@ -557,6 +563,11 @@
         "roomDays_one": "There are {{free}} left of {{total}}, and as this week went it fills in {{count}} day.",
         "roomDays_other": "There are {{free}} left of {{total}}, and as this week went it fills in {{count}} days.",
         "text": "When it is full no more events are stored and no alert is raised. Keep fewer days of events, or give it a bigger disk."
+      },
+      "token_spent": {
+        "title_one": "A token brought all that it can in a day",
+        "title_other": "{{count}} tokens brought all that they can in a day",
+        "text": "Ámbar takes nothing more of {{names}} until the day ends, in UTC. That machine may be sending much more than usual, also because somebody wants to fill the disk or to hide in the noise. If it is what it always sends, INGEST_TOKEN_GB_PER_DAY gives it more."
       },
       "ingest_busy": {
         "title": "More arrives than it can take",

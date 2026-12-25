@@ -71,6 +71,16 @@ describe('what is written', () => {
     expect(await records.look()).toMatchObject({ entries: 41, total: 0 });
   });
 
+  it('says in the log of the server where the chain ends, each time that it looks', async () => {
+    await write('ana', 'luis');
+    await records.look();
+    const { rows } = await sql('SELECT encode(seal, $1) AS seal FROM record_links WHERE link = 2', [
+      'hex',
+    ]);
+    const [{ seal }] = rows as [{ seal: string }];
+    expect(quiet.info).toHaveBeenCalledWith({ link: 2, seal }, 'the last link of what was done');
+  });
+
   it('is written with the change that it is about, or neither is', async () => {
     await write('ana');
     const failed = withTransaction(db.pool, async (client) => {

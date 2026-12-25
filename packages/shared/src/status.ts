@@ -64,7 +64,11 @@ export const statusProblemSchema = z.discriminatedUnion('code', [
   z.object({ code: z.literal('records_changed'), entries: z.int().positive() }),
   /** The database does not take the alerts, which wait in the memory of the server. */
   z.object({ code: z.literal('alerts_held'), alerts: count }),
+  /** Only the room that is never used for events is left, and no event is taken (S41). */
+  z.object({ code: z.literal('disk_full'), disk: diskSchema }),
   z.object({ code: z.literal('disk_low'), disk: diskSchema }),
+  /** Tokens that brought all they can in a day, by their label: what they send has to wait. */
+  z.object({ code: z.literal('token_spent'), names: z.array(z.string()).min(1) }),
   /** More arrives than it can take, and those who send are told to wait. */
   z.object({ code: z.literal('ingest_busy'), refused: count }),
   z.object({

@@ -129,6 +129,26 @@ function useProblem(problem: StatusProblem, at: string): Said {
         title: t('health.problems.alerts_held.title', { count: problem.alerts }),
         text: [t('health.problems.alerts_held.text', { count: problem.alerts })],
       };
+    case 'disk_full':
+      return {
+        title: t('health.problems.disk_full.title'),
+        text: [
+          t('health.problems.disk_low.room', {
+            free: format.bytes(problem.disk.free),
+            total: format.bytes(problem.disk.total),
+          }),
+          t('health.problems.disk_full.text'),
+        ],
+        to: '/hosts',
+        action: t('health.problems.ingest_busy.action'),
+      };
+    case 'token_spent':
+      return {
+        title: t('health.problems.token_spent.title', { count: problem.names.length }),
+        text: [t('health.problems.token_spent.text', { names: names(problem.names) })],
+        to: '/hosts',
+        action: t('health.problems.ingest_busy.action'),
+      };
     case 'disk_low': {
       const { free, total, daysLeft } = problem.disk;
       const room = { free: format.bytes(free), total: format.bytes(total) };

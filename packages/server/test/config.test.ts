@@ -440,6 +440,26 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('the room for events (S41)', () => {
+    it('has a part that is never used, and a limit for each token', () => {
+      expect(loadConfig({}).room).toEqual({ reserveBytes: 1e9, tokenBytesPerDay: 5e9 });
+      const { room } = loadConfig({ DISK_RESERVE_GB: '20', INGEST_TOKEN_GB_PER_DAY: '50' });
+      expect(room).toEqual({ reserveBytes: 20e9, tokenBytesPerDay: 50e9 });
+    });
+
+    it('has no limits when somebody says so', () => {
+      const { room } = loadConfig({ DISK_RESERVE_GB: '0', INGEST_TOKEN_GB_PER_DAY: '0' });
+      expect(room).toEqual({ reserveBytes: 0, tokenBytesPerDay: null });
+      expect(() => loadConfig({ DISK_RESERVE_GB: '-1' })).toThrow(/DISK_RESERVE_GB/);
+    });
+
+    it('reaches the server Docker Compose starts', () => {
+      const compose = readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8');
+      expect(compose).toContain('DISK_RESERVE_GB: ${DISK_RESERVE_GB:-1}');
+      expect(compose).toContain('INGEST_TOKEN_GB_PER_DAY: ${INGEST_TOKEN_GB_PER_DAY:-5}');
+    });
+  });
+
   describe('the archive of events (S22)', () => {
     it('is off until someone gives it a folder', () => {
       expect(loadConfig({}).archiveDir).toBeNull();

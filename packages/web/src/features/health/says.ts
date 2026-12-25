@@ -7,7 +7,9 @@ import type { Formatters } from '../../lib/format';
 const LOSING: ReadonlySet<StatusProblem['code']> = new Set([
   'records_changed',
   'alerts_held',
+  'disk_full',
   'disk_low',
+  'token_spent',
   'ingest_busy',
   'lines_unread',
 ]);

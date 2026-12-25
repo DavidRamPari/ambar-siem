@@ -138,6 +138,7 @@ Without a session the API answers `401` (also for unknown paths, so it does not 
 - `RATE_LIMIT_AUTH_PER_MINUTE` (30) sign-ins per minute per client IP, ten times as many requests on `/api/auth/*` in all (the dashboard asks for its session on every page load, so a guesser at the same address cannot shut out the analysts who are signed in), and `RATE_LIMIT_UPLOAD_PER_MINUTE` (30) on `/api/ingest/upload`. Answers past the limit are `429` problem+json with `RateLimit` headers.
 - `/api/ingest` (since S11): `RATE_LIMIT_INGEST_PER_MINUTE` (120) requests per minute per token, so many hosts behind one address do not share a budget, and `INGEST_TOKEN` has its own. Requests without a valid token are counted per client IP: after `RATE_LIMIT_AUTH_PER_MINUTE` of them in a minute, that IP is refused until the minute ends, whatever token it sends, so a guesser cannot go on. Both answer `429` with `Retry-After`.
 - At most `INGEST_MAX_PENDING` (16) `/api/ingest` requests are in progress at once; the next is answered `503` with `Retry-After: 5` before its body is read. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` (4) of them, so a token that sends its bodies slowly cannot stop the other shippers; its next request is answered `429`. Shippers retry these answers.
+- The disk does not fill with events (S41). With less than `DISK_RESERVE_GB` (1) left, whoever sends is answered `503` and keeps what it has, while the alerts and the dashboard go on. Each token brings `INGEST_TOKEN_GB_PER_DAY` (5) at most, about 25 million lines, and is answered `429` until the day ends. Both raise an alert at once.
 - `/api/ingest` accepts `Content-Encoding: gzip` and nothing else (`415`). The 5 MB limit applies to the inflated body: a small body that inflates past it is refused with `413` after 5 MB of output.
 - `LOGIN_MAX_FAILURES` (5) failed sign-ins from one client IP within `LOGIN_LOCKOUT_MINUTES` (15) lock that IP out for `LOGIN_LOCKOUT_MINUTES`, even with the right password (`429` with `Retry-After`). Locked clients cost no password work. A successful sign-in clears the count.
 - Requests with a key for programs that does not work (S41) are counted like those without a token, and one that works has `RATE_LIMIT_KEY_PER_MINUTE` (300) of its own.
@@ -357,7 +358,13 @@ If it happens:
 
 It can also be something that you did: a day in which an older version ran, which wrote entries without a seal, or a row that you deleted by hand.
 
-What it does not see: what somebody with the server and its secrets does, who can make the seals, and the last entries that they delete while the server is off. The copies are the way to know that ([The copies of the database](#the-copies-of-the-database)).
+What it does not see: what somebody with the server and its secrets does, who can make the seals, and what somebody deletes from the end, or all of the seals, while the server is off. There are two ways to know that. One is the copies ([The copies of the database](#the-copies-of-the-database)). The other is the log of the server, which says once a day which the last link was, with its number and its seal. Keep that log in another machine and ask the database for one of them:
+
+```sql
+SELECT encode(seal, 'hex') FROM record_links WHERE link = 1042;
+```
+
+With another answer than the one of the log, or with none, that is not the chain that there was.
 
 ## Security headers
 

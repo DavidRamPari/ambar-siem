@@ -52,6 +52,9 @@ services:
       # Empty means events are never removed (S19, see .env.example).
       EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-}
       EVENT_RETENTION_GB: ${EVENT_RETENTION_GB:-}
+      # What keeps the disk from filling with events (S41, see .env.example).
+      DISK_RESERVE_GB: ${DISK_RESERVE_GB:-1}
+      INGEST_TOKEN_GB_PER_DAY: ${INGEST_TOKEN_GB_PER_DAY:-5}
       # Empty means that what is removed is gone (S22). A folder of this machine is seen by the
       # server under the name below, and its user, 1000, has to be able to write in it.
       EVENT_ARCHIVE_DIR: ${EVENT_ARCHIVE_DIR:+/var/lib/centinela/archive}

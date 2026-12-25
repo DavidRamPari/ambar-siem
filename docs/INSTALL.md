@@ -139,7 +139,7 @@ Each night, at 03:00, Ámbar takes a copy of everything: the events, the alerts,
 
 **Put them in another place.** The folder that comes by itself, `/var/backups/ambar`, is of the same machine, and with a disk that breaks both go. `BACKUP_DIR` can be another disk or a folder of the network that this machine has mounted. When it is not mounted, the copy says so instead of writing in the empty folder that is left. To take them further, copy that folder with what you use for the rest: its files do not change once they are written.
 
-**They have every secret.** Whoever can read the folder has the events, the hashes of the passwords and the keys of what is encrypted. Leave it to `root`, and encrypt what goes out of your network.
+**They have every secret.** Whoever can read the folder has the events, the hashes of the passwords and the keys of what is encrypted. Whoever can write in it chooses what is brought back. Leave it to `root`, and encrypt what goes out of your network.
 
 **Take one now:** `sudo ./deploy/ambar backup`.
 
@@ -153,7 +153,7 @@ cd /opt/ambar
 sudo ./deploy/ambar restore /mnt/nas/ambar
 ```
 
-It is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder.
+It is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder. What somebody revoked or disabled after that night works again, so look at **Accounts** and **Security** when it is back.
 
 In the machine where Ámbar is, `sudo ./deploy/ambar restore` puts the last copy in the place of all that there is now, and asks before. `--copy 20261224T080000Z` brings another one, by the name of its folder in `copies/`.
 

@@ -101,6 +101,10 @@ export function createRecords({
     const looked = await lookAtRecords(pool);
     const before = check.total;
     check = say(looked);
+    // Outside of the database: whoever cuts the chain, or makes another one while the server is
+    // off, does not change what was said here.
+    const { link, seal } = looked.last;
+    log.info({ link, seal: seal.toString('hex') }, 'the last link of what was done');
     if (check.total > 0 && check.total !== before) {
       log.error(
         { entries: check.entries, wrong: check.total, first: check.found[0] },

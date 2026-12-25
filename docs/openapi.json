@@ -17968,6 +17968,25 @@
       "properties": {
        "code": {
         "type": "string",
+        "const": "disk_full"
+       },
+       "disk": {
+        "$ref": "#/components/schemas/Disk",
+        "description": "The disk of the database, or the one where the program runs when nobody says which it is."
+       }
+      },
+      "required": [
+       "code",
+       "disk"
+      ],
+      "additionalProperties": false,
+      "description": "Only the room that is never used for events is left, and no event is taken."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
         "const": "disk_low"
        },
        "disk": {
@@ -17980,6 +17999,28 @@
        "disk"
       ],
       "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "const": "token_spent"
+       },
+       "names": {
+        "minItems": 1,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "code",
+       "names"
+      ],
+      "additionalProperties": false,
+      "description": "Tokens that brought all they can in a day, by their label: what they send has to wait."
      },
      {
       "type": "object",

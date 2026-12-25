@@ -13,7 +13,7 @@ export function Figures({ status }: { status: Status }) {
   const { t, i18n } = useTranslation();
   const format = useFormat();
   const { ingest, detection, database, disk, copy, problems } = status;
-  const low = problems.some(({ code }) => code === 'disk_low');
+  const low = problems.some(({ code }) => code === 'disk_low' || code === 'disk_full');
   const { events, rejected } = ingest;
   return (
     <dl
@@ -68,7 +68,7 @@ export function Figures({ status }: { status: Status }) {
       </Figure>
       <Figure
         term={t('health.figures.copy')}
-        value={copy === null ? <None /> : format.relative(copy.at, Date.parse(status.at))}
+        value={copy === null ? <None feminine /> : format.relative(copy.at, Date.parse(status.at))}
         hints={
           copy === null
             ? [t('health.figures.copyNone')]

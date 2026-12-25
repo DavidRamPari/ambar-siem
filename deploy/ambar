@@ -509,6 +509,17 @@ backup_ambar() {
     "La copia de $(date_of "$(newest_copy "$folder")") está en $folder, y se trajo de vuelta para ver que es buena."
 }
 
+# has_only_settings <settings.tar>: the settings and the certificates of a copy, and nothing else.
+# Whoever can write in the folder of the copies could put any file there, such as this script, and
+# root would run it the next time.
+has_only_settings() {
+  local names kinds
+  names=$(tar --list --file="$1") && kinds=$(tar --list --verbose --file="$1") || return 1
+  # The first letter says what each one is: a file, and not a link.
+  [ -z "$(grep -vE '^(\.env|(authority|certificate)/[^/]+)$' <<<"$names")" ] &&
+    [ -z "$(grep -v '^-' <<<"$kinds")" ]
+}
+
 # Everything as it was when the copy was taken: the database, the settings and the certificates.
 restore_ambar() {
   local folder='' name='' replace='' installed='' copy password='' copies='' port
@@ -542,6 +553,9 @@ restore_ambar() {
   [ -f "$HERE/../packages/server/migrations/$(cat "$copy/migration").sql" ] || fail \
     "That copy is of a newer version of Ámbar. Bring that one first: git pull" \
     "Esa copia es de una versión más nueva de Ámbar. Trae primero esa: git pull"
+  has_only_settings "$copy/settings.tar" || fail \
+    "settings.tar of that copy has something that Ámbar did not put there. Somebody else can write in that folder." \
+    "settings.tar de esa copia tiene algo que Ámbar no puso ahí. Alguien más puede escribir en esa carpeta."
 
   if [ -n "$installed" ]; then
     if [ -z "$replace" ]; then
@@ -586,6 +600,8 @@ restore_ambar() {
     "No se pudo traer: el motivo está arriba. La base de datos no está entera: trae otra con --copy, y no arranques Ámbar antes."
   WITHOUT_COPY=1 start_ambar
   title "Everything is as it was on $(date_of "$name")." "Todo está como el $(date_of "$name")."
+  say "The accounts, the tokens and the keys too: what was revoked or disabled since then works again. Look at Accounts and Security." \
+    "También las cuentas, los tokens y las claves: lo que se revocó o se desactivó después vuelve a funcionar. Mira Cuentas y Seguridad."
   check_ambar || true
 }
 

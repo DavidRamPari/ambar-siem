@@ -195,6 +195,8 @@ const envSchema = z
     DETECTOR_CHECKPOINT_SECONDS: intVar(1, 3_600, 15),
     EVENT_RETENTION_DAYS: optionalIntVar(1, 3_650),
     EVENT_RETENTION_GB: optionalIntVar(1, 1_000_000),
+    DISK_RESERVE_GB: intVar(0, 1_000, 1),
+    INGEST_TOKEN_GB_PER_DAY: intVar(0, 1_000_000, 5),
     EVENT_ARCHIVE_DIR: optionalString,
     COUNTRY_DATABASE: optionalString.pipe(z.string().default(DEFAULT_COUNTRY_DATABASE)),
     METRICS_TOKEN: optionalString,
@@ -387,6 +389,11 @@ export interface Config {
    */
   retention: { days: number | null; maxBytes: number | null };
   /**
+   * The room of the disk that is never used for events, and what each token can bring in a day
+   * (S41, ARCHITECTURE §7.7). Zero, and null, for no such limit.
+   */
+  room: { reserveBytes: number; tokenBytesPerDay: number | null };
+  /**
    * The folder where events are written before they leave the database (ARCHITECTURE §8.8), an
    * absolute path like `rulesDir`. Null: there is no archive, and what leaves is gone.
    */
@@ -501,6 +508,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     retention: {
       days: parsed.EVENT_RETENTION_DAYS ?? null,
       maxBytes: parsed.EVENT_RETENTION_GB === undefined ? null : parsed.EVENT_RETENTION_GB * 1e9,
+    },
+    room: {
+      reserveBytes: parsed.DISK_RESERVE_GB * 1e9,
+      tokenBytesPerDay:
+        parsed.INGEST_TOKEN_GB_PER_DAY === 0 ? null : parsed.INGEST_TOKEN_GB_PER_DAY * 1e9,
     },
     archiveDir:
       parsed.EVENT_ARCHIVE_DIR === undefined ? null : resolveDir(parsed.EVENT_ARCHIVE_DIR),

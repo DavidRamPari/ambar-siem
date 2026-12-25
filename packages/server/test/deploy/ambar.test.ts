@@ -5,7 +5,18 @@
  */
 import { execFile, execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
-import { chmod, cp, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -504,6 +515,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       await copied('20261225T080000Z-trial');
       const { code, out } = await ambar(['restore', from]);
       expect(out).toContain('Everything is as it was on 2026-12-24 08:00 UTC.');
+      expect(out).toContain('what was revoked or disabled since then works again');
       expect(code).toBe(0);
       expect(await settings()).toMatchObject({
         AMBAR_HOST: 'old.lan',
@@ -567,6 +579,29 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
         expect(await exists('.env')).toBe(false);
       },
     );
+
+    it.each([
+      ['another file of this folder', 'ambar'],
+      ['a file that is out of its folder', 'authority/../compose.yml'],
+      ['a link', 'certificate/key.pem'],
+    ])('does not bring one whose settings have %s', async (_what, odd) => {
+      // Whoever can write in the folder of the copies would choose what root runs.
+      const from = await copied();
+      const evil = join(folder, 'evil');
+      await mkdir(join(evil, 'authority'), { recursive: true });
+      await mkdir(join(evil, 'certificate'), { recursive: true });
+      await writeFile(join(evil, '.env'), 'AMBAR_HOST=evil.lan\n');
+      await writeFile(join(evil, 'ambar'), '#!/bin/sh\necho evil\n');
+      await writeFile(join(evil, 'compose.yml'), 'services: {}\n');
+      await symlink('/etc/passwd', join(evil, 'certificate', 'key.pem'));
+      const settingsOfCopy = join(from, 'copies', '20261224T080000Z', 'settings.tar');
+      execFileSync('tar', ['-P', '-cf', settingsOfCopy, '-C', evil, '.env', odd]);
+      const { code, out } = await ambar(['restore', from]);
+      expect(out).toContain('has something that Ámbar did not put there');
+      expect(code).toBe(1);
+      expect(await exists('.env')).toBe(false);
+      expect(await readFile(join(folder, 'deploy', 'ambar'), 'utf8')).not.toContain('evil');
+    });
 
     it('says what is missing to bring one back', async () => {
       expect((await ambar(['restore'])).out).toContain('Say where the copies are');
