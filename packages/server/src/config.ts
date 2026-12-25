@@ -86,6 +86,9 @@ export type SecondFactorPolicy = (typeof SECOND_FACTOR_POLICIES)[number];
 
 const ADMIN_USERNAME_PATTERN = /^[\x21-\x7e]{1,128}$/;
 
+/** Of `SETUP_CODE`, in production: enough for nobody to find it by trying. */
+const MIN_SETUP_CODE_LENGTH = 20;
+
 /** Where `npm run countries:update` leaves the database of countries (S28). */
 const DEFAULT_COUNTRY_DATABASE = './data/countries.mmdb';
 
@@ -105,6 +108,22 @@ export function parseConnectorKey(text: string): Buffer | undefined {
   const key = Buffer.from(value, 'base64');
   if (key.length !== CONNECTOR_KEY_BYTES) return undefined;
   return key.every((byte) => byte === key[0]) ? undefined : key;
+}
+
+/**
+ * With `SETUP_CODE` and no account in the configuration, whoever has the code creates the first
+ * administrator in the dashboard (S43).
+ */
+function isSetUpInTheDashboard(env: {
+  SETUP_CODE?: string | undefined;
+  ADMIN_USERNAME?: string | undefined;
+  ADMIN_PASSWORD_HASH?: string | undefined;
+}): boolean {
+  return (
+    env.SETUP_CODE !== undefined &&
+    env.ADMIN_USERNAME === undefined &&
+    env.ADMIN_PASSWORD_HASH === undefined
+  );
 }
 
 const envSchema = z
@@ -143,6 +162,7 @@ const envSchema = z
         })
         .optional(),
     ),
+    SETUP_CODE: optionalString,
     SESSION_SECRET: optionalString,
     REQUIRE_SECOND_FACTOR: optionalString.pipe(z.enum(SECOND_FACTOR_POLICIES).default('nobody')),
     RATE_LIMIT_INGEST_PER_MINUTE: intVar(1, 100_000, 120),
@@ -165,6 +185,7 @@ const envSchema = z
     COUNTRY_DATABASE: optionalString.pipe(z.string().default(DEFAULT_COUNTRY_DATABASE)),
     METRICS_TOKEN: optionalString,
     DATABASE_DISK: optionalString,
+    HTTPS_CA_FILE: optionalString,
     CONNECTOR_SECRET_KEY: optionalString.pipe(
       z
         .string()
@@ -183,19 +204,29 @@ const envSchema = z
       });
     }
     if (env.NODE_ENV !== 'production') return;
-    if (env.ADMIN_USERNAME === undefined) {
+    const setUpInTheDashboard = isSetUpInTheDashboard(env);
+    if (setUpInTheDashboard && (env.SETUP_CODE ?? '').length < MIN_SETUP_CODE_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SETUP_CODE'],
+        message: `must be at least ${MIN_SETUP_CODE_LENGTH} characters in production`,
+      });
+    }
+    if (env.ADMIN_USERNAME === undefined && !setUpInTheDashboard) {
       ctx.addIssue({
         code: 'custom',
         path: ['ADMIN_USERNAME'],
-        message: 'is required in production',
+        message: 'is required in production, or SETUP_CODE in the place of both',
       });
     }
     if (env.ADMIN_PASSWORD_HASH === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['ADMIN_PASSWORD_HASH'],
-        message: 'is required in production (run `npm run hash-password`)',
-      });
+      if (!setUpInTheDashboard) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ADMIN_PASSWORD_HASH'],
+          message: 'is required in production (run `npm run hash-password`)',
+        });
+      }
     } else if (env.ADMIN_PASSWORD_HASH === DEV_ADMIN_PASSWORD_HASH) {
       ctx.addIssue({
         code: 'custom',
@@ -278,13 +309,19 @@ export interface Config {
   /** Absolute path; relative values are resolved against the repository root. */
   contentDir: string;
   trustProxy: TrustProxy;
+  /**
+   * The account of ADMIN_USERNAME, always an administrator. Null when there is none, and then
+   * the first administrator is created in the dashboard with `setupCode` (S43).
+   */
   admin: {
     username: string;
     /** argon2id PHC string. */
     passwordHash: string;
     /** True when the development password hash is in use (never in production). */
     usingDevPassword: boolean;
-  };
+  } | null;
+  /** Null when there is an account in the configuration. */
+  setupCode: string | null;
   /**
    * Keys the session id hashes and CSRF tokens, and seals the second factors; changing it signs
    * everyone out and makes the second factors unreadable (S32).
@@ -344,6 +381,12 @@ export interface Config {
    */
   databaseDisk: string;
   /**
+   * The certificate of the authority that signed the one of the dashboard, a PEM file with an
+   * absolute path, when it is one that no machine knows (S43). The configuration of each host
+   * carries it. Null when the authority is one of those that everybody knows.
+   */
+  httpsCaFile: string | null;
+  /**
    * Connectors (S17): the key that encrypts their credentials, or null when
    * `CONNECTOR_SECRET_KEY` is unset. Without it no connector runs and none can be added;
    * the server says so when it starts.
@@ -380,6 +423,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     );
   }
   const parsed = result.data;
+  const setUpInTheDashboard = isSetUpInTheDashboard(parsed);
   return {
     nodeEnv: parsed.NODE_ENV,
     isProduction: parsed.NODE_ENV === 'production',
@@ -390,12 +434,15 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     rulesDir: resolveDir(parsed.RULES_DIR),
     contentDir: resolveDir(parsed.CONTENT_DIR),
     trustProxy: parseTrustProxy(parsed.TRUST_PROXY) ?? false,
-    admin: {
-      username: parsed.ADMIN_USERNAME ?? DEV_ADMIN_USERNAME,
-      passwordHash: parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH,
-      usingDevPassword:
-        (parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH) === DEV_ADMIN_PASSWORD_HASH,
-    },
+    admin: setUpInTheDashboard
+      ? null
+      : {
+          username: parsed.ADMIN_USERNAME ?? DEV_ADMIN_USERNAME,
+          passwordHash: parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH,
+          usingDevPassword:
+            (parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH) === DEV_ADMIN_PASSWORD_HASH,
+        },
+    setupCode: setUpInTheDashboard ? (parsed.SETUP_CODE ?? null) : null,
     sessionSecret: parsed.SESSION_SECRET ?? DEV_SESSION_SECRET,
     secondFactor: parsed.REQUIRE_SECOND_FACTOR,
     rateLimits: {
@@ -431,6 +478,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     countryDatabase: resolveDir(parsed.COUNTRY_DATABASE),
     metricsToken: parsed.METRICS_TOKEN ?? null,
     databaseDisk: resolveDir(parsed.DATABASE_DISK ?? '.'),
+    httpsCaFile: parsed.HTTPS_CA_FILE === undefined ? null : resolveDir(parsed.HTTPS_CA_FILE),
     connectors: {
       secretKey:
         parsed.CONNECTOR_SECRET_KEY === undefined

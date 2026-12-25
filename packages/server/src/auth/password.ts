@@ -47,6 +47,25 @@ export function passwordProblem(
   return new Set(password).size < MIN_DIFFERENT ? 'repeated' : undefined;
 }
 
+const PROBLEMS: Record<PasswordProblem, string> = {
+  'too-short': 'it is too short',
+  same: 'it is the one that you have',
+  'has-username': 'it has your user name in it',
+  repeated: 'it repeats the same few characters',
+};
+
+/** Throws a `400` that says why, when a person cannot take `password`. */
+export function refusePassword(
+  password: string,
+  context: { username: string; current: string },
+): void {
+  const problem = passwordProblem(password, context);
+  if (problem === undefined) return;
+  throw new HttpError(400, 'Choose another password', [
+    { path: problem, message: PROBLEMS[problem] },
+  ]);
+}
+
 /** Each argon2id run holds 64 MiB for about 150 ms; more at once wait for a retry. */
 export const MAX_CONCURRENT_PASSWORD_CHECKS = 4;
 

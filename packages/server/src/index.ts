@@ -46,13 +46,13 @@ const logger = createLogger(config);
 
 // The configuration refuses the development hash itself; this also catches the development
 // password hashed again with another salt (checking a password needs async argon2).
-if (config.isProduction && (await isDevPassword(config.admin.passwordHash))) {
+if (config.isProduction && config.admin && (await isDevPassword(config.admin.passwordHash))) {
   console.error(
     'Invalid configuration:\n  - ADMIN_PASSWORD_HASH: must not hash the development password in production',
   );
   process.exit(1);
 }
-if (config.admin.usingDevPassword) {
+if (config.admin?.usingDevPassword) {
   logger.warn(
     { username: config.admin.username, password: DEV_ADMIN_PASSWORD },
     'development sign-in in use; set ADMIN_PASSWORD_HASH (npm run hash-password) outside local development',

@@ -77,7 +77,7 @@ export async function createTestAccount(
 export async function createSignedInSession(
   config: Config,
   pool: Pool,
-  username: string = config.admin.username,
+  username: string = config.admin?.username ?? TEST_USERNAME,
 ): Promise<SignedIn> {
   await configurationAccountWriter(config, pool)();
   const account = await accountForSignIn(pool, username);

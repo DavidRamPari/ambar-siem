@@ -131,6 +131,31 @@ describe('loadConfig', () => {
     });
   });
 
+  it('takes a setup code in the place of an account, for whoever sets it up in the dashboard', () => {
+    const production = {
+      NODE_ENV: 'production',
+      INGEST_TOKEN: strongToken,
+      DATABASE_URL: productionDb,
+      SESSION_SECRET: productionAuth.SESSION_SECRET,
+    };
+    const code = '0123456789abcdef0123';
+    const config = loadConfig({ ...production, SETUP_CODE: code });
+    expect(config).toMatchObject({ admin: null, setupCode: code });
+    expect(() => loadConfig({ ...production, SETUP_CODE: 'too-short' })).toThrow(
+      /SETUP_CODE: must be at least 20 characters/,
+    );
+    // Half an account is a mistake, and not a reason to let somebody else create one.
+    expect(() =>
+      loadConfig({ ...production, SETUP_CODE: code, ADMIN_USERNAME: 'soc-admin' }),
+    ).toThrow('ADMIN_PASSWORD_HASH');
+    const both = loadConfig({ ...production, ...productionAuth, SETUP_CODE: 'x' });
+    expect(both.admin?.username).toBe('soc-admin');
+    expect(both.setupCode).toBeNull();
+    // To try it: a development server without a code has the development sign-in.
+    expect(loadConfig({ SETUP_CODE: 'x' })).toMatchObject({ admin: null, setupCode: 'x' });
+    expect(loadConfig({}).setupCode).toBeNull();
+  });
+
   it('uses the development sign-in and secret outside production', () => {
     const config = loadConfig({});
     expect(config.admin).toEqual({
@@ -270,7 +295,7 @@ describe('loadConfig', () => {
         DATABASE_URL: productionDb,
         ...productionAuth,
         ADMIN_PASSWORD_HASH: reordered,
-      }).admin.passwordHash,
+      }).admin?.passwordHash,
     ).toBe(reordered);
   });
 

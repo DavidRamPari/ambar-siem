@@ -31,24 +31,14 @@ import {
 } from './accounts.js';
 import { recordAudit, type JsonValue } from './audit.js';
 import { authOf } from './guard.js';
-import { conflict } from './own-account-router.js';
+import { conflict } from './conflicts.js';
 import type { PasswordWork } from './password.js';
 import { randomCode } from './random-code.js';
 import { allow } from './roles.js';
 import type { SessionStreams } from './streams.js';
 
-const CONFLICTS: Record<AccountConflict, string> = {
-  'username-taken': 'another account has this user name',
-  'too-many': 'there are too many accounts',
-  'own-account': 'somebody else has to do this to your account',
-  configuration: 'this account is of the configuration',
-  'second-factor-required': 'the configuration asks for a second factor',
-};
-
 function refused(reason: AccountConflict | 'not-found'): HttpError {
-  return reason === 'not-found'
-    ? new HttpError(404, 'Account not found')
-    : conflict(reason, CONFLICTS[reason]);
+  return reason === 'not-found' ? new HttpError(404, 'Account not found') : conflict(reason);
 }
 
 export interface AccountsRouterOptions {
