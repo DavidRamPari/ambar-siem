@@ -121,7 +121,9 @@ describe('protected routes', () => {
     await request(app).post('/api/auth/login/passkey/challenge').expect(200);
     expectProblem(await request(app).post('/api/auth/login/passkey').send({}), 400);
     // There is an administrator already, so nobody creates the first one (S43).
-    await request(app).get('/api/auth/setup').expect(200, { needed: false, passkeys: false });
+    await request(app)
+      .get('/api/auth/setup')
+      .expect(200, { needed: false, passkeys: false, provider: null });
     expectProblem(await request(app).post('/api/auth/setup').send({}), 409);
   });
 
