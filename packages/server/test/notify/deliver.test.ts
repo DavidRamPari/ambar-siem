@@ -132,6 +132,34 @@ describe('Slack', () => {
     expect(blocks[1]?.text.text).toHaveLength(3000);
     expect(blocks[1]?.text.text.endsWith('…')).toBe(true);
   });
+
+  it('gets whole letters, also where what it takes ends', async () => {
+    const [first] = content.alerts;
+    if (first === undefined) throw new Error('no alert');
+    // A letter that takes two places, such as a drawing. With one letter more before them, the
+    // place where the text is cut is the middle of one, in one of the two messages.
+    for (const more of ['', '!']) {
+      const long: Content = {
+        ...content,
+        total: 10,
+        levels: { critical: 10 },
+        alerts: Array.from({ length: 10 }, (_, i) => ({
+          ...first,
+          title: `Linux Reverse Shell Indicator${i === 0 ? more : ''}`,
+          host: '🏰'.repeat(127),
+        })),
+      };
+      for (const to of [DESTINATIONS.slack, DESTINATIONS.telegram]) {
+        const { body } = await send(to, undefined, { content: long });
+        // Half a letter is written as an escape that no text has; some services refuse it.
+        expect(body).not.toMatch(/\\ud[89ab][0-9a-f]{2}/i);
+      }
+      const { body } = await send(DESTINATIONS.slack, undefined, { content: long });
+      const { blocks } = JSON.parse(body) as { blocks: { text: { text: string } }[] };
+      expect(blocks[1]?.text.text.length).toBeGreaterThanOrEqual(2999);
+      expect(blocks[1]?.text.text.endsWith('…')).toBe(true);
+    }
+  });
 });
 
 describe('Teams', () => {
