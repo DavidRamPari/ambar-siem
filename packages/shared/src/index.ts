@@ -22,3 +22,4 @@ export * from './cases.js';
 export * from './destinations.js';
 export * from './actions.js';
 export * from './reports.js';
+export * from './status.js';
