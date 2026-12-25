@@ -1,0 +1,101 @@
+# Review of the documents
+
+Somebody who had written none of it read the documents for people on 25 December, as whoever is about to install this or to hire who made it: both READMEs, the guide and the installation in their two languages, DETECTION, SECURITY, CAPACITY, ROADMAP and the reference of the API. Each thing that can be checked was compared with the code, with a command that was run or with a measurement. It was done on the branch `review/docs`, from `b54f260`.
+
+Only documents change here. What is wrong in the code is in [Left open](#left-open), and was not touched. A document has no test, so each finding says what it was compared with. Two files that are not documents have the prose of one: the way in of the API reference is in `scripts/api-reference/pages.ts`, and what each endpoint says of itself in `packages/shared/src/endpoints.ts`. One sentence, two rows of a table and a full stop changed there, and `npm run api:reference` wrote the pages again.
+
+`README.md` changes because it is what most people read and nothing else: it had numbers, limits and next steps of older versions, and it recommended a command that fails.
+
+## DOCS-R01 — A program that did what the API said lost events (2026-12-25, review)
+
+Severity: medium. "Any other error is of the request, and sending it again does not help," said the way in of the reference, after `429` and `503`. A `502` or a `504` are of the proxy, while the server starts again or is upgraded, and no answer at all is of the network. The collector and Fluent Bit try again with all of those; a program written with that page gives up and loses the batch. It says now what to do with each answer, and that what is sent again can be stored twice. The table of errors had neither `422`, which a search of more than twenty seconds gets (`routes/searching.ts`), nor `500`.
+
+## DOCS-R02 — Going back a version did not work after one night (2026-12-25, review)
+
+Severity: medium. INSTALL said `git checkout` and `restore --replace`, which brings back the newest copy. After one night that copy is of the new version, and the one of before refuses it. With a Docker that does nothing and two copies in a folder: "That copy is of a newer version of Ámbar. Bring that one first: git pull", and with `--copy <the one of before>` it goes on. It is the page that somebody opens when an upgrade went wrong. It has the four commands now, and says what it did not: what arrived after that copy is lost, and without a change in the database there is no need for a copy.
+
+## DOCS-R03 — The copies do not have the archive, and the guide said that they have everything (2026-12-25, review)
+
+Severity: medium. `deploy/backup.sh` takes the database, the settings and the certificates. The files of `EVENT_ARCHIVE_DIR` are not there, and neither is the list of countries. SECURITY said "Back up both" from the side of the archive, and INSTALL, from the side of the copies, "a copy of everything". Whoever restores in another machine without that folder has the days that left the database in a list and nowhere else, and the server archives no more, because the last file that it noted is missing (ARCHITECTURE §8.8).
+
+## DOCS-R04 — Where a Windows host loses events was only in the notes of a version (2026-12-25, review)
+
+Severity: medium. The configuration that Hosts gives reads the event log once a second with the default limit of Fluent Bit. In the lab that was some fifty events of Sysmon a second, and a burst of 830 lost 50,250 in one minute, without a line in any log. The notes of 0.2 say it. The page about hosts in SECURITY, where somebody would look, did not, and the README spoke of "three sources and none lost". Both say it now, with the three values that the lab has used since. That the configuration should have them is left open.
+
+For the same reason SECURITY and the guide say now that an alert of Microsoft 365 can come hours late: Microsoft handed one day over between 4 and 8.5 hours after it happened.
+
+## DOCS-R05 — A search of the guide found nothing (2026-12-25, review)
+
+Severity: low. `host:(web-01 or web-02) -user:backup*` was one of the six examples in the guide. The language has `not` and no minus, so `-user:backup*` is looked for as text. With the demo loaded it finds 0 events, and `not user:backup*` finds 191,742. The help in the dashboard was right.
+
+## DOCS-R06 — Four promises of the guide were larger than what happens (2026-12-25, review)
+
+Severity: low. Each one with what the code does:
+
+- "An alert that is about the same thing as another one does not come twice." It does when fifteen minutes go by without it, although the first one is open (`ALERT_SUPPRESSION_WINDOW_MS`, ARCHITECTURE §7).
+- What waits in the notifications "is neither lost nor repeated". It is sent twice when the server stops between sending and writing it down, on purpose (ARCHITECTURE §7.4).
+- "Everything that Health says raises an alert too, so there is no need to go and look." Nothing raises one for alerts that the database does not take, nor for a connector that cannot read, whose alert is the one of a silent host, a day later.
+- The evidence of a case "takes every event". It takes a hundred of each alert, which is what an alert keeps.
+
+The guide said too how to upgrade without `git pull`, and called `ambar accounts` without what it needs.
+
+## DOCS-R07 — SECURITY and the README described the limits of an older version (2026-12-25, review)
+
+Severity: low. In each case something changed and one of the places that speak of it did not:
+
+- **The lockout.** "Five failures lock the address." Since S32 five lock it for that account and twenty for all, and signing in clears the first count only. SECURITY said both things, in two of its sections. Measured with a server: five tries as one account and then `429`, the right password of another account goes in, and after twenty in all it does not.
+- **Who can ask without a session.** What S40 put under `/api/auth/login/` was not in the table.
+- **What production refuses.** A `METRICS_TOKEN` of less than 32 characters was not in the list, and the README asked for an administrator in the configuration, which `SETUP_CODE` has made optional since S43.
+- **What the audit log has.** The list lacked the threat lists (S27), the inventory (S28), passkeys, providers and sessions (S40), and keys and secrets (S41). It has the 71 actions of `AUDIT_ACTIONS` now, by subject.
+- **What each role does.** Cases, actions, the inventory and the notifications were not there.
+- **Expressions in the rules.** "One that is accepted can still take some seconds." That was RE2. With the engine of S30c the largest that is accepted takes some thirty milliseconds by design, and the largest one tried here took eleven with 8,192 characters.
+
+## DOCS-R08 — DETECTION counted the rules of before (2026-12-25, review)
+
+Severity: low. 3,090 rules, and 3,094 load; 18 of Ámbar, and there are 22. Its table of correlations had five of the nine. It said that the four rules of SigmaHQ for Microsoft 365 are not here, and they came in S31. Of the Linux rules, those that cannot see their parent process were nine, and S31 made them seventeen. The demo has eleven logs and not eight.
+
+## DOCS-R09 — The installation did not say what nobody has tried (2026-12-25, review)
+
+Severity: low. S43-13 says that the installer has not run with the images of Docker Hub nor with a certificate of Let's Encrypt. Whoever installs it read neither that nor that no version has the installer yet, so that a clone brings `main`. It is in the first lines now. When somebody has tried both, that paragraph goes.
+
+`ambar check` works "as somebody who opens it from another computer would see it", said the page. It connects to 127.0.0.1 whatever the name says (`check_https`), so it sees neither the DNS nor a firewall. It "asks four questions": between three and five. And the English page did not say that `AMBAR_LANGUAGE` chooses the language.
+
+## DOCS-R10 — The README was of an earlier month (2026-12-25, review)
+
+Severity: low. Besides what R01, R04 and R07 say: 4,595 tests in 242 files, and there are more than 6,100 in 308; "WebKit was reviewed", with the design that S50 replaced; six rules without a playbook, and there are three; three commands, and there are four; and as next steps, things that are in `main` already. The recording is of version 0.3, and says so, because the menu has six pages more. The table of the repository had neither `deploy/` nor the guides.
+
+`npm run demo -- --reset` was recommended and fails ([Left open](#left-open)). The README says how to begin again with two commands that work, before and after that is repaired.
+
+It says two new things of itself: that no organization uses it yet, and that nobody from outside has reviewed its security. Whoever reads "one command installs it in an organization" would suppose the contrary.
+
+## DOCS-R11 — The roadmap did not say what is built (2026-12-25, review)
+
+Severity: low. It had the end of phases 1 and 2 and nothing about the other four, of which twenty sessions are done. Each phase says now what of it is built and since which version, and what is not. The gates spoke of 19 scenarios, and there are 24.
+
+## What was looked at and is as it says
+
+- **What anybody can count again.** 3,061 of 3,063 rules, 476 of 493 regression events, 11,914 of 11,932 test events and 94 of 94, by running each command. None of the generated reports changed.
+- **The lint.** On the 29 files that the twelve pull requests of its table changed, as they were before each one, it flags 28, and one condition afterwards. On SigmaHQ's folders at `53b90df6` and at `7e5653f4` it finds what the table says and nothing else.
+- **What is told about SigmaHQ.** The three pull requests of this project are merged there, with eight rules in all.
+- **The speed.** Three runs of the benchmark gave a median of 141,963 and 22,694 events a second, with the same candidates that DETECTION publishes. Six days of seven hosts were 69,036 events a day and 1.06 GB per million before their days end, as CAPACITY says.
+- **The demo.** 205,084 events, none rejected, 71 alerts by the same levels and 24 of 24 scenarios, in 26 seconds. The live alert of the README gives its two alerts, and the exercise of the guide gives its one.
+- **What production refuses, the ways of the command line and the requests of the API reference**, each run as it is written.
+- **More than a thousand links between documents and to their sections:** none is broken. Every file, script, variable and button that the documents name exists.
+- **The two languages** say the same, section by section, in the README, the guide and the installation.
+
+What could not be checked here is in the same terms as before: the images of Docker Hub, Let's Encrypt, DB-IP, Slack, Teams, Telegram, Google and Microsoft, the commands for Windows and macOS, browsers other than Chromium, and the ninety days of 35 hosts, which need a disk and a day.
+
+## Left open
+
+In the code, found while reading the documents:
+
+- **`npm run demo -- --reset` fails since migration 025.** `scripts/demo.ts` empties six tables in one `TRUNCATE`, and `case_tasks` and `action_runs` point at one of them, so PostgreSQL refuses it: "cannot truncate a table referenced in a foreign key constraint". Nothing is lost, and nothing is replaced. Naming the two tables repairs it. No test runs that option.
+- **The Windows configuration of a host reads too slowly for a burst** (DOCS-R04). `shippers/fluent-bit.ts` could write the three values of the lab.
+- **Two things of Health raise no alert** (DOCS-R06). A connector that cannot read could have the monitor that a destination has. Alerts that the database does not take cannot raise one in the same database.
+- **Three helps in the command line are of before.** `capacity` says 150 MB a day for seven hosts, and it is about 70 since S19b; `ingest` names three of the ten sources that it takes; `ambar help` says four questions.
+
+In the documents, for whoever decides:
+
+- **What Ámbar is.** The README calls it a learning project, and the roadmap aims at being the best choice for small organizations. Both can be true at different moments, and a stranger reads them on the same day.
+- **What the installation clones.** `main` is what nobody has released. When a version has the installer, the guide should clone its tag.
+- **The table of PLAN and D-007** are David's: the table ends in S52 without S32 to S47, and D-007 says that the expressions run on `re2-wasm`.
