@@ -51,7 +51,7 @@ Then decide:
 
 Write in the note how you know. In three months somebody will see the same alert, and it may be you.
 
-An alert that is about the same thing as another one does not come twice: the first one counts how many times it happened. When it is closed and happens again, there is a new one.
+When the same thing goes on happening there is not an alert for each time: the first one counts them, as long as no more than fifteen minutes go by between one and the next. After a longer silence, or when it was closed, there is a new one.
 
 ## Look into something
 
@@ -64,7 +64,7 @@ An alert that is about the same thing as another one does not come twice: the fi
 | `failed password` | the events that say both words |
 | `"Failed password"` | that text, as it is |
 | `user:root and outcome:failure` | what root could not do |
-| `host:(web-01 or web-02) -user:backup*` | those of two machines, but for the users that begin so |
+| `host:(web-01 or web-02) not user:backup*` | those of two machines, but for the users that begin so |
 | `ip:203.0.113.0/24` | what came from a network |
 | `process.name:*` | what has that field |
 
@@ -86,7 +86,7 @@ When something is more than an alert, open a case with it: **Open a case**, in t
 4. **Ask for an action** if another program can do it, such as blocking an address. Nothing is done until somebody approves it, and it can be asked that it is not the same person. An administrator prepares them in **Actions**.
 5. **Close it**: how it ended, what happened and what was done. It closes its alerts too.
 
-Its report is made to be printed, or saved as a PDF. **Download the evidence** takes every event of the case in a file. The report has its SHA-256, so that months later somebody can see that the file was not changed.
+Its report is made to be printed, or saved as a PDF. **Download the evidence** takes the events of its alerts in a file, up to a hundred of each one; the others are in **Events**, for as long as they are kept. The report has its SHA-256, so that months later somebody can see that the file was not changed.
 
 ## Have fewer alerts
 
@@ -114,7 +114,7 @@ An alert of the server that has everything is not like the one of a printer. **R
 
 ## Tell others
 
-In **Notifications** each destination has its own rules: from which level, at what hours, and whether it gets a summary each day or each week. Begin with *high* and with one destination that somebody reads. What waits because a service did not answer is sent later, and is neither lost nor repeated.
+In **Notifications** each destination has its own rules: from which level, at what hours, and whether it gets a summary each day or each week. Begin with *high* and with one destination that somebody reads. What waits because a service did not answer is sent later, however long that takes. If Ámbar stops just while it sends a message, that one can come twice.
 
 **Reports** has the summary of each week, for whoever does not open Ámbar: what happened, how it ended, how long it took and what is waiting. It is made to be printed.
 
@@ -136,13 +136,13 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 ## Look after Ámbar
 
-**Health** says first whether it works. If something needs somebody, it says what and what to do. Everything that it says there raises an alert too, so there is no need to go and look.
+**Health** says first whether it works. If something needs somebody, it says what and what to do. Nearly everything that it says there raises an alert too, so there is no need to go and look each day. Two things do not: a connector that cannot read, which raises one only when it has brought nothing for a day, and alerts that the database does not take, which come when it takes them.
 
 | How often | What |
 | --- | --- |
 | Each week | Look at the hosts that went silent, and at the rules that repeat the most |
 | Each month | See that the exceptions that end are still needed, and that the accounts are of people who are still there |
-| Each version | Read its [notes](releases), and `sudo ./deploy/ambar apply`. It takes a copy before it touches the database |
+| Each version | Read its [notes](releases), and then `sudo git pull` and `sudo ./deploy/ambar apply`. It takes a copy before it changes the database |
 | Each year | Bring a [copy](INSTALL.md#copies) back in another machine, as if this one had burnt. Ámbar does it each night with a part; you do it with all of it, and with the clock |
 
 ## When something is not as you expect
@@ -155,6 +155,10 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 **The times are wrong.** A machine with another time zone says so in its log or not at all. An alert says when events arrive that claim another hour, and how much.
 
-**Somebody cannot sign in.** An administrator gives them another password for the first time, in **Accounts**. If it is the only administrator, `sudo ./deploy/ambar accounts` does it from the machine.
+**An alert of Microsoft 365 comes late.** Microsoft hands its records over some time after they happen: in the lab, one day, up to eight and a half hours. The alert says when each thing happened.
+
+**A machine is not there any more.** A host cannot be deleted from the page yet. Revoke its token in **Security**, and put **Alert after** in never, so that it raises no alert for being silent.
+
+**Somebody cannot sign in.** An administrator gives them another password for the first time, in **Accounts**. If it is the only administrator, `sudo ./deploy/ambar accounts temporary-password <user name>` does it from the machine.
 
 **It says that the disk will be full.** Keep events for fewer days (`EVENT_RETENTION_DAYS`), and give what leaves a folder in another disk (`EVENT_ARCHIVE_DIR`): there it takes a tenth of the room, and it can come back.

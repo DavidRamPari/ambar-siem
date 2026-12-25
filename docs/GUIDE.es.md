@@ -51,7 +51,7 @@ Después decide:
 
 Escribe en la nota cómo lo sabes. Dentro de tres meses alguien verá la misma alerta, y puede que seas tú.
 
-Una alerta que trata de lo mismo que otra no llega dos veces: la primera cuenta cuántas veces pasó. Si se cierra y vuelve a pasar, hay una nueva.
+Cuando lo mismo sigue pasando no hay una alerta por cada vez: la primera las cuenta, mientras no pasen más de quince minutos entre una y la siguiente. Después de un silencio más largo, o si ya se cerró, hay una nueva.
 
 ## Investigar algo
 
@@ -64,7 +64,7 @@ Una alerta que trata de lo mismo que otra no llega dos veces: la primera cuenta 
 | `failed password` | los eventos que dicen las dos palabras |
 | `"Failed password"` | ese texto, tal cual |
 | `user:root and outcome:failure` | lo que root no pudo hacer |
-| `host:(web-01 or web-02) -user:backup*` | los de dos máquinas, menos los usuarios que empiezan así |
+| `host:(web-01 or web-02) not user:backup*` | los de dos máquinas, menos los usuarios que empiezan así |
 | `ip:203.0.113.0/24` | lo que vino de una red |
 | `process.name:*` | lo que tiene ese campo |
 
@@ -86,7 +86,7 @@ Cuando algo es más que una alerta, abre un caso con ella: **Abrir un caso**, en
 4. **Pide una acción** si otro programa la puede hacer, como bloquear una dirección. No se hace nada hasta que alguien la apruebe, y se puede exigir que no sea la misma persona. Las prepara un administrador en **Acciones**.
 5. **Ciérralo**: cómo terminó, qué pasó y qué se hizo. También cierra sus alertas.
 
-Su informe está hecho para imprimirlo, o guardarlo como PDF. **Descargar la evidencia** se lleva en un archivo todos los eventos del caso. El informe tiene su SHA-256, para que meses después se pueda ver que nadie cambió el archivo.
+Su informe está hecho para imprimirlo, o guardarlo como PDF. **Descargar la evidencia** se lleva en un archivo los eventos de sus alertas, hasta cien de cada una; los demás están en **Eventos**, mientras se guarden. El informe tiene su SHA-256, para que meses después se pueda ver que nadie cambió el archivo.
 
 ## Tener menos alertas
 
@@ -114,7 +114,7 @@ Una alerta del servidor que lo tiene todo no es como la de una impresora. **Ries
 
 ## Avisar a otros
 
-En **Notificaciones** cada destino tiene sus reglas: desde qué nivel, a qué horas y si recibe un resumen cada día o cada semana. Empieza por el nivel *alto* y por un solo destino que alguien lea. Lo que espera porque un servicio no contestó sale después, y ni se pierde ni se repite.
+En **Notificaciones** cada destino tiene sus reglas: desde qué nivel, a qué horas y si recibe un resumen cada día o cada semana. Empieza por el nivel *alto* y por un solo destino que alguien lea. Lo que espera porque un servicio no contestó sale después, tarde lo que tarde. Si Ámbar se detiene justo mientras envía un mensaje, ese puede llegar dos veces.
 
 **Informes** tiene el resumen de cada semana, para quien no abre Ámbar: qué pasó, cómo terminó, cuánto tardó y qué está esperando. Está hecho para imprimirlo.
 
@@ -136,13 +136,13 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 ## Cuidar Ámbar
 
-**Estado** dice primero si funciona. Si algo necesita a alguien, dice qué es y qué hacer. Todo lo que dice ahí también da una alerta, así que no hace falta ir a mirar.
+**Estado** dice primero si funciona. Si algo necesita a alguien, dice qué es y qué hacer. Casi todo lo que dice ahí también da una alerta, así que no hace falta ir a mirar cada día. Dos cosas no: un conector que no puede leer, que la da solo cuando lleva un día sin traer nada, y las alertas que la base de datos no recibe, que llegan cuando las recibe.
 
 | Cada cuánto | Qué |
 | --- | --- |
 | Cada semana | Mira los hosts que dejaron de enviar y las reglas que más se repiten |
 | Cada mes | Comprueba que las excepciones que vencen siguen haciendo falta, y que las cuentas son de gente que sigue aquí |
-| Cada versión | Lee sus [notas](releases), en inglés, y `sudo ./deploy/ambar apply`. Saca una copia antes de tocar la base de datos |
+| Cada versión | Lee sus [notas](releases), en inglés, y después `sudo git pull` y `sudo ./deploy/ambar apply`. Saca una copia antes de cambiar la base de datos |
 | Cada año | Trae de vuelta una [copia](INSTALL.es.md#copias) en otra máquina, como si esta se hubiera quemado. Ámbar lo hace cada noche con una parte; tú, con todo y mirando el reloj |
 
 ## Cuando algo no es como esperas
@@ -155,6 +155,10 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Las horas están mal.** Una máquina con otra zona horaria lo dice en su log, o no lo dice. Una alerta avisa cuando llegan eventos que dicen otra hora, y de cuánto es la diferencia.
 
-**Alguien no puede entrar.** Un administrador le da otra contraseña para la primera vez, en **Cuentas**. Si es el único administrador, `sudo ./deploy/ambar accounts` lo hace desde la máquina.
+**Una alerta de Microsoft 365 llega tarde.** Microsoft entrega sus registros un rato después de que pasan: en el laboratorio, un día, hasta ocho horas y media. La alerta dice cuándo pasó cada cosa.
+
+**Una máquina ya no está.** Un host todavía no se puede borrar desde la página. Revoca su token en **Seguridad**, y pon **Alertar tras** en nunca, para que no dé una alerta por no enviar.
+
+**Alguien no puede entrar.** Un administrador le da otra contraseña para la primera vez, en **Cuentas**. Si es el único administrador, `sudo ./deploy/ambar accounts temporary-password <usuario>` lo hace desde la máquina.
 
 **Dice que el disco se va a llenar.** Guarda los eventos menos días (`EVENT_RETENTION_DAYS`) y dale a lo que sale una carpeta en otro disco (`EVENT_ARCHIVE_DIR`): ahí ocupa la décima parte, y puede volver.
