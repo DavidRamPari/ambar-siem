@@ -32,7 +32,7 @@ sudo AMBAR_LANGUAGE=es ./deploy/ambar install
 
 Las preguntas:
 
-1. **¿Con qué se va a abrir?** El nombre, o la dirección de la máquina.
+1. **¿Con qué se va a abrir?** El nombre, o la dirección de la máquina. Mejor un nombre: después puede pasar a otra máquina, y las [llaves de acceso](SECURITY.md#passkeys) solo funcionan con uno.
 2. **¿Se llega a ella desde Internet?** Solo lo pregunta con un nombre que podría ser público, para saber quién firma su certificado ([Su certificado](#su-certificado)).
 3. **¿Cuántos días de eventos se guardan?** Los más viejos salen solos. Sin un límite, un día se llena el disco.
 4. **¿A dónde va la copia de cada noche?** Una carpeta de esta máquina, mejor si es de otro disco o de la red ([Copias](#copias)).
@@ -92,7 +92,7 @@ El panel dice lo que falta:
 
 1. **Conectar una máquina.** Eliges qué envía, y Ámbar te da la configuración de [Fluent Bit](https://fluentbit.io/) lista para usar. La máquina donde está Ámbar debería ser una de ellas.
 2. **Elegir dónde avisarte** de las alertas: correo, Slack, Teams, Telegram o un programa tuyo.
-3. **Activar el segundo factor** de tu cuenta.
+3. **Activar el segundo factor** de tu cuenta, y después agregar una llave de acceso.
 4. **Darle una cuenta a cada persona.** Dos administradores son mejor que uno, para el día en que uno pierda la contraseña.
 
 `sudo ./deploy/ambar check` dice si todo funciona, como lo vería quien lo abre desde otro equipo. La página **Estado** dice qué llega, qué se pierde y cuánto espacio queda.

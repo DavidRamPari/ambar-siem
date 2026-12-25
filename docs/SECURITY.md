@@ -69,7 +69,7 @@ Each person turns it on in their own account, with any app of codes (Google Auth
 
 `REQUIRE_SECOND_FACTOR=administrators` asks it of whoever has that role, and `everybody` of all. Whoever does not have it turns it on after the password, before seeing anything.
 
-**Somebody lost the phone and the codes.** An administrator turns off their second factor in **Accounts**. Speak with that person first, and not in answer to a message: asking for this is a common way of getting into the account of somebody else.
+**Somebody lost the phone and the codes.** An administrator turns off their second factor in **Accounts**. If their passkeys were in that phone too, a new temporary password removes them. Speak with that person first, and not in answer to a message: asking for this is a common way of getting into the account of somebody else.
 
 **Nobody can enter.** In the server:
 
@@ -80,6 +80,18 @@ npm run accounts -- temporary-password ana.torres
 ```
 
 Where the installer put it, `./deploy/ambar accounts list`. With another Docker Compose file, `docker compose exec server node packages/server/dist/auth/cli/accounts.js list`. The password of the account of the configuration is changed in `ADMIN_PASSWORD_HASH`.
+
+## Passkeys
+
+Each person can add passkeys in **Your account**, and sign in with a finger, a face or the PIN of the device in place of the password and the code (S40). It is the best way to sign in: there is nothing to write, so nobody can ask for it with a page that looks like this one.
+
+- They need a name, HTTPS and a certificate that the browser trusts. An installation that is opened with an address of numbers has none. [INSTALL.md](INSTALL.md#its-certificate) says how the computers know the certificate.
+- A passkey works only in the address where it was made, port included. With another name of the server everybody adds theirs again, so choose the name before.
+- It ends with another password of the account, when the account is disabled, and when the second factor is turned on for the first time. So turn on the second factor first, and add the passkeys after it.
+- They do not take the place of the second factor, because the password is still another way in. `REQUIRE_SECOND_FACTOR` asks for it also to whoever signs in with a passkey.
+- Many are kept by Apple, Google, Microsoft or a password manager, and are in all the devices of that person. The page says which ones are only in one device: whoever has one of those adds another, or keeps the password at hand.
+
+**Where your account is open.** The same page has each browser where you signed in, with its address and when it was used. Close what you do not know, and then change the password, which closes all the rest.
 
 ## Changing a secret
 
@@ -98,7 +110,7 @@ Without the one before, what it sealed cannot be opened: each person goes in wit
 
 - Passwords are checked with argon2id. They need at least 12 characters, cannot have the user name in them nor repeat the same few, and do not expire. A password is always checked, so a user name that nobody has takes as long as a wrong password, and both get the same answer.
 - Signing in creates a server-side session in PostgreSQL (`sessions`). The cookie carries a random 256-bit token; the table stores only an HMAC-SHA256 of the token, keyed with `SESSION_SECRET`, so a database dump yields no usable cookies.
-- Another password ends every session of the account, and turning on the second factor ends the others. Changing `ADMIN_PASSWORD_HASH` ends those of that account, and changing `SESSION_SECRET` those of everybody ([Changing a secret](#changing-a-secret)). A session stolen before stops working at once.
+- Another password ends every session and every passkey of the account, and turning on the second factor ends the other sessions. Changing `ADMIN_PASSWORD_HASH` ends those of that account, and changing `SESSION_SECRET` those of everybody ([Changing a secret](#changing-a-secret)). A session stolen before stops working at once.
 - A session ends after `SESSION_IDLE_MINUTES` (120) without requests or after `SESSION_MAX_HOURS` (12), whichever comes first. The dashboard checks its session every minute without extending it, and goes to the sign-in page when it has ended.
 - Signing in issues a new token and deletes the session the browser held before. Signing out deletes the session, clears both cookies and closes the session's live alert streams; a stream also ends when its session reaches its absolute expiry.
 - Whoever fails five times as one account waits 15 minutes, and whoever fails twenty times as any (`LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES`). Wrong codes of the second factor make the account wait, up to a day, and its recovery codes still work.

@@ -26,7 +26,7 @@ sudo ./deploy/ambar install
 
 The questions:
 
-1. **How is it going to be opened?** The name, or the address of the machine.
+1. **How is it going to be opened?** The name, or the address of the machine. A name is better: it can go to another machine later, and [passkeys](SECURITY.md#passkeys) only work with one.
 2. **Can everybody on the Internet reach it?** It asks this only for a name that could be public, to know who signs its certificate ([Its certificate](#its-certificate)).
 3. **How many days of events are kept?** The older ones leave by themselves. Without a limit the disk fills one day.
 4. **Where does the copy of each night go?** A folder of this machine, better if it is of another disk or of the network ([Copies](#copies)).
@@ -86,7 +86,7 @@ The dashboard says what is left to do:
 
 1. **Connect a machine.** You choose what it sends, and Ámbar gives you the configuration of [Fluent Bit](https://fluentbit.io/) ready to use. The machine where Ámbar is should be one of them.
 2. **Choose where to be told** of the alerts: mail, Slack, Teams, Telegram or a program of yours.
-3. **Turn on the second factor** of your account.
+3. **Turn on the second factor** of your account, and then add a passkey.
 4. **Give each person an account.** Two administrators are better than one, for the day that one of them lost the password.
 
 `sudo ./deploy/ambar check` says whether everything works, as somebody who opens it from another computer would see it. The page **Health** says what comes in, what is lost and how much room is left.
