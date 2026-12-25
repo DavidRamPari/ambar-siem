@@ -80,6 +80,14 @@ export function hostClock(beganMs: number, hours: number, speed: number): HostCl
   return { startMs, at: (now) => Math.min(lastMs, startMs + (now - beganMs) * speed) };
 }
 
+/**
+ * When a host sends next: at its own moment of every `everyMs`, however late it is. An interval of
+ * Node counts from the last time that it ran, so after a pause of this program all of the hosts
+ * would send in the same instant for the rest of the run, which no two machines do.
+ */
+export const nextTurn = (now: number, first: number, everyMs: number): number =>
+  first + (Math.floor((now - first) / everyMs) + 1) * everyMs;
+
 /** The days that a run needs, the last one whole or not. */
 export const daysOf = (hours: number, speed: number): number =>
   Math.ceil((hours * speed * 60 * 60_000) / DAY_MS);
