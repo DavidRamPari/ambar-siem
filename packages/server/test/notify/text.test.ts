@@ -1,0 +1,223 @@
+/** What a message says (S34), word by word in both languages. */
+import type { MessageLanguage } from '@centinela/shared';
+import { describe, expect, it } from 'vitest';
+import { HOST_SILENT } from '../../src/monitors/index.js';
+import type { Content } from '../../src/notify/content.js';
+import { shortText, textOf, type Text } from '../../src/notify/text.js';
+
+const id = (n: number) => `01930f6e-8a4b-7c2d-9e1f-${n.toString(16).padStart(12, '0')}`;
+const URL = 'https://ambar.example.org';
+const say = (content: Content, language: MessageLanguage, dashboardUrl: string | null = URL) =>
+  textOf(content, { language, timeZone: 'America/Lima', dashboardUrl });
+const both = (content: Content): Text[] => [say(content, 'en'), say(content, 'es')];
+
+const alert = (n: number, more: object = {}) => ({
+  id: id(n),
+  ruleId: 'r',
+  title: 'Linux Reverse Shell Indicator',
+  level: 'critical' as const,
+  host: 'app-01',
+  at: '2026-12-24T13:36:52.000Z',
+  ...more,
+});
+
+describe('new alerts', () => {
+  it('are one by its level and its host', () => {
+    const content: Content = {
+      kind: 'alerts',
+      total: 1,
+      levels: { critical: 1 },
+      alerts: [alert(1)],
+    };
+    expect(both(content)).toEqual([
+      {
+        title: 'Critical alert on app-01',
+        lines: ['Linux Reverse Shell Indicator', 'Dec 24, 08:36'],
+        link: { label: 'See the alert', url: `${URL}/alerts/${id(1)}` },
+      },
+      {
+        title: 'Alerta crítica en app-01',
+        lines: ['Linux Reverse Shell Indicator', '24 dic, 08:36'],
+        link: { label: 'Ver la alerta', url: `${URL}/alerts/${id(1)}` },
+      },
+    ]);
+    // Without an address of the dashboard there is nothing to open.
+    expect(say(content, 'en', null).link).toBeNull();
+  });
+
+  it('are several by their number, with the highest ones named', () => {
+    const content: Content = {
+      kind: 'alerts',
+      total: 13,
+      levels: { critical: 1, high: 2, medium: 10 },
+      alerts: [
+        alert(1),
+        alert(2, { level: 'high', title: 'Suspicious Download' }),
+        // What Ámbar says of itself is in the language of whoever reads.
+        alert(3, { level: 'medium', ruleId: HOST_SILENT.id, title: 'x', host: null }),
+      ],
+    };
+    const [en, es] = both(content);
+    expect(en).toEqual({
+      title: '13 new alerts, 1 of them critical',
+      lines: [
+        'Critical: Linux Reverse Shell Indicator (app-01), Dec 24, 08:36',
+        'High: Suspicious Download (app-01), Dec 24, 08:36',
+        'Medium: A host stopped sending events, Dec 24, 08:36',
+        'and 10 more',
+      ],
+      link: { label: 'See the alerts', url: `${URL}/alerts?status=new` },
+    });
+    expect(es).toEqual({
+      title: '13 alertas nuevas, 1 de ellas crítica',
+      lines: [
+        'Crítica: Linux Reverse Shell Indicator (app-01), 24 dic, 08:36',
+        'Alta: Suspicious Download (app-01), 24 dic, 08:36',
+        'Media: Un host dejó de enviar eventos, 24 dic, 08:36',
+        'y 10 más',
+      ],
+      link: { label: 'Ver las alertas', url: `${URL}/alerts?status=new` },
+    });
+    const same: Content = { ...content, total: 3, levels: { high: 3 } };
+    expect(both(same).map(({ title }) => title)).toEqual(['3 new alerts', '3 alertas nuevas']);
+    const two: Content = { ...content, total: 5, levels: { high: 2, low: 3 } };
+    expect(both(two).map(({ title }) => title)).toEqual([
+      '5 new alerts, 2 of them high',
+      '5 alertas nuevas, 2 de ellas altas',
+    ]);
+  });
+});
+
+describe('cases', () => {
+  const change = { id: id(9), number: 14, title: 'A stolen key', by: 'ana', resolution: null };
+  const content = (more: object): Content => ({
+    kind: 'cases',
+    total: 1,
+    changes: [{ ...change, what: 'opened', to: null, ...more }],
+  });
+
+  it.each([
+    [{ what: 'opened' }, 'ana opened case 14', 'ana abrió el caso 14'],
+    [
+      { what: 'owner', to: 'luis' },
+      'ana gave case 14 to luis',
+      'ana dejó a luis a cargo del caso 14',
+    ],
+    [{ what: 'owner', to: 'ana' }, 'ana has case 14 now', 'ana quedó a cargo del caso 14'],
+    [
+      { what: 'owner', to: null },
+      'ana left case 14 without an owner',
+      'ana dejó el caso 14 sin nadie a cargo',
+    ],
+    [
+      { what: 'closed', resolution: 'true_positive' },
+      'ana closed case 14: true positive',
+      'ana cerró el caso 14: verdadero positivo',
+    ],
+    [{ what: 'reopened' }, 'ana opened case 14 again', 'ana abrió de nuevo el caso 14'],
+  ])('say who did what: %o', (more, en, es) => {
+    expect(both(content(more))).toEqual([
+      {
+        title: en,
+        lines: ['A stolen key'],
+        link: { label: 'See the case', url: `${URL}/cases/${id(9)}` },
+      },
+      {
+        title: es,
+        lines: ['A stolen key'],
+        link: { label: 'Ver el caso', url: `${URL}/cases/${id(9)}` },
+      },
+    ]);
+  });
+
+  it('are several in one message', () => {
+    const many: Content = {
+      kind: 'cases',
+      total: 12,
+      changes: Array.from({ length: 10 }, () => ({ ...change, what: 'opened', to: null })),
+    };
+    const [en, es] = both(many);
+    expect(en?.title).toBe('12 changes in cases');
+    expect(en?.lines.at(0)).toBe('ana opened case 14 (A stolen key)');
+    expect(en?.lines.at(-1)).toBe('and 2 more');
+    expect(es?.title).toBe('12 cambios en los casos');
+    expect(es?.link?.url).toBe(`${URL}/cases?state=all`);
+  });
+});
+
+describe('the summary', () => {
+  const content: Content = {
+    kind: 'summary',
+    from: '2026-12-23T13:00:00.000Z',
+    to: '2026-12-24T13:00:00.000Z',
+    total: 24,
+    levels: { critical: 1, high: 3, medium: 20 },
+    unseen: 12,
+    openCases: 2,
+    casesWithoutOwner: 1,
+    silentHosts: 1,
+    hosts: [
+      { name: 'app-01', points: 268 },
+      { name: 'bastion-01', points: 96 },
+    ],
+  };
+
+  it('says what is new, what waits and where to look', () => {
+    const [en, es] = both(content);
+    expect(en).toEqual({
+      title: 'The last 24 hours',
+      lines: [
+        '24 new alerts: 1 critical, 3 high, and 20 medium',
+        '12 alerts that nobody has looked at',
+        '2 open cases, 1 without an owner',
+        '1 host stopped sending events',
+        'Look first at: app-01 (268 points) and bastion-01 (96 points)',
+      ],
+      link: { label: 'Open Ámbar', url: `${URL}/` },
+    });
+    expect(es?.lines).toEqual([
+      '24 alertas nuevas: 1 crítica, 3 altas y 20 medias',
+      '12 alertas que nadie ha revisado',
+      '2 casos abiertos, 1 sin nadie a cargo',
+      '1 host dejó de enviar eventos',
+      'Revisa primero: app-01 (268 puntos) y bastion-01 (96 puntos)',
+    ]);
+  });
+
+  it('is one line on a quiet day', () => {
+    const quiet: Content = {
+      ...content,
+      total: 0,
+      levels: {},
+      unseen: 0,
+      openCases: 0,
+      casesWithoutOwner: 0,
+      silentHosts: 0,
+      hosts: [],
+    };
+    expect(both(quiet).map(({ lines }) => lines)).toEqual([
+      ['No new alerts'],
+      ['Ninguna alerta nueva'],
+    ]);
+  });
+});
+
+describe('the others', () => {
+  it('are the test, and what is said when nothing else is taken', () => {
+    expect(both({ kind: 'test' }).map(({ title }) => title)).toEqual([
+      'Ámbar can write here',
+      'Ámbar puede escribir aquí',
+    ]);
+    const reader = { language: 'es', timeZone: 'UTC', dashboardUrl: URL } as const;
+    expect(shortText(reader)).toEqual({
+      title: 'Hay algo nuevo en Ámbar',
+      lines: [],
+      link: { label: 'Abrir Ámbar', url: `${URL}/` },
+    });
+    expect(shortText({ ...reader, language: 'en', dashboardUrl: null })).toEqual({
+      title: 'There is something new in Ámbar',
+      lines: [],
+      link: null,
+    });
+  });
+});

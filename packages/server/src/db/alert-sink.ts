@@ -22,6 +22,7 @@ import {
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import { queueAlerts } from '../notify/queue.js';
 import type { AlertCandidate, AlertSink } from '../pipeline/types.js';
 import { countLeftOut } from './exceptions.js';
 import { ALERT_COLUMNS, alertFromRow, alertToRecord, type AlertRow } from './rows.js';
@@ -215,7 +216,12 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
         entities: alert.entities,
         updated_at: alert.updatedAt,
       }));
-    if (inserted.length > 0) await client.query(INSERT_ALERTS, [JSON.stringify(inserted)]);
+    if (inserted.length > 0) {
+      await client.query(INSERT_ALERTS, [JSON.stringify(inserted)]);
+      const alerts = touched.filter((w) => w.isNew).map((w) => w.alert);
+      // In the same transaction: whoever has to know of an alert is never forgotten.
+      await queueAlerts(client, alerts, now());
+    }
     if (updated.length > 0) await client.query(UPDATE_ALERTS, [JSON.stringify(updated)]);
     const alertIds: string[] = [];
     const eventIds: string[] = [];

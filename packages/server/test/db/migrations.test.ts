@@ -52,6 +52,7 @@ describe('migrations', () => {
       'cases',
       'connector_records',
       'connectors',
+      'destinations',
       'detector_checkpoints',
       'entities',
       'event_archives',
@@ -64,6 +65,8 @@ describe('migrations', () => {
       'indicators',
       'ingest_streams',
       'ingest_tokens',
+      'messages',
+      'notices',
       'own_rules',
       'pgmigrations',
       'rule_exceptions',
@@ -1048,5 +1051,61 @@ describe('migration 023: cases (S33)', () => {
     expect(rows).toEqual([{ cases: null, alerts: 1, said: 1 }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['023_cases']);
     await expect(getCase(db.pool, await newCase('Again'))).resolves.toMatchObject({ number: 1 });
+  });
+});
+
+describe('migration 024: notifications (S34)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const at = new Date('2026-12-24T10:00:00.000Z');
+  async function newDestination(name: string): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO destinations (id, kind, name, settings, credentials, host, language, rules,
+                                 created_at, updated_at)
+       VALUES (gen_random_uuid(), 'slack', $1, '{}', $2, 'hooks.slack.com', 'es', '{}', $3, $3)
+       RETURNING id`,
+      [name, Buffer.alloc(40), at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  const tell = (destination: string, subject: string) =>
+    db.pool.query(
+      `INSERT INTO notices (tenant_id, destination_id, subject_id, subject, created_at)
+       SELECT tenant_id, id, $2, 'alert', $3 FROM destinations WHERE id = $1`,
+      [destination, subject, at],
+    );
+
+  it('tells each thing once to each destination, and forgets it with the destination', async () => {
+    const one = await newDestination('Guardia');
+    await expect(newDestination('GUARDIA')).rejects.toMatchObject({ code: '23505' });
+    const alert = crypto.randomUUID();
+    await tell(one, alert);
+    await expect(tell(one, alert)).rejects.toMatchObject({ code: '23505' });
+    await tell(await newDestination('Canal'), alert);
+    // Since when it fails is there with why, or neither is.
+    await expect(
+      db.pool.query('UPDATE destinations SET failing_since = $2 WHERE id = $1', [one, at]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await db.pool.query('DELETE FROM destinations WHERE id = $1', [one]);
+    const { rows } = await db.pool.query('SELECT count(*)::int AS left FROM notices');
+    expect(rows).toEqual([{ left: 1 }]);
+  });
+
+  it('goes down with them, and not with what the audit log says', async () => {
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', action: 'destination.create', target: 'x' }),
+    );
+    await downPast(db, '024_notifications');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('destinations') AS destinations, to_regclass('messages') AS messages,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'destination.create') AS said`,
+    );
+    expect(rows).toEqual([{ destinations: null, messages: null, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['024_notifications']);
+    await newDestination('Again');
   });
 });

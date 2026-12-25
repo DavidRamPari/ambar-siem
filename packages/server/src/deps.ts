@@ -7,6 +7,7 @@ import type { SearchLimits } from './db/search-reader.js';
 import type { Hunts } from './hunts.js';
 import type { IndicatorRunner, Indicators } from './indicators/index.js';
 import type { Logger } from './logger.js';
+import type { Notifier } from './notify/index.js';
 import type { Pipeline } from './pipeline/orchestrator.js';
 import type { RuleCatalog } from './pipeline/rule-catalog.js';
 import type { SseHub } from './realtime/hub.js';
@@ -25,6 +26,8 @@ export interface AppDeps {
   archive: EventArchive;
   /** Live alert stream; also the pipeline's publisher. */
   hub: SseHub;
+  /** Who is told about new alerts and cases (S34). */
+  notifier: Notifier;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */
   connectors?: Connectors;
   /** In which country an address is (S28); absent, none is shown. */

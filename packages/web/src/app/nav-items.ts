@@ -8,6 +8,7 @@ import {
   Activity,
   Bell,
   BellOff,
+  BellRing,
   Cable,
   FileUp,
   FolderOpen,
@@ -40,6 +41,7 @@ export type NavKey =
   | 'connectors'
   | 'threats'
   | 'ingest'
+  | 'notifications'
   | 'accounts'
   | 'security';
 
@@ -84,6 +86,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/connectors', key: 'connectors', icon: Cable },
       { to: '/threats', key: 'threats', icon: ShieldAlert },
       { to: '/ingest', key: 'ingest', icon: FileUp, role: 'analyst' },
+      { to: '/notifications', key: 'notifications', icon: BellRing },
       { to: '/accounts', key: 'accounts', icon: Users, role: 'admin' },
       { to: '/security', key: 'security', icon: KeyRound, role: 'admin' },
     ],

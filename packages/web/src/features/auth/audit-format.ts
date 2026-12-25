@@ -35,6 +35,7 @@ export function targetLink(entry: AuditEntry): string | undefined {
   }
   if (entry.action.startsWith('exception.')) return '/exceptions';
   if (entry.action.startsWith('indicators.')) return '/threats';
+  if (entry.action.startsWith('destination.')) return '/notifications';
   if (entry.action === 'entity.update') {
     const kind = ENTITY_KINDS.find((item) => item === entry.details['kind']);
     return kind && entityPath(kind, entry.target);

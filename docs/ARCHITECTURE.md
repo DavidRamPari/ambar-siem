@@ -1171,6 +1171,8 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-archive-stuck` (S22, medium, with no technique, since it is about Centinela and not about what somebody did): the archive (§8.8) has not been able to write for an hour, so the days that should leave stay in the database. A file server that restarts is back before that. Its dedup key is its id, its first sighting is when it stopped working, and there is no other alert until it works and stops again. A day with an event that cannot be read is not a reason, because the others leave. The hour is counted by the server that runs, so one that starts again counts it again.
 
+`centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
+
 T1562 (Impair Defenses), which a silent log shipper is usually filed under, is not in the ATT&CK data the repository ships (Enterprise, 2026-07-31); T1685 is its technique there for stopping or reconfiguring a security tool.
 
 ### 7.2 Who the alerts are about (S28)
@@ -1198,6 +1200,37 @@ A case is what somebody works on: alerts that belong together, one person who ha
 **Who has it.** An analyst or an administrator whose account is not disabled. It can also be nobody's, and it is still of whoever had it when their account is disabled later.
 
 **How long it takes.** From the first of its alerts, by when Ámbar raised it, until somebody opened the case, and until it was closed. The page of cases says the median of each one for those of the last 30 days. The median, because one case of a month would move an average for weeks.
+
+### 7.4 Notifications (S34)
+
+A destination is a place where Ámbar tells people about new alerts and cases: a mailbox, a channel of Slack or of Microsoft Teams, a chat of Telegram, or a webhook (`packages/shared/src/destinations.ts`, `packages/server/src/notify/`, [decisions/S34.md](decisions/S34.md)). There are 20 at most, each with its own rules and its own language.
+
+**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again), and a summary of the last 24 hours at an hour of the day. An alert is told once, when it is raised: more events that fold into it are not another message.
+
+**When.** At any hour, or in some hours of some days, in the time zone of the destination. Outside of them, what reaches a second level is told at once, and the rest is held until the hours begin and then told together, without the alerts that somebody has looked at in the meantime.
+
+**From the alert to the message.**
+
+1. The transaction that writes an alert, or an entry of a case, also writes a notice for each destination that has to be told (`notify/queue.ts`). There is never one without the other.
+2. Every three seconds the notifier looks at each destination. What waits goes together: ten seconds after the first of it, or two minutes while messages follow each other. A critical alert never waits for more than ten seconds.
+3. It makes one message of what waits and stores it, in the same transaction that takes the notices out. What it says does not change after that, however many times it is tried.
+4. It sends the message with no transaction open, and writes down that it went out, or why not and when to try again: after 30 seconds, 1, 2, 5, 10 and 20 minutes, and then every half an hour until it works. A destination that asks to wait is not asked before that.
+
+One destination has one message on its way at a time, which a row lock and a time that is written before sending see to, also with two servers. If a server stops between sending a message and writing it down, the message goes out again: a webhook knows it by its id, and for a chat it is better twice than never.
+
+**When it is not taken as it is.** After three refusals of one message, the destination gets only that there is something new in Ámbar, so that one message that a service does not like does not hold back the ones behind it. Whoever turns a destination off forgets what waited for it, and one that fails for an hour raises an alert (§7.1).
+
+**What a message says.** Of an alert its level, the title of its rule, its host and when; ten of them by name at most, the highest first, and how many more there are. Of a case its number, its title and who did what. Never a user, an address or a line of a log: a message goes through a company that is not part of the organization, and whoever needs the rest opens the link. Host names and titles are written by others, so each kind of destination is told to take them as text, with nothing in them that is a link, a mention or a format.
+
+**Each kind.** `email` speaks SMTP with TLS always, from the first byte or with STARTTLS, which is not optional. `slack` posts to an incoming webhook, `teams` to a flow of the Workflows app as an adaptive card, and `telegram` to the Bot API. `webhook` posts JSON to an `https` address, or to an `http` one of a private network, signed as the [Standard Webhooks](https://www.standardwebhooks.com/) specification says:
+
+| Header | What it has |
+| --- | --- |
+| `webhook-id` | `msg_` and the id of the message, the same each time that it is tried |
+| `webhook-timestamp` | the seconds since 1970 when it was sent |
+| `webhook-signature` | `v1,` and the HMAC-SHA256, in base64, of the id, the time and the body joined by dots |
+
+The body is `{ type, timestamp, data }`, with `type` one of `alerts.new`, `cases.changed`, `summary` and `test`. No request follows a redirect, each has fifteen seconds, and what is answered is read up to a limit and never shown.
 
 ## 8. Storage (PostgreSQL 16)
 
@@ -1673,6 +1706,43 @@ CREATE TABLE case_entries (
 - **The next number** is taken under a lock of its own, so two cases that are opened at once are two numbers, with none missing between them.
 - **An entry that a newer version wrote** is shown with who and when, without saying what it was, instead of failing the page.
 
+### 8.15 Notifications (S34, migration 024)
+
+```sql
+CREATE TABLE destinations (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,       -- together, the primary key
+  kind text NOT NULL,                              -- email, slack, teams, telegram or webhook
+  name text NOT NULL,                              -- unique, whatever its capitals
+  settings jsonb NOT NULL, credentials bytea NOT NULL,
+  host text NOT NULL,                              -- of the address, which is a secret
+  language text NOT NULL, rules jsonb NOT NULL, dashboard_url text,
+  enabled boolean NOT NULL,
+  summary_day date,                                -- the last one whose summary was made
+  last_sent_at timestamptz,
+  failing_since timestamptz, failures integer NOT NULL,
+  error_code text, error_status integer, error_at timestamptz,
+  next_attempt_at timestamptz,                     -- nobody sends to it before this
+  created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
+);
+CREATE TABLE notices (                             -- what a destination has to be told
+  tenant_id uuid NOT NULL, destination_id uuid NOT NULL,
+  subject_id uuid NOT NULL,                        -- the three, the primary key: nothing twice
+  subject text NOT NULL,                           -- alert or case
+  held boolean NOT NULL,                           -- until the working hours begin
+  created_at timestamptz NOT NULL
+);
+CREATE TABLE messages (                            -- what goes out, made of the notices
+  tenant_id uuid NOT NULL, id uuid NOT NULL, destination_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,         -- the order in which they go out
+  content jsonb NOT NULL, refusals integer NOT NULL,
+  created_at timestamptz NOT NULL, sent_at timestamptz
+);
+```
+
+- **What can be used to send**, an address, a password or a token, and the key that signs a webhook, is sealed with AES-256-GCM under a key derived from `SESSION_SECRET` and bound to its row. No answer of the API, no log line and no row of the audit log has it. With another `SESSION_SECRET` it cannot be read, the page says so, and somebody writes it again.
+- **A message that went out** is forgotten after 30 days. One that did not is kept until it goes out, or until its destination is turned off or deleted.
+- **A destination that a newer version wrote** and this one cannot read is told nothing, and the page says how many there are.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1767,6 +1837,12 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `PATCH /api/connectors/:id` | turn it on or off, change its settings, replace its secret (S17) | body `{ enabled?, settings?, credentials? }`; the name cannot change; `503` for credentials without `CONNECTOR_SECRET_KEY` | `ConnectorSummary` |
 | `DELETE /api/connectors/:id` | remove a connector (S17); its events stay | — | `204` |
 | `POST /api/connectors/:id/test` | ask the source for a token and its subscriptions with the stored credentials (S17); changes nothing; `409` while a test of it runs | — | `ConnectorTestResult`: `{ ok, error, subscriptions, checkedAt }` |
+| `GET /api/destinations` | the destinations of the notifications (S34, §7.4) and how each one goes | — | `{ items: Destination[], unreadable }`, by name; `unreadable` counts those that this version cannot read; never what is used to send |
+| `POST /api/destinations` | a new one | body `{ kind, name, language, rules: { level, hours, cases, summaryAt, timeZone }, dashboardUrl, settings, credentials }`, with the settings and the credentials of its kind; `409` for a name taken or a twenty-first one | `201 { destination, signingSecret }` (`signingSecret` only for a webhook, shown once) |
+| `PATCH /api/destinations/:id` | change it, or turn it on or off | body `{ kind, name?, enabled?, language?, rules?, dashboardUrl?, settings?, credentials? }`; `kind` is the one that it has; without `credentials` it keeps its own | `{ destination, signingSecret }` (a key only when it had none that can be read) |
+| `DELETE /api/destinations/:id` | delete it, with what waits for it | — | `204` |
+| `POST /api/destinations/:id/test` | send a message of trial now | `409` while another one goes out | `{ ok, error }` |
+| `GET /api/destinations/:id/messages` | its last 20 messages, the newest first | — | `{ items: { id, title, createdAt, sentAt }[] }` |
 
 **Who may do what (S32, §12.1).** Each role can do all that the one before it can. A request that needs more is answered `403` with `role` in the `path` of its errors, before its body is read. The server does not start with a route that says nothing of its role, and a test compares this table with the routes and tries each one with each role.
 
@@ -1774,11 +1850,13 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | --- | --- | --- |
 | `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
 | `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
-| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test` |
+| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test` |
 
 `GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` needs a token, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
 Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case). When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` and `case.reopen`, with the number of the case.
+
+Destinations (S34, §7.4): the `409` of a change says why in the `path` of its errors: `name-taken`, `too-many` or `other-kind`. The `error` of a test, and the one that a destination has while it fails, is a code and the status of the answer, never its text: `unreachable`, `certificate`, `refused`, `not_allowed`, `gone`, `busy`, `failing`, `unreadable` or `internal`. Each change is written in one transaction with its row in the audit log: `destination.create`, `destination.update` and `destination.delete`, with everything but what is used to send; `destination.test` says whether it went out.
 
 Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many`, or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
 
@@ -1846,8 +1924,9 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ### 12.2 The rest
 
-- Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
+- Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); server → destinations of the notifications (S34: outbound TLS, or plain HTTP inside a private network, to the addresses that an administrator wrote); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
 - Connectors (S17, §2.6): what a source answers is untrusted like a log line. Every answer is checked with zod, cut at a size limit and given a deadline, and a blob is also limited in the values it may hold before it is parsed; a redirect is never followed; a URL it hands back gets the bearer token only inside the tenant's feed on `manage.office.com`; error messages are Centinela's words with codes checked by pattern, never the source's text. Credentials are sealed with AES-256-GCM under a key derived from `CONNECTOR_SECRET_KEY`, bound to their row, and never leave the server: no API answer, log line, error or audit row carries them. Polling runs on the wall clock outside the detection engine, and the network work never holds the pipeline's queue.
+- Notifications (S34, §7.4): what is sent leaves the organization, so a message has titles, levels, host names and times, and no user, address or log line. The server only connects to the addresses that an administrator wrote: the hosts of Slack, Microsoft and Telegram for those kinds, and for a webhook `https`, or `http` inside a private network, never the link-local addresses where the providers of clouds answer. No redirect is followed, and what is answered is read up to a limit and never stored or shown. Credentials are sealed like the secrets of the second factor and never leave the server but to send.
 - Attacker-controlled data: every log line and every field derived from it. Rendered as text only, stored with parameterized queries, matched with linear-time regexes, never executed.
 - Limits: 5 MB per ingest request once decoded (gzip included), 8,192 characters per message and per field, 512 per user name (an index entry holds at most 2,704 bytes), 1,000 lines per batch, rate limits per token on ingest and per client address on `/api/auth/*` and on ingest requests without a valid token, at most `INGEST_MAX_PENDING` ingest requests in progress (`503` past it), sign-in lockout, bounded SSE clients, 100,000 events waiting in the reorder buffer, 1,000 streams per token, 10,000 alerts held after a failed write.
 - A token may be scoped to source types and hosts (S11): checked on the request and on the host each parsed event names, so a compromised shipper writes only for its own hosts (§9).
