@@ -358,7 +358,13 @@ If it happens:
 
 It can also be something that you did: a day in which an older version ran, which wrote entries without a seal, or a row that you deleted by hand.
 
-What it does not see: what somebody with the server and its secrets does, who can make the seals, and the last entries that they delete while the server is off. The copies are the way to know that ([The copies of the database](#the-copies-of-the-database)).
+What it does not see: what somebody with the server and its secrets does, who can make the seals, and what somebody deletes from the end, or all of the seals, while the server is off. There are two ways to know that. One is the copies ([The copies of the database](#the-copies-of-the-database)). The other is the log of the server, which says once a day which the last link was, with its number and its seal. Keep that log in another machine and ask the database for one of them:
+
+```sql
+SELECT encode(seal, 'hex') FROM record_links WHERE link = 1042;
+```
+
+With another answer than the one of the log, or with none, that is not the chain that there was.
 
 ## Security headers
 
