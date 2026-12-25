@@ -516,13 +516,33 @@ has_only_settings() {
   local names kinds
   names=$(tar --list --file="$1") && kinds=$(tar --list --verbose --file="$1") || return 1
   # The first letter says what each one is: a file, and not a link.
-  [ -z "$(grep -vE '^(\.env|(authority|certificate)/[^/]+)$' <<<"$names")" ] &&
-    [ -z "$(grep -v '^-' <<<"$kinds")" ]
+  ! grep -qvE '^(\.env|(authority|certificate)/[^/]+)$' <<<"$names" && ! grep -qv '^-' <<<"$kinds"
+}
+
+# known_settings: the variables that Ámbar reads, one in each line.
+known_settings() {
+  sed -nE 's/^#? ?([A-Z][A-Z0-9_]*)=.*/\1/p' "$HERE/../.env.example"
+  grep -oE '\$\{[A-Z][A-Z0-9_]*' "$HERE/compose.yml" | cut -c3-
+}
+
+# leave_known_settings <file>: takes out of it what is not a setting of Ámbar, and prints the names.
+# The server gets every variable of .env, and some, such as NODE_OPTIONS, say what it has to run. A
+# value is whole in its line, so that none is read as a part of the one before.
+leave_known_settings() {
+  : >"$1.known"
+  known_settings | awk -v out="$1.known" '
+    function whole(value) { return value ~ /^[^"\047`]*$/ || value ~ /^"[^"\\]*"$/ || value ~ /^\047[^\047]*\047$/ }
+    FILENAME == "-" { known[$0]; next }
+    /^[ \t\r]*(#|$)/ { print > out; next }
+    match($0, /^[A-Z][A-Z0-9_]*=/) && substr($0, 1, RLENGTH - 1) in known && whole(substr($0, RLENGTH + 1)) { print > out; next }
+    { gsub(/[^A-Za-z0-9_ ].*/, ""); print ($0 == "" ? "?" : substr($0, 1, 60)) }
+  ' - "$1"
+  mv "$1.known" "$1"
 }
 
 # Everything as it was when the copy was taken: the database, the settings and the certificates.
 restore_ambar() {
-  local folder='' name='' replace='' installed='' copy password='' copies='' port
+  local folder='' name='' replace='' installed='' copy password='' copies='' port odd
   while [ $# -gt 0 ]; do
     case $1 in
       --copy)
@@ -553,7 +573,11 @@ restore_ambar() {
   [ -f "$HERE/../packages/server/migrations/$(cat "$copy/migration").sql" ] || fail \
     "That copy is of a newer version of Ámbar. Bring that one first: git pull" \
     "Esa copia es de una versión más nueva de Ámbar. Trae primero esa: git pull"
-  has_only_settings "$copy/settings.tar" || fail \
+  # What is looked at is what is used, also when somebody changes it in that folder meanwhile.
+  SETTINGS_OF_COPY=$(mktemp)
+  trap 'rm -f "$SETTINGS_OF_COPY"' EXIT
+  cat "$copy/settings.tar" >"$SETTINGS_OF_COPY"
+  has_only_settings "$SETTINGS_OF_COPY" || fail \
     "settings.tar of that copy has something that Ámbar did not put there. Somebody else can write in that folder." \
     "settings.tar de esa copia tiene algo que Ámbar no puso ahí. Alguien más puede escribir en esa carpeta."
 
@@ -575,14 +599,15 @@ restore_ambar() {
         "This machine has the database of an installation without its deploy/.env. If you do not want it, this deletes it: docker volume rm ambar_database" \
         "Esta máquina tiene la base de datos de una instalación sin su deploy/.env. Si no la quieres, esto la borra: docker volume rm ambar_database"
     fi
-    port=$(tar --extract --to-stdout --file="$copy/settings.tar" .env | sed -n 's/^HTTPS_PORT=//p')
+    port=$(tar --extract --to-stdout --file="$SETTINGS_OF_COPY" .env | sed -n 's/^HTTPS_PORT=//p')
     ! port_in_use "${port:-443}" || fail \
       "Another program uses the port ${port:-443}." "Otro programa usa el puerto ${port:-443}."
     copies=$folder
   fi
   mkdir -p "$HERE/authority" "$HERE/certificate"
   chmod 700 "$HERE/certificate"
-  tar --extract --file="$copy/settings.tar" --directory="$HERE" --no-same-owner
+  (umask 077 && tar --extract --file="$SETTINGS_OF_COPY" --directory="$HERE" --no-same-owner)
+  odd=$(umask 077 && leave_known_settings "$ENV_FILE")
   chmod 600 "$ENV_FILE"
   chmod 755 "$HERE/authority"
   [ ! -f "$AUTHORITY" ] || chmod 644 "$AUTHORITY"
@@ -602,6 +627,9 @@ restore_ambar() {
   title "Everything is as it was on $(date_of "$name")." "Todo está como el $(date_of "$name")."
   say "The accounts, the tokens and the keys too: what was revoked or disabled since then works again. Look at Accounts and Security." \
     "También las cuentas, los tokens y las claves: lo que se revocó o se desactivó después vuelve a funcionar. Mira Cuentas y Seguridad."
+  [ -z "$odd" ] || say \
+    "Its settings had something that is not of Ámbar, and it was left out: ${odd//$'\n'/, }. If you wrote it, add it to deploy/.env again, and then: ./deploy/ambar apply" \
+    "Sus ajustes tenían algo que no es de Ámbar, y se dejó fuera: ${odd//$'\n'/, }. Si lo escribiste tú, agrégalo otra vez en deploy/.env, y después: ./deploy/ambar apply"
   check_ambar || true
 }
 

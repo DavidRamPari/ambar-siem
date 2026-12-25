@@ -190,6 +190,11 @@ The matrix of ATT&CK, with the rules and the alerts of each technique.
 
 For whoever can look, also with a key.
 
+| In the query | What it is | |
+| --- | --- | --- |
+| `from` (optional) | time |  |
+| `to` (optional) | time |  |
+
 Answers `200`: [AttackResponse](#attackresponse).
 
 ### `GET /api/coverage`

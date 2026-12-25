@@ -4082,6 +4082,24 @@
       "key": []
      }
     ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/IsoTimestampParam"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/IsoTimestampParam"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "What was asked for",

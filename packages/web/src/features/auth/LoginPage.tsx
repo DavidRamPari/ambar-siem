@@ -3,8 +3,8 @@
  * centred and larger above the form, the form in a raised panel, Show password on the field.
  * An account with a second factor writes its code in a second step (S32). With a passkey nothing
  * is written, and with the provider of the organization the browser goes there and comes back,
- * with the reason in `?problem=` when it did not help (S40). After signing in the analyst returns to the page they asked for
- * (`?next=`, restricted to dashboard paths).
+ * with the reason in `?problem=` when it did not help (S40). After signing in the analyst returns
+ * to the page they asked for (`?next=`, restricted to dashboard paths).
  */
 import {
   MAX_PASSWORD_LENGTH,
