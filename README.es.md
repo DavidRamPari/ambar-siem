@@ -15,7 +15,7 @@
 
 ![Demostración: el Resumen, la alerta crítica con su línea de tiempo y su guía de respuesta en español, la matriz ATT&CK y una alerta que llega en vivo](docs/screenshots/demo.gif)
 
-<sub>Grabado en la versión 0.3 con los datos de demostración (43 s). Desde entonces el menú tiene más: casos, informes, notificaciones, acciones, cuentas y estado. Más capturas en [docs/screenshots](docs/screenshots).</sub>
+<sub>Grabado en la versión 0.3 con los datos de demostración (43 s) y con sus hosts marcados a mano como si enviaran: `npm run demo` carga archivos, así que ahí el cuadro de fuentes sale vacío. Desde entonces el menú tiene más: casos, informes, notificaciones, acciones, cuentas y estado. Más capturas en [docs/screenshots](docs/screenshots).</sub>
 
 ## Qué es y qué no es
 

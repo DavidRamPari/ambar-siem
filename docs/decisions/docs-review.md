@@ -62,7 +62,7 @@ Severity: low. S43-13 says that the installer has not run with the images of Doc
 
 ## DOCS-R10 — The README was of an earlier month (2026-12-25, review)
 
-Severity: low. Besides what R01, R04 and R07 say: 4,595 tests in 242 files, and there are more than 6,100 in 308; "WebKit was reviewed", with the design that S50 replaced; six rules without a playbook, and there are three; three commands, and there are four; and as next steps, things that are in `main` already. The recording is of version 0.3, and says so, because the menu has six pages more. The table of the repository had neither `deploy/` nor the guides.
+Severity: low. Besides what R01, R04 and R07 say: 4,595 tests in 242 files, and there are more than 6,100 in 308; "WebKit was reviewed", with the design that S50 replaced; six rules without a playbook, and there are three; three commands, and there are four; and as next steps, things that are in `main` already. The recording is of version 0.3, and says so, because the menu has six pages more; it says too that its hosts were marked by hand, which only `docs/screenshots/README.md` did, because whoever runs the demo sees that panel empty. The table of the repository had neither `deploy/` nor the guides.
 
 `npm run demo -- --reset` was recommended and fails ([Left open](#left-open)). The README says how to begin again with two commands that work, before and after that is repaired.
 

@@ -15,7 +15,7 @@
 
 ![Demo: the Overview, the critical alert with its timeline and Spanish playbook, the ATT&CK matrix, and a live alert arriving](docs/screenshots/demo.gif)
 
-<sub>Recorded from version 0.3 with the demo data (43 s). The menu has more since then: cases, reports, notifications, actions, accounts and health. More screenshots in [docs/screenshots](docs/screenshots).</sub>
+<sub>Recorded from version 0.3 with the demo data (43 s) and its hosts marked by hand as sending: `npm run demo` loads files, so there the panel of sources is empty. The menu has more since then: cases, reports, notifications, actions, accounts and health. More screenshots in [docs/screenshots](docs/screenshots).</sub>
 
 ## What it is, and what it is not
 
