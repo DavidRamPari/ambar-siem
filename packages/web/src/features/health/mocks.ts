@@ -117,7 +117,7 @@ export function mockStatus(db: MockDb): Status {
       ? {
           at: new Date(now - 5 * 60 * MINUTE).toISOString(),
           events: 17_200_000,
-          bytes: 1.4 * GB,
+          bytes: 0.31 * GB,
         }
       : null,
     memory: 312e6,

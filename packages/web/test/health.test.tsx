@@ -92,7 +92,7 @@ describe('the page of Health', () => {
     expect(figures).toHaveTextContent('It keeps 90 days.');
     expect(figures).toHaveTextContent('Of 250 GB. It will not fill at this pace.');
     expect(figures).toHaveTextContent('5 hours agoIt was brought back to see that it is good.');
-    expect(figures).toHaveTextContent('All of them take 1.4 GB.');
+    expect(figures).toHaveTextContent('All of them take 310 MB.');
     // What the charts draw is also in tables.
     expect(screen.getByRole('table', { name: 'Events every 10 minutes' })).toBeInTheDocument();
     const sizes = screen.getByRole('table', { name: 'Size of the database' });
