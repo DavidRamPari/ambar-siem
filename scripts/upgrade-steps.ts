@@ -5,6 +5,8 @@
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 import { FILE_SOURCES, generate, type GeneratedLine } from '@centinela/loggen';
+import { DEV_ADMIN_PASSWORD } from '../packages/server/src/config.js';
+import { softPasskey } from '../packages/server/test/helpers/passkey.js';
 import { isAtLeast, type Answers, type Delivery } from '../packages/server/test/upgrade/data.js';
 
 const DAY_MS = 86_400_000;
@@ -326,6 +328,11 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
       resolution: 'benign',
       summary: 'It was us.',
     });
+    const password = DEV_ADMIN_PASSWORD;
+    await api.ask('POST', '/auth/keys', { password, name: 'Tickets', role: 'viewer', days: 365 });
+    const { challenge } = await api.ask('POST', '/auth/passkeys/draft', { password });
+    const passkey = softPasskey({ origin: 'https://ambar.example.org' });
+    await api.ask('POST', '/auth/passkeys', passkey.create(String(challenge)));
   }
 
   // ---- what it says of all that ----------------------------------------------------------
@@ -362,7 +369,7 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
   if (since('0.4.0')) {
     await asked('/accounts', without('lastSignInAt'));
     await asked('/destinations', without('failingSince', 'error', 'nextAttemptAt', 'lastSentAt'));
-    for (const path of ['/actions', '/cases']) await asked(path);
+    for (const path of ['/actions', '/cases', '/auth/keys', '/auth/passkeys']) await asked(path);
     for (const { id } of await api.itemsOf('/cases')) await asked(`/cases/${String(id)}`);
   }
   const get = eventsOf(old);
