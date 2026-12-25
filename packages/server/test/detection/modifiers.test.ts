@@ -528,6 +528,26 @@ describe('the parts of a date', () => {
     expect(fieldMatches('UtcTime|hour', 22, { fields: {} })).toBe(false);
   });
 
+  it('is not in a text that has the shape of a date and is none', () => {
+    // `2026-13-01` said month 13, which `month|gte: 12` took, and `24:00` said hour 24.
+    for (const [unit, text] of [
+      ['month', '2026-13-01 10:00:00'],
+      ['day', '2026-02-30 10:00:00'],
+      ['day', '2027-02-29 10:00:00'],
+      ['week', '2026-00-10 10:00:00'],
+      ['hour', '2026-12-23 24:00:00'],
+      ['minute', '2026-12-23 22:60:00'],
+      ['minute', '2026-12-23 22:15:61'],
+      ['hour', '2026-12-23T22:15:19+25:00'],
+    ] as const) {
+      expect(fieldMatches(`UtcTime|${unit}|gte`, 1, at(text)), text).toBe(false);
+    }
+    expect(fieldMatches('UtcTime|day', 29, at('2028-02-29 10:00:00'))).toBe(true);
+    expect(fieldMatches('UtcTime|minute', 59, at('2026-12-31T23:59:60Z'))).toBe(true);
+    expect(fieldMatches('UtcTime|hour', 22, at('2026-12-23T22:15:19+14:00'))).toBe(true);
+    expect(fieldMatches('UtcTime|week', 1, at('0099-01-01'))).toBe(true);
+  });
+
   it('needs a number that it can be', () => {
     expect(reasonOf('UtcTime|hour', 24)).toBe('modifier:time-value');
     expect(reasonOf('UtcTime|month', 0)).toBe('modifier:time-value');
