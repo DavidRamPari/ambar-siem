@@ -536,11 +536,11 @@ describe('a week in a few sentences', () => {
     };
     expect(says(report({}, {}, {}, { cases, pending }))).toEqual([
       'No hubo ninguna alerta.',
-      'Se abrió 1 caso. Se cerraron 2 casos. Alguien se hizo cargo 20 min después de la primera alerta.',
+      'Se abrió 1 caso, 20 min después de su primera alerta. Se cerraron 2 casos.',
       'Hoy no queda nada pendiente.',
     ]);
     expect(says(report({}, {}, {}, { cases: { ...cases, opened: 4 } }))[1]).toContain(
-      'La mitad tuvo a alguien a cargo en 20 min o menos desde la primera alerta.',
+      'la mitad en 20 min o menos desde su primera alerta.',
     );
     expect(says(report({}, {}, {}, { pending: { ...pending, openCases: 1 } }))).toHaveLength(1);
   });

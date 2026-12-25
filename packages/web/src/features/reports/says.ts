@@ -16,19 +16,18 @@ export const isOver = ({ at, to }: Pick<WeekReport, 'at' | 'to'>): boolean =>
 export function saysOf(report: WeekReport, t: TFunction, format: Formatters): string[] {
   const { cases, pending } = report;
   const counted = (count: number) => ({ count, value: format.number(count) });
+  const opened = ({ opened: count, toOpen }: WeekReport['cases']) =>
+    toOpen === null
+      ? t('reports.week.says.opened', counted(count))
+      : t('reports.week.says.openedAfter', {
+          ...counted(count),
+          span: format.span(toOpen * 1000),
+        });
   const paragraphs = [
     saysOfAlerts(report, t, format),
     [
-      ...(cases.opened > 0 ? [t('reports.week.says.opened', counted(cases.opened))] : []),
+      ...(cases.opened > 0 ? [opened(cases)] : []),
       ...(cases.closed > 0 ? [t('reports.week.says.closed', counted(cases.closed))] : []),
-      ...(cases.toOpen === null
-        ? []
-        : [
-            t('reports.week.says.toOpen', {
-              count: cases.opened,
-              span: format.span(cases.toOpen * 1000),
-            }),
-          ]),
     ],
     pending !== null && nothingLeft(pending) ? [t('reports.week.says.nothingLeft')] : [],
   ];
