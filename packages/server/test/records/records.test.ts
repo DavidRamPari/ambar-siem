@@ -405,6 +405,64 @@ describe('/api/audit/check', () => {
     expect(found.map(({ what }) => what)).toEqual(['changed', 'missing', 'unchecked', 'added']);
   });
 
+  it('says it again when what somebody took note of changes once more', async () => {
+    const { app } = createTestApp({ pool: db.pool });
+    await write('ana', 'luis', 'eva', 'raul', 'sara');
+    const chain = await links();
+    await sql(`UPDATE audit_log SET actor = 'x' WHERE actor = 'ana'`);
+    await sql('DELETE FROM record_links WHERE link = 3');
+    await sql('DELETE FROM audit_log WHERE id = $1', [chain[2]?.row_id]);
+    const added = '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
+    await sql(
+      `INSERT INTO audit_log (id, at, actor, action, details)
+       VALUES ($1, now(), 'by hand', 'rule.delete', '{}')`,
+      [added],
+    );
+    const found = async () => (await watch().look()).found.map(({ what }) => what);
+    const takeNote = (reason: string) =>
+      request(app).post('/api/audit/accept').send({ reason }).expect(200);
+    expect(await found()).toEqual(['changed', 'missing', 'unchecked', 'added']);
+    await takeNote('A test');
+    expect(await found()).toEqual([]);
+
+    // Each of them was known as it said then. An entry that somebody knew about was one that
+    // anybody could go on changing: now the entries of that note are said again. The one that is
+    // missing says nothing, and goes on being known.
+    const again = ['changed', 'unchecked', 'added'];
+    await sql(`UPDATE audit_log SET actor = 'y' WHERE actor = 'x'`);
+    expect(await found()).toEqual(again);
+    await takeNote('Again');
+    expect(await found()).toEqual([]);
+    await sql(`UPDATE audit_log SET target = 'another' WHERE id = $1`, [chain[3]?.row_id]);
+    expect(await found()).toEqual(again);
+    await takeNote('And again');
+    expect(await found()).toEqual([]);
+    await sql(`UPDATE audit_log SET actor = 'the administrator' WHERE id = $1`, [added]);
+    expect(await found()).toEqual(again);
+    await takeNote('Once more');
+    // One that is gone since then does not say what it said, either.
+    await sql(`DELETE FROM audit_log WHERE id = $1`, [added]);
+    expect(await found()).toEqual(['changed', 'unchecked']);
+  });
+
+  it('takes a note that does not say what its entries said only for what is missing', async () => {
+    await write('ana', 'luis', 'eva', 'raul');
+    await sql(`UPDATE audit_log SET actor = 'x' WHERE actor = 'ana'`);
+    await sql(`DELETE FROM audit_log WHERE actor = 'eva'`);
+    const found = async () => (await watch().look()).found.map(({ what }) => what);
+    expect(await found()).toEqual(['changed', 'missing']);
+    // As the version before wrote it. Nobody can tell what the changed entry said then.
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, {
+        actor: TEST_USERNAME,
+        action: 'audit.accept',
+        origin: { ip: '192.0.2.1', key: null },
+        details: { reason: 'A test', changed: [[1, 1]], missing: [[3, 3]], added: [], cut: null },
+      }),
+    );
+    expect(await found()).toEqual(['changed']);
+  });
+
   it('is only for administrators', async () => {
     const { app } = createTestApp({ pool: db.pool, signedIn: false });
     await request(app).get('/api/audit/check').expect(401);
