@@ -14,7 +14,7 @@ import {
   inShort,
   losesSomething,
 } from '../src/features/health/says';
-import { mockDisk, mockProblems, mockStatus } from '../src/features/health/mocks';
+import { mockDisk, mockNoCopies, mockProblems, mockStatus } from '../src/features/health/mocks';
 import { createI18n, type Language } from '../src/i18n';
 import { createFormatters } from '../src/lib/format';
 import { HOSTILE, withMarkup } from '../src/mocks/fixtures/build';
@@ -57,6 +57,11 @@ const ALL: StatusProblem[] = [
   { code: 'connectors_failing', names: ['m365', 'branch'] },
   { code: 'notices_stuck', names: ['Tickets'] },
   { code: 'archive_stuck', since: new Date(Date.now() - 3 * 3600_000).toISOString() },
+  {
+    code: 'copies_failing',
+    why: 'trial',
+    goodAt: new Date(Date.now() - 48 * 3600_000).toISOString(),
+  },
 ];
 
 const answer = () =>
@@ -74,12 +79,20 @@ describe('the page of Health', () => {
       within(figures)
         .getAllByRole('term')
         .map((term) => term.textContent),
-    ).toEqual(['Events a minute', 'Until the rules check them', 'Database', 'Free disk space']);
+    ).toEqual([
+      'Events a minute',
+      'Until the rules check them',
+      'Database',
+      'Free disk space',
+      'Last copy',
+    ]);
     expect(figures).toHaveTextContent('14s');
     expect(figures).toHaveTextContent('It works 3% of the time, and the rest it waits');
     expect(figures).toHaveTextContent('It grows 94 MB a day.');
     expect(figures).toHaveTextContent('It keeps 90 days.');
     expect(figures).toHaveTextContent('Of 250 GB. It will not fill at this pace.');
+    expect(figures).toHaveTextContent('5 hours agoIt was brought back to see that it is good.');
+    expect(figures).toHaveTextContent('All of them take 310 MB.');
     // What the charts draw is also in tables.
     expect(screen.getByRole('table', { name: 'Events every 10 minutes' })).toBeInTheDocument();
     const sizes = screen.getByRole('table', { name: 'Size of the database' });
@@ -93,7 +106,7 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent(
-      '9 things to look at',
+      '10 things to look at',
     );
     const items = within(frame).getAllByRole('heading', { level: 3 });
     expect(items.map((item) => item.textContent)).toEqual([
@@ -106,6 +119,7 @@ describe('the page of Health', () => {
       '2 connectors cannot read their source',
       'There are notifications that do not go out',
       'The archive of events does not work',
+      'The last copy of the database is not good',
     ]);
     for (const text of [
       'There are 2 GB left of 40 GB, and as this week went it fills in 3 days.',
@@ -119,6 +133,8 @@ describe('the page of Health', () => {
       'Nothing arrives from m365 and branch.',
       'Nobody can be told in Tickets.',
       'For 3h it has not been able to write the days',
+      'It was taken, and it could not be brought back.',
+      'The last good one is from 2 days ago.',
     ]) {
       expect(frame).toHaveTextContent(text);
     }
@@ -133,6 +149,7 @@ describe('the page of Health', () => {
       '/connectors',
       '/notifications',
       '/events',
+      'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.md#copies',
     ]);
     // The name of a host is written by others.
     expect(document.querySelector('main script')).toBeNull();
@@ -145,11 +162,31 @@ describe('the page of Health', () => {
   it('is in Spanish too', async () => {
     mockProblems(ALL);
     renderApp({ path: '/health', language: 'es' });
-    const frame = await screen.findByRole('region', { name: '9 cosas por revisar' });
+    const frame = await screen.findByRole('region', { name: '10 cosas por revisar' });
     expect(frame).toHaveTextContent('1 alerta espera para guardarse');
     expect(frame).toHaveTextContent('Encendido hace 12 d 5 h');
     expect(frame).toHaveTextContent('No llega nada de m365 y branch.');
     expect(frame).toHaveTextContent('db-01auth.log de Linux5 h tarde');
+    expect(frame).toHaveTextContent('Se tomó, y no se pudo traer de vuelta.');
+    expect(frame).toHaveTextContent('La última buena es de anteayer.');
+    expect(within(frame).getByRole('link', { name: /Cómo funcionan las copias/ })).toHaveAttribute(
+      'href',
+      'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.es.md#copias',
+    );
+  });
+
+  it('says that there are no copies, or none any more, and what goes with the machine', async () => {
+    mockNoCopies();
+    mockProblems([{ code: 'copies_failing', why: null, goodAt: null }]);
+    renderApp({ path: '/health', language: 'en' });
+    const frame = await answer();
+    expect(frame).toHaveTextContent('There is no copy of the last day');
+    expect(frame).toHaveTextContent('What takes them may be stopped.');
+    expect(frame).toHaveTextContent('There is no good one.');
+    const figures = screen.getByLabelText('What it takes in and what it needs');
+    expect(figures).toHaveTextContent('Ámbar knows of none.');
+    expect(within(figures).getByRole('link', { name: /How to take them/ })).toBeVisible();
+    expect(await violations()).toEqual([]);
   });
 
   it('has something to say before there is anything to draw', async () => {
@@ -251,6 +288,7 @@ describe('the alert of a monitor', () => {
     ['centinela-notices-stuck', 'Open the notifications page', '/notifications'],
     ['centinela-disk-low', 'Open the Health page', '/health'],
     ['centinela-host-late', 'Open the Health page', '/health'],
+    ['centinela-copies-failing', 'Open the Health page', '/health'],
   ])('%s says where something can be done', async (ruleId, name, to) => {
     const silent = mockDb().alerts.find(({ ruleType }) => ruleType === 'system');
     if (!silent) throw new Error('fixture missing');

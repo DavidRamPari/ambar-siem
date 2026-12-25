@@ -444,6 +444,7 @@
       "connectors_failing_other": "{{count}} conectores fallan",
       "notices_stuck": "Notificaciones sin salir",
       "archive_stuck": "El archivo no funciona",
+      "copies_failing": "Sin copia buena",
       "empty": "Todavía no llega nada"
     },
     "problems": {
@@ -502,6 +503,19 @@
         "title": "El archivo de eventos no funciona",
         "text": "Desde hace {{time}} no puede escribir los días que deben salir de la base de datos, así que la base crece.",
         "action": "Ver el archivo"
+      },
+      "copies_failing": {
+        "title": "La última copia de la base de datos no es buena",
+        "titleNone": "No hay copia del último día",
+        "folder": "No se pudo escribir en la carpeta de las copias. Puede estar llena, o no estar.",
+        "moved": "Las copias de antes no están en su carpeta. Puede que su disco no esté montado.",
+        "dump": "No se pudo leer la base de datos entera.",
+        "damaged": "Un archivo de las copias ya no es como se escribió. Puede que su disco esté fallando.",
+        "trial": "Se tomó, y no se pudo traer de vuelta.",
+        "none": "Lo que las toma puede estar detenido.",
+        "good": "La última buena es de {{time}}. Si esta máquina se rompe, lo que llegó desde entonces se va con ella.",
+        "noGood": "No hay ninguna buena. Si esta máquina se rompe, se va todo con ella.",
+        "action": "Cómo funcionan las copias"
       }
     },
     "figures": {
@@ -534,7 +548,12 @@
       "diskDays_other": "De {{total}}. Al ritmo de esta semana alcanza para {{count}} días.",
       "diskLong": "De {{total}}. Al ritmo de esta semana alcanza para más de un año.",
       "diskFine": "De {{total}}. A este ritmo no se llena.",
-      "diskUnknown": "No se sabe"
+      "diskUnknown": "No se sabe",
+      "copy": "Última copia",
+      "copyTried": "Se trajo de vuelta para ver que es buena.",
+      "copyAll": "Entre todas ocupan {{size}}.",
+      "copyNone": "Ámbar no sabe de ninguna. Si esta máquina se rompe, se va todo con ella.",
+      "copyGuide": "Cómo tomarlas"
     },
     "charts": {
       "events": "Eventos cada 10 minutos",

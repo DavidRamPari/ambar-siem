@@ -1243,6 +1243,34 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S43.** Images that are built beforehand and signed (S44), copies by themselves (S45), several servers, and an installer for Windows.
 
+## S45 — Copies that somebody tried to bring back
+
+**Depends on.** S43 for the installation, S19 for the days of the events, S46 for the page that says what is wrong, and S22 for what a folder that is not mounted looks like ([decisions/S45.md](decisions/S45.md)).
+
+**Owns.** `deploy/backup.sh`; the commands `backup` and `restore` of `deploy/ambar`; migration 027; `docs/decisions/S45.md`; and §8.18 of the architecture.
+
+**Goal.** The machine breaks and on the same day everything is in another one, and nobody finds out on that day that the copies were not good.
+
+**Build.**
+
+1. A copy of everything each night, of one moment, in which a day of events is written once.
+2. Each one brought back in a database that goes away, with the same steps that bring it back when it is needed.
+3. How it went, on the page of Health, in the metrics and in an alert.
+4. One command that takes a copy and one that brings it back, in the same machine or in a new one.
+5. A copy before each version that changes the database.
+
+**Acceptance.**
+
+- A copy that is brought back in an empty database has the same rows, one by one, in every table, and the same indexes and constraints.
+- A day of events that changed in any way is written again, and one that did not is not.
+- Each failure is provoked and the page says which one it is: a folder that cannot be written, a disk that is not mounted, a file that changed by itself, and a copy that comes back with less than it had.
+- No copy loses a file that it needs when the old ones leave, and the last good one never leaves.
+- With real containers, a copy goes to a machine where there was nothing, and the hosts go on trusting it.
+- Without a good copy no version that changes the database is started, unless somebody says so.
+- No gate drops.
+
+**Not in S45.** Encrypting the copies, sending them somewhere by itself, and copies of each minute (WAL).
+
 ## S46 — How Ámbar itself is
 
 **Depends on.** S12 for the pipeline, S14 for the monitors, S19 for the retention, S22, S34 and S17 for what else can fail, S11 for the answers to whoever sends, and S50 for the design ([decisions/S46.md](decisions/S46.md)). It is of phase 6, and comes before it because the pilot of phase 3 runs without anybody looking.

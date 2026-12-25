@@ -93,7 +93,7 @@ centinela/
         app/  pages/  features/<area>/  components/ui/  api/  i18n/  mocks/
     loggen/                    seeded demo data generator with ground truth (S1, S5)
     collector/                 syslog collector: listeners, framing, disk spool, forwarder (S16)
-  deploy/                      the installer for an organization: ambar, its Docker Compose file and the HTTPS proxy (S43, INSTALL.md)
+  deploy/                      the installer for an organization: ambar, its Docker Compose file, the HTTPS proxy (S43, INSTALL.md) and the copies (backup.sh, S45)
   scripts/                     cloud-session-start.sh, demo helpers
     captures/                  sanitized captures of what shippers send, and how to record one (S14)
   tools/content-pack/          Python tool using the Claude Message Batches API
@@ -1181,7 +1181,7 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
 
-Four more are about Ámbar itself (S46), and look at the signs of §7.7 and not at the events. None has a technique. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
+Five more are about Ámbar itself (S46, S45), and look at the signs of §7.7 and not at the events. None has a technique. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
 
 | Monitor | Level | When |
 | --- | --- | --- |
@@ -1189,6 +1189,7 @@ Four more are about Ámbar itself (S46), and look at the signs of §7.7 and not 
 | `centinela-ingest-busy` | medium | those who send are told to wait, for an hour |
 | `centinela-lines-unread` | medium | more than half of what a host sends of a log cannot be read, for half an hour. Its dedup key has the log and the host, and the alert is of that host |
 | `centinela-host-late` | medium | the events of a host say an hour that is not the one at which they come, for an hour. Its dedup key is like the one before |
+| `centinela-copies-failing` | medium | the last copy of the database is not good, or there is none for a day and a half, for an hour (S45) |
 
 T1562 (Impair Defenses), which a silent log shipper is usually filed under, is not in the ATT&CK data the repository ships (Enterprise, 2026-07-31); T1685 is its technique there for stopping or reconfiguring a security tool.
 
@@ -1307,7 +1308,7 @@ The program answers `2xx` when it did it, and the case says then that it was don
 
 ### 7.7 How Ámbar itself is (S46)
 
-Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and four of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
+Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and five of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
 
 **What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
 
@@ -1324,6 +1325,7 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 | `connectors_failing` | a connector that is on and has read nothing for ten minutes, because it cannot |
 | `notices_stuck` | a destination of the notifications that fails, for ten minutes |
 | `archive_stuck` | the archive of events that cannot write, for ten minutes |
+| `copies_failing` | the last copy of the database (§8.18) is not good, with why, or nobody has tried to take one for 36 hours. Where there has never been one nothing broke, and the page says that there is none |
 
 - **When the disk fills** is worked out from what the database grew in the last seven days, and from what it still has to grow: with a retention of 30 days and 10 of them stored, it grows for 20 more and then stops. When that fits in the disk, it does not fill. Days that somebody brought back from the archive are not counted.
 - **The disk** is the one of `DATABASE_DISK`, a folder, and without it the one where the server is. PostgreSQL does not say how much room its disk has, so with the database in another machine that number is of the wrong one.
@@ -1346,6 +1348,7 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 | `centinela_events_waiting`, `centinela_alerts_held` | events in the reorder buffer, and alerts that wait for the database |
 | `centinela_rules_enabled`, `centinela_hosts{status}` | rules that are on, and hosts by how they are |
 | `centinela_database_bytes`, `centinela_disk_free_bytes`, `centinela_disk_size_bytes` | the database and its disk |
+| `centinela_copy_timestamp_seconds` | when the last good copy of the database was taken; it is not there while there is none |
 | `centinela_problem{code}` | 1 while the page says that it is wrong, with the codes above |
 | `process_resident_memory_bytes`, `process_cpu_seconds_total`, `process_start_time_seconds` | of the server, with the names that Prometheus uses for any program |
 
@@ -1929,7 +1932,34 @@ CREATE INDEX health_samples_signs_idx ON health_samples (at) WHERE signs <> '{}'
 
 - **One row each minute**, for 35 days: about 50,000 rows and 10 MB. It is of the installation and not of an organization, so it has no tenant.
 - **Without a row the server was off**, or its database was. What was counted meanwhile goes in the next one.
-- **`signs`** are the codes of §7.7 that the monitors look at: `disk_low`, `ingest_busy`, `lines_unread|<source>|<host>` and `hosts_late|<source>|<host>`, 100 at most. One began at the first row that has it after an hour without it.
+- **`signs`** are the codes of §7.7 that the monitors look at: `disk_low`, `ingest_busy`, `copies_failing`, `lines_unread|<source>|<host>` and `hosts_late|<source>|<host>`, 100 at most. One began at the first row that has it after an hour without it.
+
+### 8.18 The copies of the database (S45, migration 027)
+
+`deploy/backup.sh` takes them, in a container of its own with the programs of PostgreSQL, and not the server: a copy has to be readable without Ámbar, and has to be taken when Ámbar does not work. What the page of Health says of them comes from one table, where the script itself writes each one that it tried.
+
+```sql
+CREATE TABLE backups (
+  name text PRIMARY KEY,             -- of its folder: 20261225T080000Z
+  folder text NOT NULL,              -- where the copies are
+  started_at timestamptz NOT NULL, finished_at timestamptz NOT NULL,
+  problem text,                      -- folder, moved, dump, damaged or trial; null when it is good
+  bytes bigint NOT NULL,             -- what all of them take
+  events bigint NOT NULL,
+  days integer NOT NULL,             -- days of events that it has
+  tried_days integer NOT NULL        -- and how many were brought back to try it
+);
+```
+
+- **All of a copy is of the same moment.** One transaction holds a snapshot, and each `pg_dump` and each count reads with it, whatever arrives meanwhile. Each program lets go of its tables when it ends, so a day of events can leave while the others are being read.
+- **A day of events is a file, and the copies share it.** `database.dump` has everything but the rows of `events`, and each of its tables (§8.5) goes to `events/events_20261224.<key>.dump`. The key is a hash of how many rows it has, of the sum of the transactions that wrote them (`xmin`) and of the last migration. The number of a transaction only grows, so with as many rows the sum is the same only if none is another one. A day that did not change is there already and is not read again but for that sum.
+- **A copy is good when it came back.** The script makes a PostgreSQL in a volume of its own, without network, and puts in it the tables, the rows and then the indexes, as it does when the copy is needed: it is the same code. Every table has to have the rows that it had. Of the events go the days that this copy wrote and one of the others, which is another one each night. The rest are compared with their SHA-256, and so is every other file.
+- **Nothing has its name before it is whole.** A copy is written in `.partial` and renamed at the end. One that is not good stays with the reason in its name (`20261225T080000Z-trial`), and nobody brings it back by mistake.
+- **An empty folder is not the one of the copies,** as with the archive (§8.8): when the last good one that was written in that folder is not in it, the script says so and writes nothing.
+- **A file that changed by itself** (`damaged`) is put aside, and the next copy writes that day again if the database still has it.
+- **What stays:** the last one of each day for `BACKUP_KEEP_DAYS` days, those of today, and the last good one always. A file of events goes when no copy has it.
+- **One at a time,** the one of the night or the one that somebody asks for: an advisory lock of the database keeps the turn.
+- **`deploy/ambar`** takes one before it starts a version whose migrations the database does not have, and brings one back with its settings, its authority and its certificates, in the same machine or in another.
 
 ## 9. HTTP API
 
@@ -1938,7 +1968,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | Method and path | Purpose | Main parameters | Response |
 | --- | --- | --- | --- |
 | `GET /api/health` | liveness and database check | — | `{ status, db, version }` |
-| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, steps, ingest, detection, database, disk, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `steps`, `{ host, notices, retention, people }`, are the first steps that are done (S43); `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
+| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, steps, ingest, detection, database, disk, copy, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `steps`, `{ host, notices, retention, people }`, are the first steps that are done (S43); `copy`, `{ at, events, bytes }`, is the last good copy of the database (S45), or null; `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
 | `GET /api/metrics` | the same for Prometheus (S46, §7.7) | `Authorization: Bearer <METRICS_TOKEN>`; `401` without it, `404` when the server has none | text, version 0.0.4 of its format |
 | `POST /api/ingest` | ingest lines from agents and scripts | query `source`, `host`, `tz`, `ack` (`evaluated`, the default, or `stored`; §6.2); body `text/plain` lines or `application/x-ndjson`, optionally `Content-Encoding: gzip`; `Authorization: Bearer <token>`. `403` outside the token's scope, or when the token already delivers for 1,000 source and host pairs (§8.1); `429` and `503` with `Retry-After` (below) | `IngestSummary` |
 | `POST /api/ingest/upload` | file upload from the dashboard | query `source`, `host`, `tz`; body `text/plain` (≤ 5 MB). No token: requires the dashboard session and the CSRF header (S6), in every environment. Always answers with final counts | `IngestSummary` |
@@ -2216,6 +2246,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `DATABASE_DISK` | the root of the repository | S46; a folder of the disk where the database is, when it is not the one of the server. The page of Health says how much room it has |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
 | `VITE_ONLINE_DEMO` | empty | web build: `npm run demo:online` sets it to `true` for a page with no API behind it (S51) |
+| `BACKUP_DIR`, `BACKUP_TIME`, `BACKUP_TIMEZONE`, `BACKUP_KEEP_DAYS` | a volume of Docker, `03:00`, `UTC`, `14` | S45; only of `deploy/compose.yml`: where the copies go, at which hour and in which time zone, and for how many days they stay (§8.18). The server does not read them |
 | `COLLECTOR_CONFIG` | `collector.yml` | collector (S16): its YAML file, also `--config <path>`. Its keys are explained in `packages/collector/collector.example.yml`, and those of a sender in §2.4 |
 | `COLLECTOR_TOKEN` | none | collector (S16): its ingest token; without it, the file `server.token_file` names |
 | `COLLECTOR_LOG_LEVEL` | `info` | collector (S16): `debug`, `info`, `warn` or `error` |

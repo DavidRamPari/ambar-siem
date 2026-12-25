@@ -241,6 +241,15 @@ With `EVENT_ARCHIVE_DIR` a day is written to a compressed file before it is remo
 - **If the files are lost,** the server writes no more until the last one is back, because an empty folder is also what a disk that is not mounted leaves. When there is no way to have them back, `DELETE FROM event_archives` and it begins again.
 - **It is not a backup.** What has not left the database is not in it. Back up both.
 
+## The copies of the database
+
+What [`deploy/ambar`](INSTALL.md#copies) installs takes one each night (S45, [ARCHITECTURE.md](ARCHITECTURE.md) §8.18). With another way of running Ámbar there are none until somebody sets them, and the page of Health says so.
+
+- **A copy is all of Ámbar.** It has the events, the hashes of the passwords, the settings with every secret and the private key of the authority. Whoever reads the folder needs nothing else. Only `root` can read what the script writes; look at who else can when the folder is of the network.
+- **Whoever takes the machine takes the copies that it can write.** A program that encrypts disks looks for them first. Keep one where this machine cannot delete it: a server that comes to fetch them, or a storage with versions that nobody can remove for some days.
+- **Try to bring one back in another machine before you need it.** Each night the script does it in a database that goes away, but the password of the folder, the name in the DNS and the version of Docker are only tried when somebody does it.
+- **A copy that is brought back brings back what there was,** also an account that was disabled after it, a token that was revoked and a password that was changed. Look at the accounts and the tokens after it, more so if the reason was an attack.
+
 ## Whether it works
 
 The page of Health says what Ámbar takes in, how long it needs, the room that is left and what is wrong (S46, [ARCHITECTURE.md](ARCHITECTURE.md) §7.7). Everybody who signs in can see it. What lasts raises an alert too, and the destinations of the notifications are told.

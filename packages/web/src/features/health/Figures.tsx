@@ -2,21 +2,23 @@ import type { Status } from '@centinela/shared';
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ExternalLink } from '../../components/ui/ExternalLink';
 import { None } from '../../components/ui/None';
 import { useFormat } from '../../lib/format';
+import { copiesGuide } from '../../lib/links';
 import { busySays, databaseSays, diskSays } from './says';
 
 /** What it takes in, how long it needs, and the room: a number each, with what it means. */
 export function Figures({ status }: { status: Status }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const format = useFormat();
-  const { ingest, detection, database, disk, problems } = status;
+  const { ingest, detection, database, disk, copy, problems } = status;
   const low = problems.some(({ code }) => code === 'disk_low');
   const { events, rejected } = ingest;
   return (
     <dl
       aria-label={t('health.figures.label')}
-      className="grid grid-cols-1 rounded-panel border border-line bg-raised max-xl:divide-y max-xl:divide-line sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-line"
+      className="grid grid-cols-1 rounded-panel border border-line bg-raised max-xl:divide-y max-xl:divide-line sm:grid-cols-2 xl:grid-cols-5 xl:divide-x xl:divide-line"
     >
       <Figure
         term={t('health.figures.arriving')}
@@ -63,6 +65,26 @@ export function Figures({ status }: { status: Status }) {
             />
           </span>
         )}
+      </Figure>
+      <Figure
+        term={t('health.figures.copy')}
+        value={copy === null ? <None /> : format.relative(copy.at, Date.parse(status.at))}
+        hints={
+          copy === null
+            ? [t('health.figures.copyNone')]
+            : [
+                t('health.figures.copyTried'),
+                t('health.figures.copyAll', { size: format.bytes(copy.bytes) }),
+              ]
+        }
+      >
+        {copy === null ? (
+          <span className="mt-1.5 block text-small">
+            <ExternalLink href={copiesGuide(i18n.resolvedLanguage)}>
+              {t('health.figures.copyGuide')}
+            </ExternalLink>
+          </span>
+        ) : null}
       </Figure>
     </dl>
   );

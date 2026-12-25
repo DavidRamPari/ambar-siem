@@ -7,6 +7,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ENV_FILE=$HERE/.env
 AUTHORITY=$HERE/authority/ca.crt
 DEFAULT_DAYS=90
+DEFAULT_COPIES=/var/backups/ambar
 
 # ---- what it says --------------------------------------------------------------------------
 
@@ -31,9 +32,11 @@ usage() {
     cat <<'TEXT'
 Uso: ./deploy/ambar <orden>
 
-  install    pone Ámbar en esta máquina; pregunta tres cosas
+  install    pone Ámbar en esta máquina; pregunta cuatro cosas
   check      dice si funciona, y qué falta
   apply      vuelve a construir y a arrancar, después de cambiar deploy/.env o de una versión nueva
+  backup     toma una copia ahora, además de la de cada noche
+  restore    trae una copia, a esta máquina o a otra: restore <carpeta> [--copy <nombre>]
   accounts   las cuentas, para el día en que nadie puede entrar
   compose    lo que sea de docker compose: ps, logs, stop
 
@@ -44,15 +47,18 @@ install acepta las respuestas en la misma línea, y entonces no pregunta:
   --certificate-file, --key-file  con files: el certificado (con los intermedios) y su llave, en PEM
   --authority-file                con files: quién lo firmó, si las máquinas no lo conocen
   --days <cuántos>                de eventos que se guardan; 90 si no se dice
+  --copies <carpeta>              dónde van las copias; /var/backups/ambar si no se dice
   --port <número>                 443 si no se dice
 TEXT
   else
     cat <<'TEXT'
 Usage: ./deploy/ambar <command>
 
-  install    puts Ámbar on this machine; it asks three things
+  install    puts Ámbar on this machine; it asks four things
   check      says whether it works, and what is missing
   apply      builds and starts again, after a change in deploy/.env or a new version
+  backup     takes a copy now, besides the one of each night
+  restore    brings a copy back, to this machine or another: restore <folder> [--copy <name>]
   accounts   the accounts, for the day that nobody can enter
   compose    anything of docker compose: ps, logs, stop
 
@@ -64,6 +70,7 @@ install takes the answers in the same line, and then it asks nothing:
                                   key, as PEM
   --authority-file                with files: who signed it, when the machines do not know them
   --days <how many>               of events that are kept; 90 when nothing is said
+  --copies <folder>               where the copies go; /var/backups/ambar when nothing is said
   --port <number>                 443 when nothing is said
 TEXT
   fi
@@ -92,6 +99,17 @@ setting() {
   line=${line#*=}
   line=${line#[\'\"]}
   printf '%s' "${line%[\'\"]}"
+}
+
+# set_setting <name> <value>: in the place of the one that .env has.
+set_setting() {
+  local file
+  file=$(mktemp "$HERE/.env.XXXXXX")
+  chmod 600 "$file"
+  NAME=$1 VALUE=$2 awk 'BEGIN { name = ENVIRON["NAME"]; line = name "=" ENVIRON["VALUE"] }
+    index($0, name "=") == 1 { if (!done) print line; done = 1; next } { print }
+    END { if (!done) print line }' "$ENV_FILE" >"$file"
+  mv "$file" "$ENV_FILE"
 }
 
 is_address() { [[ $1 =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; }
@@ -124,6 +142,32 @@ is_between() { [[ $1 =~ ^[0-9]{1,5}$ ]] && [ "$((10#$1))" -ge "$2" ] && [ "$((10
 
 # has_in <text> <file>: whether the file can be read and has it.
 has_in() { [ -r "$2" ] && grep -q -- "$1" "$2"; }
+
+# What Docker takes as a folder of this machine.
+is_folder_name() { [[ $1 =~ ^/[A-Za-z0-9._\ /-]*$ ]]; }
+
+# newest_copy <folder>: the name of its last good copy, or nothing.
+newest_copy() {
+  { find "$1/copies" -mindepth 1 -maxdepth 1 -type d -name '2*Z' 2>/dev/null || true; } | sort | tail -n 1 | sed 's#.*/##'
+}
+
+# When a copy was taken, from its name: 2026-12-25 08:00 UTC.
+date_of() { printf '%s-%s-%s %s:%s UTC' "${1:0:4}" "${1:4:2}" "${1:6:2}" "${1:9:2}" "${1:11:2}"; }
+
+# The last change of the database that this version of Ámbar has.
+last_migration() {
+  find "$HERE/../packages/server/migrations" -name '*.sql' | sort | tail -n 1 | sed 's#.*/##; s#\.sql$##'
+}
+
+# The hour of the copies is the one of this machine.
+own_timezone() {
+  local zone=''
+  ! has timedatectl || zone=$(timedatectl show --property Timezone --value 2>/dev/null) || true
+  [ -n "$zone" ] || zone=$(cat /etc/timezone 2>/dev/null) || true
+  [ -n "$zone" ] || zone=$(readlink /etc/localtime 2>/dev/null | sed 's#.*/zoneinfo/##') || true
+  [[ $zone =~ ^[A-Za-z0-9_+/-]+$ ]] || zone=UTC
+  printf '%s' "$zone"
+}
 
 # Whether some program listens on the port of this machine already.
 port_in_use() {
@@ -188,10 +232,10 @@ ask() {
 # ---- install -------------------------------------------------------------------------------
 
 install_ambar() {
-  local host='' certificate='' certificate_file='' key_file='' authority_file='' days='' port=''
+  local host='' certificate='' certificate_file='' key_file='' authority_file='' days='' port='' copies=''
   while [ $# -gt 0 ]; do
     case $1 in
-      --host | --certificate | --certificate-file | --key-file | --authority-file | --days | --port)
+      --host | --certificate | --certificate-file | --key-file | --authority-file | --days | --port | --copies)
         [ $# -ge 2 ] || fail "$1 needs a value." "$1 necesita un valor."
         ;;&
       --host) host=$2 ;;
@@ -201,6 +245,7 @@ install_ambar() {
       --authority-file) authority_file=$2 ;;
       --days) days=$2 ;;
       --port) port=$2 ;;
+      --copies) copies=$2 ;;
       *) fail "There is no option $1. See ./deploy/ambar help" "No existe la opción $1. Mira ./deploy/ambar help" ;;
     esac
     shift 2
@@ -275,6 +320,19 @@ install_ambar() {
   is_between "$days" 1 3650 || fail \
     "The days are a number from 1 to 3650." "Los días son un número de 1 a 3650."
 
+  if [ -z "$copies" ]; then
+    title "Where does the copy of each night go? Better to another disk, or to a folder of the network: when a disk breaks, what is lost is all of it." \
+      "¿A dónde va la copia de cada noche? Mejor a otro disco, o a una carpeta de la red: cuando un disco se rompe, se pierde todo lo que tiene."
+    ask copies "Folder" "Carpeta" "$DEFAULT_COPIES"
+  fi
+  is_folder_name "$copies" || fail \
+    "The folder of the copies is a whole path, such as $DEFAULT_COPIES." \
+    "La carpeta de las copias es una ruta completa, como $DEFAULT_COPIES."
+  # Those of another installation would be the ones that are brought back, and would leave with time.
+  [ -z "$(newest_copy "$copies")" ] || fail \
+    "$copies has the copies of an installation. To bring the last one back: ./deploy/ambar restore $copies. For a new one, use another folder." \
+    "$copies tiene las copias de una instalación. Para traer la última: ./deploy/ambar restore $copies. Para una nueva, usa otra carpeta."
+
   if [ -z "$port" ]; then
     port=443
     if port_in_use 443; then
@@ -300,6 +358,10 @@ install_ambar() {
     http_port=127.0.0.1:$http_port
   fi
 
+  # They have every secret of the installation.
+  [ -d "$copies" ] || (umask 077 && mkdir -p "$copies" 2>/dev/null) || fail \
+    "$copies cannot be made. Try again with sudo, or with another folder." \
+    "No se puede crear $copies. Prueba otra vez con sudo, o con otra carpeta."
   mkdir -p "$HERE/authority" "$HERE/certificate"
   chmod 755 "$HERE/authority"
   chmod 700 "$HERE/certificate"
@@ -315,7 +377,7 @@ install_ambar() {
       fi
       ;;
   esac
-  write_settings "$host" "$port" "$http_port" "$certificate" "$authority" "$days"
+  write_settings "$host" "$port" "$http_port" "$certificate" "$authority" "$days" "$copies"
 
   title "Ámbar is being built and started. The first time takes some minutes." \
     "Se está construyendo y arrancando Ámbar. La primera vez tarda unos minutos."
@@ -324,8 +386,8 @@ install_ambar() {
   first_account
   explain_authority
   printf '\n'
-  say "Keep deploy/.env in a safe place: without it, what is encrypted in the database cannot be read." \
-    "Guarda deploy/.env en un lugar seguro: sin él, lo que está cifrado en la base no se puede leer."
+  say "There is a copy each night in $copies, with everything. Whoever can read that folder can read all of it." \
+    "Cada noche hay una copia en $copies, con todo. Quien puede leer esa carpeta puede leerlo todo."
 }
 
 write_settings() {
@@ -336,7 +398,7 @@ write_settings() {
 # Written by deploy/ambar on $(date -u +%Y-%m-%d). Any variable of .env.example can be added here,
 # and after a change: ./deploy/ambar apply
 #
-# Keep a copy in a safe place. With another SESSION_SECRET or CONNECTOR_SECRET_KEY, the second
+# The copies have this file too. With another SESSION_SECRET or CONNECTOR_SECRET_KEY, the second
 # factors, the destinations of the notifications and the connectors have to be set again.
 
 # What it is opened with, and who signs its certificate: public, own-authority or files.
@@ -348,6 +410,12 @@ HTTPS_CA_FILE=$5
 
 # How many days of events are kept (docs/CAPACITY.md says what they take).
 EVENT_RETENTION_DAYS=$6
+
+# Where the copy of each night goes, at which hour, and for how many days they stay.
+BACKUP_DIR=$7
+BACKUP_TIME=03:00
+BACKUP_TIMEZONE=$(own_timezone)
+BACKUP_KEEP_DAYS=14
 
 # The first account is created with this code, once, in the link that the installer shows.
 SETUP_CODE=$(random_hex 16)
@@ -364,11 +432,28 @@ start_ambar() {
   compose build --pull || fail \
     "It could not be built; the reason is above. When it is solved: ./deploy/ambar apply" \
     "No se pudo construir; el motivo está arriba. Cuando esté resuelto: ./deploy/ambar apply"
+  copy_before_change
   compose up --detach --wait --wait-timeout 3600 --remove-orphans || fail \
     "It did not start: ./deploy/ambar check says what is missing. When it is solved: ./deploy/ambar apply" \
     "No arrancó: ./deploy/ambar check dice qué falta. Cuando esté resuelto: ./deploy/ambar apply"
   [ "$(setting CERTIFICATE)" != own-authority ] || copy_authority
 }
+
+# A version of before cannot read a database that a newer one changed, so there is a copy to go
+# back with.
+copy_before_change() {
+  local has
+  has=$(compose exec -T postgres psql -U ambar -d ambar -Atc \
+    "SELECT name FROM pgmigrations ORDER BY run_on DESC, id DESC LIMIT 1" 2>/dev/null) || return 0
+  [ -n "$has" ] && [ "$has" != "$(last_migration)" ] && [ -z "${WITHOUT_COPY:-}" ] || return 0
+  title "This version changes the database, so a copy goes first." \
+    "Esta versión cambia la base de datos, así que antes va una copia."
+  take_copy || fail \
+    "Without a good copy there is no way back. When it is solved: ./deploy/ambar apply. To go on without one: ./deploy/ambar apply --without-copy" \
+    "Sin una copia buena no hay vuelta atrás. Cuando esté resuelto: ./deploy/ambar apply. Para seguir sin ella: ./deploy/ambar apply --without-copy"
+}
+
+take_copy() { compose run --rm --no-deps -T backup now </dev/null; }
 
 # The certificate of the authority that Caddy made, for the hosts and for whoever opens it.
 copy_authority() {
@@ -411,6 +496,99 @@ explain_authority() {
   fi
 }
 
+# ---- copies --------------------------------------------------------------------------------
+
+backup_ambar() {
+  needs_docker
+  needs_install
+  take_copy || fail \
+    "There is no good copy: the reason is above." "No hay una copia buena: el motivo está arriba."
+  local folder
+  folder=$(setting BACKUP_DIR)
+  title "The copy of $(date_of "$(newest_copy "$folder")") is in $folder, and it was brought back to see that it is good." \
+    "La copia de $(date_of "$(newest_copy "$folder")") está en $folder, y se trajo de vuelta para ver que es buena."
+}
+
+# Everything as it was when the copy was taken: the database, the settings and the certificates.
+restore_ambar() {
+  local folder='' name='' replace='' installed='' copy password='' copies='' port
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --copy)
+        [ $# -ge 2 ] || fail "$1 needs a value." "$1 necesita un valor."
+        name=$2
+        shift
+        ;;
+      --replace) replace=1 ;;
+      -*) fail "There is no option $1. See ./deploy/ambar help" "No existe la opción $1. Mira ./deploy/ambar help" ;;
+      *) folder=$1 ;;
+    esac
+    shift
+  done
+  needs_docker
+  if [ -f "$ENV_FILE" ]; then
+    needs_install
+    installed=1
+    folder=${folder:-$(setting BACKUP_DIR)}
+  fi
+  folder=$(cd "${folder:-/nowhere}" 2>/dev/null && pwd) || fail \
+    "Say where the copies are: ./deploy/ambar restore <folder>" \
+    "Di dónde están las copias: ./deploy/ambar restore <carpeta>"
+  name=${name:-$(newest_copy "$folder")}
+  copy=$folder/copies/$name
+  if [ -z "$name" ] || [ ! -r "$copy/files.sha256" ]; then
+    fail "There is no copy $name in $folder that can be read." "No hay una copia $name en $folder que se pueda leer."
+  fi
+  [ -f "$HERE/../packages/server/migrations/$(cat "$copy/migration").sql" ] || fail \
+    "That copy is of a newer version of Ámbar. Bring that one first: git pull" \
+    "Esa copia es de una versión más nueva de Ámbar. Trae primero esa: git pull"
+
+  if [ -n "$installed" ]; then
+    if [ -z "$replace" ]; then
+      title "This puts what there was on $(date_of "$name") in the place of all that Ámbar has now: events, alerts, accounts and settings." \
+        "Esto pone lo que había el $(date_of "$name") en el lugar de todo lo que Ámbar tiene ahora: eventos, alertas, cuentas y ajustes."
+      ask replace "Write \"replace\" to go on" "Escribe «reemplazar» para seguir" no
+      case $replace in replace | reemplazar) ;; *) fail "Nothing was changed." "No se cambió nada." ;; esac
+    fi
+    # The database that there is keeps its password, and the copies go on where they went.
+    password=$(setting DATABASE_PASSWORD)
+    copies=$(setting BACKUP_DIR)
+    compose stop proxy web server backup
+    cp -p "$ENV_FILE" "$ENV_FILE.before-restore"
+  else
+    if docker volume inspect ambar_database >/dev/null 2>&1; then
+      fail \
+        "This machine has the database of an installation without its deploy/.env. If you do not want it, this deletes it: docker volume rm ambar_database" \
+        "Esta máquina tiene la base de datos de una instalación sin su deploy/.env. Si no la quieres, esto la borra: docker volume rm ambar_database"
+    fi
+    port=$(tar --extract --to-stdout --file="$copy/settings.tar" .env | sed -n 's/^HTTPS_PORT=//p')
+    ! port_in_use "${port:-443}" || fail \
+      "Another program uses the port ${port:-443}." "Otro programa usa el puerto ${port:-443}."
+    copies=$folder
+  fi
+  mkdir -p "$HERE/authority" "$HERE/certificate"
+  chmod 700 "$HERE/certificate"
+  tar --extract --file="$copy/settings.tar" --directory="$HERE" --no-same-owner
+  chmod 600 "$ENV_FILE"
+  chmod 755 "$HERE/authority"
+  [ ! -f "$AUTHORITY" ] || chmod 644 "$AUTHORITY"
+  [ -z "$password" ] || set_setting DATABASE_PASSWORD "$password"
+  set_setting BACKUP_DIR "$copies"
+  if [ -f "$copy/certificates.tar" ]; then
+    compose run --rm --no-deps -T proxy tar -C /data -x <"$copy/certificates.tar"
+  fi
+
+  title "Bringing back the copy of $(date_of "$name"). With many events it takes a while." \
+    "Trayendo la copia de $(date_of "$name"). Con muchos eventos tarda un rato."
+  compose up --detach --wait postgres
+  BACKUP_DIR=$folder compose run --rm --no-deps -T backup restore "$name" </dev/null || fail \
+    "It could not be brought back: the reason is above. The database is not whole: bring back another one with --copy, and do not start Ámbar before." \
+    "No se pudo traer: el motivo está arriba. La base de datos no está entera: trae otra con --copy, y no arranques Ámbar antes."
+  WITHOUT_COPY=1 start_ambar
+  title "Everything is as it was on $(date_of "$name")." "Todo está como el $(date_of "$name")."
+  check_ambar || true
+}
+
 # ---- check ---------------------------------------------------------------------------------
 
 WRONG=0
@@ -426,7 +604,7 @@ check_ambar() {
   needs_install
   title "$(address_of)" "$(address_of)"
   local service container state
-  for service in postgres server web proxy; do
+  for service in postgres server web proxy backup; do
     container=$(compose ps --all --quiet "$service" 2>/dev/null | head -n 1) || true
     state=missing
     [ -z "$container" ] || state=$(docker inspect --format \
@@ -449,6 +627,7 @@ check_ambar() {
     esac
   done
   check_https
+  check_copies
   check_machine
   if [ "$(stat -c %a "$ENV_FILE")" = 600 ]; then
     good "only its owner can read deploy/.env" "solo su dueño puede leer deploy/.env"
@@ -490,6 +669,29 @@ check_https() {
   fi
 }
 
+# There is one each night, which says itself whether it is good.
+check_copies() {
+  local folder last hours
+  folder=$(setting BACKUP_DIR)
+  last=$(compose exec -T backup bash /ambar/backup.sh last 2>/dev/null) || true
+  hours=${last#*$'\t'}
+  if [ -z "$last" ]; then
+    wrong "there is no good copy yet: ./deploy/ambar backup" "todavía no hay una copia buena: ./deploy/ambar backup"
+  elif [ "$hours" -gt 36 ]; then
+    wrong "the last good copy is of $hours hours ago: ./deploy/ambar compose logs backup" \
+      "la última copia buena es de hace $hours horas: ./deploy/ambar compose logs backup"
+  else
+    good "the last copy is of $hours hours ago, and it was brought back to see that it is good" \
+      "la última copia es de hace $hours horas, y se trajo de vuelta para ver que es buena"
+  fi
+  local root
+  root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)
+  if [ -d "$folder" ] && [ -d "${root:-/nothing}" ] && [ "$(stat -c %d "$folder")" = "$(stat -c %d "$root")" ]; then
+    note "the copies are in the same disk as the database: when it breaks, both are lost. BACKUP_DIR in deploy/.env can be another disk or a folder of the network" \
+      "las copias están en el mismo disco que la base de datos: cuando se rompa, se pierden las dos. BACKUP_DIR, en deploy/.env, puede ser otro disco o una carpeta de la red"
+  fi
+}
+
 check_machine() {
   local root free memory
   if has timedatectl; then
@@ -526,10 +728,13 @@ case $command in
   apply)
     needs_docker
     needs_install
+    [ "${1:-}" != --without-copy ] || WITHOUT_COPY=1
     start_ambar
     # It runs; what there is to look at is not a failure of this command.
     check_ambar || true
     ;;
+  backup) backup_ambar ;;
+  restore) restore_ambar "$@" ;;
   accounts)
     needs_docker
     needs_install

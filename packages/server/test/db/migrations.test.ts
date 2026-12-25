@@ -49,6 +49,7 @@ describe('migrations', () => {
       'alert_events',
       'alerts',
       'audit_log',
+      'backups',
       'case_alerts',
       'case_entries',
       'case_tasks',
@@ -1251,5 +1252,36 @@ describe('migration 026: how the server itself is (S46)', () => {
     );
     expect(rows).toEqual([{ samples: null, tasks: 'case_tasks' }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['026_health']);
+  });
+});
+
+describe('migration 027: the copies of the database (S45)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('has one row for each copy, with a name that is a moment and a reason that is known', async () => {
+    const add = (name: string, problem: string | null) =>
+      db.pool.query(
+        `INSERT INTO backups (name, folder, started_at, finished_at, problem, bytes, events, days, tried_days)
+         VALUES ($1, '/copies', now(), now(), $2, 1, 0, 0, 0)`,
+        [name, problem],
+      );
+    await add('20261225T080000Z', null);
+    await add('20261226T080000Z', 'trial');
+    await expect(add('20261225T080000Z', null)).rejects.toMatchObject({ code: '23505' });
+    await expect(add('../elsewhere', null)).rejects.toMatchObject({ code: '23514' });
+    await expect(add('20261227T080000Z', 'who knows')).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('goes down and up again, and takes nothing else with it', async () => {
+    await downPast(db, '027_backups');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('backups') AS copies, to_regclass('health_samples')::text AS samples`,
+    );
+    expect(rows).toEqual([{ copies: null, samples: 'health_samples' }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['027_backups']);
   });
 });

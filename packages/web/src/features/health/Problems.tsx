@@ -4,7 +4,9 @@ import { CircleAlert, OctagonAlert, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { ExternalLink } from '../../components/ui/ExternalLink';
 import { useFormat } from '../../lib/format';
+import { copiesGuide } from '../../lib/links';
 import { losesSomething } from './says';
 
 /** Whether it works, in the frame of the page: that it does, or what there is to look at. */
@@ -107,7 +109,7 @@ interface Said {
 }
 
 function useProblem(problem: StatusProblem, at: string): Said {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const format = useFormat();
   const names = (values: readonly string[]) =>
     format
@@ -211,6 +213,25 @@ function useProblem(problem: StatusProblem, at: string): Said {
         ],
         to: '/events',
         action: t('health.problems.archive_stuck.action'),
+      };
+    case 'copies_failing':
+      return {
+        title: t(`health.problems.copies_failing.${problem.why === null ? 'titleNone' : 'title'}`),
+        text: [
+          t(`health.problems.copies_failing.${problem.why ?? 'none'}`),
+          problem.goodAt === null
+            ? t('health.problems.copies_failing.noGood')
+            : t('health.problems.copies_failing.good', {
+                time: format.relative(problem.goodAt, Date.parse(at)),
+              }),
+        ],
+        children: (
+          <p className="mt-1">
+            <ExternalLink href={copiesGuide(i18n.resolvedLanguage)}>
+              {t('health.problems.copies_failing.action')}
+            </ExternalLink>
+          </p>
+        ),
       };
   }
 }

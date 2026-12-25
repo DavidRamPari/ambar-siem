@@ -3,8 +3,9 @@
  * only writes down what it was told. That the containers work is seen with real ones
  * (docs/decisions/S43.md).
  */
-import { execFile } from 'node:child_process';
-import { chmod, cp, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { execFile, execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { chmod, cp, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import { loadConfig } from '../../src/config.js';
+import { migrationsDir } from '../../src/db/migrate.js';
 import { repoRoot } from '../../src/paths.js';
 import { TEST_AUTHORITY, TEST_AUTHORITY_FINGERPRINT } from '../helpers/certificates.js';
 
@@ -26,6 +28,11 @@ case "$*" in
   *' ps --all --quiet '*) echo "id-of-\${@: -1}" ;;
   'inspect --format '*) cat "$FAKE/\${@: -1}" 2>/dev/null || echo 'running healthy' ;;
   *' build --pull') [ ! -e "$FAKE/broken" ] ;;
+  *' run --rm --no-deps -T backup now') [ ! -e "$FAKE/bad-copy" ] ;;
+  *' run --rm --no-deps -T backup restore '*) echo "$BACKUP_DIR" > "$FAKE/restored-from"; [ ! -e "$FAKE/bad-copy" ] ;;
+  *' exec -T backup bash /ambar/backup.sh last') cat "$FAKE/last" ;;
+  *' exec -T postgres psql '*) cat "$FAKE/migration" ;;
+  *' run --rm --no-deps -T proxy tar '*) cat > "$FAKE/given" ;;
 esac
 `;
 const FAKE_CURL = `#!/bin/bash
@@ -56,6 +63,13 @@ async function listen(): Promise<{ port: string; close: () => Promise<void> }> {
   };
 }
 
+const lastMigration =
+  readdirSync(migrationsDir)
+    .filter((file) => file.endsWith('.sql'))
+    .sort()
+    .at(-1)
+    ?.replace('.sql', '') ?? '';
+
 describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   let folder: string;
   let fake: string;
@@ -73,6 +87,8 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       // What an installation of this machine has is not part of the test.
       filter: (path) => !/\/(\.env|authority|certificate)$/.test(path),
     });
+    await mkdir(join(folder, 'packages', 'server'), { recursive: true });
+    await cp(migrationsDir, join(folder, 'packages', 'server', 'migrations'), { recursive: true });
     await cp(join(folder, 'deploy', 'caddy'), fake, { recursive: true });
     await write('docker', FAKE_DOCKER, 0o755);
     await write('curl', FAKE_CURL, 0o755);
@@ -80,6 +96,8 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     await write('nobody', '');
     await write('root.crt', TEST_AUTHORITY);
     await write('answer', '{"status":"ok","db":"ok"}');
+    await write('last', '20261225T080000Z\t5\n');
+    await write('migration', `${lastMigration}\n`);
   });
   afterEach(() => rm(folder, { recursive: true, force: true }));
 
@@ -105,7 +123,8 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     });
   }
   const install = (...args: string[]) =>
-    ambar(['install', '--host', 'siem.lan', '--port', port, ...args]);
+    ambar(['install', '--host', 'siem.lan', '--port', port, '--copies', copies(), ...args]);
+  const copies = () => join(folder, 'copies of ambar');
   const calls = async () => (await readFile(join(fake, 'calls'), 'utf8')).trim().split('\n');
   async function settings(): Promise<Record<string, string>> {
     const text = await readFile(join(folder, 'deploy', '.env'), 'utf8');
@@ -132,7 +151,12 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       CERTIFICATE: 'own-authority',
       HTTPS_CA_FILE: '/run/authority/ca.crt',
       EVENT_RETENTION_DAYS: '90',
+      BACKUP_DIR: copies(),
+      BACKUP_TIME: '03:00',
     });
+    expect(written['BACKUP_TIMEZONE']).toMatch(/^[A-Za-z_/+-]+$/);
+    // The copies have every secret.
+    expect((await stat(copies())).mode & 0o777).toBe(0o700);
     expect(out).toContain(`https://siem.lan:${port}/setup#code=${written['SETUP_CODE']}`);
     expect(await modeOf('.env')).toBe('600');
     // No other secret is on the screen, where somebody could take a picture of it.
@@ -214,7 +238,10 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   });
 
   it('speaks the language of whoever runs it', async () => {
-    const { out } = await ambar(['install', '--host', '10.0.0.5', '--port', port], 'es_PE.UTF-8');
+    const { out } = await ambar(
+      ['install', '--host', '10.0.0.5', '--port', port, '--copies', copies()],
+      'es_PE.UTF-8',
+    );
     expect(out).toContain('Crea tu cuenta en este enlace.');
     expect(out).toContain(`https://10.0.0.5:${port}/setup#code=`);
     expect((await ambar([], 'es_PE.UTF-8')).out).toMatch(/^Uso:/);
@@ -250,6 +277,9 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     [['--certificate', 'files'], '--certificate-file'],
     [['--what', 'x'], 'There is no option --what'],
     [['--days'], '--days needs a value'],
+    [['--copies', 'backups'], 'The folder of the copies is a whole path'],
+    [['--copies', '/mnt/$(reboot)'], 'The folder of the copies is a whole path'],
+    [['--copies', '/mnt:/etc'], 'The folder of the copies is a whole path'],
   ])('says what is wrong with %j, and writes nothing', async (args, says) => {
     const { code, out } = await install(...args);
     expect(code).toBe(1);
@@ -259,7 +289,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   });
 
   it('asks for a certificate that everybody knows only when it is told to', async () => {
-    const named = await ambar(['install', '--host', 'SIEM.example.com', '--port', port]);
+    const named = await install('--host', 'SIEM.example.com');
     expect(named.code).toBe(0);
     expect(await settings()).toMatchObject({
       AMBAR_HOST: 'siem.example.com',
@@ -363,6 +393,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     const { out } = await ambar(['check']);
     expect(out).toContain('✓ it answers with HTTPS, and its certificate is good');
     expect(out).toContain('✓ postgres is running');
+    expect(out).toContain('✓ the last copy is of 5 hours ago, and it was brought back');
     expect(out).toContain('✓ only its owner can read deploy/.env');
     expect(out).not.toContain('setup#code');
     const asked = (await calls()).findLast((call) => call.startsWith('curl '));
@@ -380,15 +411,173 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     await write('id-of-web', 'running starting');
     await write('answer', 'SSL certificate problem: certificate has expired');
     await write('status', '60');
+    await write('last', '20261223T080000Z\t49\n');
     await chmod(join(folder, 'deploy', '.env'), 0o644);
     const { code, out } = await ambar(['check']);
     expect(code).toBe(1);
+    expect(out).toContain('✗ the last good copy is of 49 hours ago');
     expect(out).toContain('✗ postgres runs, but it does not answer');
     expect(out).toContain('✗ server is not running: ./deploy/ambar compose logs server');
     expect(out).toContain('✗ web is still starting');
     expect(out).toContain('✓ proxy is running');
     expect(out).toContain('✗ its certificate is not good: SSL certificate problem');
     expect(out).toContain('✗ others can read deploy/.env');
+  });
+
+  describe('the copies', () => {
+    /** A folder with a copy of an installation, which had other secrets. */
+    async function copied(name = '20261224T080000Z', migration = lastMigration): Promise<string> {
+      const from = join(folder, 'usb');
+      const copy = join(from, 'copies', name);
+      const was = join(folder, 'was');
+      await mkdir(join(was, 'authority'), { recursive: true });
+      await mkdir(join(was, 'certificate'), { recursive: true });
+      await mkdir(join(was, 'caddy'), { recursive: true });
+      await mkdir(copy, { recursive: true });
+      const text = `AMBAR_HOST=old.lan\nHTTPS_PORT=${port}\nCERTIFICATE=own-authority\nBACKUP_DIR=/of/before\nDATABASE_PASSWORD=of-before\nSESSION_SECRET=of-the-copy\n`;
+      await writeFile(join(was, '.env'), text);
+      await writeFile(join(was, 'authority', 'ca.crt'), TEST_AUTHORITY);
+      await writeFile(join(was, 'caddy', 'root.key'), 'its key');
+      const tar = (file: string, ...what: string[]) =>
+        execFileSync('tar', ['-cf', join(copy, file), '-C', was, ...what]);
+      tar('settings.tar', '.env', 'authority/ca.crt');
+      tar('certificates.tar', 'caddy');
+      await writeFile(join(copy, 'files.sha256'), '');
+      await writeFile(join(copy, 'migration'), `${migration}\n`);
+      return from;
+    }
+    /** What was done with the containers, in its order. */
+    const steps = async () =>
+      (await calls()).flatMap((call) => {
+        const [, step] = / (build|stop .*|up .*|run .*) *$/.exec(call.replace(' --pull', '')) ?? [];
+        return step === undefined
+          ? []
+          : [step.replace(/ (--rm|--no-deps|--detach|--wait|-T)(?= |$)/g, '')];
+      });
+
+    it('takes one when it is asked to, and says so when it is not good', async () => {
+      await install();
+      await mkdir(join(copies(), 'copies', '20261225T080000Z'), { recursive: true });
+      const taken = await ambar(['backup']);
+      expect(taken.out).toContain('The copy of 2026-12-25 08:00 UTC is in');
+      expect(taken.code).toBe(0);
+      await write('bad-copy', '');
+      const bad = await ambar(['backup']);
+      expect(bad.out).toContain('There is no good copy');
+      expect(bad.code).toBe(1);
+    });
+
+    it('takes one before a version that changes the database, and stops without it', async () => {
+      await install();
+      const copiesTaken = async () =>
+        (await calls()).filter((call) => call.endsWith(' backup now')).length;
+      await ambar(['apply']);
+      expect(await copiesTaken()).toBe(0);
+
+      await write('migration', '010_events-by-day\n');
+      const { out } = await ambar(['apply']);
+      expect(out).toContain('This version changes the database, so a copy goes first.');
+      expect(await copiesTaken()).toBe(1);
+      const [taken, up] = (await steps()).slice(-2);
+      expect(taken).toBe('run backup now');
+      expect(up).toMatch(/^up /);
+
+      await write('bad-copy', '');
+      const stopped = await ambar(['apply']);
+      expect(stopped.code).toBe(1);
+      expect(stopped.out).toContain('Without a good copy there is no way back.');
+      expect((await steps()).at(-1)).toBe('run backup now');
+      await ambar(['apply', '--without-copy']);
+      expect((await steps()).at(-1)).toMatch(/^up /);
+    });
+
+    it('does not mix those of two installations', async () => {
+      const from = await copied();
+      const { code, out } = await install('--copies', from);
+      expect(code).toBe(1);
+      expect(out).toContain('has the copies of an installation');
+      expect(await exists('.env')).toBe(false);
+    });
+
+    it('brings one back in another machine, with its settings and its authority', async () => {
+      const from = await copied();
+      await copied('20261225T080000Z-trial');
+      const { code, out } = await ambar(['restore', from]);
+      expect(out).toContain('Everything is as it was on 2026-12-24 08:00 UTC.');
+      expect(code).toBe(0);
+      expect(await settings()).toMatchObject({
+        AMBAR_HOST: 'old.lan',
+        SESSION_SECRET: 'of-the-copy',
+        DATABASE_PASSWORD: 'of-before',
+        // The next ones go next to it.
+        BACKUP_DIR: from,
+      });
+      expect(await modeOf('.env')).toBe('600');
+      expect(await readFile(join(fake, 'given'), 'latin1')).toContain('its key');
+      expect((await readFile(join(fake, 'restored-from'), 'utf8')).trim()).toBe(from);
+      expect((await steps()).slice(0, 5)).toEqual([
+        'run proxy tar -C /data -x',
+        'up postgres',
+        'run backup restore 20261224T080000Z',
+        'build',
+        'up --wait-timeout 3600 --remove-orphans',
+      ]);
+    });
+
+    it('puts one in the place of what there is only when somebody says so', async () => {
+      await install();
+      const before = await settings();
+      const from = await copied();
+      const asked = await ambar(['restore', from]);
+      expect(asked.out).toContain('in the place of all that Ámbar has now');
+      expect(asked.out).toContain('Nothing was changed.');
+      expect(asked.code).toBe(1);
+      expect(await settings()).toEqual(before);
+
+      const { code } = await ambar(['restore', from, '--replace']);
+      expect(code).toBe(0);
+      expect(await settings()).toMatchObject({
+        AMBAR_HOST: 'old.lan',
+        SESSION_SECRET: 'of-the-copy',
+        // The database that there is has its own.
+        DATABASE_PASSWORD: before['DATABASE_PASSWORD'],
+        BACKUP_DIR: copies(),
+      });
+      expect(await exists('.env.before-restore')).toBe(true);
+      // Nobody writes in the database meanwhile.
+      const done = await steps();
+      expect(done.indexOf('stop proxy web server backup')).toBeGreaterThan(0);
+    });
+
+    it('does not start with a database that could not be brought back', async () => {
+      const from = await copied();
+      await write('bad-copy', '');
+      const { code, out } = await ambar(['restore', from]);
+      expect(code).toBe(1);
+      expect(out).toContain('The database is not whole');
+      expect((await steps()).at(-1)).toBe('run backup restore 20261224T080000Z');
+    });
+
+    it.each([['a copy of a newer version', '999_of-the-future', 'is of a newer version of Ámbar']])(
+      'does not bring %s',
+      async (_what, migration, says) => {
+        const { code, out } = await ambar(['restore', await copied(undefined, migration)]);
+        expect(code).toBe(1);
+        expect(out).toContain(says);
+        expect(await exists('.env')).toBe(false);
+      },
+    );
+
+    it('says what is missing to bring one back', async () => {
+      expect((await ambar(['restore'])).out).toContain('Say where the copies are');
+      expect((await ambar(['restore', '/nowhere'])).out).toContain('Say where the copies are');
+      const from = await copied();
+      const other = await ambar(['restore', from, '--copy', '20200101T000000Z']);
+      expect(other.out).toContain('There is no copy 20200101T000000Z');
+      await rename(join(from, 'copies'), join(from, 'other'));
+      expect((await ambar(['restore', from])).out).toContain('There is no copy');
+      expect(await exists('.env')).toBe(false);
+    });
   });
 
   it('passes the rest to the command of the accounts and to Docker Compose', async () => {

@@ -2,7 +2,7 @@
 
 **English** | [Español](INSTALL.es.md)
 
-One command puts Ámbar on a Linux machine, with HTTPS from the first minute and secrets that nobody else has. It asks three questions and ends with a link to create your account.
+One command puts Ámbar on a Linux machine, with HTTPS from the first minute and secrets that nobody else has. It asks four questions and ends with a link to create your account.
 
 To look at it first, [the demo](https://davidrampari.github.io/ambar-siem/) runs in the browser and needs nothing. To try it on a laptop or to change its code, see [Quick start](../README.md#quick-start).
 
@@ -10,6 +10,7 @@ To look at it first, [the demo](https://davidrampari.github.io/ambar-siem/) runs
 
 - **A Linux machine that is always on,** physical or virtual, with 2 cores, 4 GB of memory and an SSD.
 - **Disk for the events.** Thirty-five machines write about 10 GB each month, so 90 days of them are 30 GB ([CAPACITY.md](CAPACITY.md)).
+- **Somewhere else for the copies:** another disk or a folder of the network, with a tenth of that ([Copies](#copies)).
 - **Docker Engine with its compose plugin,** from [its official page](https://docs.docker.com/engine/install/), and `git`.
 - **The ports 443 and 80,** which the computers that open the dashboard and the machines that send their logs have to reach. Nothing else is open.
 - **A name for it,** such as `siem.company.lan`, in the DNS of the network. An address works too, but on the day that it changes every machine has to be told the new one.
@@ -28,6 +29,7 @@ The questions:
 1. **How is it going to be opened?** The name, or the address of the machine.
 2. **Can everybody on the Internet reach it?** It asks this only for a name that could be public, to know who signs its certificate ([Its certificate](#its-certificate)).
 3. **How many days of events are kept?** The older ones leave by themselves. Without a limit the disk fills one day.
+4. **Where does the copy of each night go?** A folder of this machine, better if it is of another disk or of the network ([Copies](#copies)).
 
 The first time takes some minutes, because it builds Ámbar on your machine. Then it shows a link:
 
@@ -42,7 +44,7 @@ Open it at once and choose a user name and a password. Until somebody does, whoe
 Everything can also be said in the same line, and then it asks nothing. `./deploy/ambar help` has all the options:
 
 ```bash
-sudo ./deploy/ambar install --host siem.company.lan --days 180
+sudo ./deploy/ambar install --host siem.company.lan --days 180 --copies /mnt/nas/ambar
 ```
 
 ## Its certificate
@@ -96,12 +98,13 @@ The dashboard says what is left to do:
 | Variable | What it does |
 | --- | --- |
 | `EVENT_RETENTION_DAYS` | how many days of events are kept |
+| `BACKUP_DIR`, `BACKUP_TIME`, `BACKUP_KEEP_DAYS` | where the copies go, at which hour of this machine, and for how many days they stay |
 | `EVENT_ARCHIVE_DIR` | a folder of this machine for the days that leave, as compressed files that can come back. The user 1000 has to be able to write in it |
 | `REQUIRE_SECOND_FACTOR` | `administrators` or `everybody`: whose accounts have to have one |
 | `METRICS_TOKEN` | lets Prometheus read how Ámbar is ([SECURITY.md](SECURITY.md#whether-it-works)) |
 | `AMBAR_HOST` | another name for it. The machines that send logs keep the old one until you add them again |
 
-**A new version.** It is built first, and what was running stops only for some seconds. Those who send logs keep them meanwhile:
+**A new version.** It is built first, and what was running stops only for some seconds. Those who send logs keep them meanwhile. When it changes the database it takes a copy before, and without a good one it does not go on:
 
 ```bash
 cd /opt/ambar
@@ -109,23 +112,7 @@ sudo git pull
 sudo ./deploy/ambar apply
 ```
 
-**A copy, before a new version and now and then.** Three things: the database, the authority that signs the certificate, which every machine that sends logs knows, and `deploy/.env`, without which what is encrypted in the database cannot be read. The three have secrets, so keep them where nobody else gets, and in another machine:
-
-```bash
-sudo ./deploy/ambar compose exec -T postgres pg_dump -U ambar -Fc ambar > ambar.dump
-sudo ./deploy/ambar compose exec -T proxy tar -C /data -c caddy > ambar-certificates.tar
-sudo cp deploy/.env ambar.env
-```
-
-**Bring a copy back in another machine,** which has Ámbar in `/opt/ambar` and has not installed it. The machines that send logs do not notice, if the name of before leads to this one:
-
-```bash
-sudo cp ambar.env deploy/.env
-sudo ./deploy/ambar compose run --rm --no-deps -T proxy tar -C /data -x < ambar-certificates.tar
-sudo ./deploy/ambar compose up --detach --wait postgres
-sudo ./deploy/ambar compose exec -T postgres pg_restore -U ambar -d ambar --clean --if-exists --exit-on-error < ambar.dump
-sudo ./deploy/ambar apply
-```
+To go back to the version of before, bring back that copy with it: `sudo git checkout <the commit of before>` and `sudo ./deploy/ambar restore --replace`.
 
 **Nobody can enter.** From the server, a temporary password for an account, or its second factor off:
 
@@ -138,6 +125,37 @@ sudo ./deploy/ambar accounts second-factor-off ana.torres
 **Stop it and start it.** `sudo ./deploy/ambar compose stop` and `sudo ./deploy/ambar compose start`. When the machine restarts, Ámbar starts by itself.
 
 **Remove it.** `sudo ./deploy/ambar compose down` takes it away and leaves the data. With `--volumes` after `down` the data goes too, for ever.
+
+## Copies
+
+Each night, at 03:00, Ámbar takes a copy of everything: the events, the alerts, the accounts, the rules, the settings and the certificates. Then it brings it back in a database of its own, which goes away, and counts every table. A copy that nobody has brought back is only a hope.
+
+- **It takes little.** A day of events is written once, and the copies share it. So a night costs a day of events and a minute or two, whatever the history has, and all of the copies together take a tenth of the database.
+- **Each night it brings back** all but the events, the days of events that are new and one of the others, another each night. The rest of the files are compared with their SHA-256.
+- **It says how it went.** The page **Health** has the last good one. When one is not good, or there is none for a day and a half, it says why, and an hour later there is an alert, which goes where the others do.
+- **They stay for 14 days,** one of each day. The last good one never goes.
+
+**Put them in another place.** The folder that comes by itself, `/var/backups/ambar`, is of the same machine, and with a disk that breaks both go. `BACKUP_DIR` can be another disk or a folder of the network that this machine has mounted. When it is not mounted, the copy says so instead of writing in the empty folder that is left. To take them further, copy that folder with what you use for the rest: its files do not change once they are written.
+
+**They have every secret.** Whoever can read the folder has the events, the hashes of the passwords and the keys of what is encrypted. Leave it to `root`, and encrypt what goes out of your network.
+
+**Take one now:** `sudo ./deploy/ambar backup`.
+
+### Bring one back
+
+In a new machine, with Docker and the folder of the copies at hand:
+
+```bash
+sudo git clone https://github.com/DavidRamPari/ambar-siem.git /opt/ambar
+cd /opt/ambar
+sudo ./deploy/ambar restore /mnt/nas/ambar
+```
+
+It is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder.
+
+In the machine where Ámbar is, `sudo ./deploy/ambar restore` puts the last copy in the place of all that there is now, and asks before. `--copy 20261224T080000Z` brings another one, by the name of its folder in `copies/`.
+
+Every ten million events take some minutes. Without Ámbar, the files are of `pg_dump`, and the `pg_restore` of PostgreSQL 16 can read them.
 
 ## What is open
 
@@ -157,6 +175,7 @@ Begin with `sudo ./deploy/ambar check`. It says what is wrong, and where to look
 | The browser does not trust the certificate | [Its certificate](#its-certificate) |
 | An empty page, or an error of the certificate, with another name | It answers only to the name that you gave it. Change `AMBAR_HOST` and run `apply` |
 | The link says that its code is not the one | Copy the whole link again, from `sudo ./deploy/ambar check` |
+| The copy is not good | `sudo ./deploy/ambar compose logs backup` has the reason. The most common ones are a disk that is not mounted and one that is full |
 | A machine does not appear | In that machine, `curl --cacert /var/lib/fluent-bit/centinela/centinela-ca.crt https://siem.company.lan/api/health` has to answer `ok`. If it does, look at the log of Fluent Bit |
 | Events with another hour | The clock or the time zone of that machine. The page Health says which one |
 

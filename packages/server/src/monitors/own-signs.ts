@@ -1,12 +1,13 @@
 /**
- * Four monitors about Ámbar itself (S46, ARCHITECTURE §7.1): its disk is about to fill, more
- * arrives than it can take, most of what a host sends is lost, and what a host sends says another
- * hour. What each one looks at is written down each minute with its sample (health/signs.ts), so
+ * Five monitors about Ámbar itself (S46, S45, ARCHITECTURE §7.1): its disk is about to fill, more
+ * arrives than it can take, most of what a host sends is lost, what a host sends says another
+ * hour, and there is no good copy of the database. What each one looks at is written down each minute with its sample (health/signs.ts), so
  * when it began is known also after the server starts again, and there is one alert for each time
  * that it happens.
  */
 import type { MonitorMeta } from '@centinela/shared';
 import {
+  COPIES_SIGN,
   DISK_LOW_SIGN,
   INGEST_BUSY_SIGN,
   LATE_SIGN,
@@ -77,6 +78,20 @@ export const HOST_LATE: MonitorMeta = {
   ...NO_ATTACK,
 };
 
+export const COPIES_FAILING: MonitorMeta = {
+  id: 'centinela-copies-failing',
+  level: 'medium',
+  title: {
+    en: 'There is no good copy of the last day',
+    es: 'No hay una copia buena del último día',
+  },
+  description: {
+    en: 'The last copy of the database was not taken, or it was taken and could not be brought back. Nothing is lost yet, but if this machine breaks, what arrived since the last good copy goes with it. The Health page says what went wrong and when the last good one was.',
+    es: 'La última copia de la base de datos no se tomó, o se tomó y no se pudo traer de vuelta. Todavía no se perdió nada, pero si esta máquina se rompe, se va con ella lo que llegó desde la última copia buena. La página Estado dice qué salió mal y de cuándo es la última buena.',
+  },
+  ...NO_ATTACK,
+};
+
 /**
  * The monitor of each sign, and how many minutes it has to last: what passes by itself is not worth
  * an alert.
@@ -86,7 +101,10 @@ const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = 
   [INGEST_BUSY_SIGN, { meta: INGEST_BUSY, minutes: 60 }],
   [UNREAD_SIGN, { meta: LINES_UNREAD, minutes: 30 }],
   [LATE_SIGN, { meta: HOST_LATE, minutes: 60 }],
+  [COPIES_SIGN, { meta: COPIES_FAILING, minutes: 60 }],
 ]);
+
+export const OWN_SIGNS: readonly MonitorMeta[] = [...MONITOR_OF.values()].map(({ meta }) => meta);
 
 /**
  * A candidate for each sign that has lasted long enough and has no alert yet. `lastRaised` is when

@@ -3,7 +3,7 @@
  * Each sign has a name that is written down with the sample of its minute: since when it is there
  * can be told also after the server starts again.
  */
-import type { Disk, Late, Unread } from '@centinela/shared';
+import type { CopyProblem, Disk, Late, Unread } from '@centinela/shared';
 import type { RetentionPolicy } from '../db/event-days.js';
 import type { SenderState } from '../pipeline/orchestrator.js';
 import type { StreamKind } from '../pipeline/types.js';
@@ -178,12 +178,45 @@ export function lateHosts(
   );
 }
 
+// ---- the copies --------------------------------------------------------------------------
+
+/** One that deploy/backup.sh took, or tried to. */
+export interface CopyRow {
+  at: Date;
+  problem: CopyProblem | null;
+  events: number;
+  bytes: number;
+}
+/** The last one, and the last one that was good, which can be the same. */
+export interface Copies {
+  last: CopyRow | null;
+  good: CopyRow | null;
+}
+
+/** There is one each day, and a machine can be off at that hour. */
+const COPY_LATE_MS = 36 * 60 * MINUTE_MS;
+
+/**
+ * What is wrong with the copies, or null. Where nobody ever took one it is not something that
+ * broke: it is something that nobody has set, and the page says so in another place.
+ */
+export function copiesProblem(
+  { last, good }: Copies,
+  now: Date,
+): { why: CopyProblem | null; goodAt: Date | null } | null {
+  if (last === null) return null;
+  const goodAt = good?.at ?? null;
+  if (last.problem !== null) return { why: last.problem, goodAt };
+  return now.getTime() - last.at.getTime() > COPY_LATE_MS ? { why: null, goodAt } : null;
+}
+
 // ---- their names ---------------------------------------------------------------------------
 
 export const DISK_LOW_SIGN = 'disk_low';
 export const INGEST_BUSY_SIGN = 'ingest_busy';
 export const UNREAD_SIGN = 'lines_unread';
 export const LATE_SIGN = 'hosts_late';
+export const COPIES_SIGN = 'copies_failing';
 
 /** One log of one host. */
 type Log = Pick<Unread, 'host' | 'source'>;
