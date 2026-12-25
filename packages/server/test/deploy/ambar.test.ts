@@ -608,6 +608,23 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect((await steps()).at(-1)).toBe('run backup restore 20261224T080000Z');
     });
 
+    it('goes back to the last copy that this version can read, and says that there are newer ones', async () => {
+      // To go back to the version of before, the guide says `restore` after the checkout. With a
+      // night in between, the last copy is one that the newer version took.
+      const from = await copied('20261223T080000Z');
+      await copied('20261224T080000Z', '999_of-the-future');
+      const { code, out } = await ambar(['restore', from]);
+      expect(out).toContain('There are newer copies, which a newer version of Ámbar took');
+      expect(out).toContain('Everything is as it was on 2026-12-23 08:00 UTC.');
+      expect(code).toBe(0);
+      expect(await steps()).toContain('run backup restore 20261223T080000Z');
+      // Asked for by its name, the other one is refused, and it says which one can be read.
+      const asked = await ambar(['restore', from, '--copy', '20261224T080000Z']);
+      expect(asked.code).toBe(1);
+      expect(asked.out).toContain('is of a newer version of Ámbar');
+      expect(asked.out).toContain('./deploy/ambar restore --copy 20261223T080000Z');
+    });
+
     it.each([['a copy of a newer version', '999_of-the-future', 'is of a newer version of Ámbar']])(
       'does not bring %s',
       async (_what, migration, says) => {

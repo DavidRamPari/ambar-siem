@@ -151,6 +151,17 @@ newest_copy() {
   { find "$1/copies" -mindepth 1 -maxdepth 1 -type d -name '2*Z' 2>/dev/null || true; } | sort | tail -n 1 | sed 's#.*/##'
 }
 
+# readable_copy <folder>: the name of its last good copy that this version of Ámbar can read, or
+# nothing. The copies that a newer version took have changes of the database that this one lacks.
+readable_copy() {
+  local name
+  while read -r name; do
+    [ -f "$HERE/../packages/server/migrations/$(cat "$1/copies/$name/migration" 2>/dev/null).sql" ] || continue
+    printf '%s' "$name"
+    return
+  done < <({ find "$1/copies" -mindepth 1 -maxdepth 1 -type d -name '2*Z' 2>/dev/null || true; } | sort -r | sed 's#.*/##')
+}
+
 # When a copy was taken, from its name: 2026-12-25 08:00 UTC.
 date_of() { printf '%s-%s-%s %s:%s UTC' "${1:0:4}" "${1:4:2}" "${1:6:2}" "${1:9:2}" "${1:11:2}"; }
 
@@ -559,7 +570,7 @@ leave_known_settings() {
 
 # Everything as it was when the copy was taken: the database, the settings and the certificates.
 restore_ambar() {
-  local folder='' name='' replace='' installed='' copy password='' copies='' port odd
+  local folder='' name='' replace='' installed='' copy password='' copies='' port odd readable newer=''
   while [ $# -gt 0 ]; do
     case $1 in
       --copy)
@@ -582,14 +593,30 @@ restore_ambar() {
   folder=$(cd "${folder:-/nowhere}" 2>/dev/null && pwd) || fail \
     "Say where the copies are: ./deploy/ambar restore <folder>" \
     "Di dónde están las copias: ./deploy/ambar restore <carpeta>"
-  name=${name:-$(newest_copy "$folder")}
+  # Whoever goes back to the version of before finds, after a night, copies that the newer one took.
+  readable=$(readable_copy "$folder")
+  if [ -z "$name" ]; then
+    name=$(newest_copy "$folder")
+    if [ -n "$readable" ] && [ "$readable" != "$name" ]; then
+      name=$readable
+      newer=1
+    fi
+  fi
   copy=$folder/copies/$name
   if [ -z "$name" ] || [ ! -r "$copy/files.sha256" ]; then
     fail "There is no copy $name in $folder that can be read." "No hay una copia $name en $folder que se pueda leer."
   fi
-  [ -f "$HERE/../packages/server/migrations/$(cat "$copy/migration").sql" ] || fail \
-    "That copy is of a newer version of Ámbar. Bring that one first: git pull" \
-    "Esa copia es de una versión más nueva de Ámbar. Trae primero esa: git pull"
+  if [ ! -f "$HERE/../packages/server/migrations/$(cat "$copy/migration").sql" ]; then
+    [ -n "$readable" ] || fail \
+      "That copy is of a newer version of Ámbar, and so are the ones before it. Bring that version first: git pull" \
+      "Esa copia es de una versión más nueva de Ámbar, y las anteriores también. Trae primero esa versión: git pull"
+    fail \
+      "That copy is of a newer version of Ámbar. Bring that version first: git pull. The last one that this version can read is of $(date_of "$readable"): ./deploy/ambar restore --copy $readable" \
+      "Esa copia es de una versión más nueva de Ámbar. Trae primero esa versión: git pull. La última que esta versión puede leer es del $(date_of "$readable"): ./deploy/ambar restore --copy $readable"
+  fi
+  [ -z "$newer" ] || title \
+    "There are newer copies, which a newer version of Ámbar took and this one cannot read. The last one that it can read is of $(date_of "$name")." \
+    "Hay copias más nuevas, que tomó una versión más nueva de Ámbar y esta no puede leer. La última que puede leer es del $(date_of "$name")."
   # What is looked at is what is used, also when somebody changes it in that folder meanwhile.
   SETTINGS_OF_COPY=$(mktemp)
   trap 'rm -f "$SETTINGS_OF_COPY"' EXIT
