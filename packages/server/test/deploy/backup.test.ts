@@ -337,29 +337,40 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
   });
 
   it('takes the first one when it starts, and none when there is one of today', async () => {
-    const watch = async (until: () => Promise<boolean>) => {
-      const child = spawn(script, ['daily'], {
-        env: environment({ BACKUP_FIRST_WAIT: '0', BACKUP_TIME: '03:00' }),
-      });
+    // It asks for the time of the next one when it has nothing else to do. Being told to stop
+    // then, with the copy that it was waiting for already done, is not an error.
+    const programs = join(folder, 'programs');
+    const waiting = join(folder, 'waiting');
+    await mkdir(programs);
+    await writeFile(
+      join(programs, 'date'),
+      `#!/bin/sh
+case "$*" in *today*) : >"$WAITING"; sleep 1 ;; esac
+PATH=\${PATH#*:} exec date "$@"
+`,
+      { mode: 0o755 },
+    );
+    const start = async () => {
+      await rm(waiting, { force: true });
+      const env = environment({ BACKUP_FIRST_WAIT: '0', BACKUP_TIME: '03:00', WAITING: waiting });
+      const child = spawn(script, ['daily'], { env: { ...env, PATH: `${programs}:${env.PATH}` } });
       let said = '';
       child.stderr.on('data', (chunk: Buffer) => (said += chunk.toString()));
       const ended = new Promise<number | null>((resolve) => child.on('exit', resolve));
-      while (!(await until()) && child.exitCode === null) {
+      while (!existsSync(waiting) && child.exitCode === null) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
       child.kill('SIGTERM');
-      return { code: await ended, said: () => said };
+      return { code: await ended, said };
     };
+    const taken = async () =>
+      (await pool.query<{ problem: string | null }>('SELECT problem FROM backups')).rows;
     await pool.query('DELETE FROM backups');
-    const first = await watch(async () => (await last()) !== undefined);
-    expect(first.code).toBe(0);
-    expect(await last()).toMatchObject({ problem: null });
-    const { rows } = await pool.query<{ n: string }>('SELECT count(*) AS n FROM backups');
-    let looks = 0;
-    const second = await watch(() => Promise.resolve((looks += 1) > 20));
-    expect(second.said()).toContain('a copy each day at 03:00');
-    expect((await pool.query<{ n: string }>('SELECT count(*) AS n FROM backups')).rows).toEqual(
-      rows,
-    );
+    expect(await start()).toMatchObject({ code: 0 });
+    expect(await taken()).toEqual([{ problem: null }]);
+    const again = await start();
+    expect(again.said).toContain('a copy each day at 03:00');
+    expect(again.code).toBe(0);
+    expect(await taken()).toEqual([{ problem: null }]);
   });
 });
