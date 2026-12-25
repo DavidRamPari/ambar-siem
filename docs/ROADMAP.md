@@ -27,7 +27,7 @@ Each session is one branch and one pull request with its own paths, acceptance c
 1. **Contract before code.** A phase opens with a session that writes the data model, the endpoints and the decisions of that phase into the architecture. The other sessions build against that contract, so several can run in parallel.
 2. **Independent review.** A session that touches authentication, isolation between organizations, input from the network or rules written by users is reviewed by a second session that did not write the code and only looks for flaws.
 3. **Real data closes a phase.** Every phase ends with a run on real machines. A phase that only passes on generated data is not closed.
-4. **Gates that cannot drop.** The 19 demo scenarios, the SigmaHQ regression samples, the rule lint without new findings, and the full check sequence in a fresh clone on two CPUs. The benchmark is measured again when a phase closes.
+4. **Gates that cannot drop.** The 24 demo scenarios, the SigmaHQ regression samples, the rule lint without new findings, and the full check sequence in a fresh clone on two CPUs. The benchmark is measured again when a phase closes.
 
 Each phase ends with a version tag and its release notes.
 
@@ -43,6 +43,8 @@ Each phase ends with a version tag and its release notes.
 | 0.8 | Phase 5 | Look after several organizations from one installation |
 | 0.9 | Phase 6 | Install and operate it without help |
 | 1.0 | Phase 6 and a stable pilot | Run it in production with backups, upgrades and a security review |
+
+What a phase builds can come in a version before the one that closes it. Version 0.3 has all of phase 3.
 
 ## Phase 1 — real ingestion (0.2)
 
@@ -63,7 +65,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** Centinela receives events for seven days in a row from a Windows machine, a Linux server and a third source (a firewall or Microsoft 365), the number of events sent equals the number stored, and alerts appear as the events arrive.
 
-**Closed** with the events of 9 to 15 December 2026 ([notes of 0.2](releases/0.2.0.md#checked-with-real-data)).
+**Closed** with the events of 9 to 15 December 2026 ([notes of 0.2](releases/0.2.0.md#checked-with-real-data)). Microsoft gives no total to compare with, so what was counted is what the two machines sent. S14b (the systemd journal of a host), S14c (more logs of a Windows host) and S15b (Linux on a real machine) were added on the way. Google Workspace is not built.
 
 **Out of this phase.** An agent of its own, AWS and other clouds (they enter when a pilot needs them), and any response action on a host.
 
@@ -75,6 +77,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 | --- | --- | --- |
 | S49 | The design contract, before any code: who looks at each screen and to decide what; the principles taken from published guidance on dense interfaces used for hours, each with its source; the brand (whether the name can be told apart from other security products, the mark, the palette of the light and dark themes, the type, and the voice of the texts in Spanish and English); and the main screens as mock-ups in at least two directions. It can run during the seven days that close phase 1 | David chooses a direction from the mock-ups; every pair of colors in use is measured against WCAG 2.2 AA; the document names each decision of S7b it replaces |
 | S50 | The design system in code (tokens and components) and every existing screen moved to it, in both themes and both languages | Each screen photographed before and after, at desktop and phone widths; automated accessibility checks on every page; someone who has not seen the new design triages an alert, investigates it and adds a host, and what slowed them down is recorded; no gate drops |
+
+**Closed** with version 0.3, after a review of every screen (S50b). The same version brought a demo on the web (S51).
 
 **Out of these sessions.** New features: a screen changes how it looks and how it is ordered, not what it does.
 
@@ -116,6 +120,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** a pilot has run with the rules enabled for two weeks and a person can review the day's alerts in half an hour.
 
+**Built,** in version 0.3: S24 to S31, with S21b (why an alert was triggered), S30b and S30c (the rest of Sigma 2.1, and an engine of its own for the regular expressions) and S52 (the response guides that were missing). It is open until those two weeks.
+
 **Out of this phase.** Machine learning and behavioural anomaly detection, on purpose: rules that can be explained come first.
 
 ## Phase 4 — cases and response (0.5)
@@ -133,6 +139,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** an incident, real or a drill, is handled from start to finish inside Centinela.
 
+**Built,** after version 0.3: S32 to S36. S37 is not.
+
 **Out of this phase.** Isolating hosts or stopping processes remotely, which needs a privileged agent.
 
 ## Phase 5 — several organizations and security (0.8)
@@ -148,6 +156,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 | S42 | A full security review: a new threat model and a session that only attacks authentication, isolation and ingestion | A list of findings, each with its fix and regression test |
 
 **Closes when** two test organizations share an installation, the review of S42 leaves no high finding open, and an outside person has run a penetration test before the first paying customer of a hosted version.
+
+**Built,** after version 0.3: S40 and S41, for one organization. S38, S39 and S42 are not.
 
 **Out of this phase.** Automatic billing and federation between installations.
 
@@ -165,6 +175,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 | S48 | Sizing: hosts against CPU, memory and disk with the final measurements, and separate processes if needed | A load test at twice the target for 24 hours |
 
 **Closes when** someone outside the project installs Centinela from the documentation alone, connects two machines and gets their first alert, and the pilot's installation has been upgraded twice without incident.
+
+**Built,** after version 0.3: S43 to S47. S48 is not. The images are not signed nor published yet (S44), and nobody outside the project has installed it.
 
 **Out of this phase.** Kubernetes, multi-node high availability and running a cloud service.
 
