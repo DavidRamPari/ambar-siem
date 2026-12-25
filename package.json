@@ -1,6 +1,6 @@
 {
   "name": "centinela",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Lightweight, open-source SIEM: Sigma detection, correlation and a bilingual dashboard.",
   "license": "AGPL-3.0-only",

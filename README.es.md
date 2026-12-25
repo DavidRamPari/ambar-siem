@@ -9,7 +9,7 @@
 
 [English](README.md) | **Español**
 
-Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de equipos de red como los firewalls FortiGate y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 3,090 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con tres comandos.
+Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de equipos de red como los firewalls FortiGate y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 3,094 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con tres comandos, o puedes **[abrir la demo](https://davidrampari.github.io/ambar-siem/)**, que corre en tu navegador sin instalar nada.
 
 ![El Resumen: alertas nuevas por severidad y las primeras que conviene revisar](docs/screenshots/overview.png)
 
@@ -19,15 +19,19 @@
 
 ## Qué es y qué no es
 
-Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes, ni clústeres, ni cuentas por analista, y lee diez tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas. El proyecto se llamó Centinela hasta diciembre de 2026, y el código todavía usa ese nombre por dentro: el repositorio, los paquetes, la configuración y la base de datos.
+Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes ni clústeres, y lee diez tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas. El proyecto se llamó Centinela hasta diciembre de 2026, y el código todavía usa ese nombre por dentro: los paquetes, la configuración y la base de datos.
 
 ## Puntos destacados
 
-**Un motor Sigma escrito desde cero.** Corre 3,061 de las 3,063 reglas de SigmaHQ incluidas en el repositorio, 461 de ellas sobre amenazas recientes, y las 27 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y la especificación completa de correlaciones de Sigma 2.1.0: conteos, sumas, promedios, percentiles, secuencias, encadenamiento y ausencia, que es lo que dejó de pasar. No admite el modificador `expand`, las condiciones de agregación ni `near`, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en RE2, en tiempo lineal. Con un índice de literales y un prefiltro evalúa **128,690 eventos/s** en una mezcla de Linux y web y **12,949 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,368 reglas (un solo hilo, máquina virtual en la nube con 2 vCPU Intel Xeon a 2.10 GHz, Node.js 22.23.5). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
+**Un motor Sigma escrito desde cero.** Corre 3,061 de las 3,063 reglas de SigmaHQ incluidas en el repositorio, 461 de ellas sobre amenazas recientes, y las 31 reglas propias de Ámbar ([informe de reglas](docs/rules-report.md)): modificadores de valor desde `contains` hasta `windash`, `base64offset`, `re`, `cidr`, `fieldref` y comparaciones numéricas, la gramática completa de condiciones, el enrutamiento por `logsource` y la especificación completa de correlaciones de Sigma 2.1.0: conteos, sumas, promedios, percentiles, secuencias, encadenamiento y ausencia, que es lo que dejó de pasar. No admite el modificador `expand`, las condiciones de agregación ni `near`, y marca como no soportada cualquier regla que los use. Las expresiones regulares de las reglas corren en un motor propio de Ámbar, en un tiempo que solo depende del largo del texto. Con un índice de literales y un prefiltro evalúa **134,807 eventos/s** en una mezcla de Linux y web y **21,626 eventos/s** en creación de procesos de Windows, donde cada evento pasa por 1,368 reglas (un solo hilo, máquina virtual en la nube con 2 vCPU Intel Xeon a 2.30 GHz, Node.js 22.23.5). Diseño, semántica y benchmark: [docs/DETECTION.md](docs/DETECTION.md) (en inglés).
+
+**Meses de historia, y todo se encuentra al momento.** Los eventos se dividen por día y los días viejos salen solos, a archivos comprimidos si quieres poder traerlos de vuelta. Un millón de eventos ocupa 0.95 GB con sus índices. Un solo cuadro busca en todo lo que dice un evento (`user:root not ip:10.0.0.0/8`), y cualquier regla se puede correr sobre lo que ya está guardado. Con 31 millones de eventos en un contenedor con dos núcleos y 3 GB de memoria, en una laptop de 2019, buscar una palabra, un valor o una dirección tarda menos de una décima de segundo ([docs/CAPACITY.md](docs/CAPACITY.md), en inglés).
+
+**Alertas que dicen por qué, y reglas que puedes cambiar.** Una alerta muestra lo que busca su regla junto a lo que dice el evento, de quién trata y qué hacer. Una página suma las alertas abiertas de cada host, usuario y dirección, para saber dónde mirar primero. Lo que es normal en tu red es una excepción, con un motivo, un autor y una fecha de fin. En el panel se pueden escribir reglas y probarlas con los últimos días antes de encenderlas, cada evento se compara con listas de direcciones, nombres y archivos peligrosos, y la página de ATT&CK dice qué reglas no tienen logs que mirar y qué conectar para ellas.
 
 **Calidad de detección medida contra la verdad de referencia.** Un generador con semilla escribe tres días de logs de una empresa ficticia con 24 escenarios de ataque etiquetados (fuerza bruta, password spraying, inyección SQL, sondeos de Log4Shell, una webshell, PowerShell codificado, LOLBins, volcado de credenciales y más). La prueba de punta a punta y `npm run demo` detectan **24/24 escenarios**, y el tráfico de fondo no genera **ninguna alerta alta ni crítica**. Con las muestras de regresión de SigmaHQ: **476 de 493 eventos coinciden y pasan 454 de 457 archivos**. Cómo se mide: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
-**Un paquete de contenido bilingüe.** Todas las reglas de SigmaHQ incluidas salvo seis, y todas las reglas de Ámbar salvo las siete de Microsoft 365, tienen una guía de investigación en español y en inglés (qué detecta, por qué importa, pasos de clasificación, falsos positivos, pasos de respuesta), que se muestra junto a la alerta con la etiqueta "Generada con IA — revísala antes de usarla". Las guías traen eventos de prueba que el motor valida: **pasan 11,603 de 11,621 casos (99.8 %)** para 2,979 reglas de SigmaHQ ([informe](docs/content-pack-report.md)) y **52 de 52** para las reglas de Ámbar ([informe](content/centinela-report.md)); `npm test` los conserva como suite de regresión.
+**Un paquete de contenido bilingüe.** Todas las reglas de SigmaHQ incluidas salvo tres, y todas las de Ámbar, tienen una guía de investigación en español y en inglés (qué detecta, por qué importa, pasos de clasificación, falsos positivos, pasos de respuesta), que se muestra junto a la alerta con la etiqueta "Generada con IA — revísala antes de usarla". Las guías traen eventos de prueba que el motor valida: **pasan 11,914 de 11,932 casos (99.8 %)** para 3,058 reglas de SigmaHQ ([informe](docs/content-pack-report.md)) y **94 de 94** para las reglas de Ámbar ([informe](content/centinela-report.md)); `npm test` los conserva como suite de regresión.
 
 **Seguridad desde el diseño.** Las líneas de log las escriben las mismas personas que Ámbar vigila, así que el [modelo de amenazas](docs/THREAT_MODEL.md) trata cada campo como hostil:
 
@@ -39,7 +43,7 @@
 
 La guía para operadores es [docs/SECURITY.md](docs/SECURITY.md) (en inglés).
 
-**Prácticas de ingeniería.** TypeScript en modo estricto con zod en cada frontera; 2,655 pruebas en 156 archivos (Vitest, Supertest contra un PostgreSQL real, React Testing Library); CI en cada pull request (lint, typecheck, migraciones, pruebas, build); y un registro de decisiones por cada sesión ([docs/decisions](docs/decisions)).
+**Prácticas de ingeniería.** TypeScript en modo estricto con zod en cada frontera; 4,595 pruebas en 242 archivos (Vitest, Supertest contra un PostgreSQL real, React Testing Library); CI en cada pull request (lint, typecheck, migraciones, pruebas, build); y un registro de decisiones por cada sesión ([docs/decisions](docs/decisions)).
 
 **Un dataset público.** El mismo generador cubrió todas las carpetas de reglas de SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` y `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) reúne guías bilingües para **3,784 de 3,804 reglas**; el motor de Ámbar comprobó sus eventos de prueba en todas las reglas que soporta, y **pasan 14,660 de 14,661 casos (99.9 %)**. El que falla reveló una regla de SigmaHQ que ningún evento puede activar; SigmaHQ incorporó el arreglo ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
 
@@ -76,10 +80,10 @@ docker compose up -d --build --wait    # PostgreSQL, API y panel; termina cuando
 npm run demo                           # tres días de logs de demostración por el pipeline de detección
 ```
 
-`npm run demo` termina así (desde un clon nuevo, 2026-12-23):
+`npm run demo` termina así (desde un clon nuevo, 2026-12-24):
 
 ```text
-  total: 204428 events, 0 rejected, 71 alerts created, 0 updated in 28.9 s (7064 events/s)
+  total: 205142 events, 0 rejected, 71 alerts created, 2 updated in 24.5 s (8373 events/s)
   alerts by level: critical 4, high 31, medium 27, low 7, informational 2
 ...
 detected 24/24 scenarios
@@ -133,6 +137,9 @@ npm run dev                            # API en :3000 (modo watch), panel en htt
 | `npm run content:validate` | pasa cada caso de prueba del paquete de contenido por el motor y escribe el informe |
 | `npm run rules:lint [-- --rules-dir <ruta>]` | busca condiciones Sigma que nunca pueden cumplirse, en `rules/` o en cualquier carpeta de reglas Sigma ([docs/DETECTION.md](docs/DETECTION.md#rule-lint)) |
 | `npm run rules:update` | trae la última versión de las reglas de SigmaHQ y dice qué cambió ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
+| `npm run countries:update` | trae la base de datos gratuita de DB-IP, que dice en qué país está una dirección |
+| `npm run capacity` | genera meses de eventos, los carga y mide la ingesta, el disco y las búsquedas ([docs/CAPACITY.md](docs/CAPACITY.md)) |
+| `npm run demo:online -- --base /ruta/` | construye el panel como una página con datos inventados que no necesita servidor, como la demo en línea |
 | `npm run hash-password` · `npm run audit` | hash argon2id de la contraseña de administrador · `npm audit --audit-level=high` |
 | `npm run accounts -- <orden>` | las cuentas, desde el servidor, para cuando nadie puede entrar ([docs/SECURITY.md](docs/SECURITY.md#second-factor)) |
 
@@ -179,14 +186,14 @@ docker compose up -d --wait postgres
 npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run build
 ```
 
-`npm test` ejecuta 2,655 pruebas en 156 archivos de los cinco paquetes; cada prueba de base de datos crea un esquema desechable. Cubren cada tipo de mensaje de los parsers, cada modificador y construcción de la gramática, las ventanas de correlación en sus límites, cada endpoint de la API con su validación y paginación, la autenticación (bloqueo, CSRF, los dos modos de cookies, un `401` en cada ruta protegida), los 24 escenarios de punta a punta, las muestras de regresión de SigmaHQ, los casos del paquete de contenido y el panel (paridad de claves de i18n, cadenas hostiles mostradas como texto, navegación con teclado, contraste, la Content Security Policy). La CI ejecuta la misma secuencia en el runner de dos CPU de GitHub ([`ci.yml`](.github/workflows/ci.yml)).
+`npm test` ejecuta 4,595 pruebas en 242 archivos de los cinco paquetes; cada prueba de base de datos crea un esquema desechable. Cubren cada tipo de mensaje de los parsers, cada modificador y construcción de la gramática, las ventanas de correlación en sus límites, cada endpoint de la API con su validación y paginación, la autenticación (bloqueo, CSRF, los dos modos de cookies, un `401` en cada ruta protegida), las búsquedas y las reglas sobre la historia comparadas con una versión más simple de sí mismas sobre eventos al azar, los 24 escenarios de punta a punta, las muestras de regresión de SigmaHQ, los casos del paquete de contenido y el panel (paridad de claves de i18n, cadenas hostiles mostradas como texto, navegación con teclado, reglas de accesibilidad en cada página, contraste, la Content Security Policy). La CI ejecuta la misma secuencia en el runner de dos CPU de GitHub ([`ci.yml`](.github/workflows/ci.yml)).
 
 ## Hoja de ruta y limitaciones conocidas
 
 Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 
 - **Sigma:** no se admiten `expand` ni modificadores desconocidos, las condiciones de agregación ni `near` ([DETECTION.md](docs/DETECTION.md#not-supported)).
-- **La ingesta de la demostración está limitada por la base de datos:** unos 6,800 eventos/s a través de PostgreSQL frente a 128,690 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
+- **La ingesta de la demostración está limitada por la base de datos:** unos 8,400 eventos/s a través de PostgreSQL frente a 134,807 eventos/s del motor solo ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **El historial de cargas** de la página Ingesta se guarda en cada navegador, en el almacenamiento local ([S3](docs/decisions/S3.md)).
 - **Los contadores del Resumen** se detienen en "200+" alertas nuevas; un conteo exacto requiere cambiar la API ([S7b-15](docs/decisions/S7b.md)).
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).
@@ -194,7 +201,7 @@ Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 - **Firefox** no se revisó; Chromium y WebKit sí ([S7b-18](docs/decisions/S7b.md)).
 - El estado de detección está en un solo proceso ([modelo de amenazas](docs/THREAT_MODEL.md#residual-risks)).
 
-Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0. Su primera fase, la ingesta real, está construida: los eventos enviados por Fluent Bit, el syslog de equipos de red, la detección con eventos que llegan desordenados, el registro de seguridad de Windows, Sysmon para Linux, journald y, de forma experimental, Microsoft 365. Falta lo que cierra la fase: siete días de eventos reales de un equipo Windows, un servidor Linux y una tercera fuente.
+Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0. Sus dos primeras fases están cerradas: la ingesta real, con siete días de eventos reales de tres fuentes y ninguno perdido ([notas de la 0.2](docs/releases/0.2.0.md)), y el almacenamiento y la búsqueda a escala, con tres meses de eventos generados de 35 hosts en una máquina pequeña ([notas de la 0.3](docs/releases/0.3.0.md)). La tercera, una detección más fuerte, está construida y espera dos semanas en una red real. La cuarta empezó con las cuentas y los roles; después vienen los casos y las notificaciones.
 
 ## Guía del repositorio
 
