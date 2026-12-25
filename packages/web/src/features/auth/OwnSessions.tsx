@@ -3,6 +3,7 @@
  * close what one forgot in another place or does not know.
  */
 import type { OwnSession } from '@centinela/shared';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { Panel } from '../../components/ui/Panel';
@@ -21,6 +22,8 @@ export function OwnSessions() {
   const failed = useFailure();
   const flight = useSingleFlight();
   const items = sessions.data?.items;
+  // With one alone, its own button is enough.
+  const several = (items?.filter(({ current }) => !current).length ?? 0) > 1;
   return (
     <Panel title={t('auth.sessions.title')}>
       <div className="flex flex-col gap-4">
@@ -33,13 +36,17 @@ export function OwnSessions() {
           )
         ) : (
           <>
-            <ul className="divide-y divide-line border-y border-line">
+            <ul
+              className={clsx(
+                'divide-y divide-line border-t border-line',
+                several ? 'border-b' : '-mb-3',
+              )}
+            >
               {items.map((session) => (
                 <SessionRow key={session.id} session={session} />
               ))}
             </ul>
-            {/* With one alone, its own button is enough. */}
-            {items.filter(({ current }) => !current).length > 1 ? (
+            {several ? (
               <Button
                 className="w-fit"
                 loading={flight.busy}
