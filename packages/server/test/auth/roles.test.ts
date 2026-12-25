@@ -8,7 +8,7 @@ import { ROLES, hasRole, problemSchema, type Role } from '@centinela/shared';
 import { Router } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allow, assertRoles, type RouteRole } from '../../src/auth/roles.js';
+import { allow, assertRoles, routesOf, type RouteRole } from '../../src/auth/roles.js';
 import { repoRoot } from '../../src/paths.js';
 import { createTestApp } from '../helpers/app.js';
 import { createSignedInSession, createTestAccount, type SignedIn } from '../helpers/auth.js';
@@ -105,5 +105,34 @@ describe('roles', () => {
     router.use(inside);
     expect(() => assertRoles(router, new Set())).toThrow('POST /forgotten');
     expect(() => assertRoles(router, new Set(['POST /forgotten']))).not.toThrow();
+  });
+
+  it('refuse it too when another method of its path says one', () => {
+    // `router.route()` has one path for several methods: the role of the first was taken for all.
+    const router = Router();
+    router
+      .route('/thing')
+      .get(allow('viewer'), (_req, res) => void res.end())
+      .post((_req, res) => void res.end())
+      .delete(allow('admin'), (_req, res) => void res.end());
+    expect(routesOf(router)).toEqual([
+      { method: 'GET', path: '/thing', role: 'viewer' },
+      { method: 'POST', path: '/thing', role: undefined },
+      { method: 'DELETE', path: '/thing', role: 'admin' },
+    ]);
+    expect(() => assertRoles(router, new Set())).toThrow('POST /thing');
+
+    // What is for every method is of each of them.
+    const every = Router();
+    every
+      .route('/other')
+      .all(allow('analyst'))
+      .put((_req, res) => void res.end());
+    every.all('/open', (_req, res) => void res.end());
+    expect(routesOf(every)).toEqual([
+      { method: 'PUT', path: '/other', role: 'analyst' },
+      { method: 'ALL', path: '/open', role: undefined },
+    ]);
+    expect(() => assertRoles(every, new Set())).toThrow('ALL /open');
   });
 });
