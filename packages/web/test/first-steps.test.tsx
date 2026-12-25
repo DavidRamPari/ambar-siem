@@ -27,6 +27,9 @@ describe('an installation to which nothing has arrived', () => {
     expect(list.getAllByRole('img', { name: 'To do' })).toHaveLength(4);
     expect(screen.queryByText('No new alerts')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Needs your attention' })).toBeNull();
+    // There is no period to choose, and no other one to compare it with.
+    expect(screen.queryByText(/how activity compares with before/)).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Time range' })).toBeNull();
     expect(list.getByRole('link', { name: /Open the demo/ })).toHaveAttribute('target', '_blank');
     expect(await violations()).toEqual([]);
   });

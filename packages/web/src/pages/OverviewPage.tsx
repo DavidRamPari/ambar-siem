@@ -72,24 +72,28 @@ export default function OverviewPage() {
   const inRange = t(`timeRange.in.${rangeKey(range)}`);
   const previousLabel = t(`timeRange.previous.${rangeKey(range)}`);
 
+  // There is no activity to compare, and no period to choose, until something arrives.
+  const nothingYet = status !== undefined && status.ingest.lastAt === null;
   const header = (
     <PageHeader
       title={t('pages.overview.title')}
-      description={t('pages.overview.description')}
+      description={nothingYet ? undefined : t('pages.overview.description')}
       actions={
         <>
           <LivePill />
-          <TimeRangeSelect
-            compact
-            value={range}
-            onChange={(next) => update((current) => writeTimeRange(current, next))}
-          />
+          {nothingYet ? null : (
+            <TimeRangeSelect
+              compact
+              value={range}
+              onChange={(next) => update((current) => writeTimeRange(current, next))}
+            />
+          )}
         </>
       }
     />
   );
 
-  if (status !== undefined && status.ingest.lastAt === null) {
+  if (nothingYet) {
     return (
       <section>
         {header}
