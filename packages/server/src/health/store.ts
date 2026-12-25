@@ -9,6 +9,7 @@ import {
 import type { Pool } from 'pg';
 import { toCount } from '../db/sql.js';
 import type { StreamKind } from '../pipeline/types.js';
+import { ENV_TOKEN } from './room.js';
 import type { Copies, CopyRow, StreamCount } from './signs.js';
 
 export interface Sample {
@@ -243,6 +244,17 @@ export async function lastCopies(pool: Pool): Promise<Copies> {
     return { ...row, events: toCount(row.events), bytes: toCount(row.bytes) };
   };
   return { last: await read('true'), good: await read('problem IS NULL') };
+}
+
+/** What the tokens with these ids are called, in the order of their names; `INGEST_TOKEN` as it is. */
+export async function labelsOfTokens(pool: Pool, tokens: readonly string[]): Promise<string[]> {
+  if (tokens.length === 0) return [];
+  const { rows } = await pool.query<{ label: string }>(
+    'SELECT label FROM ingest_tokens WHERE id::text = ANY($1::text[])',
+    [tokens],
+  );
+  const names = [...rows.map(({ label }) => label), ...tokens.filter((one) => one === ENV_TOKEN)];
+  return names.sort((a, b) => a.localeCompare(b, 'en'));
 }
 
 export async function lastArrival(pool: Pool): Promise<Date | null> {

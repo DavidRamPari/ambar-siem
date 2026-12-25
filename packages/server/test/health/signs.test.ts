@@ -20,8 +20,8 @@ const none = { days: null, maxBytes: null };
 
 describe('the disk', () => {
   it('is low with little room, or when it will not last a week', () => {
-    const disk = (free: number, total: number, left: number | null) =>
-      isDiskLow({ free: free * GB, total: total * GB, daysLeft: left });
+    const disk = (free: number, total: number, left: number | null, reserve = 0) =>
+      isDiskLow({ free: free * GB, total: total * GB, daysLeft: left }, reserve * GB);
     expect(disk(40, 100, null)).toBe(false);
     expect(disk(4.9, 100, null)).toBe(true);
     // Of a small disk a share says little: PostgreSQL alone writes about a gigabyte ahead.
@@ -29,6 +29,9 @@ describe('the disk', () => {
     expect(disk(1.1, 10, null)).toBe(false);
     expect(disk(40, 100, 7)).toBe(false);
     expect(disk(40, 100, 6)).toBe(true);
+    // Long before there is only what is never used for events (S41).
+    expect(disk(2.9, 10, null, 1)).toBe(true);
+    expect(disk(3.1, 10, null, 1)).toBe(false);
   });
 
   it('fills when the database goes on growing as it does', () => {

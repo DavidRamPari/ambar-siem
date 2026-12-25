@@ -15,6 +15,7 @@ import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
 import { createFailureLog } from './failure-log.js';
 import { createHealth } from './health/index.js';
+import { createRoom } from './health/room.js';
 import { createHunts } from './hunts.js';
 import { createIndicatorRunner, createIndicators } from './indicators/index.js';
 import { createLogger } from './logger.js';
@@ -112,11 +113,14 @@ const pipeline = createPipeline({
 // Connectors (S17): sources Centinela polls itself, such as Microsoft 365. Without
 // CONNECTOR_SECRET_KEY none runs and none can be added; `start` says why, as an error in
 // production when connectors exist.
+// What keeps the disk from filling with events (ARCHITECTURE §7.7).
+const room = createRoom({ path: config.databaseDisk, ...config.room });
 const connectors = createConnectors({
   pool,
   pipeline,
   eventDays,
   secretKey: config.connectors.secretKey,
+  isFull: () => room.isFull(),
   log: logger,
   isProduction: config.isProduction,
 });
@@ -163,6 +167,8 @@ const health = createHealth({
   archive,
   connectors,
   records,
+  room,
+  reserveBytes: config.room.reserveBytes,
   retention: config.retention,
   reorderWindowMs: config.detection.reorderWindowMs,
   diskPath: config.databaseDisk,
@@ -176,6 +182,7 @@ const app = createApp({
   responder,
   health,
   records,
+  room,
   pipeline,
   rules,
   hunts,

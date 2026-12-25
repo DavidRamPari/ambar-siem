@@ -14,6 +14,7 @@ import { routesOf } from '../../src/auth/roles.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createEventArchive } from '../../src/archive/index.js';
 import { createHealth, type HealthOptions } from '../../src/health/index.js';
+import { createRoom, type RoomOptions } from '../../src/health/room.js';
 import { createHunts } from '../../src/hunts.js';
 import { createIndicatorRunner, createIndicators } from '../../src/indicators/index.js';
 import { createLogger } from '../../src/logger.js';
@@ -64,6 +65,8 @@ export interface TestAppOptions {
   records?: Pick<RecordsOptions, 'now'>;
   /** The clock and the disk of the server itself (S46). */
   health?: Pick<HealthOptions, 'now' | 'readDisk'>;
+  /** The limits of what arrives (S41); by default there is room in the disk. */
+  room?: Partial<RoomOptions>;
 }
 
 /** The default network of connectors in tests: none. */
@@ -118,11 +121,18 @@ export function createTestApp(options: TestAppOptions) {
     ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
   });
   const records = createRecords({ pool: options.pool, log: logger, ...options.records });
+  const room = createRoom({
+    path: config.databaseDisk,
+    ...config.room,
+    readDisk: () => Promise.resolve(null),
+    ...options.room,
+  });
   const deps: AppDeps = {
     config,
     logger,
     pool: options.pool,
     records,
+    room,
     health: createHealth({
       pool: options.pool,
       pipeline,
@@ -130,6 +140,8 @@ export function createTestApp(options: TestAppOptions) {
       archive,
       connectors,
       records,
+      room,
+      reserveBytes: config.room.reserveBytes,
       retention: config.retention,
       reorderWindowMs: config.detection.reorderWindowMs,
       diskPath: config.databaseDisk,

@@ -11,10 +11,11 @@
  *
  * `/api/ingest` checks, in order: the client address's budget for requests without a
  * valid token (429) → credentials (401) → the token's own budget (429) → query (400) →
- * content type and encoding (415) → the token's scope (403) → requests in progress (503)
- * → body (413) → pipeline. Everything before the body parser answers without reading the
- * body. Budgets come from the configuration (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`,
- * `INGEST_MAX_PENDING_PER_TOKEN`).
+ * content type and encoding (415) → the token's scope (403) → room in the disk (503) and what
+ * the token brought today (429) → requests in progress (503) → body (413) → pipeline. Everything
+ * before the body parser answers without reading the body. Budgets come from the configuration
+ * (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`, `INGEST_MAX_PENDING_PER_TOKEN`,
+ * `DISK_RESERVE_GB`, `INGEST_TOKEN_GB_PER_DAY`).
  */
 import { ingestQuerySchema, type IngestQuery } from '@centinela/shared';
 import express, {
@@ -30,6 +31,7 @@ import { authOf, originOf } from '../auth/guard.js';
 import type { Auth } from '../auth/index.js';
 import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
+import { ENV_TOKEN } from '../health/room.js';
 import { HttpError, problem, sendProblem } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { parserInputOf } from '../parsers/index.js';
@@ -51,8 +53,14 @@ const RATE_LIMITED = 'Too many ingest requests; slow down and retry later';
 const BUSY = 'Centinela is behind; retry after the time in Retry-After';
 const TOKEN_BUSY =
   'This token already has as many requests in progress as it may; retry after the time in Retry-After';
+const DISK_FULL =
+  'There is no room left in the disk for events; retry after the time in Retry-After';
+const TOKEN_SPENT =
+  'This token brought all that it can in a day; retry after the time in Retry-After';
 /** What a busy server asks a shipper to wait; one batch takes about a second or less. */
 export const BUSY_RETRY_AFTER_SECONDS = 5;
+/** Room takes somebody, or the next days that are removed. */
+export const FULL_RETRY_AFTER_SECONDS = 60;
 const ENCODINGS = new Set(['identity', 'gzip']);
 
 interface IngestLocals {
@@ -104,7 +112,7 @@ function placeOf(locals: Record<string, unknown>): InProgressPlace | undefined {
 
 /** The key of a request's budgets: the stored token's id, or one key for `INGEST_TOKEN`. */
 function budgetKey(locals: Record<string, unknown>): string {
-  return credentialOf(locals)?.id ?? 'INGEST_TOKEN';
+  return credentialOf(locals)?.id ?? ENV_TOKEN;
 }
 
 /**
@@ -239,6 +247,9 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       if (err instanceof StreamLimitError) throw new HttpError(403, err.message);
       throw err;
     }
+    if (kind === 'token' && typeof body === 'string') {
+      deps.room.add(budgetKey(res.locals), Buffer.byteLength(body));
+    }
     res.json(mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES));
   };
 }
@@ -258,6 +269,26 @@ function auditUpload(deps: AppDeps): BeforeIngest {
         details: { source, host, lines },
       }),
     );
+  };
+}
+
+/**
+ * No event is taken when only the room that is not for them is left in the disk (S41), nor of a
+ * token that brought all it can today. Whoever sends keeps what it has and asks again.
+ */
+function needsRoom({ room }: Pick<AppDeps, 'room'>, kind: StreamKind): RequestHandler {
+  return async (_req, res, next) => {
+    if (await room.isFull()) {
+      res.set('Retry-After', String(FULL_RETRY_AFTER_SECONDS));
+      sendProblem(res, problem(503, DISK_FULL));
+      return;
+    }
+    const wait = kind === 'token' ? room.wait(budgetKey(res.locals)) : 0;
+    if (wait > 0) {
+      sendRateLimited(res, wait, TOKEN_SPENT);
+      return;
+    }
+    next();
   };
 }
 
@@ -290,6 +321,7 @@ export function createIngestRouter(
     limitPerToken,
     checkRequest,
     checkScope,
+    needsRoom(deps, 'token'),
     inProgress.take,
     textBody,
     runPipeline(deps, 'token'),
@@ -302,6 +334,7 @@ export function createIngestRouter(
     auth.requireCsrf,
     allow('analyst'),
     checkRequest,
+    needsRoom(deps, 'upload'),
     textBody,
     runPipeline(deps, 'upload', auditUpload(deps)),
   );

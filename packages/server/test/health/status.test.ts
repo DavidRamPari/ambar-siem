@@ -416,6 +416,8 @@ function healthOf(
     rules: deps.rules,
     archive: deps.archive,
     records: deps.records,
+    room: deps.room,
+    reserveBytes: deps.config.room.reserveBytes,
     retention: deps.config.retention,
     reorderWindowMs: 0,
     diskPath: '/',

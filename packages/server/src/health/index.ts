@@ -28,12 +28,14 @@ import type { Records } from '../records/index.js';
 import { version } from '../version.js';
 import { diskRoom, type DiskRoom } from './disk.js';
 import { metricsText, type Metric } from './metrics.js';
+import { isDiskFull, type Room } from './room.js';
 import {
   copiesProblem,
   COPIES_SIGN,
   createRefusals,
   createUnread,
   daysLeft,
+  DISK_FULL_SIGN,
   DISK_LOW_SIGN,
   INGEST_BUSY_SIGN,
   isDiskLow,
@@ -42,6 +44,7 @@ import {
   RECORDS_SIGN,
   signOfLate,
   signOfUnread,
+  TOKEN_SPENT_SIGN,
   type Copies,
   type StreamCount,
 } from './signs.js';
@@ -50,6 +53,7 @@ import {
   forgetSamples,
   growthPerDay,
   insertSample,
+  labelsOfTokens,
   lastArrival,
   lastCopies,
   stepsDone,
@@ -87,11 +91,13 @@ export interface HealthOptions {
   archive: Pick<EventArchive, 'failingSince' | 'askedDays'>;
   connectors?: Pick<Connectors, 'available'> | undefined;
   records: Pick<Records, 'last'>;
+  room: Pick<Room, 'spent'>;
   retention: RetentionPolicy;
   /** What an event waits on purpose for those of slower machines. */
   reorderWindowMs: number;
-  /** A folder of the disk whose room is told. */
+  /** A folder of the disk whose room is told, and the part of it that is not for events. */
   diskPath: string;
+  reserveBytes: number;
   log: Pick<Logger, 'error' | 'info'>;
   now?: () => Date;
   intervalMs?: number;
@@ -106,7 +112,7 @@ interface Reading {
 }
 
 export function createHealth(options: HealthOptions): Health {
-  const { pool, pipeline, retention, log } = options;
+  const { pool, pipeline, retention, reserveBytes, room, log } = options;
   const now = options.now ?? (() => new Date());
   const readDisk = options.readDisk ?? diskRoom;
   const startedAt = now();
@@ -139,11 +145,11 @@ export function createHealth(options: HealthOptions): Health {
     const days = await daysOfEvents(at);
     streams = await streamCounts(pool);
     unread.add(at, streams);
-    const room = await readDisk(options.diskPath);
+    const left = await readDisk(options.diskPath);
     const disk =
-      room === null
+      left === null
         ? null
-        : { ...room, daysLeft: daysLeft(room.free, { bytes, perDay, days }, retention) };
+        : { ...left, daysLeft: daysLeft(left.free, { bytes, perDay, days }, retention) };
     const copies = await lastCopies(pool);
     // What was counted is taken only now that nothing before it can fail, and is lost with a
     // sample that the database does not take: the minutes that it was down have none.
@@ -154,7 +160,8 @@ export function createHealth(options: HealthOptions): Health {
     refusals.add(refused);
     const signs = [
       ...(options.records.last().total > 0 ? [RECORDS_SIGN] : []),
-      ...(disk !== null && isDiskLow(disk) ? [DISK_LOW_SIGN] : []),
+      ...(disk === null ? [] : signsOfDisk(disk)),
+      ...(room.spent().length > 0 ? [TOKEN_SPENT_SIGN] : []),
       ...(refusals.sustained() > 0 ? [INGEST_BUSY_SIGN] : []),
       ...unread.hosts(pipeline.senders).map(signOfUnread),
       ...(copiesProblem(copies, at) !== null ? [COPIES_SIGN] : []),
@@ -172,7 +179,7 @@ export function createHealth(options: HealthOptions): Health {
       waiting: stats.buffered,
       heldAlerts: stats.heldAlerts,
       databaseBytes: bytes,
-      disk: room,
+      disk: left,
       memoryBytes: process.memoryUsage.rss(),
       signs,
     };
@@ -201,6 +208,14 @@ export function createHealth(options: HealthOptions): Health {
     return latest;
   }
 
+  /** Full, or on the way to be: not both. */
+  const signsOfDisk = (disk: Disk): (typeof DISK_FULL_SIGN | typeof DISK_LOW_SIGN)[] =>
+    isDiskFull(disk, reserveBytes)
+      ? [DISK_FULL_SIGN]
+      : isDiskLow(disk, reserveBytes)
+        ? [DISK_LOW_SIGN]
+        : [];
+
   const stuckSince = (since: Date | null, at: Date): Date | null =>
     since !== null && at.getTime() - since.getTime() >= STUCK_AFTER_MS ? since : null;
 
@@ -225,10 +240,12 @@ export function createHealth(options: HealthOptions): Health {
     const silent = hosts.filter(({ status }) => status === 'silent').length;
     const copy = copiesProblem(copies, at);
     const { total: wrong } = options.records.last();
+    const spent = await labelsOfTokens(pool, room.spent());
     return [
       ...(wrong > 0 ? [{ code: 'records_changed' as const, entries: wrong }] : []),
       ...(held > 0 ? [{ code: 'alerts_held' as const, alerts: held }] : []),
-      ...(disk !== null && isDiskLow(disk) ? [{ code: 'disk_low' as const, disk }] : []),
+      ...(disk === null ? [] : signsOfDisk(disk).map((code) => ({ code, disk }))),
+      ...(spent.length > 0 ? [{ code: 'token_spent' as const, names: spent }] : []),
       ...(waits > 0 ? [{ code: 'ingest_busy' as const, refused: waits }] : []),
       ...(lost.length > 0 ? [{ code: 'lines_unread' as const, ...some(lost) }] : []),
       ...(silent > 0 ? [{ code: 'hosts_silent' as const, hosts: silent }] : []),

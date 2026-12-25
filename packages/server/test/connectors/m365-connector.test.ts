@@ -201,6 +201,28 @@ describe('Microsoft 365 connector', () => {
     return connector;
   }
 
+  it('reads nothing while there is no room for events, and all of it afterwards (S41)', async () => {
+    const { pipeline } = process();
+    let full = true;
+    const connectors = createConnectors({
+      pool: db.pool,
+      pipeline,
+      eventDays: createEventDays(db.pool),
+      secretKey: KEY,
+      isFull: () => Promise.resolve(full),
+      fetch: fake.fetch,
+      now: () => clock,
+    });
+    services.push(connectors);
+    await addConnector(connectors);
+    await connectors.runDue();
+    expect(fake.requests).toEqual([]);
+    full = false;
+    await connectors.runDue();
+    await pipeline.drain();
+    await expectEachOnce();
+  });
+
   it('replays the recorded pages: every record stored once, and the alerts they raise', async () => {
     const { connectors, pipeline } = process({
       detector: createDetector({ rulesDir: join(repoRoot, 'rules') }),

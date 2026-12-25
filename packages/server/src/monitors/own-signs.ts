@@ -1,7 +1,8 @@
 /**
- * Six monitors about Ámbar itself (S46, S45, S41, ARCHITECTURE §7.1): somebody changed the audit
- * log by hand, its disk is about to fill, more arrives than it can take, most of what a host sends
- * is lost, what a host sends says another hour, and there is no good copy of the database. What
+ * Eight monitors about Ámbar itself (S46, S45, S41, ARCHITECTURE §7.1): somebody changed the audit
+ * log by hand, its disk is full or about to be, a token brought all it can in a day, more arrives
+ * than it can take, most of what a host sends is lost, what a host sends says another hour, and
+ * there is no good copy of the database. What
  * each one looks at is written down each minute with its sample (health/signs.ts), so when it began
  * is known also after the server starts again, and there is one alert for each time that it
  * happens.
@@ -10,11 +11,13 @@ import type { MonitorMeta } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import {
   COPIES_SIGN,
+  DISK_FULL_SIGN,
   DISK_LOW_SIGN,
   INGEST_BUSY_SIGN,
   LATE_SIGN,
   readSign,
   RECORDS_SIGN,
+  TOKEN_SPENT_SIGN,
   UNREAD_SIGN,
 } from '../health/signs.js';
 import type { SignSince } from '../health/store.js';
@@ -40,6 +43,34 @@ export const RECORDS_CHANGED: MonitorMeta = {
   },
   techniques: TAMPERING,
   tactics: loadAttackIndexSync().tacticsFor(TAMPERING),
+};
+
+export const DISK_FULL: MonitorMeta = {
+  id: 'centinela-disk-full',
+  level: 'critical',
+  title: {
+    en: 'Ámbar takes no more events, because its disk is full',
+    es: 'Ámbar ya no recibe eventos, porque su disco está lleno',
+  },
+  description: {
+    en: 'All that is left in the disk is the room that Ámbar keeps so that the database does not stop. Nobody sees what happens in the hosts until there is more. Those who send keep what they have and try again, for as long as they have room for it. Keep fewer days of events, or give it a bigger disk. If it filled in hours, the Hosts page says who sent so much, and it can be somebody who wanted this.',
+    es: 'En el disco solo queda el espacio que Ámbar guarda para que la base de datos no se detenga. Hasta que haya más, nadie ve lo que pasa en los hosts. Los que envían guardan lo que tienen y vuelven a intentarlo, mientras les quepa. Guarda menos días de eventos o usa un disco más grande. Si se llenó en horas, la página Hosts dice quién envió tanto, y puede ser alguien que quería esto.',
+  },
+  ...NO_ATTACK,
+};
+
+export const TOKEN_SPENT: MonitorMeta = {
+  id: 'centinela-token-spent',
+  level: 'high',
+  title: {
+    en: 'A token brought all the events that it can in a day',
+    es: 'Un token trajo todos los eventos que puede en un día',
+  },
+  description: {
+    en: 'Ámbar takes nothing more from that token until the day ends, in UTC, so that one machine does not use the room of all the others. What it sends now is not seen by any rule. Somebody may be filling the disk on purpose, or hiding something at the end of so much noise: look at what that machine sent. If it is what it always sends, INGEST_TOKEN_GB_PER_DAY gives each token more.',
+    es: 'Ámbar no recibe nada más de ese token hasta que termine el día, en UTC, para que una máquina no use el espacio de todas las demás. Lo que envía ahora no lo ve ninguna regla. Puede que alguien esté llenando el disco a propósito, o que esconda algo al final de tanto ruido: mira qué envió esa máquina. Si es lo que envía siempre, INGEST_TOKEN_GB_PER_DAY le da más a cada token.',
+  },
+  ...NO_ATTACK,
 };
 
 export const DISK_LOW: MonitorMeta = {
@@ -118,7 +149,9 @@ export const COPIES_FAILING: MonitorMeta = {
  */
 const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = new Map([
   [RECORDS_SIGN, { meta: RECORDS_CHANGED, minutes: 0 }],
+  [DISK_FULL_SIGN, { meta: DISK_FULL, minutes: 0 }],
   [DISK_LOW_SIGN, { meta: DISK_LOW, minutes: 10 }],
+  [TOKEN_SPENT_SIGN, { meta: TOKEN_SPENT, minutes: 0 }],
   [INGEST_BUSY_SIGN, { meta: INGEST_BUSY, minutes: 60 }],
   [UNREAD_SIGN, { meta: LINES_UNREAD, minutes: 30 }],
   [LATE_SIGN, { meta: HOST_LATE, minutes: 60 }],
@@ -127,7 +160,7 @@ const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = 
 
 /** What nobody would take for the server having been off: it is told also while the rest waits. */
 export const isToldAtOnce = ({ sign }: Pick<SignSince, 'sign'>): boolean =>
-  readSign(sign).name === RECORDS_SIGN;
+  MONITOR_OF.get(readSign(sign).name)?.minutes === 0;
 
 export const OWN_SIGNS: readonly MonitorMeta[] = [...MONITOR_OF.values()].map(({ meta }) => meta);
 
