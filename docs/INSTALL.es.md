@@ -187,6 +187,21 @@ Docker abre sus puertos antes de que se lean las reglas de `ufw`, así que `ufw 
 
 Quien puede ejecutar Docker en la máquina puede leerlo todo, igual que quien tiene la contraseña de `root`.
 
+## A dónde sale
+
+Ámbar no le pregunta a nadie si hay una versión nueva, no le cuenta a nadie cómo se usa, y el panel solo le pregunta a su propio servidor. Esto es todo lo que busca fuera de tu red, para un firewall que tenga que saberlo:
+
+| A dónde | Cuándo |
+| --- | --- |
+| `github.com` | traes el código, la primera vez y con cada versión nueva |
+| `registry-1.docker.io` y a donde lo manda Docker Hub desde ahí, y `registry.npmjs.org` | se construye: `install`, `apply` y `restore` |
+| Let's Encrypt | solo con `--certificate public` |
+| `login.microsoftonline.com` y `manage.office.com` | solo con un conector de Microsoft 365 |
+| `hooks.slack.com`, `powerplatform.com` o `logic.azure.com` para Teams, `api.telegram.org`, tu servidor de correo o la dirección de tu webhook | solo con ese tipo de destino en **Notificaciones** |
+| la dirección de un programa tuyo | solo cuando una persona aprueba una acción |
+| `accounts.google.com` y `googleapis.com`, `login.microsoftonline.com`, o el proveedor que tengas | solo si la gente entra con él |
+| `download.db-ip.com` | solo cuando ejecutas `countries:update` |
+
 ## Cuando algo no funciona
 
 Empieza por `sudo ./deploy/ambar check`. Dice qué está mal, y dónde mirar.

@@ -60,6 +60,8 @@ Severity: low. S43-13 says that the installer has not run with the images of Doc
 
 `ambar check` works "as somebody who opens it from another computer would see it", said the page. It connects to 127.0.0.1 whatever the name says (`check_https`), so it sees neither the DNS nor a firewall. It "asks four questions": between three and five. And the English page did not say that `AMBAR_LANGUAGE` chooses the language.
 
+Where Ámbar goes outside of the network was in five sections of SECURITY and nowhere whole. It is a table in the installation now, taken from every place of the server that opens a connection. Nothing in the code asks for new versions or tells anybody how it is used, and the table says that too.
+
 ## DOCS-R10 — The README was of an earlier month (2026-12-25, review)
 
 Severity: low. Besides what R01, R04 and R07 say: 4,595 tests in 242 files, and there are more than 6,100 in 308; "WebKit was reviewed", with the design that S50 replaced; six rules without a playbook, and there are three; three commands, and there are four; and as next steps, things that are in `main` already. The recording is of version 0.3, and says so, because the menu has six pages more; it says too that its hosts were marked by hand, which only `docs/screenshots/README.md` did, because whoever runs the demo sees that panel empty. The table of the repository had neither `deploy/` nor the guides.

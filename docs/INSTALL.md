@@ -187,6 +187,21 @@ Docker opens its ports before the rules of `ufw` are read, so `ufw deny 443` doe
 
 Whoever can run Docker in the machine can read everything, as whoever has the password of `root` can.
 
+## Where it goes
+
+Ámbar asks nobody whether there is a new version, tells nobody how it is used, and the dashboard asks only its own server. This is all that it asks for outside of your network, for a firewall that has to know it:
+
+| Where | When |
+| --- | --- |
+| `github.com` | you bring the code, the first time and with each new version |
+| `registry-1.docker.io` and where Docker Hub sends it from there, and `registry.npmjs.org` | it is built: `install`, `apply` and `restore` |
+| Let's Encrypt | only with `--certificate public` |
+| `login.microsoftonline.com` and `manage.office.com` | only with a connector of Microsoft 365 |
+| `hooks.slack.com`, `powerplatform.com` or `logic.azure.com` for Teams, `api.telegram.org`, your mail server or the address of your webhook | only with that kind of destination in **Notifications** |
+| the address of a program of yours | only when a person approves an action |
+| `accounts.google.com` and `googleapis.com`, `login.microsoftonline.com`, or the provider that you have | only when people sign in with it |
+| `download.db-ip.com` | only when you run `countries:update` |
+
 ## When something does not work
 
 Begin with `sudo ./deploy/ambar check`. It says what is wrong, and where to look.
