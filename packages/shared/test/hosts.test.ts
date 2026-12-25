@@ -165,6 +165,7 @@ describe('Fluent Bit setup commands', () => {
   it('use the paths the official packages install to, and well-known SIDs on Windows', () => {
     expect(fluentBitCommands('linux')).toEqual({
       folder: 'sudo mkdir -p /var/lib/fluent-bit/centinela',
+      authority: 'sudo install -m 644 centinela-ca.crt /var/lib/fluent-bit/centinela/',
       protect: 'sudo chown root:root fluent-bit.yaml && sudo chmod 600 fluent-bit.yaml',
       check: 'sudo /opt/fluent-bit/bin/fluent-bit --dry-run -c fluent-bit.yaml',
       run: 'sudo /opt/fluent-bit/bin/fluent-bit -c fluent-bit.yaml',
@@ -172,6 +173,9 @@ describe('Fluent Bit setup commands', () => {
     const windows = fluentBitCommands('windows');
     expect(windows.folder).toBe(
       'New-Item -ItemType Directory -Force "C:\\ProgramData\\fluent-bit\\centinela"',
+    );
+    expect(windows.authority).toBe(
+      'Copy-Item centinela-ca.crt "C:\\ProgramData\\fluent-bit\\centinela"',
     );
     expect(windows.protect).toContain('*S-1-5-32-544:F *S-1-5-18:F');
     expect(windows.check).toBe(
