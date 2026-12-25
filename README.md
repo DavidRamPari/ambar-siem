@@ -9,7 +9,7 @@
 
 **English** | [Español](README.es.md)
 
-Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from network devices such as FortiGate firewalls and, as an experiment, Microsoft 365's audit log, detects attacks with 3,090 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with three commands.
+Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from network devices such as FortiGate firewalls and, as an experiment, Microsoft 365's audit log, detects attacks with 3,094 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with three commands, or **[open the demo](https://davidrampari.github.io/ambar-siem/)**, which runs in your browser and needs nothing installed.
 
 ![The Overview: new alerts by severity and the ones to start with](docs/screenshots/overview.png)
 
@@ -19,15 +19,19 @@
 
 ## What it is, and what it is not
 
-Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents, no clustering and no per-analyst accounts, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests. The project was called Centinela until December 2026, and the code still uses that name inside: the repository, the packages, the settings and the database.
+Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents, no clustering and no per-analyst accounts, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests. The project was called Centinela until December 2026, and the code still uses that name inside: the packages, the settings and the database.
 
 ## Highlights
 
-**A Sigma engine written from scratch.** It runs 3,061 of the 3,063 vendored SigmaHQ rules, 461 of them about recent threats, and Ámbar's 27 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and the whole Sigma correlation specification 2.1.0: counts, sums, averages, percentiles, sequences, chaining and absence, which is what stopped happening. It lacks the `expand` modifier, aggregation conditions and `near`, and reports any rule that uses them as unsupported. Rule regexes run on RE2, in linear time. With a literal index and a prefilter it evaluates **128,690 events/s** on a Linux/web mix and **12,949 events/s** on Windows process creation, where each event meets 1,368 rules (one thread, 2-vCPU Intel Xeon @ 2.10 GHz cloud VM, Node.js 22.23.5). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
+**A Sigma engine written from scratch.** It runs 3,061 of the 3,063 vendored SigmaHQ rules, 461 of them about recent threats, and Ámbar's 31 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and the whole Sigma correlation specification 2.1.0: counts, sums, averages, percentiles, sequences, chaining and absence, which is what stopped happening. It lacks the `expand` modifier, aggregation conditions and `near`, and reports any rule that uses them as unsupported. Rule regexes run on an engine of Ámbar's own, in a time that depends only on the length of the text. With a literal index and a prefilter it evaluates **134,807 events/s** on a Linux/web mix and **21,626 events/s** on Windows process creation, where each event meets 1,368 rules (one thread, 2-vCPU Intel Xeon @ 2.30 GHz cloud VM, Node.js 22.23.5). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
+
+**Months of history, and any of it found at once.** Events are divided by day, and the old days leave by themselves, to compressed files if you want them back. A million events take 0.95 GB with their indexes. One box searches everything that an event says (`user:root not ip:10.0.0.0/8`), and any rule can be run over what is already stored. With 31 million events in a container with two cores and 3 GB of memory, on a laptop of 2019, looking for a word, a value or an address takes less than a tenth of a second ([docs/CAPACITY.md](docs/CAPACITY.md)).
+
+**Alerts that say why, and rules that you can change.** An alert shows what its rule looks for next to what the event says, who it is about and what to do. A page adds up the open alerts of each host, user and address, to know where to look first. What is normal in your network is an exception, with a reason, an author and an end. Rules can be written in the dashboard and tried over the last days before they are turned on, lists of dangerous addresses, names and files are compared with every event, and the ATT&CK page says which rules have no logs to look at and what to connect for them.
 
 **Detection quality measured against ground truth.** A seeded generator writes three days of logs for a fictional company with 24 labeled attack scenarios (brute force, password spraying, SQL injection, Log4Shell probes, a webshell, encoded PowerShell, LOLBins, credential dumping and more). The end-to-end test and `npm run demo` detect **24/24 scenarios**, and background traffic raises **no high or critical alert**. SigmaHQ's own regression samples: **476 of 493 events match, 454 of 457 files pass**. How it is measured: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
-**A bilingual content pack.** Every vendored SigmaHQ rule but six, and every Ámbar rule but the seven for Microsoft 365, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert with an "AI-generated — review before use" label. The playbooks come with test events that the engine validates: **11,603 of 11,621 fixtures pass (99.8%)** for 2,979 SigmaHQ rules ([report](docs/content-pack-report.md)) and **52 of 52** for Ámbar's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
+**A bilingual content pack.** Every vendored SigmaHQ rule but three, and every Ámbar rule, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert with an "AI-generated — review before use" label. The playbooks come with test events that the engine validates: **11,914 of 11,932 fixtures pass (99.8%)** for 3,058 SigmaHQ rules ([report](docs/content-pack-report.md)) and **94 of 94** for Ámbar's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
 
 **Security by design.** Log lines are written by the people Ámbar watches, so the [threat model](docs/THREAT_MODEL.md) treats every field as hostile:
 
@@ -39,7 +43,7 @@
 
 The operator's guide is [docs/SECURITY.md](docs/SECURITY.md).
 
-**Engineering practice.** TypeScript in strict mode with zod at every boundary; 2,655 tests in 156 files (Vitest, Supertest against a real PostgreSQL, React Testing Library); CI on every pull request (lint, typecheck, migrations, tests, build); and a decision record for every session ([docs/decisions](docs/decisions)).
+**Engineering practice.** TypeScript in strict mode with zod at every boundary; 4,595 tests in 242 files (Vitest, Supertest against a real PostgreSQL, React Testing Library); CI on every pull request (lint, typecheck, migrations, tests, build); and a decision record for every session ([docs/decisions](docs/decisions)).
 
 **A public dataset.** The same generator covered every rule folder of SigmaHQ (`rules`, `rules-emerging-threats`, `rules-threat-hunting`, `rules-compliance` and `rules-placeholder`): [DavidRamPari/sigma-playbooks](https://github.com/DavidRamPari/sigma-playbooks) holds bilingual playbooks for **3,784 of 3,804 rules**; Ámbar's engine checked their test events wherever it supports the rule, and **14,660 of 14,661 fixtures pass (99.9%)**. The one that fails exposed a SigmaHQ rule that no event can match; SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)).
 
@@ -76,10 +80,10 @@ docker compose up -d --build --wait    # PostgreSQL, API and dashboard; returns 
 npm run demo                           # three days of demo logs through the detection pipeline
 ```
 
-`npm run demo` ends like this (from a fresh clone, 2026-12-23):
+`npm run demo` ends like this (from a fresh clone, 2026-12-24):
 
 ```text
-  total: 204428 events, 0 rejected, 71 alerts created, 0 updated in 28.9 s (7064 events/s)
+  total: 205142 events, 0 rejected, 71 alerts created, 2 updated in 24.5 s (8373 events/s)
   alerts by level: critical 4, high 31, medium 27, low 7, informational 2
 ...
 detected 24/24 scenarios
@@ -133,6 +137,9 @@ npm run dev                            # API on :3000 (watch mode), dashboard on
 | `npm run content:validate` | run every content-pack fixture through the engine and write the report |
 | `npm run rules:lint [-- --rules-dir <path>]` | find Sigma conditions that can never match, in `rules/` or any folder of Sigma rules ([docs/DETECTION.md](docs/DETECTION.md#rule-lint)) |
 | `npm run rules:update` | bring the SigmaHQ rules up to date and say what changed ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
+| `npm run countries:update` | bring the free database of DB-IP that says in which country an address is |
+| `npm run capacity` | generate months of events, load them and measure ingest, disk and searches ([docs/CAPACITY.md](docs/CAPACITY.md)) |
+| `npm run demo:online -- --base /path/` | build the dashboard as a page with invented data that needs no server, as the demo on the web |
 | `npm run hash-password` · `npm run audit` | argon2id hash for the admin password · `npm audit --audit-level=high` |
 | `npm run accounts -- <command>` | the accounts, from the server, for when nobody can enter ([docs/SECURITY.md](docs/SECURITY.md#second-factor)) |
 
@@ -179,14 +186,14 @@ docker compose up -d --wait postgres
 npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run build
 ```
 
-`npm test` runs 2,655 tests in 156 files across the five packages; database tests each create a throwaway schema. They cover every parser message type, every modifier and grammar construct, correlation windows at their boundaries, every API endpoint with its validation and pagination, authentication (lockout, CSRF, both cookie modes, a `401` for every protected route), the 24 scenarios end to end, the SigmaHQ regression samples, the content-pack fixtures, and the dashboard (i18n key parity, hostile strings rendered as text, keyboard navigation, contrast, the Content Security Policy). CI runs the same sequence on GitHub's two-CPU runner ([`ci.yml`](.github/workflows/ci.yml)).
+`npm test` runs 4,595 tests in 242 files across the five packages; database tests each create a throwaway schema. They cover every parser message type, every modifier and grammar construct, correlation windows at their boundaries, every API endpoint with its validation and pagination, authentication (lockout, CSRF, both cookie modes, a `401` for every protected route), searches and rules over the history compared with a simpler version of themselves over random events, the 24 scenarios end to end, the SigmaHQ regression samples, the content-pack fixtures, and the dashboard (i18n key parity, hostile strings rendered as text, keyboard navigation, accessibility rules on every page, contrast, the Content Security Policy). CI runs the same sequence on GitHub's two-CPU runner ([`ci.yml`](.github/workflows/ci.yml)).
 
 ## Roadmap and known gaps
 
 Known gaps, from the session decision records:
 
 - **Sigma:** `expand` and unknown modifiers, aggregation conditions and `near` are unsupported ([DETECTION.md](docs/DETECTION.md#not-supported)).
-- **Demo ingestion is bound by the database:** about 6,800 events/s through PostgreSQL against 128,690 events/s in the engine alone ([DETECTION.md](docs/DETECTION.md#benchmark)).
+- **Demo ingestion is bound by the database:** about 8,400 events/s through PostgreSQL against 134,807 events/s in the engine alone ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **Upload history** on the Ingest page is kept per browser, in local storage ([S3](docs/decisions/S3.md)).
 - **Overview counts** stop at "200+" new alerts; an exact count needs an API change ([S7b-15](docs/decisions/S7b.md)).
 - **Chart axis width** is estimated from the label length, not measured ([S7b-15](docs/decisions/S7b.md)).
@@ -194,7 +201,7 @@ Known gaps, from the session decision records:
 - **Firefox** was not reviewed; Chromium and WebKit were ([S7b-18](docs/decisions/S7b.md)).
 - Detection state is in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
 
-Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first phase, real ingestion, is built: events shipped by Fluent Bit, syslog from network devices, detection on events that arrive out of order, the Windows Security log, Sysmon for Linux, journald and, as an experiment, Microsoft 365. What closes the phase is still to do: seven days of real events from a Windows machine, a Linux server and a third source.
+Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0. Its first two phases are closed: real ingestion, with seven days of real events from three sources and none lost ([notes of 0.2](docs/releases/0.2.0.md)), and storage and search at scale, with three months of generated events of 35 hosts on one small machine ([notes of 0.3](docs/releases/0.3.0.md)). The third, stronger detection, is built and waits for two weeks in a real network. After it come accounts for each analyst, cases and notifications.
 
 ## Repository guide
 
