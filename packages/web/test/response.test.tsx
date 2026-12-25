@@ -102,7 +102,7 @@ describe('the tasks of a case', () => {
     const triage = await within(drawer).findByRole('group', { name: 'To find out what happened' });
     // They are of the rule, and were written with AI.
     expect(within(drawer).getByRole('heading', { level: 3, name: new RegExp(rule) })).toBeVisible();
-    expect(drawer).toHaveTextContent('Written with AI from the rule.');
+    expect(drawer).toHaveTextContent('They were written with AI, from each rule.');
     expect(within(drawer).getByRole('button', { name: 'Add the tasks' })).toBeDisabled();
     await user.click(within(triage).getByRole('checkbox', { name: 'Choose all' }));
     const steps = within(triage).getAllByRole('checkbox').slice(1);

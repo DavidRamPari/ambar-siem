@@ -1093,6 +1093,7 @@
       "guides": {
         "title": "Pasos de las guías",
         "explain": "Elige los que necesita este caso. Pasan a ser sus tareas.",
+        "byAi": "Están escritos con IA, a partir de cada regla.",
         "none": "Las reglas de este caso no tienen guía. Escribe tú qué hay que hacer.",
         "all": "Elegir todos",
         "added": "Ya es una tarea",
@@ -1131,6 +1132,7 @@
       "cancel": "Cancelar",
       "unnamed": "no está en las alertas de este caso",
       "byHand": "Hazlo a mano, o pídela otra vez.",
+      "again": "Se intenta de nuevo durante un par de minutos.",
       "new": {
         "title": "Pedir una acción",
         "explain": "No se hace nada hasta que alguien la apruebe.",

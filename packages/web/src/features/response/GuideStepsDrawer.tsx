@@ -70,7 +70,7 @@ export function GuideStepsDrawer({ caseId, onClose }: { caseId: string; onClose:
         <form onSubmit={submit} className="flex flex-1 flex-col gap-6" noValidate>
           <p className="text-fg">
             {t('cases.tasks.guides.explain')}{' '}
-            <span className="text-muted">{t('cases.tasks.byAi')}</span>
+            <span className="text-muted">{t('cases.tasks.guides.byAi')}</span>
           </p>
           {items.map((guide) => (
             <GuideOf key={guide.ruleId} guide={guide} chosen={chosen} onChoose={choose} />

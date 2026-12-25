@@ -1093,6 +1093,7 @@
       "guides": {
         "title": "Steps of the guides",
         "explain": "Choose the ones that this case needs. They become its tasks.",
+        "byAi": "They were written with AI, from each rule.",
         "none": "The rules of this case have no guide. Write what there is to do yourself.",
         "all": "Choose all",
         "added": "It is a task already",
@@ -1131,6 +1132,7 @@
       "cancel": "Cancel",
       "unnamed": "not in the alerts of this case",
       "byHand": "Do it by hand, or ask for it again.",
+      "again": "It is tried again for a couple of minutes.",
       "new": {
         "title": "Ask for an action",
         "explain": "Nothing is done until somebody approves it.",

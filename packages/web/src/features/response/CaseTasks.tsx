@@ -98,14 +98,20 @@ function Task({ caseId, task, working }: { caseId: string; task: CaseTask; worki
   const { changeTask } = useCaseResponse(caseId);
   const flight = useSingleFlight();
   const [saying, setSaying] = useState(false);
-  const { id, text, state, note, endedAt, endedBy } = task;
-  const end = (next: TaskState, said: string | null = null) =>
+  /** What somebody said a moment ago, until the server has it: the box answers at once. */
+  const [next, setNext] = useState<TaskState>();
+  const { id, text, note, endedAt, endedBy } = task;
+  const state = next ?? task.state;
+  const end = (to: TaskState, said: string | null = null) =>
     flight.run(async () => {
+      setNext(to);
       try {
-        await changeTask.mutateAsync({ task: id, state: next, note: said });
+        await changeTask.mutateAsync({ task: id, state: to, note: said });
         setSaying(false);
       } catch (error) {
         push({ tone: 'error', title: t('cases.failed'), description: caseProblem(t, error) });
+      } finally {
+        setNext(undefined);
       }
     });
   return (
@@ -118,7 +124,7 @@ function Task({ caseId, task, working }: { caseId: string; task: CaseTask; worki
             <Checkbox
               id={textId}
               checked={state === 'done'}
-              disabled={!working || flight.busy}
+              disabled={!working}
               onChange={() => end(state === 'done' ? 'open' : 'done')}
             />
           )}

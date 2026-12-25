@@ -79,9 +79,10 @@ function Run({ run }: { run: ActionRun }) {
       <p className="rounded-control border border-line bg-bg px-3 py-2 break-words whitespace-pre-wrap text-fg">
         {reason}
       </p>
-      {state === 'failed' && error !== null ? (
+      {(state === 'failed' || state === 'sending') && error !== null ? (
         <p className="border-l-2 border-warn py-1 pl-3 text-fg">
-          <WhyNotDone host={action.host} error={error} /> {t('cases.runs.byHand')}
+          <WhyNotDone host={action.host} error={error} />{' '}
+          {t(state === 'failed' ? 'cases.runs.byHand' : 'cases.runs.again')}
         </p>
       ) : null}
       {state === 'rejected' && note !== null ? (

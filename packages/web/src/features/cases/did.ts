@@ -13,13 +13,16 @@ const RUN_DID = {
   expired: 'cases.did.ranExpired',
 } as const;
 
-/** What somebody wrote in it, or which tasks they are: plain text, with its line breaks. */
+/**
+ * What somebody wrote in it: plain text, with its line breaks. Of several tasks that were added
+ * at once there is only how many: each one is said when it is done.
+ */
 export function writtenIn(action: CaseAction | null): string[] {
   switch (action?.kind) {
     case 'comment':
       return [action.text];
     case 'tasks':
-      return action.first;
+      return action.count === 1 ? action.first : [];
     case 'task':
       return action.note === null ? [action.text] : [action.text, action.note];
     case 'asked':

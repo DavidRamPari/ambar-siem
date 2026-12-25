@@ -25,8 +25,9 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusBadge } from '../../components/ui/Badges';
 import { Button } from '../../components/ui/Button';
+import { Truncate } from '../../components/ui/Truncate';
 import { useFormat } from '../../lib/format';
-import { didText, writtenIn } from './did';
+import { didText } from './did';
 import { AlertLine, MARKED } from './parts';
 import { inOrder, rowsOf } from './steps';
 
@@ -189,13 +190,14 @@ function EntryStep({ entry }: { entry: CaseEntry }) {
       const more = action.count - action.first.length;
       return line(
         ListPlus,
-        <ul className="text-fg">
-          {writtenIn(action).map((text) => (
-            <li key={text} className="break-words">
-              {text}
+        // They are whole in the tasks of the case: here, a line for each.
+        <ul className="text-muted">
+          {action.first.map((text, i) => (
+            <li key={i} className="min-w-0">
+              <Truncate text={text} />
             </li>
           ))}
-          {more > 0 ? <li className="text-muted">{t('cases.more', { count: more })}</li> : null}
+          {more > 0 ? <li>{t('cases.more', { count: more })}</li> : null}
         </ul>,
       );
     }
