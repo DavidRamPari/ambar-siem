@@ -34,6 +34,8 @@ import { FormError } from '../auth/FormError';
 import { useCan } from '../auth/hooks';
 import { entityPath } from '../entities/links';
 import { caseReportPath } from '../reports/links';
+import { CaseRuns } from '../response/CaseRuns';
+import { CaseTasks } from '../response/CaseTasks';
 import { AlertPicker } from './AlertPicker';
 import { CaseTimeline } from './CaseTimeline';
 import { CaseWork } from './CaseWork';
@@ -198,10 +200,11 @@ function Body({ detail }: { detail: CaseDetail }) {
   const { t } = useTranslation();
   const { push } = useToasts();
   const can = useCan('analyst');
-  const { case: found, alerts, entries, near } = detail;
+  const { case: found, alerts, entries, near, runs } = detail;
   const { remove } = useCaseActions(found.id);
   const flight = useSingleFlight();
   const working = can && found.state === 'open';
+  const openTasks = detail.tasks.filter(({ state }) => state === 'open').length;
   const takeOut = (alert: Alert) =>
     flight.run(() =>
       remove.mutateAsync([alert.id], {
@@ -213,6 +216,8 @@ function Body({ detail }: { detail: CaseDetail }) {
   return (
     <div className={COLUMNS}>
       <div className="flex min-w-0 flex-col gap-4">
+        <CaseRuns found={found} runs={runs} />
+        <CaseTasks detail={detail} />
         <Panel title={t('cases.timeline.title')}>
           <CaseTimeline
             alerts={alerts}
@@ -224,7 +229,7 @@ function Body({ detail }: { detail: CaseDetail }) {
         </Panel>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
-        <CaseWork found={found} />
+        <CaseWork found={found} alerts={alerts} openTasks={openTasks} />
         {working && near.length > 0 ? <Near id={found.id} near={near} /> : null}
         <Took found={found} />
         {alerts.length > 0 ? <About alerts={alerts} /> : null}

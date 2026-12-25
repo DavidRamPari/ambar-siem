@@ -65,7 +65,12 @@ export default function CasesPage() {
     {
       id: 'title',
       header: t('cases.table.title'),
-      cell: ({ title }) => <span className="font-bold break-words text-fg">{title}</span>,
+      cell: ({ title, waitingActions }) => (
+        <span className="flex flex-col items-start">
+          <span className="font-bold break-words text-fg">{title}</span>
+          <ToApprove count={waitingActions} />
+        </span>
+      ),
     },
     {
       id: 'level',
@@ -284,7 +289,19 @@ function CaseCard({ item }: { item: Case }) {
         <span className="text-muted">
           {t('cases.alerts', { count: item.alerts, value: format.number(item.alerts) })}
         </span>
+        <ToApprove count={item.waitingActions} />
       </span>
+    </span>
+  );
+}
+
+/** Actions that wait for somebody (S36): the one thing of a case that cannot wait for long. */
+function ToApprove({ count }: { count: number }) {
+  const { t } = useTranslation();
+  if (count === 0) return null;
+  return (
+    <span className="text-small font-semibold text-accent-text">
+      {t('cases.runs.toApprove', { count })}
     </span>
   );
 }

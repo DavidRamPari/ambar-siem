@@ -3,9 +3,11 @@
  * them, what was said and done about them, and how it ended.
  */
 import { z } from 'zod';
+import { actionRunSchema, actionTargetSchema, runErrorSchema } from './actions.js';
 import { alertSchema, levelSchema, resolutionSchema } from './alerts.js';
 import { csvEnumSchema, cursorSchema, limitSchema, pageSchema } from './api.js';
 import { CASE_STATES, caseLinkSchema } from './case-link.js';
+import { caseTaskSchema, taskStateSchema } from './case-tasks.js';
 import { utcTimestampSchema } from './events.js';
 import { isStorable } from './search.js';
 
@@ -42,6 +44,8 @@ export const caseSchema = caseLinkSchema.extend({
   /** The same words as for an alert. */
   resolution: resolutionSchema.nullable(),
   summary: z.string().nullable(),
+  /** Actions that somebody asked for in it and nobody has approved yet (S36). */
+  waitingActions: z.int().nonnegative(),
   /** The last time that somebody did something in it. */
   updatedAt: utcTimestampSchema,
 });
@@ -56,8 +60,11 @@ const movedAlertsSchema = z.object({
   count: z.int().positive(),
   first: z.array(z.object({ id: z.uuid(), title: z.string() })),
 });
-/** How many of them an entry names. */
+/** How many of them an entry names; the same for tasks. */
 export const MAX_NAMED_ALERTS = 20;
+
+/** What an entry says of an action that somebody asked for (S36). */
+const runEntry = { run: z.uuid(), action: z.string(), target: actionTargetSchema };
 
 const userNameSchema = z.string().nullable();
 export const caseActionSchema = z.discriminatedUnion('kind', [
@@ -75,6 +82,28 @@ export const caseActionSchema = z.discriminatedUnion('kind', [
     alerts: z.int().nonnegative(),
   }),
   z.object({ kind: z.literal('reopened') }),
+  // Tasks and actions (S36).
+  z.object({
+    kind: z.literal('tasks'),
+    count: z.int().positive(),
+    first: z.array(z.string()),
+  }),
+  z.object({
+    kind: z.literal('task'),
+    text: z.string(),
+    state: taskStateSchema,
+    note: z.string().nullable(),
+  }),
+  z.object({ kind: z.literal('asked'), ...runEntry, reason: z.string() }),
+  z.object({ kind: z.literal('approved'), ...runEntry }),
+  z.object({ kind: z.literal('rejected'), ...runEntry, note: z.string().nullable() }),
+  /** What came of it, which Ámbar writes down. */
+  z.object({
+    kind: z.literal('ran'),
+    ...runEntry,
+    state: z.enum(['done', 'failed', 'expired']),
+    error: runErrorSchema.pick({ code: true, status: true }).nullable(),
+  }),
 ]);
 export type CaseAction = z.infer<typeof caseActionSchema>;
 
@@ -170,6 +199,17 @@ export const CASE_CONFLICTS = [
   'not-closed',
   /** The account is not there any more, or can only look. */
   'owner',
+  'too-many-tasks',
+  /** The action is off, or not there any more. */
+  'action-off',
+  /** It is another one since somebody asked for it: it has to be asked for again. */
+  'action-changed',
+  /** The same action for the same target waits already. */
+  'asked-already',
+  /** Somebody decided before, or its time is over. */
+  'not-waiting',
+  /** Somebody else has to approve what one asks for. */
+  'own-request',
 ] as const;
 export type CaseConflict = (typeof CASE_CONFLICTS)[number];
 
@@ -184,6 +224,10 @@ export const caseDetailSchema = z.object({
    * them in time; the most severe first. None for a case that is closed.
    */
   near: z.array(alertSchema).max(MAX_NEAR_ALERTS),
+  /** What there is to do, in the order in which it was added (S36). */
+  tasks: z.array(caseTaskSchema),
+  /** The actions that somebody asked for, the last one first (S36). */
+  runs: z.array(actionRunSchema),
 });
 export type CaseDetail = z.infer<typeof caseDetailSchema>;
 

@@ -1,6 +1,38 @@
 /** What somebody did in a case, in one line (S33), for its page and for its report. */
-import type { CaseEntry, Resolution } from '@centinela/shared';
+import type { CaseAction, CaseEntry, Resolution } from '@centinela/shared';
 import type { TFunction } from 'i18next';
+
+const TASK_DID = {
+  done: 'cases.did.taskDone',
+  skipped: 'cases.did.taskSkipped',
+  open: 'cases.did.taskOpen',
+} as const;
+const RUN_DID = {
+  done: 'cases.did.ranDone',
+  failed: 'cases.did.ranFailed',
+  expired: 'cases.did.ranExpired',
+} as const;
+
+/**
+ * What somebody wrote in it: plain text, with its line breaks. Of several tasks that were added
+ * at once there is only how many: each one is said when it is done.
+ */
+export function writtenIn(action: CaseAction | null): string[] {
+  switch (action?.kind) {
+    case 'comment':
+      return [action.text];
+    case 'tasks':
+      return action.count === 1 ? action.first : [];
+    case 'task':
+      return action.note === null ? [action.text] : [action.text, action.note];
+    case 'asked':
+      return [action.reason];
+    case 'rejected':
+      return action.note === null ? [] : [action.note];
+    default:
+      return [];
+  }
+}
 
 export function didText(
   t: TFunction,
@@ -30,6 +62,20 @@ export function didText(
       return t('cases.did.closed', { by, resolution: named(action.resolution) });
     case 'reopened':
       return t('cases.did.reopened', { by });
+    case 'tasks':
+      return t('cases.did.tasks', { by, count: action.count });
+    case 'task':
+      return t(TASK_DID[action.state], { by });
+    case 'asked':
+    case 'approved':
+    case 'rejected':
+      return t(`cases.did.${action.kind}`, {
+        by,
+        action: action.action,
+        target: action.target.name,
+      });
+    case 'ran':
+      return t(RUN_DID[action.state], { action: action.action, target: action.target.name });
     case undefined:
       return t('cases.did.unknown', { by });
   }

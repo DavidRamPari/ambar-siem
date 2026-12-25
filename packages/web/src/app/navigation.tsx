@@ -46,7 +46,7 @@ export function RailLink({ item, count }: { item: NavItem; count?: number }) {
       end={item.to === '/'}
       className={({ isActive }) =>
         clsx(
-          'relative flex h-[34px] items-center gap-2.5 rounded-control px-2.5 transition-colors duration-100',
+          'relative flex h-[34px] items-center gap-2.5 [@media(max-height:960px)]:h-[30px] rounded-control px-2.5 transition-colors duration-100',
           isActive
             ? 'bg-hover font-bold text-fg before:absolute before:inset-y-[7px] before:-left-2.5 before:w-[3px] before:rounded-r-sm before:bg-accent-edge'
             : 'text-muted hover:bg-hover hover:text-fg active:bg-pressed',

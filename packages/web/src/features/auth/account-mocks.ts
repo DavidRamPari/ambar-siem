@@ -57,6 +57,11 @@ export const MOCK_ROLE_OF: Readonly<Record<Exclude<Role, 'viewer'>, readonly str
     'POST /api/cases/:id/close',
     'POST /api/cases/:id/reopen',
     'GET /api/cases/:id/evidence',
+    'POST /api/cases/:id/tasks',
+    'PATCH /api/cases/:id/tasks/:taskId',
+    'POST /api/cases/:id/runs',
+    'POST /api/cases/:id/runs/:runId/approve',
+    'POST /api/cases/:id/runs/:runId/reject',
     'POST /api/searches',
     'DELETE /api/searches/:id',
     'GET /api/events/export',
@@ -104,6 +109,10 @@ export const MOCK_ROLE_OF: Readonly<Record<Exclude<Role, 'viewer'>, readonly str
     'PATCH /api/destinations/:id',
     'DELETE /api/destinations/:id',
     'POST /api/destinations/:id/test',
+    'POST /api/actions',
+    'PATCH /api/actions/:id',
+    'DELETE /api/actions/:id',
+    'POST /api/actions/:id/test',
   ],
 };
 

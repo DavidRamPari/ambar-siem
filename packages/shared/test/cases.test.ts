@@ -27,6 +27,7 @@ describe('a case', () => {
     owner: null,
     alerts: 0,
     openAlerts: 0,
+    waitingActions: 0,
     firstAlertAt: null,
     openedAt: '2026-12-24T10:00:00.000Z',
     openedBy: 'ana',

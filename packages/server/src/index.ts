@@ -21,6 +21,7 @@ import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
 import { createRuleCatalog } from './pipeline/rule-catalog.js';
 import { createNotifier } from './notify/index.js';
 import { createSseHub } from './realtime/hub.js';
+import { createResponder } from './response/index.js';
 import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
 import { version } from './version.js';
@@ -135,11 +136,19 @@ const countries = createCountries(config.countryDatabase, {
 });
 // Who is told about new alerts and cases (ARCHITECTURE §7.4).
 const notifier = createNotifier({ pool, sessionSecret: config.sessionSecret, log: logger });
+// What people approve in the cases (ARCHITECTURE §7.6).
+const responder = createResponder({
+  pool,
+  hub,
+  sessionSecret: config.sessionSecret,
+  log: logger,
+});
 const app = createApp({
   config,
   logger,
   pool,
   notifier,
+  responder,
   pipeline,
   rules,
   hunts,
@@ -201,6 +210,7 @@ logger.info(
 await connectors.start();
 indicatorRunner.start();
 notifier.start();
+responder.start();
 
 // The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
 // past the retention, never in the first ten minutes.
@@ -251,6 +261,7 @@ const shutdown = createShutdown({
     await indicatorRunner.stop();
     await monitors.stop();
     await notifier.stop();
+    await responder.stop();
     await retention.stop();
     await archive.stop();
     pipeline.stop();

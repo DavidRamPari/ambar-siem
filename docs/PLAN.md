@@ -1183,3 +1183,32 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S35.** Files in a case; the name of the company on the paper (S38); a second person who has to agree with an exception, which the summary of the week takes the place of; an AI summary of a case (S37).
 
+## S36 — Tasks and actions
+
+**Depends on.** S33 for the cases, S7 for the steps of the guides, S34 for the signed webhook and for who is told, S28 for what is known of a target, S32 for who can, and S50 for the design ([decisions/S36.md](decisions/S36.md)).
+
+**Owns.** `actions.ts` and `case-tasks.ts` in `packages/shared/src/`; `response/`, `db/case-tasks.ts`, `routes/response.ts` and `routes/actions.ts` in `packages/server/`; migration 025; `features/response/` in the dashboard; `examples/actions/`; `docs/decisions/S36.md`; and §7.6 of the architecture.
+
+**Goal.** A case says what there is left to do, and an address can be blocked from it without anybody blocking one by mistake.
+
+**Build.**
+
+1. Tasks of a case, written by hand or brought from the guides of its rules, each one open, done or not needed.
+2. Actions that an administrator adds: what they change, what they are done to, who approves them and the address of the program that does them.
+3. Asking for one, approving it or saying no, with what is known of the target in front of whoever decides.
+4. A responder that sends what somebody approved, tries again for two minutes, and writes in the case what came of it.
+5. An example of the other side, which blocks an address in nftables.
+
+**Acceptance.**
+
+- No action runs without approval: nothing is sent before it, whatever is asked of the API, and the database does not take a row that says otherwise.
+- Each one is in the audit log and in its case with who asked for it, who approved it, what for, and how it ended.
+- When an action needs somebody else, whoever asks for it cannot approve it.
+- What is sent is what was approved, also when the action changes meanwhile, when the other side fails and when the server stops in the middle; the same approval always has the same id.
+- What a log says is a value on both sides. The example runs in the tests, and does each approval once.
+- A step that is a task says what its guide says, and that AI wrote it.
+- A scenario of the demo goes from its first event to a closed case, with a step of its guide done and its address blocked.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).

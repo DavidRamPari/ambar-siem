@@ -89,7 +89,14 @@ describe('new alerts', () => {
 });
 
 describe('cases', () => {
-  const change = { id: id(9), number: 14, title: 'A stolen key', by: 'ana', resolution: null };
+  const change = {
+    id: id(9),
+    number: 14,
+    title: 'A stolen key',
+    by: 'ana',
+    resolution: null,
+    action: null,
+  };
   const content = (more: object): Content => ({
     kind: 'cases',
     total: 1,
@@ -115,6 +122,21 @@ describe('cases', () => {
       'ana cerró el caso 14: verdadero positivo',
     ],
     [{ what: 'reopened' }, 'ana opened case 14 again', 'ana abrió de nuevo el caso 14'],
+    [
+      { what: 'asked', action: 'Block an address' },
+      'ana asks to approve “Block an address” in case 14',
+      'ana pide aprobar «Block an address» en el caso 14',
+    ],
+    [
+      { what: 'failed', by: 'Ámbar', action: 'Block an address' },
+      '“Block an address” was not done in case 14',
+      'No se hizo «Block an address» en el caso 14',
+    ],
+    [
+      { what: 'expired', by: 'Ámbar', action: 'Block an address' },
+      'Nobody approved “Block an address” in time in case 14',
+      'Nadie aprobó a tiempo «Block an address» en el caso 14',
+    ],
   ])('say who did what: %o', (more, en, es) => {
     expect(both(content(more))).toEqual([
       {

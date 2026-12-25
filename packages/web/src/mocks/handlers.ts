@@ -40,6 +40,7 @@ import {
   resetNotificationsMock,
 } from '../features/notifications/mocks';
 import { createReportsHandlers } from '../features/reports/mocks';
+import { createResponseHandlers, resetActionsMock } from '../features/response/mocks';
 import { createThreatsHandlers, resetThreatsMock } from '../features/threats/mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
@@ -101,6 +102,7 @@ export function createHandlers(getDb: () => MockDb) {
     ...createAuthHandlers(),
     ...createCasesHandlers(getDb),
     ...createReportsHandlers(getDb),
+    ...createResponseHandlers(getDb),
     ...createHostsHandlers(),
     ...createEntitiesHandlers(getDb),
     ...createThreatsHandlers(),
@@ -267,6 +269,7 @@ export function resetMockDb(): void {
   resetCasesMock();
   resetConnectorsMock();
   resetNotificationsMock();
+  resetActionsMock();
 }
 
 export const handlers = createHandlers(mockDb);

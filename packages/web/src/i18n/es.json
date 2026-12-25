@@ -37,6 +37,7 @@
     "connectors": "Conectores",
     "threats": "Listas de amenazas",
     "notifications": "Notificaciones",
+    "actions": "Acciones",
     "security": "Seguridad",
     "groups": {
       "watch": "Vigilar",
@@ -329,6 +330,15 @@
         "case_close": "Caso cerrado",
         "case_reopen": "Caso abierto de nuevo",
         "case_evidence": "Evidencia de un caso descargada",
+        "case_task": "Tarea de un caso",
+        "action_create": "Acción agregada",
+        "action_update": "Acción cambiada",
+        "action_delete": "Acción borrada",
+        "action_test": "Prueba de una acción",
+        "action_ask": "Acción pedida",
+        "action_approve": "Acción aprobada",
+        "action_reject": "Acción rechazada",
+        "action_run": "Resultado de una acción",
         "alert_triage": "Alerta clasificada",
         "alert_bulk_triage": "Alertas clasificadas en lote",
         "rule_update": "Regla modificada",
@@ -612,6 +622,10 @@
     "notifications": {
       "title": "Notificaciones",
       "description": "Dónde avisa Ámbar de las alertas y los casos nuevos, y cuándo."
+    },
+    "actions": {
+      "title": "Acciones",
+      "description": "Lo que otros programas pueden hacer por un caso, cuando una persona lo aprueba."
     },
     "events": {
       "title": "Eventos",
@@ -1034,12 +1048,116 @@
       "closedAlerts_one": "Con él se cerró la alerta que seguía abierta.",
       "closedAlerts_other": "Con él se cerraron {{count}} alertas que seguían abiertas.",
       "reopened": "{{by}} lo abrió de nuevo",
+      "tasks_one": "{{by}} agregó una tarea",
+      "tasks_other": "{{by}} agregó {{count}} tareas",
+      "taskDone": "{{by}} hizo una tarea",
+      "taskSkipped": "{{by}} dejó una tarea: no hace falta",
+      "taskOpen": "{{by}} volvió a abrir una tarea",
+      "asked": "{{by}} pidió «{{action}}» para {{target}}",
+      "approved": "{{by}} aprobó «{{action}}» para {{target}}",
+      "rejected": "{{by}} dijo que no a «{{action}}» para {{target}}",
+      "ranDone": "Se hizo «{{action}}» para {{target}}",
+      "ranFailed": "No se hizo «{{action}}» para {{target}}",
+      "ranExpired": "Nadie aprobó a tiempo «{{action}}» para {{target}}",
       "unknown": "{{by}} hizo algo que esta versión no sabe mostrar"
     },
     "comment": {
       "label": "Escribe lo que encontraste o hiciste",
       "hint": "Queda tal como lo escribas: no se puede cambiar ni borrar.",
       "submit": "Agregar al caso"
+    },
+    "tasks": {
+      "title": "Tareas",
+      "progress": "{{done}} de {{total}} hechas",
+      "empty": "Nadie ha dicho todavía qué hay que hacer.",
+      "new": "Algo por hacer",
+      "add": "Agregar",
+      "fromGuides": "Pasos de las guías",
+      "more": "Decir cómo terminó",
+      "moreOf": "Decir cómo terminó «{{text}}»",
+      "note": "Qué encontraste o hiciste",
+      "noteHint": "Es opcional y queda en el caso.",
+      "done": "Está hecha",
+      "skip": "No hace falta",
+      "reopen": "Sí hace falta",
+      "doneBy": "{{by}}, {{date}}",
+      "skippedBy": "No hace falta, según {{by}}, {{date}}",
+      "ofGuide": "Guía de {{title}}",
+      "byAi": "Escrita con IA a partir de la regla.",
+      "parts": {
+        "triage": "Para averiguar qué pasó",
+        "response": "Para ponerle fin"
+      },
+      "open_one": "Queda {{count}} tarea por hacer, y así se queda.",
+      "open_other": "Quedan {{count}} tareas por hacer, y así se quedan.",
+      "guides": {
+        "title": "Pasos de las guías",
+        "explain": "Elige los que necesita este caso. Pasan a ser sus tareas.",
+        "byAi": "Están escritos con IA, a partir de cada regla.",
+        "none": "Las reglas de este caso no tienen guía. Escribe tú qué hay que hacer.",
+        "all": "Elegir todos",
+        "added": "Ya es una tarea",
+        "submit": "Agregar las tareas",
+        "submitSome_one": "Agregar {{count}} tarea",
+        "submitSome_other": "Agregar {{count}} tareas",
+        "loading": "Cargando las guías…"
+      }
+    },
+    "runs": {
+      "title": "Acciones",
+      "ask": "Pedir una acción",
+      "waiting_one": "{{count}} por aprobar",
+      "waiting_other": "{{count}} por aprobar",
+      "toApprove_one": "{{count}} acción por aprobar",
+      "toApprove_other": "{{count}} acciones por aprobar",
+      "states": {
+        "waiting": "Espera aprobación",
+        "sending": "En camino",
+        "done": "Hecha",
+        "failed": "No se hizo",
+        "rejected": "Rechazada",
+        "expired": "Nadie la aprobó a tiempo"
+      },
+      "asked": "La pide {{by}}, {{date}}",
+      "approved": "La aprobó {{by}}, {{date}}",
+      "rejected": "{{by}} dijo que no, {{date}}",
+      "host": "Se le pide a {{host}} en cuanto alguien la apruebe.",
+      "until": "Se puede aprobar hasta el {{date}}.",
+      "own": "La tiene que aprobar otra persona.",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "takeBack": "Retirarla",
+      "why": "Por qué no",
+      "whyHint": "Es opcional y queda en el caso.",
+      "cancel": "Cancelar",
+      "unnamed": "no está en las alertas de este caso",
+      "byHand": "Hazlo a mano, o pídela otra vez.",
+      "again": "Se intenta de nuevo durante un par de minutos.",
+      "new": {
+        "title": "Pedir una acción",
+        "explain": "No se hace nada hasta que alguien la apruebe.",
+        "action": "Qué hay que hacer",
+        "target": {
+          "host": "A qué equipo",
+          "user": "A qué usuario",
+          "address": "A qué dirección"
+        },
+        "another": "Otro…",
+        "which": "Cuál",
+        "reason": "Por qué",
+        "reasonHint": "Para quien la tiene que aprobar.",
+        "approvers": {
+          "other": "La tiene que aprobar otra persona.",
+          "anyone": "La puedes aprobar tú, o cualquier otra persona."
+        },
+        "submit": "Pedirla",
+        "done": "Espera a que alguien la apruebe",
+        "invalid": {
+          "target": "Di a qué se le tiene que hacer.",
+          "address": "Escribe una dirección, por ejemplo 203.0.113.7.",
+          "reason": "Di por qué hay que hacerla."
+        }
+      }
     },
     "work": {
       "title": "Qué hacer ahora",
@@ -1070,7 +1188,13 @@
       "too-many-alerts": "Un caso puede tener 500 alertas como mucho.",
       "closed": "Alguien cerró el caso mientras tanto. Ábrelo de nuevo primero.",
       "not-closed": "El caso no está cerrado.",
-      "owner": "Esa cuenta ya no puede tener casos a cargo."
+      "owner": "Esa cuenta ya no puede tener casos a cargo.",
+      "too-many-tasks": "Un caso puede tener 200 tareas como mucho.",
+      "action-off": "Esa acción está apagada, o ya no existe.",
+      "action-changed": "Alguien cambió la acción después de que se pidió. Rechaza esta y pídela otra vez.",
+      "asked-already": "Alguien ya pidió lo mismo, y espera aprobación.",
+      "not-waiting": "Alguien ya decidió, o se le acabó el tiempo.",
+      "own-request": "Lo que tú pides lo tiene que aprobar otra persona."
     }
   },
   "reports": {
@@ -2772,7 +2896,7 @@
       "what": "Qué se le avisa",
       "alerts": "Alertas nuevas",
       "noAlerts": "Ninguna",
-      "cases": "Cuando un caso se abre, se cierra o pasa a alguien",
+      "cases": "Cuando un caso se abre, se cierra o pasa a alguien, y cuando una acción espera aprobación o no se hizo",
       "summary": {
         "label": "Un resumen",
         "none": "Ninguno",
@@ -2873,6 +2997,102 @@
       "no": "Dejarlo",
       "done": "Destino borrado: {{name}}",
       "failed": "No se pudo borrar. Inténtalo de nuevo."
+    }
+  },
+  "actions": {
+    "add": "Agregar una acción",
+    "loading": "Cargando las acciones…",
+    "empty": "Todavía no hay acciones",
+    "emptyHint": "Una acción es algo que hace un programa tuyo cuando Ámbar se lo pide, como bloquear una dirección. Alguien la pide en un caso, y no se hace nada hasta que una persona la aprueba.",
+    "table": {
+      "name": "Acción",
+      "target": "Se le hace a",
+      "approvers": "Quién la aprueba",
+      "last": "Última vez",
+      "state": "Estado"
+    },
+    "targets": {
+      "host": "Un equipo",
+      "user": "Un usuario",
+      "address": "Una dirección"
+    },
+    "approvers": {
+      "other": "Otra persona",
+      "anyone": "Cualquiera, también quien la pide"
+    },
+    "state": {
+      "on": "Encendida",
+      "off": "Apagada"
+    },
+    "fields": {
+      "name": "Nombre",
+      "nameHint": "Qué hace en pocas palabras, por ejemplo Bloquear una dirección.",
+      "description": "Qué cambia",
+      "descriptionHint": "Para quien la tiene que aprobar: por cuánto tiempo, y cómo se deshace.",
+      "target": "¿A qué se le hace?",
+      "approvers": "¿Quién la puede aprobar?",
+      "approversHint": "Si trabajas solo, elige cualquiera: igual son dos pasos.",
+      "url": "Dirección de tu programa",
+      "urlHint": "https, o http en tu propia red. No se vuelve a mostrar.",
+      "known": "Tiene una guardada, que no se muestra. Escribe otra solo para cambiarla."
+    },
+    "invalid": {
+      "name": "Ponle un nombre.",
+      "url": "Escribe una dirección que empiece con https://, o con http:// en una red privada."
+    },
+    "new": {
+      "eyebrow": "Acción nueva",
+      "title": "¿Qué se va a poder pedir?",
+      "add": "Agregarla"
+    },
+    "secret": {
+      "title": "La clave de sus firmas",
+      "explain": "Ponla en tu programa: con ella sabe que pide Ámbar, y no otra persona. No se vuelve a mostrar.",
+      "copy": "Copiar la clave",
+      "done": "Ya la tengo"
+    },
+    "gets": {
+      "title": "Qué recibe tu programa",
+      "explain": "Un POST firmado por cada aprobación. El mismo puede llegar dos veces si se perdió la primera respuesta: webhook-id dice cuál es. Responde 2xx solo cuando esté hecho, porque eso dirá el caso. Lo que viene en target estaba en un registro, así que tómalo como un valor y nunca como una orden.",
+      "body": "Ejemplo de lo que llega",
+      "example": "Un programa en Python que bloquea una dirección, para empezar"
+    },
+    "test": {
+      "send": "Enviar una prueba",
+      "sent": "Tu programa aceptó la prueba.",
+      "failed": "Tu programa no aceptó la prueba"
+    },
+    "turnOff": "Apagarla",
+    "turnOn": "Encenderla",
+    "off": "Está apagada: nadie puede pedirla ni aprobarla.",
+    "about": "La acción",
+    "changes": "Lo que se pidió antes de cambiarla ya no se puede aprobar.",
+    "save": "Guardar",
+    "saved": "Acción guardada",
+    "delete": {
+      "ask": "Borrar",
+      "sure": "Ya nadie podrá pedirla. Los casos conservan lo que se hizo.",
+      "yes": "Borrarla",
+      "no": "Dejarla",
+      "done": "Acción borrada: {{name}}",
+      "failed": "No se pudo borrar. Inténtalo de nuevo."
+    },
+    "conflicts": {
+      "name-taken": "Ya hay otra acción con ese nombre.",
+      "too-many": "Puede haber 30 acciones como mucho."
+    },
+    "errors": {
+      "unreachable": "{{host}} no respondió.",
+      "certificate": "El certificado de {{host}} no es válido, así que no se envió nada.",
+      "refused": "{{host}} no la aceptó.",
+      "not_allowed": "{{host}} no deja que Ámbar le pida nada.",
+      "gone": "La dirección que alguien aprobó ya no está.",
+      "busy": "{{host}} pidió esperar demasiado.",
+      "failing": "Algo falló en {{host}}.",
+      "unreadable": "El SESSION_SECRET de este servidor cambió, y con el nuevo no se puede leer la dirección. Escríbela de nuevo.",
+      "late": "Ámbar estaba apagado cuando tenía que pedírselo a {{host}}.",
+      "internal": "Algo falló en Ámbar. El registro del servidor dice más.",
+      "answer": "Respondió {{status}}."
     }
   }
 }

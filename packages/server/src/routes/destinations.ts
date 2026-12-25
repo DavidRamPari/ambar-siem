@@ -4,7 +4,6 @@
  * What can be used to send, an address with a secret in it, a token or a password, is only
  * ever written: no answer, log line or row of the audit log has it.
  */
-import { randomBytes } from 'node:crypto';
 import {
   MAX_DESTINATIONS,
   destinationCreateBodySchema,
@@ -44,6 +43,7 @@ import {
 } from '../notify/store.js';
 import { textOf } from '../notify/text.js';
 import { lastSummary } from '../notify/time.js';
+import { newSigningSecret } from '../notify/webhook.js';
 import { clientIp } from '../security/client-ip.js';
 
 type CreateBody = z.output<typeof destinationCreateBodySchema>;
@@ -54,9 +54,6 @@ const SHOWN_MESSAGES = 20;
 const conflict = (reason: DestinationConflict, message: string) =>
   new HttpError(409, 'The destination cannot be so', [{ path: reason, message }]);
 const notFound = () => new HttpError(404, 'Destination not found');
-
-/** A key for the signatures of a webhook: 32 bytes, as the specification writes them. */
-const newSigningSecret = () => `whsec_${randomBytes(32).toString('base64')}`;
 
 /** The host that gets the messages, which is not a secret. */
 function hostOf({

@@ -17,6 +17,8 @@ export * from './own-rules.js';
 export * from './entities.js';
 export * from './indicators.js';
 export * from './case-link.js';
+export * from './case-tasks.js';
 export * from './cases.js';
 export * from './destinations.js';
+export * from './actions.js';
 export * from './reports.js';

@@ -50,7 +50,9 @@ const FROM = `
   ) s`;
 const COLUMNS = `c.id, c.number, c.title, c.opened_at, c.opened_by, c.closed_at, c.closed_by,
   c.resolution, c.summary, c.updated_at, o.id AS owner_id, o.username AS owner_username,
-  o.name AS owner_name, s.alerts, s.open_alerts, s.weight, s.first_alert_at`;
+  o.name AS owner_name, s.alerts, s.open_alerts, s.weight, s.first_alert_at,
+  (SELECT count(*)::int FROM action_runs r
+    WHERE r.tenant_id = c.tenant_id AND r.case_id = c.id AND r.state = 'waiting') AS waiting_actions`;
 
 interface CaseRow {
   id: string;
@@ -62,6 +64,7 @@ interface CaseRow {
   closed_by: string | null;
   resolution: string | null;
   summary: string | null;
+  waiting_actions: number;
   updated_at: Date;
   owner_id: string | null;
   owner_username: string | null;
@@ -92,6 +95,7 @@ function caseFromRow(row: CaseRow): Case {
     closedBy: row.closed_by,
     resolution: row.resolution,
     summary: row.summary,
+    waitingActions: row.waiting_actions,
     updatedAt: row.updated_at.toISOString(),
   });
 }
@@ -279,7 +283,7 @@ export async function writeEntry(
      VALUES ($1, $2, $3, $4, $5, $6)`,
     [DEFAULT_TENANT_ID, id, caseId, now, by, JSON.stringify(action)],
   );
-  await queueCaseEntry(client, id, action.kind, now);
+  await queueCaseEntry(client, id, action, now);
   await client.query('UPDATE cases SET updated_at = $3 WHERE tenant_id = $1 AND id = $2', [
     DEFAULT_TENANT_ID,
     caseId,

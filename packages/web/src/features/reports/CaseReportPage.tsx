@@ -28,7 +28,7 @@ import { useFormat } from '../../lib/format';
 import { ownTimeZone } from '../../lib/time-zone';
 import { TechniqueList } from '../attack/TechniqueList';
 import { useCan } from '../auth/hooks';
-import { didText } from '../cases/did';
+import { didText, writtenIn } from '../cases/did';
 import { casePath, personName } from '../cases/links';
 import { useCountryName } from '../entities/country-name';
 import { CountryCredit } from '../entities/parts';
@@ -410,6 +410,7 @@ function Step({
   const { t } = useTranslation();
   const format = useFormat();
   const newDay = before === undefined || format.date(before) !== format.date(step.at);
+  const written = step.kind === 'entry' ? writtenIn(step.entry.action) : [];
   return (
     <li className="grid break-inside-avoid grid-cols-1 gap-x-4 border-t border-line py-2 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[13rem_minmax(0,1fr)] print:grid-cols-[13rem_minmax(0,1fr)]">
       <time
@@ -439,10 +440,15 @@ function Step({
         ) : (
           <>
             <p className="break-words text-fg">{didText(t, step.entry, outcome)}</p>
-            {step.entry.action?.kind === 'comment' ? (
-              <p className={`mt-1 border-l-2 border-line-strong pl-3 ${AS_WRITTEN}`}>
-                {step.entry.action.text}
-              </p>
+            {written.length > 0 ? (
+              <div className="mt-1 flex flex-col gap-1 border-l-2 border-line-strong pl-3">
+                {written.map((text, i) => (
+                  // Two tasks can say the same.
+                  <p key={i} className={AS_WRITTEN}>
+                    {text}
+                  </p>
+                ))}
+              </div>
             ) : null}
           </>
         )}

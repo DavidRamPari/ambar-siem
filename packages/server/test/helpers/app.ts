@@ -21,6 +21,7 @@ import { createPipeline, type PipelineOptions } from '../../src/pipeline/index.j
 import { createRuleCatalog } from '../../src/pipeline/rule-catalog.js';
 import { repoRoot } from '../../src/paths.js';
 import { createSseHub, type SseHubOptions } from '../../src/realtime/hub.js';
+import { createResponder, type ResponderOptions } from '../../src/response/index.js';
 import { HOST_COOKIES, LOCAL_COOKIES, readCookie } from '../../src/security/cookies.js';
 import { TEST_PASSWORD_HASH, TEST_USERNAME, createSignedInSession, type SignedIn } from './auth.js';
 
@@ -44,6 +45,8 @@ export interface TestAppOptions {
   connectorNow?: () => Date;
   /** The network and the clock of the notifications (S34); by default every request fails. */
   notifier?: Pick<NotifierOptions, 'fetch' | 'mail' | 'now'>;
+  /** The network and the clock of the actions (S36); by default every request fails. */
+  responder?: Pick<ResponderOptions, 'fetch' | 'now'>;
   /** Where the server logs, to read what it wrote; by default the configured level, stdout. */
   logStream?: DestinationStream;
   /** What searches may take of the database (S20). */
@@ -106,6 +109,14 @@ export function createTestApp(options: TestAppOptions) {
       fetch: noNetwork,
       mail: () => Promise.reject(new DeliveryFailure('unreachable')),
       ...options.notifier,
+    }),
+    responder: createResponder({
+      pool: options.pool,
+      hub,
+      sessionSecret: config.sessionSecret,
+      log: logger,
+      fetch: noNetwork,
+      ...options.responder,
     }),
     pipeline,
     rules,

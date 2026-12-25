@@ -44,11 +44,14 @@ describe('migrations', () => {
     expect(rows.map((r) => r.table_name)).toEqual([
       'account_recovery_codes',
       'accounts',
+      'action_runs',
+      'actions',
       'alert_events',
       'alerts',
       'audit_log',
       'case_alerts',
       'case_entries',
+      'case_tasks',
       'cases',
       'connector_records',
       'connectors',
@@ -1050,7 +1053,10 @@ describe('migration 023: cases (S33)', () => {
     );
     expect(rows).toEqual([{ cases: null, alerts: 1, said: 1 }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['023_cases']);
-    await expect(getCase(db.pool, await newCase('Again'))).resolves.toMatchObject({ number: 1 });
+    const again = await db.pool.query('SELECT number FROM cases WHERE id = $1', [
+      await newCase('Again'),
+    ]);
+    expect(again.rows).toEqual([{ number: 1 }]);
   });
 });
 
@@ -1107,5 +1113,110 @@ describe('migration 024: notifications (S34)', () => {
     expect(rows).toEqual([{ destinations: null, messages: null, said: 1 }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['024_notifications']);
     await newDestination('Again');
+  });
+});
+
+describe('migration 025: tasks and actions (S36)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const at = new Date('2026-12-24T10:00:00.000Z');
+  const newCase = (title: string) =>
+    withTransaction(db.pool, async (client) => {
+      const { id } = await openCase(client, { title, ownerId: null, by: 'ana', now: at });
+      return id;
+    });
+  async function newAction(name: string): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO actions (id, name, description, target, approvers, credentials, host,
+                            created_at, updated_at)
+       VALUES (gen_random_uuid(), $1, '', 'address', 'other', $2, 'example.org', $3, $3)
+       RETURNING id`,
+      [name, Buffer.alloc(40), at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  async function newRun(caseId: string, actionId: string): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO action_runs (tenant_id, id, case_id, action_id, action_version, action,
+                                target_kind, target, reason, asked_at, asked_by, asked_by_id,
+                                expires_at)
+       SELECT tenant_id, gen_random_uuid(), id, $2, 1, '{}', 'address', '203.0.113.7', 'x', $3,
+              'ana', gen_random_uuid(), $3
+         FROM cases WHERE id = $1
+       RETURNING id`,
+      [caseId, actionId, at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  const step = (caseId: string, index: number | null, state = 'open') =>
+    db.pool.query(
+      `INSERT INTO case_tasks (tenant_id, id, case_id, text, guide_rule, guide_title, guide_part,
+                               guide_index, state, added_at, added_by)
+       SELECT tenant_id, gen_random_uuid(), id, 'Look', 'r', 'A rule', 'triage', $2, $3, $4, 'ana'
+         FROM cases WHERE id = $1`,
+      [caseId, index, state, at],
+    );
+
+  it.each(['sending', 'done', 'failed'])(
+    'has nothing %s that nobody approved, whatever the code says',
+    async (state) => {
+      const run = await newRun(await newCase('One'), await newAction(`Block ${state}`));
+      const become = (sets: string, values: unknown[]) =>
+        db.pool.query(`UPDATE action_runs SET state = $2${sets} WHERE id = $1`, [
+          run,
+          state,
+          ...values,
+        ]);
+      await expect(become('', [])).rejects.toMatchObject({ code: '23514' });
+      await expect(become(', decided_at = $3', [at])).rejects.toMatchObject({ code: '23514' });
+      await expect(become(", decided_at = $3, decided_by = 'luis'", [at])).rejects.toMatchObject({
+        code: '23514',
+      });
+      await become(", decided_at = $3, decided_by = 'luis', body = '{}'", [at]);
+    },
+  );
+
+  it('has a step of a guide once in each case, and whole', async () => {
+    const [one, two] = [await newCase('Two'), await newCase('Three')];
+    await step(one, 0);
+    await expect(step(one, 0)).rejects.toMatchObject({ code: '23505' });
+    await step(one, 1);
+    await step(two, 0);
+    await expect(step(two, null)).rejects.toMatchObject({ code: '23514' });
+    // Who did it goes with that it is done.
+    await expect(step(two, 1, 'done')).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('keeps what was asked for when its action is deleted', async () => {
+    const action = await newAction('Block for a while');
+    const run = await newRun(await newCase('Four'), action);
+    await db.pool.query('DELETE FROM actions WHERE id = $1', [action]);
+    const { rows } = await db.pool.query(
+      'SELECT action_id, tenant_id IS NOT NULL AS whose FROM action_runs WHERE id = $1',
+      [run],
+    );
+    expect(rows).toEqual([{ action_id: null, whose: true }]);
+  });
+
+  it('goes down with them, and not with the cases nor what the audit log says', async () => {
+    const id = await newCase('Five');
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', action: 'action.approve', target: id }),
+    );
+    await downPast(db, '025_response');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('actions') AS actions, to_regclass('action_runs') AS runs,
+              to_regclass('case_tasks') AS tasks,
+              (SELECT count(*)::int FROM cases WHERE id = $1) AS cases,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'action.approve') AS said`,
+      [id],
+    );
+    expect(rows).toEqual([{ actions: null, runs: null, tasks: null, cases: 1, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['025_response']);
+    await expect(getCase(db.pool, id)).resolves.toMatchObject({ waitingActions: 0 });
   });
 });
