@@ -13,7 +13,9 @@ import { loadRuleSet } from '../../src/detection/index.js';
 import { planModifiers, splitDetectionKey } from '../../src/detection/sigma/modifiers.js';
 import {
   compileRegex,
+  MOST_REGEX_SIZE,
   MOST_REGEX_WORK,
+  regexCost,
   regexWork,
   type RegexFlags,
 } from '../../src/detection/sigma/regex.js';
@@ -397,6 +399,39 @@ describe('what an expression asks for', () => {
       expressions.reduce((sum, { pattern, flags }) => sum + regexWork(pattern, flags), 0),
     );
     expect(Math.max(...sums)).toBeLessThan(MOST_REGEX_WORK / 10);
+  });
+
+  it('keeps little in memory for those of the rules, together too', () => {
+    const sums = byRule.map((expressions) =>
+      expressions.reduce((sum, { pattern, flags }) => sum + regexCost(pattern, flags).size, 0),
+    );
+    expect(Math.max(...sums)).toBeLessThan(MOST_REGEX_SIZE / 10);
+  });
+
+  /** Characters that are not next to each other: each is a range of its own in every table. */
+  const scattered = (length: number) =>
+    `[${Array.from({ length }, (_, i) => String.fromCodePoint(0x4e00 + 2 * i)).join('')}]`;
+
+  it('is too much when it would keep megabytes, whatever it asks for each character', () => {
+    // 2.7 MB of tables for a class of 25,000, with a work of 9. A rule fits two of them.
+    expect(refusal(scattered(24_989))?.[0]).toBe('regex:too-much');
+    expect(regexCost(scattered(24_989), PLAIN)).toEqual({
+      work: Number.POSITIVE_INFINITY,
+      size: Number.POSITIVE_INFINITY,
+    });
+    // Every letter a thousand times, without a care for the case, is taken as it was.
+    expect(regexCost('\\pL{1000}', flagsOf('i')).size).toBeLessThan(MOST_REGEX_SIZE);
+    expect(regexCost('a(b', PLAIN)).toEqual({ work: 0, size: 0 });
+  });
+
+  it('does not remember without end what it compiled', () => {
+    // A thousand were remembered, whatever they kept: 2.7 GB of the biggest ones.
+    const big = (i: number) => `${scattered(6_000)}${i}`;
+    const first = compileRegex(big(0), PLAIN);
+    expect(compileRegex(big(0), PLAIN)).toBe(first);
+    for (let i = 1; i <= 60; i += 1) compileRegex(big(i), PLAIN);
+    expect(compileRegex(big(0), PLAIN)).not.toBe(first);
+    expect(compileRegex(big(0), PLAIN).test('x丂0')).toBe(true);
   });
 
   it('is little too for what counts for long, which RE2 takes seconds for', () => {

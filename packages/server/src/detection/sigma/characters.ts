@@ -11,7 +11,7 @@ export const LAST_CODE = 0x10ffff;
 export const oneCharacter = (code: number): Characters => [[code, code]];
 
 /** How many of some numbers in order go up to another one, itself included. */
-export function countUpTo(numbers: readonly number[], limit: number): number {
+export function countUpTo(numbers: ArrayLike<number>, limit: number): number {
   let [low, high] = [0, numbers.length];
   while (low < high) {
     const middle = (low + high) >>> 1;

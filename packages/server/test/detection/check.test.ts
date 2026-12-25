@@ -316,6 +316,15 @@ describe('checking a rule', () => {
       expect(withExpressions(...many)).toEqual(TOO_MUCH);
     });
 
+    it('with those that keep megabytes and ask for little', () => {
+      // A class of characters that are not next to each other: 110 bytes for each, and no work.
+      const scattered = (length: number) =>
+        `[${Array.from({ length }, (_, i) => String.fromCodePoint(0x4e00 + 2 * i)).join('')}]`;
+      expect(withExpressions(scattered(25_000))).toEqual(TOO_MUCH);
+      expect(withExpressions(scattered(6_000))).toEqual([]);
+      expect(withExpressions(scattered(6_000), `${scattered(6_000)}x`)).toEqual(TOO_MUCH);
+    });
+
     it('and not with what counts for long', () => {
       const long = ['(ab){1,1000}x', '(\\w+ ){1,1000}x', '.{1,1000}x', 'x.{1,200}y', '\\pL{1,900}'];
       expect(withExpressions(...long)).toEqual([]);

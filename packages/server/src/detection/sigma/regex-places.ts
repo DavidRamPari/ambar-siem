@@ -195,16 +195,18 @@ interface Walk {
 class PlaceTable {
   /** The operations that it takes for each character of a text, more or less. */
   readonly work: number;
+  /** The numbers that it keeps: its tables, and the ranges of the classes of its places. */
+  readonly size: number;
   /** How many numbers it takes to have a bit for each place. */
   private readonly words: number;
   /** Where the ranges of all the places begin and end: what is between two is the same to it. */
-  private readonly cuts: readonly number[];
+  private readonly cuts: Int32Array;
   /** The same for the characters of ASCII, which are almost all of them. */
   private readonly asciiRows: Int32Array;
   /** For the characters between two cuts, the places that take them. */
   private readonly rows: Int32Array;
-  /** Which of the rows a match can begin with. */
-  private readonly begins: readonly boolean[];
+  /** Which of the rows a match can begin with: 1 for those. */
+  private readonly begins: Uint8Array;
   /** The places from which a text goes to the one after, and those where it can stay. */
   private readonly next: Int32Array;
   private readonly same: Int32Array;
@@ -242,14 +244,25 @@ class PlaceTable {
     this.work =
       Math.ceil(builder.parts / 8) + this.links.length + this.starts.length + this.ends.length;
 
-    const cuts = new Set(takes.flat().flatMap(([from, to]) => [from, to + 1]));
-    this.cuts = [...cuts].sort((a, b) => a - b);
+    // A class that many places have is one list of ranges, and it is counted once.
+    const classes = [...new Set(takes)];
+    const cuts = new Set(classes.flat().flatMap(([from, to]) => [from, to + 1]));
+    this.cuts = Int32Array.from(cuts).sort();
     this.asciiRows = Int32Array.from({ length: ASCII }, (_, code) => countUpTo(this.cuts, code));
     this.rows = this.readRows(takes);
-    const firsts = new Set([...first.values()].flat());
-    this.begins = Array.from({ length: this.cuts.length + 1 }, (_, row) =>
-      [...firsts].some((place) => this.isIn(row, place)),
+    const firsts = [...new Set([...first.values()].flat())];
+    this.begins = Uint8Array.from({ length: this.cuts.length + 1 }, (_, row) =>
+      firsts.some((place) => this.isIn(row, place)) ? 1 : 0,
     );
+    const ranges = classes.reduce((sum, set) => sum + set.length, 0);
+    this.size =
+      2 * ranges +
+      this.cuts.length +
+      this.rows.length +
+      this.begins.length +
+      this.links.length +
+      this.starts.length +
+      this.ends.length;
   }
 
   /** Notes a link that only goes to the next place, or stays in the same one. */
@@ -397,6 +410,8 @@ function reversed(node: RegexNode): RegexNode {
 export interface PlaceMatcher {
   /** The operations that it takes for each character of a text, more or less. */
   readonly work: number;
+  /** The numbers that it keeps in memory, more or less. */
+  readonly size: number;
   test(text: string): boolean;
   /** Of the matches that begin first, the longest one. */
   find(text: string): Span | null;
@@ -408,6 +423,7 @@ export function matcherOf(tree: RegexNode): PlaceMatcher {
   let backwards: PlaceTable | undefined;
   return {
     work: table.work,
+    size: table.size,
     test(text) {
       const any = { from: 0, isBackwards: false, isAnywhere: true, isFirst: true };
       return table.walk(text, any) !== -1;
