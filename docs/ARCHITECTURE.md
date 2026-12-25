@@ -1185,6 +1185,20 @@ It is worked out in SQL on each read and never stored, by the server's clock, be
 
 **What an address says of itself** (`packages/server/src/context/`). Its network (public, private, the one of a carrier, of documentation...) comes from the address alone. The country of a public one comes from a database in the MMDB format in this machine, `COUNTRY_DATABASE`. There is none until somebody brings it, and nobody outside is ever asked about an address. `npm run countries:update` brings the free one of DB-IP, which has to be named with a link wherever a country is shown: `countries` in the answers says whose it is, and the pages show it. A file that changes is read again within a minute, and one that cannot be read leaves the one before in use. The country is not stored in the event and no rule can ask for it: addresses change hands, and the same events have to give the same alerts.
 
+### 7.3 Cases (S33)
+
+A case is what somebody works on: alerts that belong together, one person who has them, what was found and done, and how it ended (`packages/shared/src/cases.ts`, `packages/server/src/db/cases.ts`, [decisions/S33.md](decisions/S33.md)). It has a number, which is what people call it by, and a title. It can begin with alerts or without any, for what somebody was told by phone.
+
+**What it does to its alerts.** An alert is in one case at most. Those that were new when they came into a case are acknowledged, because somebody has them now. Closing a case closes the ones that are still open, with the same resolution, and with what the case says as their note when they have none. Nothing else changes them: whoever works on a case goes on triaging its alerts one by one, and opening it again leaves them closed.
+
+**What is near.** For an alert, or for the alerts of a case, Ámbar offers the open alerts of no case that name the same host, user or address, from a day before the first until a day after the last, those of the highest level first and 50 at most. The accounts that every machine has bring nobody near (§7.2). They are only offered: nothing goes into a case by itself.
+
+**What was done.** Each change adds an entry with who did it and when: opened, a comment, alerts brought or taken out, another owner, another title, closed, opened again. No entry is changed or deleted, not even by whoever wrote it. The page of a case puts them among its alerts, each of these at the time when it happened, so that what happened and what was done are read as one thing.
+
+**Who has it.** An analyst or an administrator whose account is not disabled. It can also be nobody's, and it is still of whoever had it when their account is disabled later.
+
+**How long it takes.** From the first of its alerts, by when Ámbar raised it, until somebody opened the case, and until it was closed. The page of cases says the median of each one for those of the last 30 days. The median, because one case of a month would move an average for weeks.
+
 ## 8. Storage (PostgreSQL 16)
 
 Migration `001` (S0, `packages/server/migrations/001_initial-schema.sql`):
@@ -1630,6 +1644,35 @@ CREATE TABLE sessions (
 - **A recovery code** is a row with the SHA-256 of the code and its account. Using it deletes the row.
 - **An account is never deleted,** since the audit log names it.
 
+### 8.14 Cases (S33, migration 023)
+
+```sql
+CREATE TABLE cases (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,       -- together, the primary key
+  number integer NOT NULL,                         -- 1, 2, 3… in each organization
+  title text NOT NULL,
+  owner_id uuid,                                   -- of an account; null when nobody has it
+  opened_at timestamptz NOT NULL, opened_by text NOT NULL,
+  closed_at timestamptz, closed_by text,           -- these four together, or none of them
+  resolution text, summary text,
+  updated_at timestamptz NOT NULL
+);
+CREATE TABLE case_alerts (
+  tenant_id uuid NOT NULL, alert_id uuid NOT NULL, -- the primary key: one case for each alert
+  case_id uuid NOT NULL, added_at timestamptz NOT NULL, added_by text NOT NULL
+);
+CREATE TABLE case_entries (
+  tenant_id uuid NOT NULL, id uuid NOT NULL, case_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,         -- the order in which they were written
+  at timestamptz NOT NULL, made_by text NOT NULL, action jsonb NOT NULL
+);
+```
+
+- **How many alerts it has, the highest of them and when the first was raised** are asked to its alerts on each read. They are right whatever somebody did to one of them meanwhile.
+- **A change locks the row of its case** and is one transaction with its entry, what it does to the alerts and its row in the audit log. Two people who change the same case go one after the other, and the second one finds it as the first one left it.
+- **The next number** is taken under a lock of its own, so two cases that are opened at once are two numbers, with none missing between them.
+- **An entry that a newer version wrote** is shown with who and when, without saying what it was, instead of failing the page.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1648,9 +1691,21 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
 | `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
 | `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `cursor`, `limit` | page of `Alert` |
-| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2). `threats`: which of its values are in a list now, §5.13 |
+| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2). `threats`: which of its values are in a list now, §5.13. `inCase`: the case that it is in, `{ id, number, title, state }` or null, §7.3 |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
+| `GET /api/cases` | cases (S33, §7.3) | `state` (`open`, `closed`), `owner` (`me`, `nobody` or the id of an account), `q` (words of the title, or its number), `cursor`, `limit` | page of `Case`, the last to be opened first |
+| `POST /api/cases` | open one | body `{ title, alertIds?, ownerId? }`, 500 alerts at most; without `ownerId` it is of whoever opens it, and with null of nobody; `409` below | `201 CaseDetail` |
+| `GET /api/cases/people` | who can have a case | — | `{ items: [{ id, username, name }] }` |
+| `GET /api/cases/times` | how many wait, and how long those of the last 30 days took | — | `{ days, opened, closed, open, withoutOwner, toOpen, toClose }`, the last two in seconds, null with none |
+| `GET /api/cases/near` | what could go with an alert, before a case is opened for it | `alert` (its id) | `{ alerts: Alert[], cases }`: the open cases with an alert that is near it, five at most |
+| `GET /api/cases/:id` | one case | — | `CaseDetail`: `{ case, alerts: Alert[], entries: CaseEntry[], near: Alert[] }`, the alerts by when they happened and the entries as they were written |
+| `PATCH /api/cases/:id` | another title, or somebody else | body `{ title?, ownerId? }`, one of them at least; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/alerts` | bring alerts into it | body `{ alertIds }`; `409` below. Those that are in it already are left as they are | `CaseDetail` |
+| `POST /api/cases/:id/alerts/remove` | take alerts out | body `{ alertIds }`; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/comments` | write what was found or done, also when it is closed | body `{ text }`, 4,000 characters at most | `CaseDetail` |
+| `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary }`; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/reopen` | open it again | `409` below | `CaseDetail` |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
 | `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string, waiting: boolean, own }` (YAML text). `own` is null for one of the repository; for one of the dashboard, `{ version, createdBy, createdAt, changedBy, changedAt }` (S30) |
 | `PATCH /api/rules/:id` | enable or disable; the level of its alerts (S26, §5.9) | body `{ enabled?, level? }`, one of them at least; `level: null` gives back the one of its author | `RuleMeta` |
@@ -1664,7 +1719,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
 | `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, waiting, alerts }] }] }`; `waiting`: those of `rules` that have nothing to look at (S29) |
 | `GET /api/coverage` | what the rules have to look at, and what to connect (S29, §5.11) | — | `{ rules: { enabled, waiting }, techniques: { withRules, seen }, feeds: [{ feed, rules, waiting, techniques, arrives, machines: { sending, without }, missing: [{ logsource, rules }] }], unknown }`, the feeds that more rules wait for first |
-| `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
+| `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `case.changed` (S33), `ping` |
 | `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice }, ruleChanged }`, where `ruleChanged` is the day of the rule's `modified` when it is after `generated.at`, and null otherwise (S31); `404` when the rule is unknown or has no playbook |
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
 | `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
@@ -1718,10 +1773,12 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | Role | What it adds | Endpoints |
 | --- | --- | --- |
 | `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
-| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
+| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
 | `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test` |
 
 `GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` needs a token, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
+
+Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case). When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` and `case.reopen`, with the number of the case.
 
 Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many`, or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
 
@@ -1758,11 +1815,11 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ## 10. Realtime
 
-`GET /api/stream` sends `text/event-stream` with `event: alert.created` / `event: alert.updated` and the `Alert` as JSON in `data`, plus a `ping` comment every 25 seconds. The hub keeps a bounded set of clients (default 50) and drops slow clients. The web client reconnects with backoff and refetches the alerts list after reconnecting.
+`GET /api/stream` sends `text/event-stream` with `event: alert.created` / `event: alert.updated` and the `Alert` as JSON in `data`, `event: case.changed` with `{ id }` when somebody does something in a case (S33), so that whoever is looking at it asks for it again, plus a `ping` comment every 25 seconds. The hub keeps a bounded set of clients (default 50) and drops slow clients. The web client reconnects with backoff and refetches the alerts list after reconnecting.
 
 ## 11. Frontend (`packages/web`)
 
-- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, events, attack, rules, exceptions, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
+- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, cases, events, attack, rules, exceptions, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
 - URL search params are the source of truth for filters, so every view is shareable.
 - Visual direction (S7b, `docs/decisions/S7b.md`): a true black base (dark theme by default, light alternative) with neutral greys for structure and off-white text; colour only in small areas that carry meaning: yellow for primary actions, selection and focus, red for danger only, a calm blue for links and information; severities run red, orange, amber, muted blue and grey, and charts and heat maps use one calm sequential scale. Base text 14 px with tabular numbers in Atkinson Hyperlegible Next; Atkinson Hyperlegible Mono only for raw logs, ids and code. Both fonts are self-hosted, so the dashboard makes no request to another origin.
 - Severity must be readable without color: badges carry the text label and a five-pip level meter.
