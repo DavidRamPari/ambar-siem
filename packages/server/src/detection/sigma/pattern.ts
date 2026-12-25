@@ -3,8 +3,10 @@
  * sequence, including empty) and `?` (exactly one character), and the dash class that
  * `|windash` introduces. Patterns compile to plain string operations (`===`,
  * `startsWith`, `endsWith`, `includes`) when they can, and otherwise to a segment matcher
- * whose cost is linear in the value for each segment. No regular expression is built from
- * a rule value, so wildcards cannot cause catastrophic backtracking.
+ * whose cost is linear in the value for each segment: a segment with `?` that is not where
+ * its longest literal run is, a few times over, is looked for with one bit for each of its
+ * places (`scan`). No regular expression is built from a rule value, so wildcards cannot
+ * cause catastrophic backtracking.
  */
 
 export type PatternToken =
@@ -155,7 +157,27 @@ interface Segment {
   /** Longest literal run of the segment and its offset, used to search with `indexOf`. */
   anchor: string;
   anchorOffset: number;
+  /** Made the first time that a value has the anchor in many places where the segment is not. */
+  bits?: SegmentBits;
 }
+
+/** A segment with a bit for each of its places: which ones take each character. */
+interface SegmentBits {
+  /** By the code of a character that is written in the segment. */
+  readonly byCode: ReadonlyMap<number, Int32Array>;
+  /** For any other dash of `|windash`, and for any other character. */
+  readonly dash: Int32Array;
+  readonly other: Int32Array;
+  /** The first number of those, for the characters of ASCII: a short segment needs no more. */
+  readonly ascii: Int32Array;
+  /** Where a match can be while a value is read. */
+  readonly state: Int32Array;
+}
+
+/** The places where the anchor is and the segment is not, before it is looked for with bits. */
+const MOST_TRIES = 8;
+const WORD = 32;
+const ASCII = 128;
 
 const UNIT_ONE = -1;
 const UNIT_DASH = -2;
@@ -223,6 +245,74 @@ function matchAt(value: string, segment: Segment, at: number): boolean {
   return true;
 }
 
+function bitsOf(units: readonly number[]): SegmentBits {
+  const words = Math.ceil(units.length / WORD);
+  const [dash, other] = [new Int32Array(words), new Int32Array(words)];
+  const put = (bits: Int32Array, place: number): void => {
+    const word = place >> 5;
+    bits[word] = (bits[word] ?? 0) | (1 << (place & 31));
+  };
+  for (const [place, unit] of units.entries()) {
+    if (unit === UNIT_ONE) put(other, place);
+    if (unit === UNIT_ONE || unit === UNIT_DASH) put(dash, place);
+  }
+  const byCode = new Map<number, Int32Array>();
+  for (const [place, unit] of units.entries()) {
+    if (unit < 0) continue;
+    let bits = byCode.get(unit);
+    if (bits === undefined) {
+      bits = Int32Array.from(WINDASH_CODES.has(unit) ? dash : other);
+      byCode.set(unit, bits);
+    }
+    put(bits, place);
+  }
+  const of = (code: number): Int32Array =>
+    byCode.get(code) ?? (WINDASH_CODES.has(code) ? dash : other);
+  const ascii = Int32Array.from({ length: ASCII }, (_, code) => of(code)[0] ?? 0);
+  return { byCode, dash, other, ascii, state: new Int32Array(words) };
+}
+
+/**
+ * The same as `find` for a segment with `?` or the dash class, in a time that the length of the
+ * value decides: every place of the segment where a match could be is followed at once, one bit
+ * for each (Shift-And, as `regex-places.ts`). Trying each place of the anchor took the length of
+ * the segment for each one: `*a?a?…b*` with 8,192 times `a` took 45 ms, and a list of them
+ * seconds (S25-S30 review).
+ */
+function scan(value: string, segment: Segment, from: number, limit: number): number {
+  const length = segment.units.length;
+  if (from + length > limit) return -1;
+  const { byCode, dash, other, ascii, state } = (segment.bits ??= bitsOf(segment.units));
+  const last = 1 << ((length - 1) & 31);
+  if (length <= WORD) {
+    let now = 0;
+    for (let i = from; i < limit; i += 1) {
+      const code = value.charCodeAt(i);
+      const takes =
+        code < ASCII
+          ? (ascii[code] ?? 0)
+          : ((byCode.get(code) ?? (WINDASH_CODES.has(code) ? dash : other))[0] ?? 0);
+      now = ((now << 1) | 1) & takes;
+      if ((now & last) !== 0) return i - length + 1;
+    }
+    return -1;
+  }
+  const words = state.length;
+  state.fill(0);
+  for (let i = from; i < limit; i += 1) {
+    const code = value.charCodeAt(i);
+    const takes = byCode.get(code) ?? (WINDASH_CODES.has(code) ? dash : other);
+    let carried = 1;
+    for (let w = 0; w < words; w += 1) {
+      const bits = state[w] ?? 0;
+      state[w] = ((bits << 1) | carried) & (takes[w] ?? 0);
+      carried = bits >>> 31;
+    }
+    if (((state[words - 1] ?? 0) & last) !== 0) return i - length + 1;
+  }
+  return -1;
+}
+
 /** Leftmost position >= `from` where `segment` matches and ends at or before `limit`. */
 function find(value: string, segment: Segment, from: number, limit: number): number {
   const length = segment.units.length;
@@ -231,15 +321,11 @@ function find(value: string, segment: Segment, from: number, limit: number): num
     return index !== -1 && index + length <= limit ? index : -1;
   }
   const { anchor, anchorOffset } = segment;
-  if (anchor === '') {
-    for (let at = from; at + length <= limit; at += 1) {
-      if (matchAt(value, segment, at)) return at;
-    }
-    return -1;
-  }
+  // Nothing written in it to look for: only `?` and dashes.
+  if (anchor === '') return scan(value, segment, from, limit);
   // Candidates are the occurrences of the anchor, in increasing order.
   let search = from + anchorOffset;
-  for (;;) {
+  for (let tries = 0; tries < MOST_TRIES; tries += 1) {
     const index = value.indexOf(anchor, search);
     if (index === -1) return -1;
     const at = index - anchorOffset;
@@ -247,6 +333,8 @@ function find(value: string, segment: Segment, from: number, limit: number): num
     if (matchAt(value, segment, at)) return at;
     search = index + 1;
   }
+  // The anchor is in many places where the segment is not: no more of them one by one.
+  return scan(value, segment, search - anchorOffset, limit);
 }
 
 /** Where a text starts and ends in another. */
