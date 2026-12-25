@@ -222,7 +222,7 @@ as_postgres() { if [ "$(id -u)" = 0 ]; then setpriv --reuid=postgres --regid=pos
 # for that and goes away. With it come the days of events that this copy wrote, and one of the
 # others, another each night. The same steps bring back a copy when it is needed.
 try() {
-  local copy=$FOLDER/copies/$1 others count status=0
+  local copy=$FOLDER/copies/$1 others status=0
   whole "$copy" || {
     # The next copy writes that day again, if the database still has it.
     while read -r others; do mv "$FOLDER/$others" "$FOLDER/$others.damaged" 2>/dev/null || true; done \
@@ -235,10 +235,7 @@ try() {
   { mkdir -p "$TRIAL" && chmod 711 "$TRIAL" && mkdir "$TRIAL/work"; } || die trial "cannot write in $TRIAL"
   cat "$copy/.new" 2>/dev/null >"$TRIAL/work/days" || true
   others=$(grep -vxF -f "$TRIAL/work/days" "$copy/events" || true)
-  if [ -n "$others" ]; then
-    count=$(wc -l <<<"$others")
-    sed -n "$(($(date +%s) / 86400 % count + 1))p" <<<"$others" >>"$TRIAL/work/days"
-  fi
+  [ -z "$others" ] || other <<<"$others" >>"$TRIAL/work/days"
   # From here on, the database of Ámbar is another one.
   export PGHOST=$TRIAL/work/socket PGPORT=5432 PGUSER=trial
   unset PGPASSWORD
@@ -256,6 +253,15 @@ try() {
   [ "$status" = 0 ] || die trial "the copy could not be brought back"
 }
 whole() { (cd "$1" && sha256sum --check --quiet files.sha256) >&2; }
+# other: of the days that a copy did not write, one in each line and the oldest first, the one in
+# the middle. Each night the oldest leaves and another one comes in, so each day is there once
+# while it is kept. Chosen by the number of the night, which moves as the days do, half of them
+# never came back when there was an even number of them.
+other() {
+  local days
+  days=$(cat)
+  sed -n "$(($(wc -l <<<"$days") / 2 + 1))p" <<<"$days"
+}
 stop_trial() {
   if [ -f "$TRIAL/work/data/postmaster.pid" ]; then
     as_postgres pg_ctl --pgdata="$TRIAL/work/data" --mode=immediate --wait --silent stop >/dev/null 2>&1 || true
@@ -455,6 +461,7 @@ case ${1:-} in
   try) try "$2" ;;
   bring) bring "$2" "$3" ;;
   forget) forget "$2" ;;
+  other) other ;;
   *)
     sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2

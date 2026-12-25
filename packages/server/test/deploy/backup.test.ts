@@ -4,9 +4,9 @@
  * It needs the programs of the server of PostgreSQL, which GitHub's machines have. They are of the
  * version of the database, as they are in the containers.
  */
-import { execFile, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -345,6 +345,38 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
       const check = await run(['restore', copy], { PGDATABASE: back });
       expect(check.out, copy).toContain('every table has what it had');
     }
+  });
+
+  it('brings back each day of before once while it is kept, however many there are', () => {
+    // It was the one that the number of the night gave. With an even number of days, half of them
+    // never came back a second time: 155 of 310 in 400 nights with a history of 90.
+    // The clock says which night it is, for whatever asks.
+    const nights = mkdtempSync(join(tmpdir(), 'ambar-nights-'));
+    writeFileSync(
+      join(nights, 'date'),
+      '#!/bin/sh\n[ "$*" = +%s ] && echo "$((NIGHT * 86400))" || PATH=${PATH#*:} exec date "$@"\n',
+      { mode: 0o755 },
+    );
+    for (const kept of [6, 7]) {
+      const tried = new Map<number, number>();
+      for (let night = 100; night < 100 + 5 * kept; night += 1) {
+        // The oldest left and the one of yesterday came in, as each night.
+        const days = Array.from({ length: kept }, (_, i) => night - kept + i);
+        const list = days.map((day) => `events_${day}.0123456789abcdef.dump\n`).join('');
+        const env = { ...environment(), NIGHT: String(night) };
+        const chosen = execFileSync('bash', [script, 'other'], {
+          input: list,
+          env: { ...env, PATH: `${nights}:${env['PATH'] ?? ''}` },
+        });
+        const day = Number(/^events_(\d+)\./.exec(chosen.toString())?.[1]);
+        tried.set(day, (tried.get(day) ?? 0) + 1);
+      }
+      // Those that were kept from their first night to their last one in that time.
+      for (let day = 100; day < 100 + 4 * kept; day += 1) {
+        expect(tried.get(day), `day ${day} of ${kept}`).toBe(1);
+      }
+    }
+    rmSync(nights, { recursive: true });
   });
 
   it('takes the first one when it starts, and none when there is one of today', async () => {
