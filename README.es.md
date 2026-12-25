@@ -19,7 +19,7 @@
 
 ## Qué es y qué no es
 
-Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes, ni clústeres, ni cuentas por analista, y lee diez tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas. El proyecto se llamó Centinela hasta diciembre de 2026, y el código todavía usa ese nombre por dentro: los paquetes, la configuración y la base de datos.
+Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes ni clústeres, y lee diez tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas. El proyecto se llamó Centinela hasta diciembre de 2026, y el código todavía usa ese nombre por dentro: los paquetes, la configuración y la base de datos.
 
 ## Puntos destacados
 

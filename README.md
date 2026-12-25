@@ -19,7 +19,7 @@
 
 ## What it is, and what it is not
 
-Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents, no clustering and no per-analyst accounts, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests. The project was called Centinela until December 2026, and the code still uses that name inside: the packages, the settings and the database.
+Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents and no clustering, and it reads ten kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests. The project was called Centinela until December 2026, and the code still uses that name inside: the packages, the settings and the database.
 
 ## Highlights
 
