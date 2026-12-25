@@ -141,10 +141,12 @@ export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES }: CaseD
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const { id: accountId, username } = authOf(res).session.account;
     const origin = originOf(req, res);
-    const now = new Date();
     const changed = await withTransaction(pool, async (client) => {
       const found = await lockCase(client, id);
       if (found === undefined) throw caseNotFound();
+      // Read once nobody else is in the case: the time of a request that had to wait is the
+      // time at which it was done, so the entries never go back in time.
+      const now = new Date();
       if (needs !== undefined && found.state !== needs) {
         throw needs === 'open'
           ? conflict('closed', 'it is closed; open it again first')
