@@ -396,7 +396,27 @@ restore() {
   cp "$copy/events" "${TMPDIR:-/tmp}/ambar-days"
   bring "$copy" "${TMPDIR:-/tmp}/ambar-days"
   sql "ANALYZE"
+  came_from "$1" || log "the database was not told which copy it came from"
   log "every table has what it had"
+}
+
+# A database does not know of the copy that it comes from, whose row was written after it was read.
+# The last one that it knows is the one before, which may have left the folder since: that is what
+# a disk that is not mounted looks like, and no other copy would be taken (is_the_folder).
+#
+# came_from <copy>
+came_from() {
+  local copy=$FOLDER/copies/$1 started
+  # One that was not good has another name, and whoever brings it back knows that.
+  [[ $1 =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || return 0
+  started="${1:0:4}-${1:4:2}-${1:6:2}T${1:9:2}:${1:11:2}:${1:13:2}Z"
+  tell "INSERT INTO backups (name, folder, started_at, finished_at, problem, bytes, events, days, tried_days)
+      VALUES (:'name', :'folder', :'started', :'started', NULL, :'bytes', :'events', :'days', :'days')
+      ON CONFLICT (name) DO NOTHING" \
+    --set=name="$1" --set=started="$started" \
+    --set=bytes="$(du -sk "$FOLDER" 2>/dev/null | awk '{ print $1 * 1024 }' || echo 0)" \
+    --set=events="$(awk -F'\t' '$1 ~ /^events_([0-9]+|other)$/ { n += $2 } END { print n + 0 }' "$copy/counts.tsv")" \
+    --set=days="$(wc -l <"$copy/events")"
 }
 
 daily() {

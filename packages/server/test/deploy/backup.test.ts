@@ -470,4 +470,29 @@ exec /usr/bin/sync "$@"
     expect(name?.names).toContain(copy);
     expect(name?.names).not.toContain('.partial');
   });
+
+  it('goes on taking them after one was brought back, also when the one before it has left', async () => {
+    const before = await good();
+    const copy = await good();
+    // As the days go by: of a day that ended, only its last copy stays. So the copy that is taken
+    // before a version changes the database is alone two days later, when somebody goes back.
+    await rm(join(copies, before), { recursive: true });
+    expect((await run(['restore', copy], { PGDATABASE: back })).code).toBe(0);
+    // A database does not have the row of the copy that it comes from: it was written afterwards.
+    // The last one that it knew was the one before, which is gone, and that is what a disk that is
+    // not mounted looks like. No other copy was taken until somebody changed the table by hand.
+    const client = new pg.Client({ connectionString: databaseUrl(back) });
+    await client.connect();
+    try {
+      const { rows } = await client.query<{ name: string; folder: string; days: number }>(
+        'SELECT name, folder, days FROM backups WHERE problem IS NULL ORDER BY started_at DESC LIMIT 1',
+      );
+      expect(rows).toEqual([{ name: copy, folder: '/mnt/copies', days: 3 }]);
+    } finally {
+      await client.end();
+    }
+    const next = await run(['now'], { PGDATABASE: back });
+    expect(next.out).toContain('is good');
+    expect(next.code).toBe(0);
+  });
 });
