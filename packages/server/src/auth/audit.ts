@@ -8,7 +8,13 @@
  * with every insert: several rows can share the same `at` millisecond (a failed sign-in and
  * the lockout it triggers), and their UUIDs carry no order within a millisecond (S6-17).
  */
-import { auditEntrySchema, type AuditAction, type AuditEntry, type Page } from '@centinela/shared';
+import {
+  DEFAULT_TENANT_ID,
+  auditEntrySchema,
+  type AuditAction,
+  type AuditEntry,
+  type Page,
+} from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { SqlParams, whereClause } from '../db/sql.js';
@@ -106,7 +112,9 @@ interface AuditRow {
 /** Newest first, in insertion order (`seq`), keyset-paginated. */
 export async function listAudit(pool: Pool, filter: AuditFilter): Promise<Page<AuditEntry>> {
   const params = new SqlParams();
-  const conditions: string[] = [];
+  // Those that the check of the records looks at (`records/check.ts`), and no other: an entry
+  // written by hand with another tenant was in the page, and nothing said that it was not Ámbar's.
+  const conditions: string[] = [`tenant_id = ${params.add(DEFAULT_TENANT_ID)}`];
   if (filter.actions) conditions.push(`action = ANY(${params.add(filter.actions)}::text[])`);
   if (filter.afterSeq !== undefined)
     conditions.push(`seq < ${params.add(filter.afterSeq)}::bigint`);

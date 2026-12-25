@@ -3,7 +3,7 @@
  * shows (S41, `src/records`).
  */
 import { randomUUID } from 'node:crypto';
-import { recordCheckSchema, type RecordCheck } from '@centinela/shared';
+import { auditPageSchema, recordCheckSchema, type RecordCheck } from '@centinela/shared';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordAudit } from '../../src/auth/audit.js';
@@ -200,6 +200,22 @@ describe('what somebody changes in the database', () => {
         entry: { at: '2026-12-24T03:00:00.000Z', by: 'luis', action: 'rule.delete', case: null },
       },
     ]);
+  });
+
+  it('is not in the page of the audit log when it is an entry that nobody looks at', async () => {
+    const { app } = createTestApp({ pool: db.pool });
+    await write('ana');
+    // What is looked at is of the tenant of this installation. The page had those of any.
+    const other = '00000000-0000-7000-8000-0000000000ff';
+    await sql(`INSERT INTO tenants (id, slug, name) VALUES ($1, 'other', 'Other')`, [other]);
+    await sql(
+      `INSERT INTO audit_log (id, at, actor, action, details, tenant_id)
+       VALUES (gen_random_uuid(), now(), 'forged', 'rule.delete', '{}', $1)`,
+      [other],
+    );
+    const page = auditPageSchema.parse((await request(app).get('/api/audit').expect(200)).body);
+    expect(page.items.map(({ actor }) => actor)).toEqual(['ana']);
+    expect(await records.look()).toMatchObject({ entries: 1, total: 0 });
   });
 
   it('shows when they make its link too, because they do not have the key', async () => {
