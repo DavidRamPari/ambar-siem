@@ -10,9 +10,11 @@ import {
 } from '@tanstack/react-query';
 import { ApiError, type QueryParams } from '../../api/client';
 import { authApi } from './api';
+import { reasonOf } from './reasons';
 
 export const authKeys = {
   session: ['auth', 'session'] as const,
+  setup: ['auth', 'setup'] as const,
   accounts: ['auth', 'accounts'] as const,
   tokens: ['auth', 'tokens'] as const,
   audit: (params: QueryParams) => ['auth', 'audit', params] as const,
@@ -55,6 +57,33 @@ export function useLogin() {
     mutationFn: authApi.login,
     onSuccess: (session) => {
       queryClient.setQueryData(authKeys.session, session);
+    },
+  });
+}
+
+/** Whether nobody can enter yet (S43): the sign-in page asks it once. */
+export function useSetupState() {
+  return useQuery({
+    queryKey: authKeys.setup,
+    queryFn: ({ signal }) => authApi.setupState(signal),
+    staleTime: SESSION_CHECK_MS,
+  });
+}
+
+/** Creates the first administrator, who is signed in at once. */
+export function useSetUp() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.setUp,
+    onSuccess: (session) => {
+      queryClient.setQueryData(authKeys.setup, { needed: false });
+      queryClient.setQueryData(authKeys.session, session);
+    },
+    onError: (error) => {
+      // Somebody was first: the page has nothing to do any more.
+      if (reasonOf(error) === 'setup-done') {
+        queryClient.setQueryData(authKeys.setup, { needed: false });
+      }
     },
   });
 }

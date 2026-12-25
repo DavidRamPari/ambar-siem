@@ -19,7 +19,7 @@ import { useDocumentTitle } from '../../lib/document-title';
 import { databaseIsAway } from '../../lib/error-text';
 import { useSingleFlight } from '../../lib/single-flight';
 import { FormError } from './FormError';
-import { useLogin, useSession } from './hooks';
+import { useLogin, useSession, useSetupState } from './hooks';
 import { safeNextPath } from './next-path';
 import { minutesOf, reasonOf } from './reasons';
 import { CodeField } from './SecondFactorSetup';
@@ -30,6 +30,7 @@ export default function LoginPage() {
   const [params] = useSearchParams();
   const next = safeNextPath(params.get('next'));
   const session = useSession();
+  const setup = useSetupState();
   const navigate = useNavigate();
   // The password waits here for its code, and nowhere else: the server remembers nothing of
   // an account until everything was right.
@@ -39,6 +40,7 @@ export default function LoginPage() {
   useDocumentTitle(title);
 
   if (session.data) return <Navigate to={next} replace />;
+  if (setup.data?.needed) return <Navigate to="/setup" replace />;
 
   const onSignedIn = () => void navigate(next, { replace: true });
   return (

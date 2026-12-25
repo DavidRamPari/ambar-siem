@@ -98,9 +98,11 @@ function initialHosts(now = Date.now()): HostSummary[] {
 }
 
 let hosts = initialHosts();
+let authority: HostCreated['authority'] = null;
 
 export function resetHostsMock(): void {
   hosts = initialHosts();
+  authority = null;
 }
 
 /** The hosts the mock lists now (tests read it). */
@@ -123,7 +125,15 @@ async function jsonBody(request: Request): Promise<unknown> {
   }
 }
 
-function mockConfig(created: Omit<HostCreated, 'config'>, system: 'linux' | 'windows'): string {
+/** Tests: a server whose certificate nobody else signed (S43). */
+export function mockOwnAuthority(own: HostCreated['authority']): void {
+  authority = own;
+}
+
+function mockConfig(
+  created: Pick<HostCreated, 'host' | 'token' | 'secret'>,
+  system: 'linux' | 'windows',
+): string {
   const commands = fluentBitCommands(system);
   return [
     `# Fluent Bit configuration for ${created.host.name}, made by Centinela (mock).`,
@@ -196,6 +206,7 @@ export function createHostsHandlers() {
       const created: HostCreated = {
         ...partial,
         config: { filename: 'fluent-bit.yaml', text: mockConfig(partial, system) },
+        authority,
       };
       return HttpResponse.json(created, { status: 201 });
     }),

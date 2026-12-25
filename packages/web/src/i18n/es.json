@@ -78,6 +78,27 @@
         "unreadable": "Este servidor ya no puede leer los códigos de esta cuenta. Usa un código de recuperación o pide a un administrador que desactive tu segundo factor."
       }
     },
+    "setup": {
+      "title": "Crea tu cuenta",
+      "hint": "Es la primera de esta instalación, y es administradora. Las de los demás se agregan desde el panel.",
+      "code": "Código de instalación",
+      "codeHint": "Está en el enlace que dio el instalador, y en SETUP_CODE del archivo .env.",
+      "wrongCode": "Ese no es el código de esta instalación.",
+      "usernameHint": "Lo que escribes para entrar. Letras, dígitos y . _ - @",
+      "name": "Tu nombre",
+      "nameHint": "Opcional. Para que los demás sepan quién eres.",
+      "again": "Contraseña, otra vez",
+      "submit": "Crear cuenta",
+      "creating": "Creando la cuenta…",
+      "problems": {
+        "missing": "Falta algo: solo el nombre es opcional.",
+        "different": "La contraseña no es igual en los dos campos.",
+        "too-short": "La contraseña es muy corta: necesita al menos 12 caracteres.",
+        "same": "Elige otra contraseña.",
+        "has-username": "La contraseña contiene tu usuario. Elige otra.",
+        "repeated": "La contraseña repite los mismos pocos caracteres. Elige otra."
+      }
+    },
     "password": {
       "show": "Mostrar",
       "hide": "Ocultar",
@@ -252,7 +273,8 @@
         "too-many": "Hay 200 cuentas y no puede haber más.",
         "own-account": "Esto se lo hace a tu cuenta otro administrador.",
         "configuration": "Esa cuenta se cambia en la configuración del servidor.",
-        "second-factor-required": "Este servidor pide un segundo factor."
+        "second-factor-required": "Este servidor pide un segundo factor.",
+        "last-administrator": "Nadie más podría entrar como administrador."
       }
     },
     "security": {
@@ -2556,7 +2578,10 @@
       "scoped": "Token creado solo para este host.",
       "installTitle": "Instala Fluent Bit desde su página oficial",
       "installNote": "Ámbar nunca descarga ni ejecuta un instalador por ti.",
-      "saveTitle": "Guarda la configuración"
+      "saveTitle": "Guarda la configuración",
+      "authorityTitle": "Deja ahí el certificado de este servidor",
+      "authorityText": "Lo firmó esta instalación y no una autoridad que las máquinas conozcan. Sin él, Fluent Bit no confía en el servidor y no envía nada.",
+      "downloadAuthority": "Descargar {{file}}"
     },
     "eventsInDay": "{{value}} en 24 h",
     "counts": {

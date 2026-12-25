@@ -78,6 +78,27 @@
         "unreadable": "This server can no longer read the codes of this account. Use a recovery code, or ask an administrator to turn off your second factor."
       }
     },
+    "setup": {
+      "title": "Create your account",
+      "hint": "It is the first one of this installation, and an administrator. Those of the others are added in the dashboard.",
+      "code": "Installation code",
+      "codeHint": "It is in the link that the installer gave, and in SETUP_CODE of the .env file.",
+      "wrongCode": "That is not the code of this installation.",
+      "usernameHint": "What you write to sign in. Letters, digits and . _ - @",
+      "name": "Your name",
+      "nameHint": "Optional. For the others to know who you are.",
+      "again": "Password, again",
+      "submit": "Create account",
+      "creating": "Creating the account…",
+      "problems": {
+        "missing": "Something is missing: only the name is optional.",
+        "different": "The password is not the same in the two fields.",
+        "too-short": "The password is too short: it needs at least 12 characters.",
+        "same": "Choose another password.",
+        "has-username": "The password has your user name in it. Choose another one.",
+        "repeated": "The password repeats the same few characters. Choose another one."
+      }
+    },
     "password": {
       "show": "Show",
       "hide": "Hide",
@@ -252,7 +273,8 @@
         "too-many": "There are 200 accounts, and there cannot be more.",
         "own-account": "Another administrator has to do this to your account.",
         "configuration": "That account is changed in the configuration of the server.",
-        "second-factor-required": "This server asks for a second factor."
+        "second-factor-required": "This server asks for a second factor.",
+        "last-administrator": "Nobody else could enter as an administrator."
       }
     },
     "security": {
@@ -2556,7 +2578,10 @@
       "scoped": "Token created for this host only.",
       "installTitle": "Install Fluent Bit from its official page",
       "installNote": "Ámbar never downloads or runs an installer for you.",
-      "saveTitle": "Save the configuration"
+      "saveTitle": "Save the configuration",
+      "authorityTitle": "Leave the certificate of this server there",
+      "authorityText": "This installation signed it, and not an authority that machines know. Without it Fluent Bit does not trust the server and sends nothing.",
+      "downloadAuthority": "Download {{file}}"
     },
     "eventsInDay": "{{value}} in 24 h",
     "counts": {
