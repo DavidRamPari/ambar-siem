@@ -10,9 +10,10 @@
  *
  * One `upsert` call is one transaction. A transaction-level advisory lock serializes
  * sinks across processes (the server and `npm run ingest` or `npm run demo` writing to
- * the same database), and `SELECT ... FOR UPDATE` on the open alerts makes a concurrent
- * triage (closing an alert) either wait for the fold or be seen by it. Candidates are
- * applied in memory, in order, then written with one statement per kind of change.
+ * the same database), and the lock on the open alerts makes a concurrent triage (closing an
+ * alert) either wait for the fold or be seen by it. Both take them by id, so that neither has
+ * one that the other waits for. Candidates are applied in memory, in order, then written with
+ * one statement per kind of change.
  */
 import {
   ALERT_SUPPRESSION_WINDOW_MS,
@@ -85,10 +86,12 @@ async function loadOpenAlerts(
   dedupKeys: readonly string[],
 ): Promise<Map<string, Working>> {
   const { rows } = await client.query<AlertRow>(
-    `SELECT ${ALERT_COLUMNS} FROM alerts a
-      WHERE a.dedup_key = ANY($1::text[]) AND a.status <> 'closed'
-      ORDER BY a.last_seen DESC, a.id DESC
-      FOR UPDATE`,
+    `WITH held AS MATERIALIZED (
+       SELECT ${ALERT_COLUMNS} FROM alerts a
+        WHERE a.dedup_key = ANY($1::text[]) AND a.status <> 'closed'
+        ORDER BY a.id FOR NO KEY UPDATE
+     )
+     SELECT * FROM held ORDER BY last_seen DESC, id DESC`,
     [dedupKeys],
   );
   const open = new Map<string, Working>();

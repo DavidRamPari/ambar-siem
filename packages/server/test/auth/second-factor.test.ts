@@ -157,6 +157,26 @@ describe('the second factor', () => {
     expect(failed[0]?.details).toEqual({ reason: 'code-wrong' });
   });
 
+  it('takes as many codes from whoever sends them all at once', async () => {
+    const { id, username, session } = await somebody();
+    const { secret } = await turnOn(session, -1);
+    const wrong = appCode(secret, 500);
+    const answers = await Promise.all(Array.from({ length: 30 }, () => login(username, wrong)));
+    const reasons = answers.map(reasonOf);
+    expect(reasons.filter((reason) => reason === 'code-wrong')).toHaveLength(5);
+    // The others were told to wait, for the code or because so many passwords were being checked.
+    const others = answers.filter((res) => reasonOf(res) !== 'code-wrong');
+    expect(others.every(({ status }) => status === 429 || status === 503)).toBe(true);
+    // Only those that were compared count, so the wait is the first one and not a day.
+    const { rows } = await db.pool.query<{ code_failures: number; seconds: number }>(
+      `SELECT code_failures, extract(epoch FROM code_locked_until - now())::float8 AS seconds
+         FROM accounts WHERE id = $1`,
+      [id],
+    );
+    expect(rows[0]?.code_failures).toBe(5);
+    expect(rows[0]?.seconds).toBeLessThanOrEqual(15 * 60);
+  });
+
   it('signs in with each recovery code once', async () => {
     const { username, session } = await somebody();
     const { codes } = await turnOn(session);

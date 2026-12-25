@@ -4,7 +4,7 @@
  * Every `/api/auth/*` request counts against a per-IP rate limit, and a sign-in against a
  * tighter one of its own. Sign-in checks, in order: lockout of the client (refused before any
  * password work) → body → lockout of the client as that account → password (argon2id, a few
- * at once) → code of the second factor. A password is always checked, so a user name that
+ * at once) → the lockout again → code of the second factor. A password is always checked, so a user name that
  * nobody has takes as long as a wrong password, and both have the same answer.
  *
  * There is no session until everything was right. Between the password and the code the server
@@ -172,6 +172,8 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
       account?.passwordHash ?? config.admin.passwordHash,
       password,
     );
+    // Those that were sent with this one may have failed while it was checked.
+    refusals.check(req, username);
     if (account === undefined || !passwordOk || account.disabled) {
       const disabled = passwordOk && account?.disabled === true;
       return refusals.refuse(req, username, wrong(), disabled ? { reason: 'disabled' } : {});

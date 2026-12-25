@@ -91,7 +91,10 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
     refusals.check(req, username);
     const account = await accountById(pool, id);
     const hash = account?.passwordHash ?? config.admin.passwordHash;
-    if (account !== undefined && (await passwords.verify(hash, password))) {
+    const passwordOk = await passwords.verify(hash, password);
+    // Those that were sent with this one may have failed while it was checked.
+    refusals.check(req, username);
+    if (account !== undefined && passwordOk) {
       refusals.clear(req, username);
       return account;
     }

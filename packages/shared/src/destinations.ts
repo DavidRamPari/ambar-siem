@@ -163,10 +163,20 @@ function isPrivateHost(host: string): boolean {
   return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
+/** The addresses with which a machine speaks with whoever hosts it, as `URL` writes them. */
+const OF_THE_HOSTING = [
+  /^169\.254\./,
+  /^\[fe[89ab][0-9a-f]:/,
+  // The first ones inside an address of IPv6.
+  /^\[::ffff:a9fe:/,
+  // The same service in AWS, which has it among the private addresses of IPv6.
+  /^\[fd00:ec2::/,
+];
+
 /**
  * An address that takes a POST: `https`, or `http` for a program in this machine or in the
- * network of the house, where there are no certificates. Never the addresses with which a
- * machine speaks with whoever hosts it, 169.254.169.254 among them.
+ * network of the house, where there are no certificates. Never one of whoever hosts it,
+ * 169.254.169.254 among them.
  */
 export const webhookAddressSchema = z
   .string()
@@ -176,7 +186,7 @@ export const webhookAddressSchema = z
     const url = URL.canParse(text) ? new URL(text) : undefined;
     if (url === undefined || url.username !== '' || url.password !== '') return false;
     const host = url.hostname;
-    if (/^169\.254\./.test(host) || /^\[fe[89ab][0-9a-f]:/.test(host)) return false;
+    if (OF_THE_HOSTING.some((address) => address.test(host))) return false;
     return url.protocol === 'https:' || (url.protocol === 'http:' && isPrivateHost(host));
   }, 'https://…, or http://… in a private network');
 

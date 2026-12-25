@@ -13,7 +13,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { SecondFactorDraft, SignInReason } from '@centinela/shared';
 import { deriveKey, seal, unseal } from '../security/seal.js';
 import type { SignInAccount } from './accounts.js';
-import { countRecoveryCodes, recordWrongCode, takeRecoveryCode, takeStep } from './accounts.js';
+import { countRecoveryCodes, spendCodeTry, takeRecoveryCode, takeStep } from './accounts.js';
 import type { Queryable } from './audit.js';
 import { randomCode, readCode } from './random-code.js';
 import { SECRET_BYTES, matchingStep, otpauthUri, toBase32 } from './totp.js';
@@ -68,16 +68,15 @@ export function createSecondFactors({
 
   async function checkApp(
     db: Queryable,
-    { id, secondFactor, codeLockedUntil }: SignInAccount,
+    { id, secondFactor }: SignInAccount,
     code: string,
   ): Promise<CodeCheck> {
-    const waits = (codeLockedUntil?.getTime() ?? 0) - now();
-    if (waits > 0) return { ok: false, reason: 'code-locked', retryAfterMs: waits };
     const secret = secondFactor && unseal(key, secondFactor, ownerOf(id));
     if (secret === undefined || secret === null) return { ok: false, reason: 'code-unreadable' };
+    const waits = await spendCodeTry(db, id, limits);
+    if (waits !== null) return { ok: false, reason: 'code-locked', retryAfterMs: waits };
     const step = matchingStep(Buffer.from(secret, 'base64'), code, now());
     if (step !== undefined && (await takeStep(db, id, step))) return { ok: true, with: 'app' };
-    await recordWrongCode(db, id, limits);
     return { ok: false, reason: 'code-wrong' };
   }
 
