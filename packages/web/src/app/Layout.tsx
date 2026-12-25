@@ -20,7 +20,7 @@ import { CountPill, RailFoot, RailNav } from './navigation';
  * menu in three groups and, at its foot, the system status, preferences and account; then
  * the workspace. Narrower: a top bar with the mark and a bottom bar with Overview, Alerts,
  * Events and More (S50-01). Toasts and live updates live here, inside the router, so toasts
- * can link to pages.
+ * can link to pages. On paper there is only the page (S35).
  */
 export function Layout() {
   return (
@@ -42,7 +42,7 @@ function Shell() {
   const actionsAtFoot = useMatch('/alerts/:id') !== null && phone;
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)] print:block print:min-h-0">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-accent focus:px-3 focus:py-2 focus:font-semibold focus:text-accent-fg"
@@ -50,7 +50,7 @@ function Shell() {
         {t('app.skipToContent')}
       </a>
 
-      <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-bg px-3 lg:hidden">
+      <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-bg px-3 lg:hidden print:hidden">
         <Link to="/" className="grid size-10 place-items-center rounded-control">
           <Mark size={24} title={t('app.name')} lit={lit} />
         </Link>
@@ -64,7 +64,7 @@ function Shell() {
       </header>
 
       {/* The wrapper runs the full page height, so the side bar's edge line does too. */}
-      <div className="hidden lg:block lg:border-r lg:border-line">
+      <div className="hidden lg:block lg:border-r lg:border-line print:hidden">
         <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto bg-bg">
           <div className="px-5 pt-[22px] pb-5">
             <Link to="/" className="inline-block rounded-control">
@@ -76,7 +76,10 @@ function Shell() {
         </aside>
       </div>
 
-      <main id="main" className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8">
+      <main
+        id="main"
+        className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8 print:p-0"
+      >
         <div className="mx-auto max-w-[1480px]">
           {IS_DEMO ? <DemoNotice /> : null}
           <Suspense fallback={<LoadingState />}>
@@ -102,7 +105,7 @@ function BottomBar({ newAlerts }: { newAlerts: number | undefined }) {
   return (
     <nav
       aria-label={t('app.bottomNavigation')}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
       <ul className="grid grid-cols-4">
         {items.map((item) => {

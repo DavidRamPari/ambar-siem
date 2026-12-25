@@ -228,6 +228,13 @@ function detailOf(db: MockDb, found: MockCase): CaseDetail {
   };
 }
 
+/** Every case, and one of them whole, for the reports. */
+export const mockCases = (db: MockDb): Case[] => casesOf(db).map((found) => caseFrom(db, found));
+export function mockCaseDetail(db: MockDb, id: string): CaseDetail | undefined {
+  const found = casesOf(db).find((one) => one.id === id);
+  return found && detailOf(db, found);
+}
+
 const conflict = (reason: CaseConflict, message: string = reason) =>
   problem(409, 'Conflict', 'The case cannot be changed so', [{ path: reason, message }]);
 const notFound = () => problem(404, 'Not Found', 'Case not found');

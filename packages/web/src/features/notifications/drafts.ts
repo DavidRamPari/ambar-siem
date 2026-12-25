@@ -11,6 +11,7 @@ import {
   type MessageLanguage,
 } from '@centinela/shared';
 import type { z } from 'zod';
+import { ownTimeZone } from '../../lib/time-zone';
 
 /** Everything as it is in the form; each kind uses its own part. */
 export interface Draft {
@@ -64,9 +65,6 @@ const FIELDS = [
   'dashboardUrl',
 ] as const;
 export type Field = (typeof FIELDS)[number];
-
-/** The time zone of whoever writes it, which is almost always the one of the office. */
-export const ownTimeZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const WEEK_DAYS = [1, 2, 3, 4, 5];
 
