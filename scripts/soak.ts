@@ -20,6 +20,7 @@ import {
   statsOverviewResponseSchema,
   statusSchema,
   type RuleMeta,
+  type SourceType,
   type Status,
 } from '@centinela/shared';
 import { formatBytes, formatCount, formatMs } from '../packages/server/src/capacity/index.js';
@@ -178,28 +179,36 @@ async function main(options: Options): Promise<boolean> {
   let days = 0;
   async function nextDay(): Promise<void> {
     const startMs = clock.startMs + days * DAY_MS;
-    const day = dayOf({ sites, seed: seed + days * sites, startMs, untilMs: endMs });
+    for (let site = 0; site < sites; site += 1) {
+      const day = dayOf({ site, seed: seed + days * sites + site, startMs, untilMs: endMs });
+      // Writing the day of a site takes this program a moment, and the others go on sending.
+      await sleep(1);
+      attacks.push(...day.attacks);
+      for (const { host, source, lines } of day.streams) await give(host, source, lines);
+    }
     days += 1;
-    attacks.push(...day.attacks);
-    for (const { host, source, lines } of day.streams) {
-      let token = tokens.get(host);
-      if (token === undefined) {
-        const made = ingestTokenCreatedSchema.parse(
-          await api.ask('POST', '/tokens', { label: `soak ${host}`, hosts: [host] }),
-        );
-        token = { id: made.token.id, secret: made.secret };
-        tokens.set(host, token);
-      }
-      const name = `${host} ${source}`;
-      const file = files.get(name);
-      if (file === undefined) {
-        const to = { url, token: token.secret, host, source };
-        files.set(name, { shipper: createShipper(to, sent), lines });
-      } else {
-        file.lines = withNextDay(file.lines, lines);
-      }
+  }
+
+  /** What a file of a host has to send. The first time that a host has something, its token. */
+  async function give(host: string, source: SourceType, lines: Line[]): Promise<void> {
+    let token = tokens.get(host);
+    if (token === undefined) {
+      const made = ingestTokenCreatedSchema.parse(
+        await api.ask('POST', '/tokens', { label: `soak ${host}`, hosts: [host] }),
+      );
+      token = { id: made.token.id, secret: made.secret };
+      tokens.set(host, token);
+    }
+    const name = `${host} ${source}`;
+    const file = files.get(name);
+    if (file === undefined) {
+      const to = { url, token: token.secret, host, source };
+      files.set(name, { shipper: createShipper(to, sent), lines });
+    } else {
+      file.lines = withNextDay(file.lines, lines);
     }
   }
+
   await nextDay();
   const total = daysOf(hours, speed);
   print(`${sites * 7} hosts, ${hours} hours, ${speed} times as fast: ${total} days of logs`);
