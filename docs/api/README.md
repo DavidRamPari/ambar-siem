@@ -199,6 +199,9 @@ Who enters, with what and what they did.
 | [`POST /api/auth/login`](accounts.md#post-apiauthlogin) | Sign in. The answer sets two cookies: the session, and the one of `X-CSRF-Token` | anybody, without signing in |
 | [`POST /api/auth/login/passkey/challenge`](accounts.md#post-apiauthloginpasskeychallenge) | What a passkey has to sign, once and in five minutes | anybody, without signing in |
 | [`POST /api/auth/login/passkey`](accounts.md#post-apiauthloginpasskey) | Sign in with what a passkey signed, with no password nor code | anybody, without signing in |
+| [`GET /api/auth/login/provider`](accounts.md#get-apiauthloginprovider) | A page that sends the browser to the provider of the organization | anybody, without signing in |
+| [`GET /api/auth/login/provider/return`](accounts.md#get-apiauthloginproviderreturn) | Where the provider sends the browser back, signed in or with the reason why not | anybody, without signing in |
+| [`POST /api/auth/login/provider/code`](accounts.md#post-apiauthloginprovidercode) | The code of whoever came back from the provider and has the second factor | anybody, without signing in |
 | [`GET /api/auth/me`](accounts.md#get-apiauthme) | Who is signed in | whoever is signed in |
 | [`POST /api/auth/logout`](accounts.md#post-apiauthlogout) | Sign out | whoever is signed in |
 | [`POST /api/auth/password`](accounts.md#post-apiauthpassword) | Another password for one’s own account | whoever is signed in |
@@ -210,13 +213,16 @@ Who enters, with what and what they did.
 | [`POST /api/auth/passkeys`](accounts.md#post-apiauthpasskeys) | Keep the passkey that the browser made | whoever is signed in |
 | [`POST /api/auth/passkeys/draft`](accounts.md#post-apiauthpasskeysdraft) | What the browser needs to make a passkey; it keeps nothing yet | whoever is signed in |
 | [`DELETE /api/auth/passkeys/{id}`](accounts.md#delete-apiauthpasskeysid) | Remove one of one’s own passkeys | whoever is signed in |
+| [`GET /api/auth/provider`](accounts.md#get-apiauthprovider) | With which account of the provider one’s own opens | whoever is signed in |
+| [`DELETE /api/auth/provider`](accounts.md#delete-apiauthprovider) | Disconnect one’s own account from the provider | whoever is signed in |
+| [`POST /api/auth/provider/link`](accounts.md#post-apiauthproviderlink) | Where the browser goes to connect one’s own account with the provider | whoever is signed in |
 | [`GET /api/auth/sessions`](accounts.md#get-apiauthsessions) | Where one’s own account is signed in | whoever is signed in |
 | [`POST /api/auth/sessions/{id}/end`](accounts.md#post-apiauthsessionsidend) | End one of those sessions | whoever is signed in |
 | [`POST /api/auth/sessions/end-others`](accounts.md#post-apiauthsessionsend-others) | End all of them but the one that asks | whoever is signed in |
 | [`GET /api/auth/keys`](accounts.md#get-apiauthkeys) | The keys of one’s own programs, without their secret | whoever is signed in |
 | [`POST /api/auth/keys`](accounts.md#post-apiauthkeys) | A new key; its secret is in this answer only | whoever is signed in |
 | [`POST /api/auth/keys/{id}/revoke`](accounts.md#post-apiauthkeysidrevoke) | End one of one’s own keys | whoever is signed in |
-| [`GET /api/auth/setup`](accounts.md#get-apiauthsetup) | Whether there is no administrator yet, and whether somebody has a passkey | anybody, without signing in |
+| [`GET /api/auth/setup`](accounts.md#get-apiauthsetup) | What the sign-in page has to know: whether there is no administrator yet, whether somebody has a passkey, and the name of the provider | anybody, without signing in |
 | [`POST /api/auth/setup`](accounts.md#post-apiauthsetup) | Create the first administrator, with the code of the installation | anybody, without signing in |
 | [`GET /api/accounts`](accounts.md#get-apiaccounts) | The accounts | administrators |
 | [`POST /api/accounts`](accounts.md#post-apiaccounts) | A new account, with a password for the first time | administrators |

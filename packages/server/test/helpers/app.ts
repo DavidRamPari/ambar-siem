@@ -3,6 +3,7 @@ import express, { type Express } from 'express';
 import type { Pool } from 'pg';
 import type { DestinationStream } from 'pino';
 import { createApp } from '../../src/app.js';
+import type { ProviderSettings } from '../../src/auth/provider-settings.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createConnectors } from '../../src/connectors/index.js';
 import type { Countries } from '../../src/context/countries.js';
@@ -67,6 +68,8 @@ export interface TestAppOptions {
   health?: Pick<HealthOptions, 'now' | 'readDisk'>;
   /** The limits of what arrives (S41); by default there is room in the disk. */
   room?: Partial<RoomOptions>;
+  /** What the environment does not take of a provider that is on this machine (S40). */
+  provider?: Partial<ProviderSettings>;
 }
 
 /** The default network of connectors in tests: none. */
@@ -77,13 +80,17 @@ export const noNetwork: Fetch = () => Promise.reject(new Error('tests never reac
  * detector shared by the pipeline and the rules API, and the SSE hub as the publisher.
  */
 export function createTestApp(options: TestAppOptions) {
-  const config: Config = loadConfig({
+  const said = loadConfig({
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     ADMIN_USERNAME: TEST_USERNAME,
     ADMIN_PASSWORD_HASH: TEST_PASSWORD_HASH,
     ...options.env,
   });
+  const config: Config = {
+    ...said,
+    provider: said.provider && { ...said.provider, ...options.provider },
+  };
   sealRecordsOf(options.pool, config.sessionSecret);
   const detector = createDetector({ rulesDir: join(repoRoot, 'rules') });
   const rules = createRuleCatalog({

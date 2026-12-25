@@ -70,6 +70,12 @@ const OPEN_ROUTES: ReadonlySet<string> = new Set([
   'GET /auth/sessions',
   'POST /auth/sessions/end-others',
   'POST /auth/sessions/:id/end',
+  'GET /auth/login/provider',
+  'GET /auth/login/provider/return',
+  'POST /auth/login/provider/code',
+  'GET /auth/provider',
+  'POST /auth/provider/link',
+  'DELETE /auth/provider',
 ]);
 
 export function createApiRouter(deps: AppDeps, auth: Auth): Router {

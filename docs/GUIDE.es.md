@@ -128,7 +128,7 @@ En **Notificaciones** cada destino tiene sus reglas: desde qué nivel, a qué ho
 
 Dale una cuenta a cada persona: el registro de auditoría dice quién hizo cada cosa, y eso solo sirve si fue esa persona. Dos administradores son mejor que uno. El segundo factor lo activa cada uno en su cuenta, y se le puede exigir a todos con `REQUIRE_SECOND_FACTOR`.
 
-En **Tu cuenta** cada persona agrega también sus llaves de acceso (*passkeys*), para entrar con la huella, la cara o el PIN del dispositivo sin escribir nada. Nadie puede pedir una con una página que solo se parece a Ámbar, así que es la mejor manera de entrar. La misma página dice dónde está abierta la cuenta, y cierra lo que alguien olvidó en otra computadora.
+En **Tu cuenta** cada persona agrega también sus llaves de acceso (*passkeys*), para entrar con la huella, la cara o el PIN del dispositivo sin escribir nada. Nadie puede pedir una con una página que solo se parece a Ámbar, así que es la mejor manera de entrar. La misma página dice dónde está abierta la cuenta, y cierra lo que alguien olvidó en otra computadora. Una organización con Google Workspace o Microsoft 365 también puede dejar que su gente entre con esas cuentas: [SECURITY.md](SECURITY.md#signing-in-with-google-or-microsoft), en inglés, dice cómo.
 
 La página **Seguridad** tiene ese registro y dice si alguien lo cambió con acceso a la base de datos. Si algún día lo dice, hay también una alerta crítica, y en [SECURITY.md](SECURITY.md#audit-log) está lo que hay que hacer.
 

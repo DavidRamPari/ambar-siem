@@ -24,6 +24,9 @@ const PUBLIC = new Set([
   'POST /api/auth/setup',
   'POST /api/auth/login/passkey/challenge',
   'POST /api/auth/login/passkey',
+  'GET /api/auth/login/provider',
+  'GET /api/auth/login/provider/return',
+  'POST /api/auth/login/provider/code',
 ]);
 const SAMPLE_ID = '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
 
@@ -120,8 +123,12 @@ describe('protected routes', () => {
     expectProblem(await request(app).post('/api/auth/login').send({}), 400);
     await request(app).post('/api/auth/login/passkey/challenge').expect(200);
     expectProblem(await request(app).post('/api/auth/login/passkey').send({}), 400);
+    // This server has no provider, and says so (S40).
+    expectProblem(await request(app).get('/api/auth/login/provider'), 404);
     // There is an administrator already, so nobody creates the first one (S43).
-    await request(app).get('/api/auth/setup').expect(200, { needed: false, passkeys: false });
+    await request(app)
+      .get('/api/auth/setup')
+      .expect(200, { needed: false, passkeys: false, provider: null });
     expectProblem(await request(app).post('/api/auth/setup').send({}), 409);
   });
 

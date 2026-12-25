@@ -56,6 +56,8 @@ services:
       # A folder of this machine, or nothing: then the days that leave the database are gone.
       EVENT_ARCHIVE_DIR: ${EVENT_ARCHIVE_DIR:+/var/lib/centinela/archive}
       HTTPS_CA_FILE: ${HTTPS_CA_FILE:-}
+      # Where Google or Microsoft send the browser back, when deploy/.env says one of them.
+      DASHBOARD_URL: https://${AMBAR_HOST}:${HTTPS_PORT:-443}
     volumes:
       - ${EVENT_ARCHIVE_DIR:-archive}:/var/lib/centinela/archive
       - countries:/var/lib/centinela/countries

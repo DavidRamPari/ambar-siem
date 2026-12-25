@@ -93,6 +93,24 @@ Each person can add passkeys in **Your account**, and sign in with a finger, a f
 
 **Where your account is open.** The same page has each browser where you signed in, with its address and when it was used. Close what you do not know, and then change the password, which closes all the rest.
 
+## Signing in with Google or Microsoft
+
+People can sign in with the account that they have in Google Workspace, in Microsoft 365 or in another provider of OpenID Connect, such as Keycloak or Authentik (S40). It is one provider for all the installation, and is in its configuration:
+
+1. **In the provider**, register an application for a web server, with this address to come back to, letter by letter: `https://<how Ámbar is opened>/api/auth/login/provider/return`.
+   - Microsoft: in Entra ID, **App registrations**, for the accounts of your directory only. The issuer is `https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0`.
+   - Google: in Google Cloud, a client of the type **Web application**, with **Internal** as the audience. The issuer is `https://accounts.google.com`. Google takes [neither addresses of numbers nor names that are not of a public domain](https://support.google.com/cloud/answer/15549257), such as `siem.company.lan`. A name such as `siem.company.com` can lead to a machine of your network all the same.
+2. **In Ámbar**, write `SIGN_IN_ISSUER`, `SIGN_IN_CLIENT_ID` and `SIGN_IN_CLIENT_SECRET`, and with Google `SIGN_IN_DOMAIN` too. Where the installer put it, in `deploy/.env`, and then `./deploy/ambar apply`. In another installation also `DASHBOARD_URL`.
+3. **Each person** signs in once with their password and connects their account in **Your account**.
+
+Nobody gets an account by having an address of the organization: an administrator makes it first, as always. An account is connected with a person of the provider and not with their address, so whoever gets an address that was of somebody else opens nothing. Microsoft calls each person in another way in each application, so with another application everybody connects their account again.
+
+- Ámbar asks for the code of its own second factor after the provider. When the provider asks everybody for one, `SIGN_IN_SECOND_FACTOR=provider` saves writing two.
+- The password goes on working, also when the provider does not.
+- When somebody leaves, disable their account here too. Closing the one of the provider does not end a session that is open.
+- It ends with another password of the account, and when the second factor is turned on for the first time, as the passkeys do.
+- When it does not work, the log of the server says why, as `the provider did not help`.
+
 ## Changing a secret
 
 Change `SESSION_SECRET` when somebody who should not have it may have seen it, or when whoever could read it leaves. It seals the second factors, what the notifications and the actions send with, and the audit log, so the server needs the one before once, to seal all of that again (S41):

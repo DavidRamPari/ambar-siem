@@ -16,6 +16,7 @@ import { useDocumentTitle } from '../../lib/document-title';
 import { useSingleFlight } from '../../lib/single-flight';
 import { useKeys, usePasskeys, useSecondFactor, useSession } from './hooks';
 import { OwnKeys } from './Keys';
+import { OwnProvider } from './OwnProvider';
 import { OwnSessions } from './OwnSessions';
 import { OwnPasskeys } from './Passkeys';
 import { PasswordForm, RequestProblem } from './PasswordForm';
@@ -36,6 +37,7 @@ export default function AccountPage() {
           <Who session={session.data} />
           <SecondFactorPanel session={session.data} />
           <OwnPasskeys session={session.data} />
+          <OwnProvider session={session.data} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Panel title={t('auth.account.password.title')}>

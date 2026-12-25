@@ -107,6 +107,8 @@ export const SIGN_IN_REASONS = [
   'passkey-late',
   'passkey-wrong',
   'passkey-copied',
+  // The one of the provider, once its code is asked for: it was too long ago.
+  'provider-late',
 ] as const;
 export type SignInReason = (typeof SIGN_IN_REASONS)[number];
 
@@ -248,9 +250,14 @@ export type AccountConflict = (typeof ACCOUNT_CONFLICTS)[number];
 
 /**
  * What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the
- * first administrator has to be created, and whether somebody has a passkey (S40).
+ * first administrator has to be created, whether somebody has a passkey, and the name of the
+ * provider of the organization, or null (S40).
  */
-export const setupStateSchema = z.object({ needed: z.boolean(), passkeys: z.boolean() });
+export const setupStateSchema = z.object({
+  needed: z.boolean(),
+  passkeys: z.boolean(),
+  provider: z.string().nullable(),
+});
 export type SetupState = z.infer<typeof setupStateSchema>;
 
 export const setupBodySchema = z.strictObject({
@@ -349,6 +356,8 @@ export const AUDIT_ACTIONS = [
   'auth.recovery_codes',
   'auth.passkey_add',
   'auth.passkey_remove',
+  'auth.provider_link',
+  'auth.provider_unlink',
   'auth.sessions_end',
   'account.create',
   'account.update',

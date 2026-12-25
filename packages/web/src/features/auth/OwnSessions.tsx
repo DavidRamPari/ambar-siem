@@ -83,7 +83,9 @@ function SessionRow({ session }: { session: OwnSession }) {
           {session.ip === null
             ? t('auth.sessions.since', { since })
             : t('auth.sessions.sinceFrom', { since, ip: session.ip })}{' '}
-          {session.signedInWith === 'passkey' ? t('auth.sessions.withPasskey') : null}
+          {session.signedInWith === 'password'
+            ? null
+            : t(`auth.sessions.with.${session.signedInWith}`)}
         </span>
         {session.current ? null : (
           <span className="text-small text-muted">

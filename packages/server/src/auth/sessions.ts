@@ -75,6 +75,8 @@ export interface SessionStore {
   delete(token: string, withIt?: (client: PoolClient) => Promise<void>): Promise<void>;
   /** Those of an account that are good now, the one of `current` first. */
   listOf(accountId: string, current: Buffer): Promise<OwnSession[]>;
+  /** Whether the one with this hash is of the account and good now. */
+  isOpen(accountId: string, idHash: Buffer): Promise<boolean>;
   /**
    * Ends the one with this id, or all but `except`. The hashes of those that ended, whose live
    * streams end too.
@@ -258,6 +260,16 @@ export function createSessionStore({
           expiresAt: row.expires_at.toISOString(),
         }),
       );
+    },
+
+    async isOpen(accountId, hash) {
+      const { rowCount } = await pool.query(
+        `SELECT FROM sessions WHERE tenant_id = $1 AND account_id = $2 AND id_hash = $3
+            AND expires_at > now()
+            AND last_seen_at > now() - $4::double precision * interval '1 millisecond'`,
+        [DEFAULT_TENANT_ID, accountId, hash, idleMs],
+      );
+      return rowCount === 1;
     },
 
     async end(client, accountId, which) {

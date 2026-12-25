@@ -44,6 +44,7 @@ describe('migrations', () => {
       [db.schema],
     );
     expect(rows.map((r) => r.table_name)).toEqual([
+      'account_identities',
       'account_recovery_codes',
       'accounts',
       'action_runs',

@@ -5,10 +5,18 @@
 import express, { type Express } from 'express';
 import { pinoHttp } from 'pino-http';
 import { createAuth } from './auth/index.js';
+import { PROVIDER_RETURN_PATH } from './auth/provider-settings.js';
 import type { AppDeps } from './deps.js';
 import { createErrorHandler, notFoundHandler } from './http/errors.js';
 import { createApiRouter } from './routes/index.js';
 import { apiSecurityHeaders } from './security/headers.js';
+
+/** What a provider sends in the address opens an account, for a moment (S40). */
+function withoutProviderCode<T extends { url: string; query?: unknown }>(req: T): T {
+  return req.url.startsWith(`${PROVIDER_RETURN_PATH}?`)
+    ? { ...req, url: PROVIDER_RETURN_PATH, query: '[redacted]' }
+    : req;
+}
 
 export function createApp(deps: AppDeps): Express {
   const app = express();
@@ -21,6 +29,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(
     pinoHttp({
       logger: deps.logger,
+      serializers: { req: withoutProviderCode },
       autoLogging: { ignore: (req) => req.url === '/api/health' },
       // Prometheus asks every few seconds; what is worth a line is who is refused.
       customLogLevel: (req, res) =>

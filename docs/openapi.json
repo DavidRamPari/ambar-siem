@@ -5841,6 +5841,137 @@
     }
    }
   },
+  "/auth/login/provider": {
+   "get": {
+    "operationId": "getAuthLoginProvider",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "A page that sends the browser to the provider of the organization",
+    "x-who": "anybody",
+    "security": [],
+    "parameters": [
+     {
+      "name": "next",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "303": {
+      "description": "Done"
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/login/provider/return": {
+   "get": {
+    "operationId": "getAuthLoginProviderReturn",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Where the provider sends the browser back, signed in or with the reason why not",
+    "x-who": "anybody",
+    "security": [],
+    "parameters": [
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "code",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "error",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "303": {
+      "description": "Done"
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/login/provider/code": {
+   "post": {
+    "operationId": "postAuthLoginProviderCode",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "The code of whoever came back from the provider and has the second factor",
+    "x-who": "anybody",
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProviderCodeBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionInfo"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/me": {
    "get": {
     "operationId": "getAuthMe",
@@ -6306,6 +6437,118 @@
     }
    }
   },
+  "/auth/provider": {
+   "get": {
+    "operationId": "getAuthProvider",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "With which account of the provider one’s own opens",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OwnProvider"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "deleteAuthProvider",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Disconnect one’s own account from the provider",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/provider/link": {
+   "post": {
+    "operationId": "postAuthProviderLink",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Where the browser goes to connect one’s own account with the provider",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProviderLinkBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProviderLink"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/sessions": {
    "get": {
     "operationId": "getAuthSessions",
@@ -6557,7 +6800,7 @@
     "tags": [
      "Accounts"
     ],
-    "summary": "Whether there is no administrator yet, and whether somebody has a passkey",
+    "summary": "What the sign-in page has to know: whether there is no administrator yet, whether somebody has a passkey, and the name of the provider",
     "x-who": "anybody",
     "security": [],
     "responses": {
@@ -7094,7 +7337,7 @@
       "name": "action",
       "in": "query",
       "required": false,
-      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
+      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
       "schema": {
        "anyOf": [
         {
@@ -15638,6 +15881,73 @@
      "unknown"
     ]
    },
+   "OwnProvider": {
+    "description": "`GET /api/auth/provider`: null where there is none in the configuration.",
+    "type": "object",
+    "properties": {
+     "provider": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+         },
+         "linked": {
+          "anyOf": [
+           {
+            "type": "object",
+            "properties": {
+             "shownAs": {
+              "type": "string"
+             },
+             "since": {
+              "$ref": "#/components/schemas/UtcTimestamp"
+             },
+             "lastUsedAt": {
+              "anyOf": [
+               {
+                "$ref": "#/components/schemas/UtcTimestamp"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             }
+            },
+            "required": [
+             "shownAs",
+             "since",
+             "lastUsedAt"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "description": "The account there with which one's own opens."
+         }
+        },
+        "required": [
+         "name",
+         "linked"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "provider"
+    ],
+    "additionalProperties": false
+   },
    "OwnRule": {
     "description": "Who wrote a rule, and which of the texts that it has had is the one it has now.",
     "type": "object",
@@ -16210,6 +16520,55 @@
      "type",
      "title",
      "status"
+    ],
+    "additionalProperties": false
+   },
+   "ProviderCodeBody": {
+    "description": "`POST /api/auth/login/provider/code`, for an account with the second factor.",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false
+   },
+   "ProviderLink": {
+    "description": "Where the browser goes to say which account it is there.",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "ProviderLinkBody": {
+    "description": "`POST /api/auth/provider/link`: a browser that somebody left open is not enough.",
+    "type": "object",
+    "properties": {
+     "password": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+     },
+     "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     }
+    },
+    "required": [
+     "password"
     ],
     "additionalProperties": false
    },
@@ -17988,7 +18347,7 @@
     "additionalProperties": false
    },
    "SetupState": {
-    "description": "What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the first administrator has to be created, and whether somebody has a passkey.",
+    "description": "What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the first administrator has to be created, whether somebody has a passkey, and the name of the provider of the organization, or null.",
     "type": "object",
     "properties": {
      "needed": {
@@ -17996,11 +18355,18 @@
      },
      "passkeys": {
       "type": "boolean"
+     },
+     "provider": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "required": [
      "needed",
-     "passkeys"
+     "passkeys",
+     "provider"
     ],
     "additionalProperties": false
    },
@@ -18066,7 +18432,8 @@
     "type": "string",
     "enum": [
      "password",
-     "passkey"
+     "passkey",
+     "provider"
     ]
    },
    "SlackCredentials": {

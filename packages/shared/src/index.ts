@@ -26,3 +26,4 @@ export * from './status.js';
 export * from './records.js';
 export * from './keys.js';
 export * from './passkeys.js';
+export * from './provider.js';
