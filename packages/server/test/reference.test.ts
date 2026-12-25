@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { ROLES } from '@centinela/shared';
 import { AREAS } from '@centinela/shared/endpoints';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { makeReference } from '../../../scripts/api-reference/index.js';
 import type { OpenApi } from '../../../scripts/api-reference/openapi.js';
 import { repoRoot } from '../src/paths.js';
@@ -39,6 +40,20 @@ describe('the reference of the API', () => {
         .map((name) => `docs/api/${name}`)
         .sort(),
     ).toEqual([...files.keys()].filter((path) => path.startsWith('docs/api/')).sort());
+  });
+
+  it('says all that a path and a query can have', () => {
+    const { paths } = JSON.parse(read('docs/openapi.json')) as OpenApi;
+    for (const [route, { path: ids, query }] of AREAS.flatMap(({ endpoints }) =>
+      Object.entries(endpoints),
+    )) {
+      const [method = '', path = ''] = route.split(' ');
+      const said = paths[path.replaceAll(/:(\w+)/g, '{$1}')]?.[method.toLowerCase()]?.parameters;
+      const names = [ids, query].flatMap((schema) =>
+        schema instanceof z.ZodObject ? Object.keys(schema.shape) : [],
+      );
+      expect(said?.map(({ name }) => name) ?? [], route).toEqual(names);
+    }
   });
 
   it('has no link that leads nowhere', () => {

@@ -221,10 +221,14 @@ export function makeOpenApi(comments: Comments, version: string): OpenApi {
   /** Each field on its own: they are said with the endpoint, and not as one more shape. */
   function parametersOf(schema: z.ZodType | undefined, where: Parameter['in']): Parameter[] {
     if (schema === undefined) return [];
-    const shape = shapeOf(schema, 'input');
-    const name = shape.$ref?.slice('input/'.length) ?? '';
-    const { properties = {}, required = [] } = structuredClone(known.input.get(name) ?? shape);
-    known.input.delete(name);
+    let shape = shapeOf(schema, 'input');
+    // One that only asks for more of another with a name says that name, and nothing else.
+    while (shape.$ref !== undefined) {
+      const name = shape.$ref.slice(shape.$ref.lastIndexOf('/') + 1);
+      shape = known.input.get(name) ?? {};
+      known.input.delete(name);
+    }
+    const { properties = {}, required = [] } = structuredClone(shape);
     return Object.entries(properties).map(([field, { description, ...rest }]) => {
       everyShape(rest, '', (one) => {
         if (one.$ref !== undefined) one.$ref = one.$ref.replace('#/$defs/', 'input/');
