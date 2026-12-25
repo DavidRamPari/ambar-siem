@@ -5,7 +5,7 @@
  * program.
  */
 import { z } from 'zod';
-import { deliveryErrorSchema, webhookCredentialsSchema } from './destinations.js';
+import { DELIVERY_ERRORS, deliveryErrorSchema, webhookCredentialsSchema } from './destinations.js';
 import {
   MAX_ENTITY_NAME_LENGTH,
   entityKindSchema,
@@ -115,6 +115,11 @@ export function isTargetOf(kind: EntityKind, name: string): boolean {
   return name.length <= MAX_ENTITY_NAME_LENGTH && /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u.test(name);
 }
 
+/** Why it was not done: as with a notification, or that Ámbar was off when it had to be sent. */
+export const RUN_ERRORS = [...DELIVERY_ERRORS, 'late'] as const;
+export const runErrorSchema = deliveryErrorSchema.extend({ code: z.enum(RUN_ERRORS) });
+export type RunError = z.infer<typeof runErrorSchema>;
+
 export const actionRunSchema = z.object({
   id: z.uuid(),
   /** The action as it was when somebody asked for it; `id` is null when it is not there now. */
@@ -143,7 +148,7 @@ export const actionRunSchema = z.object({
   /** When the other side took it, or when it was given up. */
   endedAt: utcTimestampSchema.nullable(),
   /** Why it was not taken the last time that it was tried. */
-  error: deliveryErrorSchema.nullable(),
+  error: runErrorSchema.nullable(),
 });
 export type ActionRun = z.infer<typeof actionRunSchema>;
 

@@ -3090,6 +3090,7 @@
       "busy": "{{host}} asked to wait for too long.",
       "failing": "Something failed at {{host}}.",
       "unreadable": "The SESSION_SECRET of this server changed, and with the new one the address cannot be read. Write it again.",
+      "late": "Ámbar was off when it had to ask {{host}}.",
       "internal": "Something failed in Ámbar. The log of the server says more.",
       "answer": "It answered {{status}}."
     }

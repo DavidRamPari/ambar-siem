@@ -4,15 +4,15 @@
  */
 import {
   DEFAULT_TENANT_ID,
-  DELIVERY_ERRORS,
+  RUN_ERRORS,
   actionRunSchema,
   actionSchema,
   type Action,
   type ActionApprovers,
   type ActionRun,
   type ActionTarget,
-  type DeliveryError,
   type EntityKind,
+  type RunError,
   type RunState,
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
@@ -214,9 +214,9 @@ const RUN_COLUMNS = `r.id, r.case_id, r.action_id, r.action_version, r.action, r
 
 const storedRunSchema = actionRunSchema.omit({ named: true, about: true });
 
-function errorOf({ error_code, error_status: status, error_at }: RunRow): DeliveryError | null {
+function errorOf({ error_code, error_status: status, error_at }: RunRow): RunError | null {
   if (error_code === null || error_at === null) return null;
-  const code = DELIVERY_ERRORS.find((known) => known === error_code) ?? 'internal';
+  const code = RUN_ERRORS.find((known) => known === error_code) ?? 'internal';
   return { code, status, at: error_at.toISOString() };
 }
 
@@ -375,7 +375,7 @@ export async function endRun(
   id: string,
   state: Extract<RunState, 'done' | 'failed' | 'expired'>,
   now: Date,
-  failure: DeliveryFailure | null,
+  failure: Pick<RunError, 'code' | 'status'> | null,
 ): Promise<void> {
   await client.query(
     `UPDATE action_runs

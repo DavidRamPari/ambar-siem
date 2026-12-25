@@ -6,7 +6,15 @@ import { APPROVAL_HOURS, caseDetailSchema, type CaseDetail } from '@centinela/sh
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Fetch } from '../../src/connectors/http.js';
-import { createResponder, type Responder } from '../../src/response/index.js';
+import { SEND_TIMEOUT_MS } from '../../src/notify/http.js';
+import {
+  LATE_MS,
+  MAX_WAIT_MS,
+  RESPONDER_INTERVAL_MS,
+  RETRY_MS,
+  createResponder,
+  type Responder,
+} from '../../src/response/index.js';
 import { createTestApp } from '../helpers/app.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
@@ -214,6 +222,22 @@ describe('the responder', () => {
     expect(sent).toHaveLength(2);
     expect(sent[1]?.headers['webhook-id']).toBe(sent[0]?.headers['webhook-id']);
     expect(await runNow()).toMatchObject({ state: 'done' });
+  });
+
+  it('does not do hours later what somebody approved when the server was going off', async () => {
+    await ask();
+    await approve();
+    at = Date.now() + 5 * 60 * 60 * SECOND;
+    await responder.runOnce();
+    expect(sent).toEqual([]);
+    const error = { code: 'late', status: null };
+    expect(await runNow()).toMatchObject({ state: 'failed', error });
+    expect((await read()).entries.at(-1)).toMatchObject({ action: { state: 'failed', error } });
+  });
+
+  it('has time for all of its tries, however long the other side takes', () => {
+    const slow = MAX_WAIT_MS * RETRY_MS.length + SEND_TIMEOUT_MS * (RETRY_MS.length + 1);
+    expect(slow + RESPONDER_INTERVAL_MS * RETRY_MS.length).toBeLessThan(LATE_MS);
   });
 
   it('does not send what somebody approved to another address than the one of then', async () => {

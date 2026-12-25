@@ -1,5 +1,5 @@
 /** What is said of an action wherever one is shown (S36). */
-import type { DeliveryError, RunState } from '@centinela/shared';
+import type { RunError, RunState } from '@centinela/shared';
 import { useTranslation } from 'react-i18next';
 import { StatusLine } from '../../components/ui/StatusLine';
 
@@ -32,7 +32,7 @@ export function WhyNotDone({
   error: { code, status },
 }: {
   host: string;
-  error: Pick<DeliveryError, 'code' | 'status'>;
+  error: Pick<RunError, 'code' | 'status'>;
 }) {
   const { t } = useTranslation();
   return (

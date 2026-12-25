@@ -1289,7 +1289,7 @@ What is approved is what somebody asked for: an action that changed since then, 
 }
 ```
 
-The program answers `2xx` when it did it, and the case says then that it was done: Ámbar has no other way to know it. What it cannot take for the moment (no answer, `408`, `429`, `5xx`) is tried again after 10, 30 and 60 seconds and then given up: somebody approved it for now. Any other answer is a no, and is not tried again. The same approval is always the same body with the same `webhook-id`, also when the server stops between sending it and writing it down, so the program does it once for each id. `examples/actions/block_address.py` is one that does: it checks the signature and the time, does each id once, and takes the target as a value and never as a command.
+The program answers `2xx` when it did it, and the case says then that it was done: Ámbar has no other way to know it. What it cannot take for the moment (no answer, `408`, `429`, `5xx`) is tried again after 10, 30 and 60 seconds and then given up: somebody approved it for now. Any other answer is a no, and is not tried again. The same approval is always the same body with the same `webhook-id`, also when the server stops between sending it and writing it down, so the program does it once for each id. One that is still there ten minutes after it was approved, because the server was off, is not sent (`late`). `examples/actions/block_address.py` is one that does: it checks the signature and the time, does each id once, and takes the target as a value and never as a command.
 
 ## 8. Storage (PostgreSQL 16)
 

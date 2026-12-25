@@ -3,12 +3,11 @@
  * them, what was said and done about them, and how it ended.
  */
 import { z } from 'zod';
-import { actionRunSchema, actionTargetSchema } from './actions.js';
+import { actionRunSchema, actionTargetSchema, runErrorSchema } from './actions.js';
 import { alertSchema, levelSchema, resolutionSchema } from './alerts.js';
 import { csvEnumSchema, cursorSchema, limitSchema, pageSchema } from './api.js';
 import { CASE_STATES, caseLinkSchema } from './case-link.js';
 import { caseTaskSchema, taskStateSchema } from './case-tasks.js';
-import { deliveryErrorSchema } from './destinations.js';
 import { utcTimestampSchema } from './events.js';
 import { isStorable } from './search.js';
 
@@ -103,7 +102,7 @@ export const caseActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('ran'),
     ...runEntry,
     state: z.enum(['done', 'failed', 'expired']),
-    error: deliveryErrorSchema.pick({ code: true, status: true }).nullable(),
+    error: runErrorSchema.pick({ code: true, status: true }).nullable(),
   }),
 ]);
 export type CaseAction = z.infer<typeof caseActionSchema>;

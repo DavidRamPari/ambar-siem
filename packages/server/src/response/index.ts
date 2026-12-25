@@ -5,8 +5,9 @@
  *
  * What is sent was written when it was approved, and is the same each time that it is tried. It
  * is tried for about two minutes and then given up: somebody approved it for now, and not for
- * whenever the other side comes back. When a server stops between sending it and writing it
- * down, it is sent again with the same id, by which the other side knows that it did it.
+ * whenever the other side comes back, or this server does. When a server stops between sending
+ * it and writing it down, it is sent again with the same id, by which the other side knows that
+ * it did it.
  */
 import {
   DEFAULT_TENANT_ID,
@@ -14,6 +15,7 @@ import {
   type CaseAction,
   type DeliveryErrorCode,
   type DestinationTest,
+  type RunError,
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
@@ -43,7 +45,9 @@ const LEASE_MS = 60_000;
 /** The wait after each try that failed; after the last one it is given up. */
 export const RETRY_MS = [10_000, 30_000, 60_000] as const;
 /** The longest wait, whatever the other side asks for. */
-const MAX_WAIT_MS = 2 * 60_000;
+export const MAX_WAIT_MS = 2 * 60_000;
+/** All the tries end before this. What is still there after it is of a server that was off. */
+export const LATE_MS = 10 * 60_000;
 /** What can be another thing a moment later. The rest would fail again. */
 const PASSING: ReadonlySet<DeliveryErrorCode> = new Set(['unreachable', 'busy', 'failing']);
 
@@ -113,7 +117,7 @@ export function createResponder(options: ResponderOptions): Responder {
     client: PoolClient,
     { id, caseId, action, target }: StoredRun,
     state: 'done' | 'failed' | 'expired',
-    failure: DeliveryFailure | null,
+    failure: Pick<RunError, 'code' | 'status'> | null,
     at: Date,
   ): Promise<void> {
     await endRun(client, id, state, at, failure);
@@ -147,6 +151,10 @@ export function createResponder(options: ResponderOptions): Responder {
       }
       if (run.state !== 'sending' || run.nextAttemptAt === null || run.nextAttemptAt > at) {
         return undefined;
+      }
+      if (run.decidedAt === null || at.getTime() - Date.parse(run.decidedAt) > LATE_MS) {
+        await end(client, run, 'failed', { code: 'late', status: null }, at);
+        return 'ended';
       }
       const action = run.action.id === null ? undefined : await getAction(client, run.action.id);
       // Changed or deleted since it was approved: what somebody approved is not there any more.
