@@ -1,4 +1,3 @@
-import { originOf } from './guard.js';
 /**
  * The first administrator of an installation that has none in its configuration (S43,
  * ARCHITECTURE §12.1):
@@ -22,6 +21,7 @@ import { createRateLimiter } from '../security/rate-limit.js';
 import { createFirstAdministrator, hasAdministrator } from './accounts.js';
 import { recordAudit } from './audit.js';
 import { conflict } from './conflicts.js';
+import { originOf } from './guard.js';
 import { refusePassword, type PasswordWork } from './password.js';
 import type { Refusals } from './refusals.js';
 import { createSessionStarter, sessionInfo } from './router.js';
