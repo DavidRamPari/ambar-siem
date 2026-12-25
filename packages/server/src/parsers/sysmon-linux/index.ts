@@ -20,7 +20,7 @@
  * event's `Computer`, else the header's, else the request's.
  */
 import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js';
-import { buildEvent, reject, sanitizeLine } from '../common.js';
+import { buildEvent, LOG_FLAGS_FIELD, reject, sanitizeLine, TRUNCATED_FLAG } from '../common.js';
 import { readSyslogHeader } from '../syslog/header.js';
 import { asciiLower } from '../windows/channels.js';
 import { parseWindowsTime } from '../windows/index.js';
@@ -42,9 +42,7 @@ export { readSysmonXml, type SysmonXmlEvent } from './xml.js';
 export const SYSMON_LINUX_PROGRAM = 'sysmon';
 
 export const NOT_SYSMON_LINE_REASON = 'not a Sysmon for Linux line';
-/** The field and the value that mark an event read up to a cut (S15-R01). */
-export const LOG_FLAGS_FIELD = 'log.flags';
-export const TRUNCATED_FLAG = 'truncated';
+export { LOG_FLAGS_FIELD, TRUNCATED_FLAG };
 export const OTHER_PROVIDER_REASON = 'not a Sysmon for Linux event (another provider)';
 
 export interface SysmonLinuxEvent {

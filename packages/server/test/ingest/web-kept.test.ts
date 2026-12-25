@@ -8,6 +8,8 @@
  *   rejected (S16-R09).
  * - A user with a space in it. nginx logs the user of the `Authorization` header of every
  *   request, as it comes, and the line then had one field more than an access log has.
+ * - A referer and a user agent that make the line longer than a line may be. The line is cut,
+ *   and what was left of it was not an access log line.
  */
 import { alertsPageSchema, eventsPageSchema, ingestSummarySchema } from '@centinela/shared';
 import request from 'supertest';
@@ -27,6 +29,16 @@ function scan(target: string, address: string, user: string): string {
     `${two(at.getUTCDate())}/${MONTHS[at.getUTCMonth()]}/${at.getUTCFullYear()}` +
     `:${two(at.getUTCHours())}:${two(at.getUTCMinutes())}:${two(at.getUTCSeconds())} +0000`;
   return `${address} - ${user} [${time}] "GET ${target} HTTP/1.1" 200 512 "-" "sqlmap/1.8#stable"`;
+}
+
+/** The same, with what nginx writes for a referer and a user agent of 7,900 quotes each. */
+function padded(target: string, address: string): string {
+  const quotes = '\\x22'.repeat(7_900);
+  const high = '\\xFF'.repeat(7_900);
+  return scan(`${target}&x=${high}`, address, '-').replace(
+    '"-" "sqlmap/1.8#stable"',
+    `"${quotes}" "${quotes}"`,
+  );
 }
 
 describe('a web request written so that its line is not kept', () => {
@@ -65,4 +77,36 @@ describe('a web request written so that its line is not kept', () => {
       { ruleTitle: 'Suspicious User-Agents Related To Recon Tools', host: 'web-01' },
     ]);
   });
+
+  it.each([
+    ['as text', 'text/plain', (text: string) => text],
+    [
+      'as a shipper sends it',
+      'application/x-ndjson',
+      (text: string) => JSON.stringify({ message: text }),
+    ],
+  ])(
+    'is stored and raises its alert: a line longer than a line may be, %s',
+    async (name, type, body) => {
+      const ip = `203.0.113.${200 + name.length}`;
+      const written = padded('/descargar?file=../../../etc/passwd', ip);
+      expect(written.length).toBeGreaterThan(90_000);
+      const res = await request(app)
+        .post('/api/ingest?source=nginx_access&host=web-01')
+        .set('Authorization', AUTH)
+        .type(type)
+        .send(body(written));
+      expect(res.status).toBe(200);
+      expect(ingestSummarySchema.parse(res.body)).toMatchObject({ accepted: 1, rejected: 0 });
+
+      const events = await request(app).get('/api/events').query({ ip }).expect(200);
+      expect(eventsPageSchema.parse(events.body).items).toMatchObject([
+        { srcIp: ip, fields: { 'cs-uri-stem': '/descargar', 'log.flags': 'truncated' } },
+      ]);
+      const alerts = await request(app).get('/api/alerts').query({ ip }).expect(200);
+      expect(alertsPageSchema.parse(alerts.body).items).toMatchObject([
+        { ruleTitle: 'Path Traversal Exploitation Attempts', host: 'web-01' },
+      ]);
+    },
+  );
 });

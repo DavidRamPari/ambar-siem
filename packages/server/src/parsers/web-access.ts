@@ -8,10 +8,26 @@
  * text; `-` means absent. A request line that is not `METHOD SP target SP HTTP/x` (TLS
  * handshakes, scanner garbage) becomes `action: "http_malformed"`; a line that is not an
  * access-log line at all is rejected.
+ *
+ * A line longer than `MAX_LINE_LENGTH` is read up to the cut and marked `log.flags: truncated`,
+ * as an event of Sysmon for Linux is (S15-R01). Whoever sends a request chooses how long its
+ * line is: nginx with its default buffers writes one of 94,885 characters for an address, a
+ * referer and a user agent of bytes that it escapes with four characters each. Rejected, such a
+ * line was never evaluated, and the request was not there.
  */
 import type { FieldValue, LogSource, SourceType } from '@centinela/shared';
 import type { IngestContext, Parser, ParseResult } from '../pipeline/types.js';
-import { buildEvent, normalizeIp, parseCount, reject, sanitizeLine, withoutNul } from './common.js';
+import {
+  buildEvent,
+  LOG_FLAGS_FIELD,
+  MAX_LINE_LENGTH,
+  normalizeIp,
+  parseCount,
+  reject,
+  sanitizeLine,
+  TRUNCATED_FLAG,
+  withoutNul,
+} from './common.js';
 import { parseAccessLogTime } from './time.js';
 
 /**
@@ -35,7 +51,17 @@ const CLIENT = /^(\S+) (\S+) (.*)$/;
  */
 const REQUEST_ON =
   /^"((?:[^"\\]|\\.)*)" (\d{3}) (\d+|-) "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)"(?: (.*))?$/;
+/**
+ * The same of a line that was cut: the fields that arrived whole, in their order, and what there
+ * is of the text that the cut fell in. A status and a size count only with the space after them:
+ * half a number is another number. Nothing follows an optional part, so a part that is not there
+ * is not looked for twice.
+ */
+const CUT_REQUEST_ON =
+  /^"((?:[^"\\]|\\.)*)(?:" (\d{3}) (?:(\d+|-) (?:"((?:[^"\\]|\\.)*)(?:" "((?:[^"\\]|\\.)*))?)?)?)?/;
 const REQUEST_LINE = /^([A-Za-z][A-Za-z0-9_-]{0,31}) (\S+) (HTTP\/\d(?:\.\d)?)$/;
+/** A request that the cut fell in: its method and what arrived of its target. */
+const CUT_REQUEST_LINE = /^([A-Za-z][A-Za-z0-9_-]{0,31}) (\S+)(?: \S*)?$/;
 const REQUEST_TIME = /^(\d{1,9}(?:\.\d{1,9})?)(?: |$)/;
 
 function absent(value: string | undefined): string | undefined {
@@ -65,13 +91,14 @@ interface RequestParts {
   target: string;
   stem: string;
   query: string | undefined;
-  version: string;
+  /** Not there in a request that the cut fell in. */
+  version: string | undefined;
 }
 
-function parseRequestLine(request: string): RequestParts | undefined {
-  const m = REQUEST_LINE.exec(request);
+function parseRequestLine(request: string, cut: boolean): RequestParts | undefined {
+  const m = (cut ? CUT_REQUEST_LINE : REQUEST_LINE).exec(request);
   if (!m) return undefined;
-  const [, method = '', target = '', version = ''] = m;
+  const [, method = '', target = '', version] = m;
   const q = target.indexOf('?');
   return {
     method,
@@ -93,20 +120,26 @@ export function createAccessLogParser(
     // Each pattern is tried once, where the one before ended: the time it takes is of its length.
     const at = TIME_FIELD.exec(line);
     const client = at === null ? null : CLIENT.exec(line.slice(0, at.index));
-    const m = at === null ? null : REQUEST_ON.exec(line.slice(at.index + at[0].length - 1));
+    const rest = at === null ? '' : line.slice(at.index + at[0].length - 1);
+    const whole = at === null ? null : REQUEST_ON.exec(rest);
+    // A line as long as a line may be that does not end as one was cut: `readLines` and
+    // `sanitizeLine` keep that much of a longer one.
+    const cut = whole === null && raw.length >= MAX_LINE_LENGTH;
+    const m = cut ? CUT_REQUEST_ON.exec(rest) : whole;
     if (!at || !client || !m) return reject('not an access log line');
     const [, remoteAddr = '', , remoteUser] = client;
     const [, time = ''] = at;
-    const [, request = '', status = '', bytes, referer, userAgent, trailer] = m;
+    const [, request = '', status, bytes, referer, userAgent, trailer] = m;
 
     const ts = parseAccessLogTime(time);
     if (ts === undefined) return reject('invalid timestamp');
 
-    const statusCode = Number(status);
+    const statusCode = status === undefined ? undefined : Number(status);
     const bodyBytes = parseCount(absent(bytes));
     const user = absent(remoteUser);
     const srcIp = normalizeIp(remoteAddr);
-    const req = parseRequestLine(request);
+    // The cut fell in the request when the quote that ends it is not there.
+    const req = parseRequestLine(request, cut && rest[request.length + 1] !== '"');
     const requestTime = trailer === undefined ? undefined : REQUEST_TIME.exec(trailer)?.[1];
 
     const fields: Record<string, FieldValue | undefined> = {
@@ -132,9 +165,10 @@ export function createAccessLogParser(
       'http.response.body.bytes': bodyBytes,
       'http.request.referrer': absent(referer),
       'user_agent.original': absent(userAgent),
-      'http.version': req?.version.slice('HTTP/'.length),
+      'http.version': req?.version?.slice('HTTP/'.length),
       'http.request.time': requestTime === undefined ? undefined : Number(requestTime),
       'source.address': remoteAddr,
+      [LOG_FLAGS_FIELD]: cut ? TRUNCATED_FLAG : undefined,
     };
 
     return buildEvent({
@@ -144,7 +178,7 @@ export function createAccessLogParser(
       logsources,
       category: 'web',
       action: req ? 'http_request' : 'http_malformed',
-      outcome: statusCode < 400 ? 'success' : 'failure',
+      outcome: statusCode === undefined ? 'unknown' : statusCode < 400 ? 'success' : 'failure',
       user,
       srcIp,
       message: line,

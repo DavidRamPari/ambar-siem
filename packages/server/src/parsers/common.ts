@@ -31,6 +31,10 @@ export const MAX_FIELD_LENGTH = MAX_MESSAGE_LENGTH;
  */
 export const MAX_USER_LENGTH = 512;
 
+/** The field and the value that mark an event read up to a cut (S15-R01). */
+export const LOG_FLAGS_FIELD = 'log.flags';
+export const TRUNCATED_FLAG = 'truncated';
+
 /**
  * Make an attacker-controlled line safe to store: cap its length, replace NUL characters
  * (PostgreSQL `text` and `jsonb` reject them) and lone surrogates with U+FFFD.
