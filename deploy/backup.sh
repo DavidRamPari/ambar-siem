@@ -378,7 +378,7 @@ restore() {
 daily() {
   local at child=''
   # What is being done is left as it is, and the next one begins again.
-  trap '[ -z "$child" ] || kill "$child" 2>/dev/null; exit 0' TERM INT
+  trap '[ -z "$child" ] || kill "$child" 2>/dev/null || true; exit 0' TERM INT
   log "a copy each day at $TIME ($(date +%Z)), in ${BACKUP_DIR:-$FOLDER}"
   # A machine that was off at that time does not wait for the next one, and a new installation has
   # its first copy at once.
