@@ -170,7 +170,7 @@ describe('the points of a host', () => {
       [3, 2, 1, 0],
       [2, 0, 3, 1],
     ]) {
-      await db.pool.query('TRUNCATE alerts, alert_events');
+      await db.pool.query('TRUNCATE alerts, case_alerts, alert_events');
       for (const i of order) {
         const candidate = candidates[i];
         if (candidate) await raise(candidate);
