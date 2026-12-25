@@ -154,6 +154,25 @@ describe('addRules', () => {
     expect(titles(createEngine(rules), event('someone4'))).toEqual(['Test rule fail']);
   });
 
+  it('does not read a text whose aliases stand for hundreds of thousands of values', () => {
+    // One that was kept before the check refused it is not compiled at each start.
+    const list = Array.from({ length: 9_000 }, (_, i) => `v${i.toString(36)}`).join(',');
+    const fields = Array.from({ length: 99 }, (_, i) => `    f${i}|contains: *v`).join('\n');
+    const text = [
+      'title: Many',
+      `id: ${uuid(9)}`,
+      'logsource:\n  product: linux',
+      `detection:\n  s:\n    a|contains: &v [${list}]\n${fields}\n  condition: s`,
+      'level: low',
+    ].join('\n');
+    const added = addRules(base(), [own(uuid(9), text)]);
+    expect(added.rule(uuid(9))).toBeUndefined();
+    expect(added.errors).toEqual([
+      { path: `rules/own/${uuid(9)}.yml`, reason: 'yaml:too-many-values' },
+    ]);
+    expect(added.rules).toHaveLength(2);
+  });
+
   it('says what it could not read', () => {
     const added = addRules(base(), [own(uuid(7), 'title: [')]);
     expect(added.rules).toHaveLength(2);

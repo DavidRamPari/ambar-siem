@@ -14,6 +14,7 @@ import {
   type Document,
   type YAMLError,
 } from 'yaml';
+import { MAX_YAML_VALUES, valuesIn } from './rules/expanded.js';
 import { isPlainObject } from './sigma/parts.js';
 
 /** The keys and the positions that lead to a part of the text. */
@@ -114,6 +115,8 @@ export function readText(text: string): ReadText | { problems: Problem[] } {
   }
   const missing = unresolved(document, lines);
   if (missing.length > 0) return { problems: missing };
+  // A list that many aliases stand for: few characters, and hundreds of thousands of values.
+  if (valuesIn(document) > MAX_YAML_VALUES) return nothing('too-much');
   let doc: unknown;
   try {
     doc = document.toJS({ maxAliasCount: MAX_ALIASES });

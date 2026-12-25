@@ -978,7 +978,7 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its field names go in another table, which goes away with it. Each pause of whoever writes leaves nothing behind.
 
-**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character and keep 60,000 numbers in memory. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295.
+**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character and keep 60,000 numbers in memory. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295. A text can say 30,000 values once its aliases are read, as many as it could write one by one: an alias of YAML is a few characters that stand for a whole list (S25-S30 review).
 
 **Keeping one.**
 

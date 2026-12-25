@@ -24,6 +24,7 @@ import type {
 } from '../types.js';
 import { LiteralIndex } from '../sigma/literal-index.js';
 import type { RuleSource } from './loader.js';
+import { MAX_YAML_VALUES, valuesIn } from './expanded.js';
 import { alertRuleInfo, buildRuleMeta } from './meta.js';
 import { describeIssue, ruleHeaderSchema, type RuleHeader } from './schema.js';
 
@@ -87,6 +88,7 @@ export function parseRuleYaml(text: string): ParsedYaml {
   }
   const first = docs[0];
   if (!first) return { error: 'yaml:empty' };
+  if (valuesIn(first) > MAX_YAML_VALUES) return { error: 'yaml:too-many-values' };
   return { doc: first.toJS({ maxAliasCount: 100 }) as unknown, multiDocument: docs.length > 1 };
 }
 

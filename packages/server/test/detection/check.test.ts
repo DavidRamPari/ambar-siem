@@ -1,4 +1,4 @@
-import { THREAT_FIELDS, type RuleProblem } from '@centinela/shared';
+import { MAX_RULE_LENGTH, THREAT_FIELDS, type RuleProblem } from '@centinela/shared';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -338,6 +338,26 @@ describe('checking a rule', () => {
     ]);
     const aliases = `a: &a [x, x]\nb: &b [*a, *a]\nc: &c [*b, *b]\n${GOOD}`;
     expect(() => problems(aliases)).not.toThrow();
+  });
+
+  it('counts what a text says once its aliases are read, and not its characters', () => {
+    // A list that 99 fields refer to: 46,000 characters and 891,000 values. It took 10 s and
+    // 1.8 GB to check, and it could be kept.
+    const list = Array.from({ length: 9_000 }, (_, i) => `v${i.toString(36)}`).join(',');
+    const fields = Array.from({ length: 99 }, (_, i) => `        f${i}|contains: *v`).join('\n');
+    const text = put(
+      "        CommandLine|contains: ' -enc '",
+      `        a|contains: &v [${list}]\n${fields}`,
+    );
+    expect(text.length).toBeLessThan(MAX_RULE_LENGTH);
+    expect(problems(text).map(short)).toEqual([['too-much', null, null, null]]);
+    // An alias for what two fields look for is as it was.
+    const few = put(
+      "        CommandLine|contains: ' -enc '",
+      '        CommandLine|contains: &v [one, two]\n        ParentCommandLine|contains: *v',
+    );
+    expect(problems(few).filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(checkRule(few, { ruleSet }).loaded).not.toBeNull();
   });
 
   describe('of a correlation', () => {
