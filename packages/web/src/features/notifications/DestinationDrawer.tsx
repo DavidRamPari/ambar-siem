@@ -216,7 +216,7 @@ function LastMessages({ destination: { id, language } }: { destination: Destinat
           <SkeletonLines lines={3} />
         )
       ) : (
-        <ul className="flex max-h-56 flex-col overflow-y-auto" tabIndex={0}>
+        <ul className="relative flex max-h-56 flex-col overflow-y-auto" tabIndex={0}>
           {items.map(({ id: messageId, title, createdAt, sentAt }) => (
             <li
               key={messageId}
