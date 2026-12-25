@@ -378,3 +378,116 @@ describe('state', () => {
     expect(engine.watermark).toBe(Date.parse(at(10_008)));
   });
 });
+
+describe('an event that two rules of one correlation match', () => {
+  // "Counts events occurring in the given time frame specified by the referred Sigma rule or
+  // rules" (Sigma, Event Count): an event is one, however many of the listed rules match it.
+  const failure = { 'event.outcome': 'failure' };
+  const count = { rules: ['any-failure', 'root-failure'], timespan: '5m' };
+  const overlapping = ruleSetFrom({
+    'centinela/any_failure.yml': sigmaRule({
+      name: 'any-failure',
+      detection: { s: failure, condition: 's' },
+    }),
+    'centinela/root_failure.yml': sigmaRule({
+      name: 'root-failure',
+      detection: { s: { ...failure, 'user.name': 'root' }, condition: 's' },
+    }),
+    'correlation/two.yml': correlationRule({
+      name: 'two',
+      correlation: {
+        ...count,
+        type: 'event_count',
+        'group-by': ['source.ip'],
+        condition: { gte: 2 },
+      },
+    }),
+    'correlation/one.yml': correlationRule({
+      name: 'one',
+      correlation: {
+        ...count,
+        type: 'event_count',
+        'group-by': ['source.ip'],
+        condition: { eq: 1 },
+      },
+    }),
+    'correlation/sum.yml': correlationRule({
+      name: 'sum',
+      correlation: {
+        ...count,
+        type: 'value_sum',
+        'group-by': ['source.ip'],
+        condition: { field: 'bytes', gte: 1000 },
+      },
+    }),
+    'correlation/average.yml': correlationRule({
+      name: 'average',
+      correlation: {
+        ...count,
+        type: 'value_avg',
+        'group-by': ['source.ip'],
+        condition: { field: 'bytes', gte: 500 },
+      },
+    }),
+    'correlation/both.yml': correlationRule({
+      name: 'both',
+      correlation: { ...count, type: 'temporal', 'group-by': ['source.ip'] },
+    }),
+    'correlation/aliased.yml': correlationRule({
+      name: 'aliased',
+      correlation: {
+        ...count,
+        type: 'event_count',
+        'group-by': ['who'],
+        condition: { gte: 2 },
+        aliases: { who: { 'any-failure': 'source.ip', 'root-failure': 'host.name' } },
+      },
+    }),
+  });
+  const fired = (events: NormalizedEvent[]) => {
+    const engine = createEngine(overlapping);
+    const candidates = events.flatMap((event) => engine.process(event));
+    candidates.push(...engine.flush(new Date(at(3600))));
+    const name = new Map(overlapping.rules.map(({ meta }) => [meta.id, meta.name]));
+    return candidates
+      .filter(({ rule }) => rule.type === 'correlation')
+      .map(({ rule, groupKey, eventIds }) => `${name.get(rule.id)} ${groupKey} ${eventIds.length}`)
+      .sort();
+  };
+  const byRoot = (seconds: number, bytes: number, host = 'bastion-01') =>
+    makeEvent({
+      ts: at(seconds),
+      srcIp: '203.0.113.45',
+      user: 'root',
+      host,
+      fields: { ...failure, bytes },
+    });
+
+  it('counts it once, and adds its number once', () => {
+    // One failure of root is one event: not two of them, and not 1,200 bytes.
+    expect(fired([byRoot(0, 600)])).toEqual([
+      'average source.ip=203.0.113.45 1',
+      'both source.ip=203.0.113.45 1',
+      'one source.ip=203.0.113.45 1',
+    ]);
+  });
+
+  it('two such events are two', () => {
+    expect(fired([byRoot(0, 600), byRoot(10, 300)])).toEqual([
+      // Each rule says who in another field, so each one counts the two events in its own
+      // group: the address for one, the host for the other.
+      'aliased who=203.0.113.45 2',
+      'aliased who=bastion-01 2',
+      // Which rules matched is what a temporal one asks, and one event has both.
+      'both source.ip=203.0.113.45 1',
+      'both source.ip=203.0.113.45 1',
+      'two source.ip=203.0.113.45 2',
+    ]);
+  });
+
+  it('once in a group, also when its rules read the group in different fields', () => {
+    // The host is called as the address, so both rules put the event in the same group.
+    const aliased = fired([byRoot(0, 600, '203.0.113.45')]).filter((one) => one.startsWith('ali'));
+    expect(aliased).toEqual([]);
+  });
+});
