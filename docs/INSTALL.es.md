@@ -97,6 +97,8 @@ El panel dice lo que falta:
 
 `sudo ./deploy/ambar check` dice si todo funciona, como lo vería quien lo abre desde otro equipo. La página **Estado** dice qué llega, qué se pierde y cuánto espacio queda.
 
+Qué hacer con Ámbar desde entonces, cada mañana y cuando pasa algo, está en [GUIDE.es.md](GUIDE.es.md).
+
 ## Cuidarlo
 
 **Cambiar algo.** Los ajustes están en `deploy/.env`. Ahí se puede agregar cualquier variable de [`.env.example`](../.env.example), y `sudo ./deploy/ambar apply` los pone en marcha:

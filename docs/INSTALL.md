@@ -91,6 +91,8 @@ The dashboard says what is left to do:
 
 `sudo ./deploy/ambar check` says whether everything works, as somebody who opens it from another computer would see it. The page **Health** says what comes in, what is lost and how much room is left.
 
+What to do with Ámbar from then on, each morning and when something happens, is in [GUIDE.md](GUIDE.md).
+
 ## Look after it
 
 **Change something.** The settings are in `deploy/.env`. Any variable of [`.env.example`](../.env.example) can be added there, and `sudo ./deploy/ambar apply` puts them to work:
