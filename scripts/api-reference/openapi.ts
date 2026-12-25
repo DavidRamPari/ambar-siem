@@ -5,7 +5,7 @@
 import * as shared from '@centinela/shared';
 import { AREAS, type Endpoint, type Who } from '@centinela/shared/endpoints';
 import { z } from 'zod';
-import type { Comments } from './comments.js';
+import { commentAt, type Comments } from './comments.js';
 
 /** A JSON Schema, as far as it is read here. */
 export interface Shape {
@@ -83,7 +83,7 @@ for (const [constant, value] of Object.entries(shared)) {
   }
 }
 
-/** Goes over a schema and everything in it, with the way to each field. */
+/** Goes over a schema and everything in it, with the way to each field (`Comments`). */
 function everyShape(shape: Shape, path: string, visit: (shape: Shape, path: string) => void): void {
   visit(shape, path);
   for (const [field, inside] of Object.entries(shape.properties ?? {})) {
@@ -94,11 +94,12 @@ function everyShape(shape: Shape, path: string, visit: (shape: Shape, path: stri
     shape.propertyNames,
     typeof shape.additionalProperties === 'object' ? shape.additionalProperties : undefined,
     ...(shape.prefixItems ?? []),
-    ...(shape.anyOf ?? []),
-    ...(shape.oneOf ?? []),
     ...(shape.allOf ?? []),
   ];
   for (const inside of others) if (inside !== undefined) everyShape(inside, path, visit);
+  for (const options of [shape.anyOf, shape.oneOf]) {
+    options?.forEach((option, index) => everyShape(option, `${path}#${index}`, visit));
+  }
 }
 
 /** The names that a schema says, and those that they say. */
@@ -129,7 +130,7 @@ export function makeOpenApi(comments: Comments, version: string): OpenApi {
       const constant = constantOf(name);
       const about = comments.get(constant);
       everyShape(definition, constant, (one, path) => {
-        const comment = comments.get(path);
+        const comment = commentAt(comments, path);
         if (path !== constant && comment !== undefined) one.description ??= comment;
         // The name of a format says as much as the expression that finds it.
         if (one.format !== undefined) delete one.pattern;

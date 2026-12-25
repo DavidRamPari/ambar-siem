@@ -231,7 +231,10 @@ export function makePages(api: OpenApi): Map<string, string> {
       ...(shape.description === undefined ? [] : ['', shape.description]),
       ...table('Field', rowsOf(shape, page)),
       ...(either.length === 0 ? [] : ['', 'It is one of these:']),
-      ...either.flatMap((one) => table('Field', rowsOf(one, page))),
+      ...either.flatMap((one) => [
+        ...(one.description === undefined ? [] : ['', one.description]),
+        ...table('Field', rowsOf(one, page)),
+      ]),
     ];
   }
 

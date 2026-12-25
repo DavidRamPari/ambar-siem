@@ -644,16 +644,13 @@
       "schema": {
        "anyOf": [
         {
-         "type": "string",
-         "description": "Names as a search takes them, with commas between: `user,process.name,EventID`."
+         "type": "string"
         },
         {
          "type": "array",
          "items": {
-          "type": "string",
-          "description": "Names as a search takes them, with commas between: `user,process.name,EventID`."
-         },
-         "description": "Names as a search takes them, with commas between: `user,process.name,EventID`."
+          "type": "string"
+         }
         }
        ]
       }
@@ -1946,13 +1943,11 @@
          "enum": [
           "me",
           "nobody"
-         ],
-         "description": "`me`, `nobody` or the id of an account."
+         ]
         },
         {
          "type": "string",
-         "format": "uuid",
-         "description": "`me`, `nobody` or the id of an account."
+         "format": "uuid"
         }
        ]
       }
@@ -6555,12 +6550,10 @@
      "temporaryUntil": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "Until when its temporary password works; null once the person chose their own."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "Until when its temporary password works; null once the person chose their own."
+        "type": "null"
        }
       ],
       "description": "Until when its temporary password works; null once the person chose their own."
@@ -6587,12 +6580,10 @@
      "disabledAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "An account is never deleted, since the audit log names it: it is disabled."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "An account is never deleted, since the audit log names it: it is disabled."
+        "type": "null"
        }
       ],
       "description": "An account is never deleted, since the audit log names it: it is disabled."
@@ -6749,12 +6740,10 @@
          "at",
          "state"
         ],
-        "additionalProperties": false,
-        "description": "The last time that it was approved, and how that went."
+        "additionalProperties": false
        },
        {
-        "type": "null",
-        "description": "The last time that it was approved, and how that went."
+        "type": "null"
        }
       ],
       "description": "The last time that it was approved, and how that went."
@@ -6811,12 +6800,10 @@
        "target": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/ActionTarget",
-          "description": "What it is done to. It comes from a log or from a person, and is only ever a value."
+          "$ref": "#/components/schemas/ActionTarget"
          },
          {
-          "type": "null",
-          "description": "What it is done to. It comes from a log or from a person, and is only ever a value."
+          "type": "null"
          }
         ],
         "description": "What it is done to. It comes from a log or from a person, and is only ever a value."
@@ -7027,12 +7014,10 @@
          "address": {
           "anyOf": [
            {
-            "$ref": "#/components/schemas/AddressFacts",
-            "description": "Of an address."
+            "$ref": "#/components/schemas/AddressFacts"
            },
            {
-            "type": "null",
-            "description": "Of an address."
+            "type": "null"
            }
           ],
           "description": "Of an address."
@@ -7043,12 +7028,10 @@
          "owner",
          "address"
         ],
-        "additionalProperties": false,
-        "description": "What Ámbar knows of it now."
+        "additionalProperties": false
        },
        {
-        "type": "null",
-        "description": "What Ámbar knows of it now."
+        "type": "null"
        }
       ],
       "description": "What Ámbar knows of it now."
@@ -7075,12 +7058,10 @@
      "decidedAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "Who approved it or said no, when, and why not."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "Who approved it or said no, when, and why not."
+        "type": "null"
        }
       ],
       "description": "Who approved it or said no, when, and why not."
@@ -7100,12 +7081,10 @@
      "endedAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "When the other side took it, or when it was given up."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "When the other side took it, or when it was given up."
+        "type": "null"
        }
       ],
       "description": "When the other side took it, or when it was given up."
@@ -7113,12 +7092,10 @@
      "error": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/RunError",
-        "description": "Why it was not taken the last time that it was tried."
+        "$ref": "#/components/schemas/RunError"
        },
        {
-        "type": "null",
-        "description": "Why it was not taken the last time that it was tried."
+        "type": "null"
        }
       ],
       "description": "Why it was not taken the last time that it was tried."
@@ -7233,12 +7210,10 @@
       "anyOf": [
        {
         "type": "string",
-        "pattern": "^[A-Z]{2}$",
-        "description": "ISO 3166-1; null when it is not known, or the server has no database of countries."
+        "pattern": "^[A-Z]{2}$"
        },
        {
-        "type": "null",
-        "description": "ISO 3166-1; null when it is not known, or the server has no database of countries."
+        "type": "null"
        }
       ],
       "description": "ISO 3166-1; null when it is not known, or the server has no database of countries."
@@ -7291,12 +7266,10 @@
      "resolution": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Resolution",
-        "description": "How it ended; null while it is not closed."
+        "$ref": "#/components/schemas/Resolution"
        },
        {
-        "type": "null",
-        "description": "How it ended; null while it is not closed."
+        "type": "null"
        }
       ],
       "description": "How it ended; null while it is not closed."
@@ -7475,12 +7448,10 @@
      "rule": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/RuleMeta",
-        "description": "Null when the rule is no longer loaded (for example, removed from `rules/`)."
+        "$ref": "#/components/schemas/RuleMeta"
        },
        {
-        "type": "null",
-        "description": "Null when the rule is no longer loaded (for example, removed from `rules/`)."
+        "type": "null"
        }
       ],
       "description": "Null when the rule is no longer loaded (for example, removed from `rules/`)."
@@ -7489,12 +7460,10 @@
       "default": null,
       "anyOf": [
        {
-        "$ref": "#/components/schemas/MonitorMeta",
-        "description": "The monitor of a `system` alert; null for alerts raised by rules."
+        "$ref": "#/components/schemas/MonitorMeta"
        },
        {
-        "type": "null",
-        "description": "The monitor of a `system` alert; null for alerts raised by rules."
+        "type": "null"
        }
       ],
       "description": "The monitor of a `system` alert; null for alerts raised by rules."
@@ -7510,12 +7479,10 @@
       "default": null,
       "anyOf": [
        {
-        "$ref": "#/components/schemas/AlertWhy",
-        "description": "Why the rule raised it; null for a monitor, and when the rule is not loaded or would not match the event any more."
+        "$ref": "#/components/schemas/AlertWhy"
        },
        {
-        "type": "null",
-        "description": "Why the rule raised it; null for a monitor, and when the rule is not loaded or would not match the event any more."
+        "type": "null"
        }
       ],
       "description": "Why the rule raised it; null for a monitor, and when the rule is not loaded or would not match the event any more."
@@ -7533,12 +7500,10 @@
       "default": null,
       "anyOf": [
        {
-        "$ref": "#/components/schemas/CountrySource",
-        "description": "Where the countries of `about` come from; null when none has one."
+        "$ref": "#/components/schemas/CountrySource"
        },
        {
-        "type": "null",
-        "description": "Where the countries of `about` come from; null when none has one."
+        "type": "null"
        }
       ],
       "description": "Where the countries of `about` come from; null when none has one."
@@ -7556,12 +7521,10 @@
       "default": null,
       "anyOf": [
        {
-        "$ref": "#/components/schemas/CaseLink",
-        "description": "The case that it is in; null when it is in none."
+        "$ref": "#/components/schemas/CaseLink"
        },
        {
-        "type": "null",
-        "description": "The case that it is in; null when it is in none."
+        "type": "null"
        }
       ],
       "description": "The case that it is in; null when it is in none."
@@ -7687,12 +7650,10 @@
      "problem": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/ArchiveProblem",
-        "description": "Why the days that should leave the database are still in it; null when nothing is wrong."
+        "$ref": "#/components/schemas/ArchiveProblem"
        },
        {
-        "type": "null",
-        "description": "Why the days that should leave the database are still in it; null when nothing is wrong."
+        "type": "null"
        }
       ],
       "description": "Why the days that should leave the database are still in it; null when nothing is wrong."
@@ -7744,12 +7705,10 @@
      "until": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "When it leaves the database again."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "When it leaves the database again."
+        "type": "null"
        }
       ],
       "description": "When it leaves the database again."
@@ -7981,12 +7940,10 @@
      "level": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Level",
-        "description": "The highest of its alerts; null while it has none."
+        "$ref": "#/components/schemas/Level"
        },
        {
-        "type": "null",
-        "description": "The highest of its alerts; null while it has none."
+        "type": "null"
        }
       ],
       "description": "The highest of its alerts; null while it has none."
@@ -7994,12 +7951,10 @@
      "owner": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/CasePerson",
-        "description": "Somebody who can have a case: an account that is an analyst or an administrator."
+        "$ref": "#/components/schemas/CasePerson"
        },
        {
-        "type": "null",
-        "description": "Somebody who can have a case: an account that is an analyst or an administrator."
+        "type": "null"
        }
       ],
       "description": "Somebody who can have a case: an account that is an analyst or an administrator."
@@ -8018,12 +7973,10 @@
      "firstAlertAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "When the first of its alerts was raised, from which the times are counted."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "When the first of its alerts was raised, from which the times are counted."
+        "type": "null"
        }
       ],
       "description": "When the first of its alerts was raised, from which the times are counted."
@@ -8054,12 +8007,10 @@
      "resolution": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Resolution",
-        "description": "The same words as for an alert."
+        "$ref": "#/components/schemas/Resolution"
        },
        {
-        "type": "null",
-        "description": "The same words as for an alert."
+        "type": "null"
        }
       ],
       "description": "The same words as for an alert."
@@ -8114,8 +8065,7 @@
        "alerts": {
         "type": "integer",
         "minimum": 0,
-        "maximum": 9007199254740991,
-        "description": "Some of the alerts that somebody added or took out, and how many they were."
+        "maximum": 9007199254740991
        }
       },
       "required": [
@@ -8308,7 +8258,7 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 9007199254740991,
-        "description": "Some of the alerts that somebody added or took out, and how many they were."
+        "description": "Alerts that were still open and were closed with it."
        }
       },
       "required": [
@@ -8529,12 +8479,10 @@
              {
               "type": "integer",
               "minimum": -9007199254740991,
-              "maximum": 9007199254740991,
-              "description": "The status of the answer, of HTTP or of SMTP, when there was one."
+              "maximum": 9007199254740991
              },
              {
-              "type": "null",
-              "description": "The status of the answer, of HTTP or of SMTP, when there was one."
+              "type": "null"
              }
             ],
             "description": "The status of the answer, of HTTP or of SMTP, when there was one."
@@ -8560,7 +8508,8 @@
        "state",
        "error"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "What came of it, which Ámbar writes down."
      }
     ]
    },
@@ -8641,12 +8590,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "uuid",
-        "description": "Null leaves it for whoever takes it. Without it, it is of whoever opens it."
+        "format": "uuid"
        },
        {
-        "type": "null",
-        "description": "Null leaves it for whoever takes it. Without it, it is of whoever opens it."
+        "type": "null"
        }
       ],
       "description": "Null leaves it for whoever takes it. Without it, it is of whoever opens it."
@@ -8733,12 +8680,10 @@
      "action": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/CaseAction",
-        "description": "Null for one that a newer version wrote and this one cannot read."
+        "$ref": "#/components/schemas/CaseAction"
        },
        {
-        "type": "null",
-        "description": "Null for one that a newer version wrote and this one cannot read."
+        "type": "null"
        }
       ],
       "description": "Null for one that a newer version wrote and this one cannot read."
@@ -9019,12 +8964,10 @@
        "countries": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/CountrySource",
-          "description": "Where the countries come from. Whoever shows one has to say it."
+          "$ref": "#/components/schemas/CountrySource"
          },
          {
-          "type": "null",
-          "description": "Where the countries come from. Whoever shows one has to say it."
+          "type": "null"
          }
         ],
         "description": "Where the countries come from. Whoever shows one has to say it."
@@ -9104,12 +9047,10 @@
          "title",
          "part"
         ],
-        "additionalProperties": false,
-        "description": "The rule whose guide it is a step of, which AI wrote; null for what somebody wrote."
+        "additionalProperties": false
        },
        {
-        "type": "null",
-        "description": "The rule whose guide it is a step of, which AI wrote; null for what somebody wrote."
+        "type": "null"
        }
       ],
       "description": "The rule whose guide it is a step of, which AI wrote; null for what somebody wrote."
@@ -9124,12 +9065,10 @@
      "endedAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "When it was done or left, by whom, and what they said; null while it is open."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "When it was done or left, by whom, and what they said; null while it is open."
+        "type": "null"
        }
       ],
       "description": "When it was done or left, by whom, and what they said; null while it is open."
@@ -9280,12 +9219,10 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0,
-        "description": "Seconds that half of them took at most; null with none."
+        "minimum": 0
        },
        {
-        "type": "null",
-        "description": "Seconds that half of them took at most; null with none."
+        "type": "null"
        }
       ],
       "description": "Seconds that half of them took at most; null with none."
@@ -9294,12 +9231,10 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0,
-        "description": "Seconds that half of them took at most; null with none."
+        "minimum": 0
        },
        {
-        "type": "null",
-        "description": "Seconds that half of them took at most; null with none."
+        "type": "null"
        }
       ],
       "description": "Seconds that half of them took at most; null with none."
@@ -9514,12 +9449,10 @@
      "readThrough": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "Content made available before this time has been read, or null before the first read."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "Content made available before this time has been read, or null before the first read."
+        "type": "null"
        }
       ],
       "description": "Content made available before this time has been read, or null before the first read."
@@ -9764,12 +9697,10 @@
       "anyOf": [
        {
         "type": "string",
-        "minLength": 1,
-        "description": "The field whose values it counts or adds up; several, joined by ` + `."
+        "minLength": 1
        },
        {
-        "type": "null",
-        "description": "The field whose values it counts or adds up; several, joined by ` + `."
+        "type": "null"
        }
       ],
       "description": "The field whose values it counts or adds up; several, joined by ` + `."
@@ -9856,12 +9787,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "uri",
-        "description": "Null for a database whose terms Ámbar does not know."
+        "format": "uri"
        },
        {
-        "type": "null",
-        "description": "Null for a database whose terms Ámbar does not know."
+        "type": "null"
        }
       ],
       "description": "Null for a database whose terms Ámbar does not know."
@@ -9979,12 +9908,10 @@
        {
         "type": "integer",
         "minimum": -9007199254740991,
-        "maximum": 9007199254740991,
-        "description": "The status of the answer, of HTTP or of SMTP, when there was one."
+        "maximum": 9007199254740991
        },
        {
-        "type": "null",
-        "description": "The status of the answer, of HTTP or of SMTP, when there was one."
+        "type": "null"
        }
       ],
       "description": "The status of the answer, of HTTP or of SMTP, when there was one."
@@ -10053,12 +9980,10 @@
        "failingSince": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "type": "null"
          }
         ],
         "description": "Since when nothing goes out, and why; null when the last message did."
@@ -10076,12 +10001,10 @@
        "nextAttemptAt": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "When it is tried again."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "When it is tried again."
+          "type": "null"
          }
         ],
         "description": "When it is tried again."
@@ -10171,12 +10094,10 @@
        "failingSince": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "type": "null"
          }
         ],
         "description": "Since when nothing goes out, and why; null when the last message did."
@@ -10194,12 +10115,10 @@
        "nextAttemptAt": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "When it is tried again."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "When it is tried again."
+          "type": "null"
          }
         ],
         "description": "When it is tried again."
@@ -10291,12 +10210,10 @@
        "failingSince": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "type": "null"
          }
         ],
         "description": "Since when nothing goes out, and why; null when the last message did."
@@ -10314,12 +10231,10 @@
        "nextAttemptAt": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "When it is tried again."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "When it is tried again."
+          "type": "null"
          }
         ],
         "description": "When it is tried again."
@@ -10411,12 +10326,10 @@
        "failingSince": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "type": "null"
          }
         ],
         "description": "Since when nothing goes out, and why; null when the last message did."
@@ -10434,12 +10347,10 @@
        "nextAttemptAt": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "When it is tried again."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "When it is tried again."
+          "type": "null"
          }
         ],
         "description": "When it is tried again."
@@ -10529,12 +10440,10 @@
        "failingSince": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "Since when nothing goes out, and why; null when the last message did."
+          "type": "null"
          }
         ],
         "description": "Since when nothing goes out, and why; null when the last message did."
@@ -10552,12 +10461,10 @@
        "nextAttemptAt": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "When it is tried again."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "When it is tried again."
+          "type": "null"
          }
         ],
         "description": "When it is tried again."
@@ -10624,12 +10531,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -10677,12 +10582,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -10732,12 +10635,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -10787,12 +10688,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -10840,12 +10739,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -10946,12 +10843,10 @@
         "sentAt": {
          "anyOf": [
           {
-           "$ref": "#/components/schemas/UtcTimestamp",
-           "description": "Null while it has not gone out."
+           "$ref": "#/components/schemas/UtcTimestamp"
           },
           {
-           "type": "null",
-           "description": "Null while it has not gone out."
+           "type": "null"
           }
          ],
          "description": "Null while it has not gone out."
@@ -10979,12 +10874,10 @@
      "level": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Level",
-        "description": "The least level of a new alert; null for no alert."
+        "$ref": "#/components/schemas/Level"
        },
        {
-        "type": "null",
-        "description": "The least level of a new alert; null for no alert."
+        "type": "null"
        }
       ],
       "description": "The least level of a new alert; null for no alert."
@@ -10992,12 +10885,10 @@
      "hours": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/WorkingHours",
-        "description": "Null when every hour is the same."
+        "$ref": "#/components/schemas/WorkingHours"
        },
        {
-        "type": "null",
-        "description": "Null when every hour is the same."
+        "type": "null"
        }
       ],
       "description": "Null when every hour is the same."
@@ -11009,12 +10900,10 @@
      "summaryAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/TimeOfDay",
-        "description": "At what time it gets a summary; null for never."
+        "$ref": "#/components/schemas/TimeOfDay"
        },
        {
-        "type": "null",
-        "description": "At what time it gets a summary; null for never."
+        "type": "null"
        }
       ],
       "description": "At what time it gets a summary; null for never."
@@ -11050,12 +10939,10 @@
      "level": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Level",
-        "description": "The least level of a new alert; null for no alert."
+        "$ref": "#/components/schemas/Level"
        },
        {
-        "type": "null",
-        "description": "The least level of a new alert; null for no alert."
+        "type": "null"
        }
       ],
       "description": "The least level of a new alert; null for no alert."
@@ -11063,12 +10950,10 @@
      "hours": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/WorkingHoursInput",
-        "description": "Null when every hour is the same."
+        "$ref": "#/components/schemas/WorkingHoursInput"
        },
        {
-        "type": "null",
-        "description": "Null when every hour is the same."
+        "type": "null"
        }
       ],
       "description": "Null when every hour is the same."
@@ -11080,12 +10965,10 @@
      "summaryAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/TimeOfDay",
-        "description": "At what time it gets a summary; null for never."
+        "$ref": "#/components/schemas/TimeOfDay"
        },
        {
-        "type": "null",
-        "description": "At what time it gets a summary; null for never."
+        "type": "null"
        }
       ],
       "description": "At what time it gets a summary; null for never."
@@ -11164,12 +11047,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -11214,12 +11095,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -11266,12 +11145,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -11318,12 +11195,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -11368,12 +11243,10 @@
         "anyOf": [
          {
           "type": "string",
-          "maxLength": 2048,
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "maxLength": 2048
          },
          {
-          "type": "null",
-          "description": "Where the links of the messages lead: the address with which people open the dashboard."
+          "type": "null"
          }
         ],
         "description": "Where the links of the messages lead: the address with which people open the dashboard."
@@ -11485,12 +11358,10 @@
      "explained": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Explanation",
-        "description": "What it means that a rule matched, for somebody who does not know it: the summary of its playbook, which AI wrote, or what Ámbar says of one of its own monitors."
+        "$ref": "#/components/schemas/Explanation"
        },
        {
-        "type": "null",
-        "description": "What it means that a rule matched, for somebody who does not know it: the summary of its playbook, which AI wrote, or what Ámbar says of one of its own monitors."
+        "type": "null"
        }
       ],
       "description": "What it means that a rule matched, for somebody who does not know it: the summary of its playbook, which AI wrote, or what Ámbar says of one of its own monitors."
@@ -11544,12 +11415,10 @@
        {
         "type": "integer",
         "minimum": 0,
-        "maximum": 9007199254740991,
-        "description": "Whole days until it fills, if the database goes on growing as it did this week. Null when it will not, because it does not grow or because the days that leave make room for the new ones."
+        "maximum": 9007199254740991
        },
        {
-        "type": "null",
-        "description": "Whole days until it fills, if the database goes on growing as it did this week. Null when it will not, because it does not grow or because the days that leave make room for the new ones."
+        "type": "null"
        }
       ],
       "description": "Whole days until it fills, if the database goes on growing as it did this week. Null when it will not, because it does not grow or because the days that leave make room for the new ones."
@@ -11735,12 +11604,10 @@
      "knownSince": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "Since when Ámbar knows it, and when it last had something of it (to the hour), by the clock of the server and not by what a log says. Null: it has never been seen. An account is seen when it gets in; one that only fails may not exist."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "Since when Ámbar knows it, and when it last had something of it (to the hour), by the clock of the server and not by what a log says. Null: it has never been seen. An account is seen when it gets in; one that only fails may not exist."
+        "type": "null"
        }
       ],
       "description": "Since when Ámbar knows it, and when it last had something of it (to the hour), by the clock of the server and not by what a log says. Null: it has never been seen. An account is seen when it gets in; one that only fails may not exist."
@@ -11800,12 +11667,10 @@
      "address": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/AddressFacts",
-        "description": "Of an address."
+        "$ref": "#/components/schemas/AddressFacts"
        },
        {
-        "type": "null",
-        "description": "Of an address."
+        "type": "null"
        }
       ],
       "description": "Of an address."
@@ -11856,12 +11721,10 @@
      "countries": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/CountrySource",
-        "description": "Where the countries come from. Whoever shows one has to say it."
+        "$ref": "#/components/schemas/CountrySource"
        },
        {
-        "type": "null",
-        "description": "Where the countries come from. Whoever shows one has to say it."
+        "type": "null"
        }
       ],
       "description": "Where the countries come from. Whoever shows one has to say it."
@@ -11946,12 +11809,10 @@
      "countries": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/CountrySource",
-        "description": "Where the countries come from. Whoever shows one has to say it."
+        "$ref": "#/components/schemas/CountrySource"
        },
        {
-        "type": "null",
-        "description": "Where the countries come from. Whoever shows one has to say it."
+        "type": "null"
        }
       ],
       "description": "Where the countries come from. Whoever shows one has to say it."
@@ -12200,12 +12061,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "uuid",
-        "description": "What it is for: the alerts of one rule, or of every one when it is null."
+        "format": "uuid"
        },
        {
-        "type": "null",
-        "description": "What it is for: the alerts of one rule, or of every one when it is null."
+        "type": "null"
        }
       ],
       "description": "What it is for: the alerts of one rule, or of every one when it is null."
@@ -12384,12 +12243,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "uuid",
-        "description": "What it is for: the alerts of one rule, or of every one when it is null."
+        "format": "uuid"
        },
        {
-        "type": "null",
-        "description": "What it is for: the alerts of one rule, or of every one when it is null."
+        "type": "null"
        }
       ],
       "description": "What it is for: the alerts of one rule, or of every one when it is null."
@@ -12655,12 +12512,10 @@
          "text",
          "fingerprint"
         ],
-        "additionalProperties": false,
-        "description": "What `config` needs next to it when the certificate of this server has an authority of its own: PEM, and its SHA-256. Null when every machine knows who signed it."
+        "additionalProperties": false
        },
        {
-        "type": "null",
-        "description": "What `config` needs next to it when the certificate of this server has an authority of its own: PEM, and its SHA-256. Null when every machine knows who signed it."
+        "type": "null"
        }
       ],
       "description": "What `config` needs next to it when the certificate of this server has an authority of its own: PEM, and its SHA-256. Null when every machine knows who signed it."
@@ -12762,12 +12617,10 @@
      "lastSeenAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "When Ámbar last received something from it."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "When Ámbar last received something from it."
+        "type": "null"
        }
       ],
       "description": "When Ámbar last received something from it."
@@ -12775,12 +12628,10 @@
      "lastEventAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "The newest event time it sent."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "The newest event time it sent."
+        "type": "null"
        }
       ],
       "description": "The newest event time it sent."
@@ -12808,12 +12659,10 @@
        {
         "type": "integer",
         "minimum": -9007199254740991,
-        "maximum": 9007199254740991,
-        "description": "Null: never silent."
+        "maximum": 9007199254740991
        },
        {
-        "type": "null",
-        "description": "Null: never silent."
+        "type": "null"
        }
       ],
       "description": "Null: never silent."
@@ -12891,12 +12740,10 @@
      "firstMatch": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "When the first match happened, and the last one."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "When the first match happened, and the last one."
+        "type": "null"
        }
       ],
       "description": "When the first match happened, and the last one."
@@ -13021,12 +12868,10 @@
      "silentSince": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "When the last event happened, for a rule that waits for a silence; null for the others."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "When the last event happened, for a rule that waits for a silence; null for the others."
+        "type": "null"
        }
       ],
       "description": "When the last event happened, for a rule that waits for a silence; null for the others."
@@ -13115,12 +12960,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "uri",
-        "description": "The page that the list gives for it; only `https` and `http`."
+        "format": "uri"
        },
        {
-        "type": "null",
-        "description": "The page that the list gives for it; only `https` and `http`."
+        "type": "null"
        }
       ],
       "description": "The page that the list gives for it; only `https` and `http`."
@@ -13131,12 +12974,10 @@
      "expiresAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "After this it is no longer compared; null: while it is in the list."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "After this it is no longer compared; null: while it is in the list."
+        "type": "null"
        }
       ],
       "description": "After this it is no longer compared; null: while it is in the list."
@@ -13252,12 +13093,10 @@
        {
         "type": "integer",
         "minimum": 1,
-        "maximum": 9007199254740991,
-        "description": "For how many days it is good since it was last brought, and until when that is. Past it nothing is compared with the list. Null: until somebody changes it."
+        "maximum": 9007199254740991
        },
        {
-        "type": "null",
-        "description": "For how many days it is good since it was last brought, and until when that is. Past it nothing is compared with the list. Null: until somebody changes it."
+        "type": "null"
        }
       ],
       "description": "For how many days it is good since it was last brought, and until when that is. Past it nothing is compared with the list. Null: until somebody changes it."
@@ -13337,12 +13176,10 @@
      "lookBack": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/LookBack",
-        "description": "The last search for it among what was stored; null when there was nothing to look for."
+        "$ref": "#/components/schemas/LookBack"
        },
        {
-        "type": "null",
-        "description": "The last search for it among what was stored; null when there was nothing to look for."
+        "type": "null"
        }
       ],
       "description": "The last search for it among what was stored; null when there was nothing to look for."
@@ -13899,12 +13736,10 @@
      "address": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/AddressFacts",
-        "description": "Of an address."
+        "$ref": "#/components/schemas/AddressFacts"
        },
        {
-        "type": "null",
-        "description": "Of an address."
+        "type": "null"
        }
       ],
       "description": "Of an address."
@@ -13997,12 +13832,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "uri",
-        "description": "The page that the list gives for it; only `https` and `http`."
+        "format": "uri"
        },
        {
-        "type": "null",
-        "description": "The page that the list gives for it; only `https` and `http`."
+        "type": "null"
        }
       ],
       "description": "The page that the list gives for it; only `https` and `http`."
@@ -14013,12 +13846,10 @@
      "expiresAt": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/UtcTimestamp",
-        "description": "After this it is no longer compared; null: while it is in the list."
+        "$ref": "#/components/schemas/UtcTimestamp"
        },
        {
-        "type": "null",
-        "description": "After this it is no longer compared; null: while it is in the list."
+        "type": "null"
        }
       ],
       "description": "After this it is no longer compared; null: while it is in the list."
@@ -14325,12 +14156,10 @@
       "anyOf": [
        {
         "type": "string",
-        "minLength": 1,
-        "description": "As the rule names it; null when it looks in the whole line."
+        "minLength": 1
        },
        {
-        "type": "null",
-        "description": "As the rule names it; null when it looks in the whole line."
+        "type": "null"
        }
       ],
       "description": "As the rule names it; null when it looks in the whole line."
@@ -14362,12 +14191,10 @@
         "enum": [
          "base64",
          "utf16"
-        ],
-        "description": "How `wanted` is written in the event, when it is not as such."
+        ]
        },
        {
-        "type": "null",
-        "description": "How `wanted` is written in the event, when it is not as such."
+        "type": "null"
        }
       ],
       "description": "How `wanted` is written in the event, when it is not as such."
@@ -14377,14 +14204,11 @@
        {
         "type": "array",
         "items": {
-         "$ref": "#/components/schemas/SaidPart",
-         "description": "What the event says in that field; null when it says nothing."
-        },
-        "description": "What the event says in that field; null when it says nothing."
+         "$ref": "#/components/schemas/SaidPart"
+        }
        },
        {
-        "type": "null",
-        "description": "What the event says in that field; null when it says nothing."
+        "type": "null"
        }
       ],
       "description": "What the event says in that field; null when it says nothing."
@@ -14540,12 +14364,10 @@
      "level": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Level",
-        "description": "The one its alerts have now; null when the rule is not there any more."
+        "$ref": "#/components/schemas/Level"
        },
        {
-        "type": "null",
-        "description": "The one its alerts have now; null when the rule is not there any more."
+        "type": "null"
        }
       ],
       "description": "The one its alerts have now; null when the rule is not there any more."
@@ -14940,12 +14762,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "date",
-        "description": "The day the rule was changed, when that was after the playbook was written."
+        "format": "date"
        },
        {
-        "type": "null",
-        "description": "The day the rule was changed, when that was after the playbook was written."
+        "type": "null"
        }
       ],
       "description": "The day the rule was changed, when that was after the playbook was written."
@@ -15176,12 +14996,10 @@
      "rule": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/RuleMeta",
-        "description": "What the rule says of itself; null while it has an error."
+        "$ref": "#/components/schemas/RuleMeta"
        },
        {
-        "type": "null",
-        "description": "What the rule says of itself; null while it has an error."
+        "type": "null"
        }
       ],
       "description": "What the rule says of itself; null while it has an error."
@@ -15205,12 +15023,10 @@
          "arrive",
          "feeds"
         ],
-        "additionalProperties": false,
-        "description": "What has to be connected for it to have logs, and whether they arrive; null for the same."
+        "additionalProperties": false
        },
        {
-        "type": "null",
-        "description": "What has to be connected for it to have logs, and whether they arrive; null for the same."
+        "type": "null"
        }
       ],
       "description": "What has to be connected for it to have logs, and whether they arrive; null for the same."
@@ -15290,12 +15106,10 @@
      "own": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/OwnRule",
-        "description": "Of a rule that was written in the dashboard; null for one of the repository."
+        "$ref": "#/components/schemas/OwnRule"
        },
        {
-        "type": "null",
-        "description": "Of a rule that was written in the dashboard; null for one of the repository."
+        "type": "null"
        }
       ],
       "description": "Of a rule that was written in the dashboard; null for one of the repository."
@@ -15332,12 +15146,10 @@
       "anyOf": [
        {
         "type": "string",
-        "format": "uuid",
-        "description": "What it is for: the alerts of one rule, or of every one when it is null."
+        "format": "uuid"
        },
        {
-        "type": "null",
-        "description": "What it is for: the alerts of one rule, or of every one when it is null."
+        "type": "null"
        }
       ],
       "description": "What it is for: the alerts of one rule, or of every one when it is null."
@@ -15538,12 +15350,10 @@
      "logsource": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/LogSource",
-        "description": "A Sigma logsource. Keys a rule does not set are ignored when routing."
+        "$ref": "#/components/schemas/LogSource"
        },
        {
-        "type": "null",
-        "description": "A Sigma logsource. Keys a rule does not set are ignored when routing."
+        "type": "null"
        }
       ],
       "description": "A Sigma logsource. Keys a rule does not set are ignored when routing."
@@ -15576,12 +15386,10 @@
      "license": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/License",
-        "description": "Null for a rule that is written here and does not say it."
+        "$ref": "#/components/schemas/License"
        },
        {
-        "type": "null",
-        "description": "Null for a rule that is written here and does not say it."
+        "type": "null"
        }
       ],
       "description": "Null for a rule that is written here and does not say it."
@@ -15734,12 +15542,10 @@
      "logsource": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/LogSource",
-        "description": "A Sigma logsource. Keys a rule does not set are ignored when routing."
+        "$ref": "#/components/schemas/LogSource"
        },
        {
-        "type": "null",
-        "description": "A Sigma logsource. Keys a rule does not set are ignored when routing."
+        "type": "null"
        }
       ],
       "description": "A Sigma logsource. Keys a rule does not set are ignored when routing."
@@ -15772,12 +15578,10 @@
      "license": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/License",
-        "description": "Null for a rule that is written here and does not say it."
+        "$ref": "#/components/schemas/License"
        },
        {
-        "type": "null",
-        "description": "Null for a rule that is written here and does not say it."
+        "type": "null"
        }
       ],
       "description": "Null for a rule that is written here and does not say it."
@@ -15843,12 +15647,10 @@
      "level": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Level",
-        "description": "The level that its alerts take; null gives it back the one its author chose."
+        "$ref": "#/components/schemas/Level"
        },
        {
-        "type": "null",
-        "description": "The level that its alerts take; null gives it back the one its author chose."
+        "type": "null"
        }
       ],
       "description": "The level that its alerts take; null gives it back the one its author chose."
@@ -15949,12 +15751,10 @@
        {
         "type": "integer",
         "exclusiveMinimum": 0,
-        "maximum": 9007199254740991,
-        "description": "Counted from 1; null when it is about something that is not there."
+        "maximum": 9007199254740991
        },
        {
-        "type": "null",
-        "description": "Counted from 1; null when it is about something that is not there."
+        "type": "null"
        }
       ],
       "description": "Counted from 1; null when it is about something that is not there."
@@ -15985,12 +15785,10 @@
          1,
          24,
          168
-        ],
-        "description": "What was looked at; null when it was one event, or a line."
+        ]
        },
        {
-        "type": "null",
-        "description": "What was looked at; null when it was one event, or a line."
+        "type": "null"
        }
       ],
       "description": "What was looked at; null when it was one event, or a line."
@@ -16052,7 +15850,8 @@
         "required": [
          "kind"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "What is stored of the last days."
        },
        {
         "type": "object",
@@ -16093,7 +15892,8 @@
          "source",
          "text"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A line, as its source writes it."
        }
       ]
      }
@@ -16234,12 +16034,10 @@
        {
         "type": "integer",
         "minimum": -9007199254740991,
-        "maximum": 9007199254740991,
-        "description": "The status of the answer, of HTTP or of SMTP, when there was one."
+        "maximum": 9007199254740991
        },
        {
-        "type": "null",
-        "description": "The status of the answer, of HTTP or of SMTP, when there was one."
+        "type": "null"
        }
       ],
       "description": "The status of the answer, of HTTP or of SMTP, when there was one."
@@ -16504,12 +16302,10 @@
         "enum": [
          "password",
          "second-factor"
-        ],
-        "description": "What it has to do before anything else: choose a password in the place of the temporary one, or turn on the second factor where the configuration asks for it."
+        ]
        },
        {
-        "type": "null",
-        "description": "What it has to do before anything else: choose a password in the place of the temporary one, or turn on the second factor where the configuration asks for it."
+        "type": "null"
        }
       ],
       "description": "What it has to do before anything else: choose a password in the place of the temporary one, or turn on the second factor where the configuration asks for it."
@@ -16923,12 +16719,10 @@
          {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The longest that an event of the last five minutes waited to be compared with the rules. Null when none arrived."
+          "maximum": 9007199254740991
          },
          {
-          "type": "null",
-          "description": "The longest that an event of the last five minutes waited to be compared with the rules. Null when none arrived."
+          "type": "null"
          }
         ],
         "description": "The longest that an event of the last five minutes waited to be compared with the rules. Null when none arrived."
@@ -16944,12 +16738,10 @@
          {
           "type": "number",
           "minimum": 0,
-          "maximum": 1,
-          "description": "The part of the last hour in which it was taking something in, from 0 to 1. Near 1 those who send begin to wait. Null when there is no sample of it."
+          "maximum": 1
          },
          {
-          "type": "null",
-          "description": "The part of the last hour in which it was taking something in, from 0 to 1. Near 1 those who send begin to wait. Null when there is no sample of it."
+          "type": "null"
          }
         ],
         "description": "The part of the last hour in which it was taking something in, from 0 to 1. Near 1 those who send begin to wait. Null when there is no sample of it."
@@ -16982,12 +16774,10 @@
          {
           "type": "integer",
           "minimum": -9007199254740991,
-          "maximum": 9007199254740991,
-          "description": "What it grew each day of this week; null until there are two days to compare."
+          "maximum": 9007199254740991
          },
          {
-          "type": "null",
-          "description": "What it grew each day of this week; null until there are two days to compare."
+          "type": "null"
          }
         ],
         "description": "What it grew each day of this week; null until there are two days to compare."
@@ -16997,12 +16787,10 @@
          {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The days that are kept, and how much; null for no limit."
+          "maximum": 9007199254740991
          },
          {
-          "type": "null",
-          "description": "The days that are kept, and how much; null for no limit."
+          "type": "null"
          }
         ],
         "description": "The days that are kept, and how much; null for no limit."
@@ -17031,12 +16819,10 @@
      "disk": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Disk",
-        "description": "The disk of the database, or the one where the program runs when nobody says which it is."
+        "$ref": "#/components/schemas/Disk"
        },
        {
-        "type": "null",
-        "description": "The disk of the database, or the one where the program runs when nobody says which it is."
+        "type": "null"
        }
       ],
       "description": "The disk of the database, or the one where the program runs when nobody says which it is."
@@ -17067,12 +16853,10 @@
          "events",
          "bytes"
         ],
-        "additionalProperties": false,
-        "description": "The last good copy of the database. Null when there is none that Ámbar knows of."
+        "additionalProperties": false
        },
        {
-        "type": "null",
-        "description": "The last good copy of the database. Null when there is none that Ámbar knows of."
+        "type": "null"
        }
       ],
       "description": "The last good copy of the database. Null when there is none that Ámbar knows of."
@@ -17210,7 +16994,8 @@
        "code",
        "alerts"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The database does not take the alerts, which wait in the memory of the server."
      },
      {
       "type": "object",
@@ -17247,7 +17032,8 @@
        "code",
        "refused"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "More arrives than it can take, and those who send are told to wait."
      },
      {
       "type": "object",
@@ -17393,12 +17179,10 @@
        "why": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/CopyProblem",
-          "description": "Null when nobody tried to take one."
+          "$ref": "#/components/schemas/CopyProblem"
          },
          {
-          "type": "null",
-          "description": "Null when nobody tried to take one."
+          "type": "null"
          }
         ],
         "description": "Null when nobody tried to take one."
@@ -17406,12 +17190,10 @@
        "goodAt": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/UtcTimestamp",
-          "description": "When the last good one was taken; null when there is none."
+          "$ref": "#/components/schemas/UtcTimestamp"
          },
          {
-          "type": "null",
-          "description": "When the last good one was taken; null when there is none."
+          "type": "null"
          }
         ],
         "description": "When the last good one was taken; null when there is none."
@@ -17422,7 +17204,8 @@
        "why",
        "goodAt"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The last copy is not good, or there is none for longer than a day and a half."
      }
     ]
    },
@@ -17851,12 +17634,10 @@
         "anyOf": [
          {
           "type": "number",
-          "minimum": 0,
-          "description": "From the first alert until somebody opened it, of those that were opened."
+          "minimum": 0
          },
          {
-          "type": "null",
-          "description": "From the first alert until somebody opened it, of those that were opened."
+          "type": "null"
          }
         ],
         "description": "From the first alert until somebody opened it, of those that were opened."
@@ -17865,12 +17646,10 @@
         "anyOf": [
          {
           "type": "number",
-          "minimum": 0,
-          "description": "Until it was closed, of those that were closed."
+          "minimum": 0
          },
          {
-          "type": "null",
-          "description": "Until it was closed, of those that were closed."
+          "type": "null"
          }
         ],
         "description": "Until it was closed, of those that were closed."
@@ -17929,12 +17708,10 @@
          {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "Events of the week; null when some of them have left the server."
+          "maximum": 9007199254740991
          },
          {
-          "type": "null",
-          "description": "Events of the week; null when some of them have left the server."
+          "type": "null"
          }
         ],
         "description": "Events of the week; null when some of them have left the server."
@@ -18043,12 +17820,10 @@
          "casesWithoutOwner",
          "silentHosts"
         ],
-        "additionalProperties": false,
-        "description": "What there is to do now. Null for a week that ended long ago."
+        "additionalProperties": false
        },
        {
-        "type": "null",
-        "description": "What there is to do now. Null for a week that ended long ago."
+        "type": "null"
        }
       ],
       "description": "What there is to do now. Null for a week that ended long ago."
@@ -18130,12 +17905,10 @@
      "explained": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Explanation",
-        "description": "What it means that a rule matched, for somebody who does not know it: the summary of its playbook, which AI wrote, or what Ámbar says of one of its own monitors."
+        "$ref": "#/components/schemas/Explanation"
        },
        {
-        "type": "null",
-        "description": "What it means that a rule matched, for somebody who does not know it: the summary of its playbook, which AI wrote, or what Ámbar says of one of its own monitors."
+        "type": "null"
        }
       ],
       "description": "What it means that a rule matched, for somebody who does not know it: the summary of its playbook, which AI wrote, or what Ámbar says of one of its own monitors."
@@ -18181,12 +17954,10 @@
      "outside": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Level",
-        "description": "The least level that is told outside of them; null for none."
+        "$ref": "#/components/schemas/Level"
        },
        {
-        "type": "null",
-        "description": "The least level that is told outside of them; null for none."
+        "type": "null"
        }
       ],
       "description": "The least level that is told outside of them; null for none."
@@ -18224,12 +17995,10 @@
      "outside": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Level",
-        "description": "The least level that is told outside of them; null for none."
+        "$ref": "#/components/schemas/Level"
        },
        {
-        "type": "null",
-        "description": "The least level that is told outside of them; null for none."
+        "type": "null"
        }
       ],
       "description": "The least level that is told outside of them; null for none."

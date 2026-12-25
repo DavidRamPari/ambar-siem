@@ -354,7 +354,7 @@ It is one of these:
 | Field | What it is | |
 | --- | --- | --- |
 | `kind` | `opened` |  |
-| `alerts` | number | Some of the alerts that somebody added or took out, and how many they were. |
+| `alerts` | number |  |
 
 | Field | What it is | |
 | --- | --- | --- |
@@ -396,7 +396,7 @@ It is one of these:
 | `kind` | `closed` |  |
 | `resolution` | `true_positive`, `false_positive` or `benign` |  |
 | `summary` | text |  |
-| `alerts` | number | Some of the alerts that somebody added or took out, and how many they were. |
+| `alerts` | number | Alerts that were still open and were closed with it. |
 
 | Field | What it is | |
 | --- | --- | --- |
@@ -437,6 +437,8 @@ It is one of these:
 | `action` | text |  |
 | `target` | [ActionTarget](#actiontarget) | What it is done to. It comes from a log or from a person, and is only ever a value. |
 | `note` | text or `null` |  |
+
+What came of it, which Ámbar writes down.
 
 | Field | What it is | |
 | --- | --- | --- |

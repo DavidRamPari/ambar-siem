@@ -105,6 +105,8 @@ What is wrong, in the order in which it is said: the first ones lose something.
 
 It is one of these:
 
+The database does not take the alerts, which wait in the memory of the server.
+
 | Field | What it is | |
 | --- | --- | --- |
 | `code` | `alerts_held` |  |
@@ -114,6 +116,8 @@ It is one of these:
 | --- | --- | --- |
 | `code` | `disk_low` |  |
 | `disk` | [Disk](#disk) | The disk of the database, or the one where the program runs when nobody says which it is. |
+
+More arrives than it can take, and those who send are told to wait.
 
 | Field | What it is | |
 | --- | --- | --- |
@@ -151,6 +155,8 @@ It is one of these:
 | --- | --- | --- |
 | `code` | `archive_stuck` |  |
 | `since` | time |  |
+
+The last copy is not good, or there is none for longer than a day and a half.
 
 | Field | What it is | |
 | --- | --- | --- |

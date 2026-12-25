@@ -8,8 +8,24 @@ import { join } from 'node:path';
 import * as shared from '@centinela/shared';
 import ts from 'typescript';
 
-/** By the name of the constant, or by it and the way to a field: `alertSchema.entities.ips`. */
+/**
+ * By the name of the constant, or by it and the way to a field: `alertSchema.entities.ips`. What
+ * can be one of several things has a number for each: `statusProblemSchema#3.hosts`.
+ */
 export type Comments = ReadonlyMap<string, string>;
+
+/** The one of a field, whose way has a number also where the code says nothing but `nullable`. */
+export function commentAt(comments: Comments, path: string): string | undefined {
+  const found = comments.get(path);
+  // What is said of all of them is not said of each.
+  if (found !== undefined || /#\d+$/.test(path)) return found;
+  for (const { index, 0: number } of path.matchAll(/#\d+/g)) {
+    const without = path.slice(0, index) + path.slice(index + number.length);
+    const comment = commentAt(comments, without);
+    if (comment !== undefined) return comment;
+  }
+  return undefined;
+}
 
 /** They say what many fields are made of, and nothing of any of them. */
 const OF_NO_FIELD = new Set([
@@ -22,11 +38,25 @@ const OF_NO_FIELD = new Set([
 const REFERENCE = /\s*\((?:[^()]*\b(?:S\d+[a-z]?|R\d+)\b[^()]*|[^()]*§[^()]*)\)/g;
 
 function commentOf(node: ts.Node): string | undefined {
-  const text = ts
+  const comments = ts
     .getJSDocCommentsAndTags(node)
     .filter(ts.isJSDoc)
-    .map((one) => ts.getTextOfJSDocComment(one.comment) ?? '')
-    .join(' ')
+    .map((one) => ts.getTextOfJSDocComment(one.comment) ?? '');
+  return clean(comments.join(' '));
+}
+
+/** The compiler gives no comment to one of the things of a list, but it knows where they are. */
+function commentBefore(node: ts.Expression): string | undefined {
+  const text = node.getSourceFile().text;
+  const comments = (ts.getLeadingCommentRanges(text, node.getFullStart()) ?? [])
+    .map(({ pos, end }) => text.slice(pos, end))
+    .filter((comment) => comment.startsWith('/**'))
+    .map((comment) => comment.slice(3, -2).replace(/^\s*\*/gm, ''));
+  return clean(comments.join(' '));
+}
+
+function clean(written: string): string | undefined {
+  const text = written
     .replace(/\s+/g, ' ')
     .replace(REFERENCE, '')
     // The name of the project from before, which the code keeps.
@@ -49,6 +79,11 @@ function rootOf(node: ts.Expression): string | undefined {
     return rootOf(node.expression);
   }
   return undefined;
+}
+
+/** `z.union([…])` and `z.discriminatedUnion('kind', […])`. */
+function isUnion({ expression }: ts.CallExpression): boolean {
+  return ts.isPropertyAccessExpression(expression) && /union$/i.test(expression.name.text);
 }
 
 export function readComments(folder: string): Comments {
@@ -85,6 +120,16 @@ export function readComments(folder: string): Comments {
         commentOf(node) ?? (OF_NO_FIELD.has(madeOf) ? undefined : comments.get(madeOf));
       if (comment !== undefined && !comments.has(here)) comments.set(here, comment);
       read(node.initializer, here, inside);
+      return;
+    }
+    if (ts.isCallExpression(node) && isUnion(node)) {
+      const options = node.arguments.find(ts.isArrayLiteralExpression)?.elements ?? [];
+      options.forEach((option, index) => {
+        const here = `${path}#${index}`;
+        const comment = commentBefore(option);
+        if (comment !== undefined) comments.set(here, comment);
+        read(option, here, inside);
+      });
       return;
     }
     // `...common`, and what `alertSchema.extend(…)` had already.
