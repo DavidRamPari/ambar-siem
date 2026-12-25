@@ -209,6 +209,7 @@
         "codesLeft_other": "You have {{count}} recovery codes left.",
         "required": "This server asks for it, so it cannot be turned off.",
         "confirm": "Write your password to go on.",
+        "confirmBoth": "Write your password and a code to go on: from the app that you have now, or a recovery code.",
         "yourPassword": "Your password",
         "next": "Next",
         "step": "Step {{step}} of 3",

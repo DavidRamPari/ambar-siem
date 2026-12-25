@@ -1,7 +1,8 @@
 /**
  * Turning on the second factor, or moving it to another phone, in three steps (S32): the
  * password again, the picture for the app with its first code, and the recovery codes. Until
- * the server takes the first code nothing has changed.
+ * the server takes the first code nothing has changed. Moving it asks for a code of the one that
+ * there is too, with the password: of the app, or one of recovery.
  */
 import { MAX_PASSWORD_LENGTH, type SecondFactorDraft, type SessionInfo } from '@centinela/shared';
 import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
@@ -30,7 +31,13 @@ export function SecondFactorSetup({
   const secondFactor = useSecondFactor();
 
   if (step.at === 1) {
-    return <Confirm onDraft={(draft) => setStep({ at: 2, draft })} secondFactor={secondFactor} />;
+    return (
+      <Confirm
+        replaces={session.secondFactor}
+        onDraft={(draft) => setStep({ at: 2, draft })}
+        secondFactor={secondFactor}
+      />
+    );
   }
   if (step.at === 2) {
     return (
@@ -64,23 +71,35 @@ function StepTitle({ step, children }: { step: number; children: ReactNode }) {
 }
 
 function Confirm({
+  replaces,
   secondFactor,
   onDraft,
 }: {
+  /** There is a second factor already: another phone asks for a code of the one that there is. */
+  replaces: boolean;
   secondFactor: SecondFactorActions;
   onDraft: (draft: SecondFactorDraft) => void;
 }) {
   const { t } = useTranslation();
   const flight = useSingleFlight();
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const ready = password !== '' && (!replaces || code.trim() !== '');
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (password === '') return;
-    flight.run(() => secondFactor.draft.mutateAsync({ password }, { onSuccess: onDraft }));
+    if (!ready) return;
+    flight.run(() =>
+      secondFactor.draft.mutateAsync(
+        { password, ...(replaces ? { code } : {}) },
+        { onSuccess: onDraft, onError: () => setCode('') },
+      ),
+    );
   }
   return (
     <form onSubmit={submit} className="flex max-w-md flex-col gap-4" noValidate>
-      <StepTitle step={1}>{t('auth.account.secondFactor.confirm')}</StepTitle>
+      <StepTitle step={1}>
+        {t(`auth.account.secondFactor.${replaces ? 'confirmBoth' : 'confirm'}`)}
+      </StepTitle>
       <PasswordField
         label={t('auth.account.secondFactor.yourPassword')}
         value={password}
@@ -89,13 +108,21 @@ function Confirm({
         maxLength={MAX_PASSWORD_LENGTH}
         required
       />
+      {replaces ? (
+        <CodeField
+          label={t('auth.account.secondFactor.offCode')}
+          value={code}
+          onChange={setCode}
+          recovery
+        />
+      ) : null}
       {secondFactor.draft.isError ? <RequestProblem error={secondFactor.draft.error} /> : null}
       <Button
         type="submit"
         variant="primary"
         icon={ArrowRight}
         loading={flight.busy}
-        disabled={password === ''}
+        disabled={!ready}
         className="w-fit"
       >
         {t('auth.account.secondFactor.next')}

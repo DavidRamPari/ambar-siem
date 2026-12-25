@@ -268,7 +268,7 @@ describe('signing in with a second factor', () => {
     const { codes } = (await (
       await fetch('/api/auth/recovery-codes', {
         method: 'POST',
-        body: JSON.stringify({ password: MOCK_PASSWORD }),
+        body: JSON.stringify({ password: MOCK_PASSWORD, code: '123456' }),
       })
     ).json()) as { codes: string[] };
     renderApp({ path: '/login', language: 'en', auth: 'signed-out' });
@@ -463,7 +463,14 @@ describe('one’s own account', () => {
     renderApp({ path: '/account', language: 'es', role: 'analyst' });
     expect(await screen.findByText(/Te quedan 3 códigos/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Nuevos códigos de recuperación' }));
+    // The password alone would be a way around the second factor in a browser left open.
     await user.type(screen.getByLabelText('Tu contraseña'), `${MOCK_PASSWORD}{Enter}`);
+    expect(screen.getByRole('button', { name: 'Nuevos códigos de recuperación' })).toBeDisabled();
+    const code = screen.getByLabelText('Código de la app o de recuperación');
+    await user.type(code, `${MOCK_WRONG_CODE}{Enter}`);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Revisa que la hora');
+    expect(code).toHaveValue('');
+    await user.type(code, '123456{Enter}');
     const codes = await screen.findByRole('list', { name: 'Guarda estos códigos de recuperación' });
     const first = within(codes).getAllByRole('listitem')[0]?.textContent ?? '';
     expect(first).toMatch(/^\w{4}(-\w{4}){3}$/);
@@ -475,6 +482,23 @@ describe('one’s own account', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Ya los guardé' }));
     expect(await screen.findByText(/Te quedan 10 códigos/)).toBeInTheDocument();
+  });
+
+  it('asks for a code of the phone that there is before it goes to another', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/account', language: 'en', role: 'analyst' });
+    await user.click(await screen.findByRole('button', { name: 'Use another phone' }));
+    expect(screen.getByText(/Write your password and a code to go on/)).toBeInTheDocument();
+    const next = screen.getByRole('button', { name: 'Next' });
+    await user.type(screen.getByLabelText('Your password'), MOCK_PASSWORD);
+    expect(next).toBeDisabled();
+    const code = screen.getByLabelText('Code from the app, or a recovery code');
+    await user.type(code, `${MOCK_WRONG_CODE}{Enter}`);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check that the clock');
+    await user.type(code, '123456{Enter}');
+    expect(
+      await screen.findByRole('img', { name: 'QR code for your authenticator app' }),
+    ).toBeInTheDocument();
   });
 
   it('does not offer to turn it off where the server asks for it', async () => {

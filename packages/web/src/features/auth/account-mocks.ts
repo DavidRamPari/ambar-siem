@@ -519,15 +519,14 @@ export function createAccountHandlers(
     ),
 
     http.post('/api/auth/second-factor/draft', ({ request }) =>
-      own(request, confirmBodySchema, (who, { password }) => {
-        if (!isPasswordOf(who, password)) return wrongPassword();
+      mockConfirmed(request, confirmBodySchema, (account) => {
         const secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
-        const label = `Ambar:${encodeURIComponent(who.account.username)}`;
+        const label = `Ambar:${encodeURIComponent(account.username)}`;
         const query = new URLSearchParams({ secret, issuer: 'Ambar' }).toString();
         const draft: SecondFactorDraft = {
           secret: secret.replace(/(.{4})(?=.)/g, '$1 '),
           uri: `otpauth://totp/${label}?${query.replaceAll('+', '%20')}`,
-          draft: `draft-of-${who.account.id}`,
+          draft: `draft-of-${account.id}`,
         };
         return HttpResponse.json(draft);
       }),
@@ -562,8 +561,9 @@ export function createAccountHandlers(
     ),
 
     http.post('/api/auth/recovery-codes', ({ request }) =>
-      own(request, confirmBodySchema, (who, { password }) => {
-        if (!isPasswordOf(who, password)) return wrongPassword();
+      mockConfirmed(request, confirmBodySchema, ({ username }) => {
+        const who = byName(username);
+        if (who === undefined) return unauthorized();
         say('auth.recovery_codes');
         return HttpResponse.json(newCodes(who));
       }),

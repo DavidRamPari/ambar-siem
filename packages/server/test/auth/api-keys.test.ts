@@ -315,8 +315,9 @@ describe('the keys of programs', () => {
     await withKey(secret).expect(200);
 
     // Another phone does not end those that were made with a code.
+    const other = { password: TEST_PASSWORD, code: codes[1] };
     const next = secondFactorDraftSchema.parse(
-      (await send('post', '/auth/second-factor/draft', session, { password: TEST_PASSWORD })).body,
+      (await send('post', '/auth/second-factor/draft', session, other)).body,
     );
     const again = { draft: next.draft, code: appCode(next.secret) };
     await send('post', '/auth/second-factor', session, again).expect(200);

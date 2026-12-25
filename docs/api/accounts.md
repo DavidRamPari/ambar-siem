@@ -533,11 +533,12 @@ Those that work, and those that ended in the last days, the newest first.
 
 ### ConfirmBody
 
-`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`.
+`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`: the password again, and a code for an account that has the second factor on.
 
 | Field | What it is | |
 | --- | --- | --- |
 | `password` | text (1,024 characters at most) |  |
+| `code` (optional) | text (40 characters at most) | Of the second factor, for the accounts that have it on. |
 
 ### IngestTokenCreateBody
 
@@ -702,7 +703,7 @@ Where the browser goes to say which account it is there.
 | Field | What it is | |
 | --- | --- | --- |
 | `password` | text (1,024 characters at most) |  |
-| `code` (optional) | text (40 characters at most) |  |
+| `code` (optional) | text (40 characters at most) | Of the second factor, for the accounts that have it on. |
 
 ### RecordAcceptBody
 

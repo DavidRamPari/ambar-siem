@@ -65,7 +65,7 @@ In **Accounts**, an administrator adds one for each person:
 
 ## Second factor
 
-Each person turns it on in their own account, with any app of codes (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and so on). From then on the password is not enough. It gives ten recovery codes for the day that the phone is not there, and each one works once.
+Each person turns it on in their own account, with any app of codes (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and so on). From then on the password is not enough. It gives ten recovery codes for the day that the phone is not there, and each one works once. Moving it to another phone, and asking for other recovery codes, take the password and a code: of the app, or one of recovery.
 
 `REQUIRE_SECOND_FACTOR=administrators` asks it of whoever has that role, and `everybody` of all. Whoever does not have it turns it on after the password, before seeing anything.
 

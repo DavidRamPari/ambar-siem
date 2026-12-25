@@ -209,6 +209,7 @@
         "codesLeft_other": "Te quedan {{count}} códigos de recuperación.",
         "required": "Este servidor lo pide, así que no se puede desactivar.",
         "confirm": "Escribe tu contraseña para seguir.",
+        "confirmBoth": "Escribe tu contraseña y un código para seguir: de la app que tienes ahora, o uno de recuperación.",
         "yourPassword": "Tu contraseña",
         "next": "Siguiente",
         "step": "Paso {{step}} de 3",

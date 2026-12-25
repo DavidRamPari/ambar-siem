@@ -10625,13 +10625,19 @@
     "additionalProperties": false
    },
    "ConfirmBody": {
-    "description": "`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`.",
+    "description": "`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`: the password again, and a code for an account that has the second factor on.",
     "type": "object",
     "properties": {
      "password": {
       "type": "string",
       "minLength": 1,
       "maxLength": 1024
+     },
+     "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Of the second factor, for the accounts that have it on."
      }
     },
     "required": [
@@ -16582,7 +16588,8 @@
      "code": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 40,
+      "description": "Of the second factor, for the accounts that have it on."
      }
     },
     "required": [
