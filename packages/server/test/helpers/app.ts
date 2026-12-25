@@ -29,6 +29,7 @@ import { createRecords, type RecordsOptions } from '../../src/records/index.js';
 import { sealRecordsOf } from '../../src/records/links.js';
 import { createResponder, type ResponderOptions } from '../../src/response/index.js';
 import { HOST_COOKIES, LOCAL_COOKIES, readCookie } from '../../src/security/cookies.js';
+import { createSummaries } from '../../src/summary/index.js';
 import { TEST_PASSWORD_HASH, TEST_USERNAME, createSignedInSession, type SignedIn } from './auth.js';
 import { holdToReference } from './reference.js';
 
@@ -70,6 +71,8 @@ export interface TestAppOptions {
   room?: Partial<RoomOptions>;
   /** What the environment does not take of a provider that is on this machine (S40). */
   provider?: Partial<ProviderSettings>;
+  /** The network of the AI that writes summaries (S37); by default every request fails. */
+  summaryFetch?: Fetch;
 }
 
 /** The default network of connectors in tests: none. */
@@ -182,6 +185,13 @@ export function createTestApp(options: TestAppOptions) {
     archive,
     hub,
     connectors,
+    ...(config.summaries === null
+      ? {}
+      : {
+          summaries: createSummaries(config.summaries, {
+            fetch: options.summaryFetch ?? noNetwork,
+          }),
+        }),
     ...(options.countries === undefined ? {} : { countries: options.countries }),
     indicators: {
       changed: () => lookBack.changed(),
