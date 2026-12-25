@@ -24,7 +24,7 @@ These are small and self-contained. The first four are known gaps listed in the 
 
 ## Setting up
 
-You need Node 22 and Docker (for PostgreSQL).
+You need Node.js 22.22 or later and Docker (for PostgreSQL).
 
 ```bash
 git clone https://github.com/DavidRamPari/ambar-siem.git
