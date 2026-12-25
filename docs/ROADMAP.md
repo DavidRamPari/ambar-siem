@@ -95,7 +95,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when**, with the database loaded to the target size, a search over the last 24 hours answers in under two seconds (S18 confirms or adjusts the figure), retention runs on its own and disk use is stable.
 
-**Closed** on 26 December 2026, with ninety days of 35 hosts on a small machine and a home lab whose old days leave by themselves ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)). S23 was not needed.
+**Closed** on 24 December 2026, with ninety days of 35 hosts on a small machine and a home lab whose old days leave by themselves ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)). S23 was not needed.
 
 **Out of this phase.** High availability, replicas, free-text search over years.
 
