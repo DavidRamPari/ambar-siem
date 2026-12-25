@@ -22,6 +22,7 @@ import { CopyTextButton } from '../../components/ui/CopyButton';
 import { CodeBlock } from '../../components/ui/CodeBlock';
 import { DataTable, TableSkeleton, type Column } from '../../components/ui/DataTable';
 import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
+import { FindInList } from '../../components/ui/FindInList';
 import { Panel } from '../../components/ui/Panel';
 import { Checkbox, TextField } from '../../components/ui/Fields';
 import { EmptyState, ErrorState, RefreshFailed } from '../../components/ui/States';
@@ -68,7 +69,14 @@ export function IngestTokensCard({
                   />
                 </div>
               ) : (
-                <TokensTable tokens={tokens.data.items} />
+                <FindInList
+                  rows={tokens.data.items}
+                  textOf={({ label, prefix, hosts }) => [label, prefix, ...hosts].join(' ')}
+                  label={t('auth.tokens.find')}
+                  className="px-4 pb-1 max-sm:px-0"
+                >
+                  {(found) => <TokensTable tokens={found} />}
+                </FindInList>
               )}
             </>
           )}

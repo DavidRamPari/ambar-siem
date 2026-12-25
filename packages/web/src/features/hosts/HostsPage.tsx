@@ -1,7 +1,8 @@
 /**
  * Hosts (S14): every machine that sends events, and adding one with Fluent Bit. Direction D
  * (S50): how many hosts are in each state, the table, and "Add a host" at the top right,
- * which opens the assistant in a side panel.
+ * which opens the assistant in a side panel. With many (S48), each figure shows its hosts
+ * alone, which the address of the page keeps, and a box finds one by what the table says.
  */
 import type { HostStatus, HostSummary } from '@centinela/shared';
 import { clsx } from 'clsx';
@@ -10,10 +11,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
+import { FindInList } from '../../components/ui/FindInList';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, RefreshFailed } from '../../components/ui/States';
 import { useDocumentTitle } from '../../lib/document-title';
+import { MANY_ROWS } from '../../lib/find-rows';
 import { useFormat } from '../../lib/format';
+import { useParamUpdater } from '../../lib/search-params';
 import { Can } from '../auth/access';
 import { AddHostDrawer } from './AddHost';
 import { HostsTable } from './HostsTable';
@@ -25,7 +29,16 @@ const STATES: readonly HostStatus[] = ['ok', 'silent', 'waiting'];
  * How many hosts are in each state, counted from the list the table shows: three figures in
  * a line, not three boxes, since the table under them is the page (S50b-08).
  */
-function HostCounts({ hosts }: { hosts: readonly HostSummary[] }) {
+function HostCounts({
+  hosts,
+  only,
+  onOnly,
+}: {
+  hosts: readonly HostSummary[];
+  /** The state whose hosts are shown alone. */
+  only: HostStatus | undefined;
+  onOnly: (status: HostStatus | undefined) => void;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
@@ -36,12 +49,9 @@ function HostCounts({ hosts }: { hosts: readonly HostSummary[] }) {
       {STATES.map((status) => {
         const count = hosts.filter((host) => host.status === status).length;
         const alarm = status === 'silent' && count > 0;
-        return (
-          <li
-            key={status}
-            data-status={status}
-            className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2"
-          >
+        const line = 'flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2';
+        const figure = (
+          <>
             <span
               className={clsx(
                 'text-[26px] leading-8 font-extrabold',
@@ -49,10 +59,31 @@ function HostCounts({ hosts }: { hosts: readonly HostSummary[] }) {
               )}
             >
               {format.number(count)}
-            </span>
+            </span>{' '}
             <span className={clsx('text-small sm:text-body', alarm ? 'text-fg' : 'text-muted')}>
               {t(`hosts.counts.${status}`)}
             </span>
+          </>
+        );
+        const pressed = only === status;
+        return (
+          <li key={status} data-status={status} className="min-w-0">
+            {pressed || (hosts.length > MANY_ROWS && count > 0) ? (
+              <button
+                type="button"
+                aria-pressed={pressed}
+                onClick={() => onOnly(pressed ? undefined : status)}
+                className={clsx(
+                  line,
+                  'border-b-2 text-left',
+                  pressed ? 'border-accent-edge' : 'border-line-strong hover:border-line-hover',
+                )}
+              >
+                {figure}
+              </button>
+            ) : (
+              <span className={line}>{figure}</span>
+            )}
           </li>
         );
       })}
@@ -65,6 +96,16 @@ export default function HostsPage() {
   useDocumentTitle(t('hosts.title'));
   const hosts = useHosts();
   const [params, setParams] = useSearchParams();
+  const update = useParamUpdater();
+  const only = STATES.find((status) => status === params.get('state'));
+  /** What the table shows of a host, to find it by. */
+  const textOf = (host: HostSummary) =>
+    [
+      host.name,
+      host.note ?? '',
+      t(`hosts.status.${host.status}`),
+      ...host.sources.map((source) => t(`sources.${source}`)),
+    ].join(' ');
   // The first steps of the Overview come here to add one (S43).
   const [adding, setAdding] = useState(params.has('add'));
   const closeAdding = () => {
@@ -107,8 +148,21 @@ export default function HostsPage() {
             </div>
           ) : (
             <>
-              <HostCounts hosts={hosts.data.items} />
-              <HostsTable hosts={hosts.data.items} />
+              <HostCounts
+                hosts={hosts.data.items}
+                only={only}
+                onOnly={(state) => update({ state })}
+              />
+              <FindInList
+                key={only}
+                rows={hosts.data.items.filter(
+                  ({ status }) => only === undefined || status === only,
+                )}
+                textOf={textOf}
+                label={t('hosts.find')}
+              >
+                {(found) => <HostsTable hosts={found} />}
+              </FindInList>
             </>
           )}
         </>
