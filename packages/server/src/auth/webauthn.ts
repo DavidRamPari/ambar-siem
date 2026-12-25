@@ -75,12 +75,16 @@ interface AuthenticatorData {
   credentialId: Buffer | null;
 }
 
-const [PRESENT, VERIFIED, SYNCED, HAS_CREDENTIAL] = [0x01, 0x04, 0x08, 0x40];
+/** UP, UV, BE, BS and AT of https://www.w3.org/TR/webauthn-3/#authdata-flags */
+const [PRESENT, VERIFIED, SYNCED, COPIED, HAS_CREDENTIAL] = [0x01, 0x04, 0x08, 0x10, 0x40];
 
 /** https://www.w3.org/TR/webauthn-3/#sctn-authenticator-data */
 function readAuthenticatorData(bytes: Buffer): AuthenticatorData | undefined {
   if (bytes.length < 37) return undefined;
   const has = (flag: number) => (bytes.readUInt8(32) & flag) !== 0;
+  // One that cannot be in a copy does not say that it is in one: the specification has every
+  // server check it, when a passkey is made and each time that it signs (§6.1.3, §7.1, §7.2).
+  if (has(COPIED) && !has(SYNCED)) return undefined;
   let credentialId: Buffer | null = null;
   if (has(HAS_CREDENTIAL)) {
     // Sixteen bytes say which model it is.
