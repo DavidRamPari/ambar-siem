@@ -123,8 +123,9 @@ export function createProviderRouter(options: ProviderRouterOptions): Router {
     const value = readCookie(req.headers.cookie, cookie(req).name);
     const text = value && unseal(key, Buffer.from(value, 'base64url'), OWNER);
     if (!text) return undefined;
-    const memory = memorySchema.parse(JSON.parse(text));
-    return memory.until < Date.now() ? undefined : memory.of;
+    // One of another version of Ámbar may be written in another way.
+    const { data: memory } = memorySchema.safeParse(JSON.parse(text));
+    return memory === undefined || memory.until < Date.now() ? undefined : memory.of;
   }
 
   // ---- signing in ---------------------------------------------------------------------------

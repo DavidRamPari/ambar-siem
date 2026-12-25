@@ -28,6 +28,7 @@ describe('the provider of the organization', () => {
     expect(settings).toMatchObject({
       name: 'Microsoft',
       asksSecondFactor: false,
+      asksWhichAccount: true,
       returnUrl: 'https://siem.company.example/api/auth/login/provider/return',
     });
     const google = {
@@ -42,10 +43,14 @@ describe('the provider of the organization', () => {
       name: 'Google',
       domain: 'company.example',
       asksSecondFactor: true,
+      asksWhichAccount: true,
       returnUrl: 'https://siem.company.example/api/auth/login/provider/return',
     });
     const own = { ...env, SIGN_IN_ISSUER: 'https://id.company.example/realms/it' };
-    expect(readProvider(own, true).settings?.name).toBe('id.company.example');
+    expect(readProvider(own, true).settings).toMatchObject({
+      name: 'id.company.example',
+      asksWhichAccount: false,
+    });
     expect(readProvider({ ...own, SIGN_IN_NAME: 'Keycloak' }, true).settings?.name).toBe(
       'Keycloak',
     );

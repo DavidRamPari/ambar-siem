@@ -57,6 +57,7 @@ const configurationSchema = z.object({
   token_endpoint: z.string(),
   jwks_uri: z.string(),
   token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
+  prompt_values_supported: z.array(z.string()).optional(),
 });
 type Configuration = z.infer<typeof configurationSchema>;
 const keysSchema = z.object({ keys: z.array(jwkSchema).max(100) });
@@ -173,6 +174,9 @@ export function createProvider({
       const { configuration } = await read();
       const journey = { state: random(), nonce: random(), verifier: random() };
       const url = new URL(configuration.authorization_endpoint);
+      const asksWhich =
+        settings.asksWhichAccount ||
+        configuration.prompt_values_supported?.includes('select_account') === true;
       const asked = {
         response_type: 'code',
         client_id: clientId,
@@ -182,8 +186,7 @@ export function createProvider({
         nonce: journey.nonce,
         code_challenge: createHash('sha256').update(journey.verifier).digest('base64url'),
         code_challenge_method: 'S256',
-        // Whoever has several accounts there says with which one.
-        prompt: 'select_account',
+        ...(asksWhich ? { prompt: 'select_account' } : {}),
         ...(domain === null ? {} : { hd: domain }),
       };
       for (const [name, value] of Object.entries(asked)) url.searchParams.set(name, value);

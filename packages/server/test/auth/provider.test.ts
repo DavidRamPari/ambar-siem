@@ -10,6 +10,7 @@ import {
   sessionInfoSchema,
   type Role,
 } from '@centinela/shared';
+import type { DestinationStream } from 'pino';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ProviderSettings } from '../../src/auth/provider-settings.js';
@@ -37,10 +38,15 @@ describe('the provider of the organization', () => {
   let admin: SignedIn;
   let people = 0;
 
-  const appWith = (env: Record<string, string> = {}, settings: Partial<ProviderSettings> = {}) =>
+  const appWith = (
+    env: Record<string, string> = {},
+    settings: Partial<ProviderSettings> = {},
+    logStream?: DestinationStream,
+  ) =>
     createTestApp({
       pool: db.pool,
       signedIn: false,
+      ...(logStream === undefined ? {} : { logStream }),
       provider: settings,
       env: {
         TRUST_PROXY: 'loopback',
@@ -164,6 +170,37 @@ describe('the provider of the organization', () => {
     expect(line).toMatch(/; HttpOnly; Secure; SameSite=Lax$/);
     expect(line).toContain('Max-Age=600');
     expect(line).toContain('Path=/');
+  });
+
+  it('asks with which account only a provider that knows how to', async () => {
+    const promptOf = async (on = app) =>
+      new URL((await begin(undefined, on)).url).searchParams.get('prompt');
+    // Okta and GitLab answer with an error to one that they do not know.
+    expect(await promptOf()).toBeNull();
+    expect(await promptOf(appWith({}, { asksWhichAccount: true }).app)).toBe('select_account');
+    provider.odd.configuration = { prompt_values_supported: ['login', 'select_account'] };
+    expect(await promptOf(appWith().app)).toBe('select_account');
+  });
+
+  it('writes nothing in its log that opens an account', async () => {
+    const lines: string[] = [];
+    const logStream = { write: (line: string) => void lines.push(line) };
+    const { app: logging } = appWith({ LOG_LEVEL: 'info' }, {}, logStream);
+    const who = await somebody();
+    expect(await connect(who)).toBe('/account');
+    const { url, cookie } = await begin('/rules', logging);
+    const { code, state } = provider.signIn(url, who.person);
+    const res = await comeBack({ code, state }, cookie, logging);
+    expect(where(res)).toBe('/rules');
+    const log = lines.join('');
+    expect(log).toContain(`"url":"${RETURN}"`);
+    expect(log).toContain('"url":"/api/auth/login/provider?next=%2Frules"');
+    const { nonce = '' } = Object.fromEntries(new URL(url).searchParams);
+    const session = setCookies(res).get(admin.names.session)?.value ?? '';
+    for (const secret of [code, state, nonce, cookie.split('=')[1] ?? '', session]) {
+      expect(secret).not.toBe('');
+      expect(log).not.toContain(secret);
+    }
   });
 
   it('opens the account that is connected, and nobody else’s', async () => {

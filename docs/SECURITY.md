@@ -103,7 +103,7 @@ People can sign in with the account that they have in Google Workspace, in Micro
 2. **In Ámbar**, write `SIGN_IN_ISSUER`, `SIGN_IN_CLIENT_ID` and `SIGN_IN_CLIENT_SECRET`, and with Google `SIGN_IN_DOMAIN` too. Where the installer put it, in `deploy/.env`, and then `./deploy/ambar apply`. In another installation also `DASHBOARD_URL`.
 3. **Each person** signs in once with their password and connects their account in **Your account**.
 
-Nobody gets an account by having an address of the organization: an administrator makes it first, as always. An account is connected with a person of the provider and not with their address, so whoever gets an address that was of somebody else opens nothing.
+Nobody gets an account by having an address of the organization: an administrator makes it first, as always. An account is connected with a person of the provider and not with their address, so whoever gets an address that was of somebody else opens nothing. Microsoft calls each person in another way in each application, so with another application everybody connects their account again.
 
 - Ámbar asks for the code of its own second factor after the provider. When the provider asks everybody for one, `SIGN_IN_SECOND_FACTOR=provider` saves writing two.
 - The password goes on working, also when the provider does not.

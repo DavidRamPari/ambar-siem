@@ -16,6 +16,11 @@ export interface ProviderSettings {
   domain: string | null;
   /** The provider asks for a second factor of its own, and Ámbar does not after it. */
   asksSecondFactor: boolean;
+  /**
+   * It can be told to ask with which account, for whoever has several there. Others, such as Okta
+   * and GitLab, answer with an error when they are told.
+   */
+  asksWhichAccount: boolean;
   /** Where the provider sends the browser back. */
   returnUrl: string;
 }
@@ -100,6 +105,7 @@ export function readProvider(
       clientSecret,
       domain: domain ?? null,
       asksSecondFactor: env.SIGN_IN_SECOND_FACTOR === 'provider',
+      asksWhichAccount: url.host in NAMES,
       returnUrl: `${dashboard.origin}${PROVIDER_RETURN_PATH}`,
     },
   };
