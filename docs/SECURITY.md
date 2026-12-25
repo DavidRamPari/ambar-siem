@@ -373,7 +373,7 @@ Analysts and administrators can write rules, change them and delete them (S30, [
 - **A rule decides what gets noticed.** A new one is off. Somebody reads it, tries it and turns it on, and each of those things can be done by another person.
 - **A correlation can silence others.** The rules that it counts raise no alerts of their own while it is on, unless it has `generate: true`. The editor names them before it is kept.
 - **Every text is kept,** with who wrote it and when, also those of a rule that was deleted. The page where a rule is changed shows them, and any of them can be used again. To see what was deleted: `SELECT rule_id, written_by, written_at FROM own_rules WHERE source IS NULL`.
-- **Expressions run against what an attacker writes.** What one asks for is counted when the rule is read, and one that asks for too much is refused with its line. One that is accepted takes some thirty milliseconds at most with the longest text that is looked at, whatever the text says (S30c, [ARCHITECTURE.md](ARCHITECTURE.md#56-regular-expressions) §5.6).
+- **Expressions run against what an attacker writes.** What one asks for is counted when the rule is read, and one that asks for too much is refused with its line. Looking for one that is accepted takes some thirty milliseconds at most in the longest text that is looked at, whatever the text says (S30c, [ARCHITECTURE.md](ARCHITECTURE.md#56-regular-expressions) §5.6).
 - **They are in the database,** so they are in its backups. A folder with the files of the repository does not have them.
 
 ## Audit log
