@@ -319,6 +319,9 @@ install_ambar() {
       [ -z "$authority_file" ] || has_in 'BEGIN CERTIFICATE' "$authority_file" || fail \
         "--authority-file has to be a certificate in PEM that can be read." \
         "--authority-file tiene que ser un certificado en PEM que se pueda leer."
+      is_root_of_containers || fail \
+        "The key of the certificate is left to root, who reads it in the proxy: run it with sudo." \
+        "La llave del certificado se le deja a root, que es quien la lee en el proxy: ejecútalo con sudo."
       ;;
     *) fail "--certificate is public, own-authority or files." "--certificate es public, own-authority o files." ;;
   esac
@@ -441,6 +444,7 @@ TEXT
 
 start_ambar() {
   local has
+  own_certificate
   has=$(stored_migration) || exit 1
   # A version of before cannot read a database that a newer one changed, and would start on it
   # without a word: it only looks for changes that it has and the database does not.
@@ -464,6 +468,31 @@ start_ambar() {
     "It did not start: ./deploy/ambar check says what is missing. When it is solved: ./deploy/ambar apply" \
     "No arrancó: ./deploy/ambar check dice qué falta. Cuando esté resuelto: ./deploy/ambar apply"
   [ "$(setting CERTIFICATE)" != own-authority ] || copy_authority
+}
+
+# Whether who runs this is who the root of a container is: root, or anybody where Docker runs
+# without root.
+is_root_of_containers() {
+  [ "$(id -u)" = 0 ] && return
+  case "$(docker info --format '{{.SecurityOptions}}' 2>/dev/null)" in *rootless*) return 0 ;; esac
+  return 1
+}
+
+# The proxy reads the key of a certificate of the organization as the root of its container, and
+# has no capability to read what is of somebody else: with one, whoever got into it could read
+# every file of this machine. So the folder is of root, also when it was not root who put it there.
+own_certificate() {
+  local owners
+  [ "$(setting CERTIFICATE)" = files ] || return 0
+  owners=$(stat -c %u "$HERE/certificate" "$HERE/certificate"/* 2>/dev/null | sort -u | tr '\n' ' ')
+  [ "$owners" != '0 ' ] || return 0
+  if [ "$(id -u)" = 0 ]; then
+    chown -R 0:0 "$HERE/certificate"
+  elif ! is_root_of_containers; then
+    fail \
+      "The key of the certificate, in deploy/certificate, has to be of root, who reads it in the proxy: sudo ./deploy/ambar apply" \
+      "La llave del certificado, en deploy/certificate, tiene que ser de root, que es quien la lee en el proxy: sudo ./deploy/ambar apply"
+  fi
 }
 
 # The last change that the database of this machine has. Nothing for a new installation, which has

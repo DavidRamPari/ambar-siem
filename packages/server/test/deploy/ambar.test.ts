@@ -7,6 +7,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import {
   chmod,
+  chown,
   cp,
   mkdir,
   mkdtemp,
@@ -51,6 +52,14 @@ printf 'curl %s\\n' "$*" >> "$FAKE/calls"
 cat "$FAKE/answer"
 exit "$(cat "$FAKE/status" 2>/dev/null || echo 0)"
 `;
+/** Who runs it: root unless the test says another one. */
+const FAKE_ID = `#!/bin/bash
+if [ "$*" = -u ]; then cat "$FAKE/uid" 2>/dev/null || echo 0; else PATH=\${PATH#*:} exec id "$@"; fi
+`;
+/** Only root gives a file to somebody else, and a test is not root everywhere. */
+const FAKE_CHOWN = `#!/bin/bash
+printf 'chown %s\\n' "$*" >> "$FAKE/calls"
+`;
 const KEY = '-----BEGIN PRIVATE KEY-----\nbm90IGEga2V5\n-----END PRIVATE KEY-----\n';
 
 const composeSchema = z.object({
@@ -59,6 +68,8 @@ const composeSchema = z.object({
     z.object({
       ports: z.array(z.string()).optional(),
       environment: z.record(z.string(), z.string()).optional(),
+      cap_drop: z.array(z.string()).optional(),
+      cap_add: z.array(z.string()).optional(),
     }),
   ),
   networks: z.record(z.string(), z.object({ internal: z.boolean().optional() }).nullable()),
@@ -104,6 +115,8 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     await cp(join(folder, 'deploy', 'caddy'), fake, { recursive: true });
     await write('docker', FAKE_DOCKER, 0o755);
     await write('curl', FAKE_CURL, 0o755);
+    await write('id', FAKE_ID, 0o755);
+    await write('chown', FAKE_CHOWN, 0o755);
     await write('calls', '');
     await write('nobody', '');
     await write('root.crt', TEST_AUTHORITY);
@@ -332,6 +345,70 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     await uninstall();
     await install(...files);
     expect((await settings())['HTTPS_CA_FILE']).toBe('');
+  });
+
+  it('gives the proxy, which is what the network reaches, no way to read the files of others', async () => {
+    // With DAC_READ_SEARCH Docker lets a container open a file by its number in the disk, whatever
+    // folder of it the container was given: with the folder of the certificate alone, a program
+    // with the capabilities of the proxy read deploy/.env and /etc/shadow of the machine.
+    const { services } = composeSchema.parse(
+      parseYaml(await readFile(join(repoRoot, 'deploy', 'compose.yml'), 'utf8'), { merge: true }),
+    );
+    expect(services['proxy']).toMatchObject({ cap_drop: ['ALL'], cap_add: ['NET_BIND_SERVICE'] });
+    for (const [name, { cap_add: added = [] }] of Object.entries(services)) {
+      expect(added, name).not.toContain('DAC_READ_SEARCH');
+      expect(added, name).not.toContain('SYS_ADMIN');
+    }
+  });
+
+  describe('the key of a certificate of the organization', () => {
+    const files = async () => [
+      '--certificate-file',
+      await write('its.crt', TEST_AUTHORITY),
+      '--key-file',
+      await write('its.key', KEY),
+    ];
+    /** As when somebody who is not root installed it: the files are theirs. */
+    const notOfRoot = async () => {
+      if (process.getuid?.() !== 0) return;
+      for (const path of ['certificate', 'certificate/key.pem', 'certificate/certificate.pem']) {
+        await chown(join(folder, 'deploy', path), 1000, 1000);
+      }
+    };
+    const given = async () => (await calls()).filter((call) => call.startsWith('chown '));
+
+    it('is left to root, who reads it in the proxy without a capability for it', async () => {
+      expect((await install(...(await files()))).code).toBe(0);
+      await notOfRoot();
+      await write('calls', '');
+      expect((await ambar(['apply'])).code).toBe(0);
+      expect(await given()).toEqual([`chown -R 0:0 ${join(folder, 'deploy', 'certificate')}`]);
+      const done = await calls();
+      expect(done.findIndex((call) => call.startsWith('chown '))).toBeLessThan(
+        done.findIndex((call) => call.includes(' up --detach ')),
+      );
+    });
+
+    it('is not put in its place by somebody who is not root, who could not leave it to root', async () => {
+      await write('uid', '1000\n');
+      const { code, out } = await install(...(await files()));
+      expect(code).toBe(1);
+      expect(out).toContain('run it with sudo');
+      expect(await exists('.env')).toBe(false);
+      expect(await exists('certificate/key.pem')).toBe(false);
+
+      // One that was installed so before, when the proxy could read what was not its own.
+      await write('uid', '0\n');
+      await install(...(await files()));
+      await notOfRoot();
+      await write('uid', '1000\n');
+      await write('calls', '');
+      const applied = await ambar(['apply']);
+      expect(applied.code).toBe(1);
+      expect(applied.out).toContain('sudo ./deploy/ambar apply');
+      expect((await calls()).filter((call) => / (build|up) /.test(call))).toEqual([]);
+      expect(await given()).toEqual([]);
+    });
   });
 
   it.each([
