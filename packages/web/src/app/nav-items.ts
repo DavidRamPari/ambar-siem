@@ -22,6 +22,7 @@ import {
   Server,
   ShieldAlert,
   Users,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -44,6 +45,7 @@ export type NavKey =
   | 'threats'
   | 'ingest'
   | 'notifications'
+  | 'actions'
   | 'accounts'
   | 'security';
 
@@ -90,6 +92,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/threats', key: 'threats', icon: ShieldAlert },
       { to: '/ingest', key: 'ingest', icon: FileUp, role: 'analyst' },
       { to: '/notifications', key: 'notifications', icon: BellRing },
+      { to: '/actions', key: 'actions', icon: Zap },
       { to: '/accounts', key: 'accounts', icon: Users, role: 'admin' },
       { to: '/security', key: 'security', icon: KeyRound, role: 'admin' },
     ],

@@ -5,6 +5,7 @@
  * acknowledged and closed already.
  */
 import {
+  APPROVAL_HOURS,
   CASE_TIMES_DAYS,
   MAX_CASE_ALERTS,
   MAX_NAMED_ALERTS,
@@ -19,6 +20,7 @@ import {
   casesQuerySchema,
   isSharedAccount,
   uuidParamsSchema,
+  type ActionRun,
   type Alert,
   type AuditAction,
   type Case,
@@ -27,6 +29,7 @@ import {
   type CaseDetail,
   type CaseEntry,
   type CaseLink,
+  type CaseTask,
   type CaseTimes,
   type Resolution,
 } from '@centinela/shared';
@@ -37,11 +40,13 @@ import type { MockDb } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
 import { MOCK_ACCOUNT_OF, MOCK_USERNAME, mockPeople, mockSession } from '../auth/account-mocks';
 import { audit, mockActor, mockSignedIn } from '../auth/mocks';
+import { mockEntity } from '../entities/mocks';
+import { BLOCK_ADDRESS_ID, firstActions } from '../response/mock-actions';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-interface MockCase {
+export interface MockCase {
   id: string;
   number: number;
   title: string;
@@ -52,6 +57,10 @@ interface MockCase {
   updatedAt: string;
   alertIds: Set<string>;
   entries: CaseEntry[];
+  /** `index` is the place of a step in its guide, which the page does not get. */
+  tasks: (CaseTask & { index: number | null })[];
+  /** The last one that somebody asked for goes first. */
+  runs: Omit<ActionRun, 'named' | 'about'>[];
 }
 
 const uuid = (n: number) => `01930f6e-8a4b-7c2d-9e1f-ca5e${n.toString(16).padStart(8, '0')}`;
@@ -64,16 +73,25 @@ export function resetCasesMock(): void {
   made = 0;
 }
 
-function write(found: MockCase, action: CaseAction, by = mockActor(), at = new Date()): void {
+/** An id that nobody has. */
+export function newMockId(): string {
   made += 1;
-  found.entries.push({ id: uuid(made), at: at.toISOString(), by, action });
+  return uuid(made);
+}
+
+export function write(
+  found: MockCase,
+  action: CaseAction,
+  by = mockActor(),
+  at = new Date(),
+): void {
+  found.entries.push({ id: newMockId(), at: at.toISOString(), by, action });
   found.updatedAt = at.toISOString();
 }
 
 function begin(all: MockCase[], title: string, by: string, at = new Date()): MockCase {
-  made += 1;
   const found: MockCase = {
-    id: uuid(made),
+    id: newMockId(),
     number: Math.max(0, ...all.map(({ number }) => number)) + 1,
     title,
     ownerId: null,
@@ -83,6 +101,8 @@ function begin(all: MockCase[], title: string, by: string, at = new Date()): Moc
     updatedAt: at.toISOString(),
     alertIds: new Set(),
     entries: [],
+    tasks: [],
+    runs: [],
   };
   all.push(found);
   return found;
@@ -146,7 +166,57 @@ function first({ alerts }: MockDb): MockCase[] {
   if (back) write(open, { kind: 'added', alerts: named([back]) }, analyst, after(back, 4));
   const text = 'The same address is on web-01 now. I am looking at what it left there.';
   write(open, { kind: 'comment', text }, analyst, after(back, 9));
+  begun(open, analyst, after(guessed, 22), after(back, 12));
   return all;
+}
+
+/** What there is to do in the open one, and what somebody asked for in it. */
+function begun(open: MockCase, analyst: string, first: Date, last: Date): void {
+  const todo = (
+    text: string,
+    end: { at: Date; note: string } | null,
+  ): MockCase['tasks'][number] => ({
+    id: newMockId(),
+    text,
+    state: end === null ? 'open' : 'done',
+    guide: null,
+    index: null,
+    addedAt: first.toISOString(),
+    addedBy: analyst,
+    endedAt: end?.at.toISOString() ?? null,
+    endedBy: end === null ? null : analyst,
+    note: end?.note ?? null,
+  });
+  open.tasks = [
+    todo('Change the keys of deploy on every server that has them', {
+      at: last,
+      note: 'It had one on six servers. All of them are new.',
+    }),
+    todo('Look for the same address in the other servers, a week back', null),
+  ];
+  const [block] = firstActions().filter(({ id }) => id === BLOCK_ADDRESS_ID);
+  if (block === undefined) return;
+  const { id, name, description, host, approvers } = block;
+  const run = {
+    id: newMockId(),
+    action: { id, name, description, host, approvers },
+    target: { kind: 'address', name: INTRUDER },
+    reason: 'It guessed the password of deploy, and hours later it came back through the web.',
+    state: 'waiting',
+    // Somebody asked for it a moment ago, whenever the demo is opened.
+    askedAt: new Date(Date.now() - 6 * MINUTE).toISOString(),
+    askedBy: analyst,
+    expiresAt: new Date(Date.now() - 6 * MINUTE + APPROVAL_HOURS * HOUR).toISOString(),
+    decidedAt: null,
+    decidedBy: null,
+    note: null,
+    endedAt: null,
+    error: null,
+  } as const;
+  open.runs = [run];
+  const { target, reason } = run;
+  const asked: CaseAction = { kind: 'asked', run: run.id, action: name, target, reason };
+  write(open, asked, analyst, new Date(run.askedAt));
 }
 
 const casesOf = (db: MockDb) => (cases ??= first(db));
@@ -185,6 +255,7 @@ function caseFrom(db: MockDb, found: MockCase): Case {
     closedBy: found.end?.by ?? null,
     resolution: found.end?.resolution ?? null,
     summary: found.end?.summary ?? null,
+    waitingActions: found.runs.filter(({ state }) => state === 'waiting').length,
     updatedAt: found.updatedAt,
   };
 }
@@ -218,15 +289,72 @@ function near(db: MockDb, alerts: readonly Alert[]): Alert[] {
     .slice(0, MAX_NEAR_ALERTS);
 }
 
+/** How long an action is on its way, which nobody does in the demo. */
+const SENDING_MS = 1_500;
+
+/** What came of what somebody approved a moment ago. */
+function settle(found: MockCase): void {
+  for (const run of found.runs) {
+    if (run.state !== 'sending' || run.decidedAt === null) continue;
+    const at = new Date(Date.parse(run.decidedAt) + SENDING_MS);
+    if (at.getTime() > Date.now()) continue;
+    run.state = 'done';
+    run.endedAt = at.toISOString();
+    const { id, action, target } = run;
+    const ran = { kind: 'ran', run: id, action: action.name, target, state: 'done' } as const;
+    write(found, { ...ran, error: null }, 'Ámbar', at);
+  }
+}
+
+/** Somebody says no to what was asked for, or closes its case. */
+export function rejectMockRun(
+  found: MockCase,
+  run: MockCase['runs'][number],
+  note: string | null,
+): void {
+  const at = new Date().toISOString();
+  const { id, action, target } = run;
+  Object.assign(run, {
+    state: 'rejected',
+    decidedAt: at,
+    decidedBy: mockActor(),
+    endedAt: at,
+    note,
+  });
+  write(found, { kind: 'rejected', run: id, action: action.name, target, note });
+}
+
 function detailOf(db: MockDb, found: MockCase): CaseDetail {
   const alerts = alertsOf(db, found);
+  settle(found);
   return {
     case: caseFrom(db, found),
     alerts,
     entries: found.entries,
     near: found.end === null ? near(db, alerts) : [],
+    tasks: found.tasks.map(({ index: _, ...task }) => task),
+    runs: found.runs.map((run) => {
+      const { kind, name } = run.target;
+      const { importance, owner, address } = mockEntity(db, kind, name);
+      return {
+        ...run,
+        named: alerts.some(({ host, entities }) =>
+          (kind === 'address'
+            ? entities.ips
+            : kind === 'user'
+              ? entities.users
+              : [host ?? [], entities.hosts].flat()
+          ).includes(name),
+        ),
+        about: { importance, owner, address },
+      };
+    }),
   };
 }
+
+/** As the mock has it, to see more than the page does. */
+export const findMockCase = (db: MockDb, id: string): MockCase | undefined =>
+  casesOf(db).find((found) => found.id === id);
 
 /** Every case, and one of them whole, for the reports. */
 export const mockCases = (db: MockDb): Case[] => casesOf(db).map((found) => caseFrom(db, found));
@@ -235,7 +363,7 @@ export function mockCaseDetail(db: MockDb, id: string): CaseDetail | undefined {
   return found && detailOf(db, found);
 }
 
-const conflict = (reason: CaseConflict, message: string = reason) =>
+export const caseConflict = (reason: CaseConflict, message: string = reason) =>
   problem(409, 'Conflict', 'The case cannot be changed so', [{ path: reason, message }]);
 const notFound = () => problem(404, 'Not Found', 'Case not found');
 const unauthorized = () => problem(401, 'Unauthorized', 'Sign in to continue');
@@ -246,10 +374,10 @@ function bring(db: MockDb, found: MockCase, ids: readonly string[]): Response | 
     (other) => other !== found && ids.some((id) => other.alertIds.has(id)),
   );
   if (others.length > 0) {
-    return conflict('in-other-case', others.map(({ number }) => number).join(', '));
+    return caseConflict('in-other-case', others.map(({ number }) => number).join(', '));
   }
   const added = db.alerts.filter(({ id }) => ids.includes(id) && !found.alertIds.has(id));
-  if (found.alertIds.size + added.length > MAX_CASE_ALERTS) return conflict('too-many-alerts');
+  if (found.alertIds.size + added.length > MAX_CASE_ALERTS) return caseConflict('too-many-alerts');
   for (const alert of added) {
     found.alertIds.add(alert.id);
     if (alert.status === 'new') alert.status = 'acknowledged';
@@ -266,13 +394,18 @@ const median = (values: number[]): number | null => {
     : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 };
 
-export function createCasesHandlers(getDb: () => MockDb) {
+/** What the changes of the cases have in common, here and in the mocks of the actions. */
+export function createCaseChange(getDb: () => MockDb) {
   /** What each change of a case has in common; `work` answers itself when it cannot be done. */
-  async function change<T extends z.ZodType>(
+  return async function change<T extends z.ZodType>(
     params: PathParams,
     request: Request,
     { schema, action, needs }: { schema: T; action: AuditAction; needs?: Case['state'] },
-    work: (found: MockCase, body: z.output<T>, db: MockDb) => Response | undefined,
+    work: (
+      found: MockCase,
+      body: z.output<T>,
+      db: MockDb,
+    ) => Response | undefined | Promise<Response | undefined>,
   ): Promise<Response> {
     if (!mockSignedIn()) return unauthorized();
     const path = uuidParamsSchema.safeParse(params);
@@ -283,18 +416,21 @@ export function createCasesHandlers(getDb: () => MockDb) {
     const found = casesOf(db).find(({ id }) => id === path.data.id);
     if (found === undefined) return notFound();
     if (needs !== undefined && linkOf(found).state !== needs) {
-      return conflict(needs === 'open' ? 'closed' : 'not-closed');
+      return caseConflict(needs === 'open' ? 'closed' : 'not-closed');
     }
     const before = found.entries.length;
-    const refused = work(found, body.data, db);
+    const refused = await work(found, body.data, db);
     if (refused) return refused;
     if (found.entries.length > before) {
       const { number } = found;
       audit({ actor: mockActor(), action, target: found.id, details: { number } });
     }
     return HttpResponse.json(detailOf(db, found));
-  }
+  };
+}
 
+export function createCasesHandlers(getDb: () => MockDb) {
+  const change = createCaseChange(getDb);
   return [
     http.get('/api/cases', ({ request }) => {
       if (!mockSignedIn()) return unauthorized();
@@ -329,7 +465,7 @@ export function createCasesHandlers(getDb: () => MockDb) {
       const all = casesOf(db);
       const { title, alertIds, ownerId = mockSession()?.id ?? null } = body.data;
       if (ownerId !== null && !mockPeople().some(({ id }) => id === ownerId)) {
-        return conflict('owner');
+        return caseConflict('owner');
       }
       const found = begin(all, title, mockActor());
       const added = bring(db, found, alertIds);
@@ -409,7 +545,8 @@ export function createCasesHandlers(getDb: () => MockDb) {
         (found, { title, ownerId }) => {
           const nameOf = (id: string | null) =>
             mockPeople(true).find((person) => person.id === id)?.username ?? null;
-          if (ownerId && !mockPeople().some(({ id }) => id === ownerId)) return conflict('owner');
+          if (ownerId && !mockPeople().some(({ id }) => id === ownerId))
+            return caseConflict('owner');
           if (title !== undefined && title !== found.title) {
             write(found, { kind: 'title', from: found.title, to: title });
             found.title = title;
@@ -474,6 +611,9 @@ export function createCasesHandlers(getDb: () => MockDb) {
             Object.assign(alert, { status: 'closed', resolution, note: alert.note ?? summary });
           }
           const at = new Date();
+          for (const run of found.runs.filter(({ state }) => state === 'waiting')) {
+            rejectMockRun(found, run, null);
+          }
           found.end = { at: at.toISOString(), by: mockActor(), resolution, summary };
           write(found, { kind: 'closed', resolution, summary, alerts: open.length }, undefined, at);
           return undefined;

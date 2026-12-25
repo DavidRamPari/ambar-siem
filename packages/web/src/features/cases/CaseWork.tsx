@@ -1,5 +1,11 @@
 /** "What to do now" of a case (S33): who has it, and how it ends. */
-import { MAX_CASE_TEXT_LENGTH, RESOLUTIONS, type Case, type Resolution } from '@centinela/shared';
+import {
+  MAX_CASE_TEXT_LENGTH,
+  RESOLUTIONS,
+  type Alert,
+  type Case,
+  type Resolution,
+} from '@centinela/shared';
 import { CircleCheckBig, Hand, RotateCcw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,12 +18,22 @@ import { useSingleFlight } from '../../lib/single-flight';
 import { LookOnly } from '../auth/access';
 import { FormError } from '../auth/FormError';
 import { useCan, useSession } from '../auth/hooks';
+import { AskAction } from '../response/AskAction';
 import { useCaseActions, useCasePeople } from './hooks';
 import { personName } from './links';
 import { Owner } from './parts';
 import { caseProblem } from './problem';
 
-export function CaseWork({ found }: { found: Case }) {
+export function CaseWork({
+  found,
+  alerts,
+  openTasks,
+}: {
+  found: Case;
+  alerts: readonly Alert[];
+  /** How many of its tasks nobody has done. */
+  openTasks: number;
+}) {
   const { t } = useTranslation();
   const can = useCan('analyst');
   return (
@@ -35,7 +51,8 @@ export function CaseWork({ found }: { found: Case }) {
         ) : found.state === 'open' ? (
           <>
             <WhoHasIt found={found} />
-            <CloseForm found={found} />
+            <AskAction caseId={found.id} alerts={alerts} />
+            <CloseForm found={found} openTasks={openTasks} />
           </>
         ) : (
           <>
@@ -97,7 +114,7 @@ function WhoHasIt({ found }: { found: Case }) {
   );
 }
 
-function CloseForm({ found }: { found: Case }) {
+function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
   const { t } = useTranslation();
   const { push } = useToasts();
   const { close } = useCaseActions(found.id);
@@ -149,6 +166,9 @@ function CloseForm({ found }: { found: Case }) {
         <p className="text-small text-muted">
           {t('cases.work.closesAlerts', { count: found.openAlerts })}
         </p>
+      ) : null}
+      {openTasks > 0 ? (
+        <p className="text-small text-muted">{t('cases.tasks.open', { count: openTasks })}</p>
       ) : null}
     </form>
   );

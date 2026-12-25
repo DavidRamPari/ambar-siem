@@ -86,6 +86,7 @@ centinela/
         connectors/            sources Centinela polls: scheduler, sealed credentials, m365/ (S17)
         notify/                messages to the destinations of the notifications (S34)
         reports/               the report of a case, its evidence and the summary of a week (S35)
+        response/              the steps of the guides, and what a person approved (S36)
     web/
       src/
         app/  pages/  features/<area>/  components/ui/  api/  i18n/  mocks/
@@ -1207,7 +1208,7 @@ A case is what somebody works on: alerts that belong together, one person who ha
 
 A destination is a place where Ámbar tells people about new alerts and cases: a mailbox, a channel of Slack or of Microsoft Teams, a chat of Telegram, or a webhook (`packages/shared/src/destinations.ts`, `packages/server/src/notify/`, [decisions/S34.md](decisions/S34.md)). There are 20 at most, each with its own rules and its own language.
 
-**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again), and a summary at an hour of the day: of the last 24 hours, every day, or of the week that ended, on Mondays (S35). An alert is told once, when it is raised: more events that fold into it are not another message.
+**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again, an action that waits for approval), and a summary at an hour of the day: of the last 24 hours, every day, or of the week that ended, on Mondays (S35). An alert is told once, when it is raised: more events that fold into it are not another message.
 
 **When.** At any hour, or in some hours of some days, in the time zone of the destination. Outside of them, what reaches a second level is told at once, and the rest is held until the hours begin and then told together, without the alerts that somebody has looked at in the meantime.
 
@@ -1252,6 +1253,43 @@ Two pages for people who do not work in the dashboard (`packages/shared/src/repo
 - What waits now: alerts that nobody has looked at, cases that nobody has, hosts that went silent. Only until a week after it ended.
 
 The week that goes on has its numbers until now, and is not compared with the one before. A destination of the notifications can get this summary on Mondays (§7.4).
+
+### 7.6 Tasks and actions (S36)
+
+What there is to do in a case, and what other programs can do for it when a person approves it (`packages/shared/src/case-tasks.ts`, `packages/shared/src/actions.ts`, `packages/server/src/response/`, [decisions/S36.md](decisions/S36.md)).
+
+**A task** is what somebody writes, or a step of the guide of one of its rules (the playbook of S7: what to do to find out, and what to do to end it). The steps are offered, and nobody has a task that nobody chose. The server reads the text of a step in the guide, so a task that says that it is of a guide says what the guide says, and a step is a task of a case once, in whatever language it was brought. A task is open, done or not needed, with who said it, when and what they found. It is never removed. A case has 200 at most, and it can be closed with some of them open.
+
+**An action** is something that a program of the organization does when Ámbar asks it to, such as blocking an address. An administrator writes its name, what it changes, what it is done to (a host, a user or an address), who approves it, and the address of the program. There are 30 at most. Ámbar knows nothing of what the program does.
+
+**Asking, approving and sending** are three things:
+
+1. Somebody who works on a case asks for an action, for one target and with a reason. Nothing is sent. The case and its notifications (§7.4) say that it waits, without the target.
+2. Somebody approves it or says no. When the action says `other`, that is another person than whoever asked, by their account and not by their name. With `anyone` it can be the same person, for a team of one: it still takes two steps. Each one sees all that is going to be sent, what is known of the target (its importance and its owner in the inventory, its network, its country) and whether some alert of the case names it.
+3. The transaction that approves it writes the body of the message. The responder sends it, signed as the webhooks of §7.4, and writes in the case what came of it.
+
+What is approved is what somebody asked for: an action that changed since then, its address among it, or that is off, has to be asked for again. A request that nobody approves in 24 hours is over, and closing the case says no to those that wait.
+
+**Nothing runs by itself.** No rule, no alert and no level asks for an action. The state from which the responder sends is only written by an approval, and the table does not take a row in it without who approved it and when (§8.16).
+
+**How it is sent.** A `POST` to the address of the action, `https`, or `http` in a private network, with the three headers of §7.4 and this body:
+
+```json
+{
+  "type": "action.run",
+  "timestamp": "2026-12-24T21:40:00.000Z",
+  "data": {
+    "action": "Block an address",
+    "target": { "kind": "address", "name": "203.0.113.77" },
+    "reason": "It guessed the password of deploy.",
+    "case": { "number": 14, "title": "Somebody got into bastion-01" },
+    "askedBy": "maria",
+    "approvedBy": "admin"
+  }
+}
+```
+
+Any `2xx` means that the program took it. What it cannot take for the moment (no answer, `408`, `429`, `5xx`) is tried again after 10, 30 and 60 seconds and then given up: somebody approved it for now. Any other answer is a no, and is not tried again. The same approval is always the same body with the same `webhook-id`, also when the server stops between sending it and writing it down, so the program does it once for each id. `examples/actions/block_address.py` is one that does: it checks the signature and the time, does each id once, and takes the target as a value and never as a command.
 
 ## 8. Storage (PostgreSQL 16)
 
@@ -1764,6 +1802,53 @@ CREATE TABLE messages (                            -- what goes out, made of the
 - **A message that went out** is forgotten after 30 days. One that did not is kept until it goes out, or until its destination is turned off or deleted.
 - **A destination that a newer version wrote** and this one cannot read is told nothing, and the page says how many there are.
 
+### 8.16 Tasks and actions (S36, migration 025)
+
+```sql
+CREATE TABLE case_tasks (
+  tenant_id uuid NOT NULL, id uuid NOT NULL, case_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,         -- the order in which they were added
+  text text NOT NULL,
+  guide_rule text, guide_title text,               -- these four together, or none of them:
+  guide_part text, guide_index integer,            -- a step of a guide, once in each case
+  state text NOT NULL,                             -- open, done or skipped
+  added_at timestamptz NOT NULL, added_by text NOT NULL,
+  ended_at timestamptz, ended_by text, note text
+);
+CREATE TABLE actions (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,
+  name text NOT NULL,                              -- unique, whatever its capitals
+  description text NOT NULL, target text NOT NULL, -- host, user or address
+  approvers text NOT NULL,                         -- other or anyone
+  credentials bytea NOT NULL, host text NOT NULL,  -- the address and the key, sealed
+  enabled boolean NOT NULL,
+  version integer NOT NULL,                        -- another one after each change
+  created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
+);
+CREATE TABLE action_runs (                         -- each time that somebody asked for one
+  tenant_id uuid NOT NULL, id uuid NOT NULL, case_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,
+  action_id uuid, action_version integer NOT NULL, -- null when the action was deleted
+  action jsonb NOT NULL,                           -- what it said when it was asked for
+  target_kind text NOT NULL, target text NOT NULL, reason text NOT NULL,
+  state text NOT NULL,                             -- waiting, sending, done, failed, rejected
+                                                   -- or expired
+  asked_at timestamptz NOT NULL, asked_by text NOT NULL, asked_by_id uuid NOT NULL,
+  expires_at timestamptz NOT NULL,
+  decided_at timestamptz, decided_by text, note text,
+  body text,                                       -- what is sent, written with the approval
+  attempts integer NOT NULL, next_attempt_at timestamptz,
+  error_code text, error_status integer, error_at timestamptz,
+  ended_at timestamptz,
+  CHECK (state NOT IN ('sending', 'done', 'failed')
+         OR (decided_at IS NOT NULL AND decided_by IS NOT NULL AND body IS NOT NULL))
+);
+```
+
+- **The address of an action and its key** are sealed as those of the notifications (§8.15), under a key of their own.
+- **Who changes a run locks its case first**, whoever approves it and the responder too, so two of them never wait for each other, and one request has one answer.
+- **While something is being sent** its `next_attempt_at` is a minute ahead: no other process sends it, and if this one stops, it is sent again after that.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1790,13 +1875,19 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/cases/people` | who can have a case | — | `{ items: [{ id, username, name }] }` |
 | `GET /api/cases/times` | how many wait, and how long those of the last 30 days took | — | `{ days, opened, closed, open, withoutOwner, toOpen, toClose }`, the last two in seconds, null with none |
 | `GET /api/cases/near` | what could go with an alert, before a case is opened for it | `alert` (its id) | `{ alerts: Alert[], cases }`: the open cases with an alert that is near it, five at most |
-| `GET /api/cases/:id` | one case | — | `CaseDetail`: `{ case, alerts: Alert[], entries: CaseEntry[], near: Alert[] }`, the alerts by when they happened and the entries as they were written |
+| `GET /api/cases/:id` | one case | — | `CaseDetail`: `{ case, alerts: Alert[], entries: CaseEntry[], near: Alert[], tasks: CaseTask[], runs: ActionRun[] }`, the alerts by when they happened, the entries as they were written, the tasks as they were added and the last action that somebody asked for first |
 | `PATCH /api/cases/:id` | another title, or somebody else | body `{ title?, ownerId? }`, one of them at least; `409` below | `CaseDetail` |
 | `POST /api/cases/:id/alerts` | bring alerts into it | body `{ alertIds }`; `409` below. Those that are in it already are left as they are | `CaseDetail` |
 | `POST /api/cases/:id/alerts/remove` | take alerts out | body `{ alertIds }`; `409` below | `CaseDetail` |
 | `POST /api/cases/:id/comments` | write what was found or done, also when it is closed | body `{ text }`, 4,000 characters at most | `CaseDetail` |
 | `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary }`; `409` below | `CaseDetail` |
 | `POST /api/cases/:id/reopen` | open it again | `409` below | `CaseDetail` |
+| `GET /api/cases/:id/guides` | what the guides of its rules say to do (S36, §7.6), the highest rule first | `lang` | `{ items: { ruleId, title, level, steps: { part, index, text, added }[] }[] }`; `part` is `triage` or `response`; `added` when it is a task of the case already |
+| `POST /api/cases/:id/tasks` | something to do | body `{ text }`, or `{ steps: { ruleId, part, index }[], lang }`, 50 at most and of the guides of the case; `409` below | `CaseDetail` |
+| `PATCH /api/cases/:id/tasks/:taskId` | say that it is done or not needed, or open it again | body `{ state, note? }`, with `open`, `done` or `skipped`; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/runs` | ask for an action, which sends nothing | body `{ actionId, target, reason }`; an address has to be one, and no range; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/runs/:runId/approve` | approve it, and then it is sent | `409` below | `CaseDetail` |
+| `POST /api/cases/:id/runs/:runId/reject` | say no, also whoever asked for it | body `{ note? }`; `409` below | `CaseDetail` |
 | `GET /api/cases/:id/report` | the report of a case (S35, §7.5), as it is now | `lang` (`en`, the default, or `es`), of what explains each rule | `CaseReport`: `{ at, case, alerts, entries, detections, moreRules, involved, evidence }`; `evidence` is `{ events, bytes, sha256, missing }`, of the file below |
 | `GET /api/cases/:id/evidence` | every event of its alerts, once each and the first to happen first | — | NDJSON, a line as in the files of the archive (§8.8), `Content-Disposition: attachment`; the same bytes while its alerts are the same. Audited with its SHA-256 (`case.evidence`) |
 | `GET /api/reports/week` | the summary of a week (S35, §7.5) | `week` (its Monday, `2026-12-14`), `timeZone` (IANA name), `lang` | `WeekReport`: `{ at, week, timeZone, from, to, alerts, cases, rules, moreRules, watched, exceptions, pending }`; `pending`, what waits now, is null for a week that ended more than seven days ago |
@@ -1867,18 +1958,23 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `DELETE /api/destinations/:id` | delete it, with what waits for it | — | `204` |
 | `POST /api/destinations/:id/test` | send a message of trial now | `409` while another one goes out | `{ ok, error }` |
 | `GET /api/destinations/:id/messages` | its last 20 messages, the newest first | — | `{ items: { id, title, createdAt, sentAt }[] }` |
+| `GET /api/actions` | the actions that can be asked for in a case (S36, §7.6) | — | `{ items: Action[] }`, by name; never their address, only its host |
+| `POST /api/actions` | a new one | body `{ name, description, target, approvers, credentials: { url } }`; `409` for a name taken or a thirty-first one | `201 { action, signingSecret }`, the key shown once |
+| `PATCH /api/actions/:id` | change it, or turn it on or off; what was asked for before can no longer be approved | the same, each of them optional, and `enabled` | `{ action, signingSecret }` (a key only when it had none that can be read) |
+| `DELETE /api/actions/:id` | delete it; the cases keep what was done | — | `204` |
+| `POST /api/actions/:id/test` | send a message of type `test` now, which asks for nothing | `409` while another one goes out | `{ ok, error }` |
 
 **Who may do what (S32, §12.1).** Each role can do all that the one before it can. A request that needs more is answered `403` with `role` in the `path` of its errors, before its body is read. The server does not start with a route that says nothing of its role, and a test compares this table with the routes and tries each one with each role.
 
 | Role | What it adds | Endpoints |
 | --- | --- | --- |
 | `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
-| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
-| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test` |
+| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
+| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
 
 `GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` needs a token, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
-Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case). When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` and `case.reopen`, with the number of the case.
+Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case); of its tasks and actions (S36), `too-many-tasks`, `action-off`, `action-changed`, `asked-already`, `not-waiting` or `own-request`. When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` and `case.reopen`, with the number of the case; `case.task`; and of an action `action.ask`, `action.approve` and `action.reject`, with the run, its target and who asked for it, and `action.run`, of nobody, with what came of it.
 
 Destinations (S34, §7.4): the `409` of a change says why in the `path` of its errors: `name-taken`, `too-many` or `other-kind`. The `error` of a test, and the one that a destination has while it fails, is a code and the status of the answer, never its text: `unreachable`, `certificate`, `refused`, `not_allowed`, `gone`, `busy`, `failing`, `unreadable` or `internal`. Each change is written in one transaction with its row in the audit log: `destination.create`, `destination.update` and `destination.delete`, with everything but what is used to send; `destination.test` says whether it went out.
 

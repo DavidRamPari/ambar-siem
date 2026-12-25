@@ -22,6 +22,8 @@ import { apiRequest } from '../../api/client';
 import { ALERT_DEPENDENT_KEYS } from '../../api/hooks';
 
 const ROOT = ['cases'] as const;
+/** How often a case is asked for while an action of it is on its way. */
+const SENDING_REFRESH_MS = 3_000;
 const caseKey = (id: string) => [...ROOT, 'detail', id] as const;
 
 export interface CaseFilters {
@@ -53,6 +55,9 @@ export function useCase(id: string) {
   return useQuery({
     queryKey: caseKey(id),
     queryFn: ({ signal }) => apiRequest(`/cases/${id}`, caseDetailSchema, { signal }),
+    // The server says when an action ended (S36). This is for when that does not arrive.
+    refetchInterval: ({ state }) =>
+      state.data?.runs.some((run) => run.state === 'sending') ? SENDING_REFRESH_MS : false,
   });
 }
 
@@ -78,7 +83,7 @@ export function useNear(alertId: string | undefined) {
  * Each change answers with the case as it is after it, so it is on the page at once. Its alerts
  * may have changed too: what shows them is asked for again, which the promise waits for.
  */
-function useCaseChanged() {
+export function useCaseChanged() {
   const queryClient = useQueryClient();
   return async (detail: CaseDetail): Promise<void> => {
     queryClient.setQueryData(caseKey(detail.case.id), detail);

@@ -37,6 +37,7 @@
     "connectors": "Connectors",
     "threats": "Threat lists",
     "notifications": "Notifications",
+    "actions": "Actions",
     "security": "Security",
     "groups": {
       "watch": "Watch",
@@ -329,6 +330,15 @@
         "case_close": "Case closed",
         "case_reopen": "Case opened again",
         "case_evidence": "Evidence of a case downloaded",
+        "case_task": "Task of a case",
+        "action_create": "Action added",
+        "action_update": "Action changed",
+        "action_delete": "Action deleted",
+        "action_test": "Test of an action",
+        "action_ask": "Action asked for",
+        "action_approve": "Action approved",
+        "action_reject": "Action rejected",
+        "action_run": "Outcome of an action",
         "alert_triage": "Alert triaged",
         "alert_bulk_triage": "Alerts triaged in bulk",
         "rule_update": "Rule changed",
@@ -612,6 +622,10 @@
     "notifications": {
       "title": "Notifications",
       "description": "Where Ámbar tells people about new alerts and cases, and when."
+    },
+    "actions": {
+      "title": "Actions",
+      "description": "What other programs can do for a case, once a person approves it."
     },
     "events": {
       "title": "Events",
@@ -1034,12 +1048,114 @@
       "closedAlerts_one": "The alert that was still open was closed with it.",
       "closedAlerts_other": "{{count}} alerts that were open were closed with it.",
       "reopened": "{{by}} opened it again",
+      "tasks_one": "{{by}} added a task",
+      "tasks_other": "{{by}} added {{count}} tasks",
+      "taskDone": "{{by}} did a task",
+      "taskSkipped": "{{by}} left a task: it is not needed",
+      "taskOpen": "{{by}} opened a task again",
+      "asked": "{{by}} asked for “{{action}}” for {{target}}",
+      "approved": "{{by}} approved “{{action}}” for {{target}}",
+      "rejected": "{{by}} said no to “{{action}}” for {{target}}",
+      "ranDone": "“{{action}}” was done for {{target}}",
+      "ranFailed": "“{{action}}” was not done for {{target}}",
+      "ranExpired": "Nobody approved “{{action}}” for {{target}} in time",
       "unknown": "{{by}} did something that this version cannot show"
     },
     "comment": {
       "label": "Write what you found or did",
       "hint": "It stays as you write it: it cannot be changed or removed.",
       "submit": "Add to the case"
+    },
+    "tasks": {
+      "title": "Tasks",
+      "progress": "{{done}} of {{total}} done",
+      "empty": "Nobody has said what there is to do.",
+      "new": "Something to do",
+      "add": "Add",
+      "fromGuides": "Steps of the guides",
+      "more": "Say how it ended",
+      "moreOf": "Say how “{{text}}” ended",
+      "note": "What you found or did",
+      "noteHint": "It is optional, and stays in the case.",
+      "done": "It is done",
+      "skip": "It is not needed",
+      "reopen": "It is needed after all",
+      "doneBy": "{{by}}, {{date}}",
+      "skippedBy": "Not needed, says {{by}}, {{date}}",
+      "ofGuide": "Guide of {{title}}",
+      "byAi": "Written with AI from the rule.",
+      "parts": {
+        "triage": "To find out what happened",
+        "response": "To put an end to it"
+      },
+      "open_one": "There is still {{count}} task to do. It stays as it is.",
+      "open_other": "There are still {{count}} tasks to do. They stay as they are.",
+      "guides": {
+        "title": "Steps of the guides",
+        "explain": "Choose the ones that this case needs. They become its tasks.",
+        "none": "The rules of this case have no guide. Write what there is to do yourself.",
+        "all": "Choose all",
+        "added": "It is a task already",
+        "submit": "Add the tasks",
+        "submitSome_one": "Add {{count}} task",
+        "submitSome_other": "Add {{count}} tasks",
+        "loading": "Loading the guides…"
+      }
+    },
+    "runs": {
+      "title": "Actions",
+      "ask": "Ask for an action",
+      "waiting_one": "{{count}} to approve",
+      "waiting_other": "{{count}} to approve",
+      "toApprove_one": "{{count}} action to approve",
+      "toApprove_other": "{{count}} actions to approve",
+      "states": {
+        "waiting": "Waits for approval",
+        "sending": "On its way",
+        "done": "Done",
+        "failed": "It was not done",
+        "rejected": "Rejected",
+        "expired": "Nobody approved it in time"
+      },
+      "asked": "{{by}} asks for it, {{date}}",
+      "approved": "{{by}} approved it, {{date}}",
+      "rejected": "{{by}} said no, {{date}}",
+      "host": "It is asked of {{host}} as soon as somebody approves it.",
+      "until": "It can be approved until {{date}}.",
+      "own": "Somebody else has to approve it.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "takeBack": "Take it back",
+      "why": "Why not",
+      "whyHint": "It is optional, and stays in the case.",
+      "cancel": "Cancel",
+      "unnamed": "not in the alerts of this case",
+      "byHand": "Do it by hand, or ask for it again.",
+      "new": {
+        "title": "Ask for an action",
+        "explain": "Nothing is done until somebody approves it.",
+        "action": "What has to be done",
+        "target": {
+          "host": "To which host",
+          "user": "To which user",
+          "address": "To which address"
+        },
+        "another": "Another one…",
+        "which": "Which one",
+        "reason": "Why",
+        "reasonHint": "For whoever has to approve it.",
+        "approvers": {
+          "other": "Somebody else has to approve it.",
+          "anyone": "You can approve it yourself, or anybody else."
+        },
+        "submit": "Ask for it",
+        "done": "It waits for somebody to approve it",
+        "invalid": {
+          "target": "Say what it has to be done to.",
+          "address": "Write one address, such as 203.0.113.7.",
+          "reason": "Say why it has to be done."
+        }
+      }
     },
     "work": {
       "title": "What to do now",
@@ -1070,7 +1186,13 @@
       "too-many-alerts": "A case can have 500 alerts at most.",
       "closed": "Somebody closed the case meanwhile. Open it again first.",
       "not-closed": "The case is not closed.",
-      "owner": "That account cannot have cases any more."
+      "owner": "That account cannot have cases any more.",
+      "too-many-tasks": "A case can have 200 tasks at most.",
+      "action-off": "That action is off, or it is not there any more.",
+      "action-changed": "Somebody changed the action after it was asked for. Reject this one and ask for it again.",
+      "asked-already": "Somebody asked for the same already, and it waits for approval.",
+      "not-waiting": "Somebody decided on it already, or its time is over.",
+      "own-request": "Somebody else has to approve what you ask for."
     }
   },
   "reports": {
@@ -2873,6 +2995,101 @@
       "no": "Keep it",
       "done": "Destination deleted: {{name}}",
       "failed": "It could not be deleted. Try again."
+    }
+  },
+  "actions": {
+    "add": "Add an action",
+    "loading": "Loading the actions…",
+    "empty": "There are no actions yet",
+    "emptyHint": "An action is something that a program of yours does when Ámbar asks it to, such as blocking an address. Somebody asks for it in a case, and nothing is done until a person approves it.",
+    "table": {
+      "name": "Action",
+      "target": "Done to",
+      "approvers": "Who approves it",
+      "last": "Last time",
+      "state": "State"
+    },
+    "targets": {
+      "host": "A host",
+      "user": "A user",
+      "address": "An address"
+    },
+    "approvers": {
+      "other": "Somebody else",
+      "anyone": "Anybody, also whoever asks"
+    },
+    "state": {
+      "on": "On",
+      "off": "Off"
+    },
+    "fields": {
+      "name": "Name",
+      "nameHint": "What it does in a few words, such as Block an address.",
+      "description": "What changes",
+      "descriptionHint": "For whoever has to approve it: for how long, and how it is undone.",
+      "target": "What is it done to?",
+      "approvers": "Who can approve it?",
+      "approversHint": "If you work alone, choose anybody: it still takes two steps.",
+      "url": "Address of your program",
+      "urlHint": "https, or http in your own network. It is not shown again.",
+      "known": "There is one, which is not shown. Write another only to change it."
+    },
+    "invalid": {
+      "name": "Give it a name.",
+      "url": "Write an address that begins with https://, or with http:// in a private network."
+    },
+    "new": {
+      "eyebrow": "New action",
+      "title": "What can be asked for?",
+      "add": "Add it"
+    },
+    "secret": {
+      "title": "The key of its signatures",
+      "explain": "Put it in your program: with it, it knows that Ámbar asks, and not somebody else. It is not shown again.",
+      "copy": "Copy the key",
+      "done": "I have it"
+    },
+    "gets": {
+      "title": "What your program gets",
+      "explain": "A signed POST for each approval. The same one can come twice if the first answer was lost: webhook-id says which one it is. What comes in target was in a log, so take it as a value and never as a command.",
+      "body": "Example of the body",
+      "example": "A program in Python that blocks an address, to begin from"
+    },
+    "test": {
+      "send": "Send a test",
+      "sent": "Your program took the test.",
+      "failed": "Your program did not take the test"
+    },
+    "turnOff": "Turn it off",
+    "turnOn": "Turn it on",
+    "off": "It is off: nobody can ask for it or approve it.",
+    "about": "The action",
+    "changes": "What was asked for before you change it can no longer be approved.",
+    "save": "Save",
+    "saved": "Action saved",
+    "delete": {
+      "ask": "Delete",
+      "sure": "Nobody can ask for it any more. The cases keep what was done.",
+      "yes": "Delete it",
+      "no": "Keep it",
+      "done": "Action deleted: {{name}}",
+      "failed": "It could not be deleted. Try again."
+    },
+    "conflicts": {
+      "name-taken": "There is another action with that name.",
+      "too-many": "There can be 30 actions at most."
+    },
+    "errors": {
+      "unreachable": "{{host}} did not answer.",
+      "certificate": "The certificate of {{host}} is not valid, so nothing was sent.",
+      "refused": "{{host}} did not take it.",
+      "not_allowed": "{{host}} does not let Ámbar ask for anything.",
+      "gone": "The address that somebody approved is not there any more.",
+      "busy": "{{host}} asked to wait for too long.",
+      "failing": "Something failed at {{host}}.",
+      "unreadable": "The SESSION_SECRET of this server changed, and with the new one the address cannot be read. Write it again.",
+      "internal": "Something failed in Ámbar. The log of the server says more.",
+      "answer": "It answered {{status}}."
     }
   }
 }

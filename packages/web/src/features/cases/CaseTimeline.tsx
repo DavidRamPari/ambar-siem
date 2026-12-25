@@ -5,14 +5,20 @@
 import type { Alert, AlertStatus, CaseEntry } from '@centinela/shared';
 import {
   ArrowRightLeft,
+  Ban,
   CircleCheckBig,
+  CircleX,
   FolderMinus,
   FolderOpen,
   FolderPlus,
+  ListChecks,
+  ListPlus,
   MessageSquare,
   Pencil,
   RotateCcw,
+  ThumbsUp,
   X,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -20,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { StatusBadge } from '../../components/ui/Badges';
 import { Button } from '../../components/ui/Button';
 import { useFormat } from '../../lib/format';
-import { didText } from './did';
+import { didText, writtenIn } from './did';
 import { AlertLine, MARKED } from './parts';
 import { inOrder, rowsOf } from './steps';
 
@@ -179,6 +185,41 @@ function EntryStep({ entry }: { entry: CaseEntry }) {
       );
     case 'reopened':
       return line(RotateCcw);
+    case 'tasks': {
+      const more = action.count - action.first.length;
+      return line(
+        ListPlus,
+        <ul className="text-fg">
+          {writtenIn(action).map((text) => (
+            <li key={text} className="break-words">
+              {text}
+            </li>
+          ))}
+          {more > 0 ? <li className="text-muted">{t('cases.more', { count: more })}</li> : null}
+        </ul>,
+      );
+    }
+    case 'task':
+      return line(
+        ListChecks,
+        <>
+          <p className="break-words text-fg">{action.text}</p>
+          {action.note === null ? null : said(action.note)}
+        </>,
+      );
+    case 'asked':
+      return line(Zap, said(action.reason));
+    case 'approved':
+      return line(ThumbsUp);
+    case 'rejected':
+      return line(Ban, action.note === null ? null : said(action.note));
+    case 'ran':
+      return action.state === 'done'
+        ? line(CircleCheckBig)
+        : line(
+            CircleX,
+            action.error === null ? null : <p className="text-muted">{t('cases.runs.byHand')}</p>,
+          );
     case 'title':
     case undefined:
       return line(Pencil);

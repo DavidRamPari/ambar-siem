@@ -11,7 +11,6 @@ import {
   MAX_WEEK_RULES,
   addDays,
   evidenceFileName,
-  playbookResponseSchema,
   reportQuerySchema,
   uuidParamsSchema,
   weekReportQuerySchema,
@@ -30,6 +29,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { levelWeight } from '../../lib/levels';
 import type { MockDb } from '../../mocks/fixtures/build';
+import { playbookOf } from '../../mocks/playbook';
 import { problem, queryObject, validationProblem } from '../../mocks/respond';
 import { audit, mockActor, mockSignedIn } from '../auth/mocks';
 import { mockCaseDetail, mockCases } from '../cases/mocks';
@@ -40,13 +40,9 @@ import { mockThreats } from '../threats/mocks';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The summary of the playbook of a rule, from whoever answers for it: the demo has real ones. */
 async function explain(ruleId: string, lang: PlaybookLanguage): Promise<Explanation | null> {
-  const url = new URL(`/api/rules/${ruleId}/playbook?lang=${lang}`, window.location.origin);
-  const res = await window.fetch(url);
-  if (!res.ok) return null;
-  const { playbook } = playbookResponseSchema.parse(await res.json());
-  return { text: playbook.summary, byAi: true };
+  const playbook = await playbookOf(ruleId, lang);
+  return playbook && { text: playbook.summary, byAi: true };
 }
 
 const byRule = (alerts: readonly Alert[]): Alert[][] => {

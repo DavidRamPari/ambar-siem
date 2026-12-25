@@ -8,6 +8,7 @@ import { Layout } from './Layout';
 import {
   AccountPage,
   AccountsPage,
+  ActionsPage,
   AlertDetailPage,
   AlertsPage,
   AttackPage,
@@ -112,6 +113,7 @@ export const routes: RouteObject[] = [
           { path: 'connectors', element: <ConnectorsPage /> },
           { path: 'threats', element: <ThreatListsPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
+          { path: 'actions', element: <ActionsPage /> },
           { path: 'account', element: <AccountPage /> },
           {
             path: 'accounts',
