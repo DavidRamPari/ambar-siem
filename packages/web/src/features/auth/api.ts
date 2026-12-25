@@ -10,11 +10,13 @@ import {
   ingestTokenCreatedSchema,
   ingestTokenListSchema,
   ingestTokenSchema,
+  ownProviderSchema,
   ownSessionListSchema,
   passkeyChallengeSchema,
   passkeyDraftSchema,
   passkeyListSchema,
   passkeySchema,
+  providerLinkSchema,
   recordCheckSchema,
   recoveryCodesSchema,
   secondFactorDraftSchema,
@@ -31,15 +33,21 @@ import {
   type PasskeyDraftBody,
   type PasskeyLoginBody,
   type PasswordBody,
+  type ProviderCodeBody,
+  type ProviderLinkBody,
   type RecordAcceptBody,
   type SecondFactorOffBody,
   type SecondFactorOnBody,
   type SetupBody,
 } from '@centinela/shared';
 import { z } from 'zod';
-import { apiRequest, type QueryParams } from '../../api/client';
+import { API_BASE, apiRequest, type QueryParams } from '../../api/client';
 
 const enc = encodeURIComponent;
+
+/** The page of the API that sends the browser to the provider, and then to `next` (S40). */
+export const providerPath = (next: string): string =>
+  `${API_BASE}/auth/login/provider?${new URLSearchParams({ next }).toString()}`;
 
 export const authApi = {
   /** `null` when signed out (a `401` here is an answer, not an error). */
@@ -59,6 +67,13 @@ export const authApi = {
     }),
   loginWithPasskey: (body: PasskeyLoginBody) =>
     apiRequest('/auth/login/passkey', sessionInfoSchema, {
+      method: 'POST',
+      json: body,
+      notifyUnauthorized: false,
+    }),
+  /** The code of whoever came back from the provider of the organization. */
+  finishWithProvider: (body: ProviderCodeBody) =>
+    apiRequest('/auth/login/provider/code', sessionInfoSchema, {
       method: 'POST',
       json: body,
       notifyUnauthorized: false,
@@ -94,6 +109,11 @@ export const authApi = {
     apiRequest('/auth/passkeys', passkeySchema, { method: 'POST', json: body }),
   removePasskey: (id: string) =>
     apiRequest(`/auth/passkeys/${enc(id)}`, z.undefined(), { method: 'DELETE' }),
+  ownProvider: (signal?: AbortSignal) =>
+    apiRequest('/auth/provider', ownProviderSchema, { signal }),
+  linkProvider: (body: ProviderLinkBody) =>
+    apiRequest('/auth/provider/link', providerLinkSchema, { method: 'POST', json: body }),
+  unlinkProvider: () => apiRequest('/auth/provider', z.undefined(), { method: 'DELETE' }),
   listOwnSessions: (signal?: AbortSignal) =>
     apiRequest('/auth/sessions', ownSessionListSchema, { signal }),
   endSession: (id: string) =>

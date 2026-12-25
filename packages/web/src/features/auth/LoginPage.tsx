@@ -1,17 +1,23 @@
 /**
  * Sign-in page (outside the dashboard layout), option C of direction D (S50-05): the logo
  * centred and larger above the form, the form in a raised panel, Show password on the field.
- * An account with a second factor writes its code in a second step (S32), and with a passkey
- * nothing is written (S40). After signing in the analyst returns to the page they asked for
+ * An account with a second factor writes its code in a second step (S32). With a passkey nothing
+ * is written, and with the provider of the organization the browser goes there and comes back,
+ * with the reason in `?problem=` when it did not help (S40). After signing in the analyst returns to the page they asked for
  * (`?next=`, restricted to dashboard paths).
  */
-import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, type SignInReason } from '@centinela/shared';
-import { FingerprintPattern, LogIn } from 'lucide-react';
+import {
+  MAX_PASSWORD_LENGTH,
+  MAX_USERNAME_LENGTH,
+  providerProblemSchema,
+  type SignInReason,
+} from '@centinela/shared';
+import { ExternalLink, FingerprintPattern, LogIn } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../api/client';
-import { Button } from '../../components/ui/Button';
+import { Button, ButtonAway } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Fields';
 import { PasswordField } from '../../components/ui/PasswordField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
@@ -20,9 +26,10 @@ import { useDocumentTitle } from '../../lib/document-title';
 import { databaseIsAway } from '../../lib/error-text';
 import { PasskeyError, whyNoPasskeys } from '../../lib/passkeys';
 import { useSingleFlight } from '../../lib/single-flight';
+import { providerPath } from './api';
 import { FormError } from './FormError';
-import { useLogin, usePasskeyLogin, useSession, useSetupState } from './hooks';
-import { safeNextPath } from './next-path';
+import { useLogin, useLoginCode, usePasskeyLogin, useSession, useSetupState } from './hooks';
+import { loginPath, safeNextPath } from './next-path';
 import { minutesOf, reasonOf } from './reasons';
 import { CodeField } from './SecondFactorSetup';
 import { SignInFrame } from './SignInFrame';
@@ -34,6 +41,9 @@ const PASSKEY_REASONS = [
   'passkey-copied',
 ] as const satisfies readonly SignInReason[];
 
+/** What waits for its code: a user name with its password, or whoever the provider said (S40). */
+type Entered = { username: string; password: string } | 'provider';
+
 export default function LoginPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
@@ -43,7 +53,9 @@ export default function LoginPage() {
   const navigate = useNavigate();
   // The password waits here for its code, and nowhere else: the server remembers nothing of
   // an account until everything was right.
-  const [entered, setEntered] = useState<{ username: string; password: string } | null>(null);
+  const [entered, setEntered] = useState<Entered | null>(
+    params.get('step') === 'code' ? 'provider' : null,
+  );
   const [recovery, setRecovery] = useState(false);
   const title = entered === null ? t('auth.login.title') : t('auth.login.code.title');
   useDocumentTitle(title);
@@ -69,9 +81,12 @@ export default function LoginPage() {
       ) : entered === null ? (
         <>
           <PasswordStep onSignedIn={onSignedIn} onCodeNeeded={setEntered} />
-          {setup.data?.passkeys && whyNoPasskeys() === null ? (
-            <WithPasskey onSignedIn={onSignedIn} />
-          ) : null}
+          <OtherWays
+            passkeys={setup.data?.passkeys === true && whyNoPasskeys() === null}
+            provider={setup.data?.provider ?? null}
+            next={next}
+            onSignedIn={onSignedIn}
+          />
         </>
       ) : (
         <CodeStep
@@ -82,6 +97,7 @@ export default function LoginPage() {
           onBack={() => {
             setEntered(null);
             setRecovery(false);
+            if (params.has('step')) void navigate(loginPath(next), { replace: true });
           }}
         />
       )}
@@ -167,6 +183,40 @@ function PasswordStep({
   );
 }
 
+/** Without the password of here, for an installation where somebody can. */
+function OtherWays({
+  passkeys,
+  provider,
+  next,
+  onSignedIn,
+}: {
+  passkeys: boolean;
+  /** The name of the one of the organization. */
+  provider: string | null;
+  next: string;
+  onSignedIn: () => void;
+}) {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  const { data: problem } = providerProblemSchema.safeParse(params.get('problem'));
+  if (!passkeys && provider === null) return null;
+  return (
+    <div className="mt-4 flex flex-col gap-3 border-t border-line pt-5">
+      {passkeys ? <WithPasskey onSignedIn={onSignedIn} /> : null}
+      {provider === null ? null : (
+        <>
+          <ButtonAway href={providerPath(next)} icon={ExternalLink} className="h-11 w-full">
+            {t('auth.login.provider.submit', { name: provider })}
+          </ButtonAway>
+          {problem === undefined ? null : (
+            <FormError>{t(`auth.login.provider.${problem}`, { name: provider })}</FormError>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /** For whoever has a passkey here: the browser asks which one, and for the finger or the PIN. */
 function WithPasskey({ onSignedIn }: { onSignedIn: () => void }) {
   const { t } = useTranslation();
@@ -175,7 +225,7 @@ function WithPasskey({ onSignedIn }: { onSignedIn: () => void }) {
   const { error } = login;
   const reason = PASSKEY_REASONS.find((known) => known === reasonOf(error));
   return (
-    <div className="mt-4 flex flex-col gap-4 border-t border-line pt-5">
+    <>
       <Button
         icon={FingerprintPattern}
         className="h-11 w-full"
@@ -193,7 +243,7 @@ function WithPasskey({ onSignedIn }: { onSignedIn: () => void }) {
       ) : error !== null ? (
         <LoginError error={error} />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -205,14 +255,14 @@ function CodeStep({
   onSignedIn,
   onBack,
 }: {
-  entered: { username: string; password: string };
+  entered: Entered;
   recovery: boolean;
   onRecovery: (recovery: boolean) => void;
   onSignedIn: () => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation();
-  const login = useLogin();
+  const login = useLoginCode(entered);
   const flight = useSingleFlight();
   const form = useRef<HTMLFormElement>(null);
   const [code, setCode] = useState('');
@@ -229,10 +279,7 @@ function CodeStep({
     }
     setMissing(false);
     flight.run(() =>
-      login.mutateAsync(
-        { ...entered, code },
-        { onSuccess: onSignedIn, onError: () => setCode('') },
-      ),
+      login.mutateAsync(code, { onSuccess: onSignedIn, onError: () => setCode('') }),
     );
   }
 
@@ -247,7 +294,9 @@ function CodeStep({
         ? t('auth.login.code.locked', { minutes: minutesOf(login.error) })
         : reason === 'code-unreadable'
           ? t('auth.login.code.unreadable')
-          : undefined;
+          : reason === 'provider-late'
+            ? t('auth.login.code.late')
+            : undefined;
   return (
     <form ref={form} onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <CodeField

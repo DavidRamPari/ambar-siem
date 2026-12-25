@@ -75,7 +75,8 @@
         "wrong": "Ese código no es correcto. Espera el siguiente e inténtalo de nuevo.",
         "wrongRecovery": "Ese código de recuperación no es correcto o ya se usó.",
         "locked": "Demasiados códigos equivocados. Inténtalo de nuevo en {{minutes}} min o usa un código de recuperación.",
-        "unreadable": "Este servidor ya no puede leer los códigos de esta cuenta. Usa un código de recuperación o pide a un administrador que desactive tu segundo factor."
+        "unreadable": "Este servidor ya no puede leer los códigos de esta cuenta. Usa un código de recuperación o pide a un administrador que desactive tu segundo factor.",
+        "late": "Pasó demasiado tiempo. Vuelve atrás y empieza de nuevo."
       },
       "passkey": {
         "submit": "Entrar con una llave de acceso",
@@ -85,6 +86,15 @@
         "passkey-late": "Pasó demasiado tiempo. Inténtalo de nuevo.",
         "passkey-wrong": "No se pudo comprobar esa llave de acceso. Inténtalo de nuevo o usa tu contraseña.",
         "passkey-copied": "Esa llave de acceso se usó en otro dispositivo con una copia de ella, así que no abre tu cuenta. Entra con tu contraseña y quítala."
+      },
+      "provider": {
+        "submit": "Entrar con {{name}}",
+        "cancelled": "No se hizo nada en {{name}}. Inténtalo de nuevo o usa tu contraseña.",
+        "failed": "{{name}} no pudo decir quién eres. Inténtalo de nuevo. Si sigue igual, el motivo está en el log del servidor.",
+        "late": "Pasó demasiado tiempo, o empezó en otro navegador. Inténtalo de nuevo.",
+        "unlinked": "Esa cuenta de {{name}} no abre ninguna cuenta aquí. Entra con tu contraseña y conéctala en tu cuenta.",
+        "taken": "Esa cuenta de {{name}} ya abre otra cuenta aquí.",
+        "wait": "Demasiados intentos fallidos. Vuelve a intentarlo en unos minutos."
       }
     },
     "setup": {
@@ -252,6 +262,17 @@
       "passwordEnds": "Con otra contraseña también dejan de funcionar tus llaves de acceso, y hay que agregarlas de nuevo.",
       "secondFactorEnds": "Al activarlo dejan de funcionar tus llaves de acceso, porque se crearon solo con la contraseña. Agrégalas de nuevo después."
     },
+    "provider": {
+      "title": "Entrar con {{name}}",
+      "description": "Conecta esta cuenta con la que tienes en {{name}}, y entra con ella en lugar de tu contraseña de aquí.",
+      "linked": "Se abre con {{who}}.",
+      "since": "Conectada el {{date}}.",
+      "connect": "Conectarla",
+      "another": "Conectar otra",
+      "go": "Ir a {{name}}",
+      "end": "Desconectar",
+      "confirmEnd": "Sí, desconectarla"
+    },
     "sessions": {
       "title": "Dónde está abierta tu cuenta",
       "description": "Cada navegador donde entraste y no cerraste la sesión. Cierra lo que no conozcas, y después cambia tu contraseña.",
@@ -259,7 +280,10 @@
       "unknown": "Un navegador que no dice cuál es",
       "since": "Desde el {{since}}.",
       "sinceFrom": "Desde el {{since}}, con la dirección {{ip}}.",
-      "withPasskey": "Con una llave de acceso.",
+      "with": {
+        "passkey": "Con una llave de acceso.",
+        "provider": "Con la cuenta de tu organización."
+      },
       "lastSeen": "Se usó {{when}}.",
       "current": "Esta",
       "end": "Cerrarla",
@@ -456,6 +480,8 @@
         "auth_recovery_codes": "Códigos de recuperación nuevos",
         "auth_passkey_add": "Llave de acceso agregada",
         "auth_passkey_remove": "Llave de acceso quitada",
+        "auth_provider_link": "Cuenta conectada con el proveedor",
+        "auth_provider_unlink": "Cuenta desconectada del proveedor",
         "auth_sessions_end": "Sesiones propias cerradas desde otro lugar",
         "account_create": "Cuenta agregada",
         "account_update": "Cuenta cambiada",

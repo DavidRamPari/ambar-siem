@@ -75,7 +75,8 @@
         "wrong": "That code is not right. Wait for the next one and try again.",
         "wrongRecovery": "That recovery code is not right, or it was already used.",
         "locked": "Too many wrong codes. Try again in {{minutes}} min, or use a recovery code.",
-        "unreadable": "This server can no longer read the codes of this account. Use a recovery code, or ask an administrator to turn off your second factor."
+        "unreadable": "This server can no longer read the codes of this account. Use a recovery code, or ask an administrator to turn off your second factor.",
+        "late": "That took too long. Go back and begin again."
       },
       "passkey": {
         "submit": "Sign in with a passkey",
@@ -85,6 +86,15 @@
         "passkey-late": "That took too long. Try again.",
         "passkey-wrong": "That passkey could not be checked. Try again, or use your password.",
         "passkey-copied": "That passkey has been used in another device with a copy of it, so it does not open your account. Sign in with your password and remove it."
+      },
+      "provider": {
+        "submit": "Sign in with {{name}}",
+        "cancelled": "Nothing was done in {{name}}. Try again, or use your password.",
+        "failed": "{{name}} could not say who you are. Try again. If it goes on, the log of the server has the reason.",
+        "late": "That took too long, or it began in another browser. Try again.",
+        "unlinked": "That account of {{name}} opens no account here. Sign in with your password, and connect it in your account.",
+        "taken": "That account of {{name}} opens another account here already.",
+        "wait": "Too many failed attempts. Try again in some minutes."
       }
     },
     "setup": {
@@ -252,6 +262,17 @@
       "passwordEnds": "With another password your passkeys stop working too, and you add them again.",
       "secondFactorEnds": "When you turn it on your passkeys stop working, because they were made with the password alone. Add them again after it."
     },
+    "provider": {
+      "title": "Sign in with {{name}}",
+      "description": "Connect this account with the one that you have in {{name}}, and sign in with it in place of your password here.",
+      "linked": "It opens with {{who}}.",
+      "since": "Connected on {{date}}.",
+      "connect": "Connect it",
+      "another": "Connect another one",
+      "go": "Go to {{name}}",
+      "end": "Disconnect",
+      "confirmEnd": "Yes, disconnect it"
+    },
     "sessions": {
       "title": "Where your account is open",
       "description": "Each browser where you signed in and did not sign out. Close what you do not know, and then change your password.",
@@ -259,7 +280,10 @@
       "unknown": "A browser that does not say which it is",
       "since": "Since {{since}}.",
       "sinceFrom": "Since {{since}}, from {{ip}}.",
-      "withPasskey": "With a passkey.",
+      "with": {
+        "passkey": "With a passkey.",
+        "provider": "With the account of your organization."
+      },
       "lastSeen": "Last used {{when}}.",
       "current": "This one",
       "end": "Close it",
@@ -456,6 +480,8 @@
         "auth_recovery_codes": "New recovery codes",
         "auth_passkey_add": "Passkey added",
         "auth_passkey_remove": "Passkey removed",
+        "auth_provider_link": "Account connected with the provider",
+        "auth_provider_unlink": "Account disconnected from the provider",
         "auth_sessions_end": "Own sessions closed from another place",
         "account_create": "Account added",
         "account_update": "Account changed",

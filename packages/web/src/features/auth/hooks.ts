@@ -17,6 +17,7 @@ import {
 } from '@tanstack/react-query';
 import { ApiError, type QueryParams } from '../../api/client';
 import { IS_DEMO } from '../../demo/is-demo';
+import { leaveFor } from '../../lib/leave';
 import { makePasskey, signWithPasskey } from '../../lib/passkeys';
 import { authApi } from './api';
 import { reasonOf } from './reasons';
@@ -30,6 +31,7 @@ export const authKeys = {
   audit: (params: QueryParams) => ['auth', 'audit', params] as const,
   records: ['auth', 'records'] as const,
   passkeys: ['auth', 'passkeys'] as const,
+  provider: ['auth', 'provider'] as const,
   sessions: ['auth', 'sessions'] as const,
 };
 
@@ -74,6 +76,20 @@ export function useLogin() {
   });
 }
 
+/** The second step: the code, after the password or after coming back from the provider (S40). */
+export function useLoginCode(after: { username: string; password: string } | 'provider') {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) =>
+      after === 'provider'
+        ? authApi.finishWithProvider({ code })
+        : authApi.login({ ...after, code }),
+    onSuccess: (session) => {
+      queryClient.setQueryData(authKeys.session, session);
+    },
+  });
+}
+
 /** Signs in with a passkey (S40): the browser asks which one, and for the finger or the PIN. */
 export function usePasskeyLogin() {
   const queryClient = useQueryClient();
@@ -88,7 +104,7 @@ export function usePasskeyLogin() {
   });
 }
 
-/** What the sign-in page asks once: whether nobody can enter yet (S43), or with a passkey (S40). */
+/** What the sign-in page asks once: whether nobody can enter yet (S43), and how one can (S40). */
 export function useSetupState() {
   return useQuery({
     queryKey: authKeys.setup,
@@ -103,6 +119,7 @@ export function useSetUp() {
   const done = () =>
     queryClient.setQueryData(authKeys.setup, (state: SetupState | undefined) => ({
       passkeys: state?.passkeys ?? false,
+      provider: state?.provider ?? null,
       needed: false,
     }));
   return useMutation({
@@ -127,8 +144,8 @@ function useInvalidateDoors() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
-      [authKeys.keys('own'), authKeys.passkeys, authKeys.sessions].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
+      [authKeys.keys('own'), authKeys.passkeys, authKeys.provider, authKeys.sessions].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
       ),
     );
 }
@@ -181,6 +198,30 @@ export function useRemovePasskey() {
     mutationFn: authApi.removePasskey,
     // Also when it was not there any more.
     onSettled: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys }),
+  });
+}
+
+/** With which account of the provider one's own opens (S40). */
+export function useOwnProvider() {
+  return useQuery({
+    queryKey: authKeys.provider,
+    queryFn: ({ signal }) => authApi.ownProvider(signal),
+  });
+}
+
+/** Asks where to go, and leaves for there. */
+export function useLinkProvider() {
+  return useMutation({
+    mutationFn: authApi.linkProvider,
+    onSuccess: ({ url }) => leaveFor(url),
+  });
+}
+
+export function useUnlinkProvider() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.unlinkProvider,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: authKeys.provider }),
   });
 }
 

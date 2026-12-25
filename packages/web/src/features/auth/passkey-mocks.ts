@@ -1,9 +1,12 @@
-/** The passkeys of the mock API, and where each account is open (S40). */
+/** The passkeys of the mock API, the provider, and where each account is open (S40). */
 import {
   MAX_PASSKEYS_PER_ACCOUNT,
   passkeyCreateBodySchema,
   passkeyDraftBodySchema,
   passkeyLoginBodySchema,
+  providerCodeBodySchema,
+  providerLinkBodySchema,
+  type OwnProvider,
   type OwnSession,
   type Passkey,
   type PasskeyDraft,
@@ -12,9 +15,11 @@ import { HttpResponse, http } from 'msw';
 import { jsonBody, problem, validationProblem } from '../../mocks/respond';
 import {
   MOCK_USERNAME,
+  MOCK_WRONG_CODE,
   mockActor,
   mockConfirmed,
   mockConflict,
+  mockProvider,
   mockRefusal,
   mockSignIn,
   mockSignedIn,
@@ -23,6 +28,8 @@ import {
 
 /** What the mock asks to sign. */
 export const MOCK_CHALLENGE = 'bW9jay1jaGFsbGVuZ2U';
+/** Where the browser would go to say who it is. */
+export const MOCK_PROVIDER_URL = 'https://id.example/authorize?state=1';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -180,6 +187,56 @@ export function createPasskeyHandlers(audit: RecordAudit) {
       const { id, name } = found.passkey;
       audit({ actor: mockActor(), action: 'auth.passkey_remove', target: id, details: { name } });
       return new HttpResponse(null, { status: 204 });
+    }),
+
+    http.get('/api/auth/provider', () => {
+      if (!mockSignedIn()) return unauthorized();
+      const provider = mockProvider();
+      const shownAs = provider?.linked[mockActor()];
+      const answer: OwnProvider = {
+        provider: provider && {
+          name: provider.name,
+          linked:
+            shownAs === undefined
+              ? null
+              : {
+                  shownAs,
+                  since: new Date(Date.now() - 3 * DAY).toISOString(),
+                  lastUsedAt: new Date(Date.now() - 90 * MINUTE).toISOString(),
+                },
+        },
+      };
+      return HttpResponse.json(answer);
+    }),
+    http.post('/api/auth/provider/link', ({ request }) =>
+      mockConfirmed(request, providerLinkBodySchema, () =>
+        HttpResponse.json({ url: MOCK_PROVIDER_URL }),
+      ),
+    ),
+    http.delete('/api/auth/provider', () => {
+      if (!mockSignedIn()) return unauthorized();
+      const provider = mockProvider();
+      const actor = mockActor();
+      const shownAs = provider?.linked[actor];
+      if (provider === null || shownAs === undefined) {
+        return problem(404, 'Not Found', 'This account is not connected');
+      }
+      provider.linked = Object.fromEntries(
+        Object.entries(provider.linked).filter(([username]) => username !== actor),
+      );
+      const details = { provider: provider.name, as: shownAs };
+      audit({ actor, action: 'auth.provider_unlink', target: null, details });
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post('/api/auth/login/provider/code', async ({ request }) => {
+      const body = providerCodeBodySchema.safeParse(await jsonBody(request));
+      if (!body.success) return validationProblem(body.error);
+      if (body.data.code === MOCK_WRONG_CODE) {
+        return mockRefusal(401, 'code-wrong', 'The code is not right');
+      }
+      const [username] = Object.keys(mockProvider()?.linked ?? {});
+      if (username === undefined) return mockRefusal(401, 'provider-late', 'It took too long');
+      return HttpResponse.json(mockSignIn(username));
     }),
 
     http.get('/api/auth/sessions', () => list(state.sessions)),

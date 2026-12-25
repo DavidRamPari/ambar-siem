@@ -141,6 +141,8 @@ interface AccountsState {
   secondFactorFor: readonly Role[];
   /** Whether the sign-in page offers to enter with a passkey (S40). */
   passkeysOffered: boolean;
+  /** The provider of the organization, and the accounts that open with it, by their user name. */
+  provider: { name: string; linked: Record<string, string> } | null;
   /** Any password will do, and no code: in the demo on the web nobody knows them. */
   anyPassword: boolean;
   made: number;
@@ -182,6 +184,7 @@ function initialState(): AccountsState {
     signedIn: accountId(1),
     secondFactorFor: [],
     passkeysOffered: false,
+    provider: null,
     anyPassword: false,
     made: 10,
     people: [
@@ -236,6 +239,12 @@ export function askSecondFactorOf(roles: readonly Role[]): void {
 export function offerPasskeys(): void {
   state.passkeysOffered = true;
 }
+
+/** Tests: the configuration has a provider, and `linked` says who opens with whom of it (S40). */
+export function offerProvider(name: string, linked: Record<string, string> = {}): void {
+  state.provider = { name, linked };
+}
+export const mockProvider = () => state.provider;
 
 /** Tests: a server that was just installed, without any account (S43). */
 export function mockNewInstallation(): void {
@@ -429,6 +438,7 @@ export function createAccountHandlers(
       const answer: SetupState = {
         needed: state.people.length === 0,
         passkeys: state.passkeysOffered,
+        provider: state.provider?.name ?? null,
       };
       return HttpResponse.json(answer);
     }),
