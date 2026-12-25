@@ -88,6 +88,7 @@ export async function createSignedInSession(
       passwordVersion: account.passwordVersion,
       ip: null,
       userAgent: 'vitest',
+      signedInWith: 'password',
     }));
   if (started === undefined) throw new Error(`no session for ${username}`);
   const { token } = started;

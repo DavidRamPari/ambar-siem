@@ -1,6 +1,7 @@
 /**
- * One's own account (S32): who one is here, the password, the second factor and the keys of
- * one's programs (S41). It opens from the name at the foot of the menu, for every role.
+ * One's own account (S32): who one is here, the password, the second factor, the passkeys and
+ * where it is open (S40), and the keys of one's programs (S41). It opens from the name at the foot
+ * of the menu, for every role.
  */
 import { MAX_PASSWORD_LENGTH, type SessionInfo } from '@centinela/shared';
 import { ShieldCheck, ShieldOff } from 'lucide-react';
@@ -13,8 +14,10 @@ import { PasswordField } from '../../components/ui/PasswordField';
 import { useToasts } from '../../components/ui/toast-context';
 import { useDocumentTitle } from '../../lib/document-title';
 import { useSingleFlight } from '../../lib/single-flight';
-import { useKeys, useSecondFactor, useSession } from './hooks';
+import { useKeys, usePasskeys, useSecondFactor, useSession } from './hooks';
 import { OwnKeys } from './Keys';
+import { OwnSessions } from './OwnSessions';
+import { OwnPasskeys } from './Passkeys';
 import { PasswordForm, RequestProblem } from './PasswordForm';
 import { RecoveryCodes } from './RecoveryCodes';
 import { CodeField, SecondFactorSetup } from './SecondFactorSetup';
@@ -32,20 +35,26 @@ export default function AccountPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <Who session={session.data} />
           <SecondFactorPanel session={session.data} />
+          <OwnPasskeys session={session.data} />
         </div>
-        <Panel title={t('auth.account.password.title')}>
-          {session.data.origin === 'configuration' ? (
-            <p className="text-fg">{t('auth.account.password.inConfiguration')}</p>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <EndsKeys>{t('auth.keys.passwordEnds')}</EndsKeys>
-              <PasswordForm
-                session={session.data}
-                onDone={() => push({ title: t('auth.account.password.done') })}
-              />
-            </div>
-          )}
-        </Panel>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel title={t('auth.account.password.title')}>
+            {session.data.origin === 'configuration' ? (
+              <p className="text-fg">{t('auth.account.password.inConfiguration')}</p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <AlsoEnds passkeys={t('auth.passkeys.passwordEnds')}>
+                  {t('auth.keys.passwordEnds')}
+                </AlsoEnds>
+                <PasswordForm
+                  session={session.data}
+                  onDone={() => push({ title: t('auth.account.password.done') })}
+                />
+              </div>
+            )}
+          </Panel>
+          <OwnSessions />
+        </div>
       </div>
       <div className="mt-4">
         <OwnKeys session={session.data} />
@@ -54,12 +63,18 @@ export default function AccountPage() {
   );
 }
 
-/** What is said before something that ends the keys of one's own programs, if there are any. */
-function EndsKeys({ children }: { children: ReactNode }) {
+/** What is said before something that ends one's passkeys and one's keys, if there are any. */
+function AlsoEnds({ passkeys, children }: { passkeys: string; children: ReactNode }) {
+  const own = usePasskeys();
   const keys = useKeys('own');
-  return keys.data?.items.some((key) => key.ended === null) ? (
-    <p className="text-fg">{children}</p>
-  ) : null;
+  return (
+    <>
+      {own.data && own.data.items.length > 0 ? <p className="text-fg">{passkeys}</p> : null}
+      {keys.data?.items.some((key) => key.ended === null) ? (
+        <p className="text-fg">{children}</p>
+      ) : null}
+    </>
+  );
 }
 
 function Who({ session }: { session: SessionInfo }) {
@@ -157,7 +172,9 @@ function SecondFactorPanel({ session }: { session: SessionInfo }) {
       ) : (
         <div className="flex flex-col gap-3">
           <p className="text-fg">{t('auth.account.secondFactor.off')}</p>
-          <EndsKeys>{t('auth.keys.secondFactorEnds')}</EndsKeys>
+          <AlsoEnds passkeys={t('auth.passkeys.secondFactorEnds')}>
+            {t('auth.keys.secondFactorEnds')}
+          </AlsoEnds>
           <Button
             variant="primary"
             icon={ShieldCheck}

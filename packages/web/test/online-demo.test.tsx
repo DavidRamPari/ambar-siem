@@ -145,6 +145,7 @@ describe('the demo on the web', () => {
         'actions',
         'destinations',
         'accounts',
+        'auth/passkeys',
         'hosts',
         'searches',
         'indicators/lists',

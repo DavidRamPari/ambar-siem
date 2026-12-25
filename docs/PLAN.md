@@ -1213,6 +1213,30 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
 
+## S40 — Passkeys and sessions
+
+**Depends on.** S32 for the accounts and S41 for the keys, whose rules it shares ([decisions/S40.md](decisions/S40.md)).
+
+**Owns.** `auth/webauthn.ts`, `challenges.ts`, `passkeys.ts`, `passkeys-router.ts`, `sessions-router.ts` and `confirm.ts` in `packages/server/src/`; migration 030; `packages/shared/src/passkeys.ts`; `Passkeys.tsx`, `OwnSessions.tsx` and `lib/passkeys.ts` in the dashboard; their tests; and `docs/decisions/S40.md`.
+
+**Goal.** Whoever signs in writes nothing that somebody else could ask for, and knows where their account is open.
+
+**Build.**
+
+1. Passkeys: made in one's own account, with the password and the code again, and removed there.
+2. Signing in with one, without a user name, a password or a code.
+3. The sessions of one's own account, with the browser, the address and how they began, to end one or all the others.
+
+**Acceptance.**
+
+- What Chrome gives a page is read as it is, with each algorithm, and with any bit changed it opens nothing.
+- What a passkey signed opens the account once, in the page where it was made and in five minutes.
+- A passkey ends with everything that ends a key, and does not take the place of the second factor where it is asked for.
+- Nobody sees nor ends the sessions of somebody else.
+- No gate drops.
+
+**Not in S40 yet.** Signing in with Google and Microsoft.
+
 ## S41 — Hardening
 
 **Depends on.** S6, S17, S32, S33 and S34, for what is sealed and written ([decisions/S41.md](decisions/S41.md)).

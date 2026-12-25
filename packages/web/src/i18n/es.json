@@ -76,6 +76,15 @@
         "wrongRecovery": "Ese código de recuperación no es correcto o ya se usó.",
         "locked": "Demasiados códigos equivocados. Inténtalo de nuevo en {{minutes}} min o usa un código de recuperación.",
         "unreadable": "Este servidor ya no puede leer los códigos de esta cuenta. Usa un código de recuperación o pide a un administrador que desactive tu segundo factor."
+      },
+      "passkey": {
+        "submit": "Entrar con una llave de acceso",
+        "cancelled": "No se firmó nada. Inténtalo de nuevo o usa tu contraseña.",
+        "unusable": "Este navegador no pudo usar una llave de acceso aquí. Usa tu contraseña.",
+        "passkey-unknown": "Esa llave de acceso no abre ninguna cuenta aquí. Se quitó, o terminó con un cambio de contraseña. Entra con tu contraseña y agrégala de nuevo.",
+        "passkey-late": "Pasó demasiado tiempo. Inténtalo de nuevo.",
+        "passkey-wrong": "No se pudo comprobar esa llave de acceso. Inténtalo de nuevo o usa tu contraseña.",
+        "passkey-copied": "Esa llave de acceso se usó en otro dispositivo con una copia de ella, así que no abre tu cuenta. Entra con tu contraseña y quítala."
       }
     },
     "setup": {
@@ -143,7 +152,7 @@
     },
     "account": {
       "title": "Tu cuenta",
-      "description": "Quién eres aquí, tu contraseña, tu segundo factor y las claves de tus programas.",
+      "description": "Quién eres aquí, cómo entras, dónde está abierta tu cuenta y las claves de tus programas.",
       "who": "Quién eres",
       "name": "Nombre",
       "role": "Qué puedes hacer",
@@ -212,6 +221,50 @@
         "turnedOn": "El segundo factor está activo.",
         "turnedOff": "El segundo factor está inactivo."
       }
+    },
+    "passkeys": {
+      "title": "Llaves de acceso",
+      "description": "Entra con tu huella, tu cara o el PIN de tu dispositivo, sin contraseña ni código. Una llave de acceso solo funciona en la página verdadera, así que nadie puede robarla con una falsa.",
+      "add": "Agregar una llave de acceso",
+      "name": "Cómo llamarla",
+      "make": "Crearla",
+      "next": "Después tu navegador pide tu huella, tu cara o tu PIN.",
+      "added": "La llave de acceso está lista. Ya puedes entrar con ella.",
+      "since": "Creada el {{date}}.",
+      "used": "Se usó {{when}}.",
+      "neverUsed": "Todavía no se usó.",
+      "synced": "Está en todos tus dispositivos.",
+      "single": "Solo está en el dispositivo donde la creaste.",
+      "elsewhere": "Solo funciona en {{address}}.",
+      "remove": "Quitar",
+      "removeLabel": "Quitar la llave de acceso \"{{name}}\"",
+      "confirmRemove": "Sí, quitarla",
+      "confirmRemoveLabel": "Sí, quitar la llave de acceso \"{{name}}\"",
+      "cannot": {
+        "address": "No hay cuando esta página se abre con una dirección de números: una llave de acceso se crea para un nombre, como siem.empresa.lan.",
+        "browser": "No hay en este navegador, o esta página no está abierta con HTTPS."
+      },
+      "problems": {
+        "cancelled": "No se creó ninguna llave de acceso. Se canceló, pasó demasiado tiempo o el navegador no confía en el certificado de esta página.",
+        "exists": "Este dispositivo ya tiene una llave de acceso de tu cuenta.",
+        "unusable": "Este navegador no pudo crear una llave de acceso aquí."
+      },
+      "passwordEnds": "Con otra contraseña también dejan de funcionar tus llaves de acceso, y hay que agregarlas de nuevo.",
+      "secondFactorEnds": "Al activarlo dejan de funcionar tus llaves de acceso, porque se crearon solo con la contraseña. Agrégalas de nuevo después."
+    },
+    "sessions": {
+      "title": "Dónde está abierta tu cuenta",
+      "description": "Cada navegador donde entraste y no cerraste la sesión. Cierra lo que no conozcas, y después cambia tu contraseña.",
+      "name": "{{browser}} en {{system}}",
+      "unknown": "Un navegador que no dice cuál es",
+      "since": "Desde el {{since}}.",
+      "sinceFrom": "Desde el {{since}}, con la dirección {{ip}}.",
+      "withPasskey": "Con una llave de acceso.",
+      "lastSeen": "Se usó {{when}}.",
+      "current": "Esta",
+      "end": "Cerrarla",
+      "endLabel": "Cerrar {{name}}, abierta desde el {{since}}",
+      "endOthers": "Cerrar todas menos esta"
     },
     "keys": {
       "title": "Claves para programas",
@@ -331,7 +384,9 @@
         "configuration": "Esa cuenta se cambia en la configuración del servidor.",
         "second-factor-required": "Este servidor pide un segundo factor.",
         "last-administrator": "Nadie más podría entrar como administrador.",
-        "too-many-keys": "Hay 10 claves que funcionan y no puede haber más. Termina una primero."
+        "too-many-keys": "Hay 10 claves que funcionan y no puede haber más. Termina una primero.",
+        "too-many-passkeys": "Hay 10 llaves de acceso, y no puede haber más. Quita una primero.",
+        "passkey-taken": "Esa llave de acceso ya es de una cuenta."
       }
     },
     "security": {
@@ -399,6 +454,9 @@
         "auth_second_factor_on": "Segundo factor activado",
         "auth_second_factor_off": "Segundo factor desactivado",
         "auth_recovery_codes": "Códigos de recuperación nuevos",
+        "auth_passkey_add": "Llave de acceso agregada",
+        "auth_passkey_remove": "Llave de acceso quitada",
+        "auth_sessions_end": "Sesiones propias cerradas desde otro lugar",
         "account_create": "Cuenta agregada",
         "account_update": "Cuenta cambiada",
         "account_password": "Contraseña temporal dada",

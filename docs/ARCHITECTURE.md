@@ -2016,6 +2016,28 @@ CREATE TABLE api_keys (
 
 A key works while it is not revoked, its days are not over, its account is not disabled and `password_version` is the one of the account. Nothing has to be written for any of the last three, so there is no moment in which it still works. Disabling an account also revokes its keys: enabling it again does not bring them back.
 
+### 8.21 Passkeys (S40, migration 030)
+
+```sql
+CREATE TABLE passkeys (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,
+  account_id uuid NOT NULL,
+  name text NOT NULL,
+  credential_id bytea NOT NULL UNIQUE, -- how the browser calls it
+  public_key bytea NOT NULL,           -- SPKI
+  algorithm integer NOT NULL,          -- of COSE: -7, -8 or -257
+  origin text NOT NULL,                -- the only address where it works
+  sign_count bigint NOT NULL,          -- how many times it said that it had signed
+  synced boolean NOT NULL,             -- it can be in more devices than one
+  password_version integer NOT NULL,   -- the password of the account when it was made
+  created_at timestamptz NOT NULL, last_used_at timestamptz,
+  PRIMARY KEY (tenant_id, id)
+);
+CREATE TABLE spent_challenges (hash bytea PRIMARY KEY, expires_at timestamptz NOT NULL);
+```
+
+With all of it nobody can sign in: it has only public halves. `password_version` does what it does in a session and in a key. The migration also gives each session an `id`, to end it from another one, and `signed_in_with`.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -2090,13 +2112,22 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/archive/restore` | bring days back | body `{ from, to, keepDays }`, at most 400 days, to stay 1 to 365; `404` when the archive has none of them, `409` when the server keeps no archive | `202` with `ArchiveResponse` |
 | `POST /api/archive/release` | let them go before their time, or stop them from coming | body `{ from, to }` | `ArchiveResponse` |
 | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password, code? }`; `401` says in the `path` of its errors when it is the code that is missing or not right (S32, §12.1) | `SessionInfo` (`204` for logout): the account, its role and what it has to do first |
-| `GET /api/auth/setup` | whether nobody can enter yet (S43, §12.1) | — | `{ needed }` |
+| `POST /api/auth/login/passkey/challenge` | what a passkey has to sign (S40, §12.3) | — | `{ challenge }`, good once and for five minutes |
+| `POST /api/auth/login/passkey` | sign in with it | body `{ credentialId, clientData, authenticatorData, signature }`, in base64url; `401` says in the `path` of its errors why: `passkey-unknown`, `passkey-late`, `passkey-wrong` or `passkey-copied` | `SessionInfo` |
+| `GET /api/auth/setup` | what the sign-in page has to know: whether nobody can enter yet (S43, §12.1), and whether somebody has a passkey | — | `{ needed, passkeys }` |
 | `POST /api/auth/setup` | create the first administrator, and sign in | body `{ code, username, name?, password }`; `403` when the code is not the one of `SETUP_CODE`, counted like a wrong password, and `409` once there is an administrator | `201 SessionInfo` |
 | `POST /api/auth/password` | another password for one's own account (S32) | body `{ current, password }`; `400` with why it is not taken, `409` for the account of the configuration | `SessionInfo`, of a new session |
 | `POST /api/auth/second-factor/draft` | a secret for an authenticator app; keeps nothing (S32) | body `{ password }` | `{ secret, uri, draft }` |
 | `POST /api/auth/second-factor` | turn the second factor on, or change the phone | body `{ draft, code }` | `{ codes }`, ten recovery codes, once |
 | `POST /api/auth/second-factor/off` | turn it off | body `{ password, code }`; `409` where the configuration asks for it | `204` |
 | `POST /api/auth/recovery-codes` | other recovery codes in the place of those of before | body `{ password }` | `{ codes }` |
+| `GET /api/auth/passkeys` | one's own passkeys (S40, §12.3) | — | `{ items: Passkey[] }`, the newest first |
+| `POST /api/auth/passkeys/draft` | what the browser needs to make one; keeps nothing | body `{ password, code? }`; the code for accounts with the second factor | `{ challenge, user, exclude }` |
+| `POST /api/auth/passkeys` | keep the one that the browser made | body `{ name, credentialId, clientData, authenticatorData, publicKey, algorithm }`; `400` when it is not right or came late, `409` past 10 | `201 Passkey` |
+| `DELETE /api/auth/passkeys/:id` | remove one | — | `204` |
+| `GET /api/auth/sessions` | where one's own account is open (S40) | — | `{ items: OwnSession[] }`, the one that asks first |
+| `POST /api/auth/sessions/:id/end` | end one of them, with its live alerts | — | `204` |
+| `POST /api/auth/sessions/end-others` | end all but the one that asks | — | `{ ended }`, how many there were |
 | `GET /api/auth/keys` | the keys of one's own programs (S41, §12.2) | — | `{ items: ApiKey[] }`: those that work and those that ended in the last 30 days, never their secrets |
 | `POST /api/auth/keys` | make one | body `{ password, code?, name, role: 'viewer' or 'analyst', days: 30, 90, 180 or 365 }`; the code for accounts with the second factor; `403` for more than the role of the account, `409` past 10 that work | `201 { key: ApiKey, secret }` (secret shown once) |
 | `POST /api/auth/keys/:id/revoke` | end one of one's own | — | `ApiKey` |
@@ -2153,7 +2184,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
 | `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/keys`, `POST /api/keys/:id/revoke`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `GET /api/audit/check`, `POST /api/audit/check`, `POST /api/audit/accept`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
 
-`GET /api/health`, `POST /api/auth/login` and `/api/auth/setup` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
+`GET /api/health`, `/api/auth/login` with what is under it, and `/api/auth/setup` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
 Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case); of its tasks and actions (S36), `too-many-tasks`, `action-off`, `action-changed`, `asked-already`, `not-waiting` or `own-request`. When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` (with the alerts that it closed and the requests for an action that it said no to) and `case.reopen`, with the number of the case; `case.task`; and of an action `action.ask`, `action.approve` and `action.reject`, with the run, its target and who asked for it, and `action.run`, of nobody, with what came of it.
 
@@ -2167,7 +2198,7 @@ Connectors (S17, §2.6): every route is behind the dashboard session, and change
 
 **While the database cannot be used** (S46): any request that needs it is answered `503` with `Retry-After: 10`, whatever the reason: it is starting, its disk is full, it has no connection left or nobody can reach it (`db/away.ts`). A shipper keeps its events with a `503`, and there are some that drop what was answered with a `500`. That one is left for what nobody expected. Its `errors` name the path `database`, and with that the dashboard says that it is the database, also in the sign-in page, where the other `503` is a server that is busy checking passwords.
 
-Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /api/metrics` (bearer tokens), `POST /api/auth/login` and `/api/auth/setup` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
+Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /api/metrics` (bearer tokens), `/api/auth/login` with what is under it, and `/api/auth/setup` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
 
 **`POST /api/ingest` in detail (S11).** One request carries one source and one host. The checks run in this order, and every one before the body answers without reading it:
 
@@ -2227,7 +2258,7 @@ Either way somebody can always enter: the last administrator who can cannot be d
 
 **What waits.** `LOGIN_MAX_FAILURES` failures of an address as one account lock the two for `LOGIN_LOCKOUT_MINUTES`, and four times as many as any account lock the address; signing in clears only the first count. An IPv6 client is its /56 network and not its address, here and in every limit per client (S41). Wrong codes are counted for the account, because whoever types them knows its password: after five in a row it waits 15 minutes, twice as long each time up to a day, and a recovery code still works. Tries that come at the same moment are as many as one after another: a code is counted before it is compared, and a password looks at the lock again when its check ends (S32-14).
 
-**What ends a session.** Signing out, another password, a second factor turned on, the account disabled, two hours without requests or twelve in all. The live stream of alerts ends with it.
+**What ends a session.** Signing out, its owner from another one (§12.3), another password, a second factor turned on, the account disabled, two hours without requests or twelve in all. The live stream of alerts ends with it.
 
 **For the day that nobody can enter:** `npm run accounts` in the server, or `./deploy/ambar accounts` where the installer put it.
 
@@ -2249,7 +2280,29 @@ A program asks the API with `Authorization: Bearer amb_…`, a key of 256 random
 
 **What is written down.** What a program changes is in the audit log with the name of the account and, in `details.key`, that of the key. The history of a case says it too, in the `key` of each entry.
 
-### 12.3 The rest
+### 12.3 Passkeys (S40)
+
+A passkey is a pair of keys that a device or a password manager makes for one web page and one account. The server keeps the public half. To sign in, the device asks for a finger, a face or a PIN and signs what the server gave it, so whoever does it has the device and is its owner: there is no password nor code (WebAuthn, level 3).
+
+**What it adds to the second factor.** A code can be written in a page that only looks like this one, and is good for some seconds. A passkey is not offered in another page, and what it signs says in which one it was.
+
+**Making one** takes the password again, and a code when the account has the second factor, as with the keys (§12.2). Ten at most for each account. The browser makes it so that it can be found without a user name (`residentKey: required`) and always asks who it is (`userVerification: required`).
+
+**The address.** Ámbar does not know its own name, so a passkey is good for the page where it was made: its origin, with HTTPS (or `localhost`) and the port, is written with it, and from then on it has to be the same. No browser makes one for an address of numbers. With another name of the server they stop working, and each person adds them again.
+
+**What is checked** (`packages/server/src/auth/webauthn.ts`): that it was asked to sign in and not to be made, that the page is the one of the passkey and is not inside of another, that the challenge is of here, for this, of the last five minutes and not used before, that the passkey is for that name, that somebody was there and it knew who, and the signature, with ES256, Ed25519 or RS256. The attestation, with which a device says who made it, is neither asked for nor read.
+
+**The challenge.** Anybody can ask for one, so nothing is kept of those that are given: it is sealed with what it is for and until when, under a key derived from `SESSION_SECRET`. The ones that a passkey signed are written in `spent_challenges` until they are too old.
+
+**One that was copied.** Some passkeys count how many times they have signed. When one says fewer than before, or as many, there are two of it, and it opens nothing.
+
+**It does not take the place of the second factor.** The password is still another door. Where the configuration asks for a second factor (§12.1), whoever signs in with a passkey turns it on too.
+
+**What ends them all**: another password, the account disabled, and the second factor turned on for the first time, since whoever only knew the password could have made one. One is removed by its owner, in their account.
+
+**Where an account is open.** Each person sees their sessions, with the address, the browser and how each one began, and ends one or all the others.
+
+### 12.4 The rest
 
 - Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); server → destinations of the notifications (S34: outbound TLS, or plain HTTP inside a private network, to the addresses that an administrator wrote); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
 - Connectors (S17, §2.6): what a source answers is untrusted like a log line. Every answer is checked with zod, cut at a size limit and given a deadline, and a blob is also limited in the values it may hold before it is parsed; a redirect is never followed; a URL it hands back gets the bearer token only inside the tenant's feed on `manage.office.com`; error messages are Centinela's words with codes checked by pattern, never the source's text. Credentials are sealed with AES-256-GCM under a key derived from `CONNECTOR_SECRET_KEY`, bound to their row, and never leave the server: no API answer, log line, error or audit row carries them. Polling runs on the wall clock outside the detection engine, and the network work never holds the pipeline's queue.

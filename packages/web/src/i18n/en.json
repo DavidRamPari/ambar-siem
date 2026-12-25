@@ -76,6 +76,15 @@
         "wrongRecovery": "That recovery code is not right, or it was already used.",
         "locked": "Too many wrong codes. Try again in {{minutes}} min, or use a recovery code.",
         "unreadable": "This server can no longer read the codes of this account. Use a recovery code, or ask an administrator to turn off your second factor."
+      },
+      "passkey": {
+        "submit": "Sign in with a passkey",
+        "cancelled": "Nothing was signed. Try again, or use your password.",
+        "unusable": "This browser could not use a passkey here. Use your password.",
+        "passkey-unknown": "That passkey opens no account here. It was removed, or it ended with a change of password. Sign in with your password and add it again.",
+        "passkey-late": "That took too long. Try again.",
+        "passkey-wrong": "That passkey could not be checked. Try again, or use your password.",
+        "passkey-copied": "That passkey has been used in another device with a copy of it, so it does not open your account. Sign in with your password and remove it."
       }
     },
     "setup": {
@@ -143,7 +152,7 @@
     },
     "account": {
       "title": "Your account",
-      "description": "Who you are here, your password, your second factor and the keys of your programs.",
+      "description": "Who you are here, how you sign in, where your account is open and the keys of your programs.",
       "who": "Who you are",
       "name": "Name",
       "role": "What you can do",
@@ -212,6 +221,50 @@
         "turnedOn": "The second factor is on.",
         "turnedOff": "The second factor is off."
       }
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Sign in with your finger, your face or the PIN of your device, without a password nor a code. A passkey only works in the real page, so nobody can steal it with a false one.",
+      "add": "Add a passkey",
+      "name": "What to call it",
+      "make": "Make it",
+      "next": "Then your browser asks for your finger, your face or your PIN.",
+      "added": "The passkey is ready. You can sign in with it.",
+      "since": "Made on {{date}}.",
+      "used": "Last used {{when}}.",
+      "neverUsed": "Not used yet.",
+      "synced": "It is in all your devices.",
+      "single": "It is only in the device where you made it.",
+      "elsewhere": "It only works in {{address}}.",
+      "remove": "Remove",
+      "removeLabel": "Remove the passkey \"{{name}}\"",
+      "confirmRemove": "Yes, remove it",
+      "confirmRemoveLabel": "Yes, remove the passkey \"{{name}}\"",
+      "cannot": {
+        "address": "There are none when this page is opened with an address of numbers: a passkey is made for a name, such as siem.company.lan.",
+        "browser": "There are none in this browser, or this page is not open with HTTPS."
+      },
+      "problems": {
+        "cancelled": "No passkey was made. It was cancelled, it took too long, or the browser does not trust the certificate of this page.",
+        "exists": "This device has a passkey of your account already.",
+        "unusable": "This browser could not make a passkey here."
+      },
+      "passwordEnds": "With another password your passkeys stop working too, and you add them again.",
+      "secondFactorEnds": "When you turn it on your passkeys stop working, because they were made with the password alone. Add them again after it."
+    },
+    "sessions": {
+      "title": "Where your account is open",
+      "description": "Each browser where you signed in and did not sign out. Close what you do not know, and then change your password.",
+      "name": "{{browser}} on {{system}}",
+      "unknown": "A browser that does not say which it is",
+      "since": "Since {{since}}.",
+      "sinceFrom": "Since {{since}}, from {{ip}}.",
+      "withPasskey": "With a passkey.",
+      "lastSeen": "Last used {{when}}.",
+      "current": "This one",
+      "end": "Close it",
+      "endLabel": "Close {{name}}, open since {{since}}",
+      "endOthers": "Close all but this one"
     },
     "keys": {
       "title": "Keys for programs",
@@ -331,7 +384,9 @@
         "configuration": "That account is changed in the configuration of the server.",
         "second-factor-required": "This server asks for a second factor.",
         "last-administrator": "Nobody else could enter as an administrator.",
-        "too-many-keys": "There are 10 keys that work, and there cannot be more. End one first."
+        "too-many-keys": "There are 10 keys that work, and there cannot be more. End one first.",
+        "too-many-passkeys": "There are 10 passkeys, and there cannot be more. Remove one first.",
+        "passkey-taken": "That passkey is of an account already."
       }
     },
     "security": {
@@ -399,6 +454,9 @@
         "auth_second_factor_on": "Second factor turned on",
         "auth_second_factor_off": "Second factor turned off",
         "auth_recovery_codes": "New recovery codes",
+        "auth_passkey_add": "Passkey added",
+        "auth_passkey_remove": "Passkey removed",
+        "auth_sessions_end": "Own sessions closed from another place",
         "account_create": "Account added",
         "account_update": "Account changed",
         "account_password": "Temporary password given",

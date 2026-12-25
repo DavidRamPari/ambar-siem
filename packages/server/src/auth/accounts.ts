@@ -22,6 +22,7 @@ import type { Pool } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { endKeys } from './api-keys.js';
 import type { Queryable } from './audit.js';
+import { removePasskeys } from './passkeys.js';
 
 /** What a temporary password is good for: the first sign-in, within a week. */
 export const TEMPORARY_PASSWORD_MS = 7 * 24 * 60 * 60 * 1000;
@@ -334,6 +335,7 @@ export async function updateAccount(
     await endSessions(client, id);
     // For good: enabling the account again does not bring them back.
     await endKeys(client, id);
+    await removePasskeys(client, id);
   }
   return { ok: true, before, account: accountFromRow(row) };
 }
@@ -362,6 +364,7 @@ export async function writePassword(
   const row = rows[0];
   if (row === undefined) throw new Error('password update returned no row');
   await endSessions(client, id);
+  await removePasskeys(client, id);
   return { ok: true, account: accountFromRow(row) };
 }
 

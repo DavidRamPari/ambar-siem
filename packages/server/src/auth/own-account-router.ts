@@ -26,13 +26,12 @@ import {
   type RecoveryCodes,
   type SecondFactorDraft,
 } from '@centinela/shared';
-import express, { Router, type Request } from 'express';
+import express, { Router } from 'express';
 import type { Pool } from 'pg';
 import type { Config } from '../config.js';
 import { withTransaction } from '../db/sql.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { checkAccountPassword } from './account-password.js';
 import {
   accountById,
   endSessions,
@@ -40,15 +39,15 @@ import {
   writePassword,
   writeRecoveryCodes,
   writeSecondFactor,
-  type SignInAccount,
 } from './accounts.js';
 import { createKey, endKeys, listKeys } from './api-keys.js';
 import { recordAudit } from './audit.js';
 import { conflict } from './conflicts.js';
+import type { Confirmations } from './confirm.js';
 import { authOf, needsSecondFactor, originOf, type SessionGuard } from './guard.js';
 import { answerRevoked } from './keys-router.js';
+import { removePasskeys } from './passkeys.js';
 import { refusePassword, type PasswordWork } from './password.js';
-import { lockedOut, type Refusals } from './refusals.js';
 import { createSessionStarter, sessionInfo } from './router.js';
 import type { SecondFactors } from './second-factor.js';
 import type { SessionStore } from './sessions.js';
@@ -61,14 +60,14 @@ export interface OwnAccountRouterOptions {
   pool: Pool;
   sessions: SessionStore;
   guard: SessionGuard;
-  refusals: Refusals;
   passwords: PasswordWork;
   secondFactors: SecondFactors;
   streams: SessionStreams;
+  confirmations: Confirmations;
 }
 
 export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router {
-  const { config, pool, guard, refusals, passwords, secondFactors, streams } = options;
+  const { config, pool, guard, passwords, secondFactors, streams, confirmations } = options;
   const router = Router();
   const startSession = createSessionStarter(options);
   /** Before the body is read: the session, also while the account has something to do first. */
@@ -78,57 +77,13 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
     express.json({ limit: BODY_LIMIT }),
   ];
 
-  /** The account of the request, once `password` is the one it has. */
-  async function confirm(
-    req: Request,
-    { id, username }: { id: string; username: string },
-    password: string,
-  ): Promise<SignInAccount> {
-    refusals.check(req, username);
-    const account = await accountById(pool, id);
-    const passwordOk = await checkAccountPassword(options, account, password);
-    // Those that were sent with this one may have failed while it was checked.
-    refusals.check(req, username);
-    if (account !== undefined && passwordOk) {
-      refusals.clear(req, username);
-      return account;
-    }
-    const answer = new HttpError(403, 'That is not your password', [
-      { path: 'password-wrong', message: 'write the one that you sign in with' },
-    ]);
-    return refusals.refuse(req, username, answer, { reason: 'confirm' });
-  }
-
-  /** The same, with a code of the second factor for the accounts that have it. */
-  async function confirmBoth(
-    req: Request,
-    signedIn: { id: string; username: string },
-    password: string,
-    code: string | undefined,
-  ): Promise<SignInAccount> {
-    const account = await confirm(req, signedIn, password);
-    if (account.secondFactor === null) return account;
-    if (code === undefined) {
-      throw new HttpError(403, 'A code of the second factor is needed', [
-        { path: 'code-needed', message: 'send it as "code"' },
-      ]);
-    }
-    const checked = await secondFactors.check(pool, account, code);
-    if (checked.ok) return account;
-    if (checked.reason === 'code-locked') throw lockedOut(checked.retryAfterMs, checked.reason);
-    const answer = new HttpError(403, 'The code is not right', [
-      { path: checked.reason, message: 'try with the next one, or with a recovery code' },
-    ]);
-    return refusals.refuse(req, account.username, answer, { reason: checked.reason });
-  }
-
   router.post('/auth/password', ...own, async (req, res) => {
     const { account: signedIn } = authOf(res).session;
     if (signedIn.origin === 'configuration') {
       throw conflict('configuration', 'its password is in ADMIN_PASSWORD_HASH');
     }
     const { current, password } = validate(passwordBodySchema, req.body, 'body');
-    const { id, username } = await confirm(req, signedIn, current);
+    const { id, username } = await confirmations.confirm(req, signedIn, current);
     refusePassword(password, { username, current });
     const passwordHash = await passwords.hash(password);
     await withTransaction(pool, async (client) => {
@@ -141,14 +96,14 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
     });
     streams.endAccount(id);
     const account = await accountById(pool, id);
-    const session = account && (await startSession(req, res, account));
+    const session = account && (await startSession(req, res, account, 'password'));
     if (session === undefined) throw new HttpError(401, 'Sign in to continue');
     res.json(await sessionInfo(pool, session, config.secondFactor));
   });
 
   router.post('/auth/second-factor/draft', ...own, async (req, res) => {
     const { password } = validate(confirmBodySchema, req.body, 'body');
-    const account = await confirm(req, authOf(res).session.account, password);
+    const account = await confirmations.confirm(req, authOf(res).session.account, password);
     const response: SecondFactorDraft = secondFactors.draft(account);
     res.json(response);
   });
@@ -168,7 +123,10 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
       await writeSecondFactor(client, id, { ...accepted, codes: hashes });
       await endSessions(client, id, session.idHash);
       // Whoever only knew the password could have made one.
-      if (!session.account.secondFactor) await endKeys(client, id);
+      if (!session.account.secondFactor) {
+        await endKeys(client, id);
+        await removePasskeys(client, id);
+      }
       await recordAudit(client, {
         actor: username,
         action: 'auth.second_factor_on',
@@ -186,7 +144,7 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
       throw conflict('second-factor-required', 'REQUIRE_SECOND_FACTOR asks for it');
     }
     const { password, code } = validate(secondFactorOffBodySchema, req.body, 'body');
-    const account = await confirmBoth(req, signedIn, password, code);
+    const account = await confirmations.confirmBoth(req, signedIn, password, code);
     if (account.secondFactor !== null) {
       await withTransaction(pool, async (client) => {
         await removeSecondFactor(client, account.id);
@@ -202,7 +160,7 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
 
   router.post('/auth/recovery-codes', ...own, async (req, res) => {
     const { password } = validate(confirmBodySchema, req.body, 'body');
-    const account = await confirm(req, authOf(res).session.account, password);
+    const account = await confirmations.confirm(req, authOf(res).session.account, password);
     if (account.secondFactor === null) throw new HttpError(409, 'The second factor is off');
     const { codes, hashes } = secondFactors.recoveryCodes(account.id);
     await withTransaction(pool, async (client) => {
@@ -233,7 +191,7 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
         { path: 'role', message: 'a key does no more than its account' },
       ]);
     }
-    const account = await confirmBoth(req, signedIn, password, code);
+    const account = await confirmations.confirmBoth(req, signedIn, password, code);
     const made: ApiKeyCreated | null = await withTransaction(pool, async (client) => {
       const created = await createKey(client, account, wanted);
       if (created !== null) {

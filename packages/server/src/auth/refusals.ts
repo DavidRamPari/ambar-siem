@@ -24,10 +24,13 @@ export function lockedOut(retryAfterMs: number, reason?: SignInReason): HttpErro
 export interface Refusals {
   /** Throws when the client has to wait, or has to as `username`. */
   check(req: Request, username?: string): void;
-  /** Counts the failure and writes it down; throws `answer`, or that they have to wait now. */
+  /**
+   * Counts the failure and writes it down; throws `answer`, or that they have to wait now. The
+   * user name is null when nobody said one, as with a passkey that is of nobody (S40).
+   */
   refuse(
     req: Request,
-    username: string,
+    username: string | null,
     answer: HttpError,
     details?: Record<string, JsonValue>,
   ): Promise<never>;
@@ -51,7 +54,7 @@ export function createRefusals({
     async refuse(req, username, answer, details = {}) {
       // Before the guard, or for one's own account: never with a key.
       const origin = { ip: clientIp(req), key: null };
-      const after = lockout.recordFailure(clientKey(req), username);
+      const after = lockout.recordFailure(clientKey(req), username ?? '');
       // One transaction, failure first: the lockout row never exists without the failed
       // sign-in that caused it, and `seq` orders them as written.
       await withTransaction(pool, async (client) => {

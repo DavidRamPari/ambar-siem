@@ -88,6 +88,8 @@ export const SAID: readonly (readonly [en: string, es: string])[] = [
   ['Failed sign-ins', 'Inicios de sesión fallidos'],
   ['Web errors without the health check', 'Errores web sin la comprobación de estado'],
   ['Contractor', 'Contratista'],
+  // One’s own account.
+  ['Office laptop', 'Laptop de la oficina'],
 ];
 
 const IN: Record<Language, ReadonlyMap<string, string>> = {

@@ -5765,6 +5765,82 @@
     }
    }
   },
+  "/auth/login/passkey/challenge": {
+   "post": {
+    "operationId": "postAuthLoginPasskeyChallenge",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "What a passkey has to sign, once and in five minutes",
+    "x-who": "anybody",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PasskeyChallenge"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/login/passkey": {
+   "post": {
+    "operationId": "postAuthLoginPasskey",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Sign in with what a passkey signed, with no password nor code",
+    "x-who": "anybody",
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasskeyLoginBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionInfo"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/me": {
    "get": {
     "operationId": "getAuthMe",
@@ -6060,6 +6136,291 @@
     }
    }
   },
+  "/auth/passkeys": {
+   "get": {
+    "operationId": "getAuthPasskeys",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "One’s own passkeys",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PasskeyList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "postAuthPasskeys",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Keep the passkey that the browser made",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasskeyCreateBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Passkey"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/passkeys/draft": {
+   "post": {
+    "operationId": "postAuthPasskeysDraft",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "What the browser needs to make a passkey; it keeps nothing yet",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasskeyDraftBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PasskeyDraft"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/passkeys/{id}": {
+   "delete": {
+    "operationId": "deleteAuthPasskeysId",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Remove one of one’s own passkeys",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/sessions": {
+   "get": {
+    "operationId": "getAuthSessions",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Where one’s own account is signed in",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OwnSessionList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/sessions/{id}/end": {
+   "post": {
+    "operationId": "postAuthSessionsIdEnd",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "End one of those sessions",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/sessions/end-others": {
+   "post": {
+    "operationId": "postAuthSessionsEndOthers",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "End all of them but the one that asks",
+    "x-who": "account",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionsEnded"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/keys": {
    "get": {
     "operationId": "getAuthKeys",
@@ -6196,7 +6557,7 @@
     "tags": [
      "Accounts"
     ],
-    "summary": "Whether there is no administrator yet",
+    "summary": "Whether there is no administrator yet, and whether somebody has a passkey",
     "x-who": "anybody",
     "security": [],
     "responses": {
@@ -6733,7 +7094,7 @@
       "name": "action",
       "in": "query",
       "required": false,
-      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
+      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
       "schema": {
        "anyOf": [
         {
@@ -15308,6 +15669,308 @@
     ],
     "additionalProperties": false
    },
+   "OwnSession": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "current": {
+      "type": "boolean",
+      "description": "The one that asks."
+     },
+     "signedInWith": {
+      "$ref": "#/components/schemas/SignInWay"
+     },
+     "ip": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "userAgent": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "What the browser says that it is; anybody can write anything there."
+     },
+     "createdAt": {
+      "$ref": "#/components/schemas/UtcTimestamp"
+     },
+     "lastSeenAt": {
+      "$ref": "#/components/schemas/UtcTimestamp"
+     },
+     "expiresAt": {
+      "$ref": "#/components/schemas/UtcTimestamp"
+     }
+    },
+    "required": [
+     "id",
+     "current",
+     "signedInWith",
+     "ip",
+     "userAgent",
+     "createdAt",
+     "lastSeenAt",
+     "expiresAt"
+    ],
+    "additionalProperties": false
+   },
+   "OwnSessionList": {
+    "description": "Those that are good now: the one that asks first, and then the last one that did something.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/OwnSession"
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
+   },
+   "Passkey": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "As whoever made it called it: the phone, or the laptop of the office."
+     },
+     "origin": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The address of the dashboard where it works, and nowhere else."
+     },
+     "synced": {
+      "type": "boolean",
+      "description": "Whether it is in every device of its owner, and not only in the one where it was made."
+     },
+     "createdAt": {
+      "$ref": "#/components/schemas/UtcTimestamp"
+     },
+     "lastUsedAt": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "origin",
+     "synced",
+     "createdAt",
+     "lastUsedAt"
+    ],
+    "additionalProperties": false
+   },
+   "PasskeyAlgorithm": {
+    "type": "number",
+    "enum": [
+     -7,
+     -8,
+     -257
+    ]
+   },
+   "PasskeyChallenge": {
+    "description": "`POST /api/auth/login/passkey/challenge`.",
+    "type": "object",
+    "properties": {
+     "challenge": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "challenge"
+    ],
+    "additionalProperties": false
+   },
+   "PasskeyCreateBody": {
+    "description": "What the browser answers about the one that it made: `POST /api/auth/passkeys`.",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\p{Cc}\\p{Cf}]+$"
+     },
+     "credentialId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1364,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "clientData": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "authenticatorData": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "publicKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "The public half, as SPKI: `getPublicKey()` of the browser."
+     },
+     "algorithm": {
+      "$ref": "#/components/schemas/PasskeyAlgorithm"
+     }
+    },
+    "required": [
+     "name",
+     "credentialId",
+     "clientData",
+     "authenticatorData",
+     "publicKey",
+     "algorithm"
+    ],
+    "additionalProperties": false
+   },
+   "PasskeyDraft": {
+    "description": "What the browser needs to make one.",
+    "type": "object",
+    "properties": {
+     "challenge": {
+      "type": "string",
+      "minLength": 1
+     },
+     "user": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1
+       },
+       "displayName": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "displayName"
+      ],
+      "additionalProperties": false
+     },
+     "exclude": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Those that the account has here already, so that no device makes a second one."
+      },
+      "description": "Those that the account has here already, so that no device makes a second one."
+     }
+    },
+    "required": [
+     "challenge",
+     "user",
+     "exclude"
+    ],
+    "additionalProperties": false
+   },
+   "PasskeyDraftBody": {
+    "description": "`POST /api/auth/passkeys/draft`: a browser that somebody left open is not enough.",
+    "type": "object",
+    "properties": {
+     "password": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+     },
+     "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Of the second factor, for the accounts that have it on."
+     }
+    },
+    "required": [
+     "password"
+    ],
+    "additionalProperties": false
+   },
+   "PasskeyList": {
+    "description": "`GET /api/auth/passkeys`: those of one's own account, the newest first.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Passkey"
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
+   },
+   "PasskeyLoginBody": {
+    "description": "`POST /api/auth/login/passkey`: what the passkey signed.",
+    "type": "object",
+    "properties": {
+     "credentialId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1364,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "clientData": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "authenticatorData": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "signature": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     }
+    },
+    "required": [
+     "credentialId",
+     "clientData",
+     "authenticatorData",
+     "signature"
+    ],
+    "additionalProperties": false
+   },
    "PasswordBody": {
     "description": "`POST /api/auth/password`: what is wrong with the new one is answered as a `400`.",
     "type": "object",
@@ -17275,6 +17938,21 @@
     ],
     "additionalProperties": false
    },
+   "SessionsEnded": {
+    "description": "`POST /api/auth/sessions/end-others`: how many there were.",
+    "type": "object",
+    "properties": {
+     "ended": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "ended"
+    ],
+    "additionalProperties": false
+   },
    "SetupBody": {
     "type": "object",
     "properties": {
@@ -17310,15 +17988,19 @@
     "additionalProperties": false
    },
    "SetupState": {
-    "description": "Whether nobody can enter yet, so the first administrator has to be created.",
+    "description": "What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the first administrator has to be created, and whether somebody has a passkey.",
     "type": "object",
     "properties": {
      "needed": {
       "type": "boolean"
+     },
+     "passkeys": {
+      "type": "boolean"
      }
     },
     "required": [
-     "needed"
+     "needed",
+     "passkeys"
     ],
     "additionalProperties": false
    },
@@ -17379,6 +18061,13 @@
      "exceptions"
     ],
     "additionalProperties": false
+   },
+   "SignInWay": {
+    "type": "string",
+    "enum": [
+     "password",
+     "passkey"
+    ]
    },
    "SlackCredentials": {
     "description": "The addresses of Slack's incoming webhooks: whoever has one can write in the channel.",

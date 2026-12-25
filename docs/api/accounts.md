@@ -12,6 +12,24 @@ Body: [LoginBody](#loginbody).
 
 Answers `200`: [SessionInfo](#sessioninfo).
 
+### `POST /api/auth/login/passkey/challenge`
+
+What a passkey has to sign, once and in five minutes.
+
+For anybody, without signing in.
+
+Answers `200`: [PasskeyChallenge](#passkeychallenge).
+
+### `POST /api/auth/login/passkey`
+
+Sign in with what a passkey signed, with no password nor code.
+
+For anybody, without signing in.
+
+Body: [PasskeyLoginBody](#passkeyloginbody).
+
+Answers `200`: [SessionInfo](#sessioninfo).
+
 ### `GET /api/auth/me`
 
 Who is signed in.
@@ -78,6 +96,74 @@ Body: [ConfirmBody](#confirmbody).
 
 Answers `200`: [RecoveryCodes](#recoverycodes).
 
+### `GET /api/auth/passkeys`
+
+One’s own passkeys.
+
+For whoever is signed in.
+
+Answers `200`: [PasskeyList](#passkeylist).
+
+### `POST /api/auth/passkeys`
+
+Keep the passkey that the browser made.
+
+For whoever is signed in.
+
+Body: [PasskeyCreateBody](#passkeycreatebody).
+
+Answers `201`: [Passkey](#passkey).
+
+### `POST /api/auth/passkeys/draft`
+
+What the browser needs to make a passkey; it keeps nothing yet.
+
+For whoever is signed in.
+
+Body: [PasskeyDraftBody](#passkeydraftbody).
+
+Answers `200`: [PasskeyDraft](#passkeydraft).
+
+### `DELETE /api/auth/passkeys/{id}`
+
+Remove one of one’s own passkeys.
+
+For whoever is signed in.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Answers `204`, with nothing in it.
+
+### `GET /api/auth/sessions`
+
+Where one’s own account is signed in.
+
+For whoever is signed in.
+
+Answers `200`: [OwnSessionList](#ownsessionlist).
+
+### `POST /api/auth/sessions/{id}/end`
+
+End one of those sessions.
+
+For whoever is signed in.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Answers `204`, with nothing in it.
+
+### `POST /api/auth/sessions/end-others`
+
+End all of them but the one that asks.
+
+For whoever is signed in.
+
+Answers `200`: [SessionsEnded](#sessionsended).
+
 ### `GET /api/auth/keys`
 
 The keys of one’s own programs, without their secret.
@@ -110,7 +196,7 @@ Answers `200`: [ApiKey](#apikey).
 
 ### `GET /api/auth/setup`
 
-Whether there is no administrator yet.
+Whether there is no administrator yet, and whether somebody has a passkey.
 
 For anybody, without signing in.
 
@@ -240,7 +326,7 @@ For administrators.
 
 | In the query | What it is | |
 | --- | --- | --- |
-| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
+| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
 | `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
 | `limit` (optional) | number from 1 to 200 | The most that one answer has. |
 
@@ -420,6 +506,100 @@ Those that work, and those that ended in the last days, the newest first.
 | `password` | text (1,024 characters at most) |  |
 | `code` (optional) | text (40 characters at most) | Of the second factor, for an account that has it. |
 
+### OwnSession
+
+| Field | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+| `current` | `true` or `false` | The one that asks. |
+| `signedInWith` | `password` or `passkey` |  |
+| `ip` | text or `null` |  |
+| `userAgent` | text or `null` | What the browser says that it is; anybody can write anything there. |
+| `createdAt` | time |  |
+| `lastSeenAt` | time |  |
+| `expiresAt` | time |  |
+
+### OwnSessionList
+
+Those that are good now: the one that asks first, and then the last one that did something.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of [OwnSession](#ownsession) |  |
+
+### Passkey
+
+| Field | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+| `name` | text | As whoever made it called it: the phone, or the laptop of the office. |
+| `origin` | text | The address of the dashboard where it works, and nowhere else. |
+| `synced` | `true` or `false` | Whether it is in every device of its owner, and not only in the one where it was made. |
+| `createdAt` | time |  |
+| `lastUsedAt` | time or `null` |  |
+
+### PasskeyChallenge
+
+`POST /api/auth/login/passkey/challenge`.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `challenge` | text |  |
+
+### PasskeyCreateBody
+
+What the browser answers about the one that it made: `POST /api/auth/passkeys`.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `name` | text (60 characters at most) |  |
+| `credentialId` | text (1,364 characters at most) |  |
+| `clientData` | text (4,096 characters at most) |  |
+| `authenticatorData` | text (8,192 characters at most) |  |
+| `publicKey` | text (4,096 characters at most) | The public half, as SPKI: `getPublicKey()` of the browser. |
+| `algorithm` | `-7`, `-8` or `-257` |  |
+
+### PasskeyDraft
+
+What the browser needs to make one.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `challenge` | text |  |
+| `user` | object |  |
+| `user.id` | text |  |
+| `user.name` | text |  |
+| `user.displayName` | text |  |
+| `exclude` | list of text | Those that the account has here already, so that no device makes a second one. |
+
+### PasskeyDraftBody
+
+`POST /api/auth/passkeys/draft`: a browser that somebody left open is not enough.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `password` | text (1,024 characters at most) |  |
+| `code` (optional) | text (40 characters at most) | Of the second factor, for the accounts that have it on. |
+
+### PasskeyList
+
+`GET /api/auth/passkeys`: those of one's own account, the newest first.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of [Passkey](#passkey) |  |
+
+### PasskeyLoginBody
+
+`POST /api/auth/login/passkey`: what the passkey signed.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `credentialId` | text (1,364 characters at most) |  |
+| `clientData` | text (4,096 characters at most) |  |
+| `authenticatorData` | text (8,192 characters at most) |  |
+| `signature` | text (2,048 characters at most) |  |
+
 ### PasswordBody
 
 `POST /api/auth/password`: what is wrong with the new one is answered as a `400`.
@@ -547,6 +727,14 @@ The signed-in analyst; answer of `POST /api/auth/login` and `GET /api/auth/me`.
 | `pending` | `password`, `second-factor` or `null` | What it has to do before anything else: choose a password in the place of the temporary one, or turn on the second factor where the configuration asks for it. |
 | `expiresAt` | time | Absolute end of the session; idle sessions end earlier. |
 
+### SessionsEnded
+
+`POST /api/auth/sessions/end-others`: how many there were.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `ended` | number |  |
+
 ### SetupBody
 
 | Field | What it is | |
@@ -558,8 +746,9 @@ The signed-in analyst; answer of `POST /api/auth/login` and `GET /api/auth/me`.
 
 ### SetupState
 
-Whether nobody can enter yet, so the first administrator has to be created.
+What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the first administrator has to be created, and whether somebody has a passkey.
 
 | Field | What it is | |
 | --- | --- | --- |
 | `needed` | `true` or `false` |  |
+| `passkeys` | `true` or `false` |  |

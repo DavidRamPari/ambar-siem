@@ -2,7 +2,8 @@
  * The first administrator of an installation that has none in its configuration (S43,
  * ARCHITECTURE §12.1):
  *
- * - `GET /api/auth/setup`: whether nobody can enter yet, for the sign-in page.
+ * - `GET /api/auth/setup`: whether nobody can enter yet, for the sign-in page, and whether
+ *   somebody has a passkey (S40).
  * - `POST /api/auth/setup` `{ code, username, name?, password }`: creates that account and signs
  *   it in. `code` is the one of SETUP_CODE, which the installer shows to whoever runs it:
  *   without it, the first one of the network to open the page would own the installation.
@@ -22,6 +23,7 @@ import { createFirstAdministrator, hasAdministrator } from './accounts.js';
 import { recordAudit } from './audit.js';
 import { conflict } from './conflicts.js';
 import { originOf } from './guard.js';
+import { hasPasskeys } from './passkeys.js';
 import { refusePassword, type PasswordWork } from './password.js';
 import type { Refusals } from './refusals.js';
 import { createSessionStarter, sessionInfo } from './router.js';
@@ -65,7 +67,7 @@ export function createSetupRouter(options: SetupRouterOptions): Router {
     refused(409, 'setup-done', 'There is an administrator already', 'sign in, or ask them');
 
   router.get('/auth/setup', async (_req, res) => {
-    const response: SetupState = { needed: await needed() };
+    const response: SetupState = { needed: await needed(), passkeys: await hasPasskeys(pool) };
     res.json(response);
   });
 
@@ -109,7 +111,12 @@ export function createSetupRouter(options: SetupRouterOptions): Router {
       if (!created.ok) throw conflict(created.reason);
       done = true;
       refusals.clear(req, username);
-      const session = await startSession(req, res, { id: created.account.id, passwordVersion: 1 });
+      const session = await startSession(
+        req,
+        res,
+        { id: created.account.id, passwordVersion: 1 },
+        'password',
+      );
       if (session === undefined) throw new HttpError(401, 'Sign in to continue');
       res.status(201).json(await sessionInfo(pool, session, config.secondFactor));
     },

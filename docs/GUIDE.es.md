@@ -128,6 +128,8 @@ En **Notificaciones** cada destino tiene sus reglas: desde qué nivel, a qué ho
 
 Dale una cuenta a cada persona: el registro de auditoría dice quién hizo cada cosa, y eso solo sirve si fue esa persona. Dos administradores son mejor que uno. El segundo factor lo activa cada uno en su cuenta, y se le puede exigir a todos con `REQUIRE_SECOND_FACTOR`.
 
+En **Tu cuenta** cada persona agrega también sus llaves de acceso (*passkeys*), para entrar con la huella, la cara o el PIN del dispositivo sin escribir nada. Nadie puede pedir una con una página que solo se parece a Ámbar, así que es la mejor manera de entrar. La misma página dice dónde está abierta la cuenta, y cierra lo que alguien olvidó en otra computadora.
+
 La página **Seguridad** tiene ese registro y dice si alguien lo cambió con acceso a la base de datos. Si algún día lo dice, hay también una alerta crítica, y en [SECURITY.md](SECURITY.md#audit-log) está lo que hay que hacer.
 
 Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. Cada persona crea las de sus programas en **Tu cuenta**: para qué es, si solo lee y por cuántos días. La clave se muestra una vez. Nunca hace más que su dueño, el registro de auditoría la nombra y caduca sola. Un programa que solo envía logs tiene en cambio un token, desde **Hosts**. La [referencia de la API](api/README.md), en inglés, dice cómo usarlos.

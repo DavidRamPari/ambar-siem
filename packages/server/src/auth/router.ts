@@ -10,7 +10,7 @@
  * There is no session until everything was right. Between the password and the code the server
  * remembers nothing: the dashboard sends the three together (S32-05).
  */
-import { loginBodySchema, type SessionInfo } from '@centinela/shared';
+import { loginBodySchema, type SessionInfo, type SignInWay } from '@centinela/shared';
 import express, { Router, type Request, type Response } from 'express';
 import type { Pool } from 'pg';
 import type { Config, SecondFactorPolicy } from '../config.js';
@@ -120,6 +120,7 @@ export function createSessionStarter({
     req: Request,
     res: Response,
     account: Pick<SignInAccount, 'id' | 'passwordVersion'>,
+    signedInWith: SignInWay,
     withIt?: WithIt<Session>,
   ): Promise<Session | undefined> => {
     const mode = cookieMode(req, config.isProduction);
@@ -134,6 +135,7 @@ export function createSessionStarter({
         passwordVersion: account.passwordVersion,
         ip: clientIp(req),
         userAgent: req.get('user-agent') ?? null,
+        signedInWith,
       },
       withIt,
     );
@@ -213,7 +215,7 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     }
 
     refusals.clear(req, username);
-    const session = await startSession(req, res, account, async (client, made) => {
+    const session = await startSession(req, res, account, 'password', async (client, made) => {
       await recordSignIn(client, account.id);
       await recordAudit(client, {
         actor: made.account.username,

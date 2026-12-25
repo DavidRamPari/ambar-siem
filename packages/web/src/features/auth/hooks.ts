@@ -1,5 +1,12 @@
 /** TanStack Query hooks for the session, the accounts, keys, ingest tokens and the audit log. */
-import { hasRole, type AccountUpdateBody, type Role, type SessionInfo } from '@centinela/shared';
+import {
+  hasRole,
+  type AccountUpdateBody,
+  type PasskeyDraftBody,
+  type Role,
+  type SessionInfo,
+  type SetupState,
+} from '@centinela/shared';
 import {
   keepPreviousData,
   queryOptions,
@@ -9,6 +16,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { ApiError, type QueryParams } from '../../api/client';
+import { IS_DEMO } from '../../demo/is-demo';
+import { makePasskey, signWithPasskey } from '../../lib/passkeys';
 import { authApi } from './api';
 import { reasonOf } from './reasons';
 
@@ -20,6 +29,8 @@ export const authKeys = {
   keys: (whose: 'own' | 'everybody') => ['auth', 'keys', whose] as const,
   audit: (params: QueryParams) => ['auth', 'audit', params] as const,
   records: ['auth', 'records'] as const,
+  passkeys: ['auth', 'passkeys'] as const,
+  sessions: ['auth', 'sessions'] as const,
 };
 
 /** How often the dashboard checks that its session is still alive (does not extend it). */
@@ -63,7 +74,21 @@ export function useLogin() {
   });
 }
 
-/** Whether nobody can enter yet (S43): the sign-in page asks it once. */
+/** Signs in with a passkey (S40): the browser asks which one, and for the finger or the PIN. */
+export function usePasskeyLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { challenge } = await authApi.passkeyChallenge();
+      return authApi.loginWithPasskey(await signWithPasskey(challenge));
+    },
+    onSuccess: (session) => {
+      queryClient.setQueryData(authKeys.session, session);
+    },
+  });
+}
+
+/** What the sign-in page asks once: whether nobody can enter yet (S43), or with a passkey (S40). */
 export function useSetupState() {
   return useQuery({
     queryKey: authKeys.setup,
@@ -75,17 +100,20 @@ export function useSetupState() {
 /** Creates the first administrator, who is signed in at once. */
 export function useSetUp() {
   const queryClient = useQueryClient();
+  const done = () =>
+    queryClient.setQueryData(authKeys.setup, (state: SetupState | undefined) => ({
+      passkeys: state?.passkeys ?? false,
+      needed: false,
+    }));
   return useMutation({
     mutationFn: authApi.setUp,
     onSuccess: (session) => {
-      queryClient.setQueryData(authKeys.setup, { needed: false });
+      done();
       queryClient.setQueryData(authKeys.session, session);
     },
     onError: (error) => {
       // Somebody was first: the page has nothing to do any more.
-      if (reasonOf(error) === 'setup-done') {
-        queryClient.setQueryData(authKeys.setup, { needed: false });
-      }
+      if (reasonOf(error) === 'setup-done') done();
     },
   });
 }
@@ -94,21 +122,96 @@ export function useLogout() {
   return useMutation({ mutationFn: authApi.logout });
 }
 
+/** What else opens one's own account, once something ended all of it (S40, S41). */
+function useInvalidateDoors() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      [authKeys.keys('own'), authKeys.passkeys, authKeys.sessions].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
+}
+
 /** Another password: this browser gets a new session. */
 export function useChangePassword() {
   const queryClient = useQueryClient();
+  const invalidate = useInvalidateDoors();
   return useMutation({
     mutationFn: authApi.changePassword,
     onSuccess: async (session) => {
       queryClient.setQueryData(authKeys.session, session);
-      await queryClient.invalidateQueries({ queryKey: authKeys.keys('own') });
+      await invalidate();
     },
+  });
+}
+
+/** One's own passkeys (S40). */
+export function usePasskeys() {
+  return useQuery({
+    queryKey: authKeys.passkeys,
+    queryFn: ({ signal }) => authApi.listPasskeys(signal),
+  });
+}
+
+export function useAddPasskey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ name, ...confirm }: PasskeyDraftBody & { name: string }) => {
+      const draft = await authApi.draftPasskey(confirm);
+      return authApi.createPasskey(await (IS_DEMO ? invented(name) : makePasskey(draft, name)));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys }),
+  });
+}
+
+/** In the demo on the web nothing is made in the device of whoever visits it. */
+const invented = (name: string) => ({
+  name,
+  credentialId: 'demo',
+  clientData: 'demo',
+  authenticatorData: 'demo',
+  publicKey: 'demo',
+  algorithm: -7 as const,
+});
+
+export function useRemovePasskey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.removePasskey,
+    // Also when it was not there any more.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys }),
+  });
+}
+
+/** Where one's own account is open (S40). */
+export function useOwnSessions() {
+  return useQuery({
+    queryKey: authKeys.sessions,
+    queryFn: ({ signal }) => authApi.listOwnSessions(signal),
+  });
+}
+
+export function useEndSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.endSession,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: authKeys.sessions }),
+  });
+}
+
+export function useEndOtherSessions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.endOtherSessions,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: authKeys.sessions }),
   });
 }
 
 /** The second factor of one's own account. What changes is in the session at once. */
 export function useSecondFactor() {
   const queryClient = useQueryClient();
+  const invalidate = useInvalidateDoors();
   const now = (recoveryCodes: number) => {
     queryClient.setQueryData(authKeys.session, (session: SessionInfo | null | undefined) =>
       session
@@ -127,7 +230,7 @@ export function useSecondFactor() {
       mutationFn: authApi.turnOnSecondFactor,
       onSuccess: async ({ codes }) => {
         now(codes.length);
-        await queryClient.invalidateQueries({ queryKey: authKeys.keys('own') });
+        await invalidate();
       },
     }),
     turnOff: useMutation({ mutationFn: authApi.turnOffSecondFactor, onSuccess: () => now(0) }),

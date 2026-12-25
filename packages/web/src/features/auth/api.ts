@@ -10,10 +10,16 @@ import {
   ingestTokenCreatedSchema,
   ingestTokenListSchema,
   ingestTokenSchema,
+  ownSessionListSchema,
+  passkeyChallengeSchema,
+  passkeyDraftSchema,
+  passkeyListSchema,
+  passkeySchema,
   recordCheckSchema,
   recoveryCodesSchema,
   secondFactorDraftSchema,
   sessionInfoSchema,
+  sessionsEndedSchema,
   setupStateSchema,
   type AccountCreateBody,
   type AccountUpdateBody,
@@ -21,6 +27,9 @@ import {
   type ConfirmBody,
   type IngestTokenCreateBody,
   type LoginBody,
+  type PasskeyCreateBody,
+  type PasskeyDraftBody,
+  type PasskeyLoginBody,
   type PasswordBody,
   type RecordAcceptBody,
   type SecondFactorOffBody,
@@ -38,6 +47,18 @@ export const authApi = {
     apiRequest('/auth/me', sessionInfoSchema, { signal, notifyUnauthorized: false }),
   login: (body: LoginBody) =>
     apiRequest('/auth/login', sessionInfoSchema, {
+      method: 'POST',
+      json: body,
+      notifyUnauthorized: false,
+    }),
+  /** What a passkey has to sign, and then what it signed. */
+  passkeyChallenge: () =>
+    apiRequest('/auth/login/passkey/challenge', passkeyChallengeSchema, {
+      method: 'POST',
+      notifyUnauthorized: false,
+    }),
+  loginWithPasskey: (body: PasskeyLoginBody) =>
+    apiRequest('/auth/login/passkey', sessionInfoSchema, {
       method: 'POST',
       json: body,
       notifyUnauthorized: false,
@@ -65,6 +86,20 @@ export const authApi = {
     apiRequest('/auth/second-factor/off', z.undefined(), { method: 'POST', json: body }),
   newRecoveryCodes: (body: ConfirmBody) =>
     apiRequest('/auth/recovery-codes', recoveryCodesSchema, { method: 'POST', json: body }),
+  listPasskeys: (signal?: AbortSignal) =>
+    apiRequest('/auth/passkeys', passkeyListSchema, { signal }),
+  draftPasskey: (body: PasskeyDraftBody) =>
+    apiRequest('/auth/passkeys/draft', passkeyDraftSchema, { method: 'POST', json: body }),
+  createPasskey: (body: PasskeyCreateBody) =>
+    apiRequest('/auth/passkeys', passkeySchema, { method: 'POST', json: body }),
+  removePasskey: (id: string) =>
+    apiRequest(`/auth/passkeys/${enc(id)}`, z.undefined(), { method: 'DELETE' }),
+  listOwnSessions: (signal?: AbortSignal) =>
+    apiRequest('/auth/sessions', ownSessionListSchema, { signal }),
+  endSession: (id: string) =>
+    apiRequest(`/auth/sessions/${enc(id)}/end`, z.undefined(), { method: 'POST' }),
+  endOtherSessions: () =>
+    apiRequest('/auth/sessions/end-others', sessionsEndedSchema, { method: 'POST' }),
   listOwnKeys: (signal?: AbortSignal) => apiRequest('/auth/keys', apiKeyListSchema, { signal }),
   createKey: (body: ApiKeyCreateBody) =>
     apiRequest('/auth/keys', apiKeyCreatedSchema, { method: 'POST', json: body }),
