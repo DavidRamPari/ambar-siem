@@ -463,6 +463,36 @@ describe('actions', () => {
     ]);
   });
 
+  it('are about the same address however it is written', async () => {
+    // Whoever approves sees what is known of the target, so that nobody blocks their own office.
+    await request(app)
+      .patch(`/api/entities/address/${ATTACKER}`)
+      .send({ importance: 'critical', owner: 'The office' })
+      .expect(200);
+    const { action } = await add({ approvers: 'anyone' });
+    const id = await open([await alert()]);
+    // The same address, as it can also be written inside one of IPv6.
+    const mapped = await ask(id, action, { target: `::ffff:${ATTACKER}` }).expect(200);
+    const [run] = caseDetailSchema.parse(mapped.body).runs;
+    expect(run).toMatchObject({
+      target: { kind: 'address', name: ATTACKER },
+      named: true,
+      about: { importance: 'critical', owner: 'The office' },
+    });
+    // It waits already: written another way it is not another request.
+    const again = await ask(id, action, { target: '::FFFF:CB00:712D' }).expect(409);
+    expect(reasonOf(again)).toBe('asked-already');
+
+    await ask(id, action, { target: '2001:DB8:0:0:0:0:0:7' }).expect(200);
+    expect((await read(id)).runs[0]?.target).toEqual({ kind: 'address', name: '2001:db8::7' });
+
+    // What is sent is the address as everybody else writes it.
+    await act(id, `runs/${run?.id}/approve`).expect(200);
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const body = actionBodySchema.parse(JSON.parse(sent[0]?.body ?? ''));
+    expect(body.data.target).toEqual({ kind: 'address', name: ATTACKER });
+  });
+
   it('are of whoever works on the case, and not of whoever looks', async () => {
     const { action } = await add();
     const id = await open();
