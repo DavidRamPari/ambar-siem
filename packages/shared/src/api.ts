@@ -37,6 +37,7 @@ import { MAX_SEARCH_LENGTH } from './search.js';
 export const DEFAULT_PAGE_LIMIT = 50;
 export const MAX_PAGE_LIMIT = 200;
 
+/** The most that one answer has. */
 export const limitSchema = z.coerce
   .number()
   .int()
@@ -44,7 +45,7 @@ export const limitSchema = z.coerce
   .max(MAX_PAGE_LIMIT)
   .default(DEFAULT_PAGE_LIMIT);
 
-/** Opaque keyset cursor: base64url of `ts|id`, produced by the server. */
+/** Where the answer before ended, its `nextCursor`; without it, the first ones. */
 export const cursorSchema = z
   .string()
   .max(256)
@@ -74,7 +75,8 @@ const listParamSchema = z.union([z.string(), z.array(z.string())]).transform((ra
 export function csvEnumSchema<const T extends readonly [string, ...string[]]>(values: T) {
   return listParamSchema
     .pipe(z.array(z.enum(values)).min(1))
-    .transform((items) => [...new Set(items)]);
+    .transform((items) => [...new Set(items)])
+    .describe(`Any of these, with commas between them: \`${values.join('`, `')}\`.`);
 }
 
 /** `from`/`to` filters; the server defaults to the last 24 hours when absent. */
@@ -106,7 +108,9 @@ export const utcOffsetSchema = z
 
 /** What a time series is asked with. */
 const seriesParams = {
+  /** The width of each step of time. */
   bucket: bucketSchema.default('1h'),
+  /** Minutes that the reader's clock is ahead of UTC: a day begins at their midnight. */
   utcOffset: z.coerce.number().pipe(utcOffsetSchema).default(0),
 };
 
@@ -171,6 +175,7 @@ export const INGEST_ACK_MODES = ['evaluated', 'stored'] as const;
 export type IngestAck = (typeof INGEST_ACK_MODES)[number];
 
 export const ingestQuerySchema = z.object({
+  /** What wrote the lines. */
   source: sourceTypeSchema,
   /** Default host for lines that do not carry one (web access logs). */
   host: z
@@ -220,13 +225,18 @@ export type IngestSummary = z.infer<typeof ingestSummarySchema>;
 
 /** What is asked of the events of a period, the same for a page, for counts and for a file. */
 const eventConditionsSchema = timeRangeQuerySchema.extend({
+  /** What wrote the line. */
   source: sourceTypeSchema.optional(),
+  /** The machine it is of. */
   host: filterStringSchema.optional(),
   user: filterStringSchema.optional(),
+  /** The address it came from. */
   ip: filterStringSchema.optional(),
+  /** What happened, such as `ssh_login`. */
   action: filterStringSchema.optional(),
+  /** Whether it was done. */
   outcome: outcomeSchema.optional(),
-  /** A search in the language of `parseSearch` (ARCHITECTURE §8.7). */
+  /** What the box of Events takes: `root and outcome:failure` (ARCHITECTURE §8.7). */
   q: z.string().max(MAX_SEARCH_LENGTH).optional(),
 });
 
@@ -241,7 +251,10 @@ export type EventExportFormat = (typeof EVENT_EXPORT_FORMATS)[number];
 export const MAX_EXPORTED_EVENTS = 100_000;
 
 export const eventExportQuerySchema = eventConditionsSchema
-  .extend({ format: z.enum(EVENT_EXPORT_FORMATS).default('csv') })
+  .extend({
+    /** For a spreadsheet, or one JSON object in each line. */
+    format: z.enum(EVENT_EXPORT_FORMATS).default('csv'),
+  })
   .refine(fromNotAfterTo, fromNotAfterToMessage);
 export type EventExportQuery = z.infer<typeof eventExportQuerySchema>;
 
@@ -256,6 +269,7 @@ export const eventValuesQuerySchema = eventConditionsSchema
     fields: listParamSchema
       .pipe(z.array(z.string().max(256)).min(1).max(MAX_COUNTED_FIELDS))
       .transform((names) => [...new Set(names)]),
+    /** The most values of each field. */
     limit: z.coerce.number().int().min(1).max(MAX_COUNTED_VALUES).default(5),
   })
   .refine(fromNotAfterTo, fromNotAfterToMessage);
@@ -339,10 +353,15 @@ export const alertsQuerySchema = timeRangeQuerySchema
   .extend({
     status: csvEnumSchema(ALERT_STATUSES).optional(),
     level: csvEnumSchema(LEVELS).optional(),
+    /** Those of one rule. */
     ruleId: filterStringSchema.optional(),
+    /** The id of a technique of ATT&CK, exactly: `T1110.001`. */
     technique: techniqueIdSchema.optional(),
+    /** Those that name this machine. */
     host: filterStringSchema.optional(),
+    /** Those that name this address. */
     ip: filterStringSchema.optional(),
+    /** Those that name this user. */
     user: filterStringSchema.optional(),
     cursor: cursorSchema.optional(),
     limit: limitSchema,
@@ -434,11 +453,16 @@ export type AlertBulkResponse = z.infer<typeof alertBulkResponseSchema>;
 // ---------------------------------------------------------------------------
 
 export const rulesQuerySchema = z.object({
+  /** Part of its title, its name, its description, its id or its file. */
   q: filterStringSchema.optional(),
   level: csvEnumSchema(LEVELS).optional(),
+  /** The id of a technique of ATT&CK, exactly: `T1110.001`. */
   technique: techniqueIdSchema.optional(),
+  /** Of SigmaHQ, of Ámbar or of this installation. */
   origin: ruleOriginSchema.optional(),
+  /** Those that the engine can run, or the others. */
   supported: queryBooleanSchema.optional(),
+  /** Those that are on, or the others. */
   enabled: queryBooleanSchema.optional(),
   /** Those that nothing they look at arrives for, or the others (S29). */
   waiting: queryBooleanSchema.optional(),

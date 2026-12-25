@@ -232,7 +232,10 @@ export const caseDetailSchema = z.object({
 export type CaseDetail = z.infer<typeof caseDetailSchema>;
 
 /** `GET /api/cases/near?alert=<id>`: before a case is opened for an alert. */
-export const caseNearQuerySchema = z.object({ alert: z.uuid() });
+export const caseNearQuerySchema = z.object({
+  /** The alert for which a case is going to be opened. */
+  alert: z.uuid(),
+});
 export const caseNearSchema = z.object({
   alerts: z.array(alertSchema).max(MAX_NEAR_ALERTS),
   /** Open cases with an alert that is near this one. */

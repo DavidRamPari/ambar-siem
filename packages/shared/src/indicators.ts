@@ -186,8 +186,11 @@ export const MAX_LISTED_INDICATORS = 100;
 export const indicatorsQuerySchema = z.object({
   /** How the value begins. */
   q: line(255).optional(),
+  /** Of one kind only. */
   kind: indicatorKindSchema.optional(),
+  /** How many to leave out at the beginning. */
   offset: z.coerce.number().int().min(0).max(MAX_INDICATORS).default(0),
+  /** The most that one answer has. */
   limit: z.coerce.number().int().min(1).max(MAX_LISTED_INDICATORS).default(50),
 });
 export type IndicatorsQuery = z.infer<typeof indicatorsQuerySchema>;

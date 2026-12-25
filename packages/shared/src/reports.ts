@@ -15,7 +15,10 @@ import { playbookLanguageSchema } from './playbook.js';
 const count = z.int().nonnegative();
 
 /** In which language the explanations of the rules come; the rest is put in words by the page. */
-export const reportQuerySchema = z.object({ lang: playbookLanguageSchema.default('en') });
+export const reportQuerySchema = z.object({
+  /** Of what explains each rule. */
+  lang: playbookLanguageSchema.default('en'),
+});
 export type ReportQuery = z.infer<typeof reportQuerySchema>;
 
 /**

@@ -15,6 +15,11 @@
       "@centinela/source": "./src/node.ts",
       "types": "./dist/node.d.ts",
       "default": "./dist/node.js"
+    },
+    "./endpoints": {
+      "@centinela/source": "./src/endpoints.ts",
+      "types": "./dist/endpoints.d.ts",
+      "default": "./dist/endpoints.js"
     }
   },
   "files": [

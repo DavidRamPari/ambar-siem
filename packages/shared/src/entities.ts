@@ -216,12 +216,15 @@ export const MAX_LISTED_ENTITIES = 200;
 export const MAX_ENTITY_ALERTS = 100;
 
 export const entitiesQuerySchema = z.object({
+  /** Machines, people or addresses. */
   kind: entityKindSchema.default('host'),
   /** Part of the name, the owner or the note. */
   q: z.string().trim().max(200).refine(isStorable).optional(),
   /** `risk`: with open alerts that add something; `all`: the whole inventory too. */
   show: z.enum(['risk', 'all']).default('risk'),
+  /** How many to leave out at the beginning. */
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
+  /** The most that one answer has. */
   limit: z.coerce.number().int().min(1).max(MAX_LISTED_ENTITIES).default(50),
 });
 export type EntitiesQuery = z.infer<typeof entitiesQuerySchema>;
