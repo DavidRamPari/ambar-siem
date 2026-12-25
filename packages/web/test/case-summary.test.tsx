@@ -64,7 +64,7 @@ describe('the summary that an AI writes', () => {
     expect(sent).toHaveTextContent('PERSON-1 did');
     expect(sent).not.toHaveTextContent(title);
     expect(drawer).toHaveTextContent('2 names have a label in their place');
-    expect(await violations(drawer)).toEqual([]);
+    expect(await violations()).toEqual([]);
 
     // With what people wrote, the text is another one, and so is what is sent.
     await user.click(within(drawer).getByRole('checkbox', { name: 'Send what people wrote too' }));
