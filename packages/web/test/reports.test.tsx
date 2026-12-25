@@ -78,7 +78,10 @@ describe('the report of a case', () => {
     const evidence = await section('Evidence');
     expect(evidence).toHaveTextContent(`case-${number}-evidence.ndjson`);
     expect(evidence).toHaveTextContent(report.evidence.sha256);
+    // The command of each system, to check the file.
+    expect(evidence).toHaveTextContent(`sha256sum case-${number}-evidence.ndjson`);
     expect(evidence).toHaveTextContent(`shasum -a 256 case-${number}-evidence.ndjson`);
+    expect(evidence).toHaveTextContent(`Get-FileHash case-${number}-evidence.ndjson`);
     expect(paper).toHaveTextContent(/Made with Ámbar on .*, by admin\. Times are those of /);
   });
 

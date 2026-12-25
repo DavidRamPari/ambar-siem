@@ -191,7 +191,7 @@ The report of a case and the summary of a week (S35, [ARCHITECTURE.md](ARCHITECT
 
 - **What is in them.** The one of a case has lines of the logs, users, addresses and what people wrote in the case. The one of a week has titles of cases, how they ended, names of hosts and the exceptions with their reasons. Think of who gets each one: the first is for whoever handles the incident, and the second is for whoever decides.
 - **The evidence is everything.** The file has the whole events of the alerts of the case, and a line of a log can have a password that somebody typed in the wrong place. Only analysts and administrators can take it, and each time is a row in the audit log (`case.evidence`) with its SHA-256.
-- **Keep the file with the report.** `shasum -a 256 case-14-evidence.ndjson`, or `Get-FileHash` on Windows, has to say what the report says. The SHA-256 tells a file from another one; it is not a signature, and it says nothing of what happened before the report was made.
+- **Keep the file with the report.** `sha256sum case-14-evidence.ndjson` (`shasum -a 256` on macOS, `Get-FileHash` on Windows) has to say what the report says. The SHA-256 tells a file from another one; it is not a signature, and it says nothing of what happened before the report was made.
 - **Take both on the day.** An alert keeps 100 events at most, for as long as it exists. If your retention removes the days of the attack, what the alerts did not keep is gone: restore them from the archive, or take a file of the events, while they are there.
 - **What a rule means was written with AI** for the rules that came with Ámbar, and the report says so. Read it before you send it.
 

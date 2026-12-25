@@ -491,7 +491,8 @@ function EvidenceFile({ evidence, number }: { evidence: Evidence; number: number
       <DescriptionList
         className="mt-3"
         items={[
-          { term: t('reports.case.unix'), value: <Exactly>{`shasum -a 256 ${file}`}</Exactly> },
+          { term: t('reports.case.linux'), value: <Exactly>{`sha256sum ${file}`}</Exactly> },
+          { term: t('reports.case.macos'), value: <Exactly>{`shasum -a 256 ${file}`}</Exactly> },
           { term: t('reports.case.windows'), value: <Exactly>{`Get-FileHash ${file}`}</Exactly> },
         ]}
       />
