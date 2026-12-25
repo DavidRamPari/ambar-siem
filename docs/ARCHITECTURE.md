@@ -1777,7 +1777,7 @@ A value is written in one way (`read-value.ts`): an address as RFC 5952 says, a 
 - **Bringing a file.** It travels to a table of its own with `COPY`, and one transaction writes what is new, what the file says differently and, with `replace`, takes out what it does not have. What stays the same is not written. Without `apply` the transaction is undone at the end, so what it says that it would do is what it does.
 - **Limits.** 100 lists, 2 million indicators in all of them and 150 MB in a file.
 - **What is compared:** what is in a list that is on, whose own date has not passed, when the list was brought less than `days` ago.
-- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile.
+- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile. The same when one that was past its date is brought again or given more days, and when an indicator that was past a date of its own comes with another one.
 - **Deleting one** takes its indicators with it. The events that had something of it still say so.
 
 ### 8.13 Accounts and sessions (S32, migration 022)

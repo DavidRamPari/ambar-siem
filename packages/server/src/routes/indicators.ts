@@ -106,7 +106,7 @@ export function createIndicatorsRouter({
         Object.entries(patch).filter(([, value]) => value !== undefined),
       );
       const next = { name, origin, terms, days, enabled, ...said };
-      if ((await updateIndicatorList(client, id, next)) === 'taken') {
+      if ((await updateIndicatorList(client, id, next, now)) === 'taken') {
         throw new HttpError(409, TAKEN);
       }
       await recordAudit(client, {

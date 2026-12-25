@@ -12,6 +12,7 @@ import {
   createIndicatorList,
   listIndicatorLists,
   readIndicatorList,
+  updateIndicatorList,
 } from '../../src/db/indicators.js';
 import { corpus } from '../db/event-corpus.js';
 import { FIELDS, createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -73,20 +74,39 @@ const store = (...events: NormalizedEvent[]) =>
     events,
   );
 
+/** What a file with these lines has, as it is read at `at`. */
+async function* entriesOf(lines: readonly string[], at: Date) {
+  const reader = new ListReader(at);
+  yield* await Promise.resolve(lines.flatMap((line) => reader.read(line)));
+}
+
 /** A list with these lines in it, which waits to be looked for. */
-async function bring(name: string, ...lines: string[]): Promise<string> {
-  const reader = new ListReader(NOW);
-  async function* entries() {
-    yield* await Promise.resolve(lines.flatMap((line) => reader.read(line)));
-  }
+const bring = (name: string, ...lines: string[]): Promise<string> =>
+  bringAt({ name, at: NOW, days: null }, ...lines);
+
+/** The same, brought at another moment and good for so many days. */
+async function bringAt(
+  { name, at, days }: { name: string; at: Date; days: number | null },
+  ...lines: string[]
+): Promise<string> {
   return withTransaction(db.pool, async (client) => {
-    const draft = { name, origin: null, terms: null, days: null };
-    const made = await createIndicatorList(client, draft, 'ana', NOW);
+    const draft = { name, origin: null, terms: null, days };
+    const made = await createIndicatorList(client, draft, 'ana', at);
     if (typeof made === 'string') throw new Error(made);
-    await bringIndicators(client, made.id, entries(), { mode: 'replace', by: 'ana', at: NOW });
+    await bringIndicators(client, made.id, entriesOf(lines, at), {
+      mode: 'replace',
+      by: 'ana',
+      at,
+    });
     return made.id;
   });
 }
+
+/** Somebody brings the file of a list again. */
+const bringAgain = (id: string, ...lines: string[]) =>
+  withTransaction(db.pool, (client) =>
+    bringIndicators(client, id, entriesOf(lines, NOW), { mode: 'replace', by: 'ana', at: NOW }),
+  );
 
 const look = (options: Partial<LookBackOptions> = {}, signal = new AbortController().signal) =>
   lookBack(
@@ -209,6 +229,75 @@ describe('the events of every source', () => {
     }
     // A source in this list is compared when it arrives and never looked for afterwards.
     expect([...left]).toEqual([]);
+  });
+});
+
+describe('what was past its date and comes back', () => {
+  const TEN_DAYS_AGO = new Date(NOW.getTime() - 10 * DAY);
+  const goes = { 'destination.ip': '203.0.113.9' };
+  const then = () => TEN_DAYS_AGO;
+
+  it('is looked for in what arrived meanwhile, when the list is brought again', async () => {
+    // Brought ten days ago and good for three: nothing has been compared with it for a week.
+    const id = await bringAt({ name: 'Daily', at: TEN_DAYS_AGO, days: 3 }, '203.0.113.9');
+    await look({ now: then });
+    await store(windows(2, 'ws-01', goes));
+    expect(await look()).toBe(false);
+    expect(raised()).toEqual([]);
+
+    // The file of today has the same address in it: it is not new, and it is good again.
+    await bringAgain(id, '203.0.113.9');
+    expect(await stateOf(id)).toMatchObject({ state: 'waiting' });
+    await look();
+    expect(await marks()).toEqual(['203.0.113.9 in destination.ip, Daily']);
+    expect(raised()).toEqual(['Connection to an address of a threat list, ws-01, 1']);
+  });
+
+  it('is looked for when somebody says that the list is good for longer', async () => {
+    const id = await bringAt({ name: 'Daily', at: TEN_DAYS_AGO, days: 3 }, '203.0.113.9');
+    await look({ now: then });
+    await store(windows(2, 'ws-01', goes));
+    const say = (days: number | null) =>
+      withTransaction(db.pool, (client) =>
+        updateIndicatorList(
+          client,
+          id,
+          { name: 'Daily', origin: null, terms: null, days, enabled: true },
+          NOW,
+        ),
+      );
+    // Still past its date: there is nothing to look for.
+    await say(5);
+    expect(await look()).toBe(false);
+    expect(raised()).toEqual([]);
+    await say(null);
+    await look();
+    expect(raised()).toEqual(['Connection to an address of a threat list, ws-01, 1']);
+    // What it says later of a list that is good changes nothing of what was looked for.
+    await say(30);
+    expect(await stateOf(id)).toMatchObject({ state: 'done' });
+  });
+
+  it('is looked for when it is one indicator that a newer file gives another date', async () => {
+    const passed = new Date(NOW.getTime() - 5 * DAY).toISOString();
+    const later = new Date(NOW.getTime() + 5 * DAY).toISOString();
+    const id = await bringAt(
+      { name: 'Dated', at: TEN_DAYS_AGO, days: null },
+      'indicator,expires',
+      `203.0.113.9,${passed}`,
+      '203.0.113.10,',
+    );
+    await look({ now: then });
+    // Its date passed five days ago, so this was compared with nothing.
+    await store(windows(2, 'ws-01', goes));
+    expect(await look()).toBe(false);
+    expect(raised()).toEqual([]);
+
+    await bringAgain(id, 'indicator,expires', `203.0.113.9,${later}`, '203.0.113.10,');
+    await look();
+    expect(await marks()).toEqual(['203.0.113.9 in destination.ip, Dated']);
+    expect(raised()).toEqual(['Connection to an address of a threat list, ws-01, 1']);
+    expect(await stateOf(id)).toMatchObject({ state: 'done', found: 1 });
   });
 });
 

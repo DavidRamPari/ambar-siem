@@ -248,6 +248,12 @@ level: medium
     await lookBack.changed();
     await ingest(accepted('203.0.113.10', 3, 'db-03'));
     expect(await alerts()).toHaveLength(1);
+
+    // Whoever brings it again finds what arrived meanwhile, though nothing in it is new.
+    const [list] = await lists();
+    if (list === undefined) throw new Error('the list is not there');
+    expect(await bring(list, '203.0.113.10')).toMatchObject({ added: 0, applied: true });
+    expect((await alerts()).map(({ host }) => host).sort()).toEqual(['db-02', 'db-03']);
   });
 
   it('adds to a list or takes the place of what it had', async () => {
