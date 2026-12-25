@@ -22,6 +22,7 @@ import {
 import type { Pool } from 'pg';
 import type { Fetch } from '../connectors/http.js';
 import { withTransaction } from '../db/sql.js';
+import { createFailureLog } from '../failure-log.js';
 import { deriveKey, seal, unseal } from '../security/seal.js';
 import {
   alertsContent,
@@ -136,6 +137,7 @@ export function createNotifier(options: NotifierOptions): Notifier {
   const key = deriveKey(options.sessionSecret, 'centinela destination credentials v1');
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
+  const watched = createFailureLog(log, 'the notifier could not work');
   let running: Promise<void> | undefined;
   let forgotAt = 0;
 
@@ -311,7 +313,7 @@ export function createNotifier(options: NotifierOptions): Notifier {
     start() {
       if (timer !== undefined) return;
       timer = setInterval(() => {
-        runOnce().catch((err: unknown) => log.error({ err }, 'the notifier could not work'));
+        void watched(runOnce());
       }, options.intervalMs ?? NOTIFIER_INTERVAL_MS);
       timer.unref();
     },

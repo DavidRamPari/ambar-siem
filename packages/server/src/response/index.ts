@@ -23,6 +23,7 @@ import { recordAudit } from '../auth/audit.js';
 import type { Fetch } from '../connectors/http.js';
 import { lockCase, writeEntry } from '../db/cases.js';
 import { withTransaction } from '../db/sql.js';
+import { createFailureLog } from '../failure-log.js';
 import { DeliveryFailure } from '../notify/failure.js';
 import type { NotifierLog } from '../notify/index.js';
 import { postSigned, storedWebhookSchema, type StoredWebhook } from '../notify/webhook.js';
@@ -214,8 +215,7 @@ export function createResponder(options: ResponderOptions): Responder {
     (running ??= run().finally(() => {
       running = undefined;
     }));
-  const logged = (round: Promise<void>) =>
-    round.catch((err: unknown) => log.error({ err }, 'the responder could not work'));
+  const watched = createFailureLog(log, 'the responder could not work');
 
   return {
     seal: (id, credentials) => seal(key, JSON.stringify(credentials), bindingOf(id)),
@@ -250,7 +250,7 @@ export function createResponder(options: ResponderOptions): Responder {
     wake() {
       if (controller.signal.aborted) return;
       // The round that is going on may have looked before this one was there.
-      void logged(
+      void watched(
         Promise.resolve(running)
           .catch(() => undefined)
           .then(runOnce),
@@ -260,7 +260,7 @@ export function createResponder(options: ResponderOptions): Responder {
     start() {
       if (timer !== undefined) return;
       timer = setInterval(() => {
-        void logged(runOnce());
+        void watched(runOnce());
       }, options.intervalMs ?? RESPONDER_INTERVAL_MS);
       timer.unref();
     },
