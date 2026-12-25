@@ -87,6 +87,7 @@ centinela/
         notify/                messages to the destinations of the notifications (S34)
         reports/               the report of a case, its evidence and the summary of a week (S35)
         response/              the steps of the guides, and what a person approved (S36)
+        health/                how the server itself is, and its metrics (S46)
     web/
       src/
         app/  pages/  features/<area>/  components/ui/  api/  i18n/  mocks/
@@ -114,6 +115,7 @@ export interface IngestContext {
   ack?: 'evaluated' | 'stored';                            // when the call ends (§6.2); default 'evaluated'
   acceptsHost?: (host: string) => boolean;                 // a scoped token's hosts (§9); events outside are rejected
   store?: EventStore;      // this call's own store instead of the pipeline's (S17, below); at most one batch
+  undecoded?: readonly { reason: string }[];               // lines that were lost before they came here (S46)
 }
 
 export type StreamKind = 'token' | 'upload' | 'cli' | 'collector' | 'connector';
@@ -1176,6 +1178,15 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
 
+Four more are about Ámbar itself (S46), and look at the signs of §7.7 and not at the events. None has a technique. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
+
+| Monitor | Level | When |
+| --- | --- | --- |
+| `centinela-disk-low` | high | little room is left in the disk, for ten minutes |
+| `centinela-ingest-busy` | medium | those who send are told to wait, for an hour |
+| `centinela-lines-unread` | medium | more than half of what a host sends of a log cannot be read, for half an hour. Its dedup key has the log and the host, and the alert is of that host |
+| `centinela-host-late` | medium | the events of a host say an hour that is not the one at which they come, for an hour. Its dedup key is like the one before |
+
 T1562 (Impair Defenses), which a silent log shipper is usually filed under, is not in the ATT&CK data the repository ships (Enterprise, 2026-07-31); T1685 is its technique there for stopping or reconfiguring a security tool.
 
 ### 7.2 Who the alerts are about (S28)
@@ -1290,6 +1301,52 @@ What is approved is what somebody asked for: an action that changed since then, 
 ```
 
 The program answers `2xx` when it did it, and the case says then that it was done: Ámbar has no other way to know it. What it cannot take for the moment (no answer, `408`, `429`, `5xx`) is tried again after 10, 30 and 60 seconds and then given up: somebody approved it for now. Any other answer is a no, and is not tried again. The same approval is always the same body with the same `webhook-id`, also when the server stops between sending it and writing it down, so the program does it once for each id. One that is still there ten minutes after it was approved, because the server was off, is not sent (`late`). `examples/actions/block_address.py` is one that does: it checks the signature and the time, does each id once, and takes the target as a value and never as a command.
+
+### 7.7 How Ámbar itself is (S46)
+
+Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and four of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
+
+**What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
+
+**What can be wrong**, in the order in which it is said. While one of the first four lasts something is lost, or the alerts come late, and the Overview says it above what needs attention:
+
+| Code | What it is |
+| --- | --- |
+| `alerts_held` | the database does not take the alerts, which wait in the memory of the server (S12-R08) |
+| `disk_low` | less than 5% of the disk is left, or less than 1 GB, or it will fill in less than a week |
+| `ingest_busy` | in half of the last ten minutes, somebody who sends with a valid token was told to wait (`429` or `503`) |
+| `lines_unread` | more than half of the lines that a host sent of a log in the last hour, and twenty at least, are not events. With the reason of the last one |
+| `hosts_silent` | hosts past their limit (§8.3) |
+| `hosts_late` | the newest event of the last call of a host says more than fifteen minutes before it came, or after |
+| `connectors_failing` | a connector that is on and has read nothing for ten minutes, because it cannot |
+| `notices_stuck` | a destination of the notifications that fails, for ten minutes |
+| `archive_stuck` | the archive of events that cannot write, for ten minutes |
+
+- **When the disk fills** is worked out from what the database grew in the last seven days, and from what it still has to grow: with a retention of 30 days and 10 of them stored, it grows for 20 more and then stops. When that fits in the disk, it does not fill. Days that somebody brought back from the archive are not counted.
+- **The disk** is the one of `DATABASE_DISK`, a folder, and without it the one where the server is. PostgreSQL does not say how much room its disk has, so with the database in another machine that number is of the wrong one.
+- **Lines that are not events** are counted for each stream (§8.1), also those of a body that is not the NDJSON that it says. A host that only sends those is not silent, and without this nothing would say that no rule sees it. What somebody uploads does not count.
+- **A host whose events are late** may be sending what it kept, and then it catches up, or its clock or its time zone is wrong, and then the difference does not change. The page says how much it is. What a connector reads is always late, because the other side writes it late, and is not looked at.
+
+**Metrics.** `GET /api/metrics` gives the same to Prometheus as text, to whoever has `METRICS_TOKEN`. Without that variable there are none. While the database cannot be used it still answers, with `centinela_database_up 0` and what is in the memory of the server.
+
+| Metric | What it is |
+| --- | --- |
+| `centinela_info{version}` | 1 |
+| `centinela_database_up` | 1 while the database can be used |
+| `centinela_events_total`, `centinela_lines_rejected_total` | events stored and lines lost since the start |
+| `centinela_requests_told_to_wait_total` | requests with a valid token that were answered `429` or `503` |
+| `centinela_events_evaluated_total`, `centinela_events_late_total` | what the rules looked at, and what came to them out of order (§6.2) |
+| `centinela_busy_seconds_total` | time that the pipeline was working, one call at a time. When its rate is close to 1, nothing more fits |
+| `centinela_rules_seconds_total` | of that, what the rules took |
+| `centinela_detection_delay_seconds` | the longest that an event of the last minute waited until the rules had looked at it |
+| `centinela_ingest_lag_seconds` | the most that the events of a host that sends now are late, or early |
+| `centinela_events_waiting`, `centinela_alerts_held` | events in the reorder buffer, and alerts that wait for the database |
+| `centinela_rules_enabled`, `centinela_hosts{status}` | rules that are on, and hosts by how they are |
+| `centinela_database_bytes`, `centinela_disk_free_bytes`, `centinela_disk_size_bytes` | the database and its disk |
+| `centinela_problem{code}` | 1 while the page says that it is wrong, with the codes above |
+| `process_resident_memory_bytes`, `process_cpu_seconds_total`, `process_start_time_seconds` | of the server, with the names that Prometheus uses for any program |
+
+No metric has the name of a host, of a person or of a place: whoever reads them does not have to be somebody who can see the events.
 
 ## 8. Storage (PostgreSQL 16)
 
@@ -1849,6 +1906,26 @@ CREATE TABLE action_runs (                         -- each time that somebody as
 - **Who changes a run locks its case first**, whoever approves it and the responder too, so two of them never wait for each other, and one request has one answer.
 - **While something is being sent** its `next_attempt_at` is a minute ahead: no other process sends it, and if this one stops, it is sent again after that.
 
+### 8.17 How the server is (S46, migration 026)
+
+```sql
+CREATE TABLE health_samples (
+  at timestamptz PRIMARY KEY,
+  events integer NOT NULL, rejected integer NOT NULL, refused integer NOT NULL,
+  busy_ms integer NOT NULL, evaluated integer NOT NULL, rules_ms integer NOT NULL,
+  longest_wait_ms integer,
+  waiting integer NOT NULL, held_alerts integer NOT NULL,
+  database_bytes bigint NOT NULL, disk_free bigint, disk_total bigint, memory_bytes bigint NOT NULL,
+  signs text[] NOT NULL DEFAULT '{}',
+  CHECK (num_nonnulls(disk_free, disk_total) IN (0, 2))
+);
+CREATE INDEX health_samples_signs_idx ON health_samples (at) WHERE signs <> '{}';
+```
+
+- **One row each minute**, for 35 days: about 50,000 rows and 10 MB. It is of the installation and not of an organization, so it has no tenant.
+- **Without a row the server was off**, or its database was. What was counted meanwhile goes in the next one.
+- **`signs`** are the codes of §7.7 that the monitors look at: `disk_low`, `ingest_busy`, `lines_unread|<source>|<host>` and `hosts_late|<source>|<host>`, 100 at most. One began at the first row that has it after an hour without it.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -1856,6 +1933,8 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | Method and path | Purpose | Main parameters | Response |
 | --- | --- | --- | --- |
 | `GET /api/health` | liveness and database check | — | `{ status, db, version }` |
+| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, ingest, detection, database, disk, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
+| `GET /api/metrics` | the same for Prometheus (S46, §7.7) | `Authorization: Bearer <METRICS_TOKEN>`; `401` without it, `404` when the server has none | text, version 0.0.4 of its format |
 | `POST /api/ingest` | ingest lines from agents and scripts | query `source`, `host`, `tz`, `ack` (`evaluated`, the default, or `stored`; §6.2); body `text/plain` lines or `application/x-ndjson`, optionally `Content-Encoding: gzip`; `Authorization: Bearer <token>`. `403` outside the token's scope, or when the token already delivers for 1,000 source and host pairs (§8.1); `429` and `503` with `Retry-After` (below) | `IngestSummary` |
 | `POST /api/ingest/upload` | file upload from the dashboard | query `source`, `host`, `tz`; body `text/plain` (≤ 5 MB). No token: requires the dashboard session and the CSRF header (S6), in every environment. Always answers with final counts | `IngestSummary` |
 | `GET /api/events` | search events | `from`, `to`, `q` (the search language, §8.7), `source`, `host`, `user`, `ip`, `action`, `outcome`, `cursor`, `limit` | page of `NormalizedEvent` |
@@ -1972,7 +2051,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
 | `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
 
-`GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` needs a token, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
+`GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
 Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case); of its tasks and actions (S36), `too-many-tasks`, `action-off`, `action-changed`, `asked-already`, `not-waiting` or `own-request`. When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` (with the alerts that it closed and the requests for an action that it said no to) and `case.reopen`, with the number of the case; `case.task`; and of an action `action.ask`, `action.approve` and `action.reject`, with the run, its target and who asked for it, and `action.run`, of nobody, with what came of it.
 
@@ -1984,7 +2063,9 @@ Connectors (S17, §2.6): every route is behind the dashboard session, and change
 
 `POST /api/hosts` checks the server address before it stores anything (`400` with the error on `serverUrl`), then in one transaction declares the host, creates a token labelled `host <name>` scoped to the sources chosen and to the host's name alone, lower-cased (`web-01`, never `web-01.*`: a wider scope let one host's token write for another host whose name extends it, S14-R08), and records `host.create` and `token.create` in the audit log. Adding a host that exists gives it another token; the old one stays until it is revoked. `PATCH` records `host.update`; the alert detail answers `{ alert, rule, monitor, events }`, with `monitor` (`MonitorMeta`, §7.1) for a `system` alert and `rule` null.
 
-Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` (bearer token) and `POST /api/auth/login` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
+**While the database cannot be used** (S46): any request that needs it is answered `503` with `Retry-After: 10`, whatever the reason: it is starting, its disk is full, it has no connection left or nobody can reach it (`db/away.ts`). A shipper keeps its events with a `503`, and there are some that drop what was answered with a `500`. That one is left for what nobody expected.
+
+Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /api/metrics` (bearer tokens) and `POST /api/auth/login` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
 
 **`POST /api/ingest` in detail (S11).** One request carries one source and one host. The checks run in this order, and every one before the body answers without reading it:
 
@@ -2117,6 +2198,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `EVENT_ARCHIVE_DIR` | none | S22; the folder where events are written before the retention removes them (§8.8), relative to the root of the repository. Unset, there is no archive and what leaves is gone. With Docker Compose it is a folder of the machine, which the server sees as `/var/lib/centinela/archive` |
 | `COUNTRY_DATABASE` | `./data/countries.mmdb` | S28; a database of countries in the MMDB format (§7.2), relative to the root of the repository. No country is shown while there is no file there. `npm run countries:update` writes it. With Docker Compose it is in the volume `countries` |
 | `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again |
+| `METRICS_TOKEN` | none | S46; the bearer token to read `GET /api/metrics` (§7.7), at least 32 characters in production. Unset, there are no metrics |
+| `DATABASE_DISK` | the root of the repository | S46; a folder of the disk where the database is, when it is not the one of the server. The page of Health says how much room it has |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
 | `VITE_ONLINE_DEMO` | empty | web build: `npm run demo:online` sets it to `true` for a page with no API behind it (S51) |
 | `COLLECTOR_CONFIG` | `collector.yml` | collector (S16): its YAML file, also `--config <path>`. Its keys are explained in `packages/collector/collector.example.yml`, and those of a sender in §2.4 |

@@ -1212,3 +1212,31 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
+
+## S46 — How Ámbar itself is
+
+**Depends on.** S12 for the pipeline, S14 for the monitors, S19 for the retention, S22, S34 and S17 for what else can fail, S11 for the answers to whoever sends, and S50 for the design ([decisions/S46.md](decisions/S46.md)). It is of phase 6, and comes before it because the pilot of phase 3 runs without anybody looking.
+
+**Owns.** `status.ts` in `packages/shared/src/`; `health/`, `monitors/own-signs.ts`, `routes/status.ts`, `db/away.ts` and `failure-log.ts` in `packages/server/`; migration 026; `features/health/` in the dashboard; `docs/decisions/S46.md`; and §7.7 and §8.17 of the architecture.
+
+**Goal.** Somebody who sees no alerts knows whether it is because nothing happens or because Ámbar is not looking.
+
+**Build.**
+
+1. A sample each minute of what comes in, how long it waits, how busy the pipeline is, the size of the database and the room of its disk.
+2. A page that answers first whether it works, and says what to do when it does not.
+3. The same in the menu, on the Overview while something is lost, and on a phone.
+4. Four monitors: the disk, more than it can take, lines that nobody can read, and events that say another hour.
+5. Metrics for Prometheus, behind a token of their own.
+
+**Acceptance.**
+
+- Each failure is provoked and Ámbar says it: a database that takes no alerts, a disk without room, senders that are told to wait, a log that changed, a body that is not what it says, a host with another time zone, hosts that went silent, and a connector, a destination and an archive that fail.
+- When the disk will fill counts what the retention will take away.
+- With the disk of a real database full, whoever sends is told to come back, no event is lost, and everything goes on by itself when there is room.
+- There is one alert for each time that something goes wrong, also when the server starts again in the middle.
+- The metrics have no name of a host nor of a person, and are there without the database.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S46.** The temperature or the load of the machine, which other programs measure; metrics of each host; backups (S45); and saying that the server is off, which only something outside of it can.
