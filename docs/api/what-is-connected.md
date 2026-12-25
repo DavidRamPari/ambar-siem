@@ -679,7 +679,7 @@ It is one of these:
 
 | Field | What it is | |
 | --- | --- | --- |
-| `host` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `host` | text (255 characters at most) | The name or the address of the mail server. Never the address where whoever hosts the machine answers, such as 169.254.169.254, however it is written. |
 | `port` | number from 1 to 65,535 |  |
 | `security` | `tls` or `starttls` | `tls` from the first byte (465), or `starttls`, which is asked for and not optional (587). |
 | `username` | text (254 characters at most) | Empty for a server that does not ask who sends. |
@@ -690,7 +690,7 @@ It is one of these:
 
 | Field | What it is | |
 | --- | --- | --- |
-| `host` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `host` | text (255 characters at most) | The name or the address of the mail server. Never the address where whoever hosts the machine answers, such as 169.254.169.254, however it is written. |
 | `port` | number from 1 to 65,535 |  |
 | `security` | `tls` or `starttls` | `tls` from the first byte (465), or `starttls`, which is asked for and not optional (587). |
 | `username` | text (254 characters at most) | Empty for a server that does not ask who sends. |

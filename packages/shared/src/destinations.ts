@@ -87,11 +87,11 @@ export type DestinationRulesInput = z.input<typeof destinationRulesSchema>;
 export const emailAddressSchema = z.email().max(254);
 
 /**
- * The server of the mail is no address of whoever hosts the machine either (`OF_THE_HOSTING`).
- * A system takes an address written as one number, or in hexadecimal, as a URL does, so it is
- * read as one before it is compared.
+ * The name or the address of the mail server. Never the address where whoever hosts the machine
+ * answers, such as 169.254.169.254, however it is written.
  */
 const mailHostSchema = hostNameSchema.refine((host) => {
+  // A system takes one number, or hexadecimal, for an address, as a URL does: it is read as one.
   const read = URL.canParse(`http://${host}`) ? new URL(`http://${host}`).hostname : host;
   return !OF_THE_HOSTING.some((address) => address.test(read));
 }, 'must not be an address of whoever hosts this machine');
