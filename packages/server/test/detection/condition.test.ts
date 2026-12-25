@@ -93,6 +93,17 @@ describe('condition grammar', () => {
     expect(flags('1 of _*', names)('_helper')).toBe(true);
   });
 
+  it('a pattern takes an identifier that starts with _ only when it starts with _ itself', () => {
+    // "Same as 1/all of them, but restricted to matching search identifiers" (Sigma, Condition).
+    const names = ['a', 'b', '_helper'];
+    expect(flags('all of *', names)('a', 'b')).toBe(true);
+    expect(flags('1 of *', names)('_helper')).toBe(false);
+    expect(flags('not 1 of *', names)('_helper')).toBe(true);
+    expect(reasonOf('1 of *helper', names)).toBe('condition:empty-quantifier');
+    expect(flags('1 of _*', names)('_helper')).toBe(true);
+    expect(flags('a and not 1 of _h*', names)('a', '_helper')).toBe(false);
+  });
+
   it('a pattern in the middle of an identifier', () => {
     const names = ['sel_proc_a', 'sel_net_a', 'sel_proc_b'];
     expect(flags('all of sel_*_a', names)('sel_proc_a', 'sel_net_a')).toBe(true);

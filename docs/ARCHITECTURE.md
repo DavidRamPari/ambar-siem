@@ -834,7 +834,7 @@ identifier := [A-Za-z0-9_]+
 pattern    := identifier characters plus "*" wildcards
 ```
 
-Keywords are case-insensitive. `them` means every search identifier except those starting with `_`. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
+Keywords are case-insensitive. `them` means every search identifier except those starting with `_`, and a pattern takes one of those only when it starts with `_` itself. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
 
 ### 5.5 Unsupported features
 
