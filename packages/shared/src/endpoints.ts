@@ -1,8 +1,8 @@
 /**
  * Every endpoint of the API, with the schemas that its handler reads and answers with
- * (`@centinela/shared/endpoints`). `npm run api:reference` writes `docs/openapi.json` and
- * `docs/API.md` from this list, and in the tests every answer of the server is held against it:
- * what the reference says is what happens.
+ * (`@centinela/shared/endpoints`). `npm run api:reference` writes `docs/openapi.json` and the
+ * pages of `docs/api/` from this list, and in the tests every answer of the server is held
+ * against it: what the reference says is what happens.
  */
 import {
   accountCreateBodySchema,
