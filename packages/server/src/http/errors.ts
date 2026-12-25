@@ -57,7 +57,12 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     if (isDatabaseAway(err)) {
       logger.error({ err, method: req.method, path: req.path }, 'the database cannot be used');
       res.set('Retry-After', String(AWAY_RETRY_AFTER_SECONDS));
-      sendProblem(res, problem(503, 'The database cannot be used now; try again later'));
+      sendProblem(
+        res,
+        problem(503, 'The database cannot be used now; try again later', [
+          { path: 'database', message: 'cannot be used now' },
+        ]),
+      );
       return;
     }
     logger.error({ err, method: req.method, path: req.path }, 'unhandled error');

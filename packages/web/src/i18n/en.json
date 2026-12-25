@@ -565,6 +565,10 @@
         "title": "The server ran into a problem",
         "action": "This is usually temporary: try again in a moment. If it keeps failing, check the server logs."
       },
+      "database": {
+        "title": "The database does not answer",
+        "action": "Those who send keep their events meanwhile. See if the database is on and if its disk has room, and try again in {{seconds}} seconds."
+      },
       "rateLimited": {
         "title": "Too many requests",
         "action": "Wait {{seconds}} seconds, then try again."

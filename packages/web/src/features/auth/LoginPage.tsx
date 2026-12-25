@@ -16,6 +16,7 @@ import { PasswordField } from '../../components/ui/PasswordField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { IS_DEMO } from '../../demo/is-demo';
 import { useDocumentTitle } from '../../lib/document-title';
+import { databaseIsAway } from '../../lib/error-text';
 import { useSingleFlight } from '../../lib/single-flight';
 import { FormError } from './FormError';
 import { useLogin, useSession } from './hooks';
@@ -247,7 +248,11 @@ function CodeStep({
 
 function LoginError({ error }: { error: unknown }) {
   const { t } = useTranslation();
-  if (!(error instanceof ApiError) || ![401, 429, 503].includes(error.status)) {
+  if (
+    !(error instanceof ApiError) ||
+    ![401, 429, 503].includes(error.status) ||
+    databaseIsAway(error)
+  ) {
     return <ErrorState error={error} />;
   }
   if (reasonOf(error) === 'temporary-expired') {

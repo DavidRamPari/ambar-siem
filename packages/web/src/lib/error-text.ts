@@ -10,6 +10,7 @@ import { ApiError } from '../api/client';
 export type ErrorKind =
   | 'offline'
   | 'server'
+  | 'database'
   | 'rateLimited'
   | 'notAllowed'
   | 'notFound'
@@ -27,6 +28,15 @@ export function searchTookTooLong(error: unknown): boolean {
   );
 }
 
+/** The server answers, and its database does not (S46). */
+export function databaseIsAway(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 503 &&
+    error.problem?.errors?.some(({ path }) => path === 'database') === true
+  );
+}
+
 /** What kind of failure an error is, to say what to do about it. */
 export function errorKind(error: unknown): ErrorKind {
   if (error instanceof ApiError) {
@@ -35,6 +45,7 @@ export function errorKind(error: unknown): ErrorKind {
     if (error.status === 404) return 'notFound';
     if (searchTookTooLong(error)) return 'tooSlow';
     if (error.status === 400 || error.status === 422) return 'rejected';
+    if (databaseIsAway(error)) return 'database';
     if (error.status >= 500) return 'server';
     return 'other';
   }

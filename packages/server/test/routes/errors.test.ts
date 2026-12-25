@@ -86,9 +86,12 @@ describe('problem+json errors', () => {
       away.use(createErrorHandler(logger));
       const res = await request(away).get('/').expect(503);
       expect(res.headers['retry-after']).toBe('10');
-      expect(problemSchema.parse(res.body).detail).toBe(
-        'The database cannot be used now; try again later',
-      );
+      // The path is for the dashboard, which says it in its own words.
+      expect(problemSchema.parse(res.body)).toMatchObject({
+        detail: 'The database cannot be used now; try again later',
+        errors: [{ path: 'database' }],
+      });
+      expect(JSON.stringify(res.body)).not.toContain('base/16385');
     });
 
     it('hides internal error messages behind a generic 500', async () => {

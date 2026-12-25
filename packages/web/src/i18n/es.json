@@ -565,6 +565,10 @@
         "title": "El servidor tuvo un problema",
         "action": "Suele ser pasajero: vuelve a intentarlo en un momento. Si sigue fallando, revisa los registros del servidor."
       },
+      "database": {
+        "title": "La base de datos no responde",
+        "action": "Mientras tanto, los que envían guardan sus eventos. Mira si la base está encendida y si su disco tiene espacio, y vuelve a intentarlo en {{seconds}} segundos."
+      },
       "rateLimited": {
         "title": "Demasiadas solicitudes",
         "action": "Espera {{seconds}} segundos y vuelve a intentarlo."
