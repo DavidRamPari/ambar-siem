@@ -1,4 +1,3 @@
-import { once } from 'node:events';
 import {
   eventExportQuerySchema,
   eventHistogramQuerySchema,
@@ -27,6 +26,7 @@ import { createSearches } from '../db/search-reader.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { writePiece } from '../http/write-piece.js';
 import { clientIp } from '../security/client-ip.js';
 import { checkIp, checkSearch, parseCursor, resolveTimeRange } from './query.js';
 import { searchesOf } from './searching.js';
@@ -111,9 +111,7 @@ export function createEventsRouter({
     res.setHeader('Content-Type', EXPORT_TYPES[format]);
     res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
     try {
-      for await (const piece of exportEvents(run, conditions, format)) {
-        if (!res.write(piece)) await Promise.race([once(res, 'drain'), once(res, 'close')]);
-      }
+      for await (const piece of exportEvents(run, conditions, format)) await writePiece(res, piece);
     } catch (err) {
       // Otherwise the connection is cut, so half a file is never taken for a whole one.
       if (!res.destroyed) throw err;

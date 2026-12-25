@@ -4,7 +4,6 @@
  * who takes the evidence, and which file it was, is in the audit log.
  */
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
 import {
   evidenceFileName,
   reportQuerySchema,
@@ -24,6 +23,7 @@ import { createSearches, SEARCH_LIMITS } from '../db/search-reader.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { writePiece } from '../http/write-piece.js';
 import { makeCaseReport } from '../reports/case-report.js';
 import { describeEvidence, EvidenceChanged, writeEvidence } from '../reports/evidence.js';
 import { makeWeekReport } from '../reports/week-report.js';
@@ -77,7 +77,7 @@ export function createReportsRouter(
     try {
       for await (const piece of writeEvidence(run, evidence.kept)) {
         hash.update(piece);
-        if (!res.write(piece)) await Promise.race([once(res, 'drain'), once(res, 'close')]);
+        await writePiece(res, piece);
       }
       if (hash.digest('hex') !== sha256) throw new EvidenceChanged();
     } catch (err) {
