@@ -6,6 +6,7 @@ import {
   dayOf,
   daysOf,
   hostClock,
+  nextTurn,
   percentile,
   withNextDay,
 } from '../../../../scripts/soak/plan.js';
@@ -84,6 +85,19 @@ describe('hostClock', () => {
     expect(daysOf(2, 12)).toBe(1);
     expect(daysOf(2, 13)).toBe(2);
     expect(daysOf(48, 1)).toBe(2);
+  });
+});
+
+describe('nextTurn', () => {
+  it('keeps the moment of each host, whatever the pause', () => {
+    const [one, other] = [START_MS + 1_000, START_MS + 3_500];
+    expect(nextTurn(START_MS, one, 5_000)).toBe(one);
+    expect(nextTurn(one, one, 5_000)).toBe(one + 5_000);
+    expect(nextTurn(one + 5_200, one, 5_000)).toBe(one + 10_000);
+    // Nobody sent for a minute and something: they do not go on in the same instant.
+    const after = START_MS + 61_234;
+    expect(nextTurn(after, one, 5_000)).toBe(one + 65_000);
+    expect(nextTurn(after, other, 5_000)).toBe(other + 60_000);
   });
 });
 

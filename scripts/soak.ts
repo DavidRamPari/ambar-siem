@@ -28,6 +28,7 @@ import {
   dayOf,
   daysOf,
   hostClock,
+  nextTurn,
   percentile,
   withNextDay,
   type Day,
@@ -217,18 +218,18 @@ async function main(options: Options): Promise<boolean> {
     failed ??= error instanceof Error ? error : new Error(String(error));
   };
   const timers = new Map<string, NodeJS.Timeout>();
+  /** Not all of them at once: each file has its own moment of the five seconds, and keeps it. */
+  const shipAt = (name: string, first: number) => {
+    const wait = nextTurn(Date.now(), first, FLUSH_MS) - Date.now();
+    const timer = setTimeout(() => {
+      shipAt(name, first);
+      void ship(name).catch(fail);
+    }, wait);
+    timers.set(name, timer);
+  };
   const startAll = () => {
     const names = [...files.keys()].filter((name) => !timers.has(name));
-    names.forEach((name, i) => {
-      // Not all of them at once: each host has its own five seconds.
-      setTimeout(
-        () => {
-          const timer = setInterval(() => void ship(name).catch(fail), FLUSH_MS);
-          timers.set(name, timer);
-        },
-        (i * FLUSH_MS) / names.length,
-      );
-    });
+    names.forEach((name, i) => shipAt(name, Date.now() + (i * FLUSH_MS) / names.length));
   };
   startAll();
 
@@ -268,7 +269,7 @@ async function main(options: Options): Promise<boolean> {
     shown = sent.tookMs.length;
     appendFileSync(out, `${JSON.stringify(minute)}\n`);
   }
-  for (const timer of timers.values()) clearInterval(timer);
+  for (const timer of timers.values()) clearTimeout(timer);
   await Promise.all([...files.keys()].map(ship)).catch(fail);
   for (let tries = 0; tries < 60 && (await status()).detection.waiting > 0; tries += 1) {
     await sleep(5_000);
