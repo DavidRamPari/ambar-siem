@@ -558,6 +558,7 @@
       "wrongText": "Desde el panel nadie puede cambiar una entrada: alguien lo hizo en la base de datos. Antes de nada guarda una copia de la base de datos, y compárala con una de antes, que todavía dice lo que decían.",
       "otherSecret": "Las primeras entradas no encajan y todas las demás sí. Puede que SESSION_SECRET sea otro desde entonces: si tienes el de antes, ponlo en SESSION_SECRET_PREVIOUS y reinicia Ámbar. Si nadie lo cambió, alguien cambió todas esas entradas.",
       "changed": "La entrada del {{time}} ya no dice lo que decía",
+      "unchecked": "La entrada del {{time}} viene después de una que falta, y no se puede saber si dice lo que decía",
       "saysNow": "Ahora dice:",
       "added": "La entrada del {{time}} no la escribió Ámbar, o la escribió una versión que no ponía sellos",
       "missing_one": "Falta {{count}} entrada de alrededor del {{time}}",

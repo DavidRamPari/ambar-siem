@@ -130,6 +130,13 @@ function Finding({ finding }: { finding: RecordFinding }) {
           <Entry entry={finding.entry} now />
         </>
       );
+    case 'unchecked':
+      return (
+        <>
+          <p className="text-fg">{t('auth.records.unchecked', { time: time(finding.entry.at) })}</p>
+          <Entry entry={finding.entry} now />
+        </>
+      );
     case 'added':
       return (
         <>

@@ -28,9 +28,13 @@ type UnlinkedRow = Pick<LinkRow, 'row_id' | 'at' | 'by' | 'action' | 'case_id'>;
 /** The first and the last of some links that go one after another. */
 export type Range = [from: number, to: number];
 
-/** One thing that is not as it was written, with what it takes to know it again. */
+/**
+ * One thing that is not as it was written, with what it takes to know it again. `unchecked` is an
+ * entry whose seal was made with a link that is not there: nobody can say whether it is as it was
+ * written, so it is not taken for one that is.
+ */
 export type Found =
-  | { what: 'changed'; link: number; entry: RecordEntry }
+  | { what: 'changed' | 'unchecked'; link: number; entry: RecordEntry }
   | { what: 'missing'; links: Range; at: Date | null }
   | { what: 'added'; id: string; entry: RecordEntry };
 
@@ -45,7 +49,10 @@ export interface Looked {
   found: Found[];
 }
 
-/** What an administrator took note of, as it is in the details of `audit.accept`. */
+/**
+ * What an administrator took note of, as it is in the details of `audit.accept`. `changed` has the
+ * entries that cannot be checked too.
+ */
 const rangeSchema = z.tuple([z.int().positive(), z.int().positive()]);
 const takenNoteSchema = z.object({
   changed: z.array(rangeSchema),
@@ -83,7 +90,11 @@ export async function lookAtRecords(pool: Pool): Promise<Looked> {
       if (!follows) missing(before.link + 1, link - 1, lastAt);
       if (row.says === null) {
         missing(link, link, row.linked_at);
-      } else if (follows && !sealAfter(before, key, row.linked_at, row.says).equals(row.seal)) {
+      } else if (!follows) {
+        // Its seal was made with the link before it. Taken for good, a hole in the chain was a
+        // way to change the entry after it, or to make it the note that hides everything else.
+        found.push({ what: 'unchecked', link, entry: entryOf(row) });
+      } else if (!sealAfter(before, key, row.linked_at, row.says).equals(row.seal)) {
         if (wrongFromTheFirst === link - 1) wrongFromTheFirst = link;
         changed += 1;
         found.push({ what: 'changed', link, entry: entryOf(row) });
@@ -125,9 +136,9 @@ function withoutNoted(found: readonly Found[], notes: readonly TakenNote[]): Fou
   const missing = notes.flatMap((note) => note.missing);
   const added = new Set(notes.flatMap((note) => note.added));
   return found.filter((one) => {
-    if (one.what === 'changed') return !inside(changed, [one.link, one.link]);
     if (one.what === 'missing') return !inside(missing, one.links);
-    return !added.has(one.id);
+    if (one.what === 'added') return !added.has(one.id);
+    return !inside(changed, [one.link, one.link]);
   });
 }
 

@@ -558,6 +558,7 @@
       "wrongText": "Nobody can change an entry from the dashboard: somebody did it in the database. Before anything else keep a copy of the database, and compare it with an older one, which still says what they said.",
       "otherSecret": "The first entries do not fit and all of the others do. SESSION_SECRET may be another one since then: if you have the one before, put it in SESSION_SECRET_PREVIOUS and restart Ámbar. If nobody changed it, somebody changed all of those entries.",
       "changed": "The entry of {{time}} does not say what it said",
+      "unchecked": "The entry of {{time}} comes after one that is missing, and nobody can tell whether it says what it said",
       "saysNow": "It says now:",
       "added": "Ámbar did not write the entry of {{time}}, or a version that did not put seals did",
       "missing_one": "{{count}} entry from around {{time}} is missing",

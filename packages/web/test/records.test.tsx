@@ -30,6 +30,10 @@ const found: RecordFinding[] = [
     },
   },
   { what: 'cut', at: '2026-12-15T08:00:00.000Z' },
+  {
+    what: 'unchecked',
+    entry: { at: '2026-12-13T08:00:01.000Z', by: 'eva', action: 'account.update', case: null },
+  },
 ];
 
 describe('the state of the audit log', () => {
@@ -60,7 +64,7 @@ describe('the state of the audit log', () => {
     changeMockRecords(found);
     renderApp({ path: '/security', language: 'en' });
     const wrong = await screen.findByRole('region', {
-      name: '5 things are not as Ámbar wrote them',
+      name: '6 things are not as Ámbar wrote them',
     });
     const items = within(wrong).getAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
@@ -71,6 +75,9 @@ describe('the state of the audit log', () => {
       expect.stringContaining('a date that cannot be read') as string,
       expect.stringContaining('From the history of a case') as string,
       expect.stringMatching(/^The last entries that there were on .* are missing$/) as string,
+      expect.stringMatching(
+        /^The entry of .*2026.* comes after one that is missing, and nobody can tell.*eva/,
+      ) as string,
     ]);
     expect(within(wrong).getByText('Rule changed')).toBeVisible();
     expect(within(wrong).getByText('from.a.newer.one')).toBeVisible();

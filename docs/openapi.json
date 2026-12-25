@@ -16790,6 +16790,25 @@
       "properties": {
        "what": {
         "type": "string",
+        "const": "unchecked"
+       },
+       "entry": {
+        "$ref": "#/components/schemas/RecordEntry",
+        "description": "An entry as it is now, which may not be what it was."
+       }
+      },
+      "required": [
+       "what",
+       "entry"
+      ],
+      "additionalProperties": false,
+      "description": "The entry before it is missing with its seal, which the seal of this one was made with: nobody can say whether it is as it was written."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string",
         "const": "missing"
        },
        "entries": {

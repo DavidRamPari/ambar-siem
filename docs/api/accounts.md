@@ -748,6 +748,13 @@ It does not say what it said when it was written.
 | `what` | `changed` |  |
 | `entry` | [RecordEntry](#recordentry) | An entry as it is now, which may not be what it was. |
 
+The entry before it is missing with its seal, which the seal of this one was made with: nobody can say whether it is as it was written.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `what` | `unchecked` |  |
+| `entry` | [RecordEntry](#recordentry) | An entry as it is now, which may not be what it was. |
+
 Entries that are not there any more.
 
 | Field | What it is | |
