@@ -30,6 +30,42 @@ Body: [PasskeyLoginBody](#passkeyloginbody).
 
 Answers `200`: [SessionInfo](#sessioninfo).
 
+### `GET /api/auth/login/provider`
+
+A page that sends the browser to the provider of the organization.
+
+For anybody, without signing in.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `next` (optional) | text |  |
+
+Answers `303`, with nothing in it.
+
+### `GET /api/auth/login/provider/return`
+
+Where the provider sends the browser back, signed in or with the reason why not.
+
+For anybody, without signing in.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `state` (optional) | text |  |
+| `code` (optional) | text |  |
+| `error` (optional) | text |  |
+
+Answers `303`, with nothing in it.
+
+### `POST /api/auth/login/provider/code`
+
+The code of whoever came back from the provider and has the second factor.
+
+For anybody, without signing in.
+
+Body: [ProviderCodeBody](#providercodebody).
+
+Answers `200`: [SessionInfo](#sessioninfo).
+
 ### `GET /api/auth/me`
 
 Who is signed in.
@@ -136,6 +172,32 @@ For whoever is signed in.
 
 Answers `204`, with nothing in it.
 
+### `GET /api/auth/provider`
+
+With which account of the provider one’s own opens.
+
+For whoever is signed in.
+
+Answers `200`: [OwnProvider](#ownprovider).
+
+### `DELETE /api/auth/provider`
+
+Disconnect one’s own account from the provider.
+
+For whoever is signed in.
+
+Answers `204`, with nothing in it.
+
+### `POST /api/auth/provider/link`
+
+Where the browser goes to connect one’s own account with the provider.
+
+For whoever is signed in.
+
+Body: [ProviderLinkBody](#providerlinkbody).
+
+Answers `200`: [ProviderLink](#providerlink).
+
 ### `GET /api/auth/sessions`
 
 Where one’s own account is signed in.
@@ -196,7 +258,7 @@ Answers `200`: [ApiKey](#apikey).
 
 ### `GET /api/auth/setup`
 
-Whether there is no administrator yet, and whether somebody has a passkey.
+What the sign-in page has to know: whether there is no administrator yet, whether somebody has a passkey, and the name of the provider.
 
 For anybody, without signing in.
 
@@ -326,7 +388,7 @@ For administrators.
 
 | In the query | What it is | |
 | --- | --- | --- |
-| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
+| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
 | `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
 | `limit` (optional) | number from 1 to 200 | The most that one answer has. |
 
@@ -506,13 +568,21 @@ Those that work, and those that ended in the last days, the newest first.
 | `password` | text (1,024 characters at most) |  |
 | `code` (optional) | text (40 characters at most) | Of the second factor, for an account that has it. |
 
+### OwnProvider
+
+`GET /api/auth/provider`: null where there is none in the configuration.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `provider` | object or `null` |  |
+
 ### OwnSession
 
 | Field | What it is | |
 | --- | --- | --- |
 | `id` | UUID |  |
 | `current` | `true` or `false` | The one that asks. |
-| `signedInWith` | `password` or `passkey` |  |
+| `signedInWith` | `password`, `passkey` or `provider` |  |
 | `ip` | text or `null` |  |
 | `userAgent` | text or `null` | What the browser says that it is; anybody can write anything there. |
 | `createdAt` | time |  |
@@ -608,6 +678,31 @@ What the browser needs to make one.
 | --- | --- | --- |
 | `current` | text (1,024 characters at most) |  |
 | `password` | text (1,024 characters at most) |  |
+
+### ProviderCodeBody
+
+`POST /api/auth/login/provider/code`, for an account with the second factor.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | text (40 characters at most) |  |
+
+### ProviderLink
+
+Where the browser goes to say which account it is there.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `url` | text |  |
+
+### ProviderLinkBody
+
+`POST /api/auth/provider/link`: a browser that somebody left open is not enough.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `password` | text (1,024 characters at most) |  |
+| `code` (optional) | text (40 characters at most) |  |
 
 ### RecordAcceptBody
 
@@ -746,9 +841,10 @@ The signed-in analyst; answer of `POST /api/auth/login` and `GET /api/auth/me`.
 
 ### SetupState
 
-What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the first administrator has to be created, and whether somebody has a passkey.
+What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the first administrator has to be created, whether somebody has a passkey, and the name of the provider of the organization, or null.
 
 | Field | What it is | |
 | --- | --- | --- |
 | `needed` | `true` or `false` |  |
 | `passkeys` | `true` or `false` |  |
+| `provider` | text or `null` |  |

@@ -1,14 +1,15 @@
 /**
  * Authentication for the HTTP layer (session S6), built once per app by `createApp`: accounts
  * and their second factor (S32), session store and guard, CSRF check, login lockout,
- * session-bound live streams, passkeys (S40), the keys of programs (S41), the ingest token
- * verifier, and the
+ * session-bound live streams, passkeys and the provider of the organization (S40), the keys of
+ * programs (S41), the ingest token verifier, and the
  * `/auth`, `/accounts`, `/keys`, `/tokens` and `/audit` routers.
  */
 import { createHmac } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { ConfigError, type Config } from '../config.js';
+import type { Logger } from '../logger.js';
 import type { Records } from '../records/index.js';
 import { createAccountsRouter } from './accounts-router.js';
 import { retireConfigurationAccount, writeConfigurationAccount } from './accounts.js';
@@ -23,6 +24,8 @@ import { createSignInLockout } from './lockout.js';
 import { createOwnAccountRouter } from './own-account-router.js';
 import { createPasskeysRouter } from './passkeys-router.js';
 import { createPasswordWork } from './password.js';
+import { createNoProviderRouter, createProviderRouter } from './provider-router.js';
+import { createProvider } from './provider.js';
 import { createRefusals } from './refusals.js';
 import { createAuthRouter } from './router.js';
 import { createSecondFactors } from './second-factor.js';
@@ -102,10 +105,12 @@ export function createAuth({
   config,
   pool,
   records,
+  logger,
 }: {
   config: Config;
   pool: Pool;
   records: Records;
+  logger: Logger;
 }): Auth {
   const ready = configurationAccountWriter(config, pool);
   const sessions = sessionStoreFor(config, pool);
@@ -147,6 +152,20 @@ export function createAuth({
   authRouter.use(createPasskeysRouter({ ...parts, confirmations, challenges }));
   authRouter.use(createOwnAccountRouter({ ...parts, confirmations }));
   authRouter.use(createSessionsRouter(parts));
+  authRouter.use(
+    config.provider === null
+      ? createNoProviderRouter(parts)
+      : createProviderRouter({
+          ...parts,
+          confirmations,
+          logger,
+          issuer: config.provider.issuer,
+          provider: createProvider({
+            settings: config.provider,
+            isProduction: config.isProduction,
+          }),
+        }),
+  );
   const adminRouter = Router();
   adminRouter.use(createAccountsRouter(parts));
   adminRouter.use(createKeysRouter({ pool, streams }));

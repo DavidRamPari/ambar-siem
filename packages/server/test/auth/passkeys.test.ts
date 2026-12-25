@@ -419,9 +419,9 @@ describe('passkeys', () => {
   it('are offered by the sign-in page only when somebody has one', async () => {
     const setup = () => request(app).get('/api/auth/setup').expect(200);
     await db.pool.query('DELETE FROM passkeys');
-    expect((await setup()).body).toEqual({ needed: false, passkeys: false });
+    expect((await setup()).body).toEqual({ needed: false, passkeys: false, provider: null });
     const { session } = await somebody();
     await add(session);
-    expect((await setup()).body).toEqual({ needed: false, passkeys: true });
+    expect((await setup()).body).toEqual({ needed: false, passkeys: true, provider: null });
   });
 });

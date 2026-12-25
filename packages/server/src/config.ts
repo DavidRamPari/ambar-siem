@@ -7,6 +7,7 @@ import { isAbsolute, resolve } from 'node:path';
 import ipaddr from 'ipaddr.js';
 import { z } from 'zod';
 import { MIN_PRODUCTION_ARGON2, parseArgon2idHash } from './auth/phc.js';
+import { readProvider, type ProviderSettings } from './auth/provider-settings.js';
 import { repoRoot } from './paths.js';
 
 export const DEV_DATABASE_URL = 'postgres://centinela:centinela@localhost:5432/centinela';
@@ -178,6 +179,13 @@ const envSchema = z
     SESSION_SECRET: optionalString,
     SESSION_SECRET_PREVIOUS: optionalString,
     REQUIRE_SECOND_FACTOR: optionalString.pipe(z.enum(SECOND_FACTOR_POLICIES).default('nobody')),
+    DASHBOARD_URL: optionalString,
+    SIGN_IN_ISSUER: optionalString,
+    SIGN_IN_CLIENT_ID: optionalString,
+    SIGN_IN_CLIENT_SECRET: optionalString,
+    SIGN_IN_NAME: optionalString,
+    SIGN_IN_DOMAIN: optionalString,
+    SIGN_IN_SECOND_FACTOR: optionalString.pipe(z.enum(['ambar', 'provider']).default('ambar')),
     RATE_LIMIT_INGEST_PER_MINUTE: intVar(1, 100_000, 120),
     RATE_LIMIT_UPLOAD_PER_MINUTE: intVar(1, 10_000, 30),
     RATE_LIMIT_AUTH_PER_MINUTE: intVar(1, 10_000, 30),
@@ -222,7 +230,11 @@ const envSchema = z
         message: 'must not be longer than SESSION_MAX_HOURS',
       });
     }
-    if (env.NODE_ENV !== 'production') return;
+    const isProduction = env.NODE_ENV === 'production';
+    for (const [name, message] of readProvider(env, isProduction).problems) {
+      ctx.addIssue({ code: 'custom', path: [name], message });
+    }
+    if (!isProduction) return;
     const setUpInTheDashboard = isSetUpInTheDashboard(env);
     if (setUpInTheDashboard && (env.SETUP_CODE ?? '').length < MIN_SETUP_CODE_LENGTH) {
       ctx.addIssue({
@@ -348,6 +360,8 @@ export interface Config {
   sessionSecret: string;
   /** Whose accounts have to turn on the second factor before anything else (S32). */
   secondFactor: SecondFactorPolicy;
+  /** With whom people can sign in besides a password; null for nobody (S40). */
+  provider: ProviderSettings | null;
   /**
    * One-minute windows. `ingest` is per token (S11); `upload` and `auth` are per client IP,
    * and `auth` also limits requests to `/api/ingest` without a valid token, per client IP.
@@ -480,6 +494,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     setupCode: setUpInTheDashboard ? (parsed.SETUP_CODE ?? null) : null,
     sessionSecret: parsed.SESSION_SECRET ?? DEV_SESSION_SECRET,
     secondFactor: parsed.REQUIRE_SECOND_FACTOR,
+    provider: readProvider(parsed, parsed.NODE_ENV === 'production').settings,
     rateLimits: {
       ingest: perMinute(parsed.RATE_LIMIT_INGEST_PER_MINUTE),
       upload: perMinute(parsed.RATE_LIMIT_UPLOAD_PER_MINUTE),

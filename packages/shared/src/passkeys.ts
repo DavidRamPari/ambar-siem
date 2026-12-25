@@ -91,7 +91,7 @@ export type PasskeyLoginBody = z.infer<typeof passkeyLoginBodySchema>;
 // Where an account is signed in: /api/auth/sessions
 // ---------------------------------------------------------------------------
 
-export const SIGN_IN_WAYS = ['password', 'passkey'] as const;
+export const SIGN_IN_WAYS = ['password', 'passkey', 'provider'] as const;
 export const signInWaySchema = z.enum(SIGN_IN_WAYS);
 export type SignInWay = z.infer<typeof signInWaySchema>;
 

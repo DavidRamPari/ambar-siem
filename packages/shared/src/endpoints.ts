@@ -115,6 +115,7 @@ import {
   noiseQuerySchema,
   noiseSchema,
   normalizedEventSchema,
+  ownProviderSchema,
   ownSessionListSchema,
   passkeyChallengeSchema,
   passkeyCreateBodySchema,
@@ -126,6 +127,11 @@ import {
   passwordBodySchema,
   playbookQuerySchema,
   playbookResponseSchema,
+  providerBeginQuerySchema,
+  providerCodeBodySchema,
+  providerLinkBodySchema,
+  providerLinkSchema,
+  providerReturnQuerySchema,
   recordAcceptBodySchema,
   recordCheckSchema,
   recoveryCodesSchema,
@@ -192,8 +198,8 @@ export interface Endpoint {
   readonly query?: z.ZodType;
   readonly body?: z.ZodType | readonly Text[];
   /** The status of an answer that is not an error; 200 when it says none. */
-  readonly status?: 201 | 202 | 204;
-  /** Nothing for a `204`. */
+  readonly status?: 201 | 202 | 204 | 303;
+  /** Nothing for a `204`, nor for a `303`, which sends a browser to another page. */
   readonly answer?: z.ZodType | Text;
   /** The status of an error that answers the same, and what it means. */
   readonly answersToo?: { readonly status: number; readonly when: string };
@@ -869,6 +875,24 @@ export const AREAS: readonly Area[] = [
         body: passkeyLoginBodySchema,
         answer: sessionInfoSchema,
       },
+      'GET /auth/login/provider': {
+        who: 'anybody',
+        summary: 'A page that sends the browser to the provider of the organization',
+        query: providerBeginQuerySchema,
+        status: 303,
+      },
+      'GET /auth/login/provider/return': {
+        who: 'anybody',
+        summary: 'Where the provider sends the browser back, signed in or with the reason why not',
+        query: providerReturnQuerySchema,
+        status: 303,
+      },
+      'POST /auth/login/provider/code': {
+        who: 'anybody',
+        summary: 'The code of whoever came back from the provider and has the second factor',
+        body: providerCodeBodySchema,
+        answer: sessionInfoSchema,
+      },
       'GET /auth/me': { who: 'account', summary: 'Who is signed in', answer: sessionInfoSchema },
       'POST /auth/logout': { who: 'account', summary: 'Sign out', status: 204 },
       'POST /auth/password': {
@@ -925,6 +949,22 @@ export const AREAS: readonly Area[] = [
         ...id,
         status: 204,
       },
+      'GET /auth/provider': {
+        who: 'account',
+        summary: 'With which account of the provider one’s own opens',
+        answer: ownProviderSchema,
+      },
+      'POST /auth/provider/link': {
+        who: 'account',
+        summary: 'Where the browser goes to connect one’s own account with the provider',
+        body: providerLinkBodySchema,
+        answer: providerLinkSchema,
+      },
+      'DELETE /auth/provider': {
+        who: 'account',
+        summary: 'Disconnect one’s own account from the provider',
+        status: 204,
+      },
       'GET /auth/sessions': {
         who: 'account',
         summary: 'Where one’s own account is signed in',
@@ -961,7 +1001,8 @@ export const AREAS: readonly Area[] = [
       },
       'GET /auth/setup': {
         who: 'anybody',
-        summary: 'Whether there is no administrator yet, and whether somebody has a passkey',
+        summary:
+          'What the sign-in page has to know: whether there is no administrator yet, whether somebody has a passkey, and the name of the provider',
         answer: setupStateSchema,
       },
       'POST /auth/setup': {

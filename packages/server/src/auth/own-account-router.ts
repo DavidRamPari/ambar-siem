@@ -46,12 +46,12 @@ import { conflict } from './conflicts.js';
 import type { Confirmations } from './confirm.js';
 import { authOf, needsSecondFactor, originOf, type SessionGuard } from './guard.js';
 import { answerRevoked } from './keys-router.js';
-import { removePasskeys } from './passkeys.js';
 import { refusePassword, type PasswordWork } from './password.js';
 import { createSessionStarter, sessionInfo } from './router.js';
 import type { SecondFactors } from './second-factor.js';
 import type { SessionStore } from './sessions.js';
 import type { SessionStreams } from './streams.js';
+import { closeOtherWaysIn } from './ways-in.js';
 
 const BODY_LIMIT = '8kb';
 
@@ -125,7 +125,7 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
       // Whoever only knew the password could have made one.
       if (!session.account.secondFactor) {
         await endKeys(client, id);
-        await removePasskeys(client, id);
+        await closeOtherWaysIn(client, id);
       }
       await recordAudit(client, {
         actor: username,
