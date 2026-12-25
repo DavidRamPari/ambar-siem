@@ -1,0 +1,371 @@
+/**
+ * `deploy/backup.sh` (S45) with a real PostgreSQL: what a copy has, that it comes back the same,
+ * that a day that did not change is not written again, and what it says when something is wrong.
+ * It needs the programs of the server of PostgreSQL, which GitHub's machines have.
+ */
+import { execFile, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readdirSync } from 'node:fs';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createEventDay, isLockFailure, startOfDay } from '../../src/db/event-days.js';
+import { createEventStore } from '../../src/db/events-write.js';
+import { runMigrations } from '../../src/db/migrate.js';
+import { repoRoot } from '../../src/paths.js';
+import { testDatabaseUrl } from '../helpers/db.js';
+import { HOUR, testEvent } from '../helpers/seed.js';
+
+const DAY = 24 * HOUR;
+const VERSIONS = '/usr/lib/postgresql';
+const BIN = existsSync(VERSIONS)
+  ? readdirSync(VERSIONS)
+      .map((version) => join(VERSIONS, version, 'bin'))
+      .findLast((folder) => existsSync(join(folder, 'initdb')))
+  : undefined;
+
+/** Every row of every table, but those that say how the copies went. */
+const EVERYTHING = `SELECT c.relname AS name FROM pg_class c
+  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname <> 'backups' ORDER BY 1`;
+
+// Each copy starts a PostgreSQL and stops it, some seconds of work, and a test takes several.
+describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () => {
+  const url = new URL(testDatabaseUrl());
+  const name = `backup_${randomBytes(6).toString('hex')}`;
+  const back = `${name}_back`;
+  const databaseUrl = (database: string) =>
+    Object.assign(new URL(url), { pathname: database }).href;
+  let folder: string;
+  let copies: string;
+  let events: string;
+  let pool: pg.Pool;
+
+  const asAdministrator = async (sql: string) => {
+    const client = new pg.Client({ connectionString: url.href });
+    await client.connect();
+    await client.query(sql).finally(() => client.end());
+  };
+  /** What two databases have is the same when this is. */
+  async function contents(database: string): Promise<Record<string, string>> {
+    const client = new pg.Client({ connectionString: databaseUrl(database) });
+    await client.connect();
+    try {
+      const { rows } = await client.query<{ name: string }>(EVERYTHING);
+      const all: Record<string, string> = {};
+      for (const { name: table } of rows) {
+        const { rows: said } = await client.query<{ said: string }>(
+          `SELECT count(*) || ' ' || coalesce(sum(hashtextextended(t::text, 0)::numeric), 0) AS said FROM "${table}" t`,
+        );
+        all[table] = said[0]?.said ?? '';
+      }
+      return all;
+    } finally {
+      await client.end();
+    }
+  }
+  const environment = (extra: Record<string, string> = {}): Record<string, string> => ({
+    PATH: `${BIN ?? ''}:/usr/bin:/bin`,
+    HOME: folder,
+    TMPDIR: folder,
+    PGHOST: url.hostname,
+    PGPORT: url.port || '5432',
+    PGUSER: decodeURIComponent(url.username),
+    PGPASSWORD: decodeURIComponent(url.password),
+    PGDATABASE: name,
+    BACKUP_FOLDER: join(folder, 'folder'),
+    BACKUP_TRIAL: join(folder, 'trial'),
+    BACKUP_SETTINGS: join(folder, 'deploy'),
+    BACKUP_PROXY: join(folder, 'proxy'),
+    BACKUP_DIR: '/mnt/copies',
+    ...extra,
+  });
+  const script = join(repoRoot, 'deploy', 'backup.sh');
+  const run = (args: readonly string[], extra: Record<string, string> = {}, what = script) =>
+    new Promise<{ code: number; out: string }>((resolve) => {
+      execFile('bash', [what, ...args], { env: environment(extra) }, (error, stdout, stderr) =>
+        resolve({ code: Number(error?.code ?? 0), out: `${stdout}${stderr}` }),
+      );
+    });
+  const last = async () => {
+    const { rows } = await pool.query<{ name: string; problem: string | null }>(
+      'SELECT * FROM backups ORDER BY started_at DESC LIMIT 1',
+    );
+    return rows[0];
+  };
+  /** Another copy, which has to be good, and its name. */
+  async function good(): Promise<string> {
+    const { code, out } = await run(['now']);
+    expect(out).toContain('is good');
+    expect(code).toBe(0);
+    return (await last())?.name ?? '';
+  }
+  const daysOf = async (copy: string) =>
+    (await readFile(join(copies, copy, 'events'), 'utf8')).trim().split('\n');
+  /** Events of the noon of a day, which has its table. */
+  async function store(daysAgo: number, count = 3): Promise<void> {
+    const start = startOfDay(Date.now()) - daysAgo * DAY;
+    await createEventDay(pool, start);
+    const at = (i: number) => new Date(start + 12 * HOUR + i * 1000).toISOString();
+    await createEventStore(pool).insertMany(
+      Array.from({ length: count }, (_, i) => testEvent({ ts: at(i) })),
+    );
+  }
+
+  beforeAll(async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ambar-backup-'));
+    // PostgreSQL does not run as root, and has to get to its folder.
+    await chmod(folder, 0o755);
+    copies = join(folder, 'folder', 'copies');
+    events = join(folder, 'folder', 'events');
+    await mkdir(join(folder, 'deploy', 'authority'), { recursive: true });
+    await mkdir(join(folder, 'proxy', 'caddy'), { recursive: true });
+    await writeFile(join(folder, 'deploy', '.env'), 'SESSION_SECRET=of-this-installation\n');
+    await writeFile(join(folder, 'deploy', 'compose.yml'), 'not a setting');
+    await writeFile(join(folder, 'deploy', 'authority', 'ca.crt'), 'its authority');
+    await writeFile(join(folder, 'proxy', 'caddy', 'root.key'), 'its key');
+    await asAdministrator(`CREATE DATABASE ${name}`);
+    await runMigrations({ databaseUrl: databaseUrl(name) });
+    pool = new pg.Pool({ connectionString: databaseUrl(name), max: 2 });
+    for (const daysAgo of [3, 2, 1]) await store(daysAgo);
+    await pool.query(
+      `INSERT INTO accounts (id, username, name, role, origin, password_hash, created_at)
+       VALUES (gen_random_uuid(), 'ana', 'Ana', 'admin', 'dashboard', 'x', now())`,
+    );
+  });
+  afterAll(async () => {
+    await pool.end();
+    await asAdministrator(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await asAdministrator(`DROP DATABASE IF EXISTS ${back} WITH (FORCE)`);
+    await rm(folder, { recursive: true, force: true });
+  });
+
+  it('takes a copy with everything, tries to bring it back and says how it went', async () => {
+    const copy = await good();
+    expect(await last()).toMatchObject({
+      folder: '/mnt/copies',
+      problem: null,
+      events: '9',
+      days: 3,
+      tried_days: 3,
+    });
+    expect((await readdir(join(copies, copy))).sort()).toEqual([
+      'certificates.tar',
+      'counts.tsv',
+      'database.dump',
+      'events',
+      'files.sha256',
+      'migration',
+      'settings.tar',
+    ]);
+    // It has the secrets, so nobody else can read it.
+    expect((await stat(join(copies, copy, 'settings.tar'))).mode & 0o077).toBe(0);
+    const settings = await readFile(join(copies, copy, 'settings.tar'), 'latin1');
+    expect(settings).toContain('of-this-installation');
+    expect(settings).toContain('its authority');
+    expect(settings).not.toContain('not a setting');
+    expect(await readFile(join(copies, copy, 'certificates.tar'), 'latin1')).toContain('its key');
+    expect((await run(['last'])).out).toBe(`${copy}\t0\n`);
+    // The database in which it was tried is not there any more.
+    expect(await readdir(join(folder, 'trial'))).toEqual([]);
+  });
+
+  it('writes again only the days that changed', async () => {
+    const before = await daysOf(await good());
+    const same = await good();
+    expect(await daysOf(same)).toEqual(before);
+    // One day got an event, and in another one a list of threats wrote something in an event.
+    await store(1, 1);
+    await pool.query(
+      `UPDATE events SET fields = fields || '{"threat.list":"x"}' WHERE id =
+         (SELECT id FROM events ORDER BY ts LIMIT 1)`,
+    );
+    const after = await daysOf(await good());
+    expect(after).toHaveLength(3);
+    expect(after.filter((file) => before.includes(file))).toEqual([before[1]]);
+    expect(await last()).toMatchObject({ events: '10', days: 3 });
+  });
+
+  it('brings one back in the place of what there is, with every row as it was', async () => {
+    const copy = await good();
+    const had = await contents(name);
+    expect(had['accounts']).toMatch(/^1 /);
+    await asAdministrator(`CREATE DATABASE ${back}`);
+    const { code, out } = await run(['restore', copy], { PGDATABASE: back });
+    expect(out).toContain('every table has what it had');
+    expect(code).toBe(0);
+    expect(await contents(back)).toEqual(had);
+    // Another version of the database goes on from where it was.
+    expect(await runMigrations({ databaseUrl: databaseUrl(back) })).toEqual([]);
+    expect((await run(['restore', '20200101T000000Z'], { PGDATABASE: back })).code).not.toBe(0);
+    expect(await contents(back)).toEqual(had);
+  });
+
+  it('says that the folder is not the one of before, as when its disk is not mounted', async () => {
+    await rename(copies, `${copies}-away`);
+    const { code, out } = await run(['now']);
+    expect(code).toBe(1);
+    expect(out).toContain('is its disk mounted?');
+    expect(await last()).toMatchObject({ problem: 'moved', events: '0' });
+    expect(existsSync(copies)).toBe(false);
+    await rename(`${copies}-away`, copies);
+    // Somewhere else on purpose, it begins again.
+    const other = { BACKUP_FOLDER: join(folder, 'other'), BACKUP_DIR: '/mnt/other' };
+    expect((await run(['now'], other)).code).toBe(0);
+    expect(await last()).toMatchObject({ folder: '/mnt/other', tried_days: 3 });
+  });
+
+  it('says that the folder cannot be written, or that it has no room', async () => {
+    await writeFile(join(folder, 'a-file'), '');
+    const { code } = await run(['now'], {
+      BACKUP_FOLDER: join(folder, 'a-file'),
+      BACKUP_DIR: '/x',
+    });
+    expect(code).toBe(1);
+    expect(await last()).toMatchObject({ problem: 'folder' });
+    // Nothing of more than eight kilobytes can be written, as when there is no room for more.
+    const small = join(folder, 'small');
+    await writeFile(small, `#!/bin/bash\ntrap '' XFSZ\nulimit -f 8\nexec bash ${script} now\n`);
+    const full = await run([], {}, small);
+    expect(full.out).toContain('there is no room in the folder of the copies');
+    expect(await last()).toMatchObject({ problem: 'folder' });
+    expect((await readdir(copies)).filter((one) => one.startsWith('.'))).toEqual([]);
+  });
+
+  it('waits for whoever changes the days, who waits for it', async () => {
+    const day = startOfDay(Date.now()) - 20 * DAY;
+    const slow = join(folder, 'slow');
+    await mkdir(slow);
+    await writeFile(
+      join(slow, 'pg_dump'),
+      `#!/bin/bash\ntouch ${folder}/reading; sleep 4; exec ${BIN ?? ''}/pg_dump "$@"\n`,
+      { mode: 0o755 },
+    );
+    const copying = run(['now'], { PATH: `${slow}:${BIN ?? ''}:/usr/bin:/bin` });
+    while (!existsSync(join(folder, 'reading'))) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    // As the server does: it gives up after three seconds, and tries again later.
+    const refused: unknown = await createEventDay(pool, day).catch((err: unknown) => err);
+    expect(isLockFailure(refused)).toBe(true);
+    expect((await copying).out).toContain('is good');
+    expect(await createEventDay(pool, day)).toBe(true);
+  });
+
+  it('finds a file that is not as it was written, and writes that day again', async () => {
+    const older = await good();
+    const [file = ''] = await daysOf(older);
+    const handle = await open(join(events, file), 'r+');
+    await handle.write('broken', 200);
+    await handle.close();
+    const { code, out } = await run(['now']);
+    expect(code).toBe(1);
+    expect(out).toContain('Is their disk failing?');
+    const bad = await last();
+    expect(bad).toMatchObject({ problem: 'damaged' });
+    // Nobody brings it back by mistake.
+    expect(await readdir(copies)).toContain(`${bad?.name}-damaged`);
+    const copy = await good();
+    expect(await daysOf(copy)).toContain(file);
+    expect((await readdir(copies)).filter((one) => one.includes('damaged'))).toEqual([]);
+    // It serves the copies that had it before too.
+    for (const one of [older, copy]) {
+      expect((await run(['restore', one], { PGDATABASE: back })).code).toBe(0);
+      expect(await contents(back)).toEqual(await contents(name));
+    }
+  });
+
+  it('does not say that a copy is good when it comes back with less', async () => {
+    const fake = join(folder, 'fake');
+    await mkdir(fake);
+    // The rows of the days are lost on the way.
+    await writeFile(
+      join(fake, 'pg_restore'),
+      `#!/bin/bash\n[[ " $* " == *" --data-only "* ]] || exec ${BIN ?? ''}/pg_restore "$@"\n`,
+      { mode: 0o755 },
+    );
+    const { code, out } = await run(['now'], { PATH: `${fake}:${BIN ?? ''}:/usr/bin:/bin` });
+    expect(code).toBe(1);
+    expect(out).toContain('it does not have the same as the copy');
+    expect(await last()).toMatchObject({ problem: 'trial' });
+    expect(await readdir(join(folder, 'trial'))).toEqual([]);
+  });
+
+  it('keeps one of each day, and every file that one of them has', async () => {
+    const old = async (copy: string, daysAgo: number, hour: string) => {
+      const day = new Date(Date.now() - daysAgo * DAY).toISOString().slice(0, 10);
+      const other = `${day.replaceAll('-', '')}T${hour}0000Z`;
+      await rename(join(copies, copy), join(copies, other));
+      // It is not by the name that the database knows.
+      await pool.query('DELETE FROM backups');
+      return other;
+    };
+    await rm(copies, { recursive: true });
+    await pool.query('DELETE FROM backups');
+    const kept: string[] = [];
+    await good().then((copy) => old(copy, 9, '03'));
+    await store(2, 1);
+    await good().then((copy) => old(copy, 2, '03'));
+    await store(3, 1);
+    kept.push(await good().then((copy) => old(copy, 2, '15')));
+    await store(1, 1);
+    kept.push(await good().then((copy) => old(copy, 1, '03')));
+    kept.push(await good());
+    const { code } = await run(['now'], { BACKUP_KEEP_DAYS: '5' });
+    expect(code).toBe(0);
+    kept.push((await last())?.name ?? '');
+
+    expect((await readdir(copies)).sort()).toEqual(kept);
+    const used = new Set<string>();
+    for (const copy of kept) {
+      for (const file of await daysOf(copy)) used.add(file);
+    }
+    expect((await readdir(events)).filter((file) => file.endsWith('.dump')).sort()).toEqual(
+      [...used].sort(),
+    );
+    // And each one is whole.
+    for (const copy of kept) {
+      const check = await run(['restore', copy], { PGDATABASE: back });
+      expect(check.out, copy).toContain('every table has what it had');
+    }
+  });
+
+  it('takes the first one when it starts, and none when there is one of today', async () => {
+    const watch = async (until: () => Promise<boolean>) => {
+      const child = spawn(script, ['daily'], {
+        env: environment({ BACKUP_FIRST_WAIT: '0', BACKUP_TIME: '03:00' }),
+      });
+      let said = '';
+      child.stderr.on('data', (chunk: Buffer) => (said += chunk.toString()));
+      const ended = new Promise<number | null>((resolve) => child.on('exit', resolve));
+      while (!(await until()) && child.exitCode === null) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      child.kill('SIGTERM');
+      return { code: await ended, said: () => said };
+    };
+    await pool.query('DELETE FROM backups');
+    const first = await watch(async () => (await last()) !== undefined);
+    expect(first.code).toBe(0);
+    expect(await last()).toMatchObject({ problem: null });
+    const { rows } = await pool.query<{ n: string }>('SELECT count(*) AS n FROM backups');
+    let looks = 0;
+    const second = await watch(() => Promise.resolve((looks += 1) > 20));
+    expect(second.said()).toContain('a copy each day at 03:00');
+    expect((await pool.query<{ n: string }>('SELECT count(*) AS n FROM backups')).rows).toEqual(
+      rows,
+    );
+  });
+});
