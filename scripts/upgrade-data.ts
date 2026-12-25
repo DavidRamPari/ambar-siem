@@ -31,6 +31,7 @@ import {
   UPGRADE_ENV,
   UPGRADE_FOLDER,
   isAtLeast,
+  newDatabase,
 } from '../packages/server/test/upgrade/data.js';
 import { Api, fill, oldestDayLeaves } from './upgrade-steps.js';
 
@@ -125,7 +126,7 @@ if (isAtLeast(version, '0.3.0')) {
   env.EVENT_ARCHIVE_DIR = join(out, ARCHIVE_FOLDER);
   await mkdir(env.EVENT_ARCHIVE_DIR);
 }
-await asAdministrator(`CREATE DATABASE ${name}`);
+await asAdministrator(newDatabase(name));
 try {
   await run('npm', ['run', '--silent', 'db:migrate'], env, tree);
   const { questions, ...installation } = await inServer(tree, env, (api) => fill(api, version));

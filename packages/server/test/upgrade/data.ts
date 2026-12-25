@@ -14,6 +14,13 @@ export const ANSWERS_FILE = 'answers.ndjson';
 /** The files of the days that had left the database. */
 export const ARCHIVE_FOLDER = 'archive';
 
+/**
+ * The database of a version, and the one of the test. Of two that are as many the first one is the
+ * one that the language of the database puts first, so that has to be the same in every machine.
+ */
+export const newDatabase = (name: string): string =>
+  `CREATE DATABASE ${name} TEMPLATE template0 LC_COLLATE 'C'`;
+
 /** The settings of the installation. Its secrets are of no other. */
 export const UPGRADE_ENV = {
   SESSION_SECRET: 'the-session-secret-of-the-upgrade-test',
