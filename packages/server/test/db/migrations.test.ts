@@ -76,12 +76,14 @@ describe('migrations', () => {
       'messages',
       'notices',
       'own_rules',
+      'passkeys',
       'pgmigrations',
       'record_links',
       'rule_exceptions',
       'rule_state',
       'saved_searches',
       'sessions',
+      'spent_challenges',
       'tenants',
     ]);
   });
