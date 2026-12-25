@@ -61,6 +61,13 @@ export type IdTokenProblem =
   | 'time'
   | 'nonce';
 
+/**
+ * Three parts of base64url and nothing else. Node reads base64 passing over what is not of it,
+ * and writes any other letter as its low byte: a token with such letters said one thing to whoever
+ * read it and another to whoever checked its signature.
+ */
+const TOKEN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
+
 function part(text: string | undefined): unknown {
   try {
     return JSON.parse(Buffer.from(text ?? '', 'base64url').toString('utf8'));
@@ -96,9 +103,10 @@ export function readIdToken(
   keys: readonly Jwk[],
   { issuer, clientId, nonce, now }: Expected,
 ): { claims: IdTokenClaims } | { problem: IdTokenProblem } {
+  if (!TOKEN.test(token)) return { problem: 'unreadable' };
   const parts = token.split('.');
   const { data: header } = headerSchema.safeParse(part(parts[0]));
-  if (parts.length !== 3 || header === undefined) return { problem: 'unreadable' };
+  if (header === undefined) return { problem: 'unreadable' };
   const jwk = keyFor(header, keys);
   const key = jwk && publicKey(jwk, header.alg);
   if (key === undefined) return { problem: 'unknown-key' };
