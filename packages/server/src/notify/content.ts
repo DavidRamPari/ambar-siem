@@ -46,11 +46,13 @@ const caseChangeSchema = z.object({
   id: z.uuid(),
   number: z.int(),
   title: z.string(),
-  what: z.enum(['opened', 'owner', 'closed', 'reopened']),
+  what: z.enum(['opened', 'owner', 'closed', 'reopened', 'asked']),
   by: z.string(),
   /** Who has it now, for `owner`; null when nobody does. */
   to: z.string().nullable(),
   resolution: resolutionSchema.nullable(),
+  /** The action that somebody asked for, for `asked` (S36). What it is for stays in Ámbar. */
+  action: z.string().nullable().default(null),
 });
 
 export const contentSchema = z.discriminatedUnion('kind', [
@@ -165,7 +167,7 @@ export async function casesContent(
     number: number;
     title: string;
     made_by: string;
-    action: { kind: string; to?: string | null; resolution?: string };
+    action: { kind: string; to?: string | null; resolution?: string; action?: string };
   }>(
     `SELECT c.id, c.number, c.title, e.made_by, e.action
        FROM case_entries e JOIN cases c ON c.tenant_id = e.tenant_id AND c.id = e.case_id
@@ -181,6 +183,7 @@ export async function casesContent(
       by,
       to: action.kind === 'owner' ? (action.to ?? null) : null,
       resolution: action.resolution ?? null,
+      action: action.action ?? null,
     });
     return change.success ? [change.data] : [];
   });

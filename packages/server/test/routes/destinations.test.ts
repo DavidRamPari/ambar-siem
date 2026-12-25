@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Fetch } from '../../src/connectors/http.js';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import type { SmtpOptions } from '../../src/notify/smtp.js';
-import { signatureOf } from '../../src/notify/deliver.js';
+import { signatureOf } from '../../src/notify/webhook.js';
 import { DeliveryFailure } from '../../src/notify/failure.js';
 import { createTestApp } from '../helpers/app.js';
 import { TEST_USERNAME, createSignedInSession, createTestAccount } from '../helpers/auth.js';

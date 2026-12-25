@@ -3,13 +3,11 @@
  * part, such as the name of a host, so each kind is told to take it as text: nothing in it is
  * a format, a mention of everybody or a link.
  */
-import { createHmac } from 'node:crypto';
 import {
   emailCredentialsSchema,
   slackCredentialsSchema,
   teamsCredentialsSchema,
   telegramCredentialsSchema,
-  webhookAddressSchema,
   type DestinationKind,
   type EmailSettings,
   type TelegramSettings,
@@ -22,12 +20,7 @@ import { DeliveryFailure } from './failure.js';
 import { failureOf, post, postOrFail } from './http.js';
 import { sendMail, type SmtpOptions } from './smtp.js';
 import { shortText, textOf, type Reader, type Text } from './text.js';
-
-/** The secret with which a webhook is signed is kept with its address. */
-export const storedWebhookSchema = z.strictObject({
-  url: webhookAddressSchema,
-  secret: z.string().startsWith('whsec_'),
-});
+import { postSigned, storedWebhookSchema } from './webhook.js';
 
 /** What is only written: it is sealed in the database and never shown. */
 export type Credentials =
@@ -193,13 +186,6 @@ function webhookBody(
   };
 }
 
-/** The signature of the Standard Webhooks specification: whoever gets it can check it is ours. */
-export function signatureOf(secret: string, id: string, seconds: number, body: string): string {
-  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
-  const signed = createHmac('sha256', key).update(`${id}.${seconds}.${body}`).digest('base64');
-  return `v1,${signed}`;
-}
-
 /** Takes a message to a destination, or throws a `DeliveryFailure`. */
 export async function deliver(options: DeliverOptions): Promise<void> {
   const { to, message, reader, now } = options;
@@ -226,21 +212,11 @@ export async function deliver(options: DeliverOptions): Promise<void> {
       });
     case 'telegram':
       return toTelegram(to, text, options);
-    case 'webhook': {
-      const id = `msg_${message.id}`;
-      const seconds = Math.floor(now.getTime() / 1000);
-      const body = JSON.stringify(webhookBody(message, reader));
-      return postOrFail({
+    case 'webhook':
+      return postSigned(to.credentials, `msg_${message.id}`, {
         ...options,
-        url: to.credentials.url,
-        body,
-        headers: {
-          'webhook-id': id,
-          'webhook-timestamp': String(seconds),
-          'webhook-signature': signatureOf(to.credentials.secret, id, seconds, body),
-        },
+        body: JSON.stringify(webhookBody(message, reader)),
       });
-    }
     default: {
       const other: never = to;
       throw new DeliveryFailure('internal', null, Number(other));

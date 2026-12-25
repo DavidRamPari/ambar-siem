@@ -86,7 +86,7 @@ const EN: Words = {
   newAlerts: (total) => `${total} new alerts`,
   ofThem: (count, level) => `${count} of them ${EN.levels[level]}`,
   more: (count) => `and ${count} more`,
-  changed: ({ number, what, by, to, resolution }) =>
+  changed: ({ number, what, by, to, resolution, action }) =>
     ({
       opened: `${by} opened case ${number}`,
       owner:
@@ -97,6 +97,7 @@ const EN: Words = {
             : `${by} gave case ${number} to ${to}`,
       closed: `${by} closed case ${number}${resolution === null ? '' : `: ${EN.resolution[resolution]}`}`,
       reopened: `${by} opened case ${number} again`,
+      asked: `${by} asks to approve “${action ?? ''}” in case ${number}`,
     })[what],
   changes: (total) => `${total} changes in cases`,
   summary: 'The last 24 hours',
@@ -160,7 +161,7 @@ const ES: Words = {
       ? `1 de ellas ${ES.level[level].toLowerCase()}`
       : `${count} de ellas ${ES.levels[level]}`,
   more: (count) => `y ${count} más`,
-  changed: ({ number, what, by, to, resolution }) =>
+  changed: ({ number, what, by, to, resolution, action }) =>
     ({
       opened: `${by} abrió el caso ${number}`,
       owner:
@@ -171,6 +172,7 @@ const ES: Words = {
             : `${by} dejó a ${to} a cargo del caso ${number}`,
       closed: `${by} cerró el caso ${number}${resolution === null ? '' : `: ${ES.resolution[resolution]}`}`,
       reopened: `${by} abrió de nuevo el caso ${number}`,
+      asked: `${by} pide aprobar «${action ?? ''}» en el caso ${number}`,
     })[what],
   changes: (total) => `${total} cambios en los casos`,
   summary: 'Las últimas 24 horas',

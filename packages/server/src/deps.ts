@@ -11,6 +11,7 @@ import type { Notifier } from './notify/index.js';
 import type { Pipeline } from './pipeline/orchestrator.js';
 import type { RuleCatalog } from './pipeline/rule-catalog.js';
 import type { SseHub } from './realtime/hub.js';
+import type { Responder } from './response/index.js';
 
 /** Everything the HTTP layer needs; built once in `index.ts`, replaced by fakes in tests. */
 export interface AppDeps {
@@ -28,6 +29,8 @@ export interface AppDeps {
   hub: SseHub;
   /** Who is told about new alerts and cases (S34). */
   notifier: Notifier;
+  /** Tells the programs of the organization what somebody approved (S36). */
+  responder: Responder;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */
   connectors?: Connectors;
   /** In which country an address is (S28); absent, none is shown. */

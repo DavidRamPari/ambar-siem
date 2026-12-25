@@ -65,7 +65,14 @@ export async function queueAlerts(
 }
 
 /** Of what is done in a case, what others are told. */
-const TOLD: ReadonlySet<CaseAction['kind']> = new Set(['opened', 'owner', 'closed', 'reopened']);
+const TOLD: ReadonlySet<CaseAction['kind']> = new Set([
+  'opened',
+  'owner',
+  'closed',
+  'reopened',
+  // Somebody has to approve it (S36).
+  'asked',
+]);
 
 /** Tells whoever has to know that somebody did this in a case. */
 export async function queueCaseEntry(

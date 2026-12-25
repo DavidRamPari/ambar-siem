@@ -14,19 +14,16 @@ import {
   casesQuerySchema,
   uuidParamsSchema,
   type Alert,
-  type Case,
   type CaseAction,
-  type CaseConflict,
-  type CaseDetail,
   type CaseNear,
   type CasePage,
   type CasePeople,
   type CasePerson,
   type CaseTimes,
 } from '@centinela/shared';
-import { Router, type Request, type Response } from 'express';
+import { Router } from 'express';
 import type { PoolClient } from 'pg';
-import { recordAudit, type JsonValue } from '../auth/audit.js';
+import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { getAlert, triageAlerts } from '../db/alerts.js';
@@ -37,10 +34,8 @@ import {
   casePeople,
   caseTimes,
   casesNear,
-  entriesOfCase,
   getCase,
   listCases,
-  lockCase,
   openCase,
   removeAlerts,
   writeCase,
@@ -49,15 +44,12 @@ import {
   type MovedAlerts,
 } from '../db/cases.js';
 import { withTransaction } from '../db/sql.js';
-import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { rejectRun, runsOfCase } from '../response/store.js';
 import { clientIp } from '../security/client-ip.js';
+import { caseNotFound, conflict, createCaseChanges, type CaseDeps } from './case-changes.js';
 import { invalidQuery } from './query.js';
-
-const conflict = (reason: CaseConflict, message: string) =>
-  new HttpError(409, 'The case cannot be changed so', [{ path: reason, message }]);
-const notFound = () => new HttpError(404, 'Case not found');
 
 /** A page goes on after the number of the last case of the one before. */
 const cursorOf = (number: number) => Buffer.from(String(number), 'utf8').toString('base64url');
@@ -68,35 +60,10 @@ function numberIn(cursor: string | undefined): number | undefined {
   return Number(text);
 }
 
-/** What a change did, for its entry, for the audit log and for those who are looking. */
-interface Done {
-  /** Nothing to write: it was so already. */
-  action: CaseAction | null;
-  audit?: Record<string, JsonValue>;
-  /** Alerts that have another status now. */
-  alerts?: Alert[];
-}
-
-export function createCasesRouter({ pool, hub }: Pick<AppDeps, 'pool' | 'hub'>): Router {
+export function createCasesRouter(deps: CaseDeps): Router {
+  const { pool } = deps;
   const router = Router();
-
-  async function detailOf(found: Case): Promise<CaseDetail> {
-    const alerts = await alertsOfCase(pool, found.id);
-    return {
-      case: found,
-      alerts,
-      entries: await entriesOfCase(pool, found.id),
-      near: found.state === 'open' ? await alertsNear(pool, alerts) : [],
-    };
-  }
-
-  async function answer(res: Response, id: string, changed: readonly Alert[] = []): Promise<void> {
-    for (const alert of changed) hub.publish({ type: 'alert.updated', alert });
-    hub.caseChanged(id);
-    const found = await getCase(pool, id);
-    if (found === undefined) throw notFound();
-    res.json(await detailOf(found));
-  }
+  const { change, answer, detailOf } = createCaseChanges(deps);
 
   /** The person who is to have a case, or a `409` when that account cannot. */
   async function checkOwner(client: PoolClient, id: string): Promise<CasePerson> {
@@ -122,41 +89,6 @@ export function createCasesRouter({ pool, hub }: Pick<AppDeps, 'pool' | 'hub'>):
       now,
     );
     return { added, acknowledged };
-  }
-
-  /** What each change of a case has in common. `work` says what it did, or throws. */
-  async function change(
-    req: Request,
-    res: Response,
-    auditAs: 'case.update' | 'case.comment' | 'case.close' | 'case.reopen',
-    /** The state in which it can be done; absent, in any. */
-    needs: Case['state'] | undefined,
-    work: (client: PoolClient, found: Case, by: string, now: Date) => Promise<Done>,
-  ): Promise<void> {
-    const { id } = validate(uuidParamsSchema, req.params, 'path');
-    const by = authOf(res).session.account.username;
-    const now = new Date();
-    const changed = await withTransaction(pool, async (client) => {
-      const found = await lockCase(client, id);
-      if (found === undefined) throw notFound();
-      if (needs !== undefined && found.state !== needs) {
-        throw needs === 'open'
-          ? conflict('closed', 'it is closed; open it again first')
-          : conflict('not-closed', 'it is not closed');
-      }
-      const { action, audit = {}, alerts = [] } = await work(client, found, by, now);
-      if (action === null) return alerts;
-      await writeEntry(client, id, by, action, now);
-      await recordAudit(client, {
-        actor: by,
-        action: auditAs,
-        target: id,
-        ip: clientIp(req),
-        details: { number: found.number, ...audit },
-      });
-      return alerts;
-    });
-    await answer(res, id, changed);
   }
 
   router.get('/cases', allow('viewer'), async (req, res) => {
@@ -219,13 +151,13 @@ export function createCasesRouter({ pool, hub }: Pick<AppDeps, 'pool' | 'hub'>):
   router.get('/cases/:id', allow('viewer'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const found = await getCase(pool, id);
-    if (found === undefined) throw notFound();
+    if (found === undefined) throw caseNotFound();
     res.json(await detailOf(found));
   });
 
   router.patch('/cases/:id', allow('analyst'), async (req, res) => {
     const body = validate(caseUpdateBodySchema, req.body, 'body');
-    await change(req, res, 'case.update', 'open', async (client, found, by, now) => {
+    await change(req, res, 'case.update', 'open', async (client, found, { by, now }) => {
       const title = body.title ?? found.title;
       const owner =
         body.ownerId === undefined || body.ownerId === (found.owner?.id ?? null)
@@ -241,7 +173,9 @@ export function createCasesRouter({ pool, hub }: Pick<AppDeps, 'pool' | 'hub'>):
       if (renamed === null && given === null) return { action: null };
       await writeCase(client, found.id, { title, ownerId: owner?.id ?? null });
       // Two things at once are two entries.
-      if (renamed !== null && given !== null) await writeEntry(client, found.id, by, renamed, now);
+      if (renamed !== null && given !== null) {
+        await writeEntry(client, found.id, by.username, renamed, now);
+      }
       return {
         action: given ?? renamed,
         audit: {
@@ -254,8 +188,8 @@ export function createCasesRouter({ pool, hub }: Pick<AppDeps, 'pool' | 'hub'>):
 
   router.post('/cases/:id/alerts', allow('analyst'), async (req, res) => {
     const { alertIds } = validate(caseAlertsBodySchema, req.body, 'body');
-    await change(req, res, 'case.update', 'open', async (client, found, by, now) => {
-      const { added, acknowledged } = await bring(client, found.id, alertIds, by, now);
+    await change(req, res, 'case.update', 'open', async (client, found, { by, now }) => {
+      const { added, acknowledged } = await bring(client, found.id, alertIds, by.username, now);
       if (found.alerts + added.ids.length > MAX_CASE_ALERTS) {
         throw conflict('too-many-alerts', `at most ${MAX_CASE_ALERTS}`);
       }
@@ -290,7 +224,7 @@ export function createCasesRouter({ pool, hub }: Pick<AppDeps, 'pool' | 'hub'>):
 
   router.post('/cases/:id/close', allow('analyst'), async (req, res) => {
     const { resolution, summary } = validate(caseCloseBodySchema, req.body, 'body');
-    await change(req, res, 'case.close', 'open', async (client, found, by, now) => {
+    await change(req, res, 'case.close', 'open', async (client, found, { by, now }) => {
       const open = (await alertsOfCase(client, found.id)).filter(
         ({ status }) => status !== 'closed',
       );
@@ -301,7 +235,20 @@ export function createCasesRouter({ pool, hub }: Pick<AppDeps, 'pool' | 'hub'>):
         { status: 'closed', resolution, noteIfNone: summary, from: ['new', 'acknowledged'] },
         now,
       );
-      await writeEnd(client, found.id, { at: now, by, resolution, summary });
+      await writeEnd(client, found.id, { at: now, by: by.username, resolution, summary });
+      // What nobody had approved is not going to be: the case is over.
+      for (const { id, state, action, target } of await runsOfCase(client, found.id)) {
+        if (state !== 'waiting') continue;
+        await rejectRun(client, id, { by: by.username, now, note: null });
+        const entry: CaseAction = {
+          kind: 'rejected',
+          run: id,
+          action: action.name,
+          target,
+          note: null,
+        };
+        await writeEntry(client, found.id, by.username, entry, now);
+      }
       return {
         action: { kind: 'closed', resolution, summary, alerts: alerts.length },
         audit: { resolution, alerts: alerts.map(({ id }) => id) },
