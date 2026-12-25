@@ -139,6 +139,8 @@ interface AccountsState {
   signedIn: string | null;
   /** The roles that REQUIRE_SECOND_FACTOR asks for one. */
   secondFactorFor: readonly Role[];
+  /** Whether the sign-in page offers to enter with a passkey (S40). */
+  passkeysOffered: boolean;
   /** Any password will do, and no code: in the demo on the web nobody knows them. */
   anyPassword: boolean;
   made: number;
@@ -179,6 +181,7 @@ function initialState(): AccountsState {
   return {
     signedIn: accountId(1),
     secondFactorFor: [],
+    passkeysOffered: false,
     anyPassword: false,
     made: 10,
     people: [
@@ -227,6 +230,11 @@ export function resetAccountsMock(): void {
 /** Tests: the roles that sign in with a second factor or turn it on first. */
 export function askSecondFactorOf(roles: readonly Role[]): void {
   state.secondFactorFor = roles;
+}
+
+/** Tests: somebody has a passkey, so the sign-in page offers it. */
+export function offerPasskeys(): void {
+  state.passkeysOffered = true;
 }
 
 /** Tests: a server that was just installed, without any account (S43). */
@@ -380,10 +388,10 @@ export const mockConfirmed = <T extends z.ZodType<{ password: string; code?: str
     return work(who.account, body);
   });
 
-/** `endKeys` ends the keys that an account has, when what it is made with changes (S41). */
+/** `endOthers` ends the passkeys and the keys of an account, when what made them changes (S40). */
 export function createAccountHandlers(
   audit: RecordAudit,
-  endKeys: (username: string, why: 'password' | 'revoked') => void,
+  endOthers: (username: string, why: 'password' | 'revoked') => void,
 ) {
   const say = (action: AuditEntry['action'], target?: Account) =>
     audit({
@@ -418,7 +426,10 @@ export function createAccountHandlers(
     }),
 
     http.get('/api/auth/setup', () => {
-      const answer: SetupState = { needed: state.people.length === 0 };
+      const answer: SetupState = {
+        needed: state.people.length === 0,
+        passkeys: state.passkeysOffered,
+      };
       return HttpResponse.json(answer);
     }),
 
@@ -491,7 +502,7 @@ export function createAccountHandlers(
         if (refused) return refused;
         who.password = password;
         who.account.temporaryUntil = null;
-        endKeys(who.account.username, 'password');
+        endOthers(who.account.username, 'password');
         say('auth.password');
         return HttpResponse.json(sessionOf(who));
       }),
@@ -519,7 +530,7 @@ export function createAccountHandlers(
         if (draft !== `draft-of-${who.account.id}` || !good) {
           return mockRefusal(400, 'code-wrong', 'The code is not right');
         }
-        if (!who.account.secondFactor) endKeys(who.account.username, 'revoked');
+        if (!who.account.secondFactor) endOthers(who.account.username, 'revoked');
         who.account.secondFactor = true;
         say('auth.second_factor_on');
         return HttpResponse.json(newCodes(who));
@@ -589,7 +600,7 @@ export function createAccountHandlers(
         if (name !== undefined) account.name = name;
         if (role !== undefined) account.role = role;
         if (disabled !== undefined) account.disabledAt = disabled ? new Date().toISOString() : null;
-        if (disabled) endKeys(account.username, 'revoked');
+        if (disabled) endOthers(account.username, 'revoked');
         say('account.update', account);
         return HttpResponse.json(account);
       });
@@ -600,7 +611,7 @@ export function createAccountHandlers(
         if (who.account.id === state.signedIn) return mockConflict('own-account');
         if (who.account.origin === 'configuration') return mockConflict('configuration');
         const temporaryPassword = giveTemporary(who);
-        endKeys(who.account.username, 'password');
+        endOthers(who.account.username, 'password');
         say('account.password', who.account);
         return HttpResponse.json({ account: who.account, temporaryPassword });
       }),

@@ -1,11 +1,12 @@
 /**
  * Sign-in page (outside the dashboard layout), option C of direction D (S50-05): the logo
  * centred and larger above the form, the form in a raised panel, Show password on the field.
- * An account with a second factor writes its code in a second step (S32). After signing in the
- * analyst returns to the page they asked for (`?next=`, restricted to dashboard paths).
+ * An account with a second factor writes its code in a second step (S32), and with a passkey
+ * nothing is written (S40). After signing in the analyst returns to the page they asked for
+ * (`?next=`, restricted to dashboard paths).
  */
-import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH } from '@centinela/shared';
-import { LogIn } from 'lucide-react';
+import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, type SignInReason } from '@centinela/shared';
+import { FingerprintPattern, LogIn } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
@@ -17,13 +18,21 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { IS_DEMO } from '../../demo/is-demo';
 import { useDocumentTitle } from '../../lib/document-title';
 import { databaseIsAway } from '../../lib/error-text';
+import { PasskeyError, whyNoPasskeys } from '../../lib/passkeys';
 import { useSingleFlight } from '../../lib/single-flight';
 import { FormError } from './FormError';
-import { useLogin, useSession, useSetupState } from './hooks';
+import { useLogin, usePasskeyLogin, useSession, useSetupState } from './hooks';
 import { safeNextPath } from './next-path';
 import { minutesOf, reasonOf } from './reasons';
 import { CodeField } from './SecondFactorSetup';
 import { SignInFrame } from './SignInFrame';
+
+const PASSKEY_REASONS = [
+  'passkey-unknown',
+  'passkey-late',
+  'passkey-wrong',
+  'passkey-copied',
+] as const satisfies readonly SignInReason[];
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -58,7 +67,12 @@ export default function LoginPage() {
       {session.isPending ? (
         <LoadingState />
       ) : entered === null ? (
-        <PasswordStep onSignedIn={onSignedIn} onCodeNeeded={setEntered} />
+        <>
+          <PasswordStep onSignedIn={onSignedIn} onCodeNeeded={setEntered} />
+          {setup.data?.passkeys && whyNoPasskeys() === null ? (
+            <WithPasskey onSignedIn={onSignedIn} />
+          ) : null}
+        </>
       ) : (
         <CodeStep
           entered={entered}
@@ -150,6 +164,36 @@ function PasswordStep({
         <LoginError error={login.error} />
       ) : null}
     </form>
+  );
+}
+
+/** For whoever has a passkey here: the browser asks which one, and for the finger or the PIN. */
+function WithPasskey({ onSignedIn }: { onSignedIn: () => void }) {
+  const { t } = useTranslation();
+  const login = usePasskeyLogin();
+  const flight = useSingleFlight();
+  const { error } = login;
+  const reason = PASSKEY_REASONS.find((known) => known === reasonOf(error));
+  return (
+    <div className="mt-4 flex flex-col gap-4 border-t border-line pt-5">
+      <Button
+        icon={FingerprintPattern}
+        className="h-11 w-full"
+        loading={flight.busy}
+        onClick={() => flight.run(() => login.mutateAsync(undefined, { onSuccess: onSignedIn }))}
+      >
+        {t('auth.login.passkey.submit')}
+      </Button>
+      {error instanceof PasskeyError ? (
+        <FormError>
+          {t(`auth.login.passkey.${error.problem === 'cancelled' ? 'cancelled' : 'unusable'}`)}
+        </FormError>
+      ) : reason !== undefined ? (
+        <FormError>{t(`auth.login.passkey.${reason}`)}</FormError>
+      ) : error !== null ? (
+        <LoginError error={error} />
+      ) : null}
+    </div>
   );
 }
 
