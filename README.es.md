@@ -201,7 +201,7 @@ Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 - **Firefox** no se revisó; Chromium y WebKit sí ([S7b-18](docs/decisions/S7b.md)).
 - El estado de detección está en un solo proceso ([modelo de amenazas](docs/THREAT_MODEL.md#residual-risks)).
 
-Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0. Sus dos primeras fases están cerradas: la ingesta real, con siete días de eventos reales de tres fuentes y ninguno perdido ([notas de la 0.2](docs/releases/0.2.0.md)), y el almacenamiento y la búsqueda a escala, con tres meses de eventos generados de 35 hosts en una máquina pequeña ([notas de la 0.3](docs/releases/0.3.0.md)). La tercera, una detección más fuerte, está construida y espera dos semanas en una red real. La cuarta empezó con las cuentas, los roles y los casos; después vienen las notificaciones.
+Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0. Sus dos primeras fases están cerradas: la ingesta real, con siete días de eventos reales de tres fuentes y ninguno perdido ([notas de la 0.2](docs/releases/0.2.0.md)), y el almacenamiento y la búsqueda a escala, con tres meses de eventos generados de 35 hosts en una máquina pequeña ([notas de la 0.3](docs/releases/0.3.0.md)). La tercera, una detección más fuerte, está construida y espera dos semanas en una red real. La cuarta empezó con las cuentas, los roles, los casos y las notificaciones; después vienen los informes.
 
 ## Guía del repositorio
 
