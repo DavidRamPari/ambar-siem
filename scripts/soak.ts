@@ -20,6 +20,7 @@ import {
   statsOverviewResponseSchema,
   statusSchema,
   type RuleMeta,
+  type SourceType,
   type Status,
 } from '@centinela/shared';
 import { formatBytes, formatCount, formatMs } from '../packages/server/src/capacity/index.js';
@@ -46,17 +47,20 @@ const FLUSH_MS = 5_000;
 const SAMPLE_MS = 60_000;
 /** The first part of a day is there before the hosts get to it. */
 const AHEAD_MS = 10 * 60_000;
+/** Of seven hosts each: there can be a thousand tokens. */
+const MAX_SITES = 142;
 
 const USAGE = `Usage: npm run soak -- --url <dashboard> [options]
 
   --url <url>      The dashboard, such as http://localhost:3000
-  --sites <n>      Groups of seven hosts, from 1 to 10 (default 10)
+  --sites <n>      Groups of seven hosts, from 1 to ${MAX_SITES} (default 10)
   --hours <n>      How long, in hours of the clock (default 24)
   --speed <n>      How many times as fast the hosts write (default 1)
   --seed <n>       Another seed is another run (default 42)
   --out <file>     Where a line goes each minute (default soak.ndjson)
 
 AMBAR_USER and AMBAR_PASSWORD are an administrator of that server. Its events stay in it.
+A day of ten groups takes 400 MB of memory here, so with a hundred it has to be a part of a day.
 `;
 
 interface Options {
@@ -88,7 +92,7 @@ function readOptions(): Options | undefined {
   const right =
     Number.isInteger(sites) &&
     sites >= 1 &&
-    sites <= 10 &&
+    sites <= MAX_SITES &&
     hours > 0 &&
     speed >= 1 &&
     Number.isInteger(seed) &&
@@ -175,28 +179,36 @@ async function main(options: Options): Promise<boolean> {
   let days = 0;
   async function nextDay(): Promise<void> {
     const startMs = clock.startMs + days * DAY_MS;
-    const day = dayOf({ sites, seed: seed + days * sites, startMs });
+    for (let site = 0; site < sites; site += 1) {
+      const day = dayOf({ site, seed: seed + days * sites + site, startMs, untilMs: endMs });
+      // Writing the day of a site takes this program a moment, and the others go on sending.
+      await sleep(1);
+      attacks.push(...day.attacks);
+      for (const { host, source, lines } of day.streams) await give(host, source, lines);
+    }
     days += 1;
-    attacks.push(...day.attacks.filter(({ end }) => Date.parse(end) <= endMs));
-    for (const { host, source, lines } of day.streams) {
-      let token = tokens.get(host);
-      if (token === undefined) {
-        const made = ingestTokenCreatedSchema.parse(
-          await api.ask('POST', '/tokens', { label: `soak ${host}`, hosts: [host] }),
-        );
-        token = { id: made.token.id, secret: made.secret };
-        tokens.set(host, token);
-      }
-      const name = `${host} ${source}`;
-      const file = files.get(name);
-      if (file === undefined) {
-        const to = { url, token: token.secret, host, source };
-        files.set(name, { shipper: createShipper(to, sent), lines });
-      } else {
-        file.lines = withNextDay(file.lines, lines);
-      }
+  }
+
+  /** What a file of a host has to send. The first time that a host has something, its token. */
+  async function give(host: string, source: SourceType, lines: Line[]): Promise<void> {
+    let token = tokens.get(host);
+    if (token === undefined) {
+      const made = ingestTokenCreatedSchema.parse(
+        await api.ask('POST', '/tokens', { label: `soak ${host}`, hosts: [host] }),
+      );
+      token = { id: made.token.id, secret: made.secret };
+      tokens.set(host, token);
+    }
+    const name = `${host} ${source}`;
+    const file = files.get(name);
+    if (file === undefined) {
+      const to = { url, token: token.secret, host, source };
+      files.set(name, { shipper: createShipper(to, sent), lines });
+    } else {
+      file.lines = withNextDay(file.lines, lines);
     }
   }
+
   await nextDay();
   const total = daysOf(hours, speed);
   print(`${sites * 7} hosts, ${hours} hours, ${speed} times as fast: ${total} days of logs`);
