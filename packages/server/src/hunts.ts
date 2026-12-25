@@ -46,13 +46,19 @@ export interface HuntRequest {
 export interface Hunts {
   /** `unknown` when the engine has no such rule or cannot run it; `busy` when one is running. */
   start(request: HuntRequest): Promise<'started' | 'unknown' | 'busy'>;
-  /** Settles once what the hunt found is written down; false when it was not running. */
-  stop(ruleId: string): Promise<boolean>;
+  /**
+   * Settles once what the hunt found is written down, and with it who stopped it, if somebody
+   * did; false when it was not running.
+   */
+  stop(ruleId: string, by?: StoppedBy): Promise<boolean>;
   /** Ends, once, the hunts that a server left running when it closed. `start` does it too. */
   recover(): Promise<void>;
   /** Stops the one that is running. */
   close(): Promise<void>;
 }
+
+/** Who stops a hunt, for the audit log. */
+export type StoppedBy = Pick<HuntRequest, 'actor' | 'ip'>;
 
 export interface HuntsOptions {
   pool: Pool;
@@ -138,7 +144,9 @@ class Findings {
 }
 
 export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions): Hunts {
-  let running: { ruleId: string; stopping: AbortController; ended: Promise<void> } | undefined;
+  let running:
+    | { ruleId: string; stopping: AbortController; stoppedBy?: StoppedBy; ended: Promise<void> }
+    | undefined;
   /** One is being written down; nobody else can begin meanwhile. */
   let starting = false;
   let recovered: Promise<void> | undefined;
@@ -159,7 +167,12 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
     utcOffset,
   });
 
-  async function run(request: HuntRequest, plan: HuntPlan, signal: AbortSignal): Promise<void> {
+  async function run(
+    request: HuntRequest,
+    title: string,
+    plan: HuntPlan,
+    signal: AbortSignal,
+  ): Promise<void> {
     const { ruleId, from, to } = request;
     const started = performance.now();
     const findings = new Findings(request, stepsOf(request));
@@ -204,7 +217,13 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
       if (state === 'failed') log.error({ err, rule: ruleId }, 'a hunt failed');
     }
     const progress = findings.now();
-    await writeHunt(pool, ruleId, progress, state);
+    const by = running?.stoppedBy;
+    await withTransaction(pool, async (client) => {
+      await writeHunt(client, ruleId, progress, state);
+      // One that ended before it could be stopped was not.
+      if (state !== 'stopped' || by === undefined) return;
+      await recordAudit(client, { ...by, action: 'hunt.stop', target: ruleId, details: { title } });
+    });
     const { events, matches } = progress;
     const ms = Math.round(performance.now() - started);
     log.info({ rule: ruleId, state, events, matches, ms }, 'a hunt ended');
@@ -236,7 +255,7 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
         starting = false;
       }
       const stopping = new AbortController();
-      const ended = run(request, plan, stopping.signal)
+      const ended = run(request, rule.title, plan, stopping.signal)
         .catch((err: unknown) => {
           log.error({ err, rule: rule.id }, 'what a hunt found could not be written down');
         })
@@ -247,9 +266,10 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
       return 'started';
     },
 
-    async stop(ruleId) {
+    async stop(ruleId, by) {
       if (running?.ruleId.toLowerCase() !== ruleId.toLowerCase()) return false;
       const { stopping, ended } = running;
+      if (by !== undefined) running.stoppedBy ??= by;
       stopping.abort();
       await ended;
       return true;

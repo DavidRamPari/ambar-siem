@@ -116,20 +116,20 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
     const body = validate(rulePatchBodySchema, req.body, 'body');
     await rules.ready();
     const before = rules.get(id)?.meta;
-    const rule = await rules.change(id, body);
+    const rule = await rules.change(id, body, (client, changed) =>
+      recordAudit(client, {
+        actor: authOf(res).session.account.username,
+        action: 'rule.update',
+        target: changed.id,
+        ip: clientIp(req),
+        details: {
+          title: changed.title,
+          ...(body.enabled !== undefined && { enabled: body.enabled }),
+          ...(body.level !== undefined && { level: changed.level, before: before?.level ?? null }),
+        },
+      }),
+    );
     if (!rule) throw new HttpError(404, 'Rule not found');
-    // Written after the change: the rule catalog owns the rule_state write (S6-07).
-    await recordAudit(pool, {
-      actor: authOf(res).session.account.username,
-      action: 'rule.update',
-      target: rule.id,
-      ip: clientIp(req),
-      details: {
-        title: rule.title,
-        ...(body.enabled !== undefined && { enabled: body.enabled }),
-        ...(body.level !== undefined && { level: rule.level, before: before?.level ?? null }),
-      },
-    });
     res.json(rule);
   });
 

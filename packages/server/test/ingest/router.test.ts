@@ -1,6 +1,6 @@
 import { ingestSummarySchema, problemSchema } from '@centinela/shared';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import { tokensEqual } from '../../src/ingest/auth.js';
 import { createTestApp } from '../helpers/app.js';
@@ -220,9 +220,23 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       expect(rows).toEqual([
         {
           actor: TEST_USERNAME,
-          details: { source: 'linux_auth', host: 'upload-host', accepted: 1, rejected: 0 },
+          details: { source: 'linux_auth', host: 'upload-host', lines: 1 },
         },
       ]);
+    });
+
+    it('says who sends a file also when it ends halfway (S41)', async () => {
+      const { app: failing, deps } = createTestApp({ pool: db.pool });
+      vi.spyOn(deps.pipeline, 'ingest').mockRejectedValue(new Error('the server went away'));
+      await request(failing)
+        .post('/api/ingest/upload?source=linux_auth&host=half-host')
+        .type('text/plain')
+        .send('one\n\ntwo\n')
+        .expect(500);
+      const { rows } = await db.pool.query(
+        `SELECT details FROM audit_log WHERE details->>'host' = 'half-host'`,
+      );
+      expect(rows).toEqual([{ details: { source: 'linux_auth', host: 'half-host', lines: 2 } }]);
     });
 
     it('answers 401 without a session and 403 without the CSRF token', async () => {

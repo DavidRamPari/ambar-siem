@@ -14,6 +14,7 @@ import {
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
+import { withTransaction } from '../db/sql.js';
 import { authOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { alertsOfCase, getCase } from '../db/cases.js';
@@ -61,13 +62,15 @@ export function createReportsRouter(
     const run = searchesOf(searches, res);
     const evidence = await run((db) => eventsKeptBy(db, alerts));
     const { events, bytes, sha256 } = await describeEvidence(run, evidence);
-    await recordAudit(pool, {
-      actor: authOf(res).session.account.username,
-      action: 'case.evidence',
-      target: id,
-      ip: clientIp(req),
-      details: { number: found.number, events, bytes, sha256 },
-    });
+    await withTransaction(pool, (client) =>
+      recordAudit(client, {
+        actor: authOf(res).session.account.username,
+        action: 'case.evidence',
+        target: id,
+        ip: clientIp(req),
+        details: { number: found.number, events, bytes, sha256 },
+      }),
+    );
     res.setHeader('Content-Type', EXPORT_TYPES.ndjson);
     res.setHeader(
       'Content-Disposition',

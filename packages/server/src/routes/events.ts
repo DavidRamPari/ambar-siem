@@ -11,6 +11,7 @@ import {
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
+import { withTransaction } from '../db/sql.js';
 import { authOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { EXPORT_TYPES, exportEvents } from '../db/event-export.js';
@@ -94,18 +95,20 @@ export function createEventsRouter({
     const run = searchesOf(searches, res);
     const found = await run((db) => countEvents(db, conditions, MAX_EXPORTED_EVENTS + 1));
     const partial = found > MAX_EXPORTED_EVENTS;
-    await recordAudit(pool, {
-      actor: authOf(res).session.account.username,
-      action: 'events.export',
-      ip: clientIp(req),
-      details: {
-        ...Object.fromEntries(Object.entries(asked).filter(([, value]) => value !== undefined)),
-        from: conditions.from.toISOString(),
-        to: conditions.to.toISOString(),
-        format,
-        events: Math.min(found, MAX_EXPORTED_EVENTS),
-      },
-    });
+    await withTransaction(pool, (client) =>
+      recordAudit(client, {
+        actor: authOf(res).session.account.username,
+        action: 'events.export',
+        ip: clientIp(req),
+        details: {
+          ...Object.fromEntries(Object.entries(asked).filter(([, value]) => value !== undefined)),
+          from: conditions.from.toISOString(),
+          to: conditions.to.toISOString(),
+          format,
+          events: Math.min(found, MAX_EXPORTED_EVENTS),
+        },
+      }),
+    );
     const day = conditions.to.toISOString().slice(0, 10);
     const name = `events-${day}${partial ? `-newest-${MAX_EXPORTED_EVENTS}` : ''}.${format}`;
     res.setHeader('Content-Type', EXPORT_TYPES[format]);

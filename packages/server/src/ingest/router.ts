@@ -25,6 +25,7 @@ import express, {
   type Response,
 } from 'express';
 import { recordAudit } from '../auth/audit.js';
+import { withTransaction } from '../db/sql.js';
 import { authOf } from '../auth/guard.js';
 import type { Auth } from '../auth/index.js';
 import { allow } from '../auth/roles.js';
@@ -197,13 +198,14 @@ const textBody = express.text({
   inflate: true,
 });
 
-type AfterIngest = (req: Request, res: Response, summary: IngestSummary) => Promise<void>;
+/** What is done before any of the `lines` is stored. */
+type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void>;
 
 /**
  * `kind` says who delivers (ARCHITECTURE §8.1). Uploads always answer with final counts;
  * a shipper may ask for `ack=stored`.
  */
-function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): RequestHandler {
+function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): RequestHandler {
   return async (req, res) => {
     const { query, format } = res.locals.ingest as IngestLocals;
     const credential = credentialOf(res.locals);
@@ -213,6 +215,9 @@ function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): Requ
       format,
       parserInputOf(query.source),
     );
+    // A line that could not be decoded is an empty one here.
+    const written = decoded.lines.filter((line) => line.trim() !== '').length;
+    await before?.(req, res, written + decoded.rejections.length);
     const work = deps.pipeline.ingest(decoded.lines, {
       source: query.source,
       host: query.host,
@@ -235,27 +240,25 @@ function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): Requ
       if (err instanceof StreamLimitError) throw new HttpError(403, err.message);
       throw err;
     }
-    const merged = mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES);
-    await after?.(req, res, merged);
-    res.json(merged);
+    res.json(mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES));
   };
 }
 
-/** Uploads are analyst actions: who sent what, and how much of it was accepted. */
-function auditUpload(deps: AppDeps): AfterIngest {
-  return async (req, res, summary) => {
-    const { query } = res.locals.ingest as IngestLocals;
-    await recordAudit(deps.pool, {
-      actor: authOf(res).session.account.username,
-      action: 'ingest.upload',
-      ip: clientIp(req),
-      details: {
-        source: query.source,
-        host: query.host,
-        accepted: summary.accepted,
-        rejected: summary.rejected,
-      },
-    });
+/**
+ * Uploads are analyst actions: who sent what. It is written before the first line is stored,
+ * because they are stored in several transactions and one that ends halfway has to be there too.
+ */
+function auditUpload(deps: AppDeps): BeforeIngest {
+  return async (req, res, lines) => {
+    const { source, host } = (res.locals.ingest as IngestLocals).query;
+    await withTransaction(deps.pool, (client) =>
+      recordAudit(client, {
+        actor: authOf(res).session.account.username,
+        action: 'ingest.upload',
+        ip: clientIp(req),
+        details: { source, host, lines },
+      }),
+    );
   };
 }
 
