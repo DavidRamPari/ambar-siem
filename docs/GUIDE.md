@@ -130,7 +130,7 @@ Give each person an account: the audit log says who did each thing, and that onl
 
 The **Security** page has that log, and says whether somebody changed it with access to the database. If it ever says so, there is a critical alert too, and [SECURITY.md](SECURITY.md#audit-log) has what to do.
 
-A program that has to ask something of Ámbar has an account too, or a token if it only sends. The [reference of the API](api/README.md) says how.
+A program that asks Ámbar for something, or changes it, has a key. Each person makes the ones of their programs in **Your account**: what it is for, whether it only reads, and for how many days. The key is shown once. It never does more than its owner, the audit log names it, and it ends by itself. A program that only sends logs has a token instead, from **Hosts**. The [reference of the API](api/README.md) says how to use them.
 
 ## Look after Ámbar
 

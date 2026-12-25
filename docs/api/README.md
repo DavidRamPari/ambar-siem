@@ -17,21 +17,20 @@ It takes 5 MB each time. A `429` or a `503` says in `Retry-After` when to send t
 
 ## To ask, and to change something
 
-A program signs in as a person does, with an account of its own and the least role that it needs. The answer sets two cookies. The first one is the session. The second one goes back in a header too, in every request that changes something:
+A program has a key, which somebody makes in Your account. It begins with `amb_` and goes in each request:
 
 ```bash
 AMBAR=https://ambar.example.org
-curl -s -c cookies -H 'Content-Type: application/json' \
-  -d '{"username":"tickets","password":"…"}' $AMBAR/api/auth/login
+curl -H "Authorization: Bearer $AMBAR_KEY" "$AMBAR/api/alerts?status=new&level=high,critical"
 
-curl -s -b cookies "$AMBAR/api/alerts?status=new&level=high,critical"
-
-curl -s -b cookies -X PATCH -H 'Content-Type: application/json' \
-  -H "X-CSRF-Token: $(awk '/csrf/ { print $NF }' cookies)" \
-  -d '{"status":"acknowledged","note":"Ticket 1042"}' $AMBAR/api/alerts/01a2ac70-54c1-74c8-ad97-6280e5d8cb14
+curl -X PATCH -H "Authorization: Bearer $AMBAR_KEY" -H 'Content-Type: application/json' \
+  -d '{"status":"acknowledged","note":"Ticket 1042"}' \
+  "$AMBAR/api/alerts/01a2ac70-54c1-74c8-ad97-6280e5d8cb14"
 ```
 
-A session ends after some hours, and a `401` says so. To know of each alert when it happens there is no need to ask: a destination of the kind webhook gets it, signed ([What is connected](what-is-connected.md)).
+A key reads, or it also works with alerts, cases, rules and exceptions, and never does more than the account that made it. No key does what is for administrators, and these pages say of each thing whether a key can do it. It lasts a year at most: then a `401` says why it does not work any more. It can ask 300 times a minute (`RATE_LIMIT_KEY_PER_MINUTE`), and have four live streams at once.
+
+The dashboard has a session instead, with two cookies: the second one goes back in the header `X-CSRF-Token` in every request that changes something. To know of each alert when it happens there is no need to ask: a destination of the kind webhook gets it, signed ([What is connected](what-is-connected.md)).
 
 ## What every answer has in common
 
@@ -42,8 +41,8 @@ A session ends after some hours, and a `401` says so. To know of each alert when
 | | What it means |
 | --- | --- |
 | `400` | Something in the request is not right |
-| `401` | Nobody is signed in, or the token is not good |
-| `403` | The role of the account is not enough, the token is not for that, or the header of the second cookie is missing |
+| `401` | Nobody is signed in, or the key or the token does not work |
+| `403` | The role of the account or of the key is not enough, the token is not for that, or the header of the second cookie is missing |
 | `404` | It is not there |
 | `409` | It cannot be done as things are now; the `path` of the errors says why, in one word |
 | `413`, `415` | The body is too long, or of a type that is not taken |
@@ -205,6 +204,9 @@ Who enters, with what and what they did.
 | [`POST /api/auth/second-factor`](accounts.md#post-apiauthsecond-factor) | Turn the second factor on | whoever is signed in |
 | [`POST /api/auth/second-factor/off`](accounts.md#post-apiauthsecond-factoroff) | Turn the second factor off | whoever is signed in |
 | [`POST /api/auth/recovery-codes`](accounts.md#post-apiauthrecovery-codes) | Other recovery codes, in the place of those of before | whoever is signed in |
+| [`GET /api/auth/keys`](accounts.md#get-apiauthkeys) | The keys of one’s own programs, without their secret | whoever is signed in |
+| [`POST /api/auth/keys`](accounts.md#post-apiauthkeys) | A new key; its secret is in this answer only | whoever is signed in |
+| [`POST /api/auth/keys/{id}/revoke`](accounts.md#post-apiauthkeysidrevoke) | End one of one’s own keys | whoever is signed in |
 | [`GET /api/auth/setup`](accounts.md#get-apiauthsetup) | Whether there is no administrator yet | anybody, without signing in |
 | [`POST /api/auth/setup`](accounts.md#post-apiauthsetup) | Create the first administrator, with the code of the installation | anybody, without signing in |
 | [`GET /api/accounts`](accounts.md#get-apiaccounts) | The accounts | administrators |
@@ -212,6 +214,8 @@ Who enters, with what and what they did.
 | [`PATCH /api/accounts/{id}`](accounts.md#patch-apiaccountsid) | Another name or role, or turn it on or off | administrators |
 | [`POST /api/accounts/{id}/password`](accounts.md#post-apiaccountsidpassword) | Another password for the first time, for whoever forgot theirs | administrators |
 | [`POST /api/accounts/{id}/second-factor/off`](accounts.md#post-apiaccountsidsecond-factoroff) | For whoever lost the phone and the codes | administrators |
+| [`GET /api/keys`](accounts.md#get-apikeys) | The keys of everybody’s programs, without their secret | administrators |
+| [`POST /api/keys/{id}/revoke`](accounts.md#post-apikeysidrevoke) | End a key, whoever made it | administrators |
 | [`GET /api/tokens`](accounts.md#get-apitokens) | The tokens of the machines, without their secret | administrators |
 | [`POST /api/tokens`](accounts.md#post-apitokens) | A new token; its secret is in this answer only | administrators |
 | [`POST /api/tokens/{id}/revoke`](accounts.md#post-apitokensidrevoke) | Revoke a token | administrators |

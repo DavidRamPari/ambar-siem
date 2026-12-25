@@ -15,7 +15,7 @@ The same with `503`: The database does not answer.
 
 What the page of Health says.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [Status](#status).
 

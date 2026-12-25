@@ -6,7 +6,7 @@ What is looked for: the rules of the repository and those written in the dashboa
 
 The rules.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Answers `200`: [RulesPage](#rulespage).
 
 Keep a new rule, which is off.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [NewRuleBody](#newrulebody).
 
@@ -36,7 +36,7 @@ Answers `201`: [RuleMeta](alerts.md#rulemeta).
 
 The text to begin a rule with, from another rule or from an event.
 
-For analysts.
+For analysts, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Answers `200`: [RuleDraft](#ruledraft).
 
 What is wrong with the text of a rule, and what it would do.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [RuleCheckBody](#rulecheckbody).
 
@@ -60,7 +60,7 @@ Answers `200`: [RuleCheck](#rulecheck).
 
 What the text of a rule would find; it keeps nothing.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [RuleTryBody](#ruletrybody).
 
@@ -70,7 +70,7 @@ Answers `200`: [RuleTry](#ruletry).
 
 One rule, with its text.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Answers `200`: [RuleDetailResponse](#ruledetailresponse).
 
 Turn it on or off, or give its alerts another level.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ Answers `200`: [RuleMeta](alerts.md#rulemeta).
 
 Another text for a rule of the dashboard.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ Answers `200`: [RuleMeta](alerts.md#rulemeta).
 
 Delete a rule of the dashboard.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ Answers `204`, with nothing in it.
 
 Every text that a rule of the dashboard has had.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ Answers `200`: [RuleVersions](#ruleversions).
 
 What to do when it is triggered.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ Answers `200`: [PlaybookResponse](#playbookresponse).
 
 The last time that it was run over the stored events.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Answers `200`: [HuntResponse](#huntresponse).
 
 Run it over the stored events; it raises no alerts.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -176,7 +176,7 @@ Answers `201`: [HuntResponse](#huntresponse).
 
 Stop it, and keep what it found.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -188,7 +188,7 @@ Answers `200`: [HuntResponse](#huntresponse).
 
 The matrix of ATT&CK, with the rules and the alerts of each technique.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [AttackResponse](#attackresponse).
 
@@ -196,7 +196,7 @@ Answers `200`: [AttackResponse](#attackresponse).
 
 What the rules have to look at, and what is missing for the others.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [CoverageResponse](#coverageresponse).
 

@@ -1217,7 +1217,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Depends on.** S6, S17, S32, S33 and S34, for what is sealed and written ([decisions/S41.md](decisions/S41.md)).
 
-**Owns.** `packages/server/src/records/`; `security/change-secrets.ts` and `client-ip.ts`; migration 028; `packages/shared/src/records.ts`; `features/auth/RecordCheck.tsx`; their tests; and `docs/decisions/S41.md`.
+**Owns.** `packages/server/src/records/`; `security/change-secrets.ts` and `client-ip.ts`; `auth/api-keys.ts`, `key-check.ts` and `keys-router.ts`; migrations 028 and 029; `records.ts` and `keys.ts` in `packages/shared/src/`; `RecordCheck.tsx` and `Keys.tsx` in `features/auth/`; their tests; and `docs/decisions/S41.md`.
 
 **Goal.** Each residual risk of the threat model that can be closed is closed, and the rest says what is left.
 
@@ -1227,6 +1227,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 2. A look at all of it each day and at its end each minute, with the page, the problem of Health and a critical alert.
 3. Another `SESSION_SECRET` or `CONNECTOR_SECRET_KEY` without losing what the one before sealed.
 4. Every limit per client counts a network of IPv6 as one.
+5. Keys for programs, of an account and never more than it, with a page to make and end them.
 
 **Acceptance.**
 
@@ -1234,9 +1235,10 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - Forty that write at once leave one chain without a gap.
 - After changing both secrets everything that was sealed opens, without the old ones.
 - What was wrong before a change of secret is wrong afterwards.
+- A key is taken where the reference says and nowhere else, and stops working with everything that ends the sessions of its account.
 - No gate drops.
 
-**Not in S41 yet.** Keys for programs that are not accounts, and a limit on what one token can store in a day.
+**Not in S41 yet.** A limit on what one token can store in a day.
 
 ## S43 — An installation in one command
 
