@@ -13,7 +13,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: text/plain' \
   --data-binary @/var/log/auth.log 'https://ambar.example.org/api/ingest?source=linux_auth&host=web-01'
 ```
 
-It takes 5 MB each time. A `429` or a `503` says in `Retry-After` when to send the same again, and then nothing is lost. Any other error is of the request, and sending it again does not help.
+It takes 5 MB each time. A `200` says in `rejected` how many of the lines are not events, and why the first ones are not. A `429` or a `503` says in `Retry-After` when to send the same again, and then nothing is lost. Send it again too when there is no answer, and with a `502` or a `504`, which are of the proxy while Ámbar starts again: what had arrived is then stored twice, and counts twice for the rules that count. With a `500`, try some times and then put it aside, because it may be of those lines. Any other `4xx` is of the request or of its token, and sending it again as it is does not help.
 
 ## To ask, and to change something
 
@@ -46,7 +46,9 @@ The dashboard has a session instead, with two cookies: the second one goes back 
 | `404` | It is not there |
 | `409` | It cannot be done as things are now; the `path` of the errors says why, in one word |
 | `413`, `415` | The body is too long, or of a type that is not taken |
+| `422` | A search took more than twenty seconds; `detail` says it, and `errors` what to do about it |
 | `429` | Too many requests: `Retry-After` says when |
+| `500` | Something went wrong in the server, and its log says what |
 | `503` | The database cannot be used now, or there is too much to do: `Retry-After` says when |
 
 ## Ingest
