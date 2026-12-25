@@ -28,9 +28,10 @@ Production (`NODE_ENV=production`) refuses to start, naming the variable and nev
 - `SESSION_SECRET` is missing, or there is no first administrator: neither `ADMIN_USERNAME` with `ADMIN_PASSWORD_HASH` nor a `SETUP_CODE` of 20 characters at least ([Accounts and roles](#accounts-and-roles));
 - `ADMIN_PASSWORD_HASH` is not an argon2id hash, is weaker than argon2id with 19 MiB and 2 iterations (OWASP's minimum), is the development hash, or verifies the development password under another salt (checked at start-up);
 - `SESSION_SECRET` is the development value or shorter than 32 characters;
-- `INGEST_TOKEN` is the development value or shorter than 32 characters, or `DATABASE_URL` uses the development password (S0).
+- `INGEST_TOKEN` is the development value or shorter than 32 characters, or `DATABASE_URL` uses the development password (S0);
+- `METRICS_TOKEN` is there and is shorter than 32 characters (S46).
 
-It starts without `CONNECTOR_SECRET_KEY`: connectors then stay off, and when some exist the server logs an error that names the variable (S17, [Connectors](#connectors-microsoft-365)). A value that is not 32 bytes of standard base64, or that repeats one byte, stops the server in every environment, naming the variable.
+It starts without `CONNECTOR_SECRET_KEY`: connectors then stay off, and when some exist the server logs an error that names the variable (S17, [Connectors](#connectors-microsoft-365)). A value that is not 32 bytes of standard base64, or that repeats one byte, stops the server in every environment, naming the variable. So does a provider to sign in with that is half written: `SIGN_IN_ISSUER` without its client, its secret or `DASHBOARD_URL` ([Signing in with Google or Microsoft](#signing-in-with-google-or-microsoft)).
 
 Steps:
 
@@ -52,9 +53,9 @@ In **Accounts**, an administrator adds one for each person:
 
 | Role | What it can do |
 | --- | --- |
-| Read only | sees alerts, events, rules, risk, hosts and connectors, and changes nothing |
-| Analyst | also works with alerts, rules, exceptions, threat lists and searches, and takes events in and out |
-| Administrator | also adds accounts, tokens, hosts and connectors, and reads the audit log |
+| Read only | sees alerts, cases, reports, events, rules, risk, hosts, connectors and how Ámbar is, and changes nothing |
+| Analyst | also works with alerts, cases, rules, exceptions, threat lists, the inventory and searches, asks for actions and approves them, looks for a rule in what is stored, brings days back from the archive, and takes events in and out |
+| Administrator | also adds accounts, tokens, hosts, connectors, destinations of the notifications and actions, ends the keys of others, and reads the audit log |
 
 - **Give each person their own.** The audit log says who did each thing, and closing one account does not take the password away from the others.
 - **The first password** is made by the server and shown once. Say it in person or by phone. It lasts a week, and whoever gets it has to choose another one to go in.
@@ -154,10 +155,10 @@ Every state-changing request (any method except `GET`, `HEAD` and `OPTIONS`) beh
 | --- | --- |
 | `GET /api/health` | none |
 | `GET /api/metrics` | `Authorization: Bearer <token>`: `METRICS_TOKEN`; `404` while the server has none |
-| `POST /api/auth/login` | none (rate limited, lockout) |
+| `POST /api/auth/login` and what is under `/api/auth/login/`: passkeys and the provider (S40) | none (rate limited, lockout) |
 | `GET /api/auth/setup`, `POST /api/auth/setup` | none to ask whether there is an administrator; the code of `SETUP_CODE` to create the first one (rate limited, lockout), and nothing afterwards |
 | `POST /api/ingest` | `Authorization: Bearer <token>`: `INGEST_TOKEN` or an active ingest token |
-| `/api/auth/*` and `POST /api/ingest/upload` | dashboard session; plus `X-CSRF-Token` for state-changing requests |
+| the rest of `/api/auth/*`, and `POST /api/ingest/upload` | dashboard session; plus `X-CSRF-Token` for state-changing requests |
 | what an administrator does | the same, of an administrator |
 | everything else, including `GET /api/stream` and routes added later | the same, or `Authorization: Bearer <key>`: a key for programs, and no CSRF token |
 
@@ -170,7 +171,7 @@ Without a session the API answers `401` (also for unknown paths, so it does not 
 - At most `INGEST_MAX_PENDING` (16) `/api/ingest` requests are in progress at once; the next is answered `503` with `Retry-After: 5` before its body is read. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` (4) of them, so a token that sends its bodies slowly cannot stop the other shippers; its next request is answered `429`. Shippers retry these answers.
 - The disk does not fill with events (S41). With less than `DISK_RESERVE_GB` (1) left, whoever sends is answered `503` and keeps what it has, while the alerts and the dashboard go on. Each token brings `INGEST_TOKEN_GB_PER_DAY` (5) at most, about 25 million lines, and is answered `429` until the day ends. Both raise an alert at once.
 - `/api/ingest` accepts `Content-Encoding: gzip` and nothing else (`415`). The 5 MB limit applies to the inflated body: a small body that inflates past it is refused with `413` after 5 MB of output.
-- `LOGIN_MAX_FAILURES` (5) failed sign-ins from one client IP within `LOGIN_LOCKOUT_MINUTES` (15) lock that IP out for `LOGIN_LOCKOUT_MINUTES`, even with the right password (`429` with `Retry-After`). Locked clients cost no password work. A successful sign-in clears the count.
+- `LOGIN_MAX_FAILURES` (5) failed sign-ins of one client IP as one account within `LOGIN_LOCKOUT_MINUTES` (15) lock that IP out of that account for `LOGIN_LOCKOUT_MINUTES`, even with the right password (`429` with `Retry-After`), and four times as many (20) as any account lock it out of all of them (S32). Locked clients cost no password work. A successful sign-in clears the first count and not the second.
 - Requests with a key for programs that does not work (S41) are counted like those without a token, and one that works has `RATE_LIMIT_KEY_PER_MINUTE` (300) of its own.
 - `/api/metrics` (S46) counts the requests without its token like `/api/ingest`, and refuses an address past `RATE_LIMIT_AUTH_PER_MINUTE` whatever it sends then.
 - At most 4 password checks run at once (each holds 64 MiB); more answer `503` with `Retry-After: 1`.
@@ -203,6 +204,7 @@ The hosts page (S14) adds a machine with one form: Centinela creates a token sco
 - Host names and the server address are checked against allowlists of characters, and every value is written as a quoted YAML string, so what is typed in the form cannot add keys or inputs to the file.
 - Centinela never downloads, installs or runs Fluent Bit. Install it from its official page, <https://docs.fluentbit.io/manual/installation/getting-started-with-fluent-bit>, and verify the download as that page says: the signing key's fingerprint for the Linux package repositories, the SHA256 of the Windows installer.
 - Fluent Bit drops a chunk the server answers with `400`, `401` or `403` and keeps retrying everything else, with a disk buffer of at most 500 MB per output, so a revoked token stops a host for good and an outage does not fill its disk.
+- **A Windows host that writes many events at once can lose some.** The configuration reads its logs once a second, and with the default limit of Fluent Bit that is some fifty events of Sysmon each time: enough for a server that writes a few, and not for a burst. In the lab, one minute at some 830 a second, while Windows installed an update, lost 50,250 of them ([notes of 0.2](releases/0.2.0.md#checked-with-real-data)). They never reached Centinela, so no page counts them. Where that matters, change `interval_sec: 1` in the file of that host for `interval_sec: 0`, `interval_nsec: 250000000` and `read_limit_per_cycle: 1843200`, which is in bytes and the most that it takes. The lab reads some 700 a second since then.
 - A Linux host sends its auth log or its systemd journal, never both: the journal holds the same sign-ins, and each would be stored and counted twice (S14b). To change a host from one to the other, add it again with the other, replace its file, restart Fluent Bit and then revoke the old token in the Security page. While two files are in use on one machine, both are sent.
 - The journal's configuration leaves out what Fluent Bit itself logs there, which it knows by the program's path (`/opt/fluent-bit/bin/fluent-bit`, where its packages install it): Fluent Bit logs every delivery, so each delivery would be the content of the next. A Fluent Bit installed anywhere else needs its own path in that rule. For the same reason, do not send the journal of the machine that runs Centinela while Centinela logs to it, as a systemd service does: the server logs every request, so every delivery adds an entry to the next, about 17,000 a day.
 - A host whose token is used from somewhere else can write only for its own name and sources (S11's scope). A host that stops sending raises the `centinela-host-silent` alert after its limit (a day unless stated), so a stopped or reconfigured shipper does not go unnoticed.
@@ -234,6 +236,7 @@ A connector (S17, experimental) makes Centinela itself call a service on the Int
 - **Where it connects.** Outbound HTTPS only, to `login.microsoftonline.com` for a token and `manage.office.com` for the audit log; nothing listens for Microsoft. The token is sent only to URLs inside the tenant's own feed on `manage.office.com`, even when an answer names another URL, and a redirect is never followed: neither the client secret nor the token goes where an answer points. Every answer is checked, has a deadline and a size limit, and errors show Centinela's words with Microsoft's codes, never Microsoft's text. If a proxy stands between Centinela and Microsoft, it must pass these two hosts through unchanged: a page it answers in their place is refused, and content it answers for is asked for again for an hour before it is counted as lost.
 - **Keep the clock right.** Content is listed by Microsoft's time, which Centinela reads from the `Date` of its answers, so a clock that runs ahead no longer makes the connector skip content; one that runs behind delays it. The server logs a warning when the two clocks differ by five minutes or more. The rest of Centinela still goes by the machine's clock: run NTP.
 - **What it costs Microsoft and Centinela.** One run per connector at a time, every five minutes by default (one minute to one hour); a failing source is retried after 1, 2, 4 ... up to 60 minutes, and a throttled one after the time it asks for. Polling never holds back the shippers: records reach the pipeline only once they are fetched. At most 20 connectors.
+- **Its alerts can come hours late.** Microsoft hands an audit record over some time after it happened. In the lab, one day, it was between 4 and 8.5 hours ([notes of 0.2](releases/0.2.0.md#checked-with-real-data)).
 - **A stopped connector is noticed.** It is a host on the hosts page under its name, so `centinela-host-silent` raises an alert when it stores nothing for a day (or the limit set there). Give a tenant with quiet days a longer limit rather than none.
 - **A connector shown as "Cannot be read".** Another version of Centinela wrote it, or it was changed by hand in the database, and this version does not run it. Remove it on the connectors page and add it again with its secret; the events it stored stay. Going back to a version from before connectors existed is different: that version cannot show the Microsoft 365 events already stored (ARCHITECTURE §8.4).
 - **A record is stored once.** Microsoft's feed can repeat an audit record; the connector knows the records it stored by their id for nine days and leaves a repeat out, so an alert that counts events is not reached by copies.
@@ -295,20 +298,20 @@ With `EVENT_ARCHIVE_DIR` a day is written to a compressed file before it is remo
 - **When it does not work, nothing leaves.** With the disk of the archive full or not mounted the events stay in the database, which grows past its limit until you fix it. The Events page and the server's log say so at once, and an alert after an hour.
 - **It has no limit.** The server never removes a file of the archive. How long to keep them is up to you and to the law that applies to you, since they have addresses and names of people. After removing files by hand, tell the database, or it will offer those days: `DELETE FROM event_archives WHERE day < '2026-01-01'`.
 - **If the files are lost,** the server writes no more until the last one is back, because an empty folder is also what a disk that is not mounted leaves. When there is no way to have them back, `DELETE FROM event_archives` and it begins again.
-- **It is not a backup.** What has not left the database is not in it. Back up both.
+- **It is not a backup,** and it is in none. What has not left the database is not in it, and the copies of each night ([The copies of the database](#the-copies-of-the-database)) do not have its files. Back up both.
 
 ## The copies of the database
 
 What [`deploy/ambar`](INSTALL.md#copies) installs takes one each night (S45, [ARCHITECTURE.md](ARCHITECTURE.md) §8.18). With another way of running Ámbar there are none until somebody sets them, and the page of Health says so.
 
-- **A copy is all of Ámbar.** It has the events, the hashes of the passwords, the settings with every secret and the private key of the authority. Whoever reads the folder needs nothing else. Only `root` can read what the script writes; look at who else can when the folder is of the network.
+- **A copy is all of Ámbar but the archive.** It has the events of the database, the hashes of the passwords, the settings with every secret and the private key of the authority. Whoever reads the folder needs nothing else. The files of `EVENT_ARCHIVE_DIR` are not in it. Only `root` can read what the script writes; look at who else can when the folder is of the network.
 - **Whoever takes the machine takes the copies that it can write.** A program that encrypts disks looks for them first. Keep one where this machine cannot delete it: a server that comes to fetch them, or a storage with versions that nobody can remove for some days.
 - **Try to bring one back in another machine before you need it.** Each night the script does it in a database that goes away, but the password of the folder, the name in the DNS and the version of Docker are only tried when somebody does it.
 - **A copy that is brought back brings back what there was,** also an account that was disabled after it, a token that was revoked and a password that was changed. Look at the accounts and the tokens after it, more so if the reason was an attack.
 
 ## Whether it works
 
-The page of Health says what Ámbar takes in, how long it needs, the room that is left and what is wrong (S46, [ARCHITECTURE.md](ARCHITECTURE.md) §7.7). Everybody who signs in can see it. What lasts raises an alert too, and the destinations of the notifications are told.
+The page of Health says what Ámbar takes in, how long it needs, the room that is left and what is wrong (S46, [ARCHITECTURE.md](ARCHITECTURE.md) §7.7). Everybody who signs in can see it. What lasts raises an alert too, and the destinations of the notifications are told. Two things only show there: alerts that the database does not take, which wait and are written when it does, and a connector that cannot read, whose alert is the one of a silent host, after a day.
 
 - **A disk that fills stops everything.** With a full disk PostgreSQL takes no more events. Those who send are answered `503` and keep them, as far as they have room, and everything goes on by itself when there is room again. The alert comes when less than 5% is left, or when it will fill in a week. Set `EVENT_RETENTION_DAYS` before that.
 - **The disk is the one of the server.** When the database is in another machine, or in another disk of the same one, `DATABASE_DISK` is a folder of the right one. For another machine, watch it there.
@@ -370,12 +373,22 @@ Analysts and administrators can write rules, change them and delete them (S30, [
 - **A rule decides what gets noticed.** A new one is off. Somebody reads it, tries it and turns it on, and each of those things can be done by another person.
 - **A correlation can silence others.** The rules that it counts raise no alerts of their own while it is on, unless it has `generate: true`. The editor names them before it is kept.
 - **Every text is kept,** with who wrote it and when, also those of a rule that was deleted. The page where a rule is changed shows them, and any of them can be used again. To see what was deleted: `SELECT rule_id, written_by, written_at FROM own_rules WHERE source IS NULL`.
-- **Expressions run against what an attacker writes.** One that can take too long is refused with its line. One that is accepted can still take some seconds for a line made on purpose, and the server does nothing else meanwhile. What makes it worse is a counted repetition after something short, like `a.{1,97}b`. After a longer text, like `powershell.{1,97}b`, it takes a third of a second.
+- **Expressions run against what an attacker writes.** What one asks for is counted when the rule is read, and one that asks for too much is refused with its line. One that is accepted takes some thirty milliseconds at most with the longest text that is looked at, whatever the text says (S30c, [ARCHITECTURE.md](ARCHITECTURE.md#56-regular-expressions) §5.6).
 - **They are in the database,** so they are in its backups. A folder with the files of the repository does not have them.
 
 ## Audit log
 
-The Security page and `GET /api/audit` list, for administrators and newest first: sign-ins, failed sign-ins (with the attempted user name and, when it was not the password, why), lockouts, sign-outs, passwords and second factors changed, accounts added or changed, with the role of before and the new one (S32), alert triage (single and bulk), cases opened, changed, closed and opened again, and that somebody wrote in one, not what (S33), files of evidence with their SHA-256 (S35), rules turned on or off or given another level, rules written, changed or deleted in the dashboard, with their version (S30), exceptions written, changed or ended (S26), token creation and revocation, dashboard uploads, hosts added or changed (S14), connectors added, changed or removed (S17, never their secrets), destinations of notifications added, changed, deleted or tried (S34, never what is used to send), actions added, changed, deleted or tried, and each one that somebody asked for, approved or said no to and how it ended (S36; how it ended has no actor), tasks of a case, days of events removed (S19, which have no actor), days brought back from the archive and let go (S22), events taken as a file, with the search and how many left, searches saved or removed (S20), and rules looked for in the stored events, with the period, and stopped (S21), each with the actor, the target, the client IP and details. Each entry is written in the same transaction as the change, so there is never one without the other; an upload is written down before its first line is stored (S41). Entries are listed in the order they were written (a database sequence), not by timestamp, so rows written in the same millisecond keep their order. The application only inserts audit rows. Because rows are never rewritten, a rollback to an older version leaves entries whose action that version does not know: from S14 on they are listed with the action as it was stored, instead of failing the whole page (S14-R10). A version from before S14 cannot list them, so after rolling back past S14 read its audit log filtered by action.
+The Security page and `GET /api/audit` list what follows, for administrators and newest first, each with the actor, the target, the client IP and details:
+
+- **Signing in.** Sign-ins, failed sign-ins (with the attempted user name and, when it was not the password, why), lockouts and sign-outs; passwords, second factors and recovery codes changed; passkeys added and removed, the account of a provider connected and let go, and sessions that somebody closed (S40).
+- **Who gets in, and with what.** Accounts added or changed, with the role of before and the new one (S32); tokens and keys for programs created and revoked (S41).
+- **What is done about the alerts.** Alert triage (single and bulk); cases opened, changed, closed and opened again, and that somebody wrote in one, not what (S33); tasks of a case; files of evidence with their SHA-256 (S35); each action that somebody asked for, approved or said no to and how it ended (S36; how it ended has no actor).
+- **What is looked for.** Rules turned on or off or given another level; rules written, changed or deleted in the dashboard, with their version (S30); exceptions written, changed or ended (S26); lists of threats added, changed, filled or deleted (S27); what the inventory says of somebody, changed by hand or from a file (S28); rules looked for in the stored events, with the period, and stopped (S21); searches saved or removed (S20).
+- **The events.** Dashboard uploads; days removed (S19, which have no actor), brought back from the archive and let go (S22); events taken as a file, with the search and how many left.
+- **What is connected.** Hosts added or changed (S14); connectors added, changed or removed (S17, never their secrets); destinations of notifications (S34, never what is used to send) and actions (S36) added, changed, deleted or tried.
+- **The log itself.** That somebody took note of what was found in it, and that a secret was changed (S41).
+
+Each entry is written in the same transaction as the change, so there is never one without the other; an upload is written down before its first line is stored (S41). Entries are listed in the order they were written (a database sequence), not by timestamp, so rows written in the same millisecond keep their order. The application only inserts audit rows. Because rows are never rewritten, a rollback to an older version leaves entries whose action that version does not know: from S14 on they are listed with the action as it was stored, instead of failing the whole page (S14-R10). A version from before S14 cannot list them, so after rolling back past S14 read its audit log filtered by action.
 
 **Whether somebody changed it (S41).** Each entry, and each one of the history of the cases, has a seal of what it says and of the one before it, made with a key that comes from `SESSION_SECRET` and is not in the database. Whoever can write in the database cannot make one that fits, so an entry that they change, take away or put in shows. The server looks at all of them once a day and each minute at the end, and the Security page says how it is and has a button to look now. When something is not as it was written, Health says it and there is a critical alert, which goes where the others do.
 
@@ -413,7 +426,7 @@ curl -sI http://localhost:8080/api/health | grep -i content-security-policy
 
 ## Dependencies
 
-`npm run audit` runs `npm audit --audit-level=high` and fails on high or critical advisories. CI does not run it yet (workflow changes are David's).
+`npm run audit` runs `npm audit --audit-level=high` and fails on high or critical advisories. CI does not run it yet, so run it before a version.
 
 ## Reporting a vulnerability
 
