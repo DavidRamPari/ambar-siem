@@ -106,11 +106,11 @@ class Conversation {
   }
 
   /** Goes on over TLS. Nothing that came before it is read after. */
-  async secure(host: string, ca: string | undefined): Promise<void> {
+  async secure(host: string, ca: string | undefined, over: AbortSignal): Promise<void> {
     const plain = this.socket;
     plain.off('data', this.onData).off('end', this.onEnd).off('error', this.onError);
     this.received = '';
-    this.socket = await overTls(host, { socket: plain, ca });
+    this.socket = await overTls(host, { socket: plain, ca }, over);
     this.listen(this.socket);
   }
 
@@ -134,39 +134,55 @@ function failureFor(
   return new DeliveryFailure(subject === '1' ? 'gone' : asked, code);
 }
 
-function overTls(
-  host: string,
-  options: { port?: number; socket?: Socket; ca?: string | undefined },
+/**
+ * The socket once it is ready. One that is not when `over` says that the time is up is closed
+ * here: nobody else has it yet, and a server that takes a connection and never answers would
+ * keep one more of them open after each try.
+ */
+function whenReady(
+  socket: Socket,
+  ready: 'connect' | 'secureConnect',
+  over: AbortSignal,
 ): Promise<Socket> {
   return new Promise((resolve, reject) => {
-    const socket = connectTls({
-      host,
-      // An address has no name to ask for; its certificate has to have the address.
-      ...(/^[\d.]+$|:/.test(host) ? {} : { servername: host }),
-      minVersion: 'TLSv1.2',
-      ...(options.port === undefined ? {} : { port: options.port }),
-      ...(options.socket === undefined ? {} : { socket: options.socket }),
-      ...(options.ca === undefined ? {} : { ca: options.ca }),
-    });
-    const failed = (err: Error) => reject(connectionFailure(err));
+    const stop = () => {
+      socket.destroy();
+      reject(new DeliveryFailure('unreachable'));
+    };
+    const failed = (err: Error) => {
+      over.removeEventListener('abort', stop);
+      reject(connectionFailure(err));
+    };
     socket.once('error', failed);
-    socket.once('secureConnect', () => {
+    socket.once(ready, () => {
       socket.off('error', failed);
+      over.removeEventListener('abort', stop);
       resolve(socket);
     });
+    if (over.aborted) stop();
+    else over.addEventListener('abort', stop, { once: true });
   });
 }
 
-function overTcp(host: string, port: number): Promise<Socket> {
-  return new Promise((resolve, reject) => {
-    const socket = connectTcp({ host, port });
-    const failed = (err: Error) => reject(connectionFailure(err));
-    socket.once('error', failed);
-    socket.once('connect', () => {
-      socket.off('error', failed);
-      resolve(socket);
-    });
+function overTls(
+  host: string,
+  options: { port?: number; socket?: Socket; ca?: string | undefined },
+  over: AbortSignal,
+): Promise<Socket> {
+  const socket = connectTls({
+    host,
+    // An address has no name to ask for; its certificate has to have the address.
+    ...(/^[\d.]+$|:/.test(host) ? {} : { servername: host }),
+    minVersion: 'TLSv1.2',
+    ...(options.port === undefined ? {} : { port: options.port }),
+    ...(options.socket === undefined ? {} : { socket: options.socket }),
+    ...(options.ca === undefined ? {} : { ca: options.ca }),
   });
+  return whenReady(socket, 'secureConnect', over);
+}
+
+function overTcp(host: string, port: number, over: AbortSignal): Promise<Socket> {
+  return whenReady(connectTcp({ host, port }), 'connect', over);
 }
 
 const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64');
@@ -240,9 +256,10 @@ export async function sendMail(options: SmtpOptions): Promise<void> {
 
   async function send(): Promise<void> {
     talk = new Conversation(
-      security === 'tls' ? await overTls(host, { port, ca }) : await overTcp(host, port),
+      security === 'tls'
+        ? await overTls(host, { port, ca }, over)
+        : await overTcp(host, port, over),
     );
-    if (over.aborted) throw new DeliveryFailure('unreachable');
     await talk.expect('2');
     let offered = (await talk.ask(GREETING, '2')).lines;
     if (security === 'starttls') {
@@ -250,7 +267,7 @@ export async function sendMail(options: SmtpOptions): Promise<void> {
         throw new DeliveryFailure('certificate');
       }
       await talk.ask('STARTTLS', '2');
-      await talk.secure(host, ca);
+      await talk.secure(host, ca, over);
       offered = (await talk.ask(GREETING, '2')).lines;
     }
     if (username !== '') await signIn(talk, offered, username, password);
