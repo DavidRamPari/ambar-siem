@@ -59,7 +59,7 @@
     "tags": [
      "Ingest"
     ],
-    "summary": "Lines of one source, as the machine writes them. The body may be compressed with gzip.",
+    "summary": "Lines of one source, as the machine writes them. The body may be compressed with gzip",
     "x-who": "token",
     "security": [
      {

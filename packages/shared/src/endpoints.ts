@@ -232,7 +232,7 @@ export const AREAS: readonly Area[] = [
       'POST /ingest': {
         who: 'token',
         summary:
-          'Lines of one source, as the machine writes them. The body may be compressed with gzip.',
+          'Lines of one source, as the machine writes them. The body may be compressed with gzip',
         query: ingestQuerySchema,
         body: [
           { type: 'text/plain', what: 'One event in each line' },
