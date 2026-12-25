@@ -3,7 +3,7 @@
  * pipeline (parsers, PostgreSQL event store, detector with persisted rule flags, PostgreSQL
  * alert sink) → alerts in a throwaway schema, compared with the ground truth. Every
  * scenario must raise each of its expected alerts; background traffic alone may raise at
- * most two `high` or `critical` alerts.
+ * most two `high` or `critical` alerts. At the end, one scenario becomes a case (S33).
  */
 import { join } from 'node:path';
 import {
@@ -13,6 +13,8 @@ import {
   type GeneratedLine,
   type GenerationResult,
 } from '@centinela/loggen';
+import { caseDetailSchema, caseNearSchema, type CaseDetail } from '@centinela/shared';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findEntities, listEntities, riskReasons } from '../../src/db/entities.js';
 import { checkScenarios, type ScenarioResult } from '../../src/db/ground-truth.js';
@@ -21,6 +23,7 @@ import { repoRoot } from '../../src/paths.js';
 import { createPipeline } from '../../src/pipeline/index.js';
 import { replayFiles, type ReplayResult } from '../../src/pipeline/replay.js';
 import { createRuleCatalog } from '../../src/pipeline/rule-catalog.js';
+import { createTestApp } from '../helpers/app.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 /** At most this many high/critical alerts may come from background traffic (PLAN S4). */
@@ -183,5 +186,62 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
         WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.id = ae.event_id)`,
     );
     expect(Number(rows[0]?.orphans)).toBe(0);
+  });
+
+  // The last one: it closes the alerts of a scenario.
+  it('ends a scenario as a case with its whole timeline (S33)', async () => {
+    const ID = 'java-app-rce';
+    const scenario = sample.groundTruth.scenarios.find(({ id }) => id === ID);
+    const rules = results.find(({ id }) => id === ID)?.rules.map(({ ruleId }) => ruleId) ?? [];
+    expect(rules.length).toBeGreaterThan(5);
+    const { app } = createTestApp({ pool: db.pool });
+    const post = async (path: string, body: object, status = 200): Promise<CaseDetail> =>
+      caseDetailSchema.parse((await request(app).post(path).send(body).expect(status)).body);
+
+    // Somebody opens one of its alerts, and what goes with it is offered.
+    const { rows } = await db.pool.query<{ id: string }>(
+      `SELECT id FROM alerts WHERE host = $1 AND rule_id = $2`,
+      [scenario?.host, rules[0]],
+    );
+    const first = rows[0]?.id ?? '';
+    const near = caseNearSchema.parse(
+      (await request(app).get(`/api/cases/near?alert=${first}`).expect(200)).body,
+    );
+    const { case: found } = await post(
+      '/api/cases',
+      { title: 'Somebody runs programs as the inventory', alertIds: [first] },
+      201,
+    );
+    const act = (what: string, body: object) => post(`/api/cases/${found.id}/${what}`, body);
+    await act('alerts', { alertIds: near.alerts.map(({ id }) => id) });
+    await act('comments', { text: 'app-01 is off the network.' });
+    const {
+      case: closed,
+      alerts,
+      entries,
+      near: after,
+    } = await act('close', {
+      resolution: 'true_positive',
+      summary: 'A hole in the application. It was closed, and the server was made again.',
+    });
+
+    // Every rule that the scenario raises is there, in the order in which it happened.
+    expect(rules.filter((rule) => !alerts.some(({ ruleId }) => ruleId === rule))).toEqual([]);
+    const moments = alerts.map(({ firstSeen }) => Date.parse(firstSeen));
+    expect(moments).toEqual(moments.toSorted((a, b) => a - b));
+    expect(new Set(alerts.map(({ status }) => status))).toEqual(new Set(['closed']));
+    expect(entries.map(({ action }) => action?.kind)).toEqual([
+      'opened',
+      'added',
+      'comment',
+      'closed',
+    ]);
+    expect(closed).toMatchObject({
+      state: 'closed',
+      openAlerts: 0,
+      alerts: near.alerts.length + 1,
+      resolution: 'true_positive',
+    });
+    expect(after).toEqual([]);
   });
 });

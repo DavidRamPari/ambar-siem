@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
 import { recentSenders } from '../../src/db/arrivals.js';
+import { getCase, openCase } from '../../src/db/cases.js';
 import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
 import { NAMES, storedName } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
@@ -46,6 +47,9 @@ describe('migrations', () => {
       'alert_events',
       'alerts',
       'audit_log',
+      'case_alerts',
+      'case_entries',
+      'cases',
       'connector_records',
       'connectors',
       'detector_checkpoints',
@@ -982,5 +986,67 @@ describe('migration 019: rules written in the dashboard (S30)', () => {
     expect(rows).toEqual([{ rules: null, said: 1 }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['019_own-rules']);
     expect(await versionsOf(db.pool, id)).toEqual([]);
+  });
+});
+
+describe('migration 023: cases (S33)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const at = new Date('2026-12-24T10:00:00.000Z');
+  const newCase = (title: string) =>
+    withTransaction(db.pool, async (client) => {
+      const { id } = await openCase(client, { title, ownerId: null, by: 'ana', now: at });
+      return id;
+    });
+  async function newAlert(): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO alerts (id, rule_id, rule_title, rule_type, level, dedup_key, first_seen, last_seen)
+       VALUES (gen_random_uuid(), 'r', 'A rule', 'sigma', 'low', gen_random_uuid()::text, $1, $1)
+       RETURNING id`,
+      [at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  const put = (alertId: string, caseId: string) =>
+    db.pool.query(
+      `INSERT INTO case_alerts (tenant_id, alert_id, case_id, added_at, added_by)
+       SELECT tenant_id, $1, id, $3, 'ana' FROM cases WHERE id = $2`,
+      [alertId, caseId, at],
+    );
+
+  it('takes an alert in one case, and a case that is open or closed, but not half', async () => {
+    const [one, two] = [await newCase('One'), await newCase('Two')];
+    const alert = await newAlert();
+    await put(alert, one);
+    await expect(put(alert, two)).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      db.pool.query('UPDATE cases SET closed_at = $2 WHERE id = $1', [one, at]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      db.pool.query('UPDATE cases SET number = 1 WHERE id = $1', [two]),
+    ).rejects.toMatchObject({ code: '23505' });
+  });
+
+  it('goes down with them, but not with their alerts nor what the audit log says', async () => {
+    const id = await newCase('Three');
+    const alert = await newAlert();
+    await put(alert, id);
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', action: 'case.open', target: id }),
+    );
+    await downPast(db, '023_cases');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('cases') AS cases,
+              (SELECT count(*)::int FROM alerts WHERE id = $1) AS alerts,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'case.open') AS said`,
+      [alert],
+    );
+    expect(rows).toEqual([{ cases: null, alerts: 1, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['023_cases']);
+    await expect(getCase(db.pool, await newCase('Again'))).resolves.toMatchObject({ number: 1 });
   });
 });

@@ -94,11 +94,11 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     if (options.reset) {
-      await pool.query('TRUNCATE alert_events, alerts, events');
+      await pool.query('TRUNCATE case_entries, case_alerts, cases, alert_events, alerts, events');
       // The counters of what the command line delivered describe events that are gone.
       // Streams of a running server stay: it keeps their ids in memory.
       await pool.query("DELETE FROM ingest_streams WHERE kind = 'cli'");
-      print('Reset: events, alerts and alert links removed (rule flags kept)');
+      print('Reset: events, alerts and cases removed (rule flags kept)');
     }
 
     // Whole hours keep the data set identical within an hour; it ends at the current hour.

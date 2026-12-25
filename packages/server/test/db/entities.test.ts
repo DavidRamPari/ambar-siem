@@ -24,7 +24,7 @@ beforeAll(async () => {
   db = await createTestDatabase();
 });
 afterAll(() => db.cleanup());
-beforeEach(() => db.pool.query('TRUNCATE alerts, alert_events, entities'));
+beforeEach(() => db.pool.query('TRUNCATE alerts, case_alerts, alert_events, entities'));
 
 const rule = (n: number, level: AlertRuleInfo['level']): AlertRuleInfo => ({
   ...RULES.notInSudoers,
@@ -221,7 +221,7 @@ describe('the list', () => {
     expect(second.items.map(({ name }) => name)).toEqual(['luis']);
     expect(await list({ kind: 'user', offset: 9 })).toMatchObject({ items: [], total: 2, atRisk });
     expect(await list({ kind: 'user', show: 'all' })).toMatchObject({ total: 3, atRisk });
-    await db.pool.query('TRUNCATE alerts, alert_events, entities');
+    await db.pool.query('TRUNCATE alerts, case_alerts, alert_events, entities');
     const none = { host: 0, user: 0, address: 0 };
     expect(await list()).toEqual({ items: [], total: 0, atRisk: none, full: null });
   });

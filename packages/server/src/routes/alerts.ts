@@ -16,6 +16,7 @@ import { allow } from '../auth/roles.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
 import { getAlert, listAlerts, triageAlert, triageAlerts } from '../db/alerts.js';
+import { caseOfAlert } from '../db/cases.js';
 import { findEntities, type EntityName } from '../db/entities.js';
 import { eventsForAlert } from '../db/events-read.js';
 import { withTransaction } from '../db/sql.js';
@@ -121,6 +122,7 @@ export function createAlertsRouter({
       about,
       countries: about.some(({ address }) => address?.country) ? countries.source() : null,
       threats,
+      inCase: await caseOfAlert(pool, id),
     };
     res.json(response);
   });
