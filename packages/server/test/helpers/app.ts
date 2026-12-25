@@ -65,7 +65,7 @@ export interface TestAppOptions {
   coverageNow?: () => Date;
   /** The clock of whoever looks at the records (S41). */
   records?: Pick<RecordsOptions, 'now'>;
-  /** The clock and the disk of the server itself (S46). */
+  /** The clock and the disk of the server itself (S46); by default a disk with room. */
   health?: Pick<HealthOptions, 'now' | 'readDisk'>;
   /** The limits of what arrives (S41); by default there is room in the disk. */
   room?: Partial<RoomOptions>;
@@ -74,6 +74,9 @@ export interface TestAppOptions {
   /** The network of the AI that writes summaries (S37); by default every request fails. */
   summaryFetch?: Fetch;
 }
+
+/** Not the disk of whoever runs the tests, which can be nearly full. */
+const ROOMY = { free: 80e9, total: 100e9 };
 
 /** The default network of connectors in tests: none. */
 export const noNetwork: Fetch = () => Promise.reject(new Error('tests never reach the network'));
@@ -156,6 +159,7 @@ export function createTestApp(options: TestAppOptions) {
       reorderWindowMs: config.detection.reorderWindowMs,
       diskPath: config.databaseDisk,
       log: logger,
+      readDisk: () => Promise.resolve(ROOMY),
       ...options.health,
     }),
     notifier: createNotifier({
