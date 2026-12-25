@@ -112,6 +112,14 @@ describe('Fluent Bit configuration: snapshots', () => {
     },
   );
 
+  it.each([
+    ['linux', linux(['journald', 'nginx_access'], { ownAuthority: true })],
+    ['windows', windows(['security'], { ownAuthority: true })],
+  ])('%s with a server that has an authority of its own', async (system, options) => {
+    const { text } = fluentBitConfig(options);
+    await expect(text).toMatchFileSnapshot(`./__snapshots__/${system}-own-authority.yaml`);
+  });
+
   it('does not depend on the order or repeats of what was chosen', () => {
     expect(fluentBitConfig(linux(['nginx_access', 'linux_auth', 'nginx_access'])).text).toBe(
       fluentBitConfig(linux(['linux_auth', 'nginx_access'])).text,
@@ -313,6 +321,23 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
       port: 8443,
       uri: '/centinela/api/ingest?source=linux_auth&host=web-01&ack=stored',
     });
+  });
+
+  it('trusts the authority of the installation where it has its own, in each request', () => {
+    const files = [
+      linux(['linux_auth', 'nginx_access'], { ownAuthority: true }),
+      windows(['security'], { ownAuthority: true }),
+    ].map((options) => read(fluentBitConfig(options).text).pipeline.outputs);
+    expect(files.flat().map((output) => output['tls.ca_file'])).toEqual([
+      '/var/lib/fluent-bit/centinela/centinela-ca.crt',
+      '/var/lib/fluent-bit/centinela/centinela-ca.crt',
+      'C:\\ProgramData\\fluent-bit\\centinela\\centinela-ca.crt',
+    ]);
+    expect(files.flat().every((output) => output['tls.verify'] === 'on')).toBe(true);
+    // Without one, Fluent Bit asks the machine whom it trusts.
+    expect(fluentBitConfig(linux(['linux_auth'])).text).not.toContain('ca_file');
+    const local = { serverUrl: 'http://localhost:8080', ownAuthority: true };
+    expect(fluentBitConfig(linux(['linux_auth'], local)).text).not.toContain('centinela-ca');
   });
 
   it('allows plain HTTP only to this machine, and then says TLS is off', () => {

@@ -1,0 +1,5 @@
+# What the installer writes: secrets, and the certificates of this installation.
+/.env
+/.env.*
+/authority/
+/certificate/

@@ -15,7 +15,12 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
 import { DEFAULT_SEED, generate } from '@centinela/loggen';
-import { ConfigError, DEV_ADMIN_PASSWORD, loadConfig } from '../packages/server/src/config.js';
+import {
+  ConfigError,
+  DEV_ADMIN_PASSWORD,
+  loadConfig,
+  type Config,
+} from '../packages/server/src/config.js';
 import { checkScenarios } from '../packages/server/src/db/ground-truth.js';
 import { runMigrations } from '../packages/server/src/db/migrate.js';
 import { createPool } from '../packages/server/src/db/pool.js';
@@ -161,15 +166,18 @@ async function main(argv: string[]): Promise<number> {
     );
     print('The default view shows the last 24 hours; pick "Last 7 days" to see every scenario.');
     // The demo runs with the server's configuration, so this is the sign-in the server uses.
-    print(
-      config.admin.usingDevPassword
-        ? `Sign in as ${config.admin.username} / ${DEV_ADMIN_PASSWORD} (development credentials).`
-        : `Sign in as ${config.admin.username} with the password behind ADMIN_PASSWORD_HASH.`,
-    );
+    print(howToSignIn(config.admin));
     return detected === results.length ? 0 : 1;
   } finally {
     await pool.end();
   }
+}
+
+function howToSignIn(admin: Config['admin']): string {
+  if (admin === null) return 'Sign in with the account that was created in the dashboard.';
+  return admin.usingDevPassword
+    ? `Sign in as ${admin.username} / ${DEV_ADMIN_PASSWORD} (development credentials).`
+    : `Sign in as ${admin.username} with the password behind ADMIN_PASSWORD_HASH.`;
 }
 
 main(process.argv.slice(2)).then(

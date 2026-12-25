@@ -229,8 +229,31 @@ export const ACCOUNT_CONFLICTS = [
   'own-account',
   'configuration',
   'second-factor-required',
+  'last-administrator',
 ] as const;
 export type AccountConflict = (typeof ACCOUNT_CONFLICTS)[number];
+
+// ---------------------------------------------------------------------------
+// The first administrator: GET and POST /api/auth/setup (S43)
+// ---------------------------------------------------------------------------
+
+/** Whether nobody can enter yet, so the first administrator has to be created. */
+export const setupStateSchema = z.object({ needed: z.boolean() });
+export type SetupState = z.infer<typeof setupStateSchema>;
+
+export const setupBodySchema = z.strictObject({
+  /** The one of SETUP_CODE: whoever installed it has it, and nobody else of the network. */
+  code: z.string().trim().min(1).max(200),
+  username: accountUsernameSchema,
+  name: accountNameSchema.default(''),
+  /** What is wrong with it is answered as a `400`, as in `POST /api/auth/password`. */
+  password: passwordSchema,
+});
+export type SetupBody = z.input<typeof setupBodySchema>;
+
+/** Why the first administrator was not created, in the `path` of the errors of the problem. */
+export const SETUP_REASONS = ['setup-code', 'setup-done'] as const;
+export type SetupReason = (typeof SETUP_REASONS)[number];
 
 // ---------------------------------------------------------------------------
 // Ingest tokens: GET/POST /api/tokens, POST /api/tokens/:id/revoke

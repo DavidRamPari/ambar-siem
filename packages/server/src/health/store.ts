@@ -211,6 +211,21 @@ export async function readHistory(pool: Pool, now: Date): Promise<History> {
 }
 
 /** When the last event arrived, whoever sent it. */
+/** What was done of what there is to do after installing it (S43). */
+export async function stepsDone(
+  pool: Pool,
+): Promise<{ host: boolean; notices: boolean; people: boolean }> {
+  const { rows } = await pool.query<{ host: boolean; notices: boolean; people: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM ingest_streams
+                     WHERE tenant_id = $1 AND kind <> 'upload' AND accepted > 0) AS host,
+            EXISTS (SELECT 1 FROM destinations WHERE tenant_id = $1 AND enabled) AS notices,
+            (SELECT count(*) > 1 FROM accounts
+              WHERE tenant_id = $1 AND disabled_at IS NULL) AS people`,
+    [DEFAULT_TENANT_ID],
+  );
+  return rows[0] ?? { host: false, notices: false, people: false };
+}
+
 export async function lastArrival(pool: Pool): Promise<Date | null> {
   const { rows } = await pool.query<{ at: Date | null }>(
     'SELECT max(last_seen_at) AS at FROM ingest_streams WHERE accepted > 0',

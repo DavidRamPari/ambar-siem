@@ -20,6 +20,7 @@ import { createHealth, type Health, type HealthOptions } from '../../src/health/
 import { insertSample, readHistory, growthPerDay, type Sample } from '../../src/health/store.js';
 import type { DiskRoom } from '../../src/health/disk.js';
 import { createTestApp, type TestAppOptions } from '../helpers/app.js';
+import { createTestAccount } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { HOUR, MINUTE } from '../helpers/seed.js';
 
@@ -103,6 +104,38 @@ describe('GET /api/status', () => {
     expect(status.hours.reduce((sum, { events }) => sum + events, 0)).toBe(2);
     expect(status.days).toHaveLength(1);
     expect(Date.parse(status.at)).toBeGreaterThanOrEqual(Date.parse(status.startedAt));
+  });
+
+  it('says what was done of what there is to do after installing it (S43)', async () => {
+    const ambar = server({});
+    const steps = async () => (await ambar.status()).steps;
+    expect(await steps()).toEqual({ host: false, notices: false, retention: false, people: false });
+    // A file that somebody brings is not a machine that is watched.
+    await request(ambar.app)
+      .post(`/api/ingest/upload?${AUTH}`)
+      .set('Content-Type', 'text/plain')
+      .send(failed(60, 'ana'))
+      .expect(200);
+    expect((await steps()).host).toBe(false);
+    expect((await ambar.status()).ingest.lastAt).not.toBeNull();
+    await ambar.send(AUTH, failed(3, 'ana'));
+    expect((await steps()).host).toBe(true);
+
+    const eva = await createTestAccount(db.pool, { username: 'eva', role: 'viewer' });
+    expect((await steps()).people).toBe(true);
+    await db.pool.query('UPDATE accounts SET disabled_at = now() WHERE id = $1', [eva]);
+    expect((await steps()).people).toBe(false);
+
+    await db.pool.query(
+      `INSERT INTO destinations (id, kind, name, settings, credentials, host, language, rules, enabled, created_at, updated_at)
+       VALUES (gen_random_uuid(), 'webhook', 'one', '{}', decode(repeat('00', 40), 'hex'), 'example.org', 'en', '{}', false, now(), now())`,
+    );
+    expect((await steps()).notices).toBe(false);
+    await db.pool.query('UPDATE destinations SET enabled = true');
+    expect((await steps()).notices).toBe(true);
+
+    const limited = server({ env: { EVENT_RETENTION_GB: '5' } });
+    expect((await limited.status()).steps.retention).toBe(true);
   });
 
   it('says how much is kept', async () => {

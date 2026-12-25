@@ -58,7 +58,7 @@ flowchart LR
 ```text
 centinela/
   CLAUDE.md                    instructions for Claude sessions
-  docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY
+  docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY, INSTALL
   data/mitre-attack/           compact ATT&CK tactics and techniques (from mitre/cti)
   rules/
     sigma/                     vendored SigmaHQ subset (DRL 1.1) + regression samples, written by `npm run rules:update` (S31)
@@ -93,6 +93,7 @@ centinela/
         app/  pages/  features/<area>/  components/ui/  api/  i18n/  mocks/
     loggen/                    seeded demo data generator with ground truth (S1, S5)
     collector/                 syslog collector: listeners, framing, disk spool, forwarder (S16)
+  deploy/                      the installer for an organization: ambar, its Docker Compose file and the HTTPS proxy (S43, INSTALL.md)
   scripts/                     cloud-session-start.sh, demo helpers
     captures/                  sanitized captures of what shippers send, and how to record one (S14)
   tools/content-pack/          Python tool using the Claude Message Batches API
@@ -286,6 +287,8 @@ A machine sends its logs with Fluent Bit, which Centinela configures but never i
 - One `http` output per source, since a request carries one source: `json_lines` (NDJSON) without a date key (for the journal, with the record's time under `date` as ISO 8601: an entry's time is not one of its fields, §4.8), `compress gzip`, `uri /api/ingest?source=…&host=…&ack=stored`, the token in an `Authorization` header, `tls on` with `tls.verify on` and `tls.verify_hostname on` (off by default in Fluent Bit, which then accepts a certificate issued for any name), unlimited retries (Fluent Bit retries `429` and `503` and from 5.2 waits for `Retry-After`; other `4xx` answers drop the chunk), and a filesystem buffer under a state folder, capped at 500 MB per output.
 
 The host name must match the ingest endpoint's rule (`^[A-Za-z0-9._-]{1,255}$`). The server address must be `https`, or plain `http` to `localhost`, `127.0.0.1` or `[::1]` (Fluent Bit on the same machine), because the file carries the token; it may not hold a user, password, query, fragment, whitespace, `\` or control characters, and its host and path are checked against allowlists of characters. Every value is then written as a double-quoted YAML scalar, so nothing an analyst types can start a key or a list item. The file's comments and the add-host screen show the same setup steps (`fluentBitCommands` in `packages/shared`): install from Fluent Bit's official page and verify the download as it says, create the state folder, make the file readable by administrators only, check it with `--dry-run`, run it.
+
+**The certificate of the server** (S43). `tls.verify` is never off, so a host has to know who signed it. When that is somebody that machines know, nothing is needed. When it is the authority of the installation or of the organization, `HTTPS_CA_FILE` says where its certificate is: the configuration then has `tls.ca_file`, a file in its state folder, and `POST /api/hosts` answers with the certificate and its SHA-256, which the form offers as one more step. The file is read each time that a host is added, and only what is a certificate goes out, so a private key left in it stays there. When it cannot be read nothing is stored, because the host would never send. `serverUrl` with plain `http` needs no certificate.
 
 What Centinela observes about hosts and how it notices one going quiet are in §8.3 and §7.1. Captures of what Fluent Bit really sends live in `scripts/captures/` (§13).
 
@@ -1348,6 +1351,8 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 
 No metric has the name of a host, of a person or of a place: whoever reads them does not have to be somebody who can see the events.
 
+**The first steps** (S43). An installation to which nothing has ever arrived is not one without attacks, so its Overview has no panels but what there is to do: a host, a place to be told of the alerts, a second factor, an account for each person and, when there is none, a limit for the events. `steps` in `GET /api/status` says which are done, and only what an administrator can do is offered. Once something arrives, one line above the panels says what is left, until whoever reads it hides it in that browser.
+
 ## 8. Storage (PostgreSQL 16)
 
 Migration `001` (S0, `packages/server/migrations/001_initial-schema.sql`):
@@ -1933,7 +1938,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | Method and path | Purpose | Main parameters | Response |
 | --- | --- | --- | --- |
 | `GET /api/health` | liveness and database check | — | `{ status, db, version }` |
-| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, ingest, detection, database, disk, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
+| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, steps, ingest, detection, database, disk, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `steps`, `{ host, notices, retention, people }`, are the first steps that are done (S43); `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
 | `GET /api/metrics` | the same for Prometheus (S46, §7.7) | `Authorization: Bearer <METRICS_TOKEN>`; `401` without it, `404` when the server has none | text, version 0.0.4 of its format |
 | `POST /api/ingest` | ingest lines from agents and scripts | query `source`, `host`, `tz`, `ack` (`evaluated`, the default, or `stored`; §6.2); body `text/plain` lines or `application/x-ndjson`, optionally `Content-Encoding: gzip`; `Authorization: Bearer <token>`. `403` outside the token's scope, or when the token already delivers for 1,000 source and host pairs (§8.1); `429` and `503` with `Retry-After` (below) | `IngestSummary` |
 | `POST /api/ingest/upload` | file upload from the dashboard | query `source`, `host`, `tz`; body `text/plain` (≤ 5 MB). No token: requires the dashboard session and the CSRF header (S6), in every environment. Always answers with final counts | `IngestSummary` |
@@ -1998,6 +2003,8 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/archive/restore` | bring days back | body `{ from, to, keepDays }`, at most 400 days, to stay 1 to 365; `404` when the archive has none of them, `409` when the server keeps no archive | `202` with `ArchiveResponse` |
 | `POST /api/archive/release` | let them go before their time, or stop them from coming | body `{ from, to }` | `ArchiveResponse` |
 | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password, code? }`; `401` says in the `path` of its errors when it is the code that is missing or not right (S32, §12.1) | `SessionInfo` (`204` for logout): the account, its role and what it has to do first |
+| `GET /api/auth/setup` | whether nobody can enter yet (S43, §12.1) | — | `{ needed }` |
+| `POST /api/auth/setup` | create the first administrator, and sign in | body `{ code, username, name?, password }`; `403` when the code is not the one of `SETUP_CODE`, counted like a wrong password, and `409` once there is an administrator | `201 SessionInfo` |
 | `POST /api/auth/password` | another password for one's own account (S32) | body `{ current, password }`; `400` with why it is not taken, `409` for the account of the configuration | `SessionInfo`, of a new session |
 | `POST /api/auth/second-factor/draft` | a secret for an authenticator app; keeps nothing (S32) | body `{ password }` | `{ secret, uri, draft }` |
 | `POST /api/auth/second-factor` | turn the second factor on, or change the phone | body `{ draft, code }` | `{ codes }`, ten recovery codes, once |
@@ -2005,7 +2012,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/auth/recovery-codes` | other recovery codes in the place of those of before | body `{ password }` | `{ codes }` |
 | `GET /api/accounts` | the accounts of the people who use the dashboard (S32) | — | `{ items: Account[] }`, those that are disabled last |
 | `POST /api/accounts` | a new account | body `{ username, name?, role }`; `409` for a user name taken, whatever its capitals, or past 200 | `201 { account, temporaryPassword }` (the password shown once, good for a week) |
-| `PATCH /api/accounts/:id` | another name, another role, disabled or enabled again; takes effect at once | body `{ name?, role?, disabled? }`; `409` for the role of one's own account or of the one of the configuration | `Account` |
+| `PATCH /api/accounts/:id` | another name, another role, disabled or enabled again; takes effect at once | body `{ name?, role?, disabled? }`; `409` for the role of one's own account or of the one of the configuration, and for the last administrator who can enter (S43) | `Account` |
 | `POST /api/accounts/:id/password` | another temporary password | `409` for one's own account or the one of the configuration | `{ account, temporaryPassword }` |
 | `POST /api/accounts/:id/second-factor/off` | for whoever lost the phone and the codes | `409` for one's own | `Account` |
 | `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (newest 200, revoked included, never secrets) |
@@ -2014,7 +2021,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/audit` | audit log (S6) | `action`, `cursor`, `limit` | page of `AuditEntry` |
 | `GET /api/hosts` | hosts (S14, §8.3) | — | `{ items: HostSummary[] }` (at most 1,000, by name) |
 | `PATCH /api/hosts/:name` | state a host's limit or note (S14) | body `{ silentAfterSeconds?: 60 to 31,536,000 or null, note?: ≤ 1,000 characters or null }`; `404` for a host Centinela does not know | `HostSummary` |
-| `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl }` | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text } }` (secret shown once, inside the configuration too) |
+| `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl }`; `503` with `authority` in the `path` of its errors when the file of `HTTPS_CA_FILE` cannot be read | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text }, authority: { filename, text, fingerprint } or null }` (secret shown once, inside the configuration too; `authority` is the certificate that the host needs to know this server, S43) |
 | `GET /api/entities` | who the alerts are about, with their points of risk (S28, §7.2) | `kind` (`host`, the default, `user` or `address`), `q` (part of the name, the owner or the note), `show` (`risk`, the default, or `all`: the inventory too), `offset`, `limit` (50, at most 200) | `EntityList`: `{ items: Entity[], total, atRisk: { host, user, address }, full, countries }`, those with more points first |
 | `GET /api/entities/:kind/:name` | one of them, also when nothing is known of it | — | `EntityDetail`: `{ entity, reasons, alerts, countries, threats }`; `reasons` are the parts of the sum, `alerts` the newest 100 that are counted, and `threats` the lists that have the address (§5.13) |
 | `PATCH /api/entities/:kind/:name` | what the organization says of it | body `{ importance?, owner?, note? }`; `400` for an account that every machine has, `409` past 20,000 names | `Entity` |
@@ -2051,7 +2058,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
 | `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
 
-`GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
+`GET /api/health`, `POST /api/auth/login` and `/api/auth/setup` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
 Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case); of its tasks and actions (S36), `too-many-tasks`, `action-off`, `action-changed`, `asked-already`, `not-waiting` or `own-request`. When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` (with the alerts that it closed and the requests for an action that it said no to) and `case.reopen`, with the number of the case; `case.task`; and of an action `action.ask`, `action.approve` and `action.reject`, with the run, its target and who asked for it, and `action.run`, of nobody, with what came of it.
 
@@ -2065,7 +2072,7 @@ Connectors (S17, §2.6): every route is behind the dashboard session, and change
 
 **While the database cannot be used** (S46): any request that needs it is answered `503` with `Retry-After: 10`, whatever the reason: it is starting, its disk is full, it has no connection left or nobody can reach it (`db/away.ts`). A shipper keeps its events with a `503`, and there are some that drop what was answered with a `500`. That one is left for what nobody expected. Its `errors` name the path `database`, and with that the dashboard says that it is the database, also in the sign-in page, where the other `503` is a server that is busy checking passwords.
 
-Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /api/metrics` (bearer tokens) and `POST /api/auth/login` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
+Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /api/metrics` (bearer tokens), `POST /api/auth/login` and `/api/auth/setup` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
 
 **`POST /api/ingest` in detail (S11).** One request carries one source and one host. The checks run in this order, and every one before the body answers without reading it:
 
@@ -2109,7 +2116,12 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ### 12.1 Accounts, roles and the second factor (S32)
 
-**Accounts.** The one of `ADMIN_USERNAME` is always there, and an administrator adds the others in the dashboard, 200 at most. A new one has a temporary password of 80 random bits, shown once, that lasts a week and that its owner changes before anything else.
+**Accounts.** An administrator adds them in the dashboard, 200 at most. A new one has a temporary password of 80 random bits, shown once, that lasts a week and that its owner changes before anything else. The first administrator comes from one of two places, and the server does not start in production without either:
+
+- **The configuration**, `ADMIN_USERNAME` with `ADMIN_PASSWORD_HASH`. That account is always there, nobody can disable it, and its password only changes in the configuration.
+- **The dashboard** (S43), with `SETUP_CODE` and none of the other two. The page `/setup` asks for the code, a user name and a password, and signs in. Without the code the first one of the network to open that page would own the installation. It has 20 characters at least in production, a wrong one is counted like a wrong password, and it travels after the `#` of the link that the installer shows, which no browser sends to a server and which the page takes out of the address. Once there is an administrator the code opens nothing. An account that was in the configuration and is not there any more stays, disabled and without a password, for what the audit log says of it.
+
+Either way somebody can always enter: the last administrator who can cannot be disabled nor given another role, also when two of them do it to each other at the same moment.
 
 **Roles.** `viewer`, `analyst` and `admin`, each with all that the one before it can (`hasRole` in `packages/shared`). A route says the least that it takes with `allow(role)`, and `assertRoles` goes over all of them when the server starts and stops with the name of one that says nothing. Which one each endpoint takes is in §9.
 
@@ -2121,7 +2133,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 **What ends a session.** Signing out, another password, a second factor turned on, the account disabled, two hours without requests or twelve in all. The live stream of alerts ends with it.
 
-**For the day that nobody can enter:** `npm run accounts` in the server.
+**For the day that nobody can enter:** `npm run accounts` in the server, or `./deploy/ambar accounts` where the installer put it.
 
 ### 12.2 The rest
 
@@ -2138,7 +2150,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 - Event time is attacker-controlled like the rest of a log line. Detection runs on `min(ts, receivedAt)` and events dated more than a day ahead are rejected, so a timestamp from the future cannot move the detector's clock (§6.2). The saved detector state is validated like any other input before it is restored (§6.3).
 - Authentication (S6, S32): accounts with a role (§12.1), passwords with argon2id, server-side sessions in PostgreSQL behind an httpOnly `__Host-centinela` cookie, CSRF double-submit (`__Host-centinela-csrf` cookie repeated in `X-CSRF-Token`) on every state-changing request, ingest tokens stored hashed, audit log of analyst actions. Over plain HTTP on localhost outside production the two cookies are `centinela-local` and `centinela-local-csrf`, without `Secure`, because WebKit refuses `Secure` cookies there (S8; `docs/SECURITY.md`).
 - Headers: API responses carry `helmet` headers with `default-src 'none'` and `Cache-Control: no-store`; the HTML (nginx in Docker, Vite in development) carries a strict Content Security Policy defined in `packages/web/security/headers.ts`.
-- Secrets only in environment variables; production refuses to start with development defaults or without the admin credentials.
+- Secrets only in environment variables; production refuses to start with development defaults, or with neither the admin credentials nor a setup code.
 - `docs/THREAT_MODEL.md` has the full analysis; `docs/SECURITY.md` the operator's guide.
 
 ## 13. Testing strategy
@@ -2179,8 +2191,10 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `RULES_DIR` | `./rules` | |
 | `CONTENT_DIR` | `./content` | S7 |
 | `TRUST_PROXY` | `false` | set when behind a reverse proxy (rate limiting, lockout and audit by client IP): a hop count (1–32) or a comma-separated list of proxy addresses, subnets or `loopback`/`linklocal`/`uniquelocal`; `true` is refused (S6) |
-| `ADMIN_USERNAME` | `admin` | S6; required in production |
-| `ADMIN_PASSWORD_HASH` | argon2id hash of `centinela-dev` | S6; required in production (`npm run hash-password`), argon2id with m ≥ 19456 and t ≥ 2, never the development password |
+| `ADMIN_USERNAME` | `admin` | S6; required in production, unless there is a `SETUP_CODE` |
+| `ADMIN_PASSWORD_HASH` | argon2id hash of `centinela-dev` | S6; required in production (`npm run hash-password`) unless there is a `SETUP_CODE`, argon2id with m ≥ 19456 and t ≥ 2, never the development password |
+| `SETUP_CODE` | none | S43; without `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH`, the code with which the first administrator is created in the dashboard (§12.1), at least 20 characters in production. With either of them it does nothing |
+| `HTTPS_CA_FILE` | none | S43; the certificate, as PEM, of whoever signed the one of the dashboard, when machines do not know it: the configuration of each host carries it (§2.5). Relative to the root of the repository |
 | `SESSION_SECRET` | `dev-session-secret-change-me` | S6; keys session ids and CSRF tokens, and seals the second factors (S32): with another one everybody signs in again, and the codes of the apps no longer work; required, at least 32 characters, in production |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | `120`, `12` | S6; idle and absolute session lifetime (at most 168 hours) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; failed sign-ins of an address as one account before both wait, four times as many as any account, and wrong codes of an account (§12.1) |

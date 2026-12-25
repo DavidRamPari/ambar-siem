@@ -78,6 +78,27 @@
         "unreadable": "This server can no longer read the codes of this account. Use a recovery code, or ask an administrator to turn off your second factor."
       }
     },
+    "setup": {
+      "title": "Create your account",
+      "hint": "It is the first one of this installation, and an administrator. Those of the others are added in the dashboard.",
+      "code": "Installation code",
+      "codeHint": "It is in the link that the installer gave, and in SETUP_CODE of the .env file.",
+      "wrongCode": "That is not the code of this installation.",
+      "usernameHint": "What you write to sign in. Letters, digits and . _ - @",
+      "name": "Your name",
+      "nameHint": "Optional. For the others to know who you are.",
+      "again": "Password, again",
+      "submit": "Create account",
+      "creating": "Creating the account…",
+      "problems": {
+        "missing": "Something is missing: only the name is optional.",
+        "different": "The password is not the same in the two fields.",
+        "too-short": "The password is too short: it needs at least 12 characters.",
+        "same": "Choose another password.",
+        "has-username": "The password has your user name in it. Choose another one.",
+        "repeated": "The password repeats the same few characters. Choose another one."
+      }
+    },
     "password": {
       "show": "Show",
       "hide": "Hide",
@@ -252,7 +273,8 @@
         "too-many": "There are 200 accounts, and there cannot be more.",
         "own-account": "Another administrator has to do this to your account.",
         "configuration": "That account is changed in the configuration of the server.",
-        "second-factor-required": "This server asks for a second factor."
+        "second-factor-required": "This server asks for a second factor.",
+        "last-administrator": "Nobody else could enter as an administrator."
       }
     },
     "security": {
@@ -400,6 +422,8 @@
     },
     "fine": "Everything works",
     "fineHint": "Ámbar looks at itself every minute. What goes wrong is said here, and if it lasts there is an alert too.",
+    "empty": "It works, and nothing has arrived yet",
+    "emptyHint": "Until the first machine sends something there is nothing to watch.",
     "wrong_one": "{{count}} thing to look at",
     "wrong_other": "{{count}} things to look at",
     "andMore_one": "{{problem}} and {{count}} more",
@@ -419,7 +443,8 @@
       "connectors_failing_one": "{{count}} connector fails",
       "connectors_failing_other": "{{count}} connectors fail",
       "notices_stuck": "Notifications do not go out",
-      "archive_stuck": "The archive does not work"
+      "archive_stuck": "The archive does not work",
+      "empty": "Nothing has arrived yet"
     },
     "problems": {
       "alerts_held": {
@@ -858,7 +883,49 @@
     "noHosts": "No host sends events yet.",
     "addHost": "Add a host",
     "noSources": "No source yet",
-    "silentSince": "No data since {{time}}"
+    "silentSince": "No data since {{time}}",
+    "steps": {
+      "title": "First steps",
+      "hint": "Ámbar works, and there is nothing for it to watch yet. Begin with the first one.",
+      "waiting": "Nothing has arrived yet",
+      "waitingHint": "An administrator has to connect the first machine. When it sends something, you will see it here.",
+      "done": "Done",
+      "toDo": "To do",
+      "host": {
+        "title": "Connect a machine",
+        "text": "A Linux server or a Windows computer. Ámbar gives you the configuration, and the first events arrive in a minute.",
+        "action": "Add a host",
+        "short": "Connect a machine"
+      },
+      "notices": {
+        "title": "Choose where to be told",
+        "text": "By email, Slack, Teams, Telegram or another program. Without it you only know of an alert when you open the dashboard.",
+        "action": "Add a destination",
+        "short": "Choose where to be told"
+      },
+      "secondFactor": {
+        "title": "Protect your account with a second factor",
+        "text": "A code from your phone besides the password. All your network can be seen from here, so it is worth it.",
+        "action": "Turn it on",
+        "short": "Turn on your second factor"
+      },
+      "people": {
+        "title": "Give each person an account",
+        "text": "Then it is written down who did each thing, and each one changes only what they should.",
+        "action": "Add an account",
+        "short": "Give each person an account"
+      },
+      "retention": {
+        "title": "Decide how many days to keep",
+        "text": "Without a limit the disk fills. It is written in EVENT_RETENTION_DAYS, in the .env file of the server.",
+        "short": "Set a limit in EVENT_RETENTION_DAYS"
+      },
+      "demo": "Do you want to see it full before connecting anything?",
+      "demoLink": "Open the demo, with made-up data",
+      "left_one": "One step is left",
+      "left_other": "{{count}} steps are left",
+      "hide": "Hide"
+    }
   },
   "alerts": {
     "filters": {
@@ -2556,7 +2623,10 @@
       "scoped": "Token created for this host only.",
       "installTitle": "Install Fluent Bit from its official page",
       "installNote": "Ámbar never downloads or runs an installer for you.",
-      "saveTitle": "Save the configuration"
+      "saveTitle": "Save the configuration",
+      "authorityTitle": "Leave the certificate of this server there",
+      "authorityText": "This installation signed it, and not an authority that machines know. Without it Fluent Bit does not trust the server and sends nothing.",
+      "downloadAuthority": "Download {{file}}"
     },
     "eventsInDay": "{{value}} in 24 h",
     "counts": {

@@ -3,6 +3,9 @@
  * with its scoped token and Fluent Bit configuration, which is then used exactly as
  * Fluent Bit would use it.
  */
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import {
   WINDOWS_CHANNELS,
@@ -18,6 +21,7 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { createTestApp } from '../helpers/app.js';
 import { TEST_USERNAME } from '../helpers/auth.js';
+import { TEST_AUTHORITY, TEST_AUTHORITY_FINGERPRINT } from '../helpers/certificates.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { fluentBitOwnEntries, passesFilters } from '../helpers/fluent-bit.js';
 import { MAX_ACTIVE_TOKENS, createToken } from '../../src/auth/ingest-tokens.js';
@@ -217,6 +221,7 @@ describe('hosts API', () => {
       });
       expect(created.secret).toMatch(/^cnt_[A-Za-z0-9_-]{43}$/);
       expect(created.config.filename).toBe('fluent-bit.yaml');
+      expect(created.authority).toBeNull();
       expect(created.config.text).toContain(`Authorization Bearer ${created.secret}`);
       expect(created.config.text).toContain('host=Web-01&ack=stored');
 
@@ -245,6 +250,45 @@ describe('hosts API', () => {
           },
         },
       ]);
+    });
+
+    it('carries the authority of a server that has its own (S43)', async () => {
+      const folder = await mkdtemp(join(tmpdir(), 'centinela-hosts-'));
+      try {
+        const path = join(folder, 'ca.crt');
+        const own = createTestApp({ pool: db.pool, env: { HTTPS_CA_FILE: path } }).app;
+        const tokens = async () =>
+          (await db.pool.query('SELECT 1 FROM ingest_tokens')).rowCount ?? 0;
+        const before = await tokens();
+        const missing = await request(own)
+          .post('/api/hosts')
+          .send({ ...LINUX_BODY, name: 'own-01' });
+        expect(missing.status).toBe(503);
+        expect(problemSchema.parse(missing.body).errors?.[0]?.path).toBe('authority');
+        // A host that could not trust the server is not added.
+        expect(await tokens()).toBe(before);
+
+        await writeFile(path, TEST_AUTHORITY);
+        const added = await request(own)
+          .post('/api/hosts')
+          .send({ ...LINUX_BODY, name: 'own-01' })
+          .expect(201);
+        const created = hostCreatedSchema.parse(added.body);
+        expect(created.authority).toEqual({
+          filename: 'centinela-ca.crt',
+          text: TEST_AUTHORITY,
+          fingerprint: TEST_AUTHORITY_FINGERPRINT,
+        });
+        expect(created.config.text).toContain('tls.ca_file: "/var/lib/fluent-bit/centinela/');
+        // Fluent Bit in the machine of the server sends without TLS.
+        const local = await request(own)
+          .post('/api/hosts')
+          .send({ ...LINUX_BODY, name: 'own-02', serverUrl: 'http://localhost:8080' })
+          .expect(201);
+        expect(hostCreatedSchema.parse(local.body).authority).toBeNull();
+      } finally {
+        await rm(folder, { recursive: true, force: true });
+      }
     });
 
     it('works as Fluent Bit sends with it: gzip NDJSON, ack=stored, only its host', async () => {

@@ -293,6 +293,7 @@ function HostReady({
 }) {
   const { t } = useTranslation();
   const host = created.host.name;
+  const { authority } = created;
   const commands = fluentBitCommands(system);
   const made = useRef<HTMLDivElement>(null);
   // The form and its button are gone: focus moves to what replaced them.
@@ -350,10 +351,26 @@ function HostReady({
         <Step letter="c" title={t('hosts.ready.folder')}>
           <CodeBlock text={commands.folder} className="bg-code! text-caption!" />
         </Step>
-        <Step letter="d" title={t('hosts.ready.protect')}>
+        {authority === null ? null : (
+          <Step letter="d" title={t('hosts.ready.authorityTitle')}>
+            <p className="text-small text-muted">{t('hosts.ready.authorityText')}</p>
+            <Button
+              size="sm"
+              icon={Download}
+              className="w-fit"
+              onClick={() =>
+                downloadText(authority.filename, authority.text, 'application/x-x509-ca-cert')
+              }
+            >
+              {t('hosts.ready.downloadAuthority', { file: authority.filename })}
+            </Button>
+            <CodeBlock text={commands.authority} className="bg-code! text-caption!" />
+          </Step>
+        )}
+        <Step letter={authority === null ? 'd' : 'e'} title={t('hosts.ready.protect')}>
           <CodeBlock text={commands.protect} className="bg-code! text-caption!" />
         </Step>
-        <Step letter="e" title={t('hosts.ready.check')}>
+        <Step letter={authority === null ? 'e' : 'f'} title={t('hosts.ready.check')}>
           <CodeBlock
             text={`${commands.check}\n${commands.run}`}
             className="bg-code! text-caption!"

@@ -188,12 +188,21 @@ const FLUENT_BIT_BINARY: Readonly<Record<ShipperSystem, string>> = {
 };
 
 /**
+ * The certificate of an authority that no machine knows by itself (S43), as the file that goes
+ * with the configuration. Fluent Bit reads it in `FLUENT_BIT_STATE_DIR`: only it trusts that
+ * authority, and not the whole machine.
+ */
+export const AUTHORITY_FILE = 'centinela-ca.crt';
+
+/**
  * The commands that set a configuration up on a host, shown in the file's own comments
  * and on the add-host screen, so both say the same thing. Windows commands are for
  * PowerShell run as an administrator.
  */
 export function fluentBitCommands(system: ShipperSystem): {
   folder: string;
+  /** For a server whose certificate has an authority of its own. */
+  authority: string;
   protect: string;
   check: string;
   run: string;
@@ -203,6 +212,7 @@ export function fluentBitCommands(system: ShipperSystem): {
   return system === 'windows'
     ? {
         folder: `New-Item -ItemType Directory -Force "${dir}"`,
+        authority: `Copy-Item ${AUTHORITY_FILE} "${dir}"`,
         // Well-known SIDs (Administrators, SYSTEM): group names change with the language.
         protect: 'icacls fluent-bit.yaml /inheritance:r /grant:r *S-1-5-32-544:F *S-1-5-18:F',
         check: `${binary} --dry-run -c fluent-bit.yaml`,
@@ -210,6 +220,7 @@ export function fluentBitCommands(system: ShipperSystem): {
       }
     : {
         folder: `sudo mkdir -p ${dir}`,
+        authority: `sudo install -m 644 ${AUTHORITY_FILE} ${dir}/`,
         protect: 'sudo chown root:root fluent-bit.yaml && sudo chmod 600 fluent-bit.yaml',
         check: `sudo ${binary} --dry-run -c fluent-bit.yaml`,
         run: `sudo ${binary} -c fluent-bit.yaml`,
@@ -228,5 +239,10 @@ export const hostCreatedSchema = z.object({
   /** Shown once, inside `config` too. */
   secret: z.string(),
   config: shipperConfigSchema,
+  /**
+   * What `config` needs next to it when the certificate of this server has an authority of its
+   * own (S43): PEM, and its SHA-256. Null when every machine knows who signed it.
+   */
+  authority: shipperConfigSchema.extend({ fingerprint: z.string().min(1) }).nullable(),
 });
 export type HostCreated = z.infer<typeof hostCreatedSchema>;

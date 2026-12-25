@@ -15,6 +15,7 @@ import {
   passwordBodySchema,
   secondFactorOffBodySchema,
   secondFactorOnBodySchema,
+  setupBodySchema,
   type Account,
   type AccountConflict,
   type AuditEntry,
@@ -24,6 +25,8 @@ import {
   type Role,
   type SecondFactorDraft,
   type SessionInfo,
+  type SetupReason,
+  type SetupState,
 } from '@centinela/shared';
 import { HttpResponse, http, matchRequestUrl } from 'msw';
 import type { z } from 'zod';
@@ -33,6 +36,8 @@ import { jsonBody, problem, validationProblem } from '../../mocks/respond';
 export const MOCK_USERNAME = 'admin';
 export const MOCK_PASSWORD = 'centinela-dev';
 export const MOCK_WRONG_CODE = '000000';
+/** The one of the installer, for a server where nobody can enter yet. */
+export const MOCK_SETUP_CODE = 'the-code-of-the-installer';
 /** One account of each role, by its user name. */
 export const MOCK_ACCOUNT_OF: Readonly<Record<Role, string>> = {
   admin: MOCK_USERNAME,
@@ -219,6 +224,12 @@ export function askSecondFactorOf(roles: readonly Role[]): void {
   state.secondFactorFor = roles;
 }
 
+/** Tests: a server that was just installed, without any account (S43). */
+export function mockNewInstallation(): void {
+  state.people = [];
+  state.signedIn = null;
+}
+
 /** The demo on the web: whoever comes in does not know any password. */
 export function takeAnyPassword(): void {
   state.anyPassword = true;
@@ -280,7 +291,7 @@ export const mockActor = (): string => signedIn()?.account.username ?? MOCK_USER
 export type RecordAudit = (entry: Omit<AuditEntry, 'id' | 'at' | 'ip'>) => void;
 
 const unauthorized = () => problem(401, 'Unauthorized', 'Sign in to continue');
-const refusal = (status: 400 | 401 | 403, path: string, message: string) =>
+const refusal = (status: 400 | 401 | 403 | 409, path: string, message: string) =>
   problem(status, 'Refused', message, [{ path, message }]);
 const conflict = (reason: AccountConflict) =>
   problem(409, 'Conflict', 'The account cannot be changed so', [{ path: reason, message: reason }]);
@@ -309,7 +320,11 @@ export const mockRoles = http.all('/api/*', ({ request }) => {
   return undefined;
 });
 
-function passwordProblem(password: string, { account }: Person, current: string) {
+function passwordProblem(
+  password: string,
+  { account }: { account: Pick<Account, 'username'> },
+  current: string,
+) {
   const refused = (reason: PasswordProblem) => refusal(400, reason, 'Choose another password');
   if (password.length < MIN_PASSWORD_LENGTH) return refused('too-short');
   if (password === current) return refused('same');
@@ -372,6 +387,28 @@ export function createAccountHandlers(audit: RecordAudit) {
     http.get('/api/auth/me', () => {
       const who = signedIn();
       return who === undefined ? unauthorized() : HttpResponse.json(sessionOf(who));
+    }),
+
+    http.get('/api/auth/setup', () => {
+      const answer: SetupState = { needed: state.people.length === 0 };
+      return HttpResponse.json(answer);
+    }),
+
+    http.post('/api/auth/setup', async ({ request }) => {
+      const refused = (status: 403 | 409, reason: SetupReason) => refusal(status, reason, reason);
+      if (state.people.length > 0) return refused(409, 'setup-done');
+      const body = setupBodySchema.safeParse(await jsonBody(request));
+      if (!body.success) return validationProblem(body.error);
+      const { code, username, name, password } = body.data;
+      if (code !== MOCK_SETUP_CODE) return refused(403, 'setup-code');
+      const problem = passwordProblem(password, { account: { username } }, '');
+      if (problem) return problem;
+      const first = person(1, { username, name, role: 'admin', createdBy: null });
+      first.password = password;
+      state.people = [first];
+      state.signedIn = first.account.id;
+      document.cookie = `${CSRF_COOKIE}=${MOCK_CSRF}; Path=/; Secure; SameSite=Strict`;
+      return HttpResponse.json(sessionOf(first), { status: 201 });
     }),
 
     http.post('/api/auth/login', async ({ request }) => {

@@ -32,12 +32,13 @@ import {
   RuleDetailPage,
   RulesPage,
   SecurityPage,
+  SetupPage,
   ThreatListsPage,
   WeekReportPage,
 } from './lazy-pages';
 import { PageError } from './PageError';
 
-/** For what has no frame around it: the sign-in page, and the frame itself. */
+/** For what has no frame around it: the pages to come in, and the frame itself. */
 const withoutFrame = (
   <main className="mx-auto w-full max-w-3xl px-5 py-12">
     <PageError />
@@ -46,8 +47,8 @@ const withoutFrame = (
 
 /**
  * Route table shared by the browser router and the memory router used in tests. The sign-in
- * page is public; every other page is behind the session gate (S6), and some are only for a
- * role that can use them (S32). A page that breaks is replaced by `PageError` and the frame
+ * page and the one of the first account (S43) are public; every other page is behind the
+ * session gate (S6), and some are only for a role that can use them (S32). A page that breaks is replaced by `PageError` and the frame
  * around it stays.
  */
 export const routes: RouteObject[] = [
@@ -56,6 +57,15 @@ export const routes: RouteObject[] = [
     element: (
       <Suspense fallback={<LoadingState />}>
         <LoginPage />
+      </Suspense>
+    ),
+    errorElement: withoutFrame,
+  },
+  {
+    path: '/setup',
+    element: (
+      <Suspense fallback={<LoadingState />}>
+        <SetupPage />
       </Suspense>
     ),
     errorElement: withoutFrame,

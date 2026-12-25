@@ -71,6 +71,8 @@ El mismo pipeline atiende a `npm run ingest` (archivos) y a la carga de archivos
 
 ## Inicio rápido
 
+Esto es para probarlo en tu computadora, con datos inventados. Para ponerlo en una organización, con HTTPS y una cuenta para cada persona, un solo comando lo instala en un servidor Linux: [docs/INSTALL.es.md](docs/INSTALL.es.md).
+
 Necesitas Node.js 22 ([`.nvmrc`](.nvmrc)) y Docker con Compose v2: Docker Desktop en macOS o en Windows (ejecuta los comandos en una terminal de WSL 2 con la integración de WSL de Docker Desktop activada), o Docker Engine en Linux. Los puertos 5432, 3000 y 8080 deben estar libres en 127.0.0.1.
 
 ```bash

@@ -17,8 +17,6 @@ import {
   passwordBodySchema,
   secondFactorOffBodySchema,
   secondFactorOnBodySchema,
-  type AccountConflict,
-  type PasswordProblem,
   type RecoveryCodes,
   type SecondFactorDraft,
 } from '@centinela/shared';
@@ -29,6 +27,7 @@ import { withTransaction } from '../db/sql.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { clientIp } from '../security/client-ip.js';
+import { checkAccountPassword } from './account-password.js';
 import {
   accountById,
   endSessions,
@@ -39,8 +38,9 @@ import {
   type SignInAccount,
 } from './accounts.js';
 import { recordAudit } from './audit.js';
+import { conflict } from './conflicts.js';
 import { authOf, needsSecondFactor, type SessionGuard } from './guard.js';
-import { passwordProblem, type PasswordWork } from './password.js';
+import { refusePassword, type PasswordWork } from './password.js';
 import { lockedOut, type Refusals } from './refusals.js';
 import { createSessionStarter, sessionInfo } from './router.js';
 import type { SecondFactors } from './second-factor.js';
@@ -48,17 +48,6 @@ import type { SessionStore } from './sessions.js';
 import type { SessionStreams } from './streams.js';
 
 const BODY_LIMIT = '8kb';
-
-const PASSWORD_PROBLEMS: Record<PasswordProblem, string> = {
-  'too-short': 'it is too short',
-  same: 'it is the one that you have',
-  'has-username': 'it has your user name in it',
-  repeated: 'it repeats the same few characters',
-};
-
-export function conflict(reason: AccountConflict, message: string): HttpError {
-  return new HttpError(409, 'The account cannot be changed so', [{ path: reason, message }]);
-}
 
 export interface OwnAccountRouterOptions {
   config: Config;
@@ -90,8 +79,7 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
   ): Promise<SignInAccount> {
     refusals.check(req, username);
     const account = await accountById(pool, id);
-    const hash = account?.passwordHash ?? config.admin.passwordHash;
-    const passwordOk = await passwords.verify(hash, password);
+    const passwordOk = await checkAccountPassword(options, account, password);
     // Those that were sent with this one may have failed while it was checked.
     refusals.check(req, username);
     if (account !== undefined && passwordOk) {
@@ -111,12 +99,7 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
     }
     const { current, password } = validate(passwordBodySchema, req.body, 'body');
     const { id, username } = await confirm(req, signedIn, current);
-    const problem = passwordProblem(password, { username, current });
-    if (problem !== undefined) {
-      throw new HttpError(400, 'Choose another password', [
-        { path: problem, message: PASSWORD_PROBLEMS[problem] },
-      ]);
-    }
+    refusePassword(password, { username, current });
     const passwordHash = await passwords.hash(password);
     await withTransaction(pool, async (client) => {
       await writePassword(client, id, { passwordHash, temporary: false });

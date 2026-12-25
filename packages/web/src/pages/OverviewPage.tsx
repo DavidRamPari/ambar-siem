@@ -8,6 +8,7 @@ import { LoadingRegion } from '../components/ui/Skeleton';
 import { ErrorState, RefreshFailed, Updating } from '../components/ui/States';
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
 import { AttentionScoreboard, AttentionSkeleton } from '../features/overview/Attention';
+import { FirstSteps, StepsLeft } from '../features/overview/FirstSteps';
 import {
   ActivityPanel,
   LevelsPanel,
@@ -16,6 +17,7 @@ import {
   TopPanels,
 } from '../features/overview/Panels';
 import { HealthNotice } from '../features/health/HealthNotice';
+import { useStatus } from '../features/health/hooks';
 import { BarListSkeleton, ChartSkeleton } from '../features/overview/skeletons';
 import { LivePill } from '../features/live/LiveIndicator';
 import { useParamUpdater } from '../lib/search-params';
@@ -58,6 +60,7 @@ export default function OverviewPage() {
   );
   const stats = useOverviewStats(query);
   const previous = useOverviewStats(previousQuery);
+  const status = useStatus().data;
   const fresh = useAlertsPage({ ...rangeQuery(range), status: ['new'], limit: NEW_ALERTS_LIMIT });
 
   const rangeParams = writeTimeRange(new URLSearchParams(), range);
@@ -69,22 +72,36 @@ export default function OverviewPage() {
   const inRange = t(`timeRange.in.${rangeKey(range)}`);
   const previousLabel = t(`timeRange.previous.${rangeKey(range)}`);
 
+  // There is no activity to compare, and no period to choose, until something arrives.
+  const nothingYet = status !== undefined && status.ingest.lastAt === null;
   const header = (
     <PageHeader
       title={t('pages.overview.title')}
-      description={t('pages.overview.description')}
+      description={nothingYet ? undefined : t('pages.overview.description')}
       actions={
         <>
           <LivePill />
-          <TimeRangeSelect
-            compact
-            value={range}
-            onChange={(next) => update((current) => writeTimeRange(current, next))}
-          />
+          {nothingYet ? null : (
+            <TimeRangeSelect
+              compact
+              value={range}
+              onChange={(next) => update((current) => writeTimeRange(current, next))}
+            />
+          )}
         </>
       }
     />
   );
+
+  if (nothingYet) {
+    return (
+      <section>
+        {header}
+        <HealthNotice />
+        <FirstSteps status={status} />
+      </section>
+    );
+  }
 
   // The first load draws the page's shape; later loads (a new range, a refresh) keep the
   // last answer on screen (S7b-17).
@@ -116,6 +133,7 @@ export default function OverviewPage() {
     <section>
       {header}
       <HealthNotice />
+      {status === undefined ? null : <StepsLeft status={status} />}
       {refreshFailed ? (
         <RefreshFailed error={refreshFailed.error} onRetry={() => refreshFailed.refetch()} />
       ) : null}

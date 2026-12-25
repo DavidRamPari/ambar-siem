@@ -9,7 +9,7 @@ import { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { ConfigError, type Config } from '../config.js';
 import { createAccountsRouter } from './accounts-router.js';
-import { writeConfigurationAccount } from './accounts.js';
+import { retireConfigurationAccount, writeConfigurationAccount } from './accounts.js';
 import { createAdminRouter } from './admin-router.js';
 import { authOf, createSessionGuard, type SessionGuard } from './guard.js';
 import { createIngestTokenVerifier, type IngestCredential } from './ingest-tokens.js';
@@ -20,6 +20,7 @@ import { createRefusals } from './refusals.js';
 import { createAuthRouter } from './router.js';
 import { createSecondFactors } from './second-factor.js';
 import { createSessionStore, type SessionStore } from './sessions.js';
+import { createSetupRouter } from './setup-router.js';
 import { createSessionStreams, type SessionStreams } from './streams.js';
 
 export interface Auth extends SessionGuard {
@@ -35,7 +36,7 @@ export interface Auth extends SessionGuard {
    * sign-in wait for it; `index.ts` asks for it first, to say at the start what is wrong.
    */
   ready: () => Promise<void>;
-  /** `/auth/login` (public), `/auth/me`, `/auth/logout`, and one's own account. */
+  /** `/auth/login` and `/auth/setup` (public), `/auth/me`, `/auth/logout`, and one's own account. */
   authRouter: Router;
   /** `/accounts`, `/tokens` and `/audit`; mount behind `requireSession` and `requireCsrf`. */
   adminRouter: Router;
@@ -53,20 +54,26 @@ export function sessionStoreFor(config: Config, pool: Pool): SessionStore {
 }
 
 /** Says when ADMIN_PASSWORD_HASH is another one than last time, without giving it away. */
-function configurationMark(config: Config): Buffer {
-  return createHmac('sha256', config.sessionSecret)
-    .update(`configuration-account:${config.admin.passwordHash}`, 'utf8')
+function configurationMark(sessionSecret: string, passwordHash: string): Buffer {
+  return createHmac('sha256', sessionSecret)
+    .update(`configuration-account:${passwordHash}`, 'utf8')
     .digest();
 }
 
 /** Resolves once it was done; after a failure (no database yet) the next call tries again. */
 export function configurationAccountWriter(config: Config, pool: Pool): () => Promise<void> {
+  const { admin, sessionSecret } = config;
+  const write =
+    admin === null
+      ? () => retireConfigurationAccount(pool).then(() => true)
+      : () =>
+          writeConfigurationAccount(pool, {
+            username: admin.username,
+            mark: configurationMark(sessionSecret, admin.passwordHash),
+          });
   let done: Promise<void> | undefined;
   return () => {
-    done ??= writeConfigurationAccount(pool, {
-      username: config.admin.username,
-      mark: configurationMark(config),
-    }).then(
+    done ??= write().then(
       (written) => {
         if (written) return;
         throw new ConfigError(['ADMIN_USERNAME: an account of the dashboard has this name']);
@@ -110,6 +117,7 @@ export function createAuth({ config, pool }: { config: Config; pool: Pool }): Au
   };
   const authRouter = Router();
   authRouter.use(createAuthRouter(parts));
+  authRouter.use(createSetupRouter(parts));
   authRouter.use(createOwnAccountRouter(parts));
   const adminRouter = Router();
   adminRouter.use(createAccountsRouter(parts));

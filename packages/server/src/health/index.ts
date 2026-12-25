@@ -46,6 +46,7 @@ import {
   growthPerDay,
   insertSample,
   lastArrival,
+  stepsDone,
   readHistory,
   streamCounts,
   type Sample,
@@ -283,6 +284,10 @@ export function createHealth(options: HealthOptions): Health {
         memory: sample.memoryBytes,
         hours,
         days,
+        steps: {
+          ...(await stepsDone(pool)),
+          retention: retention.days !== null || retention.maxBytes !== null,
+        },
       };
     },
 

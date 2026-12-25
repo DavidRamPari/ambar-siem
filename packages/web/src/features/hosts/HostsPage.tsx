@@ -8,6 +8,7 @@ import { clsx } from 'clsx';
 import { Plus, Server } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, RefreshFailed } from '../../components/ui/States';
@@ -63,7 +64,13 @@ export default function HostsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('hosts.title'));
   const hosts = useHosts();
-  const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
+  // The first steps of the Overview come here to add one (S43).
+  const [adding, setAdding] = useState(params.has('add'));
+  const closeAdding = () => {
+    setAdding(false);
+    if (params.has('add')) setParams({}, { replace: true });
+  };
 
   return (
     <section>
@@ -106,7 +113,11 @@ export default function HostsPage() {
           )}
         </>
       )}
-      {adding ? <AddHostDrawer onClose={() => setAdding(false)} /> : null}
+      {adding ? (
+        <Can role="admin">
+          <AddHostDrawer onClose={closeAdding} />
+        </Can>
+      ) : null}
     </section>
   );
 }

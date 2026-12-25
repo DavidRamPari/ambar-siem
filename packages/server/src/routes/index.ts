@@ -48,6 +48,8 @@ const OPEN_ROUTES: ReadonlySet<string> = new Set([
   'GET /metrics',
   'POST /ingest',
   'POST /auth/login',
+  'GET /auth/setup',
+  'POST /auth/setup',
   'GET /auth/me',
   'POST /auth/logout',
   'POST /auth/password',

@@ -1,10 +1,11 @@
 /**
  * The accounts of the people who use the dashboard (S32, ARCHITECTURE §12.1), in `accounts`.
  *
- * One of them is of the configuration: ADMIN_USERNAME with ADMIN_PASSWORD_HASH. It has a row
- * so that its sessions and its second factor are like those of the others, and it is always an
- * administrator that nobody can disable, so an installation cannot lock everybody out. Its
- * password is never written here, only a mark that says when it is another one.
+ * One of them can be of the configuration: ADMIN_USERNAME with ADMIN_PASSWORD_HASH. It has a
+ * row so that its sessions and its second factor are like those of the others, and it is always
+ * an administrator that nobody can disable. Its password is never written here, only a mark that
+ * says when it is another one. Where there is none, the first administrator is created in the
+ * dashboard (S43). Either way there is always an administrator who can enter.
  *
  * An account is disabled and never deleted: the audit log names whoever did something.
  */
@@ -23,6 +24,11 @@ import type { Queryable } from './audit.js';
 
 /** What a temporary password is good for: the first sign-in, within a week. */
 export const TEMPORARY_PASSWORD_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * In the place of a hash, for an account that no password opens: the one of the configuration
+ * once it is not there any more. An administrator can give it a password again.
+ */
+const NO_PASSWORD = '!';
 /** The longest that wrong codes keep an account from trying another one. */
 const MAX_CODE_LOCK_MS = 24 * 60 * 60 * 1000;
 
@@ -67,6 +73,18 @@ export async function writeConfigurationAccount(
   db: Queryable,
   { username, mark }: { username: string; mark: Buffer },
 ): Promise<boolean> {
+  // The one that left the configuration and comes back is the same account.
+  await db.query(
+    `UPDATE accounts
+        SET origin = 'configuration', role = 'admin', password_hash = NULL, temporary_until = NULL,
+            configuration_mark = $3, password_version = password_version + 1,
+            disabled_at = NULL, disabled_by = NULL
+      WHERE tenant_id = $1 AND lower(username) = lower($2)
+        AND origin = 'dashboard' AND password_hash = $4
+        AND NOT EXISTS (SELECT 1 FROM accounts
+                         WHERE tenant_id = $1 AND origin = 'configuration')`,
+    [DEFAULT_TENANT_ID, username, mark, NO_PASSWORD],
+  );
   const { rows } = await db.query<{ taken: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM accounts
        WHERE tenant_id = $1 AND origin = 'dashboard' AND lower(username) = lower($2)) AS taken`,
@@ -87,12 +105,46 @@ export async function writeConfigurationAccount(
   return true;
 }
 
+/**
+ * There is no account in the configuration any more (S43). The one that there was stays for what
+ * the audit log and the cases say of it, disabled and without a password.
+ */
+export async function retireConfigurationAccount(db: Queryable): Promise<void> {
+  await db.query(
+    `WITH retired AS (
+       UPDATE accounts
+          SET origin = 'dashboard', password_hash = $2, configuration_mark = NULL,
+              password_version = password_version + 1, disabled_at = now()
+        WHERE tenant_id = $1 AND origin = 'configuration'
+        RETURNING id)
+     DELETE FROM sessions USING retired
+      WHERE sessions.tenant_id = $1 AND sessions.account_id = retired.id`,
+    [DEFAULT_TENANT_ID, NO_PASSWORD],
+  );
+}
+
+/** Whether somebody can enter as an administrator, besides `except`. */
+export async function hasAdministrator(db: Queryable, except?: string): Promise<boolean> {
+  const { rows } = await db.query<{ found: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM accounts
+       WHERE tenant_id = $1 AND role = 'admin' AND disabled_at IS NULL
+         AND ($2::uuid IS NULL OR id <> $2)) AS found`,
+    [DEFAULT_TENANT_ID, except ?? null],
+  );
+  return rows[0]?.found === true;
+}
+
+/** Who is an administrator, and how many accounts there are, change one at a time. */
+async function holdAccounts(client: Queryable): Promise<void> {
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext('centinela.accounts'))`);
+}
+
 /** What signing in needs of an account. It never leaves the server. */
 export interface SignInAccount {
   id: string;
   username: string;
   origin: AccountOrigin;
-  /** Null for the account of the configuration. */
+  /** Null for the account of the configuration, and for one that no password opens. */
   passwordHash: string | null;
   passwordVersion: number;
   temporaryUntil: Date | null;
@@ -140,7 +192,7 @@ async function signInAccount(
     id: row.id,
     username: row.username,
     origin: row.origin,
-    passwordHash: row.password_hash,
+    passwordHash: row.password_hash === NO_PASSWORD ? null : row.password_hash,
     passwordVersion: row.password_version,
     temporaryUntil: row.temporary_until,
     secondFactor: row.second_factor,
@@ -158,16 +210,47 @@ export async function listAccounts(pool: Pool): Promise<Account[]> {
   return rows.map(accountFromRow);
 }
 
-export type AccountResult =
-  { ok: true; account: Account } | { ok: false; reason: AccountConflict | 'not-found' };
+export type NewAccountResult =
+  { ok: true; account: Account } | { ok: false; reason: AccountConflict };
+export type AccountResult = NewAccountResult | { ok: false; reason: 'not-found' };
+
+interface NewAccount {
+  username: string;
+  name: string;
+  role: Role;
+  passwordHash: string;
+  /** Null for the first one, which nobody of the dashboard created. */
+  createdBy: string | null;
+}
 
 /** A new account, with a temporary password. Inside the transaction of the caller. */
 export async function createAccount(
   client: Queryable,
-  input: { username: string; name: string; role: Role; passwordHash: string; createdBy: string },
-): Promise<AccountResult> {
-  // Two administrators at once: the count and the insert go together.
-  await client.query(`SELECT pg_advisory_xact_lock(hashtext('centinela.accounts'))`);
+  input: NewAccount,
+): Promise<NewAccountResult> {
+  await holdAccounts(client);
+  return insertAccount(client, input, TEMPORARY_PASSWORD_MS);
+}
+
+/**
+ * The first administrator, who chose the password (S43). Null when there is one already, also
+ * when somebody else created it at the same moment.
+ */
+export async function createFirstAdministrator(
+  client: Queryable,
+  input: Pick<NewAccount, 'username' | 'name' | 'passwordHash'>,
+): Promise<NewAccountResult | null> {
+  await holdAccounts(client);
+  if (await hasAdministrator(client)) return null;
+  return insertAccount(client, { ...input, role: 'admin', createdBy: null }, null);
+}
+
+async function insertAccount(
+  client: Queryable,
+  input: NewAccount,
+  /** For how long the password is good, when it is a temporary one. */
+  temporaryMs: number | null,
+): Promise<NewAccountResult> {
   const { rows: counted } = await client.query<{ count: number }>(
     'SELECT count(*)::int AS count FROM accounts WHERE tenant_id = $1',
     [DEFAULT_TENANT_ID],
@@ -187,7 +270,7 @@ export async function createAccount(
       input.name,
       input.role,
       input.passwordHash,
-      TEMPORARY_PASSWORD_MS,
+      temporaryMs,
       input.createdBy,
     ],
   );
@@ -210,7 +293,8 @@ export type AccountUpdateResult =
 
 /**
  * Another name, another role, disabled or enabled again. Nobody takes away their own role nor
- * disables themselves, and the account of the configuration only takes another name.
+ * disables themselves, and the account of the configuration only takes another name. When two
+ * administrators disable each other at the same moment, only the first one does.
  */
 export async function updateAccount(
   client: Queryable,
@@ -222,6 +306,7 @@ export async function updateAccount(
   },
   by: { id: string; username: string },
 ): Promise<AccountUpdateResult> {
+  if (change.role !== undefined || change.disabled !== undefined) await holdAccounts(client);
   const before = await heldAccount(client, id);
   if (before === undefined) return { ok: false, reason: 'not-found' };
   const role = change.role ?? before.role;
@@ -229,6 +314,9 @@ export async function updateAccount(
   if (role !== before.role || disabled !== (before.disabledAt !== null)) {
     if (before.origin === 'configuration') return { ok: false, reason: 'configuration' };
     if (id === by.id) return { ok: false, reason: 'own-account' };
+    if ((role !== 'admin' || disabled) && !(await hasAdministrator(client, id))) {
+      return { ok: false, reason: 'last-administrator' };
+    }
   }
   const { rows } = await client.query<AccountRow>(
     `UPDATE accounts

@@ -13,6 +13,7 @@ import {
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import type { MockDb } from '../../mocks/fixtures/build';
+import { mockPeople } from '../auth/account-mocks';
 import { mockConnectors } from '../connectors/mocks';
 import { mockHosts } from '../hosts/mocks';
 import { mockDestinations } from '../notifications/mocks';
@@ -24,15 +25,23 @@ const ROOMY: Disk = { free: 171 * GB, total: 250 * GB, daysLeft: null };
 
 let problems: readonly StatusProblem[] | null = null;
 let disk: Disk | null = ROOMY;
+let empty = false;
 
 export function resetHealthMock(): void {
   problems = null;
   disk = ROOMY;
+  empty = false;
 }
 
 /** What is wrong, instead of what the other pages say. */
 export function mockProblems(next: readonly StatusProblem[]): void {
   problems = next;
+}
+
+/** A server that was just installed: nothing has arrived and nothing was set (S43). */
+export function mockNothingYet(): void {
+  empty = true;
+  problems = [];
 }
 
 export function mockDisk(next: Disk | null): void {
@@ -86,7 +95,7 @@ export function mockStatus(db: MockDb): Status {
       perMinute: events / (STATUS_HOURS * 60),
       events,
       rejected: 3,
-      lastAt: new Date(now - MINUTE).toISOString(),
+      lastAt: empty ? null : new Date(now - MINUTE).toISOString(),
     },
     detection: {
       rules: db.rules.filter(({ enabled }) => enabled).length,
@@ -106,6 +115,12 @@ export function mockStatus(db: MockDb): Status {
         delayMs: 11_000 + ((index * 1_700) % 4_300),
       })),
     days: sizes(now),
+    steps: {
+      host: !empty,
+      notices: !empty && mockDestinations().some(({ enabled }) => enabled),
+      retention: true,
+      people: !empty && mockPeople().length > 1,
+    },
   };
 }
 

@@ -29,6 +29,7 @@ import {
 } from '../security/cookies.js';
 import { csrfTokenFor } from '../security/csrf.js';
 import { createRateLimiter } from '../security/rate-limit.js';
+import { checkAccountPassword } from './account-password.js';
 import {
   accountForSignIn,
   countRecoveryCodes,
@@ -141,7 +142,7 @@ export function createSessionStarter({
 const wrong = () => new HttpError(401, 'Wrong user name or password');
 
 export function createAuthRouter(options: AuthRouterOptions): Router {
-  const { config, pool, sessions, guard, refusals, passwords, secondFactors, streams } = options;
+  const { config, pool, sessions, guard, refusals, secondFactors, streams } = options;
   const router = Router();
   const startSession = createSessionStarter(options);
 
@@ -167,11 +168,7 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     refusals.check(req, username);
 
     const account = await accountForSignIn(pool, username);
-    // For a name that nobody has, the hash of the configuration: the check takes as long.
-    const passwordOk = await passwords.verify(
-      account?.passwordHash ?? config.admin.passwordHash,
-      password,
-    );
+    const passwordOk = await checkAccountPassword(options, account, password);
     // Those that were sent with this one may have failed while it was checked.
     refusals.check(req, username);
     if (account === undefined || !passwordOk || account.disabled) {

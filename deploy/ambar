@@ -1,0 +1,548 @@
+#!/usr/bin/env bash
+# Installs Ámbar on this machine and looks after it (docs/INSTALL.md). It needs Docker, and
+# writes only in this folder: the settings and the secrets in .env, and the certificates.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ENV_FILE=$HERE/.env
+AUTHORITY=$HERE/authority/ca.crt
+DEFAULT_DAYS=90
+
+# ---- what it says --------------------------------------------------------------------------
+
+LANGUAGE=en
+case "${AMBAR_LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in es*) LANGUAGE=es ;; esac
+
+# say "in English" "en español"
+say() {
+  if [ "$LANGUAGE" = es ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi
+}
+title() {
+  printf '\n'
+  say "$@"
+}
+fail() {
+  say "$@" >&2
+  exit 1
+}
+
+usage() {
+  if [ "$LANGUAGE" = es ]; then
+    cat <<'TEXT'
+Uso: ./deploy/ambar <orden>
+
+  install    pone Ámbar en esta máquina; pregunta tres cosas
+  check      dice si funciona, y qué falta
+  apply      vuelve a construir y a arrancar, después de cambiar deploy/.env o de una versión nueva
+  accounts   las cuentas, para el día en que nadie puede entrar
+  compose    lo que sea de docker compose: ps, logs, stop
+
+install acepta las respuestas en la misma línea, y entonces no pregunta:
+
+  --host <nombre o dirección>     con qué se abre: siem.empresa.lan, 10.0.0.5
+  --certificate <cuál>            public, own-authority o files
+  --certificate-file, --key-file  con files: el certificado (con los intermedios) y su llave, en PEM
+  --authority-file                con files: quién lo firmó, si las máquinas no lo conocen
+  --days <cuántos>                de eventos que se guardan; 90 si no se dice
+  --port <número>                 443 si no se dice
+TEXT
+  else
+    cat <<'TEXT'
+Usage: ./deploy/ambar <command>
+
+  install    puts Ámbar on this machine; it asks three things
+  check      says whether it works, and what is missing
+  apply      builds and starts again, after a change in deploy/.env or a new version
+  accounts   the accounts, for the day that nobody can enter
+  compose    anything of docker compose: ps, logs, stop
+
+install takes the answers in the same line, and then it asks nothing:
+
+  --host <name or address>        what it is opened with: siem.company.lan, 10.0.0.5
+  --certificate <which>           public, own-authority or files
+  --certificate-file, --key-file  with files: the certificate (and the intermediate ones) and its
+                                  key, as PEM
+  --authority-file                with files: who signed it, when the machines do not know them
+  --days <how many>               of events that are kept; 90 when nothing is said
+  --port <number>                 443 when nothing is said
+TEXT
+  fi
+}
+
+# ---- small things --------------------------------------------------------------------------
+
+has() { command -v "$1" >/dev/null 2>&1; }
+random_hex() { od -An -v -tx1 -N"$1" /dev/urandom | tr -d ' \n'; }
+random_base64() { head -c "$1" /dev/urandom | base64 | tr -d '\n'; }
+
+compose() {
+  # Docker Compose does not see that a file inside a folder changed. With this it starts the proxy
+  # again when its configuration or its certificate are others, and only then.
+  local configuration
+  # The folder of the certificate is empty when Caddy has it.
+  configuration=$({ cat "$HERE"/caddy/Caddyfile "$HERE"/caddy/certificates/* "$HERE"/certificate/* 2>/dev/null || true; } | sha256sum)
+  PROXY_CONFIGURATION=${configuration:0:16} docker compose --project-name ambar \
+    --project-directory "$HERE" --file "$HERE/compose.yml" --env-file "$ENV_FILE" "$@"
+}
+
+# A value of .env, which this script wrote or somebody changed by hand; empty when there is none.
+setting() {
+  local line
+  line=$(grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n 1) || true
+  line=${line#*=}
+  line=${line#[\'\"]}
+  printf '%s' "${line%[\'\"]}"
+}
+
+is_address() { [[ $1 =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; }
+
+# What can be written in a certificate and in a link: a name of the DNS or an IPv4 address.
+is_host() {
+  local label
+  [ "${#1}" -le 253 ] || return 1
+  [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || return 1
+  [[ $1 != *..* ]] || return 1
+  local IFS=.
+  for label in $1; do
+    [ "${#label}" -le 63 ] && [[ $label != -* && $label != *- ]] || return 1
+    if is_address "$1" && [ "$((10#$label))" -gt 255 ]; then return 1; fi
+  done
+}
+
+# Whether Let's Encrypt could sign it: a name that is not of a private network.
+is_public_name() {
+  is_address "$1" && return 1
+  case ".$1" in
+    *.local | *.lan | *.internal | *.intranet | *.home | *.corp | *.localdomain | *.localhost | *.test | *.example | *.invalid | *.arpa) return 1 ;;
+    .*.*) return 0 ;;
+  esac
+  return 1
+}
+
+# is_between <value> <first> <last>
+is_between() { [[ $1 =~ ^[0-9]{1,5}$ ]] && [ "$((10#$1))" -ge "$2" ] && [ "$((10#$1))" -le "$3" ]; }
+
+# has_in <text> <file>: whether the file can be read and has it.
+has_in() { [ -r "$2" ] && grep -q -- "$1" "$2"; }
+
+# Whether some program listens on the port of this machine already.
+port_in_use() {
+  local hex
+  hex=$(printf '%04X' "$1")
+  # Without IPv6 there is no tcp6.
+  { cat /proc/net/tcp /proc/net/tcp6 2>/dev/null || true; } | awk -v port=":$hex" \
+    '$4 == "0A" && substr($2, length($2) - 4) == port { found = 1 } END { exit !found }'
+}
+
+# The address with which this machine reaches the others.
+own_address() {
+  if has ip; then
+    ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1
+  fi
+}
+
+address_of() {
+  local host port
+  host=$(setting AMBAR_HOST)
+  port=$(setting HTTPS_PORT)
+  if [ "${port:-443}" = 443 ]; then printf 'https://%s' "$host"; else printf 'https://%s:%s' "$host" "$port"; fi
+}
+
+needs_docker() {
+  has docker || fail \
+    "Docker is needed, and it is not here: https://docs.docker.com/engine/install/" \
+    "Hace falta Docker, y no está: https://docs.docker.com/engine/install/"
+  docker compose version >/dev/null 2>&1 || fail \
+    "The compose plugin of Docker is needed: https://docs.docker.com/compose/install/linux/" \
+    "Hace falta el complemento compose de Docker: https://docs.docker.com/compose/install/linux/"
+  docker info >/dev/null 2>&1 || fail \
+    "Docker does not answer. Is it running? Try again with sudo." \
+    "Docker no responde. ¿Está encendido? Prueba otra vez con sudo."
+}
+
+needs_install() {
+  [ -f "$ENV_FILE" ] || fail \
+    "Ámbar is not installed here yet: ./deploy/ambar install" \
+    "Ámbar todavía no está instalado aquí: ./deploy/ambar install"
+  [ -r "$ENV_FILE" ] || fail \
+    "Only whoever installed Ámbar can read deploy/.env. Try again with sudo." \
+    "Solo quien instaló Ámbar puede leer deploy/.env. Prueba otra vez con sudo."
+}
+
+# ask <variable> "question" "pregunta" [default]: with nobody to answer, the default or an end.
+ask() {
+  local answer='' question
+  question=$(say "$2" "$3")
+  [ -n "${4:-}" ] && question="$question [$4]"
+  if [ ! -t 0 ]; then
+    [ -n "${4:-}" ] || fail \
+      "There is nobody to answer: $2" \
+      "No hay nadie que responda: $3"
+    printf -v "$1" '%s' "$4"
+    return
+  fi
+  read -r -p "$question: " answer || true
+  printf -v "$1" '%s' "${answer:-${4:-}}"
+}
+
+# ---- install -------------------------------------------------------------------------------
+
+install_ambar() {
+  local host='' certificate='' certificate_file='' key_file='' authority_file='' days='' port=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --host | --certificate | --certificate-file | --key-file | --authority-file | --days | --port)
+        [ $# -ge 2 ] || fail "$1 needs a value." "$1 necesita un valor."
+        ;;&
+      --host) host=$2 ;;
+      --certificate) certificate=$2 ;;
+      --certificate-file) certificate_file=$2 ;;
+      --key-file) key_file=$2 ;;
+      --authority-file) authority_file=$2 ;;
+      --days) days=$2 ;;
+      --port) port=$2 ;;
+      *) fail "There is no option $1. See ./deploy/ambar help" "No existe la opción $1. Mira ./deploy/ambar help" ;;
+    esac
+    shift 2
+  done
+  needs_docker
+  if [ -f "$ENV_FILE" ]; then
+    fail \
+      "Ámbar is already installed here, at $(address_of). After a change: ./deploy/ambar apply" \
+      "Ámbar ya está instalado aquí, en $(address_of). Después de un cambio: ./deploy/ambar apply"
+  fi
+  # Its password is in the deploy/.env of then, and another one would not open it.
+  if docker volume inspect ambar_database >/dev/null 2>&1; then
+    fail \
+      "This machine has the database of an earlier installation. Bring its deploy/.env back to this folder and run ./deploy/ambar apply. If you do not want it, this deletes it: docker volume rm ambar_database" \
+      "Esta máquina tiene la base de datos de una instalación anterior. Trae su deploy/.env a esta carpeta y ejecuta ./deploy/ambar apply. Si no la quieres, esto la borra: docker volume rm ambar_database"
+  fi
+
+  if [ -z "$host" ]; then
+    title "How is it going to be opened? A name such as siem.company.lan, or the address of this machine." \
+      "¿Con qué se va a abrir? Un nombre, como siem.empresa.lan, o la dirección de esta máquina."
+    ask host "Name or address" "Nombre o dirección" "$(own_address)"
+  fi
+  host=$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')
+  is_host "$host" || fail \
+    "\"$host\" is not a name or an address: without https:// nor a port." \
+    "«$host» no es un nombre ni una dirección: va sin https:// y sin puerto."
+
+  # A name that everybody can reach has a certificate that everybody knows. The others are signed
+  # here, unless the organization has its own.
+  if [ -z "$certificate" ]; then
+    if [ -n "$certificate_file" ]; then
+      certificate=files
+    elif is_public_name "$host"; then
+      title "Can everybody on the Internet reach $host, at the ports 80 and 443 of this machine? Then its certificate comes from Let's Encrypt. If not, this installation signs its own." \
+        "¿Se llega a $host desde Internet, por los puertos 80 y 443 de esta máquina? Entonces su certificado lo da Let's Encrypt. Si no, esta instalación firma el suyo."
+      local reached
+      ask reached "yes or no" "sí o no" no
+      case $reached in [yYsS]*) certificate=public ;; *) certificate=own-authority ;; esac
+    else
+      certificate=own-authority
+    fi
+  fi
+  case $certificate in
+    public)
+      is_public_name "$host" || fail \
+        "Let's Encrypt does not sign $host. Use --certificate own-authority." \
+        "Let's Encrypt no firma $host. Usa --certificate own-authority."
+      ;;
+    own-authority) ;;
+    files)
+      has_in 'BEGIN CERTIFICATE' "$certificate_file" || fail \
+        "--certificate-file has to be a certificate in PEM that can be read." \
+        "--certificate-file tiene que ser un certificado en PEM que se pueda leer."
+      has_in 'PRIVATE KEY' "$key_file" || fail \
+        "--key-file has to be a key in PEM that can be read." \
+        "--key-file tiene que ser una llave en PEM que se pueda leer."
+      has_in 'ENCRYPTED' "$key_file" && fail \
+        "The key has a password, and nobody would be there to write it." \
+        "La llave tiene contraseña, y no habría nadie para escribirla."
+      [ -z "$authority_file" ] || has_in 'BEGIN CERTIFICATE' "$authority_file" || fail \
+        "--authority-file has to be a certificate in PEM that can be read." \
+        "--authority-file tiene que ser un certificado en PEM que se pueda leer."
+      ;;
+    *) fail "--certificate is public, own-authority or files." "--certificate es public, own-authority o files." ;;
+  esac
+
+  if [ -z "$days" ]; then
+    title "How many days of events are kept? 35 machines write about 10 GB each month." \
+      "¿Cuántos días de eventos se guardan? 35 máquinas escriben unos 10 GB al mes."
+    ask days "Days" "Días" "$DEFAULT_DAYS"
+  fi
+  is_between "$days" 1 3650 || fail \
+    "The days are a number from 1 to 3650." "Los días son un número de 1 a 3650."
+
+  if [ -z "$port" ]; then
+    port=443
+    if port_in_use 443; then
+      title "Another program uses the port 443 of this machine." "Otro programa usa el puerto 443 de esta máquina."
+      ask port "Port for Ámbar" "Puerto para Ámbar" 8443
+    fi
+  fi
+  is_between "$port" 1 65535 || fail \
+    "The port is a number from 1 to 65535." "El puerto es un número de 1 a 65535."
+  port_in_use "$port" && fail \
+    "Another program uses the port $port." "Otro programa usa el puerto $port."
+  [ "$certificate" != public ] || [ "$port" = 443 ] || fail \
+    "Let's Encrypt looks for $host at the port 443." "Let's Encrypt busca $host en el puerto 443."
+  # It only sends to HTTPS whoever writes the address without it. When another program has the
+  # port 80 nobody would look for it at any other, so that one is not open to the network.
+  local http_port=80
+  if port_in_use 80; then
+    [ "$certificate" != public ] || fail \
+      "Let's Encrypt needs the port 80, and another program uses it." \
+      "Let's Encrypt necesita el puerto 80, y otro programa lo usa."
+    http_port=8080
+    while port_in_use "$http_port" || [ "$http_port" = "$port" ]; do http_port=$((http_port + 1)); done
+    http_port=127.0.0.1:$http_port
+  fi
+
+  mkdir -p "$HERE/authority" "$HERE/certificate"
+  chmod 755 "$HERE/authority"
+  chmod 700 "$HERE/certificate"
+  local authority=''
+  case $certificate in
+    own-authority) authority=/run/authority/ca.crt ;;
+    files)
+      (umask 077 && cp "$certificate_file" "$HERE/certificate/certificate.pem" && cp "$key_file" "$HERE/certificate/key.pem")
+      if [ -n "$authority_file" ]; then
+        cp "$authority_file" "$AUTHORITY"
+        chmod 644 "$AUTHORITY"
+        authority=/run/authority/ca.crt
+      fi
+      ;;
+  esac
+  write_settings "$host" "$port" "$http_port" "$certificate" "$authority" "$days"
+
+  title "Ámbar is being built and started. The first time takes some minutes." \
+    "Se está construyendo y arrancando Ámbar. La primera vez tarda unos minutos."
+  start_ambar
+  title "Ámbar is running." "Ámbar está en marcha."
+  first_account
+  explain_authority
+  printf '\n'
+  say "Keep deploy/.env in a safe place: without it, what is encrypted in the database cannot be read." \
+    "Guarda deploy/.env en un lugar seguro: sin él, lo que está cifrado en la base no se puede leer."
+}
+
+write_settings() {
+  local file
+  file=$(mktemp "$HERE/.env.XXXXXX")
+  chmod 600 "$file"
+  cat >"$file" <<TEXT
+# Written by deploy/ambar on $(date -u +%Y-%m-%d). Any variable of .env.example can be added here,
+# and after a change: ./deploy/ambar apply
+#
+# Keep a copy in a safe place. With another SESSION_SECRET or CONNECTOR_SECRET_KEY, the second
+# factors, the destinations of the notifications and the connectors have to be set again.
+
+# What it is opened with, and who signs its certificate: public, own-authority or files.
+AMBAR_HOST=$1
+HTTPS_PORT=$2
+HTTP_PORT=$3
+CERTIFICATE=$4
+HTTPS_CA_FILE=$5
+
+# How many days of events are kept (docs/CAPACITY.md says what they take).
+EVENT_RETENTION_DAYS=$6
+
+# The first account is created with this code, once, in the link that the installer shows.
+SETUP_CODE=$(random_hex 16)
+
+DATABASE_PASSWORD=$(random_hex 32)
+SESSION_SECRET=$(random_hex 32)
+INGEST_TOKEN=$(random_hex 32)
+CONNECTOR_SECRET_KEY=$(random_base64 32)
+TEXT
+  mv "$file" "$ENV_FILE"
+}
+
+start_ambar() {
+  compose build --pull || fail \
+    "It could not be built; the reason is above. When it is solved: ./deploy/ambar apply" \
+    "No se pudo construir; el motivo está arriba. Cuando esté resuelto: ./deploy/ambar apply"
+  compose up --detach --wait --wait-timeout 3600 --remove-orphans || fail \
+    "It did not start: ./deploy/ambar check says what is missing. When it is solved: ./deploy/ambar apply" \
+    "No arrancó: ./deploy/ambar check dice qué falta. Cuando esté resuelto: ./deploy/ambar apply"
+  [ "$(setting CERTIFICATE)" != own-authority ] || copy_authority
+}
+
+# The certificate of the authority that Caddy made, for the hosts and for whoever opens it.
+copy_authority() {
+  local text='' left=30
+  while [ "$left" -gt 0 ]; do
+    text=$(compose exec -T proxy cat /data/caddy/pki/authorities/local/root.crt 2>/dev/null) || true
+    [[ $text != *'END CERTIFICATE'* ]] || break
+    left=$((left - 1))
+    sleep 1
+  done
+  [[ $text == *'END CERTIFICATE'* ]] || fail \
+    "The proxy did not make its certificate. See ./deploy/ambar compose logs proxy" \
+    "El proxy no hizo su certificado. Mira ./deploy/ambar compose logs proxy"
+  mkdir -p "$HERE/authority"
+  printf '%s\n' "$text" >"$AUTHORITY"
+  chmod 644 "$AUTHORITY"
+}
+
+# Whether nobody can enter yet, as the server says it.
+needs_first_account() {
+  compose exec -T server node -e \
+    "fetch('http://127.0.0.1:3000/api/auth/setup').then((r) => r.json()).then((s) => process.exit(s.needed === true ? 0 : 1), () => process.exit(1))" \
+    >/dev/null 2>&1
+}
+
+first_account() {
+  needs_first_account || return 0
+  title "Create your account in this link. It is good once, and only you have it:" \
+    "Crea tu cuenta en este enlace. Sirve una vez, y solo lo tienes tú:"
+  printf '\n  %s/setup#code=%s\n' "$(address_of)" "$(setting SETUP_CODE)"
+}
+
+explain_authority() {
+  [ "$(setting CERTIFICATE)" = own-authority ] && [ -r "$AUTHORITY" ] || return 0
+  title "The browser will say that it does not know who signed the certificate: this installation did. So that your computers know it, add deploy/authority/ca.crt to the authorities that they trust (docs/INSTALL.md)." \
+    "El navegador dirá que no conoce a quien firmó el certificado: fue esta instalación. Para que tus equipos lo conozcan, agrega deploy/authority/ca.crt a las autoridades en que confían (docs/INSTALL.es.md)."
+  if has openssl; then
+    say "Its SHA-256:" "Su SHA-256:"
+    openssl x509 -in "$AUTHORITY" -noout -fingerprint -sha256 | sed 's/.*=/  /'
+  fi
+}
+
+# ---- check ---------------------------------------------------------------------------------
+
+WRONG=0
+good() { printf '  \xe2\x9c\x93 %s\n' "$(say "$@")"; }
+wrong() {
+  printf '  \xe2\x9c\x97 %s\n' "$(say "$@")"
+  WRONG=$((WRONG + 1))
+}
+note() { printf '  - %s\n' "$(say "$@")"; }
+
+check_ambar() {
+  needs_docker
+  needs_install
+  title "$(address_of)" "$(address_of)"
+  local service container state
+  for service in postgres server web proxy; do
+    container=$(compose ps --all --quiet "$service" 2>/dev/null | head -n 1) || true
+    state=missing
+    [ -z "$container" ] || state=$(docker inspect --format \
+      '{{.State.Status}}{{with .State.Health}} {{.Status}}{{end}}' "$container" 2>/dev/null) || true
+    case $state in
+      running | 'running healthy')
+        good "$service is running" "$service está en marcha"
+        ;;
+      'running starting')
+        wrong "$service is still starting" "$service todavía está arrancando"
+        ;;
+      running*)
+        wrong "$service runs, but it does not answer: ./deploy/ambar compose logs $service" \
+          "$service está en marcha, pero no responde: ./deploy/ambar compose logs $service"
+        ;;
+      *)
+        wrong "$service is not running: ./deploy/ambar compose logs $service" \
+          "$service no está en marcha: ./deploy/ambar compose logs $service"
+        ;;
+    esac
+  done
+  check_https
+  check_machine
+  if [ "$(stat -c %a "$ENV_FILE")" = 600 ]; then
+    good "only its owner can read deploy/.env" "solo su dueño puede leer deploy/.env"
+  else
+    wrong "others can read deploy/.env, and it has the secrets: chmod 600 deploy/.env" \
+      "otros pueden leer deploy/.env, y tiene los secretos: chmod 600 deploy/.env"
+  fi
+  if needs_first_account; then
+    wrong "nobody has created the first account" "nadie ha creado la primera cuenta"
+    first_account
+  fi
+  printf '\n'
+  if [ "$WRONG" -gt 0 ]; then
+    say "There are $WRONG things to look at." "Hay $WRONG cosas que mirar."
+    return 1
+  fi
+  say "Everything is right. What comes in and what is lost is in the page Health: $(address_of)/health" \
+    "Todo está bien. Lo que llega y lo que se pierde está en la página Estado: $(address_of)/health"
+}
+
+# As somebody who opens it from another machine: the name, the certificate and the answer.
+check_https() {
+  has curl || {
+    note "curl is not here, so HTTPS was not tried" "no hay curl, así que no se probó HTTPS"
+    return
+  }
+  local host port answer status=0 options=()
+  host=$(setting AMBAR_HOST)
+  port=$(setting HTTPS_PORT)
+  [ ! -r "$AUTHORITY" ] || options=(--cacert "$AUTHORITY")
+  answer=$(curl --silent --show-error --max-time 15 --noproxy '*' "${options[@]}" \
+    --connect-to "$host:${port:-443}:127.0.0.1:${port:-443}" "$(address_of)/api/health" 2>&1) || status=$?
+  if [ "$status" = 0 ] && [[ $answer == *'"ok"'* ]]; then
+    good "it answers with HTTPS, and its certificate is good" "responde con HTTPS, y su certificado es bueno"
+  elif [ "$status" = 60 ] || [ "$status" = 35 ]; then
+    wrong "its certificate is not good: $answer" "su certificado no es bueno: $answer"
+  else
+    wrong "it does not answer with HTTPS: ${answer:0:200}" "no responde con HTTPS: ${answer:0:200}"
+  fi
+}
+
+check_machine() {
+  local root free memory
+  if has timedatectl; then
+    if [ "$(timedatectl show --property NTPSynchronized --value 2>/dev/null)" = yes ]; then
+      good "the clock is synchronized" "el reloj está sincronizado"
+    else
+      wrong "the clock is not synchronized, and the time is evidence: timedatectl set-ntp true" \
+        "el reloj no está sincronizado, y la hora es evidencia: timedatectl set-ntp true"
+    fi
+  fi
+  root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)
+  if [ -d "${root:-/nothing}" ]; then
+    free=$(df -Pk "$root" | awk 'NR == 2 { print int($4 / 1048576) }')
+    if [ "$free" -ge 5 ]; then
+      good "there are $free GB free for the database" "hay $free GB libres para la base de datos"
+    else
+      wrong "there are only $free GB free for the database" "solo hay $free GB libres para la base de datos"
+    fi
+  fi
+  memory=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null || echo 0)
+  if [ "$memory" -gt 0 ] && [ "$memory" -lt 1900 ]; then
+    wrong "this machine has $memory MB of memory, and Ámbar needs 2 GB at least" \
+      "esta máquina tiene $memory MB de memoria, y Ámbar necesita al menos 2 GB"
+  fi
+}
+
+# ---- the commands --------------------------------------------------------------------------
+
+command=${1:-help}
+[ $# -eq 0 ] || shift
+case $command in
+  install) install_ambar "$@" ;;
+  check) check_ambar ;;
+  apply)
+    needs_docker
+    needs_install
+    start_ambar
+    # It runs; what there is to look at is not a failure of this command.
+    check_ambar || true
+    ;;
+  accounts)
+    needs_docker
+    needs_install
+    compose exec server node packages/server/dist/auth/cli/accounts.js "$@"
+    ;;
+  compose)
+    needs_docker
+    needs_install
+    compose "$@"
+    ;;
+  help | --help | -h) usage ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

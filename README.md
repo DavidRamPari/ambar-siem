@@ -71,6 +71,8 @@ The same pipeline serves `npm run ingest` (files) and the dashboard's upload. De
 
 ## Quick start
 
+This is to try it on your computer, with invented data. To put it in an organization, with HTTPS and an account for each person, one command installs it on a Linux server: [docs/INSTALL.md](docs/INSTALL.md).
+
 You need Node.js 22 ([`.nvmrc`](.nvmrc)) and Docker with Compose v2: Docker Desktop on macOS or on Windows (run the commands in a WSL 2 terminal with Docker Desktop's WSL integration on), or Docker Engine on Linux. Ports 5432, 3000 and 8080 must be free on 127.0.0.1.
 
 ```bash

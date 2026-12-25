@@ -123,5 +123,16 @@ export const statusSchema = z.object({
   hours: z.array(z.object({ at: utcTimestampSchema, events: count, delayMs: count.nullable() })),
   /** The size of the database at the end of each day. */
   days: z.array(z.object({ day: z.iso.date(), bytes: count })),
+  /** What there is to do after installing it, and whether it was done (S43). */
+  steps: z.object({
+    /** Something that is not a file of a person has sent an event. */
+    host: z.boolean(),
+    /** Somebody is told of the alerts without having the dashboard open. */
+    notices: z.boolean(),
+    /** There is a limit for the events, so the disk does not fill with them. */
+    retention: z.boolean(),
+    /** More than one account can enter. */
+    people: z.boolean(),
+  }),
 });
 export type Status = z.infer<typeof statusSchema>;

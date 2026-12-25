@@ -10,6 +10,7 @@ import {
   recoveryCodesSchema,
   secondFactorDraftSchema,
   sessionInfoSchema,
+  setupStateSchema,
   type AccountCreateBody,
   type AccountUpdateBody,
   type ConfirmBody,
@@ -18,6 +19,7 @@ import {
   type PasswordBody,
   type SecondFactorOffBody,
   type SecondFactorOnBody,
+  type SetupBody,
 } from '@centinela/shared';
 import { z } from 'zod';
 import { apiRequest, type QueryParams } from '../../api/client';
@@ -30,6 +32,14 @@ export const authApi = {
     apiRequest('/auth/me', sessionInfoSchema, { signal, notifyUnauthorized: false }),
   login: (body: LoginBody) =>
     apiRequest('/auth/login', sessionInfoSchema, {
+      method: 'POST',
+      json: body,
+      notifyUnauthorized: false,
+    }),
+  setupState: (signal?: AbortSignal) => apiRequest('/auth/setup', setupStateSchema, { signal }),
+  /** The first administrator, signed in. */
+  setUp: (body: SetupBody) =>
+    apiRequest('/auth/setup', sessionInfoSchema, {
       method: 'POST',
       json: body,
       notifyUnauthorized: false,
