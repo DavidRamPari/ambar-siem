@@ -115,6 +115,31 @@ describe('the demo on the web', () => {
     }
   });
 
+  it('offers the files that a link asks the server for, which here nobody answers', async () => {
+    const offered: { name: string; url: string }[] = [];
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:it' }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      offered.push({ name: this.download, url: this.href });
+    });
+    const follow = (href: string) => {
+      const link = document.createElement('a');
+      link.setAttribute('download', '');
+      link.href = href;
+      const inside = link.appendChild(document.createElement('span'));
+      document.body.append(link);
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      inside.dispatchEvent(event);
+      link.remove();
+      return event.defaultPrevented;
+    };
+    expect(follow('/api/events/export?format=ndjson')).toBe(true);
+    await vi.waitFor(() => expect(offered[0]).toEqual({ name: 'events.ndjson', url: 'blob:it' }));
+    // A file next to the page is the business of the browser.
+    expect(follow('/logo.svg')).toBe(false);
+  });
+
   it('lets anybody in again, as one of the accounts to see what it sees (S32)', async () => {
     const send = (path: string, body: unknown) =>
       ask(path, {

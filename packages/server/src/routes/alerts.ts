@@ -4,7 +4,6 @@ import {
   alertPatchBodySchema,
   alertsQuerySchema,
   uuidParamsSchema,
-  type Alert,
   type AlertBulkResponse,
   type AlertDetailResponse,
 } from '@centinela/shared';

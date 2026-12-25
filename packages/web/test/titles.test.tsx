@@ -2,6 +2,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockCaseOf } from '../src/features/cases/mocks';
+import { weekRange } from '../src/features/reports/weeks';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 
@@ -66,6 +67,18 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     path: () => `/cases/${openCase().id}`,
     en: () => `Case ${openCase().number}: ${openCase().title} · Ámbar`,
     es: () => `Caso ${openCase().number}: ${openCase().title} · Ámbar`,
+  },
+  {
+    name: 'the report of a case',
+    path: () => `/cases/${openCase().id}/report`,
+    en: () => `Report of case ${openCase().number} · Ámbar`,
+    es: () => `Informe del caso ${openCase().number} · Ámbar`,
+  },
+  {
+    name: 'the summary of a week',
+    path: () => '/reports?week=2026-12-14',
+    en: () => `Week of ${weekRange('2026-12-14', 'en-US')} · Ámbar`,
+    es: () => `Semana del ${weekRange('2026-12-14', 'es-419')} · Ámbar`,
   },
   {
     name: 'events',

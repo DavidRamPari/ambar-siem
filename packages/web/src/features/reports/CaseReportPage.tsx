@@ -34,7 +34,7 @@ import { useCountryName } from '../entities/country-name';
 import { CountryCredit } from '../entities/parts';
 import { eventExcerpt } from '../events/gist';
 import { evidenceUrl, useCaseReport } from './hooks';
-import { PrintButton, RuleBy, Sheet, SheetSection } from './Sheet';
+import { PrintButton, RuleBy, Sheet, SheetHeading, SheetSection } from './Sheet';
 import { reportSteps, type ReportStep } from './steps';
 
 const idSchema = z.uuid();
@@ -320,7 +320,9 @@ function Found({ detection }: { detection: Detection }) {
     <li className="border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0">
       <div className="break-inside-avoid">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 className="min-w-0 font-bold break-words text-fg">{title}</h3>
+          <SheetHeading below={2} className="min-w-0 font-bold break-words text-fg">
+            {title}
+          </SheetHeading>
           <SeverityBadge level={level} />
         </div>
         {explained === null ? null : (

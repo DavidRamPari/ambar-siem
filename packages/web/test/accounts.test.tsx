@@ -85,6 +85,11 @@ describe('what each role can do', () => {
         ],
       },
       {
+        path: `/cases/${inCase.id}/report`,
+        for: [['analyst', /^Download the evidence$/, 'link']],
+      },
+      { path: '/reports', for: [] },
+      {
         path: '/events?q=outcome%3Afailure&range=7d',
         for: [
           ['analyst', /^Save search$/],

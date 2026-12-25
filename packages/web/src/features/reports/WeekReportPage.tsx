@@ -26,7 +26,7 @@ import { casePath, personName } from '../cases/links';
 import { useWeekReport } from './hooks';
 import { weekIn, weekPath } from './links';
 import { isOver, nothingLeft, saysOf, severeOf, totalOf } from './says';
-import { PrintButton, RuleBy, Sheet, SheetSection } from './Sheet';
+import { PrintButton, RuleBy, Sheet, SheetHeading, SheetSection } from './Sheet';
 import { lastWeek, thisWeek, weekRange } from './weeks';
 
 const FROM_WORST = LEVELS.toReversed();
@@ -120,6 +120,7 @@ function WeekSheet({ report, range }: { report: WeekReport; range: string }) {
   return (
     <Sheet
       kind={t('reports.week.kind')}
+      level={2}
       title={range}
       at={report.at}
       timeZone={report.timeZone}
@@ -218,7 +219,9 @@ function Alerts({ alerts: { byLevel, before, byDay, outcome } }: Pick<WeekReport
       </div>
       {totalOf(byLevel) === 0 ? null : (
         <div className="break-inside-avoid sm:col-span-2 print:col-span-2">
-          <h3 className="mb-2 font-bold text-fg">{t('reports.week.today')}</h3>
+          <SheetHeading below={2} className="mb-2 font-bold text-fg">
+            {t('reports.week.today')}
+          </SheetHeading>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 print:grid-cols-4">
             {(
               [
@@ -368,7 +371,9 @@ function Rule({ rule }: { rule: WeekRule }) {
   return (
     <li className="break-inside-avoid border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="min-w-0 font-bold break-words text-fg">{title}</h3>
+        <SheetHeading below={2} className="min-w-0 font-bold break-words text-fg">
+          {title}
+        </SheetHeading>
         <SeverityBadge level={level} />
       </div>
       {explained === null ? null : (
