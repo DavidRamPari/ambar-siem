@@ -355,6 +355,28 @@ describe('cidr', () => {
   it('rejects an invalid network in the rule', () => {
     expect(reasonOf('source.ip|cidr', '10.0.0.0/33')).toBe('modifier:cidr-value');
   });
+
+  it('rejects a network whose address is not written as one, instead of reading another', () => {
+    // `010` was read as the octal for 8, so 192.168.010.0/24 was 192.168.8.0/24, and `10/8`
+    // was 0.0.0.10/8. pySigma refuses these as well.
+    for (const network of [
+      '192.168.010.0/24',
+      '010.0.0.0/8',
+      '10/8',
+      '10.0.0/8',
+      '0x0a.0.0.0/8',
+      '10.0.0.0/8/9',
+      '10.0.0.0/',
+    ]) {
+      expect(reasonOf('source.ip|cidr', network), network).toBe('modifier:cidr-value');
+    }
+    const inside = { fields: { 'source.ip': '192.168.10.7' } };
+    expect(fieldMatches('source.ip|cidr', '192.168.10.0/24', inside)).toBe(true);
+    expect(fieldMatches('source.ip|cidr', ' 192.168.10.0/24 ', inside)).toBe(true);
+    expect(
+      fieldMatches('source.ip|cidr', '2001:DB8::/32', { fields: { 'source.ip': '2001:db8::1' } }),
+    ).toBe(true);
+  });
 });
 
 describe('exists', () => {
