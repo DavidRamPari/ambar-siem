@@ -64,10 +64,14 @@ export async function post(options: PostOptions): Promise<Answer> {
       signal: options.signal === undefined ? timeout : AbortSignal.any([timeout, options.signal]),
       redirect: 'manual',
     });
+    const ok = response.status >= 200 && response.status < 300;
+    // A yes is said by the status. Nothing that comes after it is used, so nobody waits for it:
+    // an answer that did not end would be taken for nobody having answered, and sent again.
+    if (ok) await response.body?.cancel().catch(() => undefined);
     return {
       status: response.status,
-      ok: response.status >= 200 && response.status < 300,
-      text: await firstChars(response),
+      ok,
+      text: ok ? '' : await firstChars(response),
       retryAfterMs: retryAfterMs(response.headers.get('retry-after'), options.now),
     };
   } catch (err) {

@@ -267,6 +267,21 @@ describe('what an answer means', () => {
     expect(failure.cause).toBeUndefined();
   });
 
+  it('is a yes from its status on, whatever comes after it and however long that takes', async () => {
+    let left = false;
+    const endless = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.enqueue(new Uint8Array(2).fill(97)),
+      cancel() {
+        left = true;
+      },
+    });
+    const sending = send(DESTINATIONS.webhook, () => new Response(endless, { status: 200 }));
+    const late = new Promise<'waiting'>((resolve) => setTimeout(resolve, 2_000, 'waiting'));
+    // The other side did what it was told: nobody waits for it to end what it writes.
+    expect(await Promise.race([sending.then(() => 'sent' as const), late])).toBe('sent');
+    expect(left).toBe(true);
+  });
+
   it('is not read past its first letters', async () => {
     let given = 0;
     const endless = new ReadableStream<Uint8Array>({
