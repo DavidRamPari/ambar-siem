@@ -128,6 +128,8 @@ In **Notifications** each destination has its own rules: from which level, at wh
 
 Give each person an account: the audit log says who did each thing, and that only helps if it was that person. Two administrators are better than one. The second factor is turned on by each one in their account, and it can be asked of everybody with `REQUIRE_SECOND_FACTOR`.
 
+The **Security** page has that log, and says whether somebody changed it with access to the database. If it ever says so, there is a critical alert too, and [SECURITY.md](SECURITY.md#audit-log) has what to do.
+
 A program that has to ask something of Ámbar has an account too, or a token if it only sends. The [reference of the API](api/README.md) says how.
 
 ## Look after Ámbar

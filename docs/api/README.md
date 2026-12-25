@@ -216,6 +216,9 @@ Who enters, with what and what they did.
 | [`POST /api/tokens`](accounts.md#post-apitokens) | A new token; its secret is in this answer only | administrators |
 | [`POST /api/tokens/{id}/revoke`](accounts.md#post-apitokensidrevoke) | Revoke a token | administrators |
 | [`GET /api/audit`](accounts.md#get-apiaudit) | What everybody did, the last first | administrators |
+| [`GET /api/audit/check`](accounts.md#get-apiauditcheck) | Whether it and the history of the cases are as they were written | administrators |
+| [`POST /api/audit/check`](accounts.md#post-apiauditcheck) | Look at all of it again now | administrators |
+| [`POST /api/audit/accept`](accounts.md#post-apiauditaccept) | Take note of what was found, and say why it is so | administrators |
 
 ## Ámbar itself
 

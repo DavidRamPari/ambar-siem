@@ -105,6 +105,13 @@ What is wrong, in the order in which it is said: the first ones lose something.
 
 It is one of these:
 
+Things in the audit log or in the history of the cases that are not as they were written.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `records_changed` |  |
+| `entries` | number |  |
+
 The database does not take the alerts, which wait in the memory of the server.
 
 | Field | What it is | |

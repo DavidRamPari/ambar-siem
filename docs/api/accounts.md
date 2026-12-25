@@ -190,11 +190,37 @@ For administrators.
 
 | In the query | What it is | |
 | --- | --- | --- |
-| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`. |
+| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
 | `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
 | `limit` (optional) | number from 1 to 200 | The most that one answer has. |
 
 Answers `200`: [AuditPage](#auditpage).
+
+### `GET /api/audit/check`
+
+Whether it and the history of the cases are as they were written.
+
+For administrators.
+
+Answers `200`: [RecordCheck](#recordcheck).
+
+### `POST /api/audit/check`
+
+Look at all of it again now.
+
+For administrators.
+
+Answers `200`: [RecordCheck](#recordcheck).
+
+### `POST /api/audit/accept`
+
+Take note of what was found, and say why it is so.
+
+For administrators.
+
+Body: [RecordAcceptBody](#recordacceptbody).
+
+Answers `200`: [RecordCheck](#recordcheck).
 
 ## What is sent and answered
 
@@ -309,6 +335,71 @@ An account with the password to give to its owner, which is shown once.
 | --- | --- | --- |
 | `current` | text (1,024 characters at most) |  |
 | `password` | text (1,024 characters at most) |  |
+
+### RecordAcceptBody
+
+`POST /api/audit/accept`: what was found is known, and why it is so.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `reason` | text (500 characters at most) |  |
+
+### RecordCheck
+
+`GET /api/audit/check`, and `POST` to look again now.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `at` | time or `null` | When it was looked at; null before the first time. |
+| `entries` | number | Entries that are sealed. |
+| `since` | time or `null` | When the first one was sealed; what was written before is as it was then. |
+| `found` | list of [RecordFinding](#recordfinding) (20 at most) | What is not as Ámbar wrote it and nobody took note of, the oldest first. |
+| `total` | number | How many there are, of which `found` has the first ones. |
+| `otherSecret` | `true` or `false` | The first ones do not fit and all of the others do: either `SESSION_SECRET` is another one since then, or somebody changed all of them. |
+
+### RecordEntry
+
+An entry as it is now, which may not be what it was.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `at` | time or `null` | Null when what is there cannot be read as a time. |
+| `by` | text or `null` |  |
+| `action` | text (100 characters at most) or `null` | One of the audit log has its action; null for one of the history of a case. |
+| `case` | UUID or `null` | The case, for one of its history. |
+
+### RecordFinding
+
+It is one of these:
+
+It does not say what it said when it was written.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `what` | `changed` |  |
+| `entry` | [RecordEntry](#recordentry) | An entry as it is now, which may not be what it was. |
+
+Entries that are not there any more.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `what` | `missing` |  |
+| `entries` | number |  |
+| `at` | time or `null` | When the first of them was written, or the last one before them that is there. |
+
+Ámbar did not write it, or did while it was not sealing.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `what` | `added` |  |
+| `entry` | [RecordEntry](#recordentry) | An entry as it is now, which may not be what it was. |
+
+The last entries are not there any more, or are others.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `what` | `cut` |  |
+| `at` | time | When the last one that is known to have been there was written. |
 
 ### RecoveryCodes
 

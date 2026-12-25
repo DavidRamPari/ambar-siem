@@ -1213,6 +1213,31 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
 
+## S41 — Hardening
+
+**Depends on.** S6, S17, S32, S33 and S34, for what is sealed and written ([decisions/S41.md](decisions/S41.md)).
+
+**Owns.** `packages/server/src/records/`; `security/change-secrets.ts` and `client-ip.ts`; migration 028; `packages/shared/src/records.ts`; `features/auth/RecordCheck.tsx`; their tests; and `docs/decisions/S41.md`.
+
+**Goal.** Each residual risk of the threat model that can be closed is closed, and the rest says what is left.
+
+**Build.**
+
+1. The audit log and the history of the cases sealed in a chain, with a key that the database does not have, and each row in the transaction of its change.
+2. A look at all of it each day and at its end each minute, with the page, the problem of Health and a critical alert.
+3. Another `SESSION_SECRET` or `CONNECTOR_SECRET_KEY` without losing what the one before sealed.
+4. Every limit per client counts a network of IPv6 as one.
+
+**Acceptance.**
+
+- A row that is changed, taken away or put in by hand, in any of its columns, is found, and one that nobody touched never is.
+- Forty that write at once leave one chain without a gap.
+- After changing both secrets everything that was sealed opens, without the old ones.
+- What was wrong before a change of secret is wrong afterwards.
+- No gate drops.
+
+**Not in S41 yet.** Keys for programs that are not accounts, and a limit on what one token can store in a day.
+
 ## S43 — An installation in one command
 
 **Depends on.** S32 for the accounts, S14 for the hosts, S46 for what is said of the server, S22 for the archive and S50 for the design ([decisions/S43.md](decisions/S43.md)). It is of phase 6, and comes before it because the pilot of phase 3 needs an installation that somebody else can do.

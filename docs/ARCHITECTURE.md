@@ -85,6 +85,7 @@ centinela/
         monitors/              checks on Centinela's own inputs, raising system alerts (S14)
         captures/              the capture sanitizer, npm run captures:sanitize (S14)
         connectors/            sources Centinela polls: scheduler, sealed credentials, m365/ (S17)
+        records/               the chain that says whether somebody changed what was done (S41)
         notify/                messages to the destinations of the notifications (S34)
         reports/               the report of a case, its evidence and the summary of a week (S35)
         response/              the steps of the guides, and what a person approved (S36)
@@ -1175,7 +1176,7 @@ A monitor watches Centinela's own inputs instead of events and raises `system` a
 
 A silence cannot be measured in event time, so monitors run on the wall clock: the server runs them every minute, one run at a time, and stops them before it closes. They are outside the detection engine and outside its determinism guarantee (§6), and tests run them with an injected clock.
 
-A monitor must not take Centinela's own absence for a host's. While Centinela is stopped, its database is down or its machine is suspended, hosts cannot deliver: their shippers keep the logs and try again, Fluent Bit after a wait that grows to 2,000 seconds (its `scheduler.cap`). So the runner raises nothing until its runs have followed each other for 45 minutes (`MONITOR_GRACE_MS`), counted from when it starts, and again from a gap of more than five minutes between two runs (a suspended machine, a clock that jumped ahead) and from a run that fails (the database did not answer, so ingest did not either). A clock set back adds nothing to the wait and takes nothing away. After the wait a host that has still not delivered is silent, and its alert's first sighting is still its last signal. A silent-host alert can therefore come up to 45 minutes after a restart; the hosts page shows the status at once.
+A monitor must not take Centinela's own absence for a host's. While Centinela is stopped, its database is down or its machine is suspended, hosts cannot deliver: their shippers keep the logs and try again, Fluent Bit after a wait that grows to 2,000 seconds (its `scheduler.cap`). So the runner raises nothing until its runs have followed each other for 45 minutes (`MONITOR_GRACE_MS`), counted from when it starts, and again from a gap of more than five minutes between two runs (a suspended machine, a clock that jumped ahead) and from a run that fails (the database did not answer, so ingest did not either). A clock set back adds nothing to the wait and takes nothing away. After the wait a host that has still not delivered is silent, and its alert's first sighting is still its last signal. Only `centinela-records-changed` does not wait (S41): nobody takes a changed log for a server that was off. A silent-host alert can therefore come up to 45 minutes after a restart; the hosts page shows the status at once.
 
 `centinela-host-silent` (medium, T1685 Disable or Modify Tools, tactic `defense-impairment`): a host whose last signal (§8.3) is older than its limit is silent, and gets one alert with dedup key `centinela-host-silent|<host>`, first sighting the last signal and last sighting the run that raised it. While the host stays silent no other alert is raised: a run skips a host whose newest alert's last sighting is at or after the host's last signal. Once the host is back and goes quiet again, the new silence starts after that and raises again: a new alert, or one more count on the open one when the host was back for less than the suppression window (§7). A host with no limit is never silent, and one added but never heard from is waiting, not silent.
 
@@ -1183,10 +1184,11 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
 
-Five more are about Ámbar itself (S46, S45), and look at the signs of §7.7 and not at the events. None has a technique. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
+Six more are about Ámbar itself (S46, S45, S41), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
 
 | Monitor | Level | When |
 | --- | --- | --- |
+| `centinela-records-changed` | critical | the audit log or the history of the cases is not as Ámbar wrote it (S41, §8.19), at once. T1565.001 (Stored Data Manipulation) and T1070 (Indicator Removal) |
 | `centinela-disk-low` | high | little room is left in the disk, for ten minutes |
 | `centinela-ingest-busy` | medium | those who send are told to wait, for an hour |
 | `centinela-lines-unread` | medium | more than half of what a host sends of a log cannot be read, for half an hour. Its dedup key has the log and the host, and the alert is of that host |
@@ -1310,14 +1312,15 @@ The program answers `2xx` when it did it, and the case says then that it was don
 
 ### 7.7 How Ámbar itself is (S46)
 
-Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and five of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
+Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and six of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
 
 **What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
 
-**What can be wrong**, in the order in which it is said. While one of the first four lasts something is lost, or the alerts come late, and the Overview says it above what needs attention:
+**What can be wrong**, in the order in which it is said. While one of the first five lasts something is lost, or the alerts come late, and the Overview says it above what needs attention:
 
 | Code | What it is |
 | --- | --- |
+| `records_changed` | entries of the audit log or of the history of the cases that are not as they were written (S41, §8.19), and that nobody took note of |
 | `alerts_held` | the database does not take the alerts, which wait in the memory of the server (S12-R08) |
 | `disk_low` | less than 5% of the disk is left, or less than 1 GB, or it will fill in less than a week |
 | `ingest_busy` | in half of the last ten minutes, somebody who sends with a valid token was told to wait (`429` or `503`) |
@@ -1934,7 +1937,7 @@ CREATE INDEX health_samples_signs_idx ON health_samples (at) WHERE signs <> '{}'
 
 - **One row each minute**, for 35 days: about 50,000 rows and 10 MB. It is of the installation and not of an organization, so it has no tenant.
 - **Without a row the server was off**, or its database was. What was counted meanwhile goes in the next one.
-- **`signs`** are the codes of §7.7 that the monitors look at: `disk_low`, `ingest_busy`, `copies_failing`, `lines_unread|<source>|<host>` and `hosts_late|<source>|<host>`, 100 at most. One began at the first row that has it after an hour without it.
+- **`signs`** are the codes of §7.7 that the monitors look at: `records_changed`, `disk_low`, `ingest_busy`, `copies_failing`, `lines_unread|<source>|<host>` and `hosts_late|<source>|<host>`, 100 at most. One began at the first row that has it after an hour without it.
 
 ### 8.18 The copies of the database (S45, migration 027)
 
@@ -1962,6 +1965,30 @@ CREATE TABLE backups (
 - **What stays:** the last one of each day for `BACKUP_KEEP_DAYS` days, those of today, and the last good one always. A file of events goes when no copy has it.
 - **One at a time,** the one of the night or the one that somebody asks for: an advisory lock of the database keeps the turn.
 - **`deploy/ambar`** takes one before it starts a version whose migrations the database does not have, and brings one back with its settings, its authority and its certificates, in the same machine or in another.
+
+### 8.19 The chain of what was done (S41, migration 028)
+
+The application never changes a row of `audit_log` or of `case_entries` (§8.14). Whoever has the password of the database can, and nothing would show it. So each row has a link, with a seal that only the server can make (`packages/server/src/records/`, [decisions/S41.md](decisions/S41.md)).
+
+```sql
+CREATE TABLE record_links (
+  tenant_id uuid NOT NULL,
+  link bigint NOT NULL,              -- 1, 2, 3 ... without a gap
+  kind text NOT NULL,                -- audit or case
+  row_id uuid NOT NULL,              -- without a foreign key: what is gone has to be seen
+  linked_at timestamptz(3) NOT NULL,
+  seal bytea NOT NULL,               -- 32 bytes
+  PRIMARY KEY (tenant_id, link), UNIQUE (tenant_id, kind, row_id)
+);
+```
+
+- **The seal** is an HMAC-SHA256 of the seal before it, the number of the link, its time and what the row says, with a key that HKDF derives from `SESSION_SECRET`. What a row says is the text that PostgreSQL makes of all its columns, the same when it is sealed and when it is checked, so nothing depends on how a value was written.
+- **With the change, or not at all.** The row, its link and the change that it is about are of one transaction. The types ask for its client, and `recordAudit` fails outside `withTransaction`. An upload is the only thing that takes several, and it is written down before the first one.
+- **One after another.** Each link needs the one before it, so whoever writes one has a lock until the commit. `leaveForTheEnd` keeps that for the last moment of the transaction: nobody waits for more than a commit, and two transactions cannot wait for each other.
+- **What a version without links wrote** gets them when the first link is written, in the order of its times. It is sealed as it was at that moment, and the page says since when.
+- **Looking at it** goes over every link, once a day and when an administrator asks. It finds rows that say something else, rows and links that are gone, and rows without a link. Each minute the server also looks whether the last link that it saw is still there, because a chain cut at its end is a good chain. Two hundred thousand links take two and a half seconds, a thousand at a time.
+- **What was found stays there** until an administrator takes note of it with a reason. That is an entry more (`audit.accept`), with which links and rows it is about, and a note counts only while its own seal fits. Nothing is sealed again, so what was wrong can always be seen.
+- **Another `SESSION_SECRET`** needs the one before, once, in `SESSION_SECRET_PREVIOUS`: when the server starts, what fits with the old one is sealed with the new one, and what did not fit still does not (`security/change-secrets.ts`). The same transaction seals again the second factors and the credentials of the destinations and the actions, and `CONNECTOR_SECRET_KEY_PREVIOUS` does it for the connectors.
 
 ## 9. HTTP API
 
@@ -2053,6 +2080,9 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/tokens` | create an ingest token (S6) | body `{ label, sources?, hosts? }` (scope, S11) | `201 { token: IngestToken, secret }` (secret shown once) |
 | `POST /api/tokens/:id/revoke` | revoke an ingest token (S6) | — | `IngestToken` |
 | `GET /api/audit` | audit log (S6) | `action`, `cursor`, `limit` | page of `AuditEntry` |
+| `GET /api/audit/check` | whether it and the history of the cases are as they were written (S41, §8.19), as of the last time that somebody looked | — | `RecordCheck`: `{ at, entries, since, found, total, otherSecret }`; `found` has the first 20 things that are not |
+| `POST /api/audit/check` | look at all of it again now (S41) | — | `RecordCheck` |
+| `POST /api/audit/accept` | take note of what was found (S41): it is not said again, and the audit log has it | body `{ reason }`; `409` when there is nothing, or more than 5,000 things | `RecordCheck` |
 | `GET /api/hosts` | hosts (S14, §8.3) | — | `{ items: HostSummary[] }` (at most 1,000, by name) |
 | `PATCH /api/hosts/:name` | state a host's limit or note (S14) | body `{ silentAfterSeconds?: 60 to 31,536,000 or null, note?: ≤ 1,000 characters or null }`; `404` for a host Centinela does not know | `HostSummary` |
 | `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl }`; `503` with `authority` in the `path` of its errors when the file of `HTTPS_CA_FILE` cannot be read | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text }, authority: { filename, text, fingerprint } or null }` (secret shown once, inside the configuration too; `authority` is the certificate that the host needs to know this server, S43) |
@@ -2090,7 +2120,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | --- | --- | --- |
 | `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
 | `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
-| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
+| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `GET /api/audit/check`, `POST /api/audit/check`, `POST /api/audit/accept`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
 
 `GET /api/health`, `POST /api/auth/login` and `/api/auth/setup` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
@@ -2163,7 +2193,7 @@ Either way somebody can always enter: the last administrator who can cannot be d
 
 **The second factor.** Codes of six digits every thirty seconds (TOTP, RFC 6238, SHA-1, a secret of 160 bits), taking the one before and the one after. Each code signs in once. The secret is sealed with AES-256-GCM under a key derived from `SESSION_SECRET` and bound to its account. Ten recovery codes of 80 bits, stored as hashes, each good once. `REQUIRE_SECOND_FACTOR` asks it of `nobody`, `administrators` or `everybody`; whoever does not have it can only turn it on.
 
-**What waits.** `LOGIN_MAX_FAILURES` failures of an address as one account lock the two for `LOGIN_LOCKOUT_MINUTES`, and four times as many as any account lock the address; signing in clears only the first count. Wrong codes are counted for the account, because whoever types them knows its password: after five in a row it waits 15 minutes, twice as long each time up to a day, and a recovery code still works. Tries that come at the same moment are as many as one after another: a code is counted before it is compared, and a password looks at the lock again when its check ends (S32-14).
+**What waits.** `LOGIN_MAX_FAILURES` failures of an address as one account lock the two for `LOGIN_LOCKOUT_MINUTES`, and four times as many as any account lock the address; signing in clears only the first count. An IPv6 client is its /56 network and not its address, here and in every limit per client (S41). Wrong codes are counted for the account, because whoever types them knows its password: after five in a row it waits 15 minutes, twice as long each time up to a day, and a recovery code still works. Tries that come at the same moment are as many as one after another: a code is counted before it is compared, and a password looks at the lock again when its check ends (S32-14).
 
 **What ends a session.** Signing out, another password, a second factor turned on, the account disabled, two hours without requests or twelve in all. The live stream of alerts ends with it.
 
@@ -2230,7 +2260,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `ADMIN_PASSWORD_HASH` | argon2id hash of `centinela-dev` | S6; required in production (`npm run hash-password`) unless there is a `SETUP_CODE`, argon2id with m ≥ 19456 and t ≥ 2, never the development password |
 | `SETUP_CODE` | none | S43; without `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH`, the code with which the first administrator is created in the dashboard (§12.1), at least 20 characters in production. With either of them it does nothing |
 | `HTTPS_CA_FILE` | none | S43; the certificate, as PEM, of whoever signed the one of the dashboard, when machines do not know it: the configuration of each host carries it (§2.5). Relative to the root of the repository |
-| `SESSION_SECRET` | `dev-session-secret-change-me` | S6; keys session ids and CSRF tokens, and seals the second factors (S32): with another one everybody signs in again, and the codes of the apps no longer work; required, at least 32 characters, in production |
+| `SESSION_SECRET` | `dev-session-secret-change-me` | S6; keys session ids and CSRF tokens, and seals the second factors (S32), the credentials of the destinations and the actions, and what was done (S41); required, at least 32 characters, in production. With another one everybody signs in again |
+| `SESSION_SECRET_PREVIOUS` | none | S41; the one that `SESSION_SECRET` takes the place of, for one start: what it sealed is sealed again with the new one (§8.19). Without it the codes of the apps, the destinations and the actions have to be set again |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | `120`, `12` | S6; idle and absolute session lifetime (at most 168 hours) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; failed sign-ins of an address as one account before both wait, four times as many as any account, and wrong codes of an account (§12.1) |
 | `REQUIRE_SECOND_FACTOR` | `nobody` | S32; whose accounts have to have a second factor: `nobody`, `administrators` or `everybody` (§12.1) |
@@ -2246,7 +2277,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `EVENT_RETENTION_GB` | none | S19; the most disk the days of events may take before the oldest leave, in GB of 10⁹ bytes. Unset, no limit |
 | `EVENT_ARCHIVE_DIR` | none | S22; the folder where events are written before the retention removes them (§8.8), relative to the root of the repository. Unset, there is no archive and what leaves is gone. With Docker Compose it is a folder of the machine, which the server sees as `/var/lib/centinela/archive` |
 | `COUNTRY_DATABASE` | `./data/countries.mmdb` | S28; a database of countries in the MMDB format (§7.2), relative to the root of the repository. No country is shown while there is no file there. `npm run countries:update` writes it. With Docker Compose it is in the volume `countries` |
-| `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again |
+| `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again, unless the one before is in `CONNECTOR_SECRET_KEY_PREVIOUS` |
+| `CONNECTOR_SECRET_KEY_PREVIOUS` | none | S41; the one that `CONNECTOR_SECRET_KEY` takes the place of, for one start |
 | `METRICS_TOKEN` | none | S46; the bearer token to read `GET /api/metrics` (§7.7), at least 32 characters in production. Unset, there are no metrics |
 | `DATABASE_DISK` | the root of the repository | S46; a folder of the disk where the database is, when it is not the one of the server. The page of Health says how much room it has |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
