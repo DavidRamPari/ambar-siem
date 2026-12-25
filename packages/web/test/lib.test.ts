@@ -186,7 +186,9 @@ describe('formatting', () => {
   it('writes a span with the units of the language', () => {
     expect(createFormatters('en-US').span(109_000)).toBe('1m 49s');
     expect(createFormatters('es-419').span(109_000)).toBe('1 min 49 s');
-    expect(createFormatters('es-419').span(3 * 86_400_000)).toMatch(/^3 d/);
+    // Those of Latin America say "3 dd." (S46).
+    expect(createFormatters('es-419').span(3 * 86_400_000)).toBe('3 d');
+    expect(createFormatters('es-419').span(86_400_000 + 5 * 3_600_000)).toBe('1 d 5 h');
   });
 });
 
