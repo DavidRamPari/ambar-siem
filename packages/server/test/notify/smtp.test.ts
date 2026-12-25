@@ -250,6 +250,8 @@ describe('a server that says no', () => {
     [{ 'RCPT TO:<luis': '550 no' }, 'gone', 550],
     [{ 'RCPT TO:<ana': '554 5.7.1 Relay access denied' }, 'not_allowed', 554],
     [{ '.': '552 5.2.3 Message too big' }, 'refused', 552],
+    // The filter of the server, once it has read the mail: it is not the password.
+    [{ '.': '554 5.7.1 Message rejected as spam' }, 'refused', 554],
     [{ '.': '421 4.3.0 Try again later' }, 'busy', 421],
   ])('is understood: %o', async (answers, code, status) => {
     const server = await start('tls', { answers });

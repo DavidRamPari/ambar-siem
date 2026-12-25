@@ -275,7 +275,13 @@ export async function sendMail(options: SmtpOptions): Promise<void> {
     for (const address of to) await talk.ask(`RCPT TO:<${address}>`, '2', 'gone');
     await talk.ask('DATA', '3');
     // No line of it begins with a dot: they are headers and base64.
-    await talk.ask(`${mailSource(settings, mail)}\r\n.`, '2');
+    await talk.ask(`${mailSource(settings, mail)}\r\n.`, '2').catch((err: unknown) => {
+      // The server has read the mail, and a no for its policy (5.7) is now a no to what the mail
+      // says: a filter that takes it for spam answers so. Another password would not change
+      // it, and as `not_allowed` it would never go out as the short message that it takes.
+      const ofTheMail = err instanceof DeliveryFailure && err.code === 'not_allowed';
+      throw ofTheMail ? new DeliveryFailure('refused', err.status) : err;
+    });
     // It has the mail; how the goodbye ends does not matter.
     await talk.ask('QUIT', '2345').catch(() => undefined);
   }
