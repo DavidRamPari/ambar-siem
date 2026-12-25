@@ -24,6 +24,7 @@ import {
   LoginPage,
   MorePage,
   NewRulePage,
+  NotificationsPage,
   OverviewPage,
   RuleDetailPage,
   RulesPage,
@@ -106,6 +107,7 @@ export const routes: RouteObject[] = [
           { path: 'hosts', element: <HostsPage /> },
           { path: 'connectors', element: <ConnectorsPage /> },
           { path: 'threats', element: <ThreatListsPage /> },
+          { path: 'notifications', element: <NotificationsPage /> },
           { path: 'account', element: <AccountPage /> },
           {
             path: 'accounts',

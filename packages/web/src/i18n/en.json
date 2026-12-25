@@ -35,6 +35,7 @@
     "hosts": "Hosts",
     "connectors": "Connectors",
     "threats": "Threat lists",
+    "notifications": "Notifications",
     "security": "Security",
     "groups": {
       "watch": "Watch",
@@ -340,6 +341,10 @@
         "connector_create": "Connector added",
         "connector_update": "Connector changed",
         "connector_delete": "Connector removed",
+        "destination_create": "Destination of notifications added",
+        "destination_update": "Destination of notifications changed",
+        "destination_delete": "Destination of notifications deleted",
+        "destination_test": "Test of a destination",
         "events_expire": "Day of events removed",
         "events_export": "Events downloaded",
         "events_restore": "Archived days asked for",
@@ -601,6 +606,10 @@
     "threats": {
       "title": "Threat lists",
       "description": "Addresses, names and files that somebody calls dangerous. Every event is compared with them when it arrives."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Where Ámbar tells people about new alerts and cases, and when."
     },
     "events": {
       "title": "Events",
@@ -2462,5 +2471,227 @@
     },
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "notifications": {
+    "add": "Add a destination",
+    "added": "Destination added: {{name}}",
+    "loading": "Loading the destinations",
+    "empty": "Nobody is told anything yet",
+    "emptyHint": "Add a place that your team already looks at: a mailbox, a channel or a group. Ámbar writes there when there is a new alert, so nobody has to keep the dashboard open.",
+    "unreadable_one": "Another version of Ámbar wrote {{count}} destination that this one cannot read. Nothing is told there until that version is back.",
+    "unreadable_other": "Another version of Ámbar wrote {{count}} destinations that this one cannot read. Nothing is told there until that version is back.",
+    "about": "The destination",
+    "save": "Save",
+    "saved": "Destination saved",
+    "pause": "Pause",
+    "resume": "Turn on",
+    "kindTo": "{{kind}}, {{where}}",
+    "kinds": {
+      "email": {
+        "name": "Email",
+        "does": "To one or several addresses, through your mail server"
+      },
+      "slack": {
+        "name": "Slack",
+        "does": "To a channel"
+      },
+      "teams": {
+        "name": "Microsoft Teams",
+        "does": "To a channel or a chat"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "does": "To a person, a group or a channel, from a bot of yours"
+      },
+      "webhook": {
+        "name": "Webhook",
+        "does": "To a program: a ticket tool, an automation or a script of yours"
+      }
+    },
+    "table": {
+      "name": "Destination",
+      "where": "Where",
+      "told": "What it is told",
+      "when": "When",
+      "last": "Last message",
+      "state": "State"
+    },
+    "state": {
+      "on": "On",
+      "paused": "Paused",
+      "failing": "Not going out"
+    },
+    "now": {
+      "never": "No message has gone out yet.",
+      "last": "The last message went out {{when}}.",
+      "waiting_one": "{{value}} thing is waiting to be told.",
+      "waiting_other": "{{value}} things are waiting to be told.",
+      "failing": "Nothing has gone out since {{since}}, and nothing is lost: it goes when this works again.",
+      "again": "It is tried again at {{time}}.",
+      "paused": "It is told nothing until somebody turns it on. What happens in the meantime is not told later."
+    },
+    "test": {
+      "send": "Send a test",
+      "sent": "The test went out. Look at whether it arrived.",
+      "failed": "The test did not go out"
+    },
+    "messages": {
+      "title": "Last messages",
+      "none": "There are none yet. Send a test to see that it arrives.",
+      "waiting": "Waiting"
+    },
+    "secret": {
+      "title": "The key of its signatures",
+      "explain": "Put it in the program that gets the messages: with it, that program knows that they come from Ámbar. It is not shown again.",
+      "copy": "Copy the key",
+      "done": "I have it"
+    },
+    "new": {
+      "eyebrow": "New destination",
+      "where": "Where should Ámbar write?",
+      "back": "Back",
+      "add": "Add"
+    },
+    "steps": {
+      "paste": "Paste below the address that you get.",
+      "slack": {
+        "app": "Create an app for your workspace in",
+        "hook": "In its Incoming Webhooks page, turn them on and add one for the channel."
+      },
+      "teams": {
+        "open": "Next to the name of the channel, open More options and choose Workflows.",
+        "template": "Choose the template Send webhook alerts to a channel and save it."
+      },
+      "telegram": {
+        "bot": "In Telegram, send /newbot to @BotFather and paste below the token that you get.",
+        "join": "Add the bot to the group or the channel. For a chat with you alone, write to the bot first.",
+        "number": "The number of the chat is at the end of its address, minus sign included. Yours is the one of Saved Messages. See it in"
+      },
+      "webhook": "Each message is a POST with JSON. It is signed with a key that you see once, when you add the destination, as this says:"
+    },
+    "fields": {
+      "name": "Name",
+      "nameHint": "How you call this place, such as On call.",
+      "host": "Mail server",
+      "port": "Port",
+      "security": "Encryption",
+      "securities": {
+        "starttls": "STARTTLS",
+        "tls": "TLS"
+      },
+      "username": "User",
+      "usernameHint": "Leave it empty if the server does not ask for one.",
+      "password": "Password",
+      "passwordHint": "Many services ask for a password made for the application, not the one of the account.",
+      "from": "From",
+      "fromHint": "An address that the server lets this user send from.",
+      "to": "To",
+      "toHint": "One in each line.",
+      "url": "Address",
+      "urlHint": "Whoever has it can write there, so it is not shown again.",
+      "token": "Token of the bot",
+      "chatId": "Chat",
+      "chatIdHint": "Its number, or the @name of a public channel.",
+      "known": "It has one, which is not shown. Write another only to change it."
+    },
+    "rules": {
+      "what": "What it is told",
+      "alerts": "New alerts",
+      "noAlerts": "None",
+      "cases": "When a case is opened, closed or given to somebody",
+      "summary": "A summary of the last 24 hours, every day",
+      "summaryAt": "At",
+      "when": "When",
+      "hours": {
+        "always": "At any hour",
+        "working": "In working hours"
+      },
+      "days": "Days",
+      "begins": "From",
+      "ends": "To",
+      "outside": "The rest of the time",
+      "allWait": "Everything waits",
+      "goes": {
+        "critical": "Critical alerts do not wait",
+        "high": "Critical and high alerts do not wait",
+        "medium": "Alerts from medium up do not wait",
+        "low": "Alerts from low up do not wait",
+        "informational": "No alert waits"
+      },
+      "waits": "What waits is told when the hours begin, unless somebody has already looked at it.",
+      "timeZone": "Time zone",
+      "how": "How it is written",
+      "language": "Language of the messages",
+      "dashboardUrl": "Address of this dashboard",
+      "dashboardUrlHint": "The links in the messages lead here. Leave it empty for messages without links."
+    },
+    "told": {
+      "alerts": {
+        "critical": "Critical alerts",
+        "high": "Critical and high alerts",
+        "medium": "Alerts from medium up",
+        "low": "Alerts from low up",
+        "informational": "Every alert"
+      },
+      "cases": "cases",
+      "summary": "a summary at {{time}}"
+    },
+    "when": {
+      "always": "At any hour",
+      "everyDay": "every day",
+      "range": "{{from}} to {{to}}",
+      "hours": "{{days}}, {{from}} to {{to}}.",
+      "outside": {
+        "critical": "The critical ones at any hour.",
+        "high": "The critical and high ones at any hour.",
+        "medium": "Those from medium up at any hour.",
+        "low": "Those from low up at any hour.",
+        "informational": "The alerts at any hour."
+      }
+    },
+    "invalid": {
+      "name": "Give it a name.",
+      "host": "Write the name of the mail server, such as smtp.example.org.",
+      "port": "The port is a number, almost always 587 or 465.",
+      "username": "That user cannot be used.",
+      "password": "Write the password of that user.",
+      "from": "Write the address that the messages come from.",
+      "to": "Write at least one address, and one in each line.",
+      "url": "That is not an address of this service. Paste it whole, as you got it.",
+      "token": "That is not the token of a bot. It has a number, a colon and many letters.",
+      "chatId": "Write the number of the chat, or the @name of a public channel.",
+      "told": "Choose something to tell: alerts, cases or the summary.",
+      "summaryAt": "Write the time of the summary.",
+      "days": "Choose at least one day.",
+      "hours": "The hours have to end after they begin.",
+      "timeZone": "Choose a time zone.",
+      "dashboardUrl": "Write an address such as https://ambar.example.org, or leave it empty."
+    },
+    "conflicts": {
+      "name-taken": "Another destination has that name.",
+      "too-many": "There are as many destinations as there can be. Delete one first.",
+      "other-kind": "Somebody changed it in the meantime. Load the page again."
+    },
+    "errors": {
+      "unreachable": "{{host}} does not answer. Check how it is written, and that this server can reach it.",
+      "certificate": "The certificate of {{host}} is not valid, so nothing was sent.",
+      "refused": "{{host}} did not take the message.",
+      "not_allowed": "{{host}} does not let Ámbar write. A password, a token or an address that was changed there has to be changed here too.",
+      "gone": "{{host}} says that nobody is at that address. Make another one and write it here.",
+      "noChat": "Telegram does not find that chat. Check its number, and that the bot is in it.",
+      "busy": "{{host}} asks to wait. It is tried again by itself.",
+      "failing": "{{host}} has a problem of its own. It is tried again by itself.",
+      "unreadable": "The SESSION_SECRET of this server changed, and with the new one the password, token or address cannot be read. Write it again.",
+      "internal": "Something failed in Ámbar. The log of the server says more.",
+      "answer": "It answered {{status}}."
+    },
+    "delete": {
+      "ask": "Delete",
+      "sure": "Nobody is told anything there any more, and what is waiting is lost.",
+      "yes": "Delete it",
+      "no": "Keep it",
+      "done": "Destination deleted: {{name}}",
+      "failed": "It could not be deleted. Try again."
+    }
   }
 }

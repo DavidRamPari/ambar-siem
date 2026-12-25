@@ -107,6 +107,7 @@ describe('what each role can do', () => {
       { path: '/hosts', for: [['admin', /^Add a host$/]] },
       { path: '/connectors', for: [['admin', /^Add a connector$/]] },
       { path: '/threats', for: [['analyst', /^Add a list$/]] },
+      { path: '/notifications', for: [['admin', /^Add a destination$/]] },
       { path: '/account', for: [['viewer', /^(Turn it on|Use another phone)$/]] },
       { path: '/more', for: [] },
     ];

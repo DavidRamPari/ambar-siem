@@ -35,6 +35,7 @@
     "hosts": "Hosts",
     "connectors": "Conectores",
     "threats": "Listas de amenazas",
+    "notifications": "Notificaciones",
     "security": "Seguridad",
     "groups": {
       "watch": "Vigilar",
@@ -340,6 +341,10 @@
         "connector_create": "Conector agregado",
         "connector_update": "Conector modificado",
         "connector_delete": "Conector eliminado",
+        "destination_create": "Destino de notificaciones agregado",
+        "destination_update": "Destino de notificaciones cambiado",
+        "destination_delete": "Destino de notificaciones borrado",
+        "destination_test": "Prueba de un destino",
         "events_expire": "Día de eventos eliminado",
         "events_export": "Eventos descargados",
         "events_restore": "Días archivados pedidos",
@@ -601,6 +606,10 @@
     "threats": {
       "title": "Listas de amenazas",
       "description": "Direcciones, nombres y archivos que alguien considera peligrosos. Cada evento se compara con ellos al llegar."
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "description": "Dónde avisa Ámbar de las alertas y los casos nuevos, y cuándo."
     },
     "events": {
       "title": "Eventos",
@@ -2462,5 +2471,227 @@
     },
     "save": "Guardar",
     "cancel": "Cancelar"
+  },
+  "notifications": {
+    "add": "Agregar un destino",
+    "added": "Destino agregado: {{name}}",
+    "loading": "Cargando los destinos",
+    "empty": "Todavía no se avisa a nadie",
+    "emptyHint": "Agrega un lugar que tu equipo ya mira: un correo, un canal o un grupo. Ámbar escribe ahí cuando hay una alerta nueva, así nadie tiene que dejar el panel abierto.",
+    "unreadable_one": "Otra versión de Ámbar escribió {{count}} destino que esta no puede leer. Ahí no se avisa nada hasta que vuelva esa versión.",
+    "unreadable_other": "Otra versión de Ámbar escribió {{count}} destinos que esta no puede leer. Ahí no se avisa nada hasta que vuelva esa versión.",
+    "about": "El destino",
+    "save": "Guardar",
+    "saved": "Destino guardado",
+    "pause": "Pausar",
+    "resume": "Activar",
+    "kindTo": "{{kind}}, {{where}}",
+    "kinds": {
+      "email": {
+        "name": "Correo",
+        "does": "A una o varias direcciones, por tu servidor de correo"
+      },
+      "slack": {
+        "name": "Slack",
+        "does": "A un canal"
+      },
+      "teams": {
+        "name": "Microsoft Teams",
+        "does": "A un canal o a un chat"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "does": "A una persona, un grupo o un canal, desde un bot tuyo"
+      },
+      "webhook": {
+        "name": "Webhook",
+        "does": "A un programa: una herramienta de tickets, una automatización o un script tuyo"
+      }
+    },
+    "table": {
+      "name": "Destino",
+      "where": "Dónde",
+      "told": "Qué se le avisa",
+      "when": "Cuándo",
+      "last": "Último mensaje",
+      "state": "Estado"
+    },
+    "state": {
+      "on": "Activo",
+      "paused": "En pausa",
+      "failing": "No está saliendo"
+    },
+    "now": {
+      "never": "Todavía no salió ningún mensaje.",
+      "last": "El último mensaje salió {{when}}.",
+      "waiting_one": "{{value}} cosa espera para avisarse.",
+      "waiting_other": "{{value}} cosas esperan para avisarse.",
+      "failing": "No sale nada desde el {{since}}, y nada se pierde: sale cuando esto vuelva a funcionar.",
+      "again": "Se intenta de nuevo a las {{time}}.",
+      "paused": "No se le avisa nada hasta que alguien lo active. Lo que pase mientras tanto no se avisa después."
+    },
+    "test": {
+      "send": "Enviar una prueba",
+      "sent": "La prueba salió. Mira si llegó.",
+      "failed": "La prueba no salió"
+    },
+    "messages": {
+      "title": "Últimos mensajes",
+      "none": "Todavía no hay. Envía una prueba para ver que llega.",
+      "waiting": "Esperando"
+    },
+    "secret": {
+      "title": "La clave de sus firmas",
+      "explain": "Ponla en el programa que recibe los mensajes: con ella ese programa sabe que vienen de Ámbar. No se vuelve a mostrar.",
+      "copy": "Copiar la clave",
+      "done": "Ya la tengo"
+    },
+    "new": {
+      "eyebrow": "Destino nuevo",
+      "where": "¿Dónde debe escribir Ámbar?",
+      "back": "Atrás",
+      "add": "Agregar"
+    },
+    "steps": {
+      "paste": "Pega abajo la dirección que te da.",
+      "slack": {
+        "app": "Crea una app para tu espacio de trabajo en",
+        "hook": "En su página Incoming Webhooks, actívalos y agrega uno para el canal."
+      },
+      "teams": {
+        "open": "Junto al nombre del canal, abre Más opciones y elige Flujos de trabajo.",
+        "template": "Elige la plantilla para enviar alertas de webhook a un canal (Send webhook alerts to a channel) y guárdala."
+      },
+      "telegram": {
+        "bot": "En Telegram, envía /newbot a @BotFather y pega abajo el token que te da.",
+        "join": "Agrega el bot al grupo o al canal. Para un chat contigo solamente, escríbele primero al bot.",
+        "number": "El número del chat está al final de su dirección, con el signo menos. El tuyo es el de Mensajes guardados. Míralo en"
+      },
+      "webhook": "Cada mensaje es un POST con JSON. Va firmado con una clave que ves una vez, al agregar el destino, como dice"
+    },
+    "fields": {
+      "name": "Nombre",
+      "nameHint": "Cómo le dicen a este lugar, por ejemplo Guardia.",
+      "host": "Servidor de correo",
+      "port": "Puerto",
+      "security": "Cifrado",
+      "securities": {
+        "starttls": "STARTTLS",
+        "tls": "TLS"
+      },
+      "username": "Usuario",
+      "usernameHint": "Déjalo vacío si el servidor no lo pide.",
+      "password": "Contraseña",
+      "passwordHint": "Muchos servicios piden una contraseña hecha para la aplicación, no la de la cuenta.",
+      "from": "De",
+      "fromHint": "Una dirección desde la que el servidor deja enviar a ese usuario.",
+      "to": "Para",
+      "toHint": "Una en cada línea.",
+      "url": "Dirección",
+      "urlHint": "Quien la tenga puede escribir ahí, por eso no se vuelve a mostrar.",
+      "token": "Token del bot",
+      "chatId": "Chat",
+      "chatIdHint": "Su número, o el @nombre de un canal público.",
+      "known": "Tiene una guardada, que no se muestra. Escribe otra solo para cambiarla."
+    },
+    "rules": {
+      "what": "Qué se le avisa",
+      "alerts": "Alertas nuevas",
+      "noAlerts": "Ninguna",
+      "cases": "Cuando un caso se abre, se cierra o pasa a alguien",
+      "summary": "Un resumen de las últimas 24 horas, todos los días",
+      "summaryAt": "A las",
+      "when": "Cuándo",
+      "hours": {
+        "always": "A cualquier hora",
+        "working": "En horario de trabajo"
+      },
+      "days": "Días",
+      "begins": "Desde",
+      "ends": "Hasta",
+      "outside": "El resto del tiempo",
+      "allWait": "Todo espera",
+      "goes": {
+        "critical": "Las alertas críticas no esperan",
+        "high": "Las alertas críticas y altas no esperan",
+        "medium": "Las alertas de nivel medio o mayor no esperan",
+        "low": "Las alertas de nivel bajo o mayor no esperan",
+        "informational": "Ninguna alerta espera"
+      },
+      "waits": "Lo que espera se avisa cuando empieza el horario, salvo que alguien ya lo haya revisado.",
+      "timeZone": "Zona horaria",
+      "how": "Cómo se escribe",
+      "language": "Idioma de los mensajes",
+      "dashboardUrl": "Dirección de este panel",
+      "dashboardUrlHint": "Los enlaces de los mensajes llevan aquí. Déjala vacía para mensajes sin enlaces."
+    },
+    "told": {
+      "alerts": {
+        "critical": "Alertas críticas",
+        "high": "Alertas críticas y altas",
+        "medium": "Alertas de nivel medio o mayor",
+        "low": "Alertas de nivel bajo o mayor",
+        "informational": "Todas las alertas"
+      },
+      "cases": "casos",
+      "summary": "un resumen a las {{time}}"
+    },
+    "when": {
+      "always": "A cualquier hora",
+      "everyDay": "todos los días",
+      "range": "{{from}} a {{to}}",
+      "hours": "{{days}}, de {{from}} a {{to}}.",
+      "outside": {
+        "critical": "Las críticas, a cualquier hora.",
+        "high": "Las críticas y altas, a cualquier hora.",
+        "medium": "Las de nivel medio o mayor, a cualquier hora.",
+        "low": "Las de nivel bajo o mayor, a cualquier hora.",
+        "informational": "Las alertas, a cualquier hora."
+      }
+    },
+    "invalid": {
+      "name": "Ponle un nombre.",
+      "host": "Escribe el nombre del servidor de correo, como smtp.example.org.",
+      "port": "El puerto es un número, casi siempre 587 o 465.",
+      "username": "Ese usuario no se puede usar.",
+      "password": "Escribe la contraseña de ese usuario.",
+      "from": "Escribe la dirección de la que salen los mensajes.",
+      "to": "Escribe al menos una dirección, y una en cada línea.",
+      "url": "Esa no es una dirección de este servicio. Pégala entera, como te la dio.",
+      "token": "Ese no es el token de un bot. Tiene un número, dos puntos y muchas letras.",
+      "chatId": "Escribe el número del chat, o el @nombre de un canal público.",
+      "told": "Elige algo que avisar: alertas, casos o el resumen.",
+      "summaryAt": "Escribe la hora del resumen.",
+      "days": "Elige al menos un día.",
+      "hours": "El horario tiene que terminar después de empezar.",
+      "timeZone": "Elige una zona horaria.",
+      "dashboardUrl": "Escribe una dirección como https://ambar.example.org, o déjala vacía."
+    },
+    "conflicts": {
+      "name-taken": "Otro destino tiene ese nombre.",
+      "too-many": "Ya hay tantos destinos como puede haber. Borra uno primero.",
+      "other-kind": "Alguien lo cambió mientras tanto. Carga la página de nuevo."
+    },
+    "errors": {
+      "unreachable": "{{host}} no responde. Revisa cómo está escrito y que este servidor pueda llegar a él.",
+      "certificate": "El certificado de {{host}} no es válido, así que no se envió nada.",
+      "refused": "{{host}} no aceptó el mensaje.",
+      "not_allowed": "{{host}} no deja escribir a Ámbar. Una contraseña, un token o una dirección que cambió allá también tiene que cambiar aquí.",
+      "gone": "{{host}} dice que no hay nadie en esa dirección. Crea otra y escríbela aquí.",
+      "noChat": "Telegram no encuentra ese chat. Revisa su número y que el bot esté en él.",
+      "busy": "{{host}} pide esperar. Se intenta de nuevo solo.",
+      "failing": "{{host}} tiene un problema propio. Se intenta de nuevo solo.",
+      "unreadable": "El SESSION_SECRET de este servidor cambió, y con el nuevo no se puede leer la contraseña, el token o la dirección. Escríbela de nuevo.",
+      "internal": "Algo falló en Ámbar. El registro del servidor dice más.",
+      "answer": "Respondió {{status}}."
+    },
+    "delete": {
+      "ask": "Borrar",
+      "sure": "Ahí ya no se avisa nada, y lo que espera se pierde.",
+      "yes": "Borrarlo",
+      "no": "Dejarlo",
+      "done": "Destino borrado: {{name}}",
+      "failed": "No se pudo borrar. Inténtalo de nuevo."
+    }
   }
 }

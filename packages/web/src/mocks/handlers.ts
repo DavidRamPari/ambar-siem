@@ -35,6 +35,10 @@ import {
   resetOwnRulesMock,
 } from '../features/rules/editor/mocks';
 import { createHuntHandlers, resetHuntsMock } from '../features/rules/hunt-mocks';
+import {
+  createNotificationsHandlers,
+  resetNotificationsMock,
+} from '../features/notifications/mocks';
 import { createThreatsHandlers, resetThreatsMock } from '../features/threats/mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
@@ -104,6 +108,7 @@ export function createHandlers(getDb: () => MockDb) {
     ...createExceptionsHandlers(getDb),
     ...createArchiveHandlers(),
     ...createConnectorsHandlers(),
+    ...createNotificationsHandlers(),
 
     http.get('/api/health', () =>
       HttpResponse.json<HealthResponse>({ status: 'ok', db: 'ok', version: '0.1.0-mock' }),
@@ -259,6 +264,7 @@ export function resetMockDb(): void {
   resetEventsMock();
   resetCasesMock();
   resetConnectorsMock();
+  resetNotificationsMock();
 }
 
 export const handlers = createHandlers(mockDb);
