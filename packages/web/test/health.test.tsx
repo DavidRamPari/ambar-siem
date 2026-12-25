@@ -59,7 +59,8 @@ const ALL: StatusProblem[] = [
   { code: 'archive_stuck', since: new Date(Date.now() - 3 * 3600_000).toISOString() },
 ];
 
-const answer = () => screen.findByRole('region', { name: /things? to look at|Everything works/ });
+const answer = () =>
+  screen.findByRole('region', { name: /things? to look at|Everything works|^It works, and/ });
 
 describe('the page of Health', () => {
   it('says that everything works, and with which numbers', async () => {
@@ -165,7 +166,10 @@ describe('the page of Health', () => {
       http.get('/api/status', () => HttpResponse.json({ ...mockStatus(mockDb()), ...young })),
     );
     renderApp({ path: '/health', language: 'en' });
-    await answer();
+    // That nothing is wrong is not that something is being watched (S43).
+    expect(await answer()).toHaveTextContent('It works, and nothing has arrived yet');
+    expect(screen.queryByText('Everything works')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Nothing has arrived yet' })).toBeInTheDocument();
     const figures = screen.getByLabelText('What it takes in and what it needs');
     expect(figures).toHaveTextContent('Nothing came in the last five minutes.');
     expect(figures).toHaveTextContent('In a day it will be known how much it grows.');

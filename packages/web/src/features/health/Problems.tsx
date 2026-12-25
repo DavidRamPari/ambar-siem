@@ -13,6 +13,8 @@ export function Answer({ status }: { status: Status }) {
   const format = useFormat();
   const { problems, version, startedAt, at, memory } = status;
   const fine = problems.length === 0;
+  // Nothing is wrong, and nothing is being watched either (S43).
+  const empty = fine && status.ingest.lastAt === null;
   return (
     <section
       aria-labelledby="health-answer"
@@ -20,7 +22,7 @@ export function Answer({ status }: { status: Status }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
         <div className="flex items-start gap-3">
-          {fine ? (
+          {fine && !empty ? (
             <ShieldCheck
               aria-hidden="true"
               strokeWidth={1.6}
@@ -29,9 +31,17 @@ export function Answer({ status }: { status: Status }) {
           ) : null}
           <div>
             <h2 id="health-answer" className="text-lead font-bold text-fg">
-              {fine ? t('health.fine') : t('health.wrong', { count: problems.length })}
+              {empty
+                ? t('health.empty')
+                : fine
+                  ? t('health.fine')
+                  : t('health.wrong', { count: problems.length })}
             </h2>
-            {fine ? <p className="mt-0.5 max-w-prose text-muted">{t('health.fineHint')}</p> : null}
+            {fine ? (
+              <p className="mt-0.5 max-w-prose text-muted">
+                {t(empty ? 'health.emptyHint' : 'health.fineHint')}
+              </p>
+            ) : null}
           </div>
         </div>
         <p className="text-small text-muted">

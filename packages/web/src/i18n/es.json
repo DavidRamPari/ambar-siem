@@ -422,6 +422,8 @@
     },
     "fine": "Todo funciona",
     "fineHint": "Ámbar se revisa solo cada minuto. Lo que va mal se dice aquí, y si dura también sale una alerta.",
+    "empty": "Funciona, y todavía no le llega nada",
+    "emptyHint": "Hasta que envíe la primera máquina no hay nada que vigilar.",
     "wrong_one": "{{count}} cosa por revisar",
     "wrong_other": "{{count}} cosas por revisar",
     "andMore_one": "{{problem}} y {{count}} más",
@@ -441,7 +443,8 @@
       "connectors_failing_one": "{{count}} conector falla",
       "connectors_failing_other": "{{count}} conectores fallan",
       "notices_stuck": "Notificaciones sin salir",
-      "archive_stuck": "El archivo no funciona"
+      "archive_stuck": "El archivo no funciona",
+      "empty": "Todavía no llega nada"
     },
     "problems": {
       "alerts_held": {
@@ -880,7 +883,49 @@
     "noHosts": "Ningún host envía eventos todavía.",
     "addHost": "Agregar un host",
     "noSources": "Ninguna fuente todavía",
-    "silentSince": "Sin datos desde {{time}}"
+    "silentSince": "Sin datos desde {{time}}",
+    "steps": {
+      "title": "Primeros pasos",
+      "hint": "Ámbar funciona, y todavía no le llega nada que vigilar. Empieza por el primero.",
+      "waiting": "Todavía no llega nada",
+      "waitingHint": "Un administrador tiene que conectar la primera máquina. Cuando envíe algo, lo verás aquí.",
+      "done": "Hecho",
+      "toDo": "Falta",
+      "host": {
+        "title": "Conecta una máquina",
+        "text": "Un servidor Linux o un equipo Windows. Ámbar te da la configuración lista, y en un minuto llega lo primero.",
+        "action": "Agregar un host",
+        "short": "Conectar una máquina"
+      },
+      "notices": {
+        "title": "Elige dónde avisarte",
+        "text": "Por correo, Slack, Teams, Telegram u otro programa. Sin esto, solo te enteras de una alerta si abres el panel.",
+        "action": "Agregar un destino",
+        "short": "Elegir dónde avisarte"
+      },
+      "secondFactor": {
+        "title": "Protege tu cuenta con un segundo factor",
+        "text": "Un código de tu teléfono además de la contraseña. Desde aquí se ve toda tu red, así que vale la pena.",
+        "action": "Activarlo",
+        "short": "Activar tu segundo factor"
+      },
+      "people": {
+        "title": "Da una cuenta a cada persona",
+        "text": "Así queda escrito quién hizo cada cosa, y cada uno cambia solo lo que le toca.",
+        "action": "Agregar una cuenta",
+        "short": "Dar una cuenta a cada persona"
+      },
+      "retention": {
+        "title": "Decide cuántos días guardar",
+        "text": "Sin un límite, el disco se llena. Se escribe en EVENT_RETENTION_DAYS, en el archivo .env del servidor.",
+        "short": "Poner un límite en EVENT_RETENTION_DAYS"
+      },
+      "demo": "¿Quieres verlo lleno antes de conectar nada?",
+      "demoLink": "Abre la demo, con datos inventados",
+      "left_one": "Falta un paso",
+      "left_other": "Faltan {{count}} pasos",
+      "hide": "Ocultar"
+    }
   },
   "alerts": {
     "filters": {

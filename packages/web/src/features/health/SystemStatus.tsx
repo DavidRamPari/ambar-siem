@@ -36,6 +36,8 @@ export function SystemStatus() {
   if (health.data.status !== 'ok') return line('warn', t('health.server.degraded'), false);
   if (status.isPending) return line('pending', t('health.server.checking'), false);
   if (status.data === undefined) return line('warn', t('health.server.unknown'), true);
-  const { problems } = status.data;
+  const { problems, ingest } = status.data;
+  if (problems.length === 0 && ingest.lastAt === null)
+    return line('warn', t('health.short.empty'), true);
   return line(problems.length === 0 ? 'ok' : 'warn', inShort(problems, t), true);
 }

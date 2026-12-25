@@ -16,6 +16,9 @@ export function techniqueUrl(id: string): string {
 
 export const DRL_URL = 'https://github.com/SigmaHQ/Detection-Rule-License';
 
+/** Ámbar with made-up data, in the browser (S51). */
+export const DEMO_URL = 'https://davidrampari.github.io/ambar-siem/';
+
 /** The license of Ámbar's code (S49). */
 export const AGPL_URL = 'https://www.gnu.org/licenses/agpl-3.0.html';
 
