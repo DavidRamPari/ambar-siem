@@ -1,1 +1,0 @@
-import{Ct as e}from"./vendor-ByiXF8IE.js";import{t}from"./react-BOxAsxwU.js";var n=t();function r({feminine:t=!1}){let{t:r}=e();return(0,n.jsx)(`span`,{className:`text-faint`,children:r(t?`common.noneFeminine`:`common.none`)})}export{r as t};

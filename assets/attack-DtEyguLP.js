@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/enterprise-attack.min-9HP7iVs3.js","assets/rolldown-runtime-XKyaHtl9.js"])))=>i.map(i=>d[i]);
-import{Z as e}from"./client-DaGZfoeQ.js";import{kt as t}from"./vendor-ByiXF8IE.js";import{n}from"./index-DklnyggY.js";var r;function i(){return r??=n(()=>import(`./enterprise-attack.min-9HP7iVs3.js`).then(e=>e.n).then(t=>e(t.default)),__vite__mapDeps([0,1])),r}function a(){return t({queryKey:[`attack-index`],queryFn:i,staleTime:1/0,gcTime:1/0})}export{a as t};
