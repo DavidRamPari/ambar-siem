@@ -30,7 +30,8 @@ const analyst = endpointsIn(rowOf('analyst'));
 const admin = endpointsIn(rowOf('admin'));
 /** For no role in particular: they need no session, or are for one's own account. */
 const isOpen = (endpoint: string) =>
-  ['GET /api/health', 'POST /api/ingest'].includes(endpoint) || endpoint.includes(' /api/auth/');
+  ['GET /api/health', 'GET /api/metrics', 'POST /api/ingest'].includes(endpoint) ||
+  endpoint.includes(' /api/auth/');
 
 function roleOf(endpoint: string): Role | undefined {
   if (isOpen(endpoint)) return undefined;

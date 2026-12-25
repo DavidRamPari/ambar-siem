@@ -64,6 +64,7 @@ describe('app shell', () => {
         'Actions',
         'Accounts',
         'Security',
+        'Health',
       ],
     ]);
     for (const name of ['Watch', 'Investigate', 'Configure']) {
@@ -97,6 +98,7 @@ describe('app shell', () => {
       'Actions',
       'Accounts',
       'Security',
+      'Health',
     ]) {
       expect(within(main).getByRole('link', { name })).toBeInTheDocument();
     }
@@ -188,11 +190,6 @@ describe('app shell', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('shows API health from GET /api/health', async () => {
-    renderApp({ language: 'en' });
-    expect(await screen.findByText('API online')).toBeInTheDocument();
-  });
-
   it('shows a degraded database as text, not only color', async () => {
     server.use(
       http.get('/api/health', () =>
@@ -200,6 +197,6 @@ describe('app shell', () => {
       ),
     );
     renderApp({ language: 'en' });
-    expect(await screen.findByText('Database unreachable')).toBeInTheDocument();
+    expect(await screen.findByText('The database does not answer')).toBeInTheDocument();
   });
 });

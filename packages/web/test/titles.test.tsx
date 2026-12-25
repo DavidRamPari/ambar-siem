@@ -159,6 +159,12 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     es: () => 'Acciones · Ámbar',
   },
   {
+    name: 'health',
+    path: () => '/health',
+    en: () => 'Health · Ámbar',
+    es: () => 'Estado · Ámbar',
+  },
+  {
     name: 'security',
     path: () => '/security',
     en: () => 'Security · Ámbar',

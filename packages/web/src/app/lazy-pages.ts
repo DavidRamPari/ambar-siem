@@ -17,6 +17,7 @@ const editor = () => import('../features/rules/editor/RuleEditorPage');
 export const NewRulePage = page(() => editor().then((file) => ({ default: file.NewRulePage })));
 export const EditRulePage = page(() => editor().then((file) => ({ default: file.EditRulePage })));
 export const IngestPage = page(() => import('../pages/IngestPage'));
+export const HealthPage = page(() => import('../features/health/HealthPage'));
 export const HostsPage = page(() => import('../features/hosts/HostsPage'));
 export const ConnectorsPage = page(() => import('../features/connectors/ConnectorsPage'));
 export const ExceptionsPage = page(() => import('../features/exceptions/ExceptionsPage'));

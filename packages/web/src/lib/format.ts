@@ -67,18 +67,23 @@ export function createFormatters(locale: string): Formatters {
     hourCycle,
   });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'long' });
-  // The narrow units ("49s"), with the space Spanish puts between a number and its unit; the
-  // short ones would write three days as "3 dd." in Spanish.
-  const unitGap = locale.startsWith('es') ? ' ' : '';
+  // The narrow units ("49s"), with the space Spanish puts between a number and its unit. Those of
+  // Latin America write three days as "3 dd.", which nobody does, and those of Spain "3d".
+  const spanish = locale.startsWith('es');
+  const unitGap = spanish ? ' ' : '';
   const unit = (value: number, name: 'hour' | 'minute' | 'second' | 'day') =>
-    new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'narrow' })
+    new Intl.NumberFormat(spanish ? 'es' : locale, {
+      style: 'unit',
+      unit: name,
+      unitDisplay: 'narrow',
+    })
       .formatToParts(value)
       .filter((part) => part.type !== 'literal')
       .map((part) => part.value)
       .join(unitGap);
   const number = new Intl.NumberFormat(locale);
   const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const units = ['B', 'kB', 'MB', 'GB'] as const;
+  const units = ['B', 'kB', 'MB', 'GB', 'TB'] as const;
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
 

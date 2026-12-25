@@ -11,9 +11,7 @@
     "bottomNavigation": "Navegación inferior",
     "searchEvents": "Buscar eventos",
     "newCount_one": "{{count}} nueva",
-    "newCount_other": "{{count}} nuevas",
-    "silentHosts_one": "{{count}} host sin datos",
-    "silentHosts_other": "{{count}} hosts sin datos"
+    "newCount_other": "{{count}} nuevas"
   },
   "demo": {
     "name": "Sobre esta demo",
@@ -39,6 +37,7 @@
     "notifications": "Notificaciones",
     "actions": "Acciones",
     "security": "Seguridad",
+    "health": "Estado",
     "groups": {
       "watch": "Vigilar",
       "investigate": "Investigar",
@@ -390,10 +389,136 @@
     "light": "Claro"
   },
   "health": {
-    "checking": "Verificando la API…",
-    "ok": "API en línea",
-    "degraded": "Base de datos inaccesible",
-    "unreachable": "API inaccesible"
+    "title": "Estado",
+    "description": "Si Ámbar funciona: lo que recibe, lo que tarda y el espacio que le queda.",
+    "loading": "Viendo cómo está Ámbar…",
+    "server": {
+      "checking": "Verificando el servidor…",
+      "unreachable": "El servidor no responde",
+      "degraded": "La base de datos no responde",
+      "unknown": "El servidor no dice cómo está"
+    },
+    "fine": "Todo funciona",
+    "fineHint": "Ámbar se revisa solo cada minuto. Lo que va mal se dice aquí, y si dura también sale una alerta.",
+    "wrong_one": "{{count}} cosa por revisar",
+    "wrong_other": "{{count}} cosas por revisar",
+    "andMore_one": "{{problem}} y {{count}} más",
+    "andMore_other": "{{problem}} y {{count}} más",
+    "about": "Versión {{version}}. Encendido hace {{time}}, con {{memory}} de memoria.",
+    "see": "Ver qué es",
+    "moreHosts_one": "y {{count}} más",
+    "moreHosts_other": "y {{count}} más",
+    "short": {
+      "alerts_held": "Alertas sin guardar",
+      "disk_low": "Queda poco disco",
+      "ingest_busy": "Llega más de lo que cabe",
+      "lines_unread": "Líneas que no se leen",
+      "hosts_silent_one": "{{count}} host sin datos",
+      "hosts_silent_other": "{{count}} hosts sin datos",
+      "hosts_late": "Eventos con otra hora",
+      "connectors_failing_one": "{{count}} conector falla",
+      "connectors_failing_other": "{{count}} conectores fallan",
+      "notices_stuck": "Notificaciones sin salir",
+      "archive_stuck": "El archivo no funciona"
+    },
+    "problems": {
+      "alerts_held": {
+        "title_one": "{{count}} alerta espera para guardarse",
+        "title_other": "{{count}} alertas esperan para guardarse",
+        "text_one": "La base de datos no la acepta. Espera en la memoria del servidor y se guarda sola en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio.",
+        "text_other": "La base de datos no las acepta. Esperan en la memoria del servidor y se guardan solas en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio."
+      },
+      "disk_low": {
+        "title": "Queda poco espacio en el disco",
+        "room": "Quedan {{free}} de {{total}}.",
+        "roomDays_zero": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena hoy.",
+        "roomDays_one": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena en {{count}} día.",
+        "roomDays_other": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena en {{count}} días.",
+        "text": "Cuando se llena ya no se guarda ningún evento ni sale ninguna alerta. Guarda menos días de eventos o usa un disco más grande."
+      },
+      "ingest_busy": {
+        "title": "Llega más de lo que puede recibir",
+        "text_one": "En los últimos diez minutos les dijo {{count}} vez a los que envían que esperen. Guardan lo que no pudieron enviar, así que las alertas llegan tarde.",
+        "text_other": "En los últimos diez minutos les dijo {{count}} veces a los que envían que esperen. Guardan lo que no pudieron enviar, así que las alertas llegan tarde.",
+        "action": "Ver cuánto envía cada host"
+      },
+      "lines_unread": {
+        "title": "Hay líneas que no puede leer",
+        "text": "No hay eventos de ellas, así que ninguna regla las ve. El formato del log pudo cambiar con una actualización, o el token puede no ser para ese host.",
+        "lines": "{{unread}} de {{lines}} líneas en la última hora",
+        "action": "Ver los hosts"
+      },
+      "hosts_silent": {
+        "title_one": "{{count}} host dejó de enviar",
+        "title_other": "{{count}} hosts dejaron de enviar",
+        "text_one": "Puede estar apagado o sin red, o alguien pudo detener lo que envía sus logs. Si es de los que van y vienen, quítale el límite.",
+        "text_other": "Pueden estar apagados o sin red, o alguien pudo detener lo que envía sus logs. A los que van y vienen quítales el límite.",
+        "action": "Ver los hosts"
+      },
+      "hosts_late": {
+        "title": "Hay eventos que dicen otra hora",
+        "text": "Un host que está enviando lo que guardó se pone al día solo. Si la diferencia no cambia, su reloj o su zona horaria están mal, y las reglas que juntan lo que dicen varias máquinas no coinciden.",
+        "late": "{{time}} tarde",
+        "early": "{{time}} en el futuro",
+        "action": "Ver los hosts"
+      },
+      "connectors_failing": {
+        "title_one": "{{count}} conector no puede leer su fuente",
+        "title_other": "{{count}} conectores no pueden leer su fuente",
+        "text": "No llega nada de {{names}}.",
+        "action": "Ver los conectores"
+      },
+      "notices_stuck": {
+        "title": "Hay notificaciones que no salen",
+        "text": "No se puede avisar en {{names}}. Lo que espera sale cuando vuelva a funcionar.",
+        "action": "Ver las notificaciones"
+      },
+      "archive_stuck": {
+        "title": "El archivo de eventos no funciona",
+        "text": "Desde hace {{time}} no puede escribir los días que deben salir de la base de datos, así que la base crece.",
+        "action": "Ver el archivo"
+      }
+    },
+    "figures": {
+      "label": "Lo que recibe y lo que necesita",
+      "arriving": "Eventos por minuto",
+      "arrivingHint_one": "{{number}} evento en las últimas 24 horas.",
+      "arrivingHint_other": "{{number}} eventos en las últimas 24 horas.",
+      "lost_one": "{{number}} línea no se pudo leer.",
+      "lost_other": "{{number}} líneas no se pudieron leer.",
+      "delay": "Tardan en revisarse",
+      "delayNone": "No llegó nada en los últimos cinco minutos.",
+      "delayWindow": "Hasta {{time}} son a propósito: espera a los que envían más lento, para verlo todo en orden.",
+      "busyLittle": "Trabaja menos del 1% del tiempo; el resto espera a que llegue algo.",
+      "busy": "Trabaja el {{percent}}% del tiempo; el resto espera a que llegue algo.",
+      "busyMuch": "Trabaja el {{percent}}% del tiempo: está cerca de lo que puede.",
+      "database": "Base de datos",
+      "grows": "Crece {{size}} al día.",
+      "shrinks": "No crece.",
+      "growsUnknown": "En un día se sabrá cuánto crece.",
+      "keepDays_one": "Guarda {{count}} día.",
+      "keepDays_other": "Guarda {{count}} días.",
+      "keepBytes": "Guarda hasta {{size}}.",
+      "keepBoth_one": "Guarda {{count}} día, o hasta {{size}}.",
+      "keepBoth_other": "Guarda {{count}} días, o hasta {{size}}.",
+      "keepAll": "Guarda todo.",
+      "disk": "Espacio libre en el disco",
+      "diskOf": "De {{total}}.",
+      "diskDays_zero": "De {{total}}. Al ritmo de esta semana alcanza para menos de un día.",
+      "diskDays_one": "De {{total}}. Al ritmo de esta semana alcanza para {{count}} día.",
+      "diskDays_other": "De {{total}}. Al ritmo de esta semana alcanza para {{count}} días.",
+      "diskLong": "De {{total}}. Al ritmo de esta semana alcanza para más de un año.",
+      "diskFine": "De {{total}}. A este ritmo no se llena.",
+      "diskUnknown": "No se sabe"
+    },
+    "charts": {
+      "events": "Eventos cada 10 minutos",
+      "delay": "Lo que más tardó uno",
+      "last24h": "Últimas 24 horas",
+      "size": "Tamaño de la base de datos",
+      "last30d": "Últimos 30 días",
+      "sizeSoon": "Se dibuja desde mañana: hacen falta dos días."
+    }
   },
   "live": {
     "status": {
@@ -439,6 +564,10 @@
       "server": {
         "title": "El servidor tuvo un problema",
         "action": "Suele ser pasajero: vuelve a intentarlo en un momento. Si sigue fallando, revisa los registros del servidor."
+      },
+      "database": {
+        "title": "La base de datos no responde",
+        "action": "Mientras tanto, los que envían guardan sus eventos. Mira si la base está encendida y si su disco tiene espacio, y vuelve a intentarlo en {{seconds}} segundos."
       },
       "rateLimited": {
         "title": "Demasiadas solicitudes",
@@ -916,11 +1045,15 @@
     "monitor": {
       "title": "Monitor",
       "missing": "Este monitor ya no forma parte de Ámbar; la atribución de abajo se guardó con la alerta.",
-      "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
+      "noEvents": "Esta alerta la levantó un monitor. Mira a Ámbar y a los que le envían, y no lo que dicen, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
       "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal.",
       "archiveLink": "Abrir la página de eventos",
-      "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos."
+      "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos.",
+      "notificationsLink": "Abrir la página de notificaciones",
+      "notificationsHint": "La página de notificaciones dice cuál falla y por qué, y ahí se puede probar.",
+      "healthLink": "Abrir la página Estado",
+      "healthHint": "La página Estado dice qué va mal ahora y qué hacer."
     },
     "timesIn": "{{times}} en {{span}}"
   },

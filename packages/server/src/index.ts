@@ -13,6 +13,8 @@ import { createEventDays } from './db/event-days.js';
 import { createPool } from './db/pool.js';
 import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
+import { createFailureLog } from './failure-log.js';
+import { createHealth } from './health/index.js';
 import { createHunts } from './hunts.js';
 import { createIndicatorRunner, createIndicators } from './indicators/index.js';
 import { createLogger } from './logger.js';
@@ -143,12 +145,25 @@ const responder = createResponder({
   sessionSecret: config.sessionSecret,
   log: logger,
 });
+// How the server itself is (ARCHITECTURE §7.7), written down each minute.
+const health = createHealth({
+  pool,
+  pipeline,
+  rules,
+  archive,
+  connectors,
+  retention: config.retention,
+  reorderWindowMs: config.detection.reorderWindowMs,
+  diskPath: config.databaseDisk,
+  log: logger,
+});
 const app = createApp({
   config,
   logger,
   pool,
   notifier,
   responder,
+  health,
   pipeline,
   rules,
   hunts,
@@ -182,8 +197,9 @@ pipeline.restore().then(
   },
   (err: unknown) => logger.warn({ err }, 'detector state not restored yet; retrying on first use'),
 );
+const checkpoints = createFailureLog(logger, 'checkpoint failed');
 const checkpointTimer = setInterval(() => {
-  pipeline.checkpoint().catch((err: unknown) => logger.error({ err }, 'checkpoint failed'));
+  void checkpoints(pipeline.checkpoint());
 }, config.detection.checkpointMs);
 checkpointTimer.unref();
 
@@ -211,6 +227,7 @@ await connectors.start();
 indicatorRunner.start();
 notifier.start();
 responder.start();
+health.start();
 
 // The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
 // past the retention, never in the first ten minutes.
@@ -262,6 +279,7 @@ const shutdown = createShutdown({
     await monitors.stop();
     await notifier.stop();
     await responder.stop();
+    await health.stop();
     await retention.stop();
     await archive.stop();
     pipeline.stop();

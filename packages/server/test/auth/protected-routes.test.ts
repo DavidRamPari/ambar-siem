@@ -1,5 +1,5 @@
 /**
- * Every endpoint of the API contract (ARCHITECTURE §9) except the three public ones answers
+ * Every endpoint of the API contract (ARCHITECTURE §9) except the few that need no session answers
  * `401` without a dashboard session, and every state-changing one answers `403` without
  * the CSRF header. The endpoint list is read from ARCHITECTURE.md, so an endpoint added to
  * the contract is covered here without editing this file.
@@ -15,7 +15,12 @@ import { createTestApp } from '../helpers/app.js';
 import { createSignedInSession, type SignedIn } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
-const PUBLIC = new Set(['GET /api/health', 'POST /api/ingest', 'POST /api/auth/login']);
+const PUBLIC = new Set([
+  'GET /api/health',
+  'GET /api/metrics',
+  'POST /api/ingest',
+  'POST /api/auth/login',
+]);
 const SAMPLE_ID = '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
@@ -93,6 +98,8 @@ describe('protected routes', () => {
 
   it('keeps the public endpoints public', async () => {
     await request(app).get('/api/health').expect(200);
+    // This server has no token for its metrics, and says so (S46).
+    expectProblem(await request(app).get('/api/metrics'), 404);
     // The ingest endpoint uses its bearer token, not the session.
     const ingest = await request(app)
       .post('/api/ingest?source=linux_auth')

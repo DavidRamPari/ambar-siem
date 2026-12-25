@@ -245,9 +245,11 @@ export async function deleteDestination(db: Queryable, id: string): Promise<bool
 }
 
 /** Since when each destination that is on tells nothing because it cannot. */
-export async function failingDestinations(db: Queryable): Promise<{ id: string; since: Date }[]> {
-  const { rows } = await db.query<{ id: string; since: Date }>(
-    `SELECT id, failing_since AS since FROM destinations
+export async function failingDestinations(
+  db: Queryable,
+): Promise<{ id: string; name: string; since: Date }[]> {
+  const { rows } = await db.query<{ id: string; name: string; since: Date }>(
+    `SELECT id, name, failing_since AS since FROM destinations
       WHERE tenant_id = $1 AND enabled AND failing_since IS NOT NULL ORDER BY id`,
     [DEFAULT_TENANT_ID],
   );

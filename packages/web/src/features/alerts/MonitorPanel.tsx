@@ -4,7 +4,7 @@
  */
 import type { Alert, MonitorMeta } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { Archive, Server } from 'lucide-react';
+import { Archive, BellRing, HeartPulse, Server } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DescriptionList } from '../../components/ui/DescriptionList';
@@ -35,13 +35,19 @@ export function MonitorPanel({ alert, monitor }: { alert: Alert; monitor: Monito
   );
 }
 
-/** What to do next: look at the host that went quiet, or at what is wrong with the archive. */
+/** Where something can be done about what a monitor saw. */
+const NEXT = {
+  'centinela-host-silent': ['/hosts', Server, 'hosts'],
+  'centinela-archive-stuck': ['/events', Archive, 'archive'],
+  'centinela-notices-stuck': ['/notifications', BellRing, 'notifications'],
+} as const;
+const HEALTH = ['/health', HeartPulse, 'health'] as const;
+const hasItsPage = (id: string): id is keyof typeof NEXT => id in NEXT;
+
+/** What to do next: look at what it is about, or at the page that says all that is wrong (S46). */
 export function MonitorNext({ monitorId }: { monitorId: string }) {
   const { t } = useTranslation();
-  const [to, Icon, about] =
-    monitorId === 'centinela-archive-stuck'
-      ? (['/events', Archive, 'archive'] as const)
-      : (['/hosts', Server, 'hosts'] as const);
+  const [to, Icon, about] = hasItsPage(monitorId) ? NEXT[monitorId] : HEALTH;
   return (
     <div className="flex flex-col gap-3">
       <p className="text-fg">{t(`alertDetail.monitor.${about}Hint`)}</p>

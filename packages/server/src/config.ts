@@ -163,6 +163,8 @@ const envSchema = z
     EVENT_RETENTION_GB: optionalIntVar(1, 1_000_000),
     EVENT_ARCHIVE_DIR: optionalString,
     COUNTRY_DATABASE: optionalString.pipe(z.string().default(DEFAULT_COUNTRY_DATABASE)),
+    METRICS_TOKEN: optionalString,
+    DATABASE_DISK: optionalString,
     CONNECTOR_SECRET_KEY: optionalString.pipe(
       z
         .string()
@@ -239,6 +241,13 @@ const envSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['INGEST_TOKEN'],
+        message: `must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters in production`,
+      });
+    }
+    if (env.METRICS_TOKEN !== undefined && env.METRICS_TOKEN.length < MIN_PRODUCTION_TOKEN_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['METRICS_TOKEN'],
         message: `must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters in production`,
       });
     }
@@ -327,6 +336,13 @@ export interface Config {
    * is shown while there is no file there.
    */
   countryDatabase: string;
+  /** What Prometheus sends to read `/api/metrics` (S46); null when nothing is there. */
+  metricsToken: string | null;
+  /**
+   * A folder of the disk where the database is, an absolute path, whose room the page of Health
+   * tells (S46). By default the one where the program is, which is that of both in one machine.
+   */
+  databaseDisk: string;
   /**
    * Connectors (S17): the key that encrypts their credentials, or null when
    * `CONNECTOR_SECRET_KEY` is unset. Without it no connector runs and none can be added;
@@ -413,6 +429,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     archiveDir:
       parsed.EVENT_ARCHIVE_DIR === undefined ? null : resolveDir(parsed.EVENT_ARCHIVE_DIR),
     countryDatabase: resolveDir(parsed.COUNTRY_DATABASE),
+    metricsToken: parsed.METRICS_TOKEN ?? null,
+    databaseDisk: resolveDir(parsed.DATABASE_DISK ?? '.'),
     connectors: {
       secretKey:
         parsed.CONNECTOR_SECRET_KEY === undefined

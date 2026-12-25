@@ -128,6 +128,7 @@ function budgetKey(locals: Record<string, unknown>): string {
 function limitInProgress(
   max: number,
   perToken: number,
+  toldToWait: () => void,
 ): { take: RequestHandler; giveBack: ErrorRequestHandler } {
   let inProgress = 0;
   const byToken = new Map<string, number>();
@@ -139,6 +140,7 @@ function limitInProgress(
     // A full server is busy for everyone (503); a token past its share while there is room
     // is told that it is the one sending too much (429).
     if (inProgress >= max || held >= perToken) {
+      toldToWait();
       res.set('Retry-After', String(BUSY_RETRY_AFTER_SECONDS));
       sendProblem(res, inProgress >= max ? problem(503, BUSY) : problem(429, TOKEN_BUSY));
       return;
@@ -218,6 +220,7 @@ function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): Requ
       receivedAt: new Date(),
       stream: { kind, tokenId: credential?.id ?? null },
       ack: kind === 'upload' ? 'evaluated' : query.ack,
+      undecoded: decoded.rejections,
       // A line that names its own host is held to the token's hosts too (S10-07).
       ...(credential !== undefined && credential.hosts.length > 0
         ? { acceptsHost: (host: string) => allowsHost(credential, host) }
@@ -268,13 +271,16 @@ export function createIngestRouter(
     const key = budgetKey(res.locals);
     const wait = perToken.wait(key);
     if (wait > 0) {
+      deps.health.toldToWait();
       sendRateLimited(res, wait, RATE_LIMITED);
       return;
     }
     perToken.add(key);
     next();
   };
-  const inProgress = limitInProgress(ingest.maxPending, ingest.maxPendingPerToken);
+  const inProgress = limitInProgress(ingest.maxPending, ingest.maxPendingPerToken, () =>
+    deps.health.toldToWait(),
+  );
   const router = Router();
   router.post(
     '/ingest',

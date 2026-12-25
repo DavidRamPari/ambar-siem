@@ -43,6 +43,7 @@ export type {
   PipelineComponents,
   PipelineStats,
   RestoreSummary,
+  SenderState,
 } from './orchestrator.js';
 export { BACKGROUND_WORK_FAILED } from './orchestrator.js';
 export type { RuleCatalog, RuleDetail } from './rule-catalog.js';

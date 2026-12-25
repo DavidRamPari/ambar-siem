@@ -104,6 +104,7 @@ Every state-changing request (any method except `GET`, `HEAD` and `OPTIONS`) beh
 | Endpoint | Credential |
 | --- | --- |
 | `GET /api/health` | none |
+| `GET /api/metrics` | `Authorization: Bearer <token>`: `METRICS_TOKEN`; `404` while the server has none |
 | `POST /api/auth/login` | none (rate limited, lockout) |
 | `POST /api/ingest` | `Authorization: Bearer <token>`: `INGEST_TOKEN` or an active ingest token |
 | everything else, including `POST /api/ingest/upload`, `GET /api/stream` and routes added later | dashboard session; plus `X-CSRF-Token` for state-changing requests |
@@ -117,6 +118,7 @@ Without a session the API answers `401` (also for unknown paths, so it does not 
 - At most `INGEST_MAX_PENDING` (16) `/api/ingest` requests are in progress at once; the next is answered `503` with `Retry-After: 5` before its body is read. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` (4) of them, so a token that sends its bodies slowly cannot stop the other shippers; its next request is answered `429`. Shippers retry these answers.
 - `/api/ingest` accepts `Content-Encoding: gzip` and nothing else (`415`). The 5 MB limit applies to the inflated body: a small body that inflates past it is refused with `413` after 5 MB of output.
 - `LOGIN_MAX_FAILURES` (5) failed sign-ins from one client IP within `LOGIN_LOCKOUT_MINUTES` (15) lock that IP out for `LOGIN_LOCKOUT_MINUTES`, even with the right password (`429` with `Retry-After`). Locked clients cost no password work. A successful sign-in clears the count.
+- `/api/metrics` (S46) counts the requests without its token like `/api/ingest`, and refuses an address past `RATE_LIMIT_AUTH_PER_MINUTE` whatever it sends then.
 - At most 4 password checks run at once (each holds 64 MiB); more answer `503` with `Retry-After: 1`.
 - A search of events takes 20 seconds of the database at most (`422`, with what to do about it). Four run at once and forty wait; more answer `503` with `Retry-After: 5`. One whose page was closed is stopped, so searches never leave the shippers without a connection (S20).
 - Rate limit and lockout state is kept in memory, per process, and resets on restart.
@@ -229,6 +231,29 @@ With `EVENT_ARCHIVE_DIR` a day is written to a compressed file before it is remo
 - **It has no limit.** The server never removes a file of the archive. How long to keep them is up to you and to the law that applies to you, since they have addresses and names of people. After removing files by hand, tell the database, or it will offer those days: `DELETE FROM event_archives WHERE day < '2026-01-01'`.
 - **If the files are lost,** the server writes no more until the last one is back, because an empty folder is also what a disk that is not mounted leaves. When there is no way to have them back, `DELETE FROM event_archives` and it begins again.
 - **It is not a backup.** What has not left the database is not in it. Back up both.
+
+## Whether it works
+
+The page of Health says what Ámbar takes in, how long it needs, the room that is left and what is wrong (S46, [ARCHITECTURE.md](ARCHITECTURE.md) §7.7). Everybody who signs in can see it. What lasts raises an alert too, and the destinations of the notifications are told.
+
+- **A disk that fills stops everything.** With a full disk PostgreSQL takes no more events. Those who send are answered `503` and keep them, as far as they have room, and everything goes on by itself when there is room again. The alert comes when less than 5% is left, or when it will fill in a week. Set `EVENT_RETENTION_DAYS` before that.
+- **The disk is the one of the server.** When the database is in another machine, or in another disk of the same one, `DATABASE_DISK` is a folder of the right one. For another machine, watch it there.
+- **A log that nobody can read is a log that nobody watches.** A host that sends lines that are not events looks alive. The page says which log it is and why its lines are refused, so read it after each update of what writes a log.
+- **A clock that is wrong hides an attack.** Its events are looked for at another hour, and the rules that put together what several machines say do not match. Use NTP everywhere.
+- **For Prometheus,** set `METRICS_TOKEN` to something long (`openssl rand -hex 32`), and give it to nobody else. It reads the metrics and nothing more, and they have no name of a host, a person or an address.
+
+```yaml
+scrape_configs:
+  - job_name: ambar
+    scheme: https
+    metrics_path: /api/metrics
+    authorization:
+      credentials_file: /etc/prometheus/ambar.token
+    static_configs:
+      - targets: ['ambar.example.org']
+```
+
+- **Somebody else has to look at the server.** Ámbar cannot say that it is off. In Prometheus, `up == 0` says it, and `centinela_database_up == 0` that its database is. Without Prometheus, anything that asks for `GET /api/health` now and then: it answers `200` when both work.
 
 ## The inventory and the countries
 

@@ -27,6 +27,7 @@ import { createCasesHandlers, resetCasesMock } from '../features/cases/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEntitiesHandlers, resetEntitiesMock } from '../features/entities/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
+import { createHealthHandlers, resetHealthMock } from '../features/health/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
 import { createExceptionsHandlers, resetExceptionsMock } from '../features/exceptions/mocks';
 import {
@@ -104,6 +105,7 @@ export function createHandlers(getDb: () => MockDb) {
     ...createReportsHandlers(getDb),
     ...createResponseHandlers(getDb),
     ...createHostsHandlers(),
+    ...createHealthHandlers(getDb),
     ...createEntitiesHandlers(getDb),
     ...createThreatsHandlers(),
     // Before the rule of an id: `new` is not one.
@@ -259,6 +261,7 @@ export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
   resetHostsMock();
+  resetHealthMock();
   resetEntitiesMock();
   resetThreatsMock();
   resetOwnRulesMock();

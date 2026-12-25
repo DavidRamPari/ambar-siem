@@ -12,6 +12,7 @@ import type { SearchLimits } from '../../src/db/search-reader.js';
 import type { AppDeps } from '../../src/deps.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createEventArchive } from '../../src/archive/index.js';
+import { createHealth, type HealthOptions } from '../../src/health/index.js';
 import { createHunts } from '../../src/hunts.js';
 import { createIndicatorRunner, createIndicators } from '../../src/indicators/index.js';
 import { createLogger } from '../../src/logger.js';
@@ -55,6 +56,8 @@ export interface TestAppOptions {
   countries?: Countries;
   /** The clock that says who has sent something lately (S29). */
   coverageNow?: () => Date;
+  /** The clock and the disk of the server itself (S46). */
+  health?: Pick<HealthOptions, 'now' | 'readDisk'>;
 }
 
 /** The default network of connectors in tests: none. */
@@ -98,10 +101,31 @@ export function createTestApp(options: TestAppOptions) {
     publisher: hub,
     log: logger,
   });
+  const archive = createEventArchive({ pool: options.pool, dir: config.archiveDir, log: logger });
+  const connectors = createConnectors({
+    pool: options.pool,
+    pipeline,
+    secretKey: config.connectors.secretKey,
+    fetch: options.connectorFetch ?? noNetwork,
+    log: logger,
+    ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
+  });
   const deps: AppDeps = {
     config,
     logger,
     pool: options.pool,
+    health: createHealth({
+      pool: options.pool,
+      pipeline,
+      rules,
+      archive,
+      connectors,
+      retention: config.retention,
+      reorderWindowMs: config.detection.reorderWindowMs,
+      diskPath: config.databaseDisk,
+      log: logger,
+      ...options.health,
+    }),
     notifier: createNotifier({
       pool: options.pool,
       sessionSecret: config.sessionSecret,
@@ -126,16 +150,9 @@ export function createTestApp(options: TestAppOptions) {
       exceptionsOf: (id) => rules.exceptionsOf(id),
       log: logger,
     }),
-    archive: createEventArchive({ pool: options.pool, dir: config.archiveDir, log: logger }),
+    archive,
     hub,
-    connectors: createConnectors({
-      pool: options.pool,
-      pipeline,
-      secretKey: config.connectors.secretKey,
-      fetch: options.connectorFetch ?? noNetwork,
-      log: logger,
-      ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
-    }),
+    connectors,
     ...(options.countries === undefined ? {} : { countries: options.countries }),
     indicators: {
       changed: () => lookBack.changed(),

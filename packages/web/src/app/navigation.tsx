@@ -9,12 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/client';
-import { HealthBadge } from '../components/ui/HealthBadge';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { useToasts } from '../components/ui/toast-context';
 import { authKeys, useLogout, useSession } from '../features/auth/hooks';
-import { useHosts } from '../features/hosts/hooks';
+import { SystemStatus } from '../features/health/SystemStatus';
 import { LiveIndicator } from '../features/live/LiveIndicator';
 import { useSingleFlight } from '../lib/single-flight';
 import { NAV_GROUPS, useOwnGroups, type NavItem } from './nav-items';
@@ -92,20 +91,6 @@ function NavGroup({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Hosts that went quiet, linked to Hosts; nothing when every host sends. */
-export function SilentHosts() {
-  const { t } = useTranslation();
-  const hosts = useHosts();
-  const silent = hosts.data?.items.filter((host) => host.status === 'silent').length ?? 0;
-  if (silent === 0) return null;
-  return (
-    <Link to="/hosts" className="inline-flex items-center gap-2 text-small text-fg hover:underline">
-      <span aria-hidden="true" className="mx-1 size-2 shrink-0 rounded-full bg-danger" />
-      {t('app.silentHosts', { count: silent })}
-    </Link>
-  );
-}
-
 /** System status, preferences and account: the side bar's foot and the phone's "More". */
 export function RailFoot({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -113,8 +98,7 @@ export function RailFoot({ className }: { className?: string }) {
     <div className={clsx('flex flex-col gap-3', className)}>
       <FootGroup title={t('app.groups.system')}>
         <LiveIndicator />
-        <HealthBadge />
-        <SilentHosts />
+        <SystemStatus />
       </FootGroup>
       <FootGroup title={t('app.groups.display')}>
         <div className="flex flex-wrap gap-2">

@@ -22,6 +22,9 @@ export function createApp(deps: AppDeps): Express {
     pinoHttp({
       logger: deps.logger,
       autoLogging: { ignore: (req) => req.url === '/api/health' },
+      // Prometheus asks every few seconds; what is worth a line is who is refused.
+      customLogLevel: (req, res) =>
+        req.url === '/api/metrics' && res.statusCode === 200 ? 'silent' : 'info',
     }),
   );
 

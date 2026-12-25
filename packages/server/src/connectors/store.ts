@@ -152,6 +152,22 @@ export async function listConnectors(
 }
 
 /**
+ * The connectors that are on and cannot read their source, by name, and since when nothing of it
+ * has come. Without the key of the server, which is `available`, none of them can.
+ */
+export async function failingConnectors(
+  db: Queryable,
+  available: boolean,
+): Promise<{ name: string; since: Date }[]> {
+  const { rows } = await db.query<{ name: string; since: Date }>(
+    `SELECT name, coalesce(last_success_at, created_at) AS since FROM connectors
+      WHERE tenant_id = $1 AND enabled AND (failures > 0 OR NOT $2) ORDER BY name`,
+    [DEFAULT_TENANT_ID, available],
+  );
+  return rows;
+}
+
+/**
  * What names a connector, read without its settings: enough to remove one whose row
  * cannot be read, and to say in the audit log what was removed.
  */

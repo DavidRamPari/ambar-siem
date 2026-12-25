@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { isDatabaseAway } from '../db/away.js';
 import type { Logger } from '../logger.js';
 import { HttpError, problem, sendProblem, zodFieldErrors } from './problem.js';
 
@@ -18,12 +19,19 @@ const BODY_ERROR_DETAILS: Record<string, string> = {
   'charset.unsupported': 'Unsupported charset',
 };
 
+/** Long enough for a database that starts again, and short for whoever is waiting to send. */
+const AWAY_RETRY_AFTER_SECONDS = 10;
+
 /** `404` problem for any route nobody handled. */
 export const notFoundHandler: RequestHandler = (req, res) => {
   sendProblem(res, problem(404, `No route for ${req.method} ${req.path}`));
 };
 
-/** Renders every error as problem+json; server errors never leak internals to the client. */
+/**
+ * Renders every error as problem+json; server errors never leak internals to the client. While the
+ * database cannot be used, whoever asks is told to come back: a shipper keeps its events then, and
+ * some of them drop what was answered with a `500`.
+ */
 export function createErrorHandler(logger: Logger): ErrorRequestHandler {
   return (err: unknown, req, res, next) => {
     if (res.headersSent) {
@@ -44,6 +52,17 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       const detail =
         clientError.type === undefined ? undefined : BODY_ERROR_DETAILS[clientError.type];
       sendProblem(res, problem(clientError.status, detail));
+      return;
+    }
+    if (isDatabaseAway(err)) {
+      logger.error({ err, method: req.method, path: req.path }, 'the database cannot be used');
+      res.set('Retry-After', String(AWAY_RETRY_AFTER_SECONDS));
+      sendProblem(
+        res,
+        problem(503, 'The database cannot be used now; try again later', [
+          { path: 'database', message: 'cannot be used now' },
+        ]),
+      );
       return;
     }
     logger.error({ err, method: req.method, path: req.path }, 'unhandled error');

@@ -1,0 +1,123 @@
+/**
+ * Four monitors about Ámbar itself (S46, ARCHITECTURE §7.1): its disk is about to fill, more
+ * arrives than it can take, most of what a host sends is lost, and what a host sends says another
+ * hour. What each one looks at is written down each minute with its sample (health/signs.ts), so
+ * when it began is known also after the server starts again, and there is one alert for each time
+ * that it happens.
+ */
+import type { MonitorMeta } from '@centinela/shared';
+import {
+  DISK_LOW_SIGN,
+  INGEST_BUSY_SIGN,
+  LATE_SIGN,
+  readSign,
+  UNREAD_SIGN,
+} from '../health/signs.js';
+import type { SignSince } from '../health/store.js';
+import type { AlertCandidate } from '../pipeline/types.js';
+import { monitorRuleInfo } from './rule-info.js';
+
+const MINUTE_MS = 60_000;
+// They are about Ámbar and not about what somebody did.
+const NO_ATTACK = { techniques: [], tactics: [] };
+
+export const DISK_LOW: MonitorMeta = {
+  id: 'centinela-disk-low',
+  level: 'high',
+  title: {
+    en: 'The disk of Ámbar is about to fill',
+    es: 'El disco de Ámbar está por llenarse',
+  },
+  description: {
+    en: 'There is little room left in the disk, or what there is will not last a week if the database goes on growing as it did in the last seven days. When it is full no more events are stored and no alert is raised. The Health page says how much is left and how fast it goes. Keep fewer days of events, put the archive in another disk, or give it a bigger one.',
+    es: 'Queda poco espacio en el disco, o el que hay no alcanza para una semana si la base de datos sigue creciendo como en los últimos siete días. Cuando se llena ya no se guarda ningún evento ni sale ninguna alerta. La página Estado dice cuánto queda y a qué ritmo se va. Guarda menos días de eventos, pon el archivo en otro disco o usa uno más grande.',
+  },
+  ...NO_ATTACK,
+};
+
+export const INGEST_BUSY: MonitorMeta = {
+  id: 'centinela-ingest-busy',
+  level: 'medium',
+  title: {
+    en: 'More events arrive than Ámbar can take',
+    es: 'Llegan más eventos de los que Ámbar puede recibir',
+  },
+  description: {
+    en: 'For an hour Ámbar has been telling those who send to wait. They keep what they could not send, so the alerts come late, and what they do not have room to keep is lost. One host may be sending much more than usual, which can also be somebody who wants to hide among the noise. The Hosts page says how much each one sends. If it is all of them, Ámbar needs a faster machine, or higher limits for each token.',
+    es: 'Desde hace una hora Ámbar les dice a los que envían que esperen. Guardan lo que no pudieron enviar, así que las alertas llegan tarde, y lo que no les cabe se pierde. Puede que un host envíe mucho más de lo normal, y también eso puede ser alguien que quiere esconderse entre el ruido. La página Hosts dice cuánto envía cada uno. Si son todos, Ámbar necesita una máquina más rápida, o límites más altos por token.',
+  },
+  ...NO_ATTACK,
+};
+
+export const LINES_UNREAD: MonitorMeta = {
+  id: 'centinela-lines-unread',
+  level: 'medium',
+  title: {
+    en: 'Most of what a host sends cannot be read',
+    es: 'No se puede leer la mayoría de lo que envía un host',
+  },
+  description: {
+    en: 'This host sends, but Ámbar cannot make events of more than half of its lines, so no rule sees them. The format of its log may have changed with an update, its clock may be wrong, or its token may not be for that host. The Health page says which log it is and why its lines are refused.',
+    es: 'Este host envía, pero Ámbar no puede sacar eventos de más de la mitad de sus líneas, así que ninguna regla las ve. El formato de su log pudo cambiar con una actualización, su reloj puede estar mal o su token puede no ser para ese host. La página Estado dice qué log es y por qué se rechazan sus líneas.',
+  },
+  ...NO_ATTACK,
+};
+
+export const HOST_LATE: MonitorMeta = {
+  id: 'centinela-host-late',
+  level: 'medium',
+  title: {
+    en: 'The events of a host say another hour',
+    es: 'Los eventos de un host dicen otra hora',
+  },
+  description: {
+    en: 'For an hour the events of this host have come with an hour that is far from the one at which they arrive. If it is sending what it kept while it had no network, it will catch up by itself. If the difference is always the same, its clock or its time zone is wrong: its events appear where nobody looks for them, and the rules that put together what several machines say do not match. The Health page says by how much.',
+    es: 'Desde hace una hora los eventos de este host llegan con una hora muy distinta de la que es cuando llegan. Si está enviando lo que guardó mientras no tenía red, se pondrá al día solo. Si la diferencia es siempre la misma, su reloj o su zona horaria están mal: sus eventos aparecen donde nadie los busca, y las reglas que juntan lo que dicen varias máquinas no coinciden. La página Estado dice cuánta es.',
+  },
+  ...NO_ATTACK,
+};
+
+/**
+ * The monitor of each sign, and how many minutes it has to last: what passes by itself is not worth
+ * an alert.
+ */
+const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = new Map([
+  [DISK_LOW_SIGN, { meta: DISK_LOW, minutes: 10 }],
+  [INGEST_BUSY_SIGN, { meta: INGEST_BUSY, minutes: 60 }],
+  [UNREAD_SIGN, { meta: LINES_UNREAD, minutes: 30 }],
+  [LATE_SIGN, { meta: HOST_LATE, minutes: 60 }],
+]);
+
+/**
+ * A candidate for each sign that has lasted long enough and has no alert yet. `lastRaised` is when
+ * an alert last said so of each dedup key: what began before has its alert.
+ */
+export function ownSignCandidates(
+  signs: readonly SignSince[],
+  lastRaised: ReadonlyMap<string, Date>,
+  now: Date,
+): AlertCandidate[] {
+  return signs.flatMap(({ sign, since }) => {
+    const { name, log } = readSign(sign);
+    const monitor = MONITOR_OF.get(name);
+    if (monitor === undefined) return [];
+    if (now.getTime() - since.getTime() < monitor.minutes * MINUTE_MS) return [];
+    const { meta } = monitor;
+    const host = log?.host ?? null;
+    const dedupKey = log === null ? meta.id : `${meta.id}|${log.source}|${log.host}`;
+    const raised = lastRaised.get(dedupKey);
+    if (raised !== undefined && raised >= since) return [];
+    return [
+      {
+        rule: monitorRuleInfo(meta),
+        dedupKey,
+        groupKey: host,
+        eventIds: [],
+        firstSeen: since.toISOString(),
+        lastSeen: now.toISOString(),
+        host,
+        entities: { ips: [], users: [], hosts: host === null ? [] : [host] },
+      },
+    ];
+  });
+}

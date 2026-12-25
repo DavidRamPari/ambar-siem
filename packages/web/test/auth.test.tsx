@@ -227,6 +227,28 @@ describe('sign-in flow', () => {
     );
   });
 
+  it('tells a server that is busy from a database that does not answer (S46)', async () => {
+    const user = userEvent.setup();
+    let errors: { path: string; message: string }[] = [];
+    server.use(
+      http.post('/api/auth/login', () =>
+        HttpResponse.json(
+          { type: 'about:blank', title: 'Service Unavailable', status: 503, errors },
+          { status: 503, headers: { 'Retry-After': '10' } },
+        ),
+      ),
+    );
+    renderApp({ path: '/login', language: 'en', auth: 'signed-out' });
+    await user.type(await screen.findByLabelText('User name'), 'admin');
+    await user.type(screen.getByLabelText('Password'), 'a password');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Sign-in is busy. Try again in a moment.')).toBeInTheDocument();
+    errors = [{ path: 'database', message: 'cannot be used now' }];
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    const alert = await screen.findByText('The database does not answer');
+    expect(alert.closest('[role=alert]')).toHaveTextContent('try again in 10 seconds');
+  });
+
   it('ignores a ?next= that leaves the dashboard', async () => {
     const user = userEvent.setup();
     const { router } = renderApp({
