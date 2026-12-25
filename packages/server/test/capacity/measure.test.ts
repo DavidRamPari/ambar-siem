@@ -161,7 +161,8 @@ describe('a loaded database', () => {
     const picks = await pickValues(db.pool, now);
     const context = { now, start: new Date(START_MS), picks, rules };
     const statements: Record<string, readonly [number, number]> = {
-      overview: [7, 7],
+      // One more to know which days are counted, and another one in their transaction (S53).
+      overview: [6, 8],
       hunt: [0, 0],
     };
     for (const search of SEARCHES) {

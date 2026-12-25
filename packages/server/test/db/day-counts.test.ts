@@ -48,7 +48,7 @@ const event = (ms: number, overrides: Partial<NormalizedEvent> = {}): Normalized
   const ts = new Date(ms).toISOString();
   return testEvent({ id: uuidv7({ msecs: ms }), ts, ingestedAt: ts, ...overrides });
 };
-const store = (events: readonly NormalizedEvent[]) =>
+const store = (events: NormalizedEvent[]) =>
   createEventStore(db.pool, createEventDays(db.pool)).insertMany(events);
 const countAll = async () => {
   for (const startMs of await daysToCount(db.pool, NOW)) await countDay(db.pool, startMs, NOW);

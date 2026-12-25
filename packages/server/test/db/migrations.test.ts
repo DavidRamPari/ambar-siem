@@ -654,7 +654,7 @@ describe('migration 011 (S19b): each value once', () => {
 });
 
 /** With the store of this version, which takes away counts that only migration 032 brings. */
-async function storeBefore({ pool }: TestDatabase, events: readonly NormalizedEvent[]) {
+async function storeBefore({ pool }: TestDatabase, events: NormalizedEvent[]) {
   await pool.query('CREATE TABLE event_day_counts (day date)');
   await createEventStore(pool).insertMany(events);
   await pool.query('DROP TABLE event_day_counts');
@@ -800,7 +800,7 @@ describe('migration 014 (S20b): smaller events', () => {
     // A list of events has none without a host, an action or the name of its user.
     const named = ({ host, action, user }: NormalizedEvent) => host && action && user !== '';
     events.push(...[...confusingEvents(2000)].filter(named));
-    await storeBefore(db, events);
+    await createEventStore(db.pool).insertMany(events);
     const everything = { from: new Date(0), to: new Date('2030-01-01'), limit: events.length };
     const stored = async () => (await listEvents(db.pool, everything)).items;
     const before = await stored();
