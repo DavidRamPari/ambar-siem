@@ -246,7 +246,8 @@ function checkHeader(
   else if (ownId !== undefined && id.toLowerCase() !== ownId.toLowerCase()) {
     findings.error('id-changed', ['id'], ownId);
   } else {
-    const other = ruleSet.rule(id);
+    // Also when it is how another rule is called: whoever names that one would get this one.
+    const other = ruleSet.named(id);
     if (other && !isOwn(other)) findings.error('id-taken', ['id'], other.meta.title);
   }
 
@@ -256,11 +257,10 @@ function checkHeader(
     findings.error('level', ['level'], level, suggest(level, LEVELS));
   }
 
+  // The name of another rule, or its id, which is how a correlation can refer to it too.
   const name = textOf(doc['name']);
   const named = name === null ? undefined : ruleSet.named(name);
-  if (named?.meta.name === name && named && !isOwn(named)) {
-    findings.error('name-taken', ['name'], named.meta.title);
-  }
+  if (named && !isOwn(named)) findings.error('name-taken', ['name'], named.meta.title);
 
   const status = textOf(doc['status'])?.toLowerCase();
   if (status === 'deprecated' || status === 'unsupported') {

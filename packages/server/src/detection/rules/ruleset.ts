@@ -127,8 +127,9 @@ class Names {
     return this.byName.get(name);
   }
 
+  /** An id first, as pySigma: a rule that is called as the id of another does not take its place. */
   find(ref: string): RuleRecord | undefined {
-    return this.name(ref) ?? this.id(ref);
+    return this.id(ref) ?? this.name(ref);
   }
 }
 

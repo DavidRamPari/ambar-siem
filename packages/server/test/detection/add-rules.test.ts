@@ -116,6 +116,24 @@ describe('addRules', () => {
     expect(compiled?.kind === 'correlation' && compiled.refs).toEqual([FAIL]);
   });
 
+  it('counts the rule that a correlation names by its id, whatever another one is called', () => {
+    // pySigma looks for an id first. A rule called as the id of another one would take its place.
+    const added = addRules(base(), [
+      own(
+        uuid(7),
+        sigmaRule({ id: uuid(7), name: FAIL, title: 'Called as it', detection: failure }),
+      ),
+      own(
+        uuid(8),
+        correlationRule({ id: uuid(8), name: 'burst', correlation: burst({ rules: [FAIL] }) }),
+      ),
+    ]);
+    const compiled = added.rule(uuid(8))?.compiled;
+    expect(compiled?.kind === 'correlation' && compiled.refs).toEqual([FAIL]);
+    expect(added.named(FAIL)?.meta.id).toBe(FAIL);
+    expect(added.named('fail')?.meta.id).toBe(FAIL);
+  });
+
   it('says what it could not read', () => {
     const added = addRules(base(), [own(uuid(7), 'title: [')]);
     expect(added.rules).toHaveLength(2);

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkRule, fieldsFor, logsourceIn } from '../../src/detection/check.js';
-import { loadRuleSet, type RuleSet } from '../../src/detection/index.js';
+import { addRules, loadRuleSet, type RuleSet } from '../../src/detection/index.js';
 import { repoRoot } from '../../src/paths.js';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -261,6 +261,25 @@ describe('checking a rule', () => {
     expect(problems(text).map(({ code }) => code)).toEqual(['id-taken']);
     expect(problems(text, OTHER)).toEqual([]);
     expect(problems(GOOD, OTHER).map(short)).toEqual([['id-changed', 2, OTHER, null]]);
+  });
+
+  it('does not take the id of another rule for its name, nor a name for its id', () => {
+    // A correlation that names a rule by its id would count this one in its place.
+    const other = ruleSet.rule(OTHER)?.meta.title ?? null;
+    const named = put('status: experimental', `name: ${OTHER}`);
+    expect(problems(named).map(short)).toEqual([['name-taken', 3, other, null]]);
+    // Its own id is a name like any other.
+    expect(problems(put('status: experimental', `name: ${ID}`))).toEqual([]);
+    expect(problems(put(ID, OTHER, named), OTHER)).toEqual([]);
+    // The other way round: an id that is how somebody already called a rule.
+    const called = '22222222-2222-4222-8222-222222222222';
+    const first = {
+      relPath: `own/${ID}.yml`,
+      text: put('status: experimental', `name: ${called}`),
+    };
+    const withIt = addRules(ruleSet, [first]);
+    const taken = checkRule(put(ID, called), { ruleSet: withIt }).problems;
+    expect(taken.map(short)).toEqual([['id-taken', 2, 'Encoded PowerShell', null]]);
   });
 
   it('knows what a part of a date can be', () => {
