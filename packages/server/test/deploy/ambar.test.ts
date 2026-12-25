@@ -459,10 +459,15 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
         execFileSync('tar', ['-cf', join(copy, file), '-C', was, ...what]);
       tar('settings.tar', '.env', 'authority/ca.crt');
       tar('certificates.tar', 'caddy');
-      await writeFile(join(copy, 'files.sha256'), '');
       await writeFile(join(copy, 'migration'), `${migration}\n`);
+      summed(copy);
       return from;
     }
+    /** Writes down what the files of a copy are, as whoever takes it does, or whoever changes it. */
+    const summed = (copy: string) =>
+      execFileSync('sh', ['-c', 'sha256sum settings.tar certificates.tar migration >files.sha256'], {
+        cwd: copy,
+      });
     /** What was done with the containers, in its order. */
     const steps = async () =>
       (await calls()).flatMap((call) => {
@@ -599,6 +604,25 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect(done.indexOf('stop proxy web server backup')).toBeGreaterThan(0);
     });
 
+    it('looks at the files of a copy before it changes anything of this machine', async () => {
+      await install();
+      const before = await settings();
+      const from = await copied();
+      const done = (await steps()).length;
+      // A disk changed one of them. The settings and the certificates of the copy were put here
+      // first, and only then did the container of the copies say that it was not whole.
+      await writeFile(join(from, 'copies', '20261224T080000Z', 'certificates.tar'), 'another');
+      const { code, out } = await ambar(['restore', from, '--replace']);
+      expect(code).toBe(1);
+      expect(out).toContain('certificates.tar: FAILED');
+      expect(out).toContain('is not as it was written, and nothing was changed here');
+      expect(await settings()).toEqual(before);
+      expect(await exists('.env.before-restore')).toBe(false);
+      // Nothing was stopped, and the proxy was given nothing.
+      expect((await steps()).slice(done)).toEqual([]);
+      expect(await exists(join('..', 'fake', 'given'))).toBe(false);
+    });
+
     it('does not start with a database that could not be brought back', async () => {
       const from = await copied();
       await write('bad-copy', '');
@@ -651,6 +675,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       await symlink('/etc/passwd', join(evil, 'certificate', 'key.pem'));
       const settingsOfCopy = join(from, 'copies', '20261224T080000Z', 'settings.tar');
       execFileSync('tar', ['-P', '-cf', settingsOfCopy, '-C', evil, '.env', odd]);
+      summed(join(from, 'copies', '20261224T080000Z'));
       const { code, out } = await ambar(['restore', from]);
       expect(out).toContain('has something that Ámbar did not put there');
       expect(code).toBe(1);
@@ -667,6 +692,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       const withSettings = async (text: string) => {
         await writeFile(join(was, '.env'), text);
         execFileSync('tar', ['-cf', settingsOfCopy, '-C', was, '.env']);
+        summed(join(from, 'copies', '20261224T080000Z'));
         const { out } = await ambar(['restore', from, '--replace'], 'es_PE.UTF-8');
         return { out, text: await readFile(join(folder, 'deploy', '.env'), 'utf8') };
       };

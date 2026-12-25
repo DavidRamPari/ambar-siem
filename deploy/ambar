@@ -624,6 +624,11 @@ restore_ambar() {
   has_only_settings "$SETTINGS_OF_COPY" || fail \
     "settings.tar of that copy has something that Ámbar did not put there. Somebody else can write in that folder." \
     "settings.tar de esa copia tiene algo que Ámbar no puso ahí. Alguien más puede escribir en esa carpeta."
+  # A file that its disk changed is found now, and not after the settings and the certificates of
+  # this machine are those of the copy: the container that brings it back looks at them last.
+  (cd "$copy" && sha256sum --check --quiet files.sha256) >&2 || fail \
+    "A file of that copy is not as it was written, and nothing was changed here. The other copies are in $folder/copies: ./deploy/ambar restore $folder --copy <name>" \
+    "Un archivo de esa copia no está como se escribió, y aquí no se cambió nada. Las otras copias están en $folder/copies: ./deploy/ambar restore $folder --copy <nombre>"
 
   if [ -n "$installed" ]; then
     if [ -z "$replace" ]; then
