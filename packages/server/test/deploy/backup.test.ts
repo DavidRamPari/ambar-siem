@@ -1,11 +1,12 @@
 /**
  * `deploy/backup.sh` (S45) with a real PostgreSQL: what a copy has, that it comes back the same,
  * that a day that did not change is not written again, and what it says when something is wrong.
- * It needs the programs of the server of PostgreSQL, which GitHub's machines have.
+ * It needs the programs of the server of PostgreSQL, which GitHub's machines have. They are of the
+ * version of the database, as they are in the containers.
  */
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -26,16 +27,10 @@ import { createEventDay, isLockFailure, startOfDay } from '../../src/db/event-da
 import { createEventStore } from '../../src/db/events-write.js';
 import { runMigrations } from '../../src/db/migrate.js';
 import { repoRoot } from '../../src/paths.js';
-import { testDatabaseUrl } from '../helpers/db.js';
+import { POSTGRES_BIN as BIN, startPostgres, type OwnPostgres } from '../helpers/postgres.js';
 import { HOUR, testEvent } from '../helpers/seed.js';
 
 const DAY = 24 * HOUR;
-const VERSIONS = '/usr/lib/postgresql';
-const BIN = existsSync(VERSIONS)
-  ? readdirSync(VERSIONS)
-      .map((version) => join(VERSIONS, version, 'bin'))
-      .findLast((folder) => existsSync(join(folder, 'initdb')))
-  : undefined;
 
 /** Every row of every table, but those that say how the copies went. */
 const EVERYTHING = `SELECT c.relname AS name FROM pg_class c
@@ -43,18 +38,18 @@ const EVERYTHING = `SELECT c.relname AS name FROM pg_class c
 
 // Each copy starts a PostgreSQL and stops it, some seconds of work, and a test takes several.
 describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () => {
-  const url = new URL(testDatabaseUrl());
   const name = `backup_${randomBytes(6).toString('hex')}`;
   const back = `${name}_back`;
+  let postgres: OwnPostgres;
   const databaseUrl = (database: string) =>
-    Object.assign(new URL(url), { pathname: database }).href;
+    Object.assign(new URL(postgres.url), { pathname: database }).href;
   let folder: string;
   let copies: string;
   let events: string;
   let pool: pg.Pool;
 
   const asAdministrator = async (sql: string) => {
-    const client = new pg.Client({ connectionString: url.href });
+    const client = new pg.Client({ connectionString: postgres.url.href });
     await client.connect();
     await client.query(sql).finally(() => client.end());
   };
@@ -80,10 +75,9 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
     PATH: `${BIN ?? ''}:/usr/bin:/bin`,
     HOME: folder,
     TMPDIR: folder,
-    PGHOST: url.hostname,
-    PGPORT: url.port || '5432',
-    PGUSER: decodeURIComponent(url.username),
-    PGPASSWORD: decodeURIComponent(url.password),
+    PGHOST: postgres.url.hostname,
+    PGPORT: postgres.url.port,
+    PGUSER: postgres.url.username,
     PGDATABASE: name,
     BACKUP_FOLDER: join(folder, 'folder'),
     BACKUP_TRIAL: join(folder, 'trial'),
@@ -136,6 +130,7 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
     await writeFile(join(folder, 'deploy', 'compose.yml'), 'not a setting');
     await writeFile(join(folder, 'deploy', 'authority', 'ca.crt'), 'its authority');
     await writeFile(join(folder, 'proxy', 'caddy', 'root.key'), 'its key');
+    postgres = await startPostgres(folder);
     await asAdministrator(`CREATE DATABASE ${name}`);
     await runMigrations({ databaseUrl: databaseUrl(name) });
     pool = new pg.Pool({ connectionString: databaseUrl(name), max: 2 });
@@ -147,8 +142,7 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
   });
   afterAll(async () => {
     await pool.end();
-    await asAdministrator(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-    await asAdministrator(`DROP DATABASE IF EXISTS ${back} WITH (FORCE)`);
+    await postgres.stop();
     await rm(folder, { recursive: true, force: true });
   });
 
