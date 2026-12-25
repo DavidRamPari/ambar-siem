@@ -98,7 +98,6 @@ export interface SignInAccount {
   temporaryUntil: Date | null;
   /** The sealed secret of its codes; null without a second factor. */
   secondFactor: Buffer | null;
-  codeLockedUntil: Date | null;
   disabled: boolean;
 }
 
@@ -128,11 +127,10 @@ async function signInAccount(
     password_version: number;
     temporary_until: Date | null;
     second_factor: Buffer | null;
-    code_locked_until: Date | null;
     disabled_at: Date | null;
   }>(
     `SELECT id, username, origin, password_hash, password_version, temporary_until, second_factor,
-            code_locked_until, disabled_at
+            disabled_at
        FROM accounts WHERE tenant_id = $1 AND ${condition}`,
     [DEFAULT_TENANT_ID, value],
   );
@@ -146,7 +144,6 @@ async function signInAccount(
     passwordVersion: row.password_version,
     temporaryUntil: row.temporary_until,
     secondFactor: row.second_factor,
-    codeLockedUntil: row.code_locked_until,
     disabled: row.disabled_at !== null,
   };
 }
@@ -363,15 +360,19 @@ export async function takeStep(db: Queryable, id: string, step: number): Promise
 }
 
 /**
- * Counts a wrong code. Whoever types them knows the password, so it is counted for the account
- * and not for the address: each `max` in a row it has to wait, twice as long each time.
+ * Spends a try of the account at a code, which counts as a wrong one until `takeStep` says that
+ * it was right: that way as many sent at once are no more tries than one after another. Whoever
+ * types them knows the password, so they are counted for the account and not for the address:
+ * after each `max` in a row it has to wait, twice as long each time.
+ *
+ * Null when the code can be compared, or for how many milliseconds none can.
  */
-export async function recordWrongCode(
+export async function spendCodeTry(
   db: Queryable,
   id: string,
   { max, lockMs }: { max: number; lockMs: number },
-): Promise<void> {
-  await db.query(
+): Promise<number | null> {
+  const { rowCount } = await db.query(
     `UPDATE accounts
         SET code_failures = code_failures + 1,
             code_locked_until = CASE WHEN (code_failures + 1) % $3 = 0
@@ -379,9 +380,17 @@ export async function recordWrongCode(
                 * power(2, least((code_failures + 1) / $3 - 1, 20)), $5::double precision)
                 * interval '1 millisecond'
               ELSE code_locked_until END
-      WHERE tenant_id = $1 AND id = $2`,
+      WHERE tenant_id = $1 AND id = $2
+        AND (code_locked_until IS NULL OR code_locked_until <= now())`,
     [DEFAULT_TENANT_ID, id, max, lockMs, MAX_CODE_LOCK_MS],
   );
+  if (rowCount === 1) return null;
+  const { rows } = await db.query<{ ms: number | null }>(
+    `SELECT extract(epoch FROM code_locked_until - now())::float8 * 1000 AS ms
+       FROM accounts WHERE tenant_id = $1 AND id = $2`,
+    [DEFAULT_TENANT_ID, id],
+  );
+  return Math.max(0, rows[0]?.ms ?? 0);
 }
 
 export async function recordSignIn(db: Queryable, id: string): Promise<void> {
