@@ -1,0 +1,140 @@
+# Ámbar for an organization (docs/INSTALL.md). `./deploy/ambar install` writes deploy/.env and
+# starts this. Only the two ports of the proxy are open; the database has no way out.
+name: ambar
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  # Docker keeps what a container writes without end unless it is told how much.
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '5'
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:16
+    # Room in the lock table for searches over a year of days (docs/ARCHITECTURE.md §8.5).
+    command: ['postgres', '-c', 'max_locks_per_transaction=512']
+    # The 64 MB of Docker are not enough for a search over many days (docs/CAPACITY.md).
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: ambar
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?run ./deploy/ambar install first}
+      POSTGRES_DB: ambar
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [data]
+    stop_grace_period: 1m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ambar -d ambar']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  server:
+    <<: *service
+    image: ambar-server
+    build:
+      context: ..
+      dockerfile: packages/server/Dockerfile
+    read_only: true
+    tmpfs: ['/tmp']
+    cap_drop: [ALL]
+    # Everything of .env.example can be written in deploy/.env. What is under `environment` is
+    # what this stack decides.
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgres://ambar:${DATABASE_PASSWORD}@postgres:5432/ambar
+      # The proxy and the web server, in that order.
+      TRUST_PROXY: '2'
+      COUNTRY_DATABASE: /var/lib/centinela/countries/countries.mmdb
+      # A folder of this machine, or nothing: then the days that leave the database are gone.
+      EVENT_ARCHIVE_DIR: ${EVENT_ARCHIVE_DIR:+/var/lib/centinela/archive}
+      HTTPS_CA_FILE: ${HTTPS_CA_FILE:-}
+    volumes:
+      - ${EVENT_ARCHIVE_DIR:-archive}:/var/lib/centinela/archive
+      - countries:/var/lib/centinela/countries
+      - ./authority:/run/authority:ro
+    # Apply pending migrations, then start the API.
+    command:
+      [
+        'sh',
+        '-c',
+        'node packages/server/dist/db/cli/migrate.js && exec node packages/server/dist/index.js',
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data, outside]
+    # It writes down where the detector is before it stops.
+    stop_grace_period: 1m
+    # Until it answers once it may be migrating stored events, which takes minutes.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      start_period: 1h
+      retries: 12
+
+  web:
+    <<: *service
+    image: ambar-web
+    build:
+      context: ..
+      dockerfile: packages/web/Dockerfile
+    cap_drop: [ALL]
+    environment:
+      API_UPSTREAM: http://server:3000
+    depends_on:
+      server:
+        condition: service_healthy
+    networks: [outside]
+
+  # HTTPS, with the certificate that the installer was told (caddy/certificates).
+  proxy:
+    <<: *service
+    image: caddy:2
+    read_only: true
+    tmpfs: ['/config', '/tmp']
+    cap_drop: [ALL]
+    # The two ports, and a key that only whoever installed this can read.
+    cap_add: [NET_BIND_SERVICE, DAC_READ_SEARCH]
+    environment:
+      AMBAR_HOST: ${AMBAR_HOST:?run ./deploy/ambar install first}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+      CERTIFICATE: ${CERTIFICATE:?run ./deploy/ambar install first}
+      # What its files are, so that others mean another container (deploy/ambar).
+      CONFIGURATION: ${PROXY_CONFIGURATION:-}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./certificate:/certificate:ro
+      - proxy:/data
+    depends_on: [web]
+    networks: [outside]
+
+networks:
+  # Nothing in it can reach the Internet, and nobody outside can reach it.
+  data:
+    internal: true
+  outside:
+
+volumes:
+  database:
+  archive:
+  countries:
+  # The authority of the installation and the certificates.
+  proxy:

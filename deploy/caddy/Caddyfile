@@ -1,0 +1,25 @@
+# HTTPS for Ámbar. The name, or the address, the port and the kind of certificate come from
+# deploy/.env.
+{
+	admin off
+	# Nobody asks this container to trust its own authority.
+	skip_install_trust
+	# Whoever opens an address instead of a name does not say which certificate it wants.
+	default_sni {$AMBAR_HOST}
+	# The ones of Caddy do not know the port that this machine has for HTTPS.
+	auto_https disable_redirects
+}
+
+# Whoever writes any name or address of this machine without https:// ends in the right one.
+http:// {
+	redir https://{$AMBAR_HOST}:{$HTTPS_PORT}{uri} 308
+}
+
+https://{$AMBAR_HOST} {
+	import certificates/{$CERTIFICATE}.caddy
+	# A browser remembers it for every port of the name. With another port than 443 there are more
+	# things in this machine, and some of them may have no HTTPS.
+	@alone expression `"{$HTTPS_PORT}" == "443"`
+	header @alone Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080
+}
