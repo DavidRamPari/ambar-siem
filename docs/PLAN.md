@@ -1097,3 +1097,35 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S33.** Telling somebody about a case, and a second person who agrees with an exception (S34); files in a case and its report (S35); the steps of a playbook as tasks (S36).
+
+---
+
+## S34 — Notifications
+
+**Depends on.** S33 for the cases, S32 for who can change them, S28 for the hosts of the summary, and S50 for the design ([decisions/S34.md](decisions/S34.md)).
+
+**Owns.** `destinations.ts` in `packages/shared/src/`; `notify/`, `routes/destinations.ts`, `monitors/notices-stuck.ts` and migration 024 in `packages/server/`; `features/notifications/` in the dashboard; `docs/decisions/S34.md`; and §7.4 and §8.15 of the architecture.
+
+**Goal.** Nobody has to keep the dashboard open to know that something happened.
+
+**Build.**
+
+1. Destinations of five kinds: email, Slack, Microsoft Teams, Telegram and a signed webhook, each in English or in Spanish.
+2. What each one is told: new alerts from a level up, what happens to the cases, and a summary of the day; at any hour or in working hours.
+3. A queue that is written with the alert, messages that are made once, and tries that do not end.
+4. A page that says of each destination what it is told, when, and whether it arrives, with a test and the last messages.
+5. An alert when one has failed for an hour.
+
+**Acceptance.**
+
+- With the destination down, a notification is tried again and is neither lost nor repeated, also when the server stops in the middle.
+- An attack that raises several alerts is one message, and a critical alert goes out in seconds whatever else is waiting.
+- What cannot be told outside of the working hours is told when they begin, without what somebody has looked at.
+- Nothing with which somebody could send is in an answer, in the log or in the audit log.
+- What others wrote, such as the name of a host, is text in every kind: no link, no mention, no format, no other header.
+- The server does not connect to the addresses where the providers of clouds answer, and follows no redirect.
+- Only administrators change a destination, and each change is in the audit log.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S34.** A second person who agrees with an exception (S35); telling a person that they have a case, and passkeys (S40); taking an alert from the chat.
