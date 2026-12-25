@@ -100,6 +100,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     });
     await mkdir(join(folder, 'packages', 'server'), { recursive: true });
     await cp(migrationsDir, join(folder, 'packages', 'server', 'migrations'), { recursive: true });
+    await cp(join(repoRoot, '.env.example'), join(folder, '.env.example'));
     await cp(join(folder, 'deploy', 'caddy'), fake, { recursive: true });
     await write('docker', FAKE_DOCKER, 0o755);
     await write('curl', FAKE_CURL, 0o755);
@@ -601,6 +602,45 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect(code).toBe(1);
       expect(await exists('.env')).toBe(false);
       expect(await readFile(join(folder, 'deploy', 'ambar'), 'utf8')).not.toContain('evil');
+    });
+
+    it('takes from its settings only what Ámbar knows', async () => {
+      await install();
+      const own = await settings();
+      const from = await copied();
+      const was = join(folder, 'was');
+      const settingsOfCopy = join(from, 'copies', '20261224T080000Z', 'settings.tar');
+      const withSettings = async (text: string) => {
+        await writeFile(join(was, '.env'), text);
+        execFileSync('tar', ['-cf', settingsOfCopy, '-C', was, '.env']);
+        const { out } = await ambar(['restore', from, '--replace'], 'es_PE.UTF-8');
+        return { out, text: await readFile(join(folder, 'deploy', '.env'), 'utf8') };
+      };
+      // All that the installer writes, and what somebody can add to it.
+      const text = await readFile(join(folder, 'deploy', '.env'), 'utf8');
+      const added = `${text}SIGN_IN_NAME="Our provider"\nLOG_LEVEL='debug'\n`;
+      const whole = await withSettings(added);
+      expect(whole.out).not.toContain('se dejó fuera');
+      expect(whole.text).toBe(added);
+      expect(await settings()).toMatchObject(own);
+
+      // Node runs what NODE_OPTIONS says, so whoever can write in that folder would run it.
+      const evil = [
+        'NODE_OPTIONS=--import=data:text/javascript,evil()',
+        '  NODE_OPTIONS=evil',
+        'export NODE_OPTIONS=evil',
+        'NODE_OPTIONS: evil',
+        'SIGN_IN_NAME="a',
+        '#" NODE_OPTIONS=evil',
+        'LOG_LEVEL="a" NODE_OPTIONS=evil',
+        "LOG_LEVEL='a' NODE_OPTIONS=evil",
+        '\u001b[2Jevil=1',
+      ];
+      const { out, text: left } = await withSettings(`${evil.join('\n')}\n${text}`);
+      expect(out).toContain('tenían algo que no es de Ámbar, y se dejó fuera: NODE_OPTIONS,');
+      expect(out).not.toContain('\u001b[2J');
+      // What is left of it is a comment.
+      expect(left).toBe(`#" NODE_OPTIONS=evil\n${text}`);
     });
 
     it('says what is missing to bring one back', async () => {
