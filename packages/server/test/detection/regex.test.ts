@@ -2,6 +2,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { MAX_MATCH_LENGTH } from '../../src/detection/event-view.js';
+import {
+  CATEGORIES,
+  charactersCalled,
+  LAST_CODE,
+  SCRIPTS,
+} from '../../src/detection/sigma/characters.js';
 import { UnsupportedRuleError } from '../../src/detection/errors.js';
 import { loadRuleSet } from '../../src/detection/index.js';
 import { planModifiers, splitDetectionKey } from '../../src/detection/sigma/modifiers.js';
@@ -152,6 +158,10 @@ describe('the syntax', () => {
     ['x[z-a]', 'z-a'],
     ['[[:nada:]]', '[:nada:]'],
     ['\\p{Nada}', '\\p{Nada}'],
+    // A script has the name that RE2 has for it, and no other of those that JavaScript knows.
+    ['\\p{Grek}', '\\p{Grek}'],
+    ['\\p{Unknown}', '\\p{Unknown}'],
+    ['\\p{Cn}', '\\p{Cn}'],
     ['\\y', '\\y'],
     ['\\😀', '\\😀'],
     ['a\\', '\\'],
@@ -189,6 +199,99 @@ describe('the syntax', () => {
     }
     expect(right).toBeGreaterThan(500);
   }, 60_000);
+});
+
+describe('the classes of Unicode', () => {
+  const those = (name: string) =>
+    charactersCalled('unicode', name, { isOut: false, ignoreCase: false });
+
+  /**
+   * Every character is of one script and of one category. Should a newer Node know a script that
+   * `SCRIPTS` does not have, its characters are of none here and this says which they are.
+   */
+  it.each([
+    ['script', SCRIPTS, (name: string) => `\\p{Script=${name}}`, '\\p{Script=Unknown}'],
+    ['category', [...CATEGORIES, 'Cs'], (name: string) => `\\p{${name}}`, '\\p{Cn}'],
+  ] as const)(
+    'have in each %s the characters that JavaScript has in it',
+    (_, names, classOf, rest) => {
+      const known = names.filter((name) => those(name) !== null);
+      const owner = new Uint8Array(LAST_CODE + 1);
+      const wrong: string[] = [];
+      for (const [i, name] of known.entries()) {
+        for (const [first, last] of those(name) ?? []) {
+          for (let code = first; code <= last; code += 1) {
+            if (owner[code] !== 0) wrong.push(`${code.toString(16)} is in two of them`);
+            owner[code] = i + 1;
+          }
+        }
+      }
+      const tests = [rest, ...known.map(classOf)].map((one) => new RegExp(`^${one}$`, 'u'));
+      for (let code = 0; code <= LAST_CODE && wrong.length < 10; code += 1) {
+        const which = owner[code] ?? 0;
+        if (tests[which]?.test(String.fromCodePoint(code))) continue;
+        wrong.push(`${code.toString(16)} is not of ${known[which - 1] ?? 'none of them'}`);
+      }
+      expect(wrong).toEqual([]);
+      expect(known.length).toBeGreaterThan(names.length - 20);
+    },
+  );
+
+  it.each(['L', 'M', 'N', 'P', 'S', 'Z'])('have in %s the categories that begin so', (letter) => {
+    const set = those(letter) ?? [];
+    const isIn = new RegExp(`^\\p{${letter}}$`, 'u');
+    let last = -1;
+    for (const [first, end] of set) {
+      expect(first).toBeGreaterThan(last + 1);
+      expect(isIn.test(String.fromCodePoint(first)) && isIn.test(String.fromCodePoint(end))).toBe(
+        true,
+      );
+      if (first > 0) expect(isIn.test(String.fromCodePoint(first - 1))).toBe(false);
+      if (end < LAST_CODE) expect(isIn.test(String.fromCodePoint(end + 1))).toBe(false);
+      last = end;
+    }
+    const two = CATEGORIES.filter((name) => name.startsWith(letter));
+    const sizeOf = (ranges: ReadonlyArray<readonly [number, number]>) =>
+      ranges.reduce((sum, [first, end]) => sum + end - first + 1, 0);
+    expect(sizeOf(set)).toBe(two.reduce((sum, name) => sum + sizeOf(those(name) ?? []), 0));
+  });
+
+  it('are what RE2 has for `C` and for `Any`', () => {
+    expect(those('Any')).toEqual([[0, LAST_CODE]]);
+    const control = compileRegex('^\\pC$', PLAIN);
+    const other = re2('^\\pC$', PLAIN);
+    for (const text of ['\u0007', '\u00ad', '\ue000', '\u{f0000}', '\u0378', 'a', ' ']) {
+      expect([text, control.test(text)]).toEqual([text, other.test(text)]);
+    }
+    expect(control.test('\ud800')).toBe(true);
+  });
+
+  it('take every name that RE2 has for a script', () => {
+    const inBoth = SCRIPTS.filter((name) => isRe2(`\\p{${name}}`, PLAIN));
+    expect(inBoth.length).toBeGreaterThan(150);
+    expect(inBoth.filter((name) => refusal(`\\p{${name}}`) !== null)).toEqual([]);
+  });
+
+  /**
+   * Each name took a pass over all of Unicode, 45 ms, and an expression can name hundreds of them:
+   * one of 2,000 characters held the server for 3.6 s. Now one pass says it for all.
+   */
+  it('are read once for all the names, and not once for each', () => {
+    const names = ['Adlam', 'Ahom', 'Avestan', 'Bamum', 'Batak', 'Carian', 'Cham', 'Dogra'];
+    const real = Object.getOwnPropertyDescriptor(RegExp.prototype, 'test');
+    const test = real?.value as (this: RegExp, text: string) => boolean;
+    let asked = 0;
+    RegExp.prototype.test = function counted(this: RegExp, text: string): boolean {
+      asked += 1;
+      return test.call(this, text);
+    };
+    try {
+      compileRegex(names.map((name) => `\\p{${name}}`).join('|'), PLAIN);
+    } finally {
+      if (real) Object.defineProperty(RegExp.prototype, 'test', real);
+    }
+    expect(asked).toBeLessThan(100_000);
+  });
 });
 
 describe('next to RE2', () => {

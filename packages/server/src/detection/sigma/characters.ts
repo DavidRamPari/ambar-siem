@@ -115,28 +115,131 @@ const POSIX: ReadonlyMap<string, Characters> = new Map([
   ['xdigit', anyOf(DIGITS, [[0x41, 0x46]], [[0x61, 0x66]])],
 ]);
 
-const CATEGORY = /^(?:Any|[LMNPSZ][a-z]?|C[cfos])$/;
-/** What `C` is for RE2: without the codes that are nothing yet. */
-const CONTROL = '[\\p{Cc}\\p{Cf}\\p{Co}\\p{Cs}]';
+/**
+ * The scripts of Unicode 17, by the names that RE2 has for them, which are the long ones: `Greek`
+ * and not `Grek`. Those that this version of Node does not know yet are left out as they are read.
+ */
+export const SCRIPTS: readonly string[] = [
+  ...['Adlam', 'Ahom', 'Anatolian_Hieroglyphs', 'Arabic', 'Armenian', 'Avestan', 'Balinese'],
+  ...['Bamum', 'Bassa_Vah', 'Batak', 'Bengali', 'Beria_Erfe', 'Bhaiksuki', 'Bopomofo', 'Brahmi'],
+  ...['Braille', 'Buginese', 'Buhid', 'Canadian_Aboriginal', 'Carian', 'Caucasian_Albanian'],
+  ...['Chakma', 'Cham', 'Cherokee', 'Chorasmian', 'Common', 'Coptic', 'Cuneiform', 'Cypriot'],
+  ...['Cypro_Minoan', 'Cyrillic', 'Deseret', 'Devanagari', 'Dives_Akuru', 'Dogra', 'Duployan'],
+  ...['Egyptian_Hieroglyphs', 'Elbasan', 'Elymaic', 'Ethiopic', 'Garay', 'Georgian'],
+  ...['Glagolitic', 'Gothic', 'Grantha', 'Greek', 'Gujarati', 'Gunjala_Gondi', 'Gurmukhi'],
+  ...['Gurung_Khema', 'Han', 'Hangul', 'Hanifi_Rohingya', 'Hanunoo', 'Hatran', 'Hebrew'],
+  ...['Hiragana', 'Imperial_Aramaic', 'Inherited', 'Inscriptional_Pahlavi'],
+  ...['Inscriptional_Parthian', 'Javanese', 'Kaithi', 'Kannada', 'Katakana', 'Kawi', 'Kayah_Li'],
+  ...['Kharoshthi', 'Khitan_Small_Script', 'Khmer', 'Khojki', 'Khudawadi', 'Kirat_Rai', 'Lao'],
+  ...['Latin', 'Lepcha', 'Limbu', 'Linear_A', 'Linear_B', 'Lisu', 'Lycian', 'Lydian', 'Mahajani'],
+  ...['Makasar', 'Malayalam', 'Mandaic', 'Manichaean', 'Marchen', 'Masaram_Gondi', 'Medefaidrin'],
+  ...['Meetei_Mayek', 'Mende_Kikakui', 'Meroitic_Cursive', 'Meroitic_Hieroglyphs', 'Miao'],
+  ...['Modi', 'Mongolian', 'Mro', 'Multani', 'Myanmar', 'Nabataean', 'Nag_Mundari'],
+  ...['Nandinagari', 'New_Tai_Lue', 'Newa', 'Nko', 'Nushu', 'Nyiakeng_Puachue_Hmong', 'Ogham'],
+  ...['Ol_Chiki', 'Ol_Onal', 'Old_Hungarian', 'Old_Italic', 'Old_North_Arabian', 'Old_Permic'],
+  ...['Old_Persian', 'Old_Sogdian', 'Old_South_Arabian', 'Old_Turkic', 'Old_Uyghur', 'Oriya'],
+  ...['Osage', 'Osmanya', 'Pahawh_Hmong', 'Palmyrene', 'Pau_Cin_Hau', 'Phags_Pa', 'Phoenician'],
+  ...['Psalter_Pahlavi', 'Rejang', 'Runic', 'Samaritan', 'Saurashtra', 'Sharada', 'Shavian'],
+  ...['Siddham', 'Sidetic', 'SignWriting', 'Sinhala', 'Sogdian', 'Sora_Sompeng', 'Soyombo'],
+  ...['Sundanese', 'Sunuwar', 'Syloti_Nagri', 'Syriac', 'Tagalog', 'Tagbanwa', 'Tai_Le'],
+  ...['Tai_Tham', 'Tai_Viet', 'Tai_Yo', 'Takri', 'Tamil', 'Tangsa', 'Tangut', 'Telugu', 'Thaana'],
+  ...['Thai', 'Tibetan', 'Tifinagh', 'Tirhuta', 'Todhri', 'Tolong_Siki', 'Toto', 'Tulu_Tigalari'],
+  ...['Ugaritic', 'Vai', 'Vithkuqi', 'Wancho', 'Warang_Citi', 'Yezidi', 'Yi', 'Zanabazar_Square'],
+];
 
-/** A category or a script of Unicode, like `Lu` or `Greek`, which JavaScript knows one by one. */
-function readUnicode(name: string): Characters | undefined {
-  if (!/^\w+$/.test(name)) return undefined;
-  const property = CATEGORY.test(name) ? name : `Script=${name}`;
-  let one: RegExp;
-  try {
-    one = new RegExp(`^${name === 'C' ? CONTROL : `\\p{${property}}`}$`, 'u');
-  } catch {
-    return undefined;
-  }
-  const ranges: Array<[first: number, last: number]> = [];
+/**
+ * The categories of two letters, but for the surrogates (`Cs`) and for the codes that are nothing
+ * yet, which RE2 has no name for. A category of one letter is all those that begin with it.
+ */
+export const CATEGORIES: readonly string[] = [
+  ...['Lu', 'Ll', 'Lt', 'Lm', 'Lo', 'Mn', 'Mc', 'Me', 'Nd', 'Nl', 'No', 'Pc', 'Pd', 'Ps', 'Pe'],
+  ...['Pi', 'Pf', 'Po', 'Sm', 'Sc', 'Sk', 'So', 'Zs', 'Zl', 'Zp', 'Cc', 'Cf', 'Co'],
+];
+
+const FIRST_SURROGATE = 0xd800;
+const LAST_SURROGATE = 0xdfff;
+/** The units of JavaScript that the characters before the second plane take, without those. */
+const FIRST_PLANE = 0x10000 - (LAST_SURROGATE - FIRST_SURROGATE + 1);
+
+/** Every character in order but the surrogates, which a text cannot have one after another. */
+function everyCharacter(): string {
+  const parts: string[] = [];
+  let codes: number[] = [];
   for (let code = 0; code <= LAST_CODE; code += 1) {
-    if (!one.test(String.fromCodePoint(code))) continue;
-    const before = ranges.at(-1);
-    if (before?.[1] === code - 1) before[1] = code;
-    else ranges.push([code, code]);
+    if (code < FIRST_SURROGATE || code > LAST_SURROGATE) codes.push(code);
+    if (codes.length < 4096 && code < LAST_CODE) continue;
+    parts.push(String.fromCodePoint(...codes));
+    codes = [];
   }
-  return ranges;
+  return parts.join('');
+}
+
+/** The character that a unit of that text is of. */
+function characterAt(unit: number): number {
+  if (unit < FIRST_SURROGATE) return unit;
+  if (unit < FIRST_PLANE) return unit + (LAST_SURROGATE - FIRST_SURROGATE + 1);
+  return 0x10000 + Math.floor((unit - FIRST_PLANE) / 2);
+}
+
+const isClass = (source: string): boolean => {
+  try {
+    new RegExp(source, 'u');
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The characters of each of some classes of JavaScript, of which no character is in two. All of
+ * them are read in one pass over Unicode. Asking for each name on its own took 45 ms, and an
+ * expression can name hundreds of them: 3.6 s in which the server did nothing else (S25-S30
+ * review). `rest` is the class of what is in none of them, so that the pass does not stop there.
+ */
+function readTogether(
+  names: readonly string[],
+  classOf: (name: string) => string,
+  rest: string,
+): Map<string, Characters> {
+  const known = names.filter((name) => isClass(classOf(name)));
+  const found = known.map((): Array<[first: number, last: number]> => []);
+  const runs = new RegExp([...known.map(classOf), rest].map((one) => `(${one}+)`).join('|'), 'gu');
+  for (const match of everyCharacter().matchAll(runs)) {
+    const ranges = found[match.findIndex((group, i) => i > 0 && group !== undefined) - 1];
+    if (ranges === undefined) continue;
+    const first = characterAt(match.index);
+    const last = characterAt(match.index + match[0].length - 1);
+    // The surrogates are not in the text, and so in none of its runs.
+    if (first < FIRST_SURROGATE && last > LAST_SURROGATE) {
+      ranges.push([first, FIRST_SURROGATE - 1], [LAST_SURROGATE + 1, last]);
+    } else {
+      ranges.push([first, last]);
+    }
+  }
+  return new Map(known.map((name, i) => [name, found[i] ?? []]));
+}
+
+function readCategories(): Map<string, Characters> {
+  const all = readTogether(CATEGORIES, (name) => `\\p{${name}}`, '\\p{Cn}');
+  all.set('Cs', [[FIRST_SURROGATE, LAST_SURROGATE]]);
+  // What `C` is for RE2: without the codes that are nothing yet.
+  for (const letter of 'LMNPSZC') {
+    const those = [...all].filter(([name]) => name.length === 2 && name.startsWith(letter));
+    all.set(letter, anyOf(...those.map(([, set]) => set)));
+  }
+  return all.set('Any', [[0, LAST_CODE]]);
+}
+
+let categories: ReadonlyMap<string, Characters> | undefined;
+let scripts: ReadonlyMap<string, Characters> | undefined;
+
+/** A category or a script of Unicode, like `Lu` or `Greek`; undefined when RE2 has no such name. */
+function readUnicode(name: string): Characters | undefined {
+  categories ??= readCategories();
+  const category = categories.get(name);
+  if (category !== undefined) return category;
+  scripts ??= readTogether(SCRIPTS, (script) => `\\p{Script=${script}}`, '\\p{Script=Unknown}');
+  return scripts.get(name);
 }
 
 const NAMED = {
