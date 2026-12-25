@@ -9,8 +9,8 @@ import { playbookLanguageSchema } from './playbook.js';
 import { isStorable } from './search.js';
 
 export const MAX_CASE_TASKS = 200;
-/** How many can be added at once. */
-export const MAX_NEW_TASKS = 50;
+/** How many can be asked for at once: more than there can be, so that the answer says how many. */
+export const MAX_NEW_TASKS = 500;
 export const MAX_TASK_LENGTH = 500;
 export const MAX_TASK_NOTE_LENGTH = 1_000;
 

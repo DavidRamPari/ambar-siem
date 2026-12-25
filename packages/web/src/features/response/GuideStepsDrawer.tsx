@@ -1,11 +1,5 @@
 /** The steps of the guides of a case, to choose those that are tasks of it (S36). */
-import {
-  GUIDE_PARTS,
-  MAX_NEW_TASKS,
-  type CaseGuides,
-  type GuidePart,
-  type GuideStep,
-} from '@centinela/shared';
+import { GUIDE_PARTS, type CaseGuides, type GuidePart, type GuideStep } from '@centinela/shared';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LevelPips } from '../../components/ui/Badges';
@@ -50,7 +44,7 @@ export function GuideStepsDrawer({ caseId, onClose }: { caseId: string; onClose:
     event.preventDefault();
     if (steps.length === 0) return;
     flight.run(async () => {
-      await addTasks.mutateAsync({ steps: steps.slice(0, MAX_NEW_TASKS), lang });
+      await addTasks.mutateAsync({ steps, lang });
       onClose();
     });
   }
