@@ -10,7 +10,7 @@ import {
   type EventsQuery,
   type EventValues,
 } from '@centinela/shared';
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
@@ -23,18 +23,13 @@ import {
   listEvents,
   type EventConditions,
 } from '../db/events-read.js';
-import {
-  createSearches,
-  SearchAbandoned,
-  SearchTimeout,
-  TooManySearches,
-  type RunSearch,
-} from '../db/search-reader.js';
+import { createSearches } from '../db/search-reader.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { clientIp } from '../security/client-ip.js';
 import { checkIp, checkSearch, parseCursor, resolveTimeRange } from './query.js';
+import { searchesOf } from './searching.js';
 
 /** What a query asks of the events, checked; the same for a page, for counts and for a file. */
 function conditionsOf(query: Omit<EventsQuery, 'cursor' | 'limit'>): EventConditions {
@@ -50,35 +45,6 @@ function conditionsOf(query: Omit<EventsQuery, 'cursor' | 'limit'>): EventCondit
   };
 }
 
-/** Aborted when the client goes away without its answer. */
-function leftBy(res: Response): AbortSignal {
-  const left = new AbortController();
-  if (res.destroyed) left.abort();
-  res.once('close', () => {
-    if (!res.writableFinished) left.abort();
-  });
-  return left.signal;
-}
-
-/** What a busy server asks of whoever searches; most searches take much less. */
-const BUSY_RETRY_AFTER_SECONDS = 5;
-
-/** The answer to a search that was not made, when it is a matter of the search. */
-function asAnswer(err: unknown, res: Response): unknown {
-  if (err instanceof SearchTimeout) {
-    return new HttpError(422, `The search took longer than ${err.ms / 1000} seconds`, [
-      { path: 'q', message: 'ask for a shorter period, or add a word or a value to look for' },
-    ]);
-  }
-  if (err instanceof TooManySearches) {
-    if (!res.headersSent) res.set('Retry-After', String(BUSY_RETRY_AFTER_SECONDS));
-    return new HttpError(503, 'Too many searches at the same moment; try again in a few seconds');
-  }
-  // Nobody reads this one. The log shows it with the number nginx gives to the same thing.
-  if (err instanceof SearchAbandoned) return new HttpError(499, 'The client left');
-  return err;
-}
-
 /**
  * Events (ARCHITECTURE §9): search with keyset pagination, one event, how many a search finds
  * and when, the most frequent values of their fields, and a file with them.
@@ -90,18 +56,6 @@ export function createEventsRouter({
   const router = Router();
   const searches = createSearches(pool, searchLimits);
 
-  /** Runs the searches of a request, for as long as somebody waits for its answer. */
-  function searchesOf(res: Response): RunSearch {
-    const run = searches(leftBy(res));
-    return async (search) => {
-      try {
-        return await run(search);
-      } catch (err) {
-        throw asAnswer(err, res);
-      }
-    };
-  }
-
   router.get('/events', allow('viewer'), async (req, res) => {
     const query = validate(eventsQuerySchema, req.query, 'query');
     const filter = {
@@ -109,13 +63,13 @@ export function createEventsRouter({
       after: parseCursor(query.cursor),
       limit: query.limit,
     };
-    res.json(await searchesOf(res)((db) => listEvents(db, filter)));
+    res.json(await searchesOf(searches, res)((db) => listEvents(db, filter)));
   });
 
   router.get('/events/values', allow('viewer'), async (req, res) => {
     const query = validate(eventValuesQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
-    const values: EventValues = await searchesOf(res)((db) =>
+    const values: EventValues = await searchesOf(searches, res)((db) =>
       frequentValues(db, query.fields, conditions, query.limit),
     );
     res.json(values);
@@ -124,7 +78,7 @@ export function createEventsRouter({
   router.get('/events/histogram', allow('viewer'), async (req, res) => {
     const query = validate(eventHistogramQuerySchema, req.query, 'query');
     const conditions = conditionsOf(query);
-    const histogram: EventHistogram = await searchesOf(res)((db) =>
+    const histogram: EventHistogram = await searchesOf(searches, res)((db) =>
       eventHistogram(db, conditions, query),
     );
     res.json(histogram);
@@ -135,7 +89,7 @@ export function createEventsRouter({
     const { format, ...asked } = query;
     // Asked with the end of the period fixed, so every page is of the same events.
     const conditions = conditionsOf(query);
-    const run = searchesOf(res);
+    const run = searchesOf(searches, res);
     const found = await run((db) => countEvents(db, conditions, MAX_EXPORTED_EVENTS + 1));
     const partial = found > MAX_EXPORTED_EVENTS;
     await recordAudit(pool, {

@@ -1232,6 +1232,23 @@ One destination has one message on its way at a time, which a row lock and a tim
 
 The body is `{ type, timestamp, data }`, with `type` one of `alerts.new`, `cases.changed`, `summary` and `test`. No request follows a redirect, each has fifteen seconds, and what is answered is read up to a limit and never shown.
 
+### 7.5 Reports (S35)
+
+Two pages for people who do not work in the dashboard (`packages/shared/src/reports.ts`, `packages/server/src/reports/`, [decisions/S35.md](decisions/S35.md)). Both are made when somebody opens them, from what there is at that moment, and say when that was. Nothing of them is stored. They are printed, or saved as PDF, with the browser.
+
+**The report of a case.** What happened and how it ended, who it was about, what each rule found and what people did, in the order in which it happened. The alerts of one rule are one thing, with what the rule means in words for somebody who does not know it (§5.7), who wrote the rule and under which license, the first two of its events and the last one as they were written, and how many more there are.
+
+**The evidence.** Every event of the alerts of the case in one file, a line each and in the order in which they happened, written as in the archive (§8.8). An alert keeps 100 of its events at most (§7), and these stay in the server when their day leaves (§8.5), so a case has its evidence for as long as it exists. The report says how many events the file has, its size and its SHA-256: who receives both can check that the file is the one that the report is about. The file is read twice, once to know what it is and once to send it, and when the two do not agree the connection is cut before its end. Who took it, and its SHA-256, are in the audit log.
+
+**The summary of a week.** From Monday at midnight, where the reader is, until the next one:
+
+- Alerts by level, against the week before, and by day. They count by when they were raised, which does not change, so a week has the same alerts whenever its report is made. How they ended is how they are now.
+- Cases that were open at some moment of it, how many began and ended, and the median of how long they took.
+- The rules that raised them, the most severe first, five at most, with what each one means.
+- How many hosts were sending and how many events there are of the week. When some of them have left the server (§8.5) there is no number, instead of a wrong one.
+- Exceptions that somebody added, since they hide things on purpose.
+- What waits now: alerts that nobody has looked at, cases that nobody has, hosts that went silent. Only until a week after it ended.
+
 ## 8. Storage (PostgreSQL 16)
 
 Migration `001` (S0, `packages/server/migrations/001_initial-schema.sql`):
@@ -1776,6 +1793,9 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/cases/:id/comments` | write what was found or done, also when it is closed | body `{ text }`, 4,000 characters at most | `CaseDetail` |
 | `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary }`; `409` below | `CaseDetail` |
 | `POST /api/cases/:id/reopen` | open it again | `409` below | `CaseDetail` |
+| `GET /api/cases/:id/report` | the report of a case (S35, §7.5), as it is now | `lang` (`en`, the default, or `es`), of what explains each rule | `CaseReport`: `{ at, case, alerts, entries, detections, moreRules, involved, evidence }`; `evidence` is `{ events, bytes, sha256, missing }`, of the file below |
+| `GET /api/cases/:id/evidence` | every event of its alerts, once each and the first to happen first | — | NDJSON, a line as in the files of the archive (§8.8), `Content-Disposition: attachment`; the same bytes while its alerts are the same. Audited with its SHA-256 (`case.evidence`) |
+| `GET /api/reports/week` | the summary of a week (S35, §7.5) | `week` (its Monday, `2026-12-14`), `timeZone` (IANA name), `lang` | `WeekReport`: `{ at, week, timeZone, from, to, alerts, cases, rules, moreRules, watched, exceptions, pending }`; `pending`, what waits now, is null for a week that ended more than seven days ago |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
 | `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string, waiting: boolean, own }` (YAML text). `own` is null for one of the repository; for one of the dashboard, `{ version, createdBy, createdAt, changedBy, changedAt }` (S30) |
 | `PATCH /api/rules/:id` | enable or disable; the level of its alerts (S26, §5.9) | body `{ enabled?, level? }`, one of them at least; `level: null` gives back the one of its author | `RuleMeta` |
@@ -1849,7 +1869,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | Role | What it adds | Endpoints |
 | --- | --- | --- |
 | `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
-| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
+| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
 | `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test` |
 
 `GET /api/health` and `POST /api/auth/login` need no session, `POST /api/ingest` needs a token, and the other `/api/auth/` endpoints are for one's own account, whatever its role.

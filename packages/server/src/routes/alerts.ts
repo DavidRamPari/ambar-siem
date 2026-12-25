@@ -3,7 +3,6 @@ import {
   alertBulkBodySchema,
   alertPatchBodySchema,
   alertsQuerySchema,
-  isSharedAccount,
   uuidParamsSchema,
   type Alert,
   type AlertBulkResponse,
@@ -17,7 +16,7 @@ import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
 import { getAlert, listAlerts, triageAlert, triageAlerts } from '../db/alerts.js';
 import { caseOfAlert } from '../db/cases.js';
-import { findEntities, type EntityName } from '../db/entities.js';
+import { findEntities, namesOf } from '../db/entities.js';
 import { eventsForAlert } from '../db/events-read.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
@@ -27,18 +26,6 @@ import { differentValues, valuesOf, type EventValue } from '../indicators/values
 import { monitorMeta } from '../monitors/index.js';
 import { clientIp } from '../security/client-ip.js';
 import { checkIp, parseCursor, resolveTimeRange } from './query.js';
-
-/** Whoever an alert names, but for the accounts that every machine has (S28). */
-function namesOf({ host, entities }: Alert): EntityName[] {
-  const hosts = host === null ? entities.hosts : [host, ...entities.hosts];
-  return [
-    ...hosts.map((name) => ({ kind: 'host' as const, name })),
-    ...entities.users
-      .filter((name) => !isSharedAccount(name))
-      .map((name) => ({ kind: 'user' as const, name })),
-    ...entities.ips.map((name) => ({ kind: 'address' as const, name })),
-  ];
-}
 
 /**
  * Alerts (ARCHITECTURE §7, §9): list, detail with rule and timeline, triage of one alert

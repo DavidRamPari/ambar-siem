@@ -30,7 +30,7 @@ import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { queueCaseEntry } from '../notify/queue.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
-import { SqlParams, whereClause } from './sql.js';
+import { SqlParams, toCount, whereClause } from './sql.js';
 
 type Queryable = Pool | PoolClient;
 
@@ -451,6 +451,67 @@ export async function caseTimes(pool: Pool, now: Date = new Date()): Promise<Cas
     closed: row?.closed ?? 0,
     open: row?.open ?? 0,
     withoutOwner: row?.without_owner ?? 0,
+    toOpen: row?.to_open ?? null,
+    toClose: row?.to_close ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A week
+// ---------------------------------------------------------------------------
+
+/**
+ * The cases that were open at some moment from `from` until `to`, the most severe first, and what
+ * was opened and closed in that time (S35). The seconds are those that half of them took at most.
+ */
+export async function casesDuring(
+  client: PoolClient,
+  { from, to }: { from: Date; to: Date },
+  limit: number,
+): Promise<{
+  items: Case[];
+  total: number;
+  opened: number;
+  closed: number;
+  toOpen: number | null;
+  toClose: number | null;
+}> {
+  const during = 'c.opened_at < $3 AND (c.closed_at IS NULL OR c.closed_at >= $2)';
+  const values = [DEFAULT_TENANT_ID, from, to];
+  const { rows } = await client.query<CaseRow>(
+    `SELECT ${COLUMNS} ${FROM} WHERE c.tenant_id = $1 AND ${during}
+      ORDER BY s.weight DESC NULLS LAST, c.number DESC LIMIT $4`,
+    [...values, limit],
+  );
+  const counted = await client.query<{
+    total: string;
+    opened: string;
+    closed: string;
+    to_open: number | null;
+    to_close: number | null;
+  }>(
+    `SELECT count(*) AS total,
+            count(*) FILTER (WHERE opened) AS opened,
+            count(*) FILTER (WHERE closed) AS closed,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM opened_at - since))
+              FILTER (WHERE opened AND since < opened_at) AS to_open,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM closed_at - since))
+              FILTER (WHERE closed) AS to_close
+       FROM (
+         SELECT c.opened_at, c.closed_at, least(c.opened_at, s.first_alert_at) AS since,
+                c.opened_at >= $2 AS opened,
+                c.closed_at >= $2 AND c.closed_at < $3 AS closed
+           ${FROM}
+          WHERE c.tenant_id = $1 AND ${during}
+       ) counted`,
+    values,
+  );
+  const row = counted.rows[0];
+  return {
+    items: rows.map(caseFromRow),
+    total: toCount(row?.total),
+    opened: toCount(row?.opened),
+    closed: toCount(row?.closed),
     toOpen: row?.to_open ?? null,
     toClose: row?.to_close ?? null,
   };

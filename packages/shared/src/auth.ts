@@ -321,6 +321,7 @@ export const AUDIT_ACTIONS = [
   'case.comment',
   'case.close',
   'case.reopen',
+  'case.evidence',
   'alert.triage',
   'alert.bulk_triage',
   'rule.update',
