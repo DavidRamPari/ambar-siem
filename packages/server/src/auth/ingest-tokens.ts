@@ -26,10 +26,10 @@ export const TOKEN_SECRET_PREFIX = 'cnt_';
 const SECRET_PATTERN = /^cnt_[A-Za-z0-9_-]{43}$/;
 /** Characters of the secret kept for display (`cnt_` and 8 more: 48 of 256 bits). */
 const DISPLAY_PREFIX_LENGTH = 12;
-/** Active (not revoked) tokens allowed at once. */
-export const MAX_ACTIVE_TOKENS = 50;
-/** The list shows the newest tokens, revoked ones included. */
-export const MAX_LISTED_TOKENS = 200;
+/** Active (not revoked) tokens allowed at once: each host has its own (S48). */
+export const MAX_ACTIVE_TOKENS = 1_000;
+/** Of those that were revoked, the last ones are in the list too. */
+export const MAX_LISTED_REVOKED = 200;
 /** `last_used_at` is written at most once a minute per token. */
 const TOUCH_INTERVAL_MS = 60_000;
 
@@ -68,10 +68,15 @@ function tokenFromRow(row: TokenRow): IngestToken {
   });
 }
 
+/** Every active one, so that any of them can be revoked, and the last revoked; the newest first. */
 export async function listTokens(pool: Pool): Promise<IngestToken[]> {
   const { rows } = await pool.query<TokenRow>(
-    `SELECT ${TOKEN_COLUMNS} FROM ingest_tokens ORDER BY created_at DESC, id DESC LIMIT $1`,
-    [MAX_LISTED_TOKENS],
+    `SELECT ${TOKEN_COLUMNS} FROM ingest_tokens WHERE revoked_at IS NULL
+     UNION ALL
+     (SELECT ${TOKEN_COLUMNS} FROM ingest_tokens WHERE revoked_at IS NOT NULL
+       ORDER BY revoked_at DESC, id DESC LIMIT $1)
+     ORDER BY created_at DESC, id DESC`,
+    [MAX_LISTED_REVOKED],
   );
   return rows.map(tokenFromRow);
 }
