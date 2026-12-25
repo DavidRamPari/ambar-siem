@@ -8,10 +8,18 @@
  * or the account disabled, ends it at once (S32). It also ends after `idleMs` without requests
  * or at `expiresAt`, whichever comes first; sign-out deletes the row.
  *
- * What the account may do is read with each request, so another role takes effect at once.
+ * What the account may do is read with each request, so another role takes effect at once. The
+ * `id` of a session is to name it in the list of one's own (S40); it opens nothing.
  */
 import { createHmac, randomBytes } from 'node:crypto';
-import { DEFAULT_TENANT_ID, type AccountOrigin, type Role } from '@centinela/shared';
+import {
+  DEFAULT_TENANT_ID,
+  ownSessionSchema,
+  type AccountOrigin,
+  type OwnSession,
+  type Role,
+  type SignInWay,
+} from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { withTransaction } from '../db/sql.js';
 
@@ -46,6 +54,7 @@ export interface NewSession {
   passwordVersion: number;
   ip: string | null;
   userAgent: string | null;
+  signedInWith: SignInWay;
 }
 
 /** What is written in the same transaction, so that neither is there without the other. */
@@ -64,6 +73,17 @@ export interface SessionStore {
   find(token: string, options?: { touch?: boolean }): Promise<Session | undefined>;
   /** Delete the session of a cookie token (sign-out); unknown tokens are ignored. */
   delete(token: string, withIt?: (client: PoolClient) => Promise<void>): Promise<void>;
+  /** Those of an account that are good now, the one of `current` first. */
+  listOf(accountId: string, current: Buffer): Promise<OwnSession[]>;
+  /**
+   * Ends the one with this id, or all but `except`. The hashes of those that ended, whose live
+   * streams end too.
+   */
+  end(
+    client: PoolClient,
+    accountId: string,
+    which: { id: string } | { except: Buffer },
+  ): Promise<Buffer[]>;
   /** Delete expired and idle sessions; returns how many were removed. */
   purgeExpired(): Promise<number>;
   /** The stored key of a cookie token. */
@@ -90,6 +110,17 @@ interface SessionRow {
   second_factor: boolean;
   temporary_password: boolean;
   created_at: Date;
+  expires_at: Date;
+}
+
+interface ListedRow {
+  id: string;
+  current: boolean;
+  signed_in_with: string;
+  ip: string | null;
+  user_agent: string | null;
+  created_at: Date;
+  last_seen_at: Date;
   expires_at: Date;
 }
 
@@ -136,7 +167,7 @@ export function createSessionStore({
     idHash,
     purgeExpired,
 
-    async create({ accountId, passwordVersion, ip, userAgent }, withIt) {
+    async create({ accountId, passwordVersion, ip, userAgent, signedInWith }, withIt) {
       await purgeExpired();
       const token = randomBytes(32).toString('base64url');
       const hash = idHash(token);
@@ -144,9 +175,10 @@ export function createSessionStore({
         const { rows } = await client.query<SessionRow>(
           `WITH made AS (
              INSERT INTO sessions
-               (id_hash, tenant_id, account_id, password_version, expires_at, ip, user_agent)
+               (id_hash, tenant_id, account_id, password_version, expires_at, ip, user_agent,
+                signed_in_with)
              SELECT $1, tenant_id, id, password_version,
-                    now() + $5::double precision * interval '1 millisecond', $6, $7
+                    now() + $5::double precision * interval '1 millisecond', $6, $7, $8
                FROM accounts
               WHERE tenant_id = $2 AND id = $3 AND password_version = $4 AND disabled_at IS NULL
              RETURNING tenant_id, account_id, created_at, expires_at
@@ -161,6 +193,7 @@ export function createSessionStore({
             maxAgeMs,
             ip,
             userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+            signedInWith,
           ],
         );
         const row = rows[0];
@@ -199,6 +232,48 @@ export function createSessionStore({
       );
       const row = rows[0];
       return row && sessionFromRow(hash, row);
+    },
+
+    async listOf(accountId, current) {
+      const { rows } = await pool.query<ListedRow>(
+        `SELECT s.id, s.id_hash = $3 AS current, s.signed_in_with, host(s.ip) AS ip, s.user_agent,
+                s.created_at, s.last_seen_at, s.expires_at
+           FROM sessions s
+           JOIN accounts a ON a.tenant_id = s.tenant_id AND a.id = s.account_id
+                          AND a.password_version = s.password_version
+          WHERE s.tenant_id = $1 AND s.account_id = $2 AND s.expires_at > now()
+            AND s.last_seen_at > now() - $4::double precision * interval '1 millisecond'
+          ORDER BY current DESC, s.last_seen_at DESC, s.id`,
+        [DEFAULT_TENANT_ID, accountId, current, idleMs],
+      );
+      return rows.map((row) =>
+        ownSessionSchema.parse({
+          id: row.id,
+          current: row.current,
+          signedInWith: row.signed_in_with,
+          ip: row.ip,
+          userAgent: row.user_agent,
+          createdAt: row.created_at.toISOString(),
+          lastSeenAt: row.last_seen_at.toISOString(),
+          expiresAt: row.expires_at.toISOString(),
+        }),
+      );
+    },
+
+    async end(client, accountId, which) {
+      const { rows } = await client.query<{ id_hash: Buffer }>(
+        `DELETE FROM sessions
+          WHERE tenant_id = $1 AND account_id = $2
+            AND ($3::uuid IS NULL OR id = $3) AND ($4::bytea IS NULL OR id_hash <> $4)
+          RETURNING id_hash`,
+        [
+          DEFAULT_TENANT_ID,
+          accountId,
+          'id' in which ? which.id : null,
+          'except' in which ? which.except : null,
+        ],
+      );
+      return rows.map((row) => row.id_hash);
     },
 
     async delete(token, withIt) {

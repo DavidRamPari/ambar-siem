@@ -1,7 +1,8 @@
 /**
  * Authentication for the HTTP layer (session S6), built once per app by `createApp`: accounts
  * and their second factor (S32), session store and guard, CSRF check, login lockout,
- * session-bound live streams, the keys of programs (S41), the ingest token verifier, and the
+ * session-bound live streams, passkeys (S40), the keys of programs (S41), the ingest token
+ * verifier, and the
  * `/auth`, `/accounts`, `/keys`, `/tokens` and `/audit` routers.
  */
 import { createHmac } from 'node:crypto';
@@ -12,16 +13,20 @@ import type { Records } from '../records/index.js';
 import { createAccountsRouter } from './accounts-router.js';
 import { retireConfigurationAccount, writeConfigurationAccount } from './accounts.js';
 import { createAdminRouter } from './admin-router.js';
+import { createChallenges } from './challenges.js';
+import { createConfirmations } from './confirm.js';
 import { authOf, createSessionGuard, type SessionGuard } from './guard.js';
 import { createIngestTokenVerifier, type IngestCredential } from './ingest-tokens.js';
 import { createKeyCheck } from './key-check.js';
 import { createKeysRouter } from './keys-router.js';
 import { createSignInLockout } from './lockout.js';
 import { createOwnAccountRouter } from './own-account-router.js';
+import { createPasskeysRouter } from './passkeys-router.js';
 import { createPasswordWork } from './password.js';
 import { createRefusals } from './refusals.js';
 import { createAuthRouter } from './router.js';
 import { createSecondFactors } from './second-factor.js';
+import { createSessionsRouter } from './sessions-router.js';
 import { createSessionStore, type SessionStore } from './sessions.js';
 import { createSetupRouter } from './setup-router.js';
 import { createSessionStreams, type SessionStreams } from './streams.js';
@@ -133,10 +138,15 @@ export function createAuth({
     streams,
     ready,
   };
+  const confirmations = createConfirmations(parts);
+  const challenges = createChallenges(config);
   const authRouter = Router();
+  // The first one has the limits of all of them.
   authRouter.use(createAuthRouter(parts));
   authRouter.use(createSetupRouter(parts));
-  authRouter.use(createOwnAccountRouter(parts));
+  authRouter.use(createPasskeysRouter({ ...parts, confirmations, challenges }));
+  authRouter.use(createOwnAccountRouter({ ...parts, confirmations }));
+  authRouter.use(createSessionsRouter(parts));
   const adminRouter = Router();
   adminRouter.use(createAccountsRouter(parts));
   adminRouter.use(createKeysRouter({ pool, streams }));

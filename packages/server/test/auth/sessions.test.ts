@@ -31,7 +31,13 @@ describe('session store', () => {
     const account = await accountForSignIn(db.pool, username);
     if (!account) throw new Error(`no account ${username}`);
     const { id: accountId, passwordVersion } = account;
-    const started = await sessions.create({ accountId, passwordVersion, ip: null, userAgent });
+    const started = await sessions.create({
+      accountId,
+      passwordVersion,
+      ip: null,
+      userAgent,
+      signedInWith: 'password',
+    });
     if (!started) throw new Error(`no session for ${username}`);
     return started;
   }
@@ -77,7 +83,8 @@ describe('session store', () => {
     const checked = await accountForSignIn(db.pool, 'eva');
     await writePassword(db.pool, id, { passwordHash: TEST_PASSWORD_HASH, temporary: false });
     const late = { accountId: id, passwordVersion: checked?.passwordVersion ?? 0 };
-    expect(await store().create({ ...late, ip: null, userAgent: null })).toBeUndefined();
+    const browser = { ip: null, userAgent: null, signedInWith: 'password' as const };
+    expect(await store().create({ ...late, ...browser })).toBeUndefined();
   });
 
   describe('the account of the configuration', () => {

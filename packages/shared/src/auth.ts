@@ -101,6 +101,12 @@ export const SIGN_IN_REASONS = [
   'code-locked',
   'code-unreadable',
   'temporary-expired',
+  // With a passkey (S40): it opens nothing here, it took too long, what it says is not right, or
+  // it has signed fewer times than it had.
+  'passkey-unknown',
+  'passkey-late',
+  'passkey-wrong',
+  'passkey-copied',
 ] as const;
 export type SignInReason = (typeof SIGN_IN_REASONS)[number];
 
@@ -231,6 +237,8 @@ export const ACCOUNT_CONFLICTS = [
   'second-factor-required',
   'last-administrator',
   'too-many-keys',
+  'too-many-passkeys',
+  'passkey-taken',
 ] as const;
 export type AccountConflict = (typeof ACCOUNT_CONFLICTS)[number];
 
@@ -238,8 +246,11 @@ export type AccountConflict = (typeof ACCOUNT_CONFLICTS)[number];
 // The first administrator: GET and POST /api/auth/setup (S43)
 // ---------------------------------------------------------------------------
 
-/** Whether nobody can enter yet, so the first administrator has to be created. */
-export const setupStateSchema = z.object({ needed: z.boolean() });
+/**
+ * What the sign-in page has to know before anybody signs in: whether nobody can enter yet, so the
+ * first administrator has to be created, and whether somebody has a passkey (S40).
+ */
+export const setupStateSchema = z.object({ needed: z.boolean(), passkeys: z.boolean() });
 export type SetupState = z.infer<typeof setupStateSchema>;
 
 export const setupBodySchema = z.strictObject({
@@ -336,6 +347,9 @@ export const AUDIT_ACTIONS = [
   'auth.second_factor_on',
   'auth.second_factor_off',
   'auth.recovery_codes',
+  'auth.passkey_add',
+  'auth.passkey_remove',
+  'auth.sessions_end',
   'account.create',
   'account.update',
   'account.password',
