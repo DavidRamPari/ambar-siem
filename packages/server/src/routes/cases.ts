@@ -237,8 +237,10 @@ export function createCasesRouter(deps: CaseDeps): Router {
       );
       await writeEnd(client, found.id, { at: now, by: by.username, resolution, summary });
       // What nobody had approved is not going to be: the case is over.
+      const rejected: string[] = [];
       for (const { id, state, action, target } of await runsOfCase(client, found.id)) {
         if (state !== 'waiting') continue;
+        rejected.push(id);
         await rejectRun(client, id, { by: by.username, now, note: null });
         const entry: CaseAction = {
           kind: 'rejected',
@@ -251,7 +253,7 @@ export function createCasesRouter(deps: CaseDeps): Router {
       }
       return {
         action: { kind: 'closed', resolution, summary, alerts: alerts.length },
-        audit: { resolution, alerts: alerts.map(({ id }) => id) },
+        audit: { resolution, alerts: alerts.map(({ id }) => id), rejected },
         alerts,
       };
     });

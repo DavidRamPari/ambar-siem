@@ -404,6 +404,11 @@ describe('actions', () => {
       'rejected',
       'closed',
     ]);
+    // One row for each thing that somebody did: closing it said no to what was waiting.
+    expect(await audit('action.reject')).toHaveLength(1);
+    expect((await audit('case.close'))[0]?.details).toMatchObject({
+      rejected: [detail.runs[0]?.id],
+    });
     const over = await act(id, `runs/${detail.runs[0]?.id}/approve`).expect(409);
     expect(reasonOf(over)).toBe('closed');
     await deps.responder.runOnce();

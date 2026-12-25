@@ -81,7 +81,8 @@ beforeAll(async () => {
 afterAll(() => db.cleanup());
 beforeEach(async () => {
   await db.pool.query(
-    'TRUNCATE case_entries, case_alerts, cases, alert_events, alerts, messages, notices, destinations',
+    `TRUNCATE case_entries, case_alerts, case_tasks, action_runs, cases, alert_events, alerts,
+              messages, notices, destinations`,
   );
   clock = T0;
   got = {};
@@ -433,6 +434,30 @@ describe('cases and the summary', () => {
       },
     ]);
     expect(JSON.stringify(got)).not.toContain('This stays here');
+  });
+
+  it('tells that somebody has to approve an action, but not for what (S36)', async () => {
+    await destination();
+    const { id } = await open();
+    const asked = {
+      run: '01930f6e-8a4b-7c2d-9e1f-00000000d003',
+      action: 'Block an address',
+      target: { kind: 'address' as const, name: '203.0.113.45' },
+    };
+    await doIn(id, { kind: 'asked', ...asked, reason: 'It guessed a password.' });
+    await doIn(id, { kind: 'approved', ...asked });
+    await doIn(id, { kind: 'ran', ...asked, state: 'done', error: null });
+    await doIn(id, { kind: 'tasks', count: 1, first: ['Call whoever uses deploy'] });
+    await pass(15 * SECOND);
+    expect(got['one']?.map(({ body }) => body)).toMatchObject([
+      {
+        type: 'cases.changed',
+        data: { total: 1, changes: [{ what: 'asked', by: 'ana', action: 'Block an address' }] },
+      },
+    ]);
+    for (const inside of ['203.0.113.45', 'guessed', 'deploy']) {
+      expect(JSON.stringify(got)).not.toContain(inside);
+    }
   });
 
   it('makes the summary of each day once, with what is new and what waits', async () => {

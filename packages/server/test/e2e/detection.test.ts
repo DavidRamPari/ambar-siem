@@ -3,7 +3,8 @@
  * pipeline (parsers, PostgreSQL event store, detector with persisted rule flags, PostgreSQL
  * alert sink) → alerts in a throwaway schema, compared with the ground truth. Every
  * scenario must raise each of its expected alerts; background traffic alone may raise at
- * most two `high` or `critical` alerts. At the end, one scenario becomes a case (S33).
+ * most two `high` or `critical` alerts. At the end, one scenario becomes a case (S33), with
+ * something to do and an address that another program blocks (S36).
  */
 import { join } from 'node:path';
 import {
@@ -13,7 +14,14 @@ import {
   type GeneratedLine,
   type GenerationResult,
 } from '@centinela/loggen';
-import { caseDetailSchema, caseNearSchema, type CaseDetail } from '@centinela/shared';
+import {
+  actionBodySchema,
+  actionCreatedSchema,
+  caseDetailSchema,
+  caseGuidesSchema,
+  caseNearSchema,
+  type CaseDetail,
+} from '@centinela/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findEntities, listEntities, riskReasons } from '../../src/db/entities.js';
@@ -189,12 +197,21 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
   });
 
   // The last one: it closes the alerts of a scenario.
-  it('ends a scenario as a case with its whole timeline (S33)', async () => {
+  it('ends a scenario as a case with its whole timeline (S33, S36)', async () => {
     const ID = 'java-app-rce';
     const scenario = sample.groundTruth.scenarios.find(({ id }) => id === ID);
     const rules = results.find(({ id }) => id === ID)?.rules.map(({ ruleId }) => ruleId) ?? [];
     expect(rules.length).toBeGreaterThan(5);
-    const { app } = createTestApp({ pool: db.pool });
+    const told: string[] = [];
+    const { app, deps } = createTestApp({
+      pool: db.pool,
+      responder: {
+        fetch: (_url, { body = '' }) => {
+          told.push(body);
+          return Promise.resolve(new Response(null, { status: 204 }));
+        },
+      },
+    });
     const post = async (path: string, body: object, status = 200): Promise<CaseDetail> =>
       caseDetailSchema.parse((await request(app).post(path).send(body).expect(status)).body);
 
@@ -215,6 +232,53 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
     const act = (what: string, body: object) => post(`/api/cases/${found.id}/${what}`, body);
     await act('alerts', { alertIds: near.alerts.map(({ id }) => id) });
     await act('comments', { text: 'app-01 is off the network.' });
+
+    // What the guides of its rules say to do, one step of which is done.
+    const { items: guides } = caseGuidesSchema.parse(
+      (await request(app).get(`/api/cases/${found.id}/guides?lang=en`).expect(200)).body,
+    );
+    expect(guides.length).toBeGreaterThan(0);
+    const { ruleId = '', steps = [] } = guides[0] ?? {};
+    const chosen = steps
+      .filter(({ part }) => part === 'response')
+      .map(({ part, index }) => ({ ruleId, part, index }));
+    const { tasks } = await act('tasks', { steps: chosen, lang: 'en' });
+    expect(tasks).toHaveLength(chosen.length);
+    await request(app)
+      .patch(`/api/cases/${found.id}/tasks/${tasks[0]?.id}`)
+      .send({ state: 'done' })
+      .expect(200);
+
+    // The address that it all came from: a program of the organization is asked to block it.
+    const { action } = actionCreatedSchema.parse(
+      (
+        await request(app)
+          .post('/api/actions')
+          .send({
+            name: 'Block an address',
+            description: '',
+            target: 'address',
+            approvers: 'anyone',
+            credentials: { url: 'https://example.org/block' },
+          })
+          .expect(201)
+      ).body,
+    );
+    const [address = ''] = near.alerts.flatMap(({ entities }) => entities.ips);
+    const { runs } = await act('runs', {
+      actionId: action.id,
+      target: address,
+      reason: 'It runs programs as the inventory.',
+    });
+    expect(runs).toMatchObject([{ state: 'waiting', named: true, target: { name: address } }]);
+    await deps.responder.runOnce();
+    expect(told).toEqual([]);
+    await act(`runs/${runs[0]?.id}/approve`, {});
+    await deps.responder.runOnce();
+    expect(told.map((body) => actionBodySchema.parse(JSON.parse(body)))).toMatchObject([
+      { type: 'action.run', data: { target: { kind: 'address', name: address } } },
+    ]);
+
     const {
       case: closed,
       alerts,
@@ -234,6 +298,11 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
       'opened',
       'added',
       'comment',
+      'tasks',
+      'task',
+      'asked',
+      'approved',
+      'ran',
       'closed',
     ]);
     expect(closed).toMatchObject({
