@@ -1,0 +1,65 @@
+# Ingest
+
+What the machines send. It takes a token of its own (`Authorization: Bearer …`), which is made in Hosts or in Security. [The rest of the API](README.md).
+
+### `POST /api/ingest`
+
+Lines of one source, as the machine writes them. The body may be compressed with gzip..
+
+For a program, with its token.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `source` | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the lines. |
+| `host` | text (255 characters at most) | Default host for lines that do not carry one (web access logs). `"unknown"` when it is not said. |
+| `tz` | text (64 characters at most) | IANA zone for timestamps without an offset (RFC 3164 syslog). `"UTC"` when it is not said. |
+| `ack` | `evaluated` or `stored` | When the answer is sent: `evaluated` waits until the request's events went through detection, so the alert counts are final; `stored` answers once the events are stored and leaves detection to the reorder buffer (for shippers). `"evaluated"` when it is not said. |
+
+Body: `text/plain`: One event in each line; or `application/x-ndjson`: One JSON value in each line.
+
+Answers `200`: [IngestSummary](#ingestsummary).
+
+### `POST /api/ingest/upload`
+
+A file that somebody uploads in the dashboard, with the session instead of a token.
+
+For analysts.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `source` | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the lines. |
+| `host` | text (255 characters at most) | Default host for lines that do not carry one (web access logs). `"unknown"` when it is not said. |
+| `tz` | text (64 characters at most) | IANA zone for timestamps without an offset (RFC 3164 syslog). `"UTC"` when it is not said. |
+
+Body: `text/plain`: One event in each line; or `application/x-ndjson`: One JSON value in each line.
+
+Answers `200`: [IngestSummary](#ingestsummary).
+
+## What is sent and answered
+
+### IngestSummary
+
+| Field | What it is | |
+| --- | --- | --- |
+| `accepted` | number |  |
+| `rejected` | number |  |
+| `rejections` | list of object (20 at most) | First 20 rejected lines (1-based line numbers). |
+| `rejections[].line` | number |  |
+| `rejections[].reason` | text |  |
+| `alertsCreated` | number |  |
+| `alertsUpdated` | number |  |
+| `durationMs` | number |  |
+| `pending` | number | Accepted events that had not been evaluated when the answer was written (`ack=stored`). |
+| `late` | number | Accepted events that arrived behind events already evaluated. |
+
+### Problem
+
+| Field | What it is | |
+| --- | --- | --- |
+| `type` | text |  |
+| `title` | text |  |
+| `status` | number from 400 to 599 |  |
+| `detail` (optional) | text |  |
+| `errors` (optional) | list of object |  |
+| `errors[].path` | text |  |
+| `errors[].message` | text |  |

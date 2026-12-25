@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { levelSchema } from './alerts.js';
-import { utcTimestampSchema } from './events.js';
+import { jsonSchema, utcTimestampSchema } from './events.js';
 import { hostNameSchema } from './hosts.js';
 
 export const DESTINATION_KINDS = ['email', 'slack', 'teams', 'telegram', 'webhook'] as const;
@@ -400,6 +400,7 @@ export type DestinationConflict = (typeof DESTINATION_CONFLICTS)[number];
 export const webhookBodySchema = z.object({
   type: z.enum(['alerts.new', 'cases.changed', 'summary', 'summary.week', 'test']),
   timestamp: utcTimestampSchema,
-  data: z.record(z.string(), z.json()),
+  /** What each type says; the messages of a chat say the same in words. */
+  data: z.record(z.string(), jsonSchema),
 });
 export type WebhookBody = z.infer<typeof webhookBodySchema>;

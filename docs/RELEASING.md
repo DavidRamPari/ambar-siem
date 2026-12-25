@@ -8,6 +8,7 @@ A version closes something of the [roadmap](ROADMAP.md): the number says which p
 
 ```bash
 npm version 0.4.0 --workspaces --include-workspace-root --no-git-tag-version
+npm run api:reference
 ```
 
 A test says where the old one is still written ([releases.test.ts](../packages/server/test/upgrade/releases.test.ts)).

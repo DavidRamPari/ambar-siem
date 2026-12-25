@@ -10,7 +10,10 @@ export const PLAYBOOK_LANGUAGES = ['en', 'es'] as const;
 export const playbookLanguageSchema = z.enum(PLAYBOOK_LANGUAGES);
 export type PlaybookLanguage = z.infer<typeof playbookLanguageSchema>;
 
-export const playbookQuerySchema = z.object({ lang: playbookLanguageSchema.default('en') });
+export const playbookQuerySchema = z.object({
+  /** In which language it is written. */
+  lang: playbookLanguageSchema.default('en'),
+});
 export type PlaybookQuery = z.infer<typeof playbookQuerySchema>;
 
 const text = z.string().min(1).max(4000);

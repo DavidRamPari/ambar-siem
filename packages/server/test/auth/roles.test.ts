@@ -8,7 +8,7 @@ import { ROLES, hasRole, problemSchema, type Role } from '@centinela/shared';
 import { Router } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allow, assertRoles, routesOf } from '../../src/auth/roles.js';
+import { allow, assertRoles, type RouteRole } from '../../src/auth/roles.js';
 import { repoRoot } from '../../src/paths.js';
 import { createTestApp } from '../helpers/app.js';
 import { createSignedInSession, createTestAccount, type SignedIn } from '../helpers/auth.js';
@@ -51,12 +51,14 @@ const cases = endpoints
 describe('roles', () => {
   let db: TestDatabase;
   let app: ReturnType<typeof createTestApp>['app'];
+  let all: RouteRole[];
   const sessions = new Map<Role, SignedIn>();
 
   beforeAll(async () => {
     db = await createTestDatabase();
     const testApp = createTestApp({ pool: db.pool, signedIn: false });
     app = testApp.app;
+    all = testApp.routes();
     for (const role of ROLES) {
       await createTestAccount(db.pool, { username: `the-${role}`, role });
       sessions.set(role, await createSignedInSession(testApp.deps.config, db.pool, `the-${role}`));
@@ -66,7 +68,7 @@ describe('roles', () => {
 
   it('are in the contract as they are in the routes', () => {
     const routes = Object.fromEntries(
-      routesOf(app.router).map(({ method, path, role }) => [`${method} /api${path}`, role]),
+      all.map(({ method, path, role }) => [`${method} /api${path}`, role]),
     );
     expect(Object.keys(routes).length).toBeGreaterThan(70);
     expect(routes).toEqual(Object.fromEntries(endpoints.map((e) => [e, roleOf(e)])));

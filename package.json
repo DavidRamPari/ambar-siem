@@ -40,7 +40,8 @@
     "demo:online": "tsx --conditions=@centinela/source scripts/online-demo.ts",
     "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts",
     "upgrade:data": "tsx --conditions=@centinela/source scripts/upgrade-data.ts",
-    "sbom": "npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only"
+    "sbom": "npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only",
+    "api:reference": "tsx --conditions=@centinela/source scripts/api-reference.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

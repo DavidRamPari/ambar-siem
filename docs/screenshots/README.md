@@ -16,6 +16,7 @@ Taken by session S7b from `npm run demo` data (seed 42), in the production build
 | `overview-light.png` | Overview in the light theme, 1440 px |
 | `overview-phone.png` | Overview at 390 px (a phone), full page, with the bottom bar |
 | `overview-es.png`, `alert-with-playbook-es.png` | The same pages in Spanish |
+| `guide/*.png` | The pages of the user guide (S47), in English and in Spanish (`-es`), from the online demo |
 | `s50/before/*.png`, `s50/after/*.png` | Every page in Spanish before and after the redesign, with the same data: `<page>-desktop.png` (1440 by 900, dark), `<page>-phone.png` (390 by 844 at twice the density, dark) and `<page>-light-desktop.png`; `after/` adds the Alerts side panel and the phone's More page. Before is version 0.2, after is direction D as reviewed in S50b |
 | `before-after/*.png` | The Overview, the alert with its playbook, the events list, the ATT&CK matrix and the sign-in page before (S7) and after (S7b, with the revised colours of S7b-16) the redesign |
 

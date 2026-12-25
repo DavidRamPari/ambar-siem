@@ -1323,3 +1323,28 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S46.** The temperature or the load of the machine, which other programs measure; metrics of each host; backups (S45); and saying that the server is off, which only something outside of it can.
+
+## S47 — How it is used, by people and by programs
+
+**Depends on.** S43 for the installation, and every session with a page or an endpoint ([decisions/S47.md](decisions/S47.md)).
+
+**Owns.** `docs/GUIDE.md` and `docs/GUIDE.es.md`; `docs/api/` and `docs/openapi.json`; `scripts/api-reference/`; `endpoints.ts` in `packages/shared/src/`; `packages/server/test/reference.test.ts` and `test/helpers/reference.ts`; and `docs/decisions/S47.md`.
+
+**Goal.** Somebody who has just installed Ámbar knows what to do with it on the next morning, and somebody who writes a program knows what to ask without reading the code.
+
+**Build.**
+
+1. A guide by what has to be done, in English and Spanish, from the first alert made on purpose to what to do when something is not as expected.
+2. A list of every endpoint: who can use it, what it takes and what it answers.
+3. The reference made from that list and from the schemas, as OpenAPI 3.1 and as pages.
+4. Every answer of every test held against it.
+
+**Acceptance.**
+
+- The reference has every route of the server, with its role, and a test fails when it is not the one of this version.
+- No test gets an answer with something that the reference does not say, or without something that it says.
+- No link of its pages leads nowhere.
+- What the guide says that can be typed, works.
+- No gate drops.
+
+**Not in S47.** That a person who does not know Ámbar follows the guide alone, which needs that person, and keys for programs that are not accounts (S41).

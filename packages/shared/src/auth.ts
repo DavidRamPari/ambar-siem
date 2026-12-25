@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { cursorSchema, csvEnumSchema, limitSchema, pageSchema } from './api.js';
-import { sourceTypeSchema, SOURCE_TYPES, utcTimestampSchema } from './events.js';
+import { jsonSchema, sourceTypeSchema, SOURCE_TYPES, utcTimestampSchema } from './events.js';
 
 // ---------------------------------------------------------------------------
 // Cookies and headers shared by the server and the dashboard
@@ -417,7 +417,7 @@ export const auditEntrySchema = z.object({
   /** Alert, rule or token id the action applies to. */
   target: z.string().nullable(),
   ip: z.string().nullable(),
-  details: z.record(z.string(), z.json()),
+  details: z.record(z.string(), jsonSchema),
 });
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
 

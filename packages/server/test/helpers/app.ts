@@ -10,6 +10,7 @@ import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import type { Fetch } from '../../src/connectors/http.js';
 import type { SearchLimits } from '../../src/db/search-reader.js';
 import type { AppDeps } from '../../src/deps.js';
+import { routesOf } from '../../src/auth/roles.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createEventArchive } from '../../src/archive/index.js';
 import { createHealth, type HealthOptions } from '../../src/health/index.js';
@@ -25,6 +26,7 @@ import { createSseHub, type SseHubOptions } from '../../src/realtime/hub.js';
 import { createResponder, type ResponderOptions } from '../../src/response/index.js';
 import { HOST_COOKIES, LOCAL_COOKIES, readCookie } from '../../src/security/cookies.js';
 import { TEST_PASSWORD_HASH, TEST_USERNAME, createSignedInSession, type SignedIn } from './auth.js';
+import { holdToReference } from './reference.js';
 
 export interface TestAppOptions {
   pool: Pool;
@@ -160,9 +162,12 @@ export function createTestApp(options: TestAppOptions) {
     },
     ...(options.searchLimits === undefined ? {} : { searchLimits: options.searchLimits }),
   };
-  const app = createApp(deps);
+  const server = createApp(deps);
+  const app = holdToReference(server);
   return {
     app: options.signedIn === false ? app : signedInApp(app, config, options.pool),
+    /** Every route that it has, and the role that each one needs. */
+    routes: () => routesOf(server.router),
     deps,
     /** What looks for new indicators among the stored events (S27), to wait for it. */
     lookBack,
