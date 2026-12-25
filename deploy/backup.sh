@@ -151,12 +151,16 @@ on_disk() { sync --file-system "$FOLDER" 2>/dev/null || sync; }
 
 # What pg_dump could not do may be to write.
 not_dumped() {
-  dd if=/dev/zero of="$FOLDER/.room" bs=1M count=1 2>/dev/null || {
-    rm -f "$FOLDER/.room"
-    die folder "there is no room in the folder of the copies"
-  }
-  rm -f "$FOLDER/.room"
+  has_room || die folder "there is no room in the folder of the copies"
   die dump "$1"
+}
+
+# Whether a megabyte still fits in the folder of the copies.
+has_room() {
+  local fits=0
+  dd if=/dev/zero of="$FOLDER/.room" bs=1M count=1 2>/dev/null || fits=1
+  rm -f "$FOLDER/.room"
+  return "$fits"
 }
 
 # A day whose file was damaged was written again, and has the same for the copies that had it. A
@@ -301,6 +305,12 @@ now() {
   bash "$0" take "$name" || {
     status=$?
     problem=$(problem_of "$status" dump)
+    # A step that ended without saying why may have had nowhere to write: with some kilobytes left
+    # what does not fit is a line of text, and not what pg_dump writes.
+    if [ "$status" -lt 10 ] && ! has_room; then
+      log "there is no room in the folder of the copies"
+      problem=folder
+    fi
   }
   if [ "$status" = 0 ]; then
     log "bringing it back to see that it is good"

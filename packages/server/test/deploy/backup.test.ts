@@ -238,6 +238,17 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
     expect((await readdir(copies)).filter((one) => one.startsWith('.'))).toEqual([]);
   });
 
+  it('says that the folder has no room also when it is a small file that does not fit', async () => {
+    // With a disk that has four kilobytes left, what fails is a line of text and not pg_dump, and
+    // the page said that the database could not be read.
+    const none = join(folder, 'none');
+    await writeFile(none, `#!/bin/bash\ntrap '' XFSZ\nulimit -f 0\nexec bash ${script} now\n`);
+    const full = await run([], {}, none);
+    expect(full.code).toBe(1);
+    expect(full.out).toContain('there is no room in the folder of the copies');
+    expect(await last()).toMatchObject({ problem: 'folder' });
+  });
+
   it('waits for whoever changes the days, who waits for it', async () => {
     const day = startOfDay(Date.now()) - 20 * DAY;
     const slow = join(folder, 'slow');
