@@ -76,7 +76,7 @@ function configurationMark(sessionSecret: string, passwordHash: string): Buffer 
 
 /** Resolves once it was done; after a failure (no database yet) the next call tries again. */
 export function configurationAccountWriter(config: Config, pool: Pool): () => Promise<void> {
-  const { admin, sessionSecret } = config;
+  const { admin, sessionSecret, previous } = config;
   const write =
     admin === null
       ? () => retireConfigurationAccount(pool).then(() => true)
@@ -84,6 +84,11 @@ export function configurationAccountWriter(config: Config, pool: Pool): () => Pr
           writeConfigurationAccount(pool, {
             username: admin.username,
             mark: configurationMark(sessionSecret, admin.passwordHash),
+            // While the secret changes, the one before says that the password is the same.
+            markBefore:
+              previous.sessionSecret === null
+                ? null
+                : configurationMark(previous.sessionSecret, admin.passwordHash),
           });
   let done: Promise<void> | undefined;
   return () => {

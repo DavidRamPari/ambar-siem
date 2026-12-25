@@ -120,9 +120,9 @@ Change `SESSION_SECRET` when somebody who should not have it may have seen it, o
 3. Start the server again (`./deploy/ambar apply` where the installer put it). Its log says that everything is sealed with the new one, and the audit log says it too.
 4. Take `SESSION_SECRET_PREVIOUS` out of `.env`. The next start does not need it.
 
-Everybody signs in again. The codes of their apps go on working. `CONNECTOR_SECRET_KEY` changes in the same way, with `CONNECTOR_SECRET_KEY_PREVIOUS` and `openssl rand -base64 32`, and both can change at once.
+Everybody signs in again. The codes of their apps go on working, and so do the passkeys, the keys of programs and the accounts connected with the provider. `CONNECTOR_SECRET_KEY` changes in the same way, with `CONNECTOR_SECRET_KEY_PREVIOUS` and `openssl rand -base64 32`, and both can change at once.
 
-Without the one before, what it sealed cannot be opened: each person goes in with a recovery code and scans a new picture, the destinations, the actions and the connectors ask for what they send with, and the audit log says that its first entries do not fit. If the old one appears later, the same steps repair it, also after a while.
+Without the one before, what it sealed cannot be opened: each person goes in with a recovery code and scans a new picture, the destinations, the actions and the connectors ask for what they send with, and the audit log says that its first entries do not fit. If the old one appears later, the same steps repair it, also after a while. The account of the configuration is the exception: without the one before, its passkeys and its keys end as with another password, and are made again.
 
 ## Authentication and sessions
 

@@ -70,11 +70,22 @@ function accountFromRow(row: AccountRow): Account {
 /**
  * Leaves the account of the configuration as the configuration says. With another password or
  * another name, its sessions are over. False when an account of the dashboard has that name.
+ *
+ * The mark of its password is made with SESSION_SECRET. `markBefore` is the one that the secret
+ * of before made of the password of now (S41-06): where the account has it, the password is the
+ * same one, and neither its keys nor its passkeys end because of another secret.
  */
 export async function writeConfigurationAccount(
   db: Queryable,
-  { username, mark }: { username: string; mark: Buffer },
+  { username, mark, markBefore }: { username: string; mark: Buffer; markBefore?: Buffer | null },
 ): Promise<boolean> {
+  if (markBefore) {
+    await db.query(
+      `UPDATE accounts SET configuration_mark = $2
+        WHERE tenant_id = $1 AND origin = 'configuration' AND configuration_mark = $3`,
+      [DEFAULT_TENANT_ID, mark, markBefore],
+    );
+  }
   // The one that left the configuration and comes back is the same account.
   await db.query(
     `UPDATE accounts
