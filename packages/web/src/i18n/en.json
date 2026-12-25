@@ -394,10 +394,39 @@
         "indicators_create": "Threat list added",
         "indicators_update": "Threat list changed",
         "indicators_import": "File brought to a threat list",
-        "indicators_delete": "Threat list deleted"
+        "indicators_delete": "Threat list deleted",
+        "audit_accept": "Changes of the log noted",
+        "secret_change": "Secret of the server changed"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
+    },
+    "records": {
+      "fine": "Nobody changed anything since it was written",
+      "fineText_one": "{{entries}} entry, with those of the history of the cases. It has a seal since {{since}}. All of them are looked at every day; the last time, {{time}}.",
+      "fineText_other": "{{entries}} entries, with those of the history of the cases. Each one has a seal since {{since}}. All of them are looked at every day; the last time, {{time}}.",
+      "never": "Nobody has looked yet at whether somebody changed it",
+      "look": "Look now",
+      "again": "Look again",
+      "wrong_one": "{{count}} thing is not as Ámbar wrote it",
+      "wrong_other": "{{count}} things are not as Ámbar wrote them",
+      "wrongText": "Nobody can change an entry from the dashboard: somebody did it in the database. Before anything else keep a copy of the database, and compare it with an older one, which still says what they said.",
+      "otherSecret": "The first entries do not fit and all of the others do. SESSION_SECRET may be another one since then: if you have the one before, put it in SESSION_SECRET_PREVIOUS and restart Ámbar. If nobody changed it, somebody changed all of those entries.",
+      "changed": "The entry of {{time}} does not say what it said",
+      "saysNow": "It says now:",
+      "added": "Ámbar did not write the entry of {{time}}, or a version that did not put seals did",
+      "missing_one": "{{count}} entry from around {{time}} is missing",
+      "missing_other": "{{count}} entries from around {{time}} are missing",
+      "cut": "The last entries that there were on {{time}} are missing",
+      "noTime": "a date that cannot be read",
+      "ofCase": "From the history of a case",
+      "more_one": "And {{count}} more.",
+      "more_other": "And {{count}} more.",
+      "accept": "I know why",
+      "reason": "Why it is so",
+      "reasonHint": "It stays in the log with your name, and Ámbar does not say this again. If something else changes, it does.",
+      "note": "Write it down",
+      "cancel": "Cancel"
     }
   },
   "language": {
@@ -433,6 +462,7 @@
     "moreHosts_one": "and {{count}} more",
     "moreHosts_other": "and {{count}} more",
     "short": {
+      "records_changed": "Audit log changed",
       "alerts_held": "Alerts that are not saved",
       "disk_low": "Little disk space left",
       "ingest_busy": "More arrives than fits",
@@ -448,6 +478,12 @@
       "empty": "Nothing has arrived yet"
     },
     "problems": {
+      "records_changed": {
+        "title": "Somebody changed the audit log",
+        "text_one": "{{count}} thing in the log, or in the history of the cases, is not as Ámbar wrote it. That can only be done with access to the database.",
+        "text_other": "{{count}} things in the log, or in the history of the cases, are not as Ámbar wrote them. That can only be done with access to the database.",
+        "action": "See what changed"
+      },
       "alerts_held": {
         "title_one": "{{count}} alert waits to be saved",
         "title_other": "{{count}} alerts wait to be saved",

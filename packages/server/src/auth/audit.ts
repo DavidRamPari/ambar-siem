@@ -2,9 +2,9 @@
  * Audit log of analyst actions (`audit_log`): sign-ins and failed sign-ins, lockouts,
  * sign-outs, alert triage, rule changes, ingest token changes and dashboard uploads.
  *
- * Rows are only inserted, never updated or deleted by the application. Writers pass the
- * client of the transaction that makes the change when there is one, so the change and its
- * audit row commit together. Rows are ordered by `seq`, a database identity that increases
+ * Rows are only inserted, never updated or deleted by the application. They are written in the
+ * transaction that makes the change, so both commit together, and each one is sealed there (S41,
+ * `records/links.ts`). Rows are ordered by `seq`, a database identity that increases
  * with every insert: several rows can share the same `at` millisecond (a failed sign-in and
  * the lockout it triggers), and their UUIDs carry no order within a millisecond (S6-17).
  */
@@ -12,6 +12,7 @@ import { auditEntrySchema, type AuditAction, type AuditEntry, type Page } from '
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { SqlParams, whereClause } from '../db/sql.js';
+import { SAYS, linkRow } from '../records/links.js';
 
 export type Queryable = Pool | PoolClient;
 
@@ -30,16 +31,19 @@ export interface AuditRecord {
 /** Attacker-chosen text (attempted user names) is cut before it is stored. */
 export const MAX_AUDIT_TEXT = 256;
 
+/** Only inside `withTransaction`, and with the change that it is about. */
 export async function recordAudit(
-  db: Queryable,
+  client: PoolClient,
   record: AuditRecord,
   at: Date = new Date(),
 ): Promise<void> {
-  await db.query(
-    `INSERT INTO audit_log (id, at, actor, action, target, ip, details)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+  const id = uuidv7();
+  const { rows } = await client.query<{ says: string }>(
+    `INSERT INTO audit_log AS r (id, at, actor, action, target, ip, details)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING ${SAYS.audit} AS says`,
     [
-      uuidv7(),
+      id,
       at.toISOString(),
       record.actor?.slice(0, MAX_AUDIT_TEXT) ?? null,
       record.action,
@@ -48,6 +52,7 @@ export async function recordAudit(
       JSON.stringify(record.details ?? {}),
     ],
   );
+  linkRow(client, { kind: 'audit', id, says: rows[0]?.says ?? '' });
 }
 
 /** Keyset cursor of the audit log: base64url of the last row's `seq`. */

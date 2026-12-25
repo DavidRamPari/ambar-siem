@@ -29,6 +29,19 @@ export function seal(key: Buffer, plaintext: string, belongsTo: string): Buffer 
   return Buffer.concat([Buffer.from([VERSION]), nonce, cipher.getAuthTag(), ciphertext]);
 }
 
+/**
+ * Where the secrets of one purpose are kept: whoever changes the secret of the configuration has
+ * to find all of them (`change-secrets.ts`).
+ */
+export interface SealedColumn {
+  purpose: string;
+  table: string;
+  column: string;
+  /** The columns of its row that `belongsTo` needs, `id` among them. */
+  row: readonly string[];
+  belongsTo: (row: Readonly<Record<string, string>>) => string;
+}
+
 /** What was sealed, or undefined with another key, for another row or when it was changed. */
 export function unseal(key: Buffer, sealed: Buffer, belongsTo: string): string | undefined {
   if (sealed.length <= HEADER_BYTES || sealed[0] !== VERSION) return undefined;

@@ -5,7 +5,7 @@
  * Opening fails with `CredentialsError`, whose message says only that the credentials cannot be
  * read with this key: never the plaintext, the key or the bytes.
  */
-import { deriveKey, seal, unseal } from '../security/seal.js';
+import { deriveKey, seal, unseal, type SealedColumn } from '../security/seal.js';
 
 const VERSION = 1;
 const PURPOSE = 'centinela connector credentials v1';
@@ -32,6 +32,15 @@ export function credentialsKey(secretKey: Buffer): Buffer {
 function row(binding: CredentialsBinding): string {
   return `centinela:connector:v${VERSION}:${binding.tenantId}:${binding.connectorId}:${binding.kind}`;
 }
+
+export const CONNECTOR_CREDENTIALS: SealedColumn = {
+  purpose: PURPOSE,
+  table: 'connectors',
+  column: 'credentials',
+  row: ['tenant_id', 'id', 'kind'],
+  belongsTo: ({ tenant_id = '', id = '', kind = '' }) =>
+    row({ tenantId: tenant_id, connectorId: id, kind }),
+};
 
 export function sealCredentials(
   key: Buffer,

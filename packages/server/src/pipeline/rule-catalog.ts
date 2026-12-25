@@ -9,12 +9,13 @@
  * enabled. A failed load (database down) is retried on the next call.
  */
 import type { AlertWhy, NormalizedEvent, RuleMeta } from '@centinela/shared';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { recentSenders } from '../db/arrivals.js';
 import { exceptionsInForce } from '../db/exceptions.js';
 import { hasIndicators } from '../db/indicators.js';
 import { ownRules, type OwnRule } from '../db/own-rules.js';
 import { loadRuleState, saveRuleState, type RuleState } from '../db/rule-state.js';
+import { withTransaction } from '../db/sql.js';
 import {
   createCoverageReader,
   THREAT_LISTS,
@@ -63,8 +64,15 @@ export interface RuleCatalog {
    * loaded, cannot run or does not match them any more.
    */
   why(id: string, events: readonly NormalizedEvent[]): AlertWhy | null;
-  /** Persist and apply what changes of a rule; undefined when the id is unknown. */
-  change(id: string, change: Partial<RuleState>): Promise<RuleMeta | undefined>;
+  /**
+   * Persist and apply what changes of a rule; undefined when the id is unknown. `withIt` is
+   * written in the same transaction, with the rule as it is left.
+   */
+  change(
+    id: string,
+    change: Partial<RuleState>,
+    withIt?: (client: PoolClient, rule: RuleMeta) => Promise<void>,
+  ): Promise<RuleMeta | undefined>;
   /** The exceptions that the engine applies to the alerts of a rule, those for every rule too. */
   exceptionsOf(id: string): ExceptionInForce[];
   /** Give the engine the exceptions that are stored now, once one of them changed. */
@@ -189,14 +197,19 @@ export function createRuleCatalog({ engine, pool, now, log }: RuleCatalogOptions
       if (!record) return null;
       return whyAlert(record, events, (ref) => engine.ruleSet.rule(ref)?.meta.title);
     },
-    async change(id, change) {
+    async change(id, change, withIt) {
       await ready();
       const known = engine.ruleSet.rule(id)?.meta.id;
       if (known === undefined) return undefined;
-      return inTurn(async () => {
-        apply(known, await saveRuleState(pool, known, change, now?.()));
-        return meta(known);
-      });
+      return inTurn(() =>
+        withTransaction(pool, async (client) => {
+          // If it is not stored in the end, everything is loaded again (`inTurn`).
+          apply(known, await saveRuleState(client, known, change, now?.()));
+          const rule = meta(known);
+          if (rule !== undefined) await withIt?.(client, rule);
+          return rule;
+        }),
+      );
     },
     exceptionsOf(id) {
       const key = id.toLowerCase();

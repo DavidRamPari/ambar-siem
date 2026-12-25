@@ -11,7 +11,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import type { SecondFactorDraft, SignInReason } from '@centinela/shared';
-import { deriveKey, seal, unseal } from '../security/seal.js';
+import { deriveKey, seal, unseal, type SealedColumn } from '../security/seal.js';
 import type { SignInAccount } from './accounts.js';
 import { countRecoveryCodes, spendCodeTry, takeRecoveryCode, takeStep } from './accounts.js';
 import type { Queryable } from './audit.js';
@@ -22,7 +22,15 @@ const RECOVERY_CODES = 10;
 /** How long a secret that was given waits for its first code. */
 const DRAFT_MS = 15 * 60_000;
 
+const PURPOSE = 'centinela second factor v1';
 const ownerOf = (accountId: string) => `centinela:second-factor:v1:${accountId}`;
+export const SECOND_FACTORS: SealedColumn = {
+  purpose: PURPOSE,
+  table: 'accounts',
+  column: 'second_factor',
+  row: ['id'],
+  belongsTo: ({ id = '' }) => ownerOf(id),
+};
 const draftOf = (accountId: string) => `centinela:second-factor-draft:v1:${accountId}`;
 
 function hashRecoveryCode(accountId: string, code: string): Buffer {
@@ -64,7 +72,7 @@ export function createSecondFactors({
   limits,
   now = Date.now,
 }: SecondFactorOptions): SecondFactors {
-  const key = deriveKey(sessionSecret, 'centinela second factor v1');
+  const key = deriveKey(sessionSecret, PURPOSE);
 
   async function checkApp(
     db: Queryable,

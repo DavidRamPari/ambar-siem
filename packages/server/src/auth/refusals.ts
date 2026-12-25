@@ -7,7 +7,7 @@ import type { Request } from 'express';
 import type { Pool } from 'pg';
 import { withTransaction } from '../db/sql.js';
 import { HttpError } from '../http/problem.js';
-import { clientIp } from '../security/client-ip.js';
+import { clientIp, clientKey } from '../security/client-ip.js';
 import { recordAudit, type JsonValue } from './audit.js';
 import type { SignInLockout } from './lockout.js';
 
@@ -42,16 +42,15 @@ export function createRefusals({
   pool: Pool;
   lockout: SignInLockout;
 }): Refusals {
-  const clientOf = (req: Request) => clientIp(req) ?? 'unknown';
   return {
     check(req, username) {
-      const state = lockout.check(clientOf(req), username);
+      const state = lockout.check(clientKey(req), username);
       if (state.locked) throw lockedOut(state.retryAfterMs);
     },
 
     async refuse(req, username, answer, details = {}) {
       const ip = clientIp(req);
-      const after = lockout.recordFailure(clientOf(req), username);
+      const after = lockout.recordFailure(clientKey(req), username);
       // One transaction, failure first: the lockout row never exists without the failed
       // sign-in that caused it, and `seq` orders them as written.
       await withTransaction(pool, async (client) => {
@@ -68,6 +67,6 @@ export function createRefusals({
       throw after.locked ? lockedOut(after.retryAfterMs) : answer;
     },
 
-    clear: (req, username) => lockout.recordSuccess(clientOf(req), username),
+    clear: (req, username) => lockout.recordSuccess(clientKey(req), username),
   };
 }

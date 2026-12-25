@@ -5,7 +5,6 @@ import {
   type RuleMeta,
 } from '@centinela/shared';
 import { Router, type Request } from 'express';
-import { recordAudit } from '../auth/audit.js';
 import { authOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { readHunt } from '../db/hunts.js';
@@ -55,15 +54,10 @@ export function createHuntsRouter({
   /** Stops it, and keeps what it found. One that ended meanwhile is left as it is. */
   router.post('/rules/:id/hunt/stop', allow('analyst'), async (req, res) => {
     const rule = ruleOf(req);
-    if (await hunts.stop(rule.id)) {
-      await recordAudit(pool, {
-        actor: authOf(res).session.account.username,
-        action: 'hunt.stop',
-        target: rule.id,
-        ip: clientIp(req),
-        details: { title: rule.title },
-      });
-    }
+    await hunts.stop(rule.id, {
+      actor: authOf(res).session.account.username,
+      ip: clientIp(req),
+    });
     res.json(await lastOf(rule));
   });
 

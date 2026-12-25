@@ -2,7 +2,15 @@
  * MSW handlers for sign-in and accounts (`account-mocks.ts`), ingest tokens and the audit log,
  * used in tests and with VITE_USE_MOCKS=true. Bodies are validated with the shared schemas.
  */
-import { ingestTokenCreateBodySchema, type AuditEntry, type IngestToken } from '@centinela/shared';
+import {
+  MAX_RECORD_FINDINGS,
+  ingestTokenCreateBodySchema,
+  recordAcceptBodySchema,
+  type AuditEntry,
+  type IngestToken,
+  type RecordCheck,
+  type RecordFinding,
+} from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { jsonBody, problem, validationProblem } from '../../mocks/respond';
 import {
@@ -19,6 +27,7 @@ export { MOCK_PASSWORD, MOCK_USERNAME, mockActor, mockSignedIn } from './account
 interface AuthMockState {
   tokens: IngestToken[];
   audit: AuditEntry[];
+  records: RecordCheck;
   nextId: number;
 }
 
@@ -35,6 +44,14 @@ function initialState(): AuthMockState {
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
   return {
     nextId: 100,
+    records: {
+      at: at(3 * 60),
+      entries: 1284,
+      since: at(30 * 24 * 60),
+      found: [],
+      total: 0,
+      otherSecret: false,
+    },
     tokens: [
       {
         id: mockId(1),
@@ -88,6 +105,19 @@ export function resetAuthMock(): void {
 }
 
 const unauthorized = () => problem(401, 'Unauthorized', 'Sign in to continue');
+
+/** As if somebody had changed the log in the database, for the tests (S41). */
+export function changeMockRecords(
+  found: readonly RecordFinding[],
+  change: Partial<RecordCheck> = {},
+): void {
+  state.records = {
+    ...state.records,
+    found: found.slice(0, MAX_RECORD_FINDINGS),
+    total: found.length,
+    ...change,
+  };
+}
 
 /** Records an audit entry, as the server does with each change (also for the hosts mock). */
 export const audit: RecordAudit = (entry) => {
@@ -165,6 +195,33 @@ export function createAuthHandlers() {
       const actions = action ? action.split(',') : undefined;
       const items = state.audit.filter((entry) => !actions || actions.includes(entry.action));
       return HttpResponse.json({ items, nextCursor: null });
+    }),
+
+    http.get('/api/audit/check', () =>
+      mockSignedIn() ? HttpResponse.json(state.records) : unauthorized(),
+    ),
+
+    http.post('/api/audit/check', () => {
+      if (!mockSignedIn()) return unauthorized();
+      state.records = { ...state.records, at: new Date().toISOString() };
+      return HttpResponse.json(state.records);
+    }),
+
+    http.post('/api/audit/accept', async ({ request }) => {
+      if (!mockSignedIn()) return unauthorized();
+      const body = recordAcceptBodySchema.safeParse(await jsonBody(request));
+      if (!body.success) return validationProblem(body.error);
+      if (state.records.total === 0) {
+        return problem(409, 'Conflict', 'Everything is as it was written');
+      }
+      audit({
+        actor: mockActor(),
+        action: 'audit.accept',
+        target: null,
+        details: { reason: body.data.reason },
+      });
+      changeMockRecords([], { at: new Date().toISOString(), otherSecret: false });
+      return HttpResponse.json(state.records);
     }),
   ];
 }

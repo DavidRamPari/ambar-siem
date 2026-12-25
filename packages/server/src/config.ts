@@ -70,6 +70,15 @@ const optionalString = z
   .optional()
   .transform((v) => (v === undefined || v.trim() === '' ? undefined : v));
 
+const connectorKeyVar = optionalString.pipe(
+  z
+    .string()
+    .refine((value) => parseConnectorKey(value) !== undefined, {
+      message: 'must be 32 random bytes in base64 (openssl rand -base64 32)',
+    })
+    .optional(),
+);
+
 /** A whole number in `[min, max]`, or undefined when it is not set. */
 const optionalIntVar = (min: number, max: number) =>
   optionalString.pipe(z.coerce.number<string | undefined>().int().min(min).max(max).optional());
@@ -109,6 +118,9 @@ export function parseConnectorKey(text: string): Buffer | undefined {
   if (key.length !== CONNECTOR_KEY_BYTES) return undefined;
   return key.every((byte) => byte === key[0]) ? undefined : key;
 }
+
+const connectorKey = (text: string | undefined): Buffer | null =>
+  text === undefined ? null : (parseConnectorKey(text) ?? null);
 
 /**
  * With `SETUP_CODE` and no account in the configuration, whoever has the code creates the first
@@ -164,6 +176,7 @@ const envSchema = z
     ),
     SETUP_CODE: optionalString,
     SESSION_SECRET: optionalString,
+    SESSION_SECRET_PREVIOUS: optionalString,
     REQUIRE_SECOND_FACTOR: optionalString.pipe(z.enum(SECOND_FACTOR_POLICIES).default('nobody')),
     RATE_LIMIT_INGEST_PER_MINUTE: intVar(1, 100_000, 120),
     RATE_LIMIT_UPLOAD_PER_MINUTE: intVar(1, 10_000, 30),
@@ -186,16 +199,19 @@ const envSchema = z
     METRICS_TOKEN: optionalString,
     DATABASE_DISK: optionalString,
     HTTPS_CA_FILE: optionalString,
-    CONNECTOR_SECRET_KEY: optionalString.pipe(
-      z
-        .string()
-        .refine((value) => parseConnectorKey(value) !== undefined, {
-          message: 'must be 32 random bytes in base64 (openssl rand -base64 32)',
-        })
-        .optional(),
-    ),
+    CONNECTOR_SECRET_KEY: connectorKeyVar,
+    CONNECTOR_SECRET_KEY_PREVIOUS: connectorKeyVar,
   })
   .superRefine((env, ctx) => {
+    for (const name of ['SESSION_SECRET', 'CONNECTOR_SECRET_KEY'] as const) {
+      const before = env[`${name}_PREVIOUS`];
+      if (before === undefined || (env[name] !== undefined && env[name] !== before)) continue;
+      ctx.addIssue({
+        code: 'custom',
+        path: [`${name}_PREVIOUS`],
+        message: `is the one that ${name} takes the place of: both are needed, and not the same`,
+      });
+    }
     if (env.SESSION_IDLE_MINUTES > env.SESSION_MAX_HOURS * 60) {
       ctx.addIssue({
         code: 'custom',
@@ -392,6 +408,11 @@ export interface Config {
    * the server says so when it starts.
    */
   connectors: { secretKey: Buffer | null };
+  /**
+   * The secrets that these ones take the place of (S41): what they sealed is sealed again with
+   * the new ones when the server starts. Null when nothing changes.
+   */
+  previous: { sessionSecret: string | null; connectorKey: Buffer | null };
 }
 
 const MINUTE_MS = 60_000;
@@ -479,11 +500,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     metricsToken: parsed.METRICS_TOKEN ?? null,
     databaseDisk: resolveDir(parsed.DATABASE_DISK ?? '.'),
     httpsCaFile: parsed.HTTPS_CA_FILE === undefined ? null : resolveDir(parsed.HTTPS_CA_FILE),
-    connectors: {
-      secretKey:
-        parsed.CONNECTOR_SECRET_KEY === undefined
-          ? null
-          : (parseConnectorKey(parsed.CONNECTOR_SECRET_KEY) ?? null),
+    connectors: { secretKey: connectorKey(parsed.CONNECTOR_SECRET_KEY) },
+    previous: {
+      sessionSecret: parsed.SESSION_SECRET_PREVIOUS ?? null,
+      connectorKey: connectorKey(parsed.CONNECTOR_SECRET_KEY_PREVIOUS),
     },
   };
 }

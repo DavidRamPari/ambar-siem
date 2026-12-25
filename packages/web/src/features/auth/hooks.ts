@@ -18,6 +18,7 @@ export const authKeys = {
   accounts: ['auth', 'accounts'] as const,
   tokens: ['auth', 'tokens'] as const,
   audit: (params: QueryParams) => ['auth', 'audit', params] as const,
+  records: ['auth', 'records'] as const,
 };
 
 /** How often the dashboard checks that its session is still alive (does not extend it). */
@@ -195,5 +196,40 @@ export function useAuditLog(params: QueryParams) {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     // A new action filter keeps the last entries on screen while it loads (S7b-17).
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Whether the audit log is as it was written, as of the last time that the server looked (S41). */
+export function useRecordCheck() {
+  return useQuery({
+    queryKey: authKeys.records,
+    queryFn: ({ signal }) => authApi.recordCheck(signal),
+  });
+}
+
+export function useCheckRecords() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.checkRecords,
+    onSuccess: async (check) => {
+      queryClient.setQueryData(authKeys.records, check);
+      // The entries as they are now, beside what is said of them.
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'audit'] });
+    },
+  });
+}
+
+/** Take note of what was found. The audit log has an entry more, and Health a problem less. */
+export function useAcceptRecords() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.acceptRecords,
+    onSuccess: async (check) => {
+      queryClient.setQueryData(authKeys.records, check);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['auth', 'audit'] }),
+        queryClient.invalidateQueries({ queryKey: ['status'] }),
+      ]);
+    },
   });
 }

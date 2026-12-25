@@ -41,7 +41,7 @@ import { authOf, needsSecondFactor, pendingOf, type SessionGuard } from './guard
 import type { PasswordWork } from './password.js';
 import { lockedOut, type Refusals } from './refusals.js';
 import type { CodeCheck, SecondFactors } from './second-factor.js';
-import type { Session, SessionStore } from './sessions.js';
+import type { Session, SessionStore, WithIt } from './sessions.js';
 import type { SessionStreams } from './streams.js';
 
 const LOGIN_BODY_LIMIT = '4kb';
@@ -101,7 +101,8 @@ function clearCookies(req: Request, res: Response, mode: CookieMode): void {
 
 /**
  * A session for `account` in this browser, with its cookies. The one that the browser had
- * goes, so a token is never kept from before signing in (no session fixation).
+ * goes, so a token is never kept from before signing in (no session fixation). `withIt` is
+ * written with the session, or neither is.
  */
 export function createSessionStarter({
   config,
@@ -112,6 +113,7 @@ export function createSessionStarter({
     req: Request,
     res: Response,
     account: Pick<SignInAccount, 'id' | 'passwordVersion'>,
+    withIt?: WithIt<Session>,
   ): Promise<Session | undefined> => {
     const mode = cookieMode(req, config.isProduction);
     const previous = readCookie(req.headers.cookie, mode.session);
@@ -119,12 +121,15 @@ export function createSessionStarter({
       streams.endSession(sessions.idHash(previous));
       await sessions.delete(previous);
     }
-    const started = await sessions.create({
-      accountId: account.id,
-      passwordVersion: account.passwordVersion,
-      ip: clientIp(req),
-      userAgent: req.get('user-agent') ?? null,
-    });
+    const started = await sessions.create(
+      {
+        accountId: account.id,
+        passwordVersion: account.passwordVersion,
+        ip: clientIp(req),
+        userAgent: req.get('user-agent') ?? null,
+      },
+      withIt,
+    );
     if (started === undefined) return undefined;
     // Cookies left from the other mode (the same browser on HTTPS and on plain HTTP) go, so
     // the dashboard only ever finds this session's CSRF cookie.
@@ -201,15 +206,16 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     }
 
     refusals.clear(req, username);
-    const session = await startSession(req, res, account);
-    if (session === undefined) throw wrong();
-    await recordSignIn(pool, account.id);
-    await recordAudit(pool, {
-      actor: session.account.username,
-      action: 'auth.login',
-      ip: clientIp(req),
-      details: used?.ok && used.with === 'recovery-code' ? { recoveryCodesLeft: used.left } : {},
+    const session = await startSession(req, res, account, async (client, made) => {
+      await recordSignIn(client, account.id);
+      await recordAudit(client, {
+        actor: made.account.username,
+        action: 'auth.login',
+        ip: clientIp(req),
+        details: used?.ok && used.with === 'recovery-code' ? { recoveryCodesLeft: used.left } : {},
+      });
     });
+    if (session === undefined) throw wrong();
     res.json(await sessionInfo(pool, session, config.secondFactor));
   });
 
@@ -230,16 +236,17 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     guard.requireCsrf,
     async (req, res) => {
       const { session, token } = authOf(res);
-      await sessions.delete(token);
+      await sessions.delete(token, (client) =>
+        recordAudit(client, {
+          actor: session.account.username,
+          action: 'auth.logout',
+          ip: clientIp(req),
+        }),
+      );
       streams.endSession(session.idHash);
       const mode = cookieMode(req, config.isProduction);
       res.clearCookie(mode.session, clearCookieOptions(true, mode));
       res.clearCookie(mode.csrf, clearCookieOptions(false, mode));
-      await recordAudit(pool, {
-        actor: session.account.username,
-        action: 'auth.logout',
-        ip: clientIp(req),
-      });
       res.status(204).end();
     },
   );

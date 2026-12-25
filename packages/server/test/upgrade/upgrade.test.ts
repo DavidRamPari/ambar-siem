@@ -152,6 +152,17 @@ describe.each(versions)('from %s', (version) => {
     }
   });
 
+  it('has what was done as it was written', async () => {
+    const { records } = serverOn().deps;
+    // What a version before 0.4 wrote gets its seals now (S41).
+    await records.watchOnce();
+    const { audit_log: audit = 0, case_entries: cases = 0 } = rowsBefore;
+    const { entries, total } = records.last();
+    expect(total).toBe(0);
+    expect(entries).toBeGreaterThanOrEqual(audit + cases);
+    expect(audit).toBeGreaterThan(5);
+  });
+
   it('goes on with the attack that it was in the middle of', async () => {
     const { app, deps } = serverOn(true);
     await deps.pipeline.restore();

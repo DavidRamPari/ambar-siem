@@ -394,10 +394,39 @@
         "indicators_create": "Lista de amenazas agregada",
         "indicators_update": "Lista de amenazas cambiada",
         "indicators_import": "Archivo cargado en una lista de amenazas",
-        "indicators_delete": "Lista de amenazas eliminada"
+        "indicators_delete": "Lista de amenazas eliminada",
+        "audit_accept": "Cambios del registro anotados",
+        "secret_change": "Clave del servidor cambiada"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
+    },
+    "records": {
+      "fine": "Nadie cambió nada desde que se escribió",
+      "fineText_one": "{{entries}} entrada, con las del historial de los casos. Lleva un sello desde el {{since}}. Se revisan todas cada día; la última vez, {{time}}.",
+      "fineText_other": "{{entries}} entradas, con las del historial de los casos. Cada una lleva un sello desde el {{since}}. Se revisan todas cada día; la última vez, {{time}}.",
+      "never": "Todavía no se revisó si alguien lo cambió",
+      "look": "Revisar ahora",
+      "again": "Revisar otra vez",
+      "wrong_one": "Hay {{count}} cosa que no está como Ámbar la escribió",
+      "wrong_other": "Hay {{count}} cosas que no están como Ámbar las escribió",
+      "wrongText": "Desde el panel nadie puede cambiar una entrada: alguien lo hizo en la base de datos. Antes de nada guarda una copia de la base de datos, y compárala con una de antes, que todavía dice lo que decían.",
+      "otherSecret": "Las primeras entradas no encajan y todas las demás sí. Puede que SESSION_SECRET sea otro desde entonces: si tienes el de antes, ponlo en SESSION_SECRET_PREVIOUS y reinicia Ámbar. Si nadie lo cambió, alguien cambió todas esas entradas.",
+      "changed": "La entrada del {{time}} ya no dice lo que decía",
+      "saysNow": "Ahora dice:",
+      "added": "La entrada del {{time}} no la escribió Ámbar, o la escribió una versión que no ponía sellos",
+      "missing_one": "Falta {{count}} entrada de alrededor del {{time}}",
+      "missing_other": "Faltan {{count}} entradas de alrededor del {{time}}",
+      "cut": "Faltan las últimas entradas que había el {{time}}",
+      "noTime": "una fecha que no se puede leer",
+      "ofCase": "Del historial de un caso",
+      "more_one": "Y {{count}} más.",
+      "more_other": "Y {{count}} más.",
+      "accept": "Ya sé por qué",
+      "reason": "Por qué es así",
+      "reasonHint": "Queda en el registro con tu nombre, y Ámbar no vuelve a avisar de esto. Si algo más cambia, avisa.",
+      "note": "Dejarlo anotado",
+      "cancel": "Cancelar"
     }
   },
   "language": {
@@ -433,6 +462,7 @@
     "moreHosts_one": "y {{count}} más",
     "moreHosts_other": "y {{count}} más",
     "short": {
+      "records_changed": "Registro cambiado",
       "alerts_held": "Alertas sin guardar",
       "disk_low": "Queda poco disco",
       "ingest_busy": "Llega más de lo que cabe",
@@ -448,6 +478,12 @@
       "empty": "Todavía no llega nada"
     },
     "problems": {
+      "records_changed": {
+        "title": "Alguien cambió el registro de auditoría",
+        "text_one": "Hay {{count}} cosa en el registro, o en el historial de los casos, que no está como Ámbar la escribió. Solo se puede hacer con acceso a la base de datos.",
+        "text_other": "Hay {{count}} cosas en el registro, o en el historial de los casos, que no están como Ámbar las escribió. Solo se puede hacer con acceso a la base de datos.",
+        "action": "Ver qué cambió"
+      },
       "alerts_held": {
         "title_one": "{{count}} alerta espera para guardarse",
         "title_other": "{{count}} alertas esperan para guardarse",

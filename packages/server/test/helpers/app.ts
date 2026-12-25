@@ -23,6 +23,8 @@ import { createPipeline, type PipelineOptions } from '../../src/pipeline/index.j
 import { createRuleCatalog } from '../../src/pipeline/rule-catalog.js';
 import { repoRoot } from '../../src/paths.js';
 import { createSseHub, type SseHubOptions } from '../../src/realtime/hub.js';
+import { createRecords, type RecordsOptions } from '../../src/records/index.js';
+import { sealRecordsOf } from '../../src/records/links.js';
 import { createResponder, type ResponderOptions } from '../../src/response/index.js';
 import { HOST_COOKIES, LOCAL_COOKIES, readCookie } from '../../src/security/cookies.js';
 import { TEST_PASSWORD_HASH, TEST_USERNAME, createSignedInSession, type SignedIn } from './auth.js';
@@ -58,6 +60,8 @@ export interface TestAppOptions {
   countries?: Countries;
   /** The clock that says who has sent something lately (S29). */
   coverageNow?: () => Date;
+  /** The clock of whoever looks at the records (S41). */
+  records?: Pick<RecordsOptions, 'now'>;
   /** The clock and the disk of the server itself (S46). */
   health?: Pick<HealthOptions, 'now' | 'readDisk'>;
 }
@@ -77,6 +81,7 @@ export function createTestApp(options: TestAppOptions) {
     ADMIN_PASSWORD_HASH: TEST_PASSWORD_HASH,
     ...options.env,
   });
+  sealRecordsOf(options.pool, config.sessionSecret);
   const detector = createDetector({ rulesDir: join(repoRoot, 'rules') });
   const rules = createRuleCatalog({
     engine: detector,
@@ -112,16 +117,19 @@ export function createTestApp(options: TestAppOptions) {
     log: logger,
     ...(options.connectorNow === undefined ? {} : { now: options.connectorNow }),
   });
+  const records = createRecords({ pool: options.pool, log: logger, ...options.records });
   const deps: AppDeps = {
     config,
     logger,
     pool: options.pool,
+    records,
     health: createHealth({
       pool: options.pool,
       pipeline,
       rules,
       archive,
       connectors,
+      records,
       retention: config.retention,
       reorderWindowMs: config.detection.reorderWindowMs,
       diskPath: config.databaseDisk,

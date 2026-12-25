@@ -178,13 +178,15 @@ export function createActionsRouter({
     testing.add(id);
     try {
       const result = await responder.test(action);
-      await recordAudit(pool, {
-        actor: authOf(res).session.account.username,
-        action: 'action.test',
-        target: id,
-        ip: clientIp(req),
-        details: { name: action.shown.name, ok: result.ok, error: result.error?.code ?? null },
-      });
+      await withTransaction(pool, (client) =>
+        recordAudit(client, {
+          actor: authOf(res).session.account.username,
+          action: 'action.test',
+          target: id,
+          ip: clientIp(req),
+          details: { name: action.shown.name, ok: result.ok, error: result.error?.code ?? null },
+        }),
+      );
       res.json(result);
     } finally {
       testing.delete(id);

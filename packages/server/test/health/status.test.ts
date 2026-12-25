@@ -415,6 +415,7 @@ function healthOf(
     pipeline: deps.pipeline,
     rules: deps.rules,
     archive: deps.archive,
+    records: deps.records,
     retention: deps.config.retention,
     reorderWindowMs: 0,
     diskPath: '/',

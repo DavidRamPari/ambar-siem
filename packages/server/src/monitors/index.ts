@@ -10,7 +10,8 @@
  *
  * A monitor must not take Centinela's own absence for a host's: the runner raises nothing
  * until its runs have followed each other for `MONITOR_GRACE_MS` since it started, since
- * a gap between two runs or since a run failed (S14-R09).
+ * a gap between two runs or since a run failed (S14-R09). That somebody changed the audit log
+ * (S41) has nothing to do with that absence, and does not wait.
  */
 import type { MonitorMeta } from '@centinela/shared';
 import type { Pool } from 'pg';
@@ -22,12 +23,19 @@ import { failingDestinations } from '../notify/store.js';
 import { ARCHIVE_STUCK, archiveStuckCandidates } from './archive-stuck.js';
 import { HOST_SILENT, silentHostCandidates } from './host-silent.js';
 import { NOTICES_STUCK, noticesStuckCandidates } from './notices-stuck.js';
-import { OWN_SIGNS, ownSignCandidates } from './own-signs.js';
+import { OWN_SIGNS, isToldAtOnce, ownSignCandidates } from './own-signs.js';
 
 export { ARCHIVE_STUCK } from './archive-stuck.js';
 export { HOST_SILENT } from './host-silent.js';
 export { NOTICES_STUCK } from './notices-stuck.js';
-export { COPIES_FAILING, DISK_LOW, HOST_LATE, INGEST_BUSY, LINES_UNREAD } from './own-signs.js';
+export {
+  COPIES_FAILING,
+  DISK_LOW,
+  HOST_LATE,
+  INGEST_BUSY,
+  LINES_UNREAD,
+  RECORDS_CHANGED,
+} from './own-signs.js';
 
 export const MONITORS: readonly MonitorMeta[] = [
   HOST_SILENT,
@@ -137,17 +145,19 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
     const untold = await lastRaised(options.pool, NOTICES_STUCK.id);
     const signs = await signsNow(options.pool, at);
     const told = await lastRaised(options.pool, ...OWN_SIGNS.map(({ id }) => id));
-    if (watchedMs < graceMs) return 0;
-    const candidates = [
-      ...silentHostCandidates(hosts, silences, at),
-      ...archiveStuckCandidates(
-        options.archive?.failingSince() ?? null,
-        stuck.get(ARCHIVE_STUCK.id),
-        at,
-      ),
-      ...noticesStuckCandidates(failing, untold, at),
-      ...ownSignCandidates(signs, told, at),
-    ];
+    const candidates =
+      watchedMs < graceMs
+        ? ownSignCandidates(signs.filter(isToldAtOnce), told, at)
+        : [
+            ...silentHostCandidates(hosts, silences, at),
+            ...archiveStuckCandidates(
+              options.archive?.failingSince() ?? null,
+              stuck.get(ARCHIVE_STUCK.id),
+              at,
+            ),
+            ...noticesStuckCandidates(failing, untold, at),
+            ...ownSignCandidates(signs, told, at),
+          ];
     if (candidates.length === 0) return 0;
     const { created, updated } = await options.sink.upsert(candidates);
     for (const alert of created) options.publisher?.publish({ type: 'alert.created', alert });

@@ -25,6 +25,7 @@ import { mulberry32 } from '../../../loggen/src/prng.js';
 import { readArchiveFile, writeArchiveFile } from '../../src/archive/files.js';
 import { createEventArchive, type EventArchive } from '../../src/archive/index.js';
 import { listAudit } from '../../src/auth/audit.js';
+import { DEV_SESSION_SECRET } from '../../src/config.js';
 import { readStoredEvents } from '../../src/db/archived-events.js';
 import {
   createEventDay,
@@ -40,6 +41,7 @@ import {
 } from '../../src/db/event-days.js';
 import { eventsForAlert, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
+import { sealRecordsOf } from '../../src/records/links.js';
 import { createRetentionRunner } from '../../src/retention.js';
 import { confusingEvents, corpus } from '../db/event-corpus.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -85,6 +87,8 @@ let archive: EventArchive;
 /** The server stops and another one starts: there is never more than one. */
 async function another(pool?: TestDatabase['pool']): Promise<void> {
   await archive.stop();
+  // One that stands in for another writes in the audit log too.
+  if (pool !== undefined) sealRecordsOf(pool, DEV_SESSION_SECRET);
   archive = open(pool === undefined ? {} : { pool });
   await archive.start();
 }

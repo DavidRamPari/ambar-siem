@@ -23,6 +23,9 @@ import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
 import { createRuleCatalog } from './pipeline/rule-catalog.js';
 import { createNotifier } from './notify/index.js';
 import { createSseHub } from './realtime/hub.js';
+import { createRecords } from './records/index.js';
+import { sealRecordsOf } from './records/links.js';
+import { changeSecrets } from './security/change-secrets.js';
 import { createResponder } from './response/index.js';
 import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
@@ -59,6 +62,10 @@ if (config.admin?.usingDevPassword) {
   );
 }
 const pool = createPool(config.databaseUrl, logger);
+sealRecordsOf(pool, config.sessionSecret);
+// Another SESSION_SECRET or CONNECTOR_SECRET_KEY (docs/SECURITY.md): before anything reads what
+// the ones before them sealed. It waits for the database, which nothing else does.
+await changeSecrets(pool, config, logger);
 const detector = createDetector({ rulesDir: config.rulesDir });
 const rules = createRuleCatalog({ engine: detector, pool, log: logger });
 const hub = createSseHub({ logger });
@@ -145,6 +152,9 @@ const responder = createResponder({
   sessionSecret: config.sessionSecret,
   log: logger,
 });
+// Whether what was done is still as it was written (ARCHITECTURE §8.19).
+const records = createRecords({ pool, log: logger });
+records.start();
 // How the server itself is (ARCHITECTURE §7.7), written down each minute.
 const health = createHealth({
   pool,
@@ -152,6 +162,7 @@ const health = createHealth({
   rules,
   archive,
   connectors,
+  records,
   retention: config.retention,
   reorderWindowMs: config.detection.reorderWindowMs,
   diskPath: config.databaseDisk,
@@ -164,6 +175,7 @@ const app = createApp({
   notifier,
   responder,
   health,
+  records,
   pipeline,
   rules,
   hunts,
@@ -280,6 +292,7 @@ const shutdown = createShutdown({
     await notifier.stop();
     await responder.stop();
     await health.stop();
+    await records.stop();
     await retention.stop();
     await archive.stop();
     pipeline.stop();

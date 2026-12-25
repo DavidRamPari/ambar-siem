@@ -1,7 +1,7 @@
 /**
- * The five monitors about Ámbar itself (S46, S45, ARCHITECTURE §7.1) with an injected clock: a
- * disk about to fill, more than it can take, hosts that send what nobody can read or date, and no
- * good copy of the database.
+ * The six monitors about Ámbar itself (S46, S45, S41, ARCHITECTURE §7.1) with an injected clock:
+ * a log that somebody changed, a disk about to fill, more than it can take, hosts that send what
+ * nobody can read or date, and no good copy of the database.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
@@ -13,6 +13,7 @@ import {
   HOST_LATE,
   INGEST_BUSY,
   LINES_UNREAD,
+  RECORDS_CHANGED,
   monitorMeta,
 } from '../../src/monitors/index.js';
 import { ownSignCandidates } from '../../src/monitors/own-signs.js';
@@ -149,5 +150,27 @@ describe('with the database', () => {
       { rule_id: DISK_LOW.id, first_seen: at(200) },
     ]);
     expect(monitorMeta(DISK_LOW.id)).toBe(DISK_LOW);
+  });
+
+  it('says at once that somebody changed the audit log, also when the server has just started', async () => {
+    const clock = at(1);
+    const monitors = createMonitorRunner({
+      pool: db.pool,
+      sink: createPgAlertSink(db.pool, { now: () => clock }),
+      now: () => clock,
+    });
+    await sample(0, 'disk_low');
+    await sample(1, 'records_changed', 'disk_low');
+    expect(await monitors.runOnce()).toBe(1);
+    expect(await monitors.runOnce()).toBe(0);
+    const { rows } = await db.pool.query('SELECT rule_id, level, techniques, tactics FROM alerts');
+    expect(rows).toEqual([
+      {
+        rule_id: RECORDS_CHANGED.id,
+        level: 'critical',
+        techniques: ['T1565.001', 'T1070'],
+        tactics: ['stealth', 'impact'],
+      },
+    ]);
   });
 });

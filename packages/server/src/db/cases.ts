@@ -29,6 +29,7 @@ import {
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { queueCaseEntry } from '../notify/queue.js';
+import { SAYS, linkRow } from '../records/links.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
 import { SqlParams, toCount, whereClause } from './sql.js';
 
@@ -278,11 +279,13 @@ export async function writeEntry(
   now: Date,
 ): Promise<void> {
   const id = uuidv7();
-  await client.query(
-    `INSERT INTO case_entries (tenant_id, id, case_id, at, made_by, action)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
+  const { rows } = await client.query<{ says: string }>(
+    `INSERT INTO case_entries AS r (tenant_id, id, case_id, at, made_by, action)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING ${SAYS.case} AS says`,
     [DEFAULT_TENANT_ID, id, caseId, now, by, JSON.stringify(action)],
   );
+  linkRow(client, { kind: 'case', id, says: rows[0]?.says ?? '' });
   await queueCaseEntry(client, id, action, now);
   await client.query('UPDATE cases SET updated_at = $3 WHERE tenant_id = $1 AND id = $2', [
     DEFAULT_TENANT_ID,

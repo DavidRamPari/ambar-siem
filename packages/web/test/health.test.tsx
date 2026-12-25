@@ -28,6 +28,7 @@ const GB = 1e9;
 const disk = { free: 2 * GB, total: 40 * GB, daysLeft: 3 };
 
 const ALL: StatusProblem[] = [
+  { code: 'records_changed', entries: 3 },
   { code: 'alerts_held', alerts: 1 },
   { code: 'disk_low', disk },
   { code: 'ingest_busy', refused: 48 },
@@ -106,10 +107,11 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent(
-      '10 things to look at',
+      '11 things to look at',
     );
     const items = within(frame).getAllByRole('heading', { level: 3 });
     expect(items.map((item) => item.textContent)).toEqual([
+      'Somebody changed the audit log',
       '1 alert waits to be saved',
       'There is little room left in the disk',
       'More arrives than it can take',
@@ -122,6 +124,7 @@ describe('the page of Health', () => {
       'The last copy of the database is not good',
     ]);
     for (const text of [
+      '3 things in the log, or in the history of the cases, are not as Ámbar wrote them.',
       'There are 2 GB left of 40 GB, and as this week went it fills in 3 days.',
       'it told those who send to wait 48 times',
       '1,290 of 1,300 lines in the last hour',
@@ -142,6 +145,7 @@ describe('the page of Health', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
     expect(links).toEqual([
+      '/security',
       '/hosts',
       '/hosts',
       '/hosts',
@@ -162,7 +166,7 @@ describe('the page of Health', () => {
   it('is in Spanish too', async () => {
     mockProblems(ALL);
     renderApp({ path: '/health', language: 'es' });
-    const frame = await screen.findByRole('region', { name: '10 cosas por revisar' });
+    const frame = await screen.findByRole('region', { name: '11 cosas por revisar' });
     expect(frame).toHaveTextContent('1 alerta espera para guardarse');
     expect(frame).toHaveTextContent('Encendido hace 12 d 5 h');
     expect(frame).toHaveTextContent('No llega nada de m365 y branch.');
@@ -261,7 +265,7 @@ describe('the rest of the dashboard', () => {
     mockProblems(ALL);
     renderApp({ language: 'en' });
     const link = await screen.findByRole('link', { name: 'See what it is' });
-    expect(link.closest('[role=alert]')).toHaveTextContent('Alerts that are not saved and 3 more');
+    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 4 more');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
   });
@@ -353,6 +357,7 @@ describe('in words', () => {
       expect(inShort([], t)).toBe(language === 'en' ? 'Everything works' : 'Todo funciona');
     }
     expect(ALL.filter(losesSomething).map(({ code }) => code)).toEqual([
+      'records_changed',
       'alerts_held',
       'disk_low',
       'ingest_busy',

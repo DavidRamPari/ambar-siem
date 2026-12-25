@@ -5,6 +5,7 @@ import type { Formatters } from '../../lib/format';
 
 /** While one of these lasts something is lost, or the alerts are late. */
 const LOSING: ReadonlySet<StatusProblem['code']> = new Set([
+  'records_changed',
   'alerts_held',
   'disk_low',
   'ingest_busy',

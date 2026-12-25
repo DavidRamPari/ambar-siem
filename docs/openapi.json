@@ -6296,7 +6296,7 @@
       "name": "action",
       "in": "query",
       "required": false,
-      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`.",
+      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
       "schema": {
        "anyOf": [
         {
@@ -6337,6 +6337,125 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/AuditPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/audit/check": {
+   "get": {
+    "operationId": "getAuditCheck",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Whether it and the history of the cases are as they were written",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordCheck"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "postAuditCheck",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Look at all of it again now",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordCheck"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/audit/accept": {
+   "post": {
+    "operationId": "postAuditAccept",
+    "tags": [
+     "Accounts"
+    ],
+    "summary": "Take note of what was found, and say why it is so",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordAcceptBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordCheck"
         }
        }
       }
@@ -14864,6 +14983,229 @@
      "not"
     ]
    },
+   "RecordAcceptBody": {
+    "description": "`POST /api/audit/accept`: what was found is known, and why it is so.",
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "additionalProperties": false
+   },
+   "RecordCheck": {
+    "description": "`GET /api/audit/check`, and `POST` to look again now.",
+    "type": "object",
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When it was looked at; null before the first time."
+     },
+     "entries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Entries that are sealed."
+     },
+     "since": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the first one was sealed; what was written before is as it was then."
+     },
+     "found": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RecordFinding",
+       "description": "What is not as Ámbar wrote it and nobody took note of, the oldest first."
+      },
+      "description": "What is not as Ámbar wrote it and nobody took note of, the oldest first."
+     },
+     "total": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "How many there are, of which `found` has the first ones."
+     },
+     "otherSecret": {
+      "type": "boolean",
+      "description": "The first ones do not fit and all of the others do: either `SESSION_SECRET` is another one since then, or somebody changed all of them."
+     }
+    },
+    "required": [
+     "at",
+     "entries",
+     "since",
+     "found",
+     "total",
+     "otherSecret"
+    ],
+    "additionalProperties": false
+   },
+   "RecordEntry": {
+    "description": "An entry as it is now, which may not be what it was.",
+    "type": "object",
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when what is there cannot be read as a time."
+     },
+     "by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "action": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StoredAuditAction"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "One of the audit log has its action; null for one of the history of a case."
+     },
+     "case": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The case, for one of its history."
+     }
+    },
+    "required": [
+     "at",
+     "by",
+     "action",
+     "case"
+    ],
+    "additionalProperties": false
+   },
+   "RecordFinding": {
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string",
+        "const": "changed"
+       },
+       "entry": {
+        "$ref": "#/components/schemas/RecordEntry",
+        "description": "An entry as it is now, which may not be what it was."
+       }
+      },
+      "required": [
+       "what",
+       "entry"
+      ],
+      "additionalProperties": false,
+      "description": "It does not say what it said when it was written."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string",
+        "const": "missing"
+       },
+       "entries": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+       },
+       "at": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/UtcTimestamp"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "When the first of them was written, or the last one before them that is there."
+       }
+      },
+      "required": [
+       "what",
+       "entries",
+       "at"
+      ],
+      "additionalProperties": false,
+      "description": "Entries that are not there any more."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string",
+        "const": "added"
+       },
+       "entry": {
+        "$ref": "#/components/schemas/RecordEntry",
+        "description": "An entry as it is now, which may not be what it was."
+       }
+      },
+      "required": [
+       "what",
+       "entry"
+      ],
+      "additionalProperties": false,
+      "description": "Ámbar did not write it, or did while it was not sealing."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string",
+        "const": "cut"
+       },
+       "at": {
+        "$ref": "#/components/schemas/UtcTimestamp",
+        "description": "When the last one that is known to have been there was written."
+       }
+      },
+      "required": [
+       "what",
+       "at"
+      ],
+      "additionalProperties": false,
+      "description": "The last entries are not there any more, or are others."
+     }
+    ]
+   },
    "RecoveryCodes": {
     "description": "Shown once: each one signs in once in the place of a code.",
     "type": "object",
@@ -16977,6 +17319,26 @@
    "StatusProblem": {
     "description": "What is wrong, in the order in which it is said: the first ones lose something.",
     "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "const": "records_changed"
+       },
+       "entries": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "code",
+       "entries"
+      ],
+      "additionalProperties": false,
+      "description": "Things in the audit log or in the history of the cases that are not as they were written."
+     },
      {
       "type": "object",
       "properties": {

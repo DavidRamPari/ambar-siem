@@ -12,7 +12,8 @@
  */
 import { createHmac, randomBytes } from 'node:crypto';
 import { DEFAULT_TENANT_ID, type AccountOrigin, type Role } from '@centinela/shared';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
+import { withTransaction } from '../db/sql.js';
 
 /** base64url of 32 random bytes. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -47,16 +48,22 @@ export interface NewSession {
   userAgent: string | null;
 }
 
+/** What is written in the same transaction, so that neither is there without the other. */
+export type WithIt<T> = (client: PoolClient, what: T) => Promise<void>;
+
 export interface SessionStore {
   /**
    * Create a session; the token goes into the cookie and is never stored. Undefined when the
    * account was disabled, or got another password, since it was checked.
    */
-  create(input: NewSession): Promise<{ token: string; session: Session } | undefined>;
+  create(
+    input: NewSession,
+    withIt?: WithIt<Session>,
+  ): Promise<{ token: string; session: Session } | undefined>;
   /** The live session for a cookie token. `touch` records the request (idle timeout). */
   find(token: string, options?: { touch?: boolean }): Promise<Session | undefined>;
   /** Delete the session of a cookie token (sign-out); unknown tokens are ignored. */
-  delete(token: string): Promise<void>;
+  delete(token: string, withIt?: (client: PoolClient) => Promise<void>): Promise<void>;
   /** Delete expired and idle sessions; returns how many were removed. */
   purgeExpired(): Promise<number>;
   /** The stored key of a cookie token. */
@@ -129,34 +136,39 @@ export function createSessionStore({
     idHash,
     purgeExpired,
 
-    async create({ accountId, passwordVersion, ip, userAgent }) {
+    async create({ accountId, passwordVersion, ip, userAgent }, withIt) {
       await purgeExpired();
       const token = randomBytes(32).toString('base64url');
       const hash = idHash(token);
-      const { rows } = await pool.query<SessionRow>(
-        `WITH made AS (
-           INSERT INTO sessions
-             (id_hash, tenant_id, account_id, password_version, expires_at, ip, user_agent)
-           SELECT $1, tenant_id, id, password_version,
-                  now() + $5::double precision * interval '1 millisecond', $6, $7
-             FROM accounts
-            WHERE tenant_id = $2 AND id = $3 AND password_version = $4 AND disabled_at IS NULL
-           RETURNING tenant_id, account_id, created_at, expires_at
-         )
-         SELECT ${ACCOUNT}, made.created_at, made.expires_at
-           FROM made JOIN accounts a ON a.tenant_id = made.tenant_id AND a.id = made.account_id`,
-        [
-          hash,
-          DEFAULT_TENANT_ID,
-          accountId,
-          passwordVersion,
-          maxAgeMs,
-          ip,
-          userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
-        ],
-      );
-      const row = rows[0];
-      return row && { token, session: sessionFromRow(hash, row) };
+      return withTransaction(pool, async (client) => {
+        const { rows } = await client.query<SessionRow>(
+          `WITH made AS (
+             INSERT INTO sessions
+               (id_hash, tenant_id, account_id, password_version, expires_at, ip, user_agent)
+             SELECT $1, tenant_id, id, password_version,
+                    now() + $5::double precision * interval '1 millisecond', $6, $7
+               FROM accounts
+              WHERE tenant_id = $2 AND id = $3 AND password_version = $4 AND disabled_at IS NULL
+             RETURNING tenant_id, account_id, created_at, expires_at
+           )
+           SELECT ${ACCOUNT}, made.created_at, made.expires_at
+             FROM made JOIN accounts a ON a.tenant_id = made.tenant_id AND a.id = made.account_id`,
+          [
+            hash,
+            DEFAULT_TENANT_ID,
+            accountId,
+            passwordVersion,
+            maxAgeMs,
+            ip,
+            userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+          ],
+        );
+        const row = rows[0];
+        if (row === undefined) return undefined;
+        const session = sessionFromRow(hash, row);
+        await withIt?.(client, session);
+        return { token, session };
+      });
     },
 
     async find(token, { touch = true } = {}) {
@@ -189,9 +201,12 @@ export function createSessionStore({
       return row && sessionFromRow(hash, row);
     },
 
-    async delete(token) {
+    async delete(token, withIt) {
       if (!isSessionToken(token)) return;
-      await pool.query('DELETE FROM sessions WHERE id_hash = $1', [idHash(token)]);
+      await withTransaction(pool, async (client) => {
+        await client.query('DELETE FROM sessions WHERE id_hash = $1', [idHash(token)]);
+        await withIt?.(client);
+      });
     },
   };
 }

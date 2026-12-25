@@ -1,6 +1,6 @@
 import type { RequestHandler, Response } from 'express';
 import { HttpError } from '../http/problem.js';
-import { clientIp } from './client-ip.js';
+import { clientKey } from './client-ip.js';
 import { sendRateLimited, type WindowCounter } from './rate-limit.js';
 
 const BEARER = /^Bearer ([\x21-\x7e]{1,512})$/;
@@ -31,7 +31,7 @@ export interface BearerOptions<T> {
 export function requireBearer<T>(options: BearerOptions<T>): RequestHandler {
   const { failures } = options;
   return async (req, res, next) => {
-    const address = clientIp(req) ?? 'unknown';
+    const address = clientKey(req);
     const wait = failures.wait(address);
     if (wait > 0) {
       sendRateLimited(res, wait, TOO_MANY_FAILURES);
