@@ -212,6 +212,84 @@ describe('web access parsers (combined format)', () => {
   });
 });
 
+describe('the user of a request, which is whatever its client wrote', () => {
+  // As nginx 1.24 writes them with its `combined` format, for requests with an `Authorization:
+  // Basic` header: it logs the user of every request, and escapes neither a space nor a bracket.
+  const written = (user: string) =>
+    `198.18.4.20 - ${user} [25/Oct/2026:14:03:12 -0500] "GET /buscar?q=2 HTTP/1.1" 200 3 "-" "sqlmap/1.8#stable"`;
+
+  it.each([
+    ['a b', 'a b'],
+    ['a\\x22b [c] d', 'a\\x22b [c] d'],
+    ['x [25/Dec/2026', 'x [25/Dec/2026'],
+    ['u\\xC3\\xA9 \\xE2\\x80\\xAE x', 'u\\xC3\\xA9 \\xE2\\x80\\xAE x'],
+    [' ', ' '],
+    ['[] [ ] ]', '[] [ ] ]'],
+  ])('is read with spaces and brackets in it: %j', (user, expected) => {
+    const event = parse(written(user));
+    expect(event).toMatchObject({
+      ts: '2026-10-25T19:03:12.000Z',
+      srcIp: '198.18.4.20',
+      user: expected,
+      fields: {
+        'cs-username': expected,
+        'cs-uri-query': 'q=2',
+        'cs-user-agent': 'sqlmap/1.8#stable',
+        'sc-status': 200,
+      },
+    });
+  });
+
+  it('is nobody when the server wrote a dash', () => {
+    const event = parse(written('-'));
+    expect(event.user).toBeUndefined();
+    expect(event.fields['cs-username']).toBeUndefined();
+  });
+
+  it('does not move the time of the line, nor what comes after it', () => {
+    // The time is the first one that has the quote of the request after it. A request can have
+    // another one in it, and a quote in it is escaped by the server.
+    const event = parse(
+      '198.18.4.20 - a b [25/Oct/2026:14:03:12 -0500] "GET /x [26/Oct/2026:00:00:00 +0000] " 400 166 "-" "-"',
+    );
+    expect(event).toMatchObject({
+      ts: '2026-10-25T19:03:12.000Z',
+      user: 'a b',
+      action: 'http_malformed',
+    });
+    expect(event.fields['sc-status']).toBe(400);
+  });
+
+  it('still refuses what is not a line of an access log', () => {
+    for (const text of [
+      '198.18.4.20 - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
+      '198.18.4.20 [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
+      '198.18.4.20 - a b "GET / HTTP/1.1" 200 3 "-" "-"',
+      'a b c d e f g',
+    ]) {
+      expect(nginxAccessParser.parse(text, ctx), text).toMatchObject({ ok: false });
+    }
+    expect(
+      nginxAccessParser.parse('198.18.4.20 - - [yesterday] "GET / HTTP/1.1" 200 3 "-" "-"', ctx),
+    ).toEqual({ ok: false, reason: 'invalid timestamp' });
+  });
+
+  it('takes as long as its length says, whatever is in it', () => {
+    // A line made of what could be the beginning of a time, or of a user, at every place.
+    for (const piece of [' [', ' [25/Oct/2026:14:03:12 -0500] ', ' [] "', 'a ', '\\"']) {
+      const long = `198.18.4.20 - ${piece.repeat(Math.floor(60_000 / piece.length))}`;
+      const started = performance.now();
+      nginxAccessParser.parse(long, ctx);
+      nginxAccessParser.parse(
+        `${long} [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"`,
+        ctx,
+      );
+      // Hundreds of times what it takes: a pattern that tried each place again would take seconds.
+      expect(performance.now() - started, JSON.stringify(piece)).toBeLessThan(2_000);
+    }
+  });
+});
+
 describe('decodeQuery', () => {
   it('decodes percent escapes and plus signs', () => {
     expect(decodeQuery('a=1%202+3')).toBe('a=1 2 3');

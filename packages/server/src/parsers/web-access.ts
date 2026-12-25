@@ -15,11 +15,26 @@ import { buildEvent, normalizeIp, parseCount, reject, sanitizeLine, withoutNul }
 import { parseAccessLogTime } from './time.js';
 
 /**
- * Quoted fields allow escaped characters (`\"` from Apache, `\x22` from nginx). The
- * alternatives inside the quotes are disjoint, so matching is linear.
+ * Where the time of a line is: the first text between brackets, with no bracket in it, that has
+ * the quote of the request right after it. Before it come the address, the identity and the user
+ * of the request.
+ *
+ * The user is whatever the client wrote in its `Authorization: Basic` header. nginx logs it for
+ * every request, also where nothing asks for a password, and escapes neither a space nor a
+ * bracket in it: `curl -u 'a b:x'` gives `198.51.100.7 - a b [25/Oct/2026:14:03:12 -0500] ...`.
+ * Read as three words before the time, such a line was not an access log line and was rejected,
+ * and a rejected line is never evaluated. So the user is all that there is between the identity
+ * and the time. It cannot have a time of its own with a quote after it: both servers escape the
+ * quote (`\x22`, `\"`).
  */
-const COMBINED =
-  /^(\S+) (\S+) (\S+) \[([^\]]*)\] "((?:[^"\\]|\\.)*)" (\d{3}) (\d+|-) "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)"(?: (.*))?$/;
+const TIME_FIELD = / \[([^[\]]*)\] "/;
+const CLIENT = /^(\S+) (\S+) (.*)$/;
+/**
+ * From the quote of the request on. Quoted fields allow escaped characters (`\"` from Apache,
+ * `\x22` from nginx). The alternatives inside the quotes are disjoint, so matching is linear.
+ */
+const REQUEST_ON =
+  /^"((?:[^"\\]|\\.)*)" (\d{3}) (\d+|-) "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)"(?: (.*))?$/;
 const REQUEST_LINE = /^([A-Za-z][A-Za-z0-9_-]{0,31}) (\S+) (HTTP\/\d(?:\.\d)?)$/;
 const REQUEST_TIME = /^(\d{1,9}(?:\.\d{1,9})?)(?: |$)/;
 
@@ -75,10 +90,14 @@ export function createAccessLogParser(
 
   function parse(raw: string, ctx: IngestContext): ParseResult {
     const line = sanitizeLine(raw);
-    const m = COMBINED.exec(line);
-    if (!m) return reject('not an access log line');
-    const [, remoteAddr = '', , remoteUser, time = '', request = '', status = '', bytes] = m;
-    const [, , , , , , , , referer, userAgent, trailer] = m;
+    // Each pattern is tried once, where the one before ended: the time it takes is of its length.
+    const at = TIME_FIELD.exec(line);
+    const client = at === null ? null : CLIENT.exec(line.slice(0, at.index));
+    const m = at === null ? null : REQUEST_ON.exec(line.slice(at.index + at[0].length - 1));
+    if (!at || !client || !m) return reject('not an access log line');
+    const [, remoteAddr = '', , remoteUser] = client;
+    const [, time = ''] = at;
+    const [, request = '', status = '', bytes, referer, userAgent, trailer] = m;
 
     const ts = parseAccessLogTime(time);
     if (ts === undefined) return reject('invalid timestamp');
