@@ -68,7 +68,7 @@ export function Figures({ status }: { status: Status }) {
       </Figure>
       <Figure
         term={t('health.figures.copy')}
-        value={copy === null ? <None /> : format.relative(copy.at, Date.parse(status.at))}
+        value={copy === null ? <None feminine /> : format.relative(copy.at, Date.parse(status.at))}
         hints={
           copy === null
             ? [t('health.figures.copyNone')]
