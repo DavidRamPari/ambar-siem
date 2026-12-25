@@ -42,7 +42,7 @@ Uso: ./deploy/ambar <orden>
 
 install acepta las respuestas en la misma línea, y entonces no pregunta:
 
-  --host <nombre o dirección>     con qué se abre: siem.empresa.lan, 192.168.1.20
+  --host <nombre o dirección>     con qué se abre: siem.empresa.lan, 10.0.0.5
   --certificate <cuál>            public, own-authority o files
   --certificate-file, --key-file  con files: el certificado (con los intermedios) y su llave, en PEM
   --authority-file                con files: quién lo firmó, si las máquinas no lo conocen
@@ -64,7 +64,7 @@ Usage: ./deploy/ambar <command>
 
 install takes the answers in the same line, and then it asks nothing:
 
-  --host <name or address>        what it is opened with: siem.company.lan, 192.168.1.20
+  --host <name or address>        what it is opened with: siem.company.lan, 10.0.0.5
   --certificate <which>           public, own-authority or files
   --certificate-file, --key-file  with files: the certificate (and the intermediate ones) and its
                                   key, as PEM
