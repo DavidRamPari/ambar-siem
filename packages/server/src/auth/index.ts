@@ -54,7 +54,7 @@ export interface Auth extends SessionGuard {
    * `requireCsrf`.
    */
   adminRouter: Router;
-  /** Ties `GET /stream` responses to their session; mount behind `requireSession`. */
+  /** Ties a `GET /stream` response to its session: a handler of that route, after the guard. */
   trackStreams: RequestHandler;
 }
 

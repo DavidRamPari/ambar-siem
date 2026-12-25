@@ -109,7 +109,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createEntitiesRouter(deps));
   router.use(createIndicatorsRouter(deps));
   router.use(createConnectorsRouter(deps));
-  router.use(auth.trackStreams, createStreamRouter(deps));
+  router.use(createStreamRouter(deps, auth.trackStreams));
   router.use(auth.adminRouter);
   router.use(createNotImplementedRouter());
   assertRoles(router, OPEN_ROUTES);

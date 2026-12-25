@@ -16,7 +16,12 @@ export const MAX_STREAMS_PER_KEY = 4;
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
 export interface SessionStreams {
-  /** Middleware placed before the stream route (after the session guard). */
+  /**
+   * A handler of the stream route itself, after the session guard and before the stream begins.
+   * It is not put in front of the route to look at the address by itself: Express also takes
+   * `/stream/` and `/STREAM` to the route, and a stream that came so was of no session, so
+   * nothing ended it.
+   */
   readonly track: RequestHandler;
   /** End every stream of a session (sign-out). */
   endSession(idHash: Buffer): void;
@@ -45,11 +50,7 @@ export function createSessionStreams(
     if (!res.writableEnded) res.end();
   }
 
-  const track: RequestHandler = (req, res, next) => {
-    if (req.method !== 'GET' || req.path !== '/stream') {
-      next();
-      return;
-    }
+  const track: RequestHandler = (_req, res, next) => {
     const { idHash, account, expiresAt, isKey } = ownerOf(res);
     const key = idHash.toString('hex');
     const own = bySession.get(key) ?? { accountId: account.id, streams: new Set<Response>() };
