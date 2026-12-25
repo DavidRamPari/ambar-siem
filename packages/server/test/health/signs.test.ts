@@ -1,6 +1,7 @@
 /** What is wrong with Ámbar itself, from numbers (S46, ARCHITECTURE §7.7). */
 import { describe, expect, it } from 'vitest';
 import {
+  copiesProblem,
   createRefusals,
   createUnread,
   daysLeft,
@@ -9,6 +10,7 @@ import {
   readSign,
   signOfLate,
   signOfUnread,
+  type CopyRow,
   type StreamCount,
 } from '../../src/health/signs.js';
 import type { SenderState } from '../../src/pipeline/index.js';
@@ -76,6 +78,37 @@ const stream = (counts: Partial<StreamCount>): StreamCount => ({
   accepted: 0,
   rejected: 0,
   ...counts,
+});
+
+describe('the copies of the database', () => {
+  const now = new Date('2026-12-25T12:00:00.000Z');
+  const taken = (hoursAgo: number, problem: CopyRow['problem'] = null): CopyRow => ({
+    at: new Date(now.getTime() - hoursAgo * 3_600_000),
+    problem,
+    events: 5,
+    bytes: 100,
+  });
+
+  it('are right with a good one each day, and where nobody takes them', () => {
+    expect(copiesProblem({ last: null, good: null }, now)).toBeNull();
+    expect(copiesProblem({ last: taken(9), good: taken(9) }, now)).toBeNull();
+    // The machine was off at that hour of the night.
+    expect(copiesProblem({ last: taken(35), good: taken(35) }, now)).toBeNull();
+  });
+
+  it('are not when the last one was not good, or there is none any more', () => {
+    const good = taken(33);
+    expect(copiesProblem({ last: taken(9, 'trial'), good }, now)).toEqual({
+      why: 'trial',
+      goodAt: good.at,
+    });
+    expect(copiesProblem({ last: taken(9, 'folder'), good: null }, now)).toEqual({
+      why: 'folder',
+      goodAt: null,
+    });
+    const old = taken(37);
+    expect(copiesProblem({ last: old, good: old }, now)).toEqual({ why: null, goodAt: old.at });
+  });
 });
 
 describe('lines that nobody can read', () => {

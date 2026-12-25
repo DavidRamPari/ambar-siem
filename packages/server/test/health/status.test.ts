@@ -362,6 +362,34 @@ describe('each thing that goes wrong is said', () => {
     expect(await ambar.problems()).toEqual([{ code: 'connectors_failing', names: ['office'] }]);
   });
 
+  it('copies that are not good, or that nobody takes any more (S45)', async () => {
+    const ambar = server({});
+    const copy = (name: string, hoursAgo: number, problem: string | null, events: number) =>
+      db.pool.query(
+        `INSERT INTO backups (name, folder, started_at, finished_at, problem, bytes, events, days, tried_days)
+         VALUES ($1, '/copies', now() - make_interval(hours => $2), now(), $3, 4096, $4, 1, 1)`,
+        [name, hoursAgo, problem, events],
+      );
+    // Where nobody takes them nothing broke.
+    expect((await ambar.status()).copy).toBeNull();
+    expect(await ambar.problems()).toEqual([]);
+
+    await copy('20261222T080000Z', 50, null, 7);
+    const status = await ambar.status();
+    expect(status.copy).toMatchObject({ events: 7, bytes: 4096 });
+    expect(status.problems).toEqual([
+      { code: 'copies_failing', why: null, goodAt: status.copy?.at },
+    ]);
+    await copy('20261224T080000Z', 2, null, 9);
+    expect(await ambar.problems()).toEqual([]);
+    await copy('20261225T080000Z', 1, 'trial', 9);
+    const { copy: good, problems } = await ambar.status();
+    // The last good one is what is told, and what there is to bring back.
+    expect(good).toMatchObject({ events: 9 });
+    expect(problems).toEqual([{ code: 'copies_failing', why: 'trial', goodAt: good?.at }]);
+    await db.pool.query('DELETE FROM backups');
+  });
+
   it('an archive that does not work, once it is not only a moment', async () => {
     const ambar = server();
     let clock = Date.now();

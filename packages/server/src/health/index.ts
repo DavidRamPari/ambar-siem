@@ -1,7 +1,7 @@
 /**
  * How Ámbar itself is (S46, ARCHITECTURE §7.7). Each minute it writes down what it took in, how
  * long the rules needed, the size of the database, the room of its disk and what is wrong. From
- * that come the page of Health, the metrics and three of the monitors.
+ * that come the page of Health, the metrics and some of the monitors.
  *
  * It reads the wall clock and is outside the detection engine: no alert of a rule depends on it.
  */
@@ -28,6 +28,8 @@ import { version } from '../version.js';
 import { diskRoom, type DiskRoom } from './disk.js';
 import { metricsText, type Metric } from './metrics.js';
 import {
+  copiesProblem,
+  COPIES_SIGN,
   createRefusals,
   createUnread,
   daysLeft,
@@ -38,6 +40,7 @@ import {
   lateHosts,
   signOfLate,
   signOfUnread,
+  type Copies,
   type StreamCount,
 } from './signs.js';
 import {
@@ -46,6 +49,7 @@ import {
   growthPerDay,
   insertSample,
   lastArrival,
+  lastCopies,
   stepsDone,
   readHistory,
   streamCounts,
@@ -137,6 +141,7 @@ export function createHealth(options: HealthOptions): Health {
       room === null
         ? null
         : { ...room, daysLeft: daysLeft(room.free, { bytes, perDay, days }, retention) };
+    const copies = await lastCopies(pool);
     // What was counted is taken only now that nothing before it can fail, and is lost with a
     // sample that the database does not take: the minutes that it was down have none.
     const stats = pipeline.stats();
@@ -148,6 +153,7 @@ export function createHealth(options: HealthOptions): Health {
       ...(disk !== null && isDiskLow(disk) ? [DISK_LOW_SIGN] : []),
       ...(refusals.sustained() > 0 ? [INGEST_BUSY_SIGN] : []),
       ...unread.hosts(pipeline.senders).map(signOfUnread),
+      ...(copiesProblem(copies, at) !== null ? [COPIES_SIGN] : []),
       ...lateHosts(streams, pipeline.senders, at).map(signOfLate),
     ].slice(0, MAX_SIGNS);
     const sample: Sample = {
@@ -199,6 +205,7 @@ export function createHealth(options: HealthOptions): Health {
     at: Date,
     disk: Disk | null,
     hosts: readonly HostState[],
+    copies: Copies,
   ): Promise<StatusProblem[]> {
     const held = pipeline.stats().heldAlerts;
     const waits = refusals.sustained();
@@ -212,6 +219,7 @@ export function createHealth(options: HealthOptions): Health {
       .filter(({ since }) => stuckSince(since, at) !== null)
       .map(({ name }) => name);
     const silent = hosts.filter(({ status }) => status === 'silent').length;
+    const copy = copiesProblem(copies, at);
     return [
       ...(held > 0 ? [{ code: 'alerts_held' as const, alerts: held }] : []),
       ...(disk !== null && isDiskLow(disk) ? [{ code: 'disk_low' as const, disk }] : []),
@@ -222,6 +230,15 @@ export function createHealth(options: HealthOptions): Health {
       ...(unheard.length > 0 ? [{ code: 'connectors_failing' as const, names: unheard }] : []),
       ...(untold.length > 0 ? [{ code: 'notices_stuck' as const, names: untold }] : []),
       ...(stuck === null ? [] : [{ code: 'archive_stuck' as const, since: stuck.toISOString() }]),
+      ...(copy === null
+        ? []
+        : [
+            {
+              code: 'copies_failing' as const,
+              why: copy.why,
+              goodAt: copy.goodAt?.toISOString() ?? null,
+            },
+          ]),
     ];
   }
 
@@ -236,7 +253,8 @@ export function createHealth(options: HealthOptions): Health {
     try {
       const { disk } = await reading();
       const hosts = await hostStates(pool, at);
-      return { hosts, problems: await problemsAt(at, disk, hosts) };
+      const copies = await lastCopies(pool);
+      return { hosts, copies, problems: await problemsAt(at, disk, hosts, copies) };
     } catch (err) {
       if (isDatabaseAway(err)) return null;
       throw err;
@@ -261,11 +279,12 @@ export function createHealth(options: HealthOptions): Health {
         at,
       );
       const lastAt = await lastArrival(pool);
+      const copies = await lastCopies(pool);
       return {
         at: at.toISOString(),
         version,
         startedAt: startedAt.toISOString(),
-        problems: await problemsAt(at, disk, await hostStates(pool, at)),
+        problems: await problemsAt(at, disk, await hostStates(pool, at), copies),
         ingest: { perMinute, events, rejected, lastAt: lastAt?.toISOString() ?? null },
         detection: {
           rules: enabledRules(),
@@ -281,6 +300,11 @@ export function createHealth(options: HealthOptions): Health {
           keepBytes: retention.maxBytes,
         },
         disk,
+        copy: copies.good && {
+          at: copies.good.at.toISOString(),
+          events: copies.good.events,
+          bytes: copies.good.bytes,
+        },
         memory: sample.memoryBytes,
         hours,
         days,
@@ -405,6 +429,12 @@ export function createHealth(options: HealthOptions): Health {
           help: 'Size of the database.',
           type: 'gauge',
           value: sample?.databaseBytes ?? null,
+        },
+        {
+          name: 'centinela_copy_timestamp_seconds',
+          help: 'When the last good copy of the database was taken.',
+          type: 'gauge',
+          value: known?.copies.good ? known.copies.good.at.getTime() / 1000 : null,
         },
         {
           name: 'centinela_disk_free_bytes',

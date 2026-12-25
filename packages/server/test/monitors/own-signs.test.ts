@@ -1,11 +1,13 @@
 /**
- * The four monitors about Ámbar itself (S46, ARCHITECTURE §7.1) with an injected clock: a disk
- * about to fill, more than it can take, and hosts that send what nobody can read or date.
+ * The five monitors about Ámbar itself (S46, S45, ARCHITECTURE §7.1) with an injected clock: a
+ * disk about to fill, more than it can take, hosts that send what nobody can read or date, and no
+ * good copy of the database.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import { insertSample, signsNow } from '../../src/health/store.js';
 import {
+  COPIES_FAILING,
   createMonitorRunner,
   DISK_LOW,
   HOST_LATE,
@@ -25,10 +27,13 @@ describe('candidates', () => {
   const none = new Map<string, Date>();
   const keys = (...args: Parameters<typeof ownSignCandidates>) =>
     ownSignCandidates(...args).map(({ dedupKey }) => dedupKey);
-  const signs = ['disk_low', 'ingest_busy', UNREAD, 'hosts_late|linux_auth|db-01'].map((sign) => ({
-    sign,
-    since: at(0),
-  }));
+  const signs = [
+    'disk_low',
+    'ingest_busy',
+    UNREAD,
+    'hosts_late|linux_auth|db-01',
+    'copies_failing',
+  ].map((sign) => ({ sign, since: at(0) }));
 
   it('wait until each one has lasted long enough', () => {
     const disk = 'centinela-disk-low';
@@ -41,11 +46,12 @@ describe('candidates', () => {
       'centinela-ingest-busy',
       unread,
       'centinela-host-late|linux_auth|db-01',
+      'centinela-copies-failing',
     ]);
   });
 
   it('say which host it is, and when it began', () => {
-    const [disk, busy, unread, late] = ownSignCandidates(signs, none, at(60));
+    const [disk, busy, unread, late, copies] = ownSignCandidates(signs, none, at(60));
     expect(disk).toMatchObject({
       rule: { id: DISK_LOW.id, type: 'system', level: 'high', techniques: [] },
       host: null,
@@ -61,6 +67,7 @@ describe('candidates', () => {
       entities: { hosts: ['web-02'] },
     });
     expect(late).toMatchObject({ rule: { id: HOST_LATE.id, level: 'medium' }, host: 'db-01' });
+    expect(copies).toMatchObject({ rule: { id: COPIES_FAILING.id, level: 'medium' }, host: null });
   });
 
   it('are one for each time that it begins, and none for a sign of another version', () => {

@@ -22,21 +22,18 @@ import { failingDestinations } from '../notify/store.js';
 import { ARCHIVE_STUCK, archiveStuckCandidates } from './archive-stuck.js';
 import { HOST_SILENT, silentHostCandidates } from './host-silent.js';
 import { NOTICES_STUCK, noticesStuckCandidates } from './notices-stuck.js';
-import { DISK_LOW, HOST_LATE, INGEST_BUSY, LINES_UNREAD, ownSignCandidates } from './own-signs.js';
+import { OWN_SIGNS, ownSignCandidates } from './own-signs.js';
 
 export { ARCHIVE_STUCK } from './archive-stuck.js';
 export { HOST_SILENT } from './host-silent.js';
 export { NOTICES_STUCK } from './notices-stuck.js';
-export { DISK_LOW, HOST_LATE, INGEST_BUSY, LINES_UNREAD } from './own-signs.js';
+export { COPIES_FAILING, DISK_LOW, HOST_LATE, INGEST_BUSY, LINES_UNREAD } from './own-signs.js';
 
 export const MONITORS: readonly MonitorMeta[] = [
   HOST_SILENT,
   ARCHIVE_STUCK,
   NOTICES_STUCK,
-  DISK_LOW,
-  INGEST_BUSY,
-  LINES_UNREAD,
-  HOST_LATE,
+  ...OWN_SIGNS,
 ];
 
 const BY_ID: ReadonlyMap<string, MonitorMeta> = new Map(MONITORS.map((m) => [m.id, m]));
@@ -139,13 +136,7 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
     const failing = await failingDestinations(options.pool);
     const untold = await lastRaised(options.pool, NOTICES_STUCK.id);
     const signs = await signsNow(options.pool, at);
-    const told = await lastRaised(
-      options.pool,
-      DISK_LOW.id,
-      INGEST_BUSY.id,
-      LINES_UNREAD.id,
-      HOST_LATE.id,
-    );
+    const told = await lastRaised(options.pool, ...OWN_SIGNS.map(({ id }) => id));
     if (watchedMs < graceMs) return 0;
     const candidates = [
       ...silentHostCandidates(hosts, silences, at),

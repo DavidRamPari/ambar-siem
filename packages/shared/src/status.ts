@@ -50,6 +50,14 @@ export type Late = z.infer<typeof lateSchema>;
 /** Hosts that a problem names at most; `more` is how many others there are. */
 export const MAX_STATUS_HOSTS = 20;
 
+/**
+ * Why a copy of the database is not good, as deploy/backup.sh says it (S45): its folder cannot be
+ * written, is not the one that has the last copy, the database could not be read whole, a file is
+ * no longer as it was written, or what was written could not be brought back.
+ */
+export const copyProblemSchema = z.enum(['folder', 'moved', 'dump', 'damaged', 'trial']);
+export type CopyProblem = z.infer<typeof copyProblemSchema>;
+
 /** What is wrong, in the order in which it is said: the first ones lose something. */
 export const statusProblemSchema = z.discriminatedUnion('code', [
   /** The database does not take the alerts, which wait in the memory of the server. */
@@ -71,6 +79,14 @@ export const statusProblemSchema = z.discriminatedUnion('code', [
   z.object({ code: z.literal('connectors_failing'), names: z.array(z.string()).min(1) }),
   z.object({ code: z.literal('notices_stuck'), names: z.array(z.string()).min(1) }),
   z.object({ code: z.literal('archive_stuck'), since: utcTimestampSchema }),
+  /** The last copy is not good, or there is none for longer than a day and a half. */
+  z.object({
+    code: z.literal('copies_failing'),
+    /** Null when nobody tried to take one. */
+    why: copyProblemSchema.nullable(),
+    /** When the last good one was taken; null when there is none. */
+    goodAt: utcTimestampSchema.nullable(),
+  }),
 ]);
 export type StatusProblem = z.infer<typeof statusProblemSchema>;
 
@@ -117,6 +133,16 @@ export const statusSchema = z.object({
     keepBytes: count.nullable(),
   }),
   disk: diskSchema.nullable(),
+  /** The last good copy of the database. Null when there is none that Ámbar knows of (S45). */
+  copy: z
+    .object({
+      at: utcTimestampSchema,
+      /** The events that it has. */
+      events: count,
+      /** What all the copies of its folder take. */
+      bytes: count,
+    })
+    .nullable(),
   /** Of the program, in bytes. */
   memory: count,
   /** The last hours, some minutes in each point. Without a point the server was off. */

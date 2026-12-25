@@ -9,7 +9,7 @@ import {
 import type { Pool } from 'pg';
 import { toCount } from '../db/sql.js';
 import type { StreamKind } from '../pipeline/types.js';
-import type { StreamCount } from './signs.js';
+import type { Copies, CopyRow, StreamCount } from './signs.js';
 
 export interface Sample {
   at: Date;
@@ -224,6 +224,25 @@ export async function stepsDone(
     [DEFAULT_TENANT_ID],
   );
   return rows[0] ?? { host: false, notices: false, people: false };
+}
+
+/** The last copy that somebody tried to take, and the last one that was good (S45). */
+export async function lastCopies(pool: Pool): Promise<Copies> {
+  const read = async (which: string): Promise<CopyRow | null> => {
+    const { rows } = await pool.query<{
+      at: Date;
+      problem: CopyRow['problem'];
+      events: string;
+      bytes: string;
+    }>(
+      `SELECT started_at AS at, problem, events, bytes FROM backups
+        WHERE ${which} ORDER BY started_at DESC LIMIT 1`,
+    );
+    const [row] = rows;
+    if (row === undefined) return null;
+    return { ...row, events: toCount(row.events), bytes: toCount(row.bytes) };
+  };
+  return { last: await read('true'), good: await read('problem IS NULL') };
 }
 
 export async function lastArrival(pool: Pool): Promise<Date | null> {
