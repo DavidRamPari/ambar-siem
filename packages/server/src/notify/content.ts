@@ -18,8 +18,8 @@ import { z } from 'zod';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
 import { listEntities } from '../db/entities.js';
+import { hostStates } from '../db/hosts.js';
 import { toCount } from '../db/sql.js';
-import { HOST_SILENT } from '../monitors/host-silent.js';
 
 /** How many alerts, or changes of cases, a message names one by one. */
 export const MAX_NAMED = 10;
@@ -173,20 +173,15 @@ export async function summaryContent(client: PoolClient, now: Date): Promise<Con
     [from],
   );
   const levels = countsOf(counted.rows);
-  const open = await client.query<{
-    unseen: string;
-    silent: string;
-    cases: string;
-    without_owner: string;
-  }>(
+  const open = await client.query<{ unseen: string; cases: string; without_owner: string }>(
     `SELECT (SELECT count(*) FROM alerts WHERE status = 'new') AS unseen,
-            (SELECT count(*) FROM alerts WHERE status <> 'closed' AND rule_id = $2) AS silent,
             (SELECT count(*) FROM cases WHERE tenant_id = $1 AND closed_at IS NULL) AS cases,
             (SELECT count(*) FROM cases
               WHERE tenant_id = $1 AND closed_at IS NULL AND owner_id IS NULL) AS without_owner`,
-    [DEFAULT_TENANT_ID, HOST_SILENT.id],
+    [DEFAULT_TENANT_ID],
   );
   const [row] = open.rows;
+  const hosts = await hostStates(client, now);
   const atRisk = await listEntities(
     client,
     now,
@@ -202,7 +197,7 @@ export async function summaryContent(client: PoolClient, now: Date): Promise<Con
     unseen: toCount(row?.unseen),
     openCases: toCount(row?.cases),
     casesWithoutOwner: toCount(row?.without_owner),
-    silentHosts: toCount(row?.silent),
+    silentHosts: hosts.filter(({ status }) => status === 'silent').length,
     hosts: atRisk.items.map(({ name, points }) => ({ name, points })),
   };
 }

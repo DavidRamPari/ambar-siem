@@ -443,6 +443,13 @@ describe('cases and the summary', () => {
     await raise();
     await open();
     clock = T0;
+    // One host sent something an hour ago, and the other one two days ago.
+    await db.pool.query(
+      `INSERT INTO ingest_streams (id, kind, source, host, first_seen_at, last_seen_at)
+       SELECT gen_random_uuid(), 'token', 'linux_auth', host, seen::timestamptz, seen::timestamptz
+         FROM (VALUES ('web-01', $1), ('mute-01', $2)) AS s(host, seen)`,
+      [T0 - HOUR, T0 - 48 * HOUR].map((at) => new Date(at).toISOString()),
+    );
     await pass(29 * MINUTE, MINUTE);
     expect(got['one']).toBeUndefined();
     await pass(3 * HOUR, 5 * MINUTE);
@@ -455,7 +462,7 @@ describe('cases and the summary', () => {
           unseen: 3,
           openCases: 1,
           casesWithoutOwner: 1,
-          silentHosts: 0,
+          silentHosts: 1,
           hosts: [{ name: 'web-01' }, { name: 'old-01' }],
         },
       },
