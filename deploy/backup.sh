@@ -276,8 +276,15 @@ stop_trial() {
 is_the_folder() {
   local last
   last=$(tell "SELECT name FROM backups WHERE problem IS NULL AND folder = :'folder' ORDER BY started_at DESC LIMIT 1" || true)
-  [ -z "$last" ] || [ -d "$FOLDER/copies/$last" ] ||
-    die moved "the last copy is not in the folder: is its disk mounted?"
+  [ -n "$last" ] && [ ! -d "$FOLDER/copies/$last" ] || return 0
+  # With others of its copies there, it is the folder, and that one left it some other way: a
+  # database that came from another machine speaks of the copies of that one, and somebody can have
+  # deleted it. To stop here would be to stop for ever, with no copy at all.
+  if [ -n "$(find "$FOLDER/copies" -mindepth 1 -maxdepth 1 -type d -name '2*Z' 2>/dev/null | head -n 1)" ]; then
+    log "the last copy that the database knows is $last, which is not in the folder; others are, so it goes on"
+    return 0
+  fi
+  die moved "the last copy is not in the folder: is its disk mounted?"
 }
 
 # tell "query" [psql options]: to the table where the page Health reads, which the version of

@@ -495,4 +495,29 @@ exec /usr/bin/sync "$@"
     expect(next.out).toContain('is good');
     expect(next.code).toBe(0);
   });
+
+  it('goes on in a folder that has its copies, though not the last one that the database knows', async () => {
+    // What a database brought from another machine says of the copies of that one, whose folder
+    // can have the same name, as the one that comes by itself. Or somebody deleted the last one.
+    const gone = '20991231T235959Z';
+    await pool.query(
+      `INSERT INTO backups (name, folder, started_at, finished_at, bytes, events, days, tried_days)
+       VALUES ($1, '/mnt/copies', now() + interval '1 hour', now() + interval '1 hour', 0, 0, 0, 0)`,
+      [gone],
+    );
+    try {
+      const { code, out } = await run(['now']);
+      expect(out).toContain(`${gone}, which is not in the folder; others are`);
+      expect(out).toContain('is good');
+      expect(code).toBe(0);
+      // Without any of them it is still the empty folder of a disk that is not mounted.
+      await rename(copies, `${copies}-away`);
+      const empty = await run(['now']);
+      expect(empty.out).toContain('is its disk mounted?');
+      expect(empty.code).toBe(1);
+      await rename(`${copies}-away`, copies);
+    } finally {
+      await pool.query('DELETE FROM backups WHERE name = $1', [gone]);
+    }
+  });
 });
