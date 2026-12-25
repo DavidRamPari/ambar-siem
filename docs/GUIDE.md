@@ -128,7 +128,7 @@ In **Notifications** each destination has its own rules: from which level, at wh
 
 Give each person an account: the audit log says who did each thing, and that only helps if it was that person. Two administrators are better than one. The second factor is turned on by each one in their account, and it can be asked of everybody with `REQUIRE_SECOND_FACTOR`.
 
-In **Your account** each person also adds passkeys, to sign in with a finger, a face or the PIN of the device and write nothing. Nobody can ask for one with a page that only looks like Ámbar, so it is the best way to sign in. The same page says where the account is open, and closes what somebody forgot in another computer.
+In **Your account** each person also adds passkeys, to sign in with a finger, a face or the PIN of the device and write nothing. Nobody can ask for one with a page that only looks like Ámbar, so it is the best way to sign in. The same page says where the account is open, and closes what somebody forgot in another computer. An organization with Google Workspace or Microsoft 365 can also let people sign in with those accounts: [SECURITY.md](SECURITY.md#signing-in-with-google-or-microsoft) says how.
 
 The **Security** page has that log, and says whether somebody changed it with access to the database. If it ever says so, there is a critical alert too, and [SECURITY.md](SECURITY.md#audit-log) has what to do.
 

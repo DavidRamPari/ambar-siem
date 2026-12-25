@@ -2038,6 +2038,19 @@ CREATE TABLE spent_challenges (hash bytea PRIMARY KEY, expires_at timestamptz NO
 
 With all of it nobody can sign in: it has only public halves. `password_version` does what it does in a session and in a key. The migration also gives each session an `id`, to end it from another one, and `signed_in_with`.
 
+### 8.22 With whom of the provider an account opens (S40, migration 031)
+
+```sql
+CREATE TABLE account_identities (
+  tenant_id uuid NOT NULL, account_id uuid NOT NULL,  -- together, the primary key: one each
+  issuer text NOT NULL, subject text NOT NULL,        -- how the provider calls that person
+  shown_as text NOT NULL,                             -- their address the last time
+  password_version integer NOT NULL,
+  created_at timestamptz NOT NULL, last_used_at timestamptz,
+  UNIQUE (tenant_id, issuer, subject)                 -- and nobody opens two
+);
+```
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -2114,7 +2127,10 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password, code? }`; `401` says in the `path` of its errors when it is the code that is missing or not right (S32, §12.1) | `SessionInfo` (`204` for logout): the account, its role and what it has to do first |
 | `POST /api/auth/login/passkey/challenge` | what a passkey has to sign (S40, §12.3) | — | `{ challenge }`, good once and for five minutes |
 | `POST /api/auth/login/passkey` | sign in with it | body `{ credentialId, clientData, authenticatorData, signature }`, in base64url; `401` says in the `path` of its errors why: `passkey-unknown`, `passkey-late`, `passkey-wrong` or `passkey-copied` | `SessionInfo` |
-| `GET /api/auth/setup` | what the sign-in page has to know: whether nobody can enter yet (S43, §12.1), and whether somebody has a passkey | — | `{ needed, passkeys }` |
+| `GET /api/auth/login/provider` | sends the browser to the provider of the organization (S40, §12.4) | `next`, a page of the dashboard | `303` to the provider, or to `/login?problem=failed` when it does not answer |
+| `GET /api/auth/login/provider/return` | where the provider sends it back | `state`, `code`, `error`, as OpenID Connect has them | `303` to `next`, signed in; to `/login?step=code` when the second factor is missing; or to `/login` or `/account` with `problem`: `cancelled`, `failed`, `late`, `unlinked`, `taken` or `wait` |
+| `POST /api/auth/login/provider/code` | the second factor of whoever came back | body `{ code }`; `401` as in the sign-in, or `provider-late` | `SessionInfo` |
+| `GET /api/auth/setup` | what the sign-in page has to know: whether nobody can enter yet (S43, §12.1), whether somebody has a passkey, and the name of the provider or null | — | `{ needed, passkeys, provider }` |
 | `POST /api/auth/setup` | create the first administrator, and sign in | body `{ code, username, name?, password }`; `403` when the code is not the one of `SETUP_CODE`, counted like a wrong password, and `409` once there is an administrator | `201 SessionInfo` |
 | `POST /api/auth/password` | another password for one's own account (S32) | body `{ current, password }`; `400` with why it is not taken, `409` for the account of the configuration | `SessionInfo`, of a new session |
 | `POST /api/auth/second-factor/draft` | a secret for an authenticator app; keeps nothing (S32) | body `{ password }` | `{ secret, uri, draft }` |
@@ -2125,6 +2141,9 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/auth/passkeys/draft` | what the browser needs to make one; keeps nothing | body `{ password, code? }`; the code for accounts with the second factor | `{ challenge, user, exclude }` |
 | `POST /api/auth/passkeys` | keep the one that the browser made | body `{ name, credentialId, clientData, authenticatorData, publicKey, algorithm }`; `400` when it is not right or came late, `409` past 10 | `201 Passkey` |
 | `DELETE /api/auth/passkeys/:id` | remove one | — | `204` |
+| `GET /api/auth/provider` | with whom of the provider one's own account opens (S40, §12.4) | — | `{ provider: { name, linked } }`, null without one in the configuration |
+| `POST /api/auth/provider/link` | connect it | body `{ password, code? }`; `502` when the provider does not answer | `{ url }`, where the browser goes |
+| `DELETE /api/auth/provider` | disconnect it | — | `204` |
 | `GET /api/auth/sessions` | where one's own account is open (S40) | — | `{ items: OwnSession[] }`, the one that asks first |
 | `POST /api/auth/sessions/:id/end` | end one of them, with its live alerts | — | `204` |
 | `POST /api/auth/sessions/end-others` | end all but the one that asks | — | `{ ended }`, how many there were |
@@ -2302,7 +2321,25 @@ A passkey is a pair of keys that a device or a password manager makes for one we
 
 **Where an account is open.** Each person sees their sessions, with the address, the browser and how each one began, and ends one or all the others.
 
-### 12.4 The rest
+### 12.4 The provider of the organization (S40)
+
+An organization that has Google Workspace or Microsoft 365 has accounts for everybody there, with a second factor and somebody who closes them when a person leaves. With `SIGN_IN_ISSUER` and what goes with it, the sign-in page has one more button, and each person connects their account with the one that they have there. It is one provider of OpenID Connect; Keycloak, Authentik and others do too.
+
+**How it goes.** The authorization code flow with PKCE. The browser goes to the provider, comes back to `/api/auth/login/provider/return` with a code, and the server changes it for a token that says who it was, with the secret that only it has. Of what the provider gives, Ámbar reads that token and throws the rest away: it asks for nothing in the name of anybody.
+
+**Who it is.** The token names a person with an identifier that never changes, `sub`, and that is what an account is connected with. An address of mail is only shown: it can change, and be of somebody else later. So nobody gets an account by having the right address, which is how others were taken. Whoever wants to sign in this way has an account first, goes in with their password, and connects it in **Your account** with the password again and a code.
+
+**What the token has to be** (`packages/server/src/auth/id-token.ts`): signed with RS256 or ES256 by one of the keys that the provider publishes, made by the issuer of the configuration, for this client and no other, of now (two minutes of difference between the clocks), and with the number that was given to that browser. Its keys are asked for again when a token names one that is not known, once a minute at most.
+
+**What is remembered of whoever is on the way** goes in a cookie of their browser, sealed, for ten minutes: what is asked of the token, where to go afterwards, and, to connect an account, which one and in which session. Nothing is kept in the server. An answer that comes back in another browser finds no cookie, so nobody can leave somebody else signed in to an account that is not theirs. It is the only cookie that is `SameSite=Lax`, since the page before is of the provider.
+
+**The second factor.** Ámbar asks for its own after the provider, for the accounts that have it. `SIGN_IN_SECOND_FACTOR=provider` leaves it to the provider, for an organization that asks everybody for one there. An account without one where `REQUIRE_SECOND_FACTOR` asks for it still has to turn it on, because its password is another way in.
+
+**Only the accounts of the organization.** The issuer of Microsoft has to have the id of a tenant: with `common` it would be any account in the world, and the server does not start. With Google, `SIGN_IN_DOMAIN` takes only the accounts of one Workspace.
+
+**What ends it** is what ends the passkeys (§12.3). When a person leaves, close their account here too: closing the one of the provider ends one way in, and a session that is open goes on until it ends.
+
+### 12.5 The rest
 
 - Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); server → destinations of the notifications (S34: outbound TLS, or plain HTTP inside a private network, to the addresses that an administrator wrote); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
 - Connectors (S17, §2.6): what a source answers is untrusted like a log line. Every answer is checked with zod, cut at a size limit and given a deadline, and a blob is also limited in the values it may hold before it is parsed; a redirect is never followed; a URL it hands back gets the bearer token only inside the tenant's feed on `manage.office.com`; error messages are Centinela's words with codes checked by pattern, never the source's text. Credentials are sealed with AES-256-GCM under a key derived from `CONNECTOR_SECRET_KEY`, bound to their row, and never leave the server: no API answer, log line, error or audit row carries them. Polling runs on the wall clock outside the detection engine, and the network work never holds the pipeline's queue.
@@ -2368,6 +2405,11 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | `120`, `12` | S6; idle and absolute session lifetime (at most 168 hours) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; failed sign-ins of an address as one account before both wait, four times as many as any account, and wrong codes of an account (§12.1) |
 | `REQUIRE_SECOND_FACTOR` | `nobody` | S32; whose accounts have to have a second factor: `nobody`, `administrators` or `everybody` (§12.1) |
+| `DASHBOARD_URL` | none | S40; how people open the dashboard, such as `https://siem.company.lan`; needed for a provider, and written by the installer |
+| `SIGN_IN_ISSUER`, `SIGN_IN_CLIENT_ID`, `SIGN_IN_CLIENT_SECRET` | none | S40; the provider of OpenID Connect with which people sign in, all three or none (§12.4). With Microsoft the issuer has the id of the tenant |
+| `SIGN_IN_DOMAIN` | none | S40; with Google, the domain of the only Workspace whose accounts are taken |
+| `SIGN_IN_NAME` | `Google`, `Microsoft` or the host of the issuer | S40; what the button says |
+| `SIGN_IN_SECOND_FACTOR` | `ambar` | S40; who asks for the second factor of whoever signs in with the provider: `ambar` or `provider` |
 | `RATE_LIMIT_INGEST_PER_MINUTE`, `RATE_LIMIT_UPLOAD_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE`, `RATE_LIMIT_KEY_PER_MINUTE` | `120`, `30`, `30`, `300` | S1's constants, moved to configuration in S6. Ingest is per token since S11; uploads and sign-ins per client IP, with ten times the sign-in budget for all of `/api/auth/*` (S6b-01), and the auth budget also limits requests without a valid token or key, per client IP (§9). The last one is of each key of a program (S41, §12.2) |
 | `INGEST_MAX_PENDING` | `16` | S11; `/api/ingest` requests in progress at once before the next is `503` with `Retry-After` (§9); 1 to 1,000 |
 | `INGEST_MAX_PENDING_PER_TOKEN` | `4` | S11; how many of those places one token may hold before its next request is `429` with `Retry-After` (§9); 1 to 1,000 |

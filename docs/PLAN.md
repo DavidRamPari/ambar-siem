@@ -1213,11 +1213,11 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
 
-## S40 — Passkeys and sessions
+## S40 — Passkeys, sessions and the provider of the organization
 
 **Depends on.** S32 for the accounts and S41 for the keys, whose rules it shares ([decisions/S40.md](decisions/S40.md)).
 
-**Owns.** `auth/webauthn.ts`, `challenges.ts`, `passkeys.ts`, `passkeys-router.ts`, `sessions-router.ts` and `confirm.ts` in `packages/server/src/`; migration 030; `packages/shared/src/passkeys.ts`; `Passkeys.tsx`, `OwnSessions.tsx` and `lib/passkeys.ts` in the dashboard; their tests; and `docs/decisions/S40.md`.
+**Owns.** `auth/webauthn.ts`, `challenges.ts`, `passkeys.ts`, `passkeys-router.ts`, `sessions-router.ts`, `confirm.ts`, `id-token.ts`, `identities.ts`, `provider.ts`, `provider-settings.ts`, `provider-router.ts` and `ways-in.ts` in `packages/server/src/`; migrations 030 and 031; `passkeys.ts` and `provider.ts` in `packages/shared/src/`; `Passkeys.tsx`, `OwnSessions.tsx`, `OwnProvider.tsx` and `lib/passkeys.ts` in the dashboard; their tests; and `docs/decisions/S40.md`.
 
 **Goal.** Whoever signs in writes nothing that somebody else could ask for, and knows where their account is open.
 
@@ -1226,6 +1226,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 1. Passkeys: made in one's own account, with the password and the code again, and removed there.
 2. Signing in with one, without a user name, a password or a code.
 3. The sessions of one's own account, with the browser, the address and how they began, to end one or all the others.
+4. Signing in with Google, Microsoft or another provider of OpenID Connect, for the accounts that their owners connected.
 
 **Acceptance.**
 
@@ -1233,9 +1234,10 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - What a passkey signed opens the account once, in the page where it was made and in five minutes.
 - A passkey ends with everything that ends a key, and does not take the place of the second factor where it is asked for.
 - Nobody sees nor ends the sessions of somebody else.
+- With a provider the second factor of an account cannot be skipped, an address opens nothing, and what began in one browser does not end in another.
 - No gate drops.
 
-**Not in S40 yet.** Signing in with Google and Microsoft.
+**Not in S40.** Making accounts by themselves for whoever comes from the provider, or taking their roles from its groups. Seeing it work with the real Google and Microsoft, which needs an application registered in each one.
 
 ## S41 — Hardening
 
