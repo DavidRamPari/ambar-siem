@@ -2,7 +2,7 @@
 
 **English** | [Español](INSTALL.es.md)
 
-One command puts Ámbar on a Linux machine, with HTTPS from the first minute and secrets that nobody else has. It asks four questions and ends with a link to create your account.
+One command puts Ámbar on a Linux machine, with HTTPS from the first minute and secrets that nobody else has. It asks a few questions and ends with a link to create your account.
 
 To look at it first, [the demo](https://davidrampari.github.io/ambar-siem/) runs in the browser and needs nothing. To try it on a laptop or to change its code, see [Quick start](../README.md#quick-start).
 
@@ -24,12 +24,22 @@ cd /opt/ambar
 sudo ./deploy/ambar install
 ```
 
+This installer is new and in no version yet, so what you clone is `main`. It has been tried from nothing to the first alert, but not with the images of Docker Hub nor with a certificate of Let's Encrypt ([S43-13](decisions/S43.md)). If something is not as this page says, [tell us](https://github.com/DavidRamPari/ambar-siem/issues).
+
+It speaks Spanish when the machine is in Spanish. If you want the other language, `AMBAR_LANGUAGE` says which:
+
+```bash
+sudo AMBAR_LANGUAGE=en ./deploy/ambar install
+```
+
 The questions:
 
 1. **How is it going to be opened?** The name, or the address of the machine. A name is better: it can go to another machine later, and [passkeys](SECURITY.md#passkeys) only work with one.
 2. **Can everybody on the Internet reach it?** It asks this only for a name that could be public, to know who signs its certificate ([Its certificate](#its-certificate)).
 3. **How many days of events are kept?** The older ones leave by themselves. Without a limit the disk fills one day.
 4. **Where does the copy of each night go?** A folder of this machine, better if it is of another disk or of the network ([Copies](#copies)).
+
+If another program of the machine uses the port 443, it asks for another port too.
 
 The first time takes some minutes, because it builds Ámbar on your machine. Then it shows a link:
 
@@ -89,7 +99,7 @@ The dashboard says what is left to do:
 3. **Turn on the second factor** of your account, and then add a passkey.
 4. **Give each person an account.** Two administrators are better than one, for the day that one of them lost the password.
 
-`sudo ./deploy/ambar check` says whether everything works, as somebody who opens it from another computer would see it. The page **Health** says what comes in, what is lost and how much room is left.
+`sudo ./deploy/ambar check` says whether everything works, its certificate too. It asks from the machine itself, so it does not see the DNS nor a firewall on the way: open Ámbar from another computer as well. The page **Health** says what comes in, what is lost and how much room is left.
 
 What to do with Ámbar from then on, each morning and when something happens, is in [GUIDE.md](GUIDE.md).
 
@@ -114,7 +124,16 @@ sudo git pull
 sudo ./deploy/ambar apply
 ```
 
-To go back to the version of before, bring back that copy with it: `sudo git checkout <the commit of before>` and `sudo ./deploy/ambar restore --replace`.
+**Go back to the version of before.** When the new one changed the database, the one of before cannot read it, so the copy that was taken then goes back with it:
+
+```bash
+sudo git reflog                             # says which commit it was
+sudo git checkout <the commit of before>
+ls /var/backups/ambar/copies                # by date and hour, in UTC; or where BACKUP_DIR says
+sudo ./deploy/ambar restore --copy <that copy> --replace
+```
+
+What arrived after that copy is lost. Without `--copy` it brings the last one, which is of the new version once a night has gone by, and then it is refused. When the new version did not change the database, `sudo ./deploy/ambar apply` after the `git checkout` is enough.
 
 **Nobody can enter.** From the server, a temporary password for an account, or its second factor off:
 
@@ -126,16 +145,17 @@ sudo ./deploy/ambar accounts second-factor-off ana.torres
 
 **Stop it and start it.** `sudo ./deploy/ambar compose stop` and `sudo ./deploy/ambar compose start`. When the machine restarts, Ámbar starts by itself.
 
-**Remove it.** `sudo ./deploy/ambar compose down` takes it away and leaves the data. With `--volumes` after `down` the data goes too, for ever.
+**Remove it.** `sudo ./deploy/ambar compose down` takes it away and leaves the data. With `--volumes` after `down` the data goes too, for ever. The copies stay in their folder, with every secret, until you delete them.
 
 ## Copies
 
-Each night, at 03:00, Ámbar takes a copy of everything: the events, the alerts, the accounts, the rules, the settings and the certificates. Then it brings it back in a database of its own, which goes away, and counts every table. A copy that nobody has brought back is only a hope.
+Each night, at 03:00, Ámbar takes a copy of all that its database has, of its settings and of its certificates: the events, the alerts, the cases, the accounts, the rules. Then it brings it back in a database of its own, which goes away, and counts every table. A copy that nobody has brought back is only a hope.
 
 - **It takes little.** A day of events is written once, and the copies share it. So a night costs a day of events and a minute or two, whatever the history has, and all of the copies together take a tenth of the database.
 - **Each night it brings back** all but the events, the days of events that are new and one of the others, another each night. The rest of the files are compared with their SHA-256.
 - **It says how it went.** The page **Health** has the last good one. When one is not good, or there is none for a day and a half, it says why, and an hour later there is an alert, which goes where the others do.
 - **They stay for 14 days,** one of each day. The last good one never goes.
+- **They do not have the archive.** The days that left the database for `EVENT_ARCHIVE_DIR` are files already, and the copy only knows which ones there are. Copy that folder too. The list of countries is not in the copies either, and `countries:update` [brings it again](SECURITY.md#the-inventory-and-the-countries).
 
 **Put them in another place.** The folder that comes by itself, `/var/backups/ambar`, is of the same machine, and with a disk that breaks both go. `BACKUP_DIR` can be another disk or a folder of the network that this machine has mounted. When it is not mounted, the copy says so instead of writing in the empty folder that is left. To take them further, copy that folder with what you use for the rest: its files do not change once they are written.
 
@@ -153,7 +173,7 @@ cd /opt/ambar
 sudo ./deploy/ambar restore /mnt/nas/ambar
 ```
 
-It is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder. What somebody revoked or disabled after that night works again, so look at **Accounts** and **Security** when it is back.
+If there was an archive, put its folder in its place before: without its last file the server writes no other one. It is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder. What somebody revoked or disabled after that night works again, so look at **Accounts** and **Security** when it is back.
 
 In the machine where Ámbar is, `sudo ./deploy/ambar restore` puts the last copy in the place of all that there is now, and asks before. `--copy 20261224T080000Z` brings another one, by the name of its folder in `copies/`.
 
@@ -178,7 +198,7 @@ Begin with `sudo ./deploy/ambar check`. It says what is wrong, and where to look
 | An empty page, or an error of the certificate, with another name | It answers only to the name that you gave it. Change `AMBAR_HOST` and run `apply` |
 | The link says that its code is not the one | Copy the whole link again, from `sudo ./deploy/ambar check` |
 | The copy is not good | `sudo ./deploy/ambar compose logs backup` has the reason. The most common ones are a disk that is not mounted and one that is full |
-| A machine does not appear | In that machine, `curl --cacert /var/lib/fluent-bit/centinela/centinela-ca.crt https://siem.company.lan/api/health` has to answer `ok`. If it does, look at the log of Fluent Bit |
+| A machine does not appear | In that machine, `curl --cacert /var/lib/fluent-bit/centinela/centinela-ca.crt https://siem.company.lan/api/health` has to answer `ok`, without `--cacert` when it was not the installation that signed the certificate. If it does, look at the log of Fluent Bit |
 | Events with another hour | The clock or the time zone of that machine. The page Health says which one |
 
 For anything else, `sudo ./deploy/ambar compose logs server` and [an issue](https://github.com/DavidRamPari/ambar-siem/issues). Read what you paste before you send it: the log can have names and addresses of your network. A security problem goes [in private](SECURITY.md#reporting-a-vulnerability).
