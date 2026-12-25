@@ -13,6 +13,7 @@ import {
   askSecondFactorOf,
   mockSignIn,
 } from '../src/features/auth/account-mocks';
+import { mockCaseOf } from '../src/features/cases/mocks';
 import { addMockOwnRule } from '../src/features/rules/editor/mocks';
 import { mockDb } from '../src/mocks/handlers';
 import { problem } from '../src/mocks/respond';
@@ -55,7 +56,10 @@ describe('what each role can do', () => {
     const own = addMockOwnRule(db, OWN_RULE);
     const alert = db.alerts.find(({ status }) => status === 'new');
     const event = db.events[0];
-    if (!alert || !event) throw new Error('fixtures are empty');
+    const inCase = db.alerts
+      .map(({ id }) => mockCaseOf(db, id))
+      .find((one) => one?.state === 'open');
+    if (!alert || !event || !inCase) throw new Error('fixtures are empty');
     return [
       { path: '/', for: [] },
       { path: '/risk', for: [['analyst', /^Inventory$/]] },
@@ -66,7 +70,18 @@ describe('what each role can do', () => {
         for: [
           ['analyst', /^Acknowledge$/],
           ['analyst', /^Close alert$/],
+          ['analyst', /^Open a case$/],
           ['analyst', /^Add an exception$/],
+        ],
+      },
+      { path: '/cases', for: [['analyst', /^Open a case$/]] },
+      {
+        path: `/cases/${inCase.id}`,
+        for: [
+          ['analyst', /^Change the title$/],
+          ['analyst', /^Add to the case$/],
+          ['analyst', /^Bring them$/],
+          ['analyst', /^Close the case$/],
         ],
       },
       {

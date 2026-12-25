@@ -24,6 +24,7 @@
   "nav": {
     "overview": "Resumen",
     "alerts": "Alertas",
+    "cases": "Casos",
     "risk": "Riesgo",
     "events": "Eventos",
     "attack": "ATT&CK",
@@ -320,6 +321,11 @@
         "account_update": "Cuenta cambiada",
         "account_password": "Contraseña temporal dada",
         "account_second_factor_off": "Segundo factor de otra cuenta desactivado",
+        "case_open": "Caso abierto",
+        "case_update": "Caso cambiado",
+        "case_comment": "Comentario en un caso",
+        "case_close": "Caso cerrado",
+        "case_reopen": "Caso abierto de nuevo",
         "alert_triage": "Alerta clasificada",
         "alert_bulk_triage": "Alertas clasificadas en lote",
         "rule_update": "Regla modificada",
@@ -892,6 +898,169 @@
       "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos."
     },
     "timesIn": "{{times}} en {{span}}"
+  },
+  "cases": {
+    "title": "Casos",
+    "one": "Caso",
+    "description": "Alertas que van juntas, con alguien a cargo y lo que se hizo.",
+    "numbered": "Caso {{number}}: {{title}}",
+    "loading": "Cargando los casos…",
+    "loadingOne": "Cargando el caso…",
+    "notFound": "No hay ningún caso así",
+    "search": "Buscar por título o número",
+    "owner": "A cargo",
+    "nobody": "Nadie todavía",
+    "me": "Yo",
+    "personMe": "{{name}} (tú)",
+    "cancel": "Cancelar",
+    "failed": "No se pudo cambiar el caso",
+    "openedBy": "Abierto por {{by}}, {{date}}",
+    "about": "De quién se trata",
+    "more_one": "y {{count}} más",
+    "more_other": "y {{count}} más",
+    "alerts_one": "{{value}} alerta",
+    "alerts_other": "{{value}} alertas",
+    "states": {
+      "open": "Abierto",
+      "closed": "Cerrado"
+    },
+    "shown": {
+      "open": "Abiertos",
+      "closed": "Cerrados",
+      "all": "Todos"
+    },
+    "owners": {
+      "all": "De cualquiera",
+      "me": "Míos",
+      "nobody": "Sin nadie a cargo"
+    },
+    "table": {
+      "number": "N.º",
+      "title": "Caso",
+      "level": "Nivel",
+      "alerts": "Alertas",
+      "state": "Estado",
+      "opened": "Abierto",
+      "updated": "Último cambio"
+    },
+    "times": {
+      "label": "Cuántos hay y cuánto toman",
+      "open_one": "abierto",
+      "open_other": "abiertos",
+      "withoutOwner": "sin nadie a cargo",
+      "toOpen": "hasta que alguien se hace cargo",
+      "toClose": "hasta que se cierra",
+      "hint_one": "Desde la primera alerta, para la mitad de los casos del último día.",
+      "hint_other": "Desde la primera alerta, para la mitad de los casos de los últimos {{count}} días."
+    },
+    "empty": {
+      "open": "No hay casos abiertos",
+      "hint": "Abre uno desde una alerta que alguien tenga que investigar, con las demás que van con ella.",
+      "closed": "Todavía no se ha cerrado ningún caso",
+      "found": "No hay ningún caso así"
+    },
+    "pick": {
+      "all_one": "Esta",
+      "all_other": "Las {{count}}",
+      "one": "Elegir {{title}}"
+    },
+    "open": {
+      "title": "Abrir un caso",
+      "name": "¿De qué se trata?",
+      "nameHint": "Una línea que los demás entiendan sin abrirlo.",
+      "with_one": "Con esta alerta",
+      "with_other": "Con estas {{count}} alertas",
+      "submit": "Abrir el caso",
+      "submitWith_one": "Abrir con {{count}} alerta",
+      "submitWith_other": "Abrir con {{count}} alertas",
+      "invalid": "Escribe de qué se trata el caso, en una línea.",
+      "done": "El caso {{number}} está abierto"
+    },
+    "rename": {
+      "title": "Cambiar el título",
+      "save": "Guardar"
+    },
+    "near": {
+      "title": "Podrían ir con él",
+      "hint": "Alertas abiertas que no están en ningún caso, sobre el mismo host, usuario o dirección, con un día de diferencia como mucho.",
+      "add": "Traerlas",
+      "addSome_one": "Traer {{count}} alerta",
+      "addSome_other": "Traer {{count}} alertas"
+    },
+    "ofAlert": {
+      "title": "¿Necesita más que un vistazo?",
+      "in": "En el caso {{number}}",
+      "none": "Un caso tiene a alguien a cargo y guarda lo que se hizo.",
+      "near_one": "Hay {{count}} alerta abierta más sobre lo mismo. Un caso las junta.",
+      "near_other": "Hay {{count}} alertas abiertas más sobre lo mismo. Un caso las junta.",
+      "cases": "Casos abiertos sobre lo mismo",
+      "add": "Agregarla",
+      "addTo": "Agregarla al caso {{number}}",
+      "added": "Ya está en el caso {{number}}"
+    },
+    "timeline": {
+      "title": "Qué pasó y qué se hizo",
+      "more_one": "Mostrar {{count}} alerta más",
+      "more_other": "Mostrar {{count}} alertas más",
+      "remove": "Sacar «{{title}}» del caso",
+      "removeShort": "Sacar del caso",
+      "removed": "La alerta ya no está en el caso"
+    },
+    "did": {
+      "opened": "{{by}} abrió el caso",
+      "openedWith_one": "{{by}} abrió el caso con {{count}} alerta",
+      "openedWith_other": "{{by}} abrió el caso con {{count}} alertas",
+      "comment": "{{by}} escribió",
+      "added_one": "{{by}} trajo {{count}} alerta",
+      "added_other": "{{by}} trajo {{count}} alertas",
+      "removed_one": "{{by}} sacó {{count}} alerta",
+      "removed_other": "{{by}} sacó {{count}} alertas",
+      "took": "{{by}} quedó a cargo",
+      "gave": "{{by}} dejó a {{to}} a cargo",
+      "left": "{{by}} lo dejó sin nadie a cargo",
+      "title": "{{by}} cambió el título a «{{title}}»",
+      "closed": "{{by}} lo cerró: {{resolution}}",
+      "closedAlerts_one": "Con él se cerró la alerta que seguía abierta.",
+      "closedAlerts_other": "Con él se cerraron {{count}} alertas que seguían abiertas.",
+      "reopened": "{{by}} lo abrió de nuevo",
+      "unknown": "{{by}} hizo algo que esta versión no sabe mostrar"
+    },
+    "comment": {
+      "label": "Escribe lo que encontraste o hiciste",
+      "hint": "Queda tal como lo escribas: no se puede cambiar ni borrar.",
+      "submit": "Agregar al caso"
+    },
+    "work": {
+      "title": "Qué hacer ahora",
+      "take": "Me encargo yo",
+      "resolution": "¿Cómo terminó?",
+      "summary": "Qué pasó y qué se hizo",
+      "summaryHint": "Para quien lo lea dentro de un mes.",
+      "missing": "Di cómo terminó y qué pasó.",
+      "close": "Cerrar el caso",
+      "closesAlerts_one": "También cierra la alerta que sigue abierta.",
+      "closesAlerts_other": "También cierra sus {{count}} alertas abiertas.",
+      "closed": "El caso {{number}} está cerrado",
+      "ended": "Cerrado por {{by}}, {{date}}",
+      "reopen": "Abrirlo de nuevo",
+      "endedTitle": "Cómo terminó"
+    },
+    "took": {
+      "title": "Cuánto tomó",
+      "first": "Ámbar avisó",
+      "opened": "Alguien se hizo cargo",
+      "closed": "Cerrado",
+      "after": "{{span}} después",
+      "atOnce": "Al momento",
+      "not": "Todavía no"
+    },
+    "conflicts": {
+      "in-other-case": "Algunas de esas alertas ya están en otro caso ({{cases}}).",
+      "too-many-alerts": "Un caso puede tener 500 alertas como mucho.",
+      "closed": "Alguien cerró el caso mientras tanto. Ábrelo de nuevo primero.",
+      "not-closed": "El caso no está cerrado.",
+      "owner": "Esa cuenta ya no puede tener casos a cargo."
+    }
   },
   "triage": {
     "note": "Nota",

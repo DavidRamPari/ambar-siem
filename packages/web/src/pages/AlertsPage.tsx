@@ -1,6 +1,6 @@
 import type { Alert } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { CheckCheck } from 'lucide-react';
+import { CheckCheck, FolderPlus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -30,6 +30,7 @@ import { LivePill } from '../features/live/LiveIndicator';
 import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
 import { useCan } from '../features/auth/hooks';
+import { OpenCaseDrawer } from '../features/cases/OpenCaseDrawer';
 import { useMediaQuery, WIDE_QUERY } from '../lib/media';
 import { useParamUpdater } from '../lib/search-params';
 import { fillBuckets, seriesQuery, writeTimeRange } from '../lib/time-range';
@@ -70,6 +71,8 @@ export default function AlertsPage() {
   const fresh = useFreshAlerts();
   const can = useCan('analyst');
   const alerts = flattenPages(list.data);
+  // Those that were ticked when somebody began to open a case with them.
+  const [forCase, setForCase] = useState<Alert[] | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [selectionKey, setSelectionKey] = useState(search);
 
@@ -352,6 +355,13 @@ export default function AlertsPage() {
               {t('alerts.bulk.clear')}
             </Button>
             <Button
+              icon={FolderPlus}
+              disabled={flight.busy}
+              onClick={() => setForCase(visibleSelected)}
+            >
+              {t('cases.open.title')}
+            </Button>
+            <Button
               variant="primary"
               icon={CheckCheck}
               loading={flight.busy}
@@ -363,6 +373,7 @@ export default function AlertsPage() {
           </span>
         ) : null}
       </div>
+      {forCase ? <OpenCaseDrawer alerts={forCase} onClose={() => setForCase(null)} /> : null}
       {panelAlert ? (
         <div className="fixed inset-y-0 right-0 z-20 hidden w-[392px] animate-drawer-in lg:block">
           <AlertSidePanel

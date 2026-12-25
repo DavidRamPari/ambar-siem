@@ -18,6 +18,7 @@ import {
   type Account,
   type AccountConflict,
   type AuditEntry,
+  type CasePerson,
   type PasswordProblem,
   type RecoveryCodes,
   type Role,
@@ -48,6 +49,13 @@ export const MOCK_ROLE_OF: Readonly<Record<Exclude<Role, 'viewer'>, readonly str
   analyst: [
     'PATCH /api/alerts/:id',
     'POST /api/alerts/bulk',
+    'POST /api/cases',
+    'PATCH /api/cases/:id',
+    'POST /api/cases/:id/alerts',
+    'POST /api/cases/:id/alerts/remove',
+    'POST /api/cases/:id/comments',
+    'POST /api/cases/:id/close',
+    'POST /api/cases/:id/reopen',
     'POST /api/searches',
     'DELETE /api/searches/:id',
     'GET /api/events/export',
@@ -235,6 +243,19 @@ export function mockSignIn(username: string | null): SessionInfo | null {
   state.signedIn = who?.account.id ?? null;
   return who === undefined ? null : sessionOf(who);
 }
+
+/** The session as it is, or null when nobody is signed in. */
+export function mockSession(): SessionInfo | null {
+  const who = signedIn();
+  return who === undefined ? null : sessionOf(who);
+}
+
+/** Who can have a case (S33); `everybody` also has those that cannot any more. */
+export const mockPeople = (everybody = false): CasePerson[] =>
+  state.people
+    .map(({ account }) => account)
+    .filter((account) => everybody || (account.disabledAt === null && account.role !== 'viewer'))
+    .map(({ id, username, name }) => ({ id, username, name }));
 
 /** Whether somebody is signed in (the other mocks answer 401 like the server otherwise). */
 export const mockSignedIn = (): boolean => signedIn() !== undefined;

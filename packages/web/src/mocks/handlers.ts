@@ -23,6 +23,7 @@ import { createArchiveHandlers, resetArchiveMock } from '../features/archive/moc
 import { MOCK_COVERAGE, mockWaits } from '../features/attack/mocks';
 import { mockRoles } from '../features/auth/account-mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
+import { createCasesHandlers, resetCasesMock } from '../features/cases/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
 import { createEntitiesHandlers, resetEntitiesMock } from '../features/entities/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
@@ -93,6 +94,7 @@ export function createHandlers(getDb: () => MockDb) {
   return [
     mockRoles,
     ...createAuthHandlers(),
+    ...createCasesHandlers(getDb),
     ...createHostsHandlers(),
     ...createEntitiesHandlers(getDb),
     ...createThreatsHandlers(),
@@ -255,6 +257,7 @@ export function resetMockDb(): void {
   resetExceptionsMock();
   resetArchiveMock();
   resetEventsMock();
+  resetCasesMock();
   resetConnectorsMock();
 }
 

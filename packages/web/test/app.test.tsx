@@ -11,6 +11,7 @@ const pages: Array<{ link: string | RegExp; heading: string; path: string }> = [
   { link: 'Overview', heading: 'Overview', path: '/' },
   // Alerts carries the count of new alerts: "Alerts 5 new".
   { link: /^Alerts(, \d+ new)?$/, heading: 'Alerts', path: '/alerts' },
+  { link: 'Cases', heading: 'Cases', path: '/cases' },
   { link: 'Events', heading: 'Events', path: '/events' },
   { link: 'ATT&CK', heading: 'ATT&CK', path: '/attack' },
   { link: 'Rules', heading: 'Rules', path: '/rules' },
@@ -51,7 +52,7 @@ describe('app shell', () => {
             .map((l) => l.textContent?.replace(/\d+.*$/, '')),
       ),
     ).toEqual([
-      ['Overview', 'Alerts', 'Risk'],
+      ['Overview', 'Alerts', 'Cases', 'Risk'],
       ['Events', 'ATT&CK', 'Rules', 'Exceptions'],
       ['Hosts', 'Connectors', 'Threat lists', 'Ingest', 'Accounts', 'Security'],
     ]);

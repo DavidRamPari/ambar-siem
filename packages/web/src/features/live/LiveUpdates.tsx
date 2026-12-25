@@ -3,7 +3,7 @@
  * tinted for a moment in the lists, every change refreshes the alert views, and after a
  * reconnect the lists are refetched because changes may have been missed while disconnected.
  */
-import { alertSchema } from '@centinela/shared';
+import { CASE_CHANGE_TYPE, alertSchema } from '@centinela/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -67,6 +67,11 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
           setStatus('live');
         },
         onMessage: (type, data) => {
+          if (type === CASE_CHANGE_TYPE) {
+            // Whoever is looking at a case sees what the others do in it.
+            void queryClient.invalidateQueries({ queryKey: ['cases'] });
+            return;
+          }
           let parsed: unknown;
           try {
             parsed = JSON.parse(data);

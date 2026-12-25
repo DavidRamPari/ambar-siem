@@ -1,16 +1,20 @@
 /**
- * Live alert changes (ARCHITECTURE §10). A `LiveSource` opens one connection and reports
+ * Live changes of alerts and cases (ARCHITECTURE §10). A `LiveSource` opens one connection and reports
  * what happens on it; reconnection with backoff lives in `useLiveUpdates`. The browser
  * implementation uses `EventSource` on `/api/stream`; the mocks and tests provide fakes.
  */
-import { ALERT_CHANGE_TYPES } from '@centinela/shared';
+import { ALERT_CHANGE_TYPES, CASE_CHANGE_TYPE } from '@centinela/shared';
 
-export type AlertChangeType = (typeof ALERT_CHANGE_TYPES)[number];
+const CHANGE_TYPES = [...ALERT_CHANGE_TYPES, CASE_CHANGE_TYPE] as const;
+export type ChangeType = (typeof CHANGE_TYPES)[number];
 
 export interface LiveHandlers {
   onOpen: () => void;
-  /** `data` is the raw SSE data: the changed `Alert` as JSON (untrusted, parsed by the caller). */
-  onMessage: (type: AlertChangeType, data: string) => void;
+  /**
+   * `data` is the raw SSE data: the changed `Alert` as JSON, or which case changed (untrusted,
+   * parsed by the caller).
+   */
+  onMessage: (type: ChangeType, data: string) => void;
   onError: () => void;
 }
 
@@ -28,7 +32,7 @@ export function eventSourceLive(url: string = STREAM_URL): LiveSource {
     source.onopen = () => handlers.onOpen();
     // Close on error: useLiveUpdates reconnects with its own backoff.
     source.onerror = () => handlers.onError();
-    for (const type of ALERT_CHANGE_TYPES) {
+    for (const type of CHANGE_TYPES) {
       source.addEventListener(type, (event) => {
         if (typeof event.data === 'string') handlers.onMessage(type, event.data);
       });

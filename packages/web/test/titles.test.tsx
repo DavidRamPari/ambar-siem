@@ -1,6 +1,7 @@
 /** Every page names itself and the product in the browser tab, in the selected language. */
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { mockCaseOf } from '../src/features/cases/mocks';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 
@@ -14,6 +15,13 @@ function firstRule() {
   const rule = mockDb().rules[0];
   if (!rule) throw new Error('fixture missing');
   return rule;
+}
+
+function openCase() {
+  const db = mockDb();
+  const found = db.alerts.map(({ id }) => mockCaseOf(db, id)).find((one) => one?.state === 'open');
+  if (!found) throw new Error('fixture missing');
+  return found;
 }
 
 const cases: Array<{ name: string; path: () => string; en: () => string; es: () => string }> = [
@@ -46,6 +54,18 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     path: () => `/alerts/${firstAlert().id}`,
     en: () => `${firstAlert().ruleTitle} · Ámbar`,
     es: () => `${firstAlert().ruleTitle} · Ámbar`,
+  },
+  {
+    name: 'cases',
+    path: () => '/cases',
+    en: () => 'Cases · Ámbar',
+    es: () => 'Casos · Ámbar',
+  },
+  {
+    name: 'a case',
+    path: () => `/cases/${openCase().id}`,
+    en: () => `Case ${openCase().number}: ${openCase().title} · Ámbar`,
+    es: () => `Caso ${openCase().number}: ${openCase().title} · Ámbar`,
   },
   {
     name: 'events',

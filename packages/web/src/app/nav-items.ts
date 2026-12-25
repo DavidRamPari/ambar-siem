@@ -10,6 +10,7 @@ import {
   BellOff,
   Cable,
   FileUp,
+  FolderOpen,
   Gauge,
   Grid3x3,
   KeyRound,
@@ -29,6 +30,7 @@ import { seriesQuery } from '../lib/time-range';
 export type NavKey =
   | 'overview'
   | 'alerts'
+  | 'cases'
   | 'risk'
   | 'events'
   | 'attack'
@@ -62,6 +64,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: '/', key: 'overview', icon: LayoutDashboard },
       { to: '/alerts', key: 'alerts', icon: Bell },
+      { to: '/cases', key: 'cases', icon: FolderOpen },
       { to: '/risk', key: 'risk', icon: Gauge },
     ],
   },
