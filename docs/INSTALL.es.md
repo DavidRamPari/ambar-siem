@@ -127,13 +127,13 @@ sudo ./deploy/ambar apply
 **Volver a la versión de antes.** Cuando la nueva cambió la base de datos, la de antes no puede leerla, así que la copia que se tomó entonces vuelve con ella:
 
 ```bash
-sudo git reflog                             # dice qué commit era
+sudo git reflog                     # dice qué commit era
 sudo git checkout <el commit de antes>
-ls /var/backups/ambar/copies                # por fecha y hora, en UTC; o donde diga BACKUP_DIR
+ls /var/backups/ambar/copies        # por fecha y hora, en UTC; o donde diga BACKUP_DIR
 sudo ./deploy/ambar restore --copy <esa copia> --replace
 ```
 
-Lo que llegó después de esa copia se pierde. Sin `--copy` trae la última, que es de la versión nueva en cuanto pasa una noche, y entonces la rechaza. Cuando la versión nueva no cambió la base de datos, basta con `sudo ./deploy/ambar apply` después del `git checkout`.
+Di cuál es con `--copy`: las de las noches siguientes son de la versión nueva, y la de antes no puede leerlas. Lo que llegó después de la copia se pierde. Cuando la versión nueva no cambió la base de datos, basta con `sudo ./deploy/ambar apply` después del `git checkout`.
 
 **Nadie puede entrar.** Desde el servidor, una contraseña temporal para una cuenta, o quitarle el segundo factor:
 
@@ -155,7 +155,7 @@ Cada noche, a las 03:00, Ámbar toma una copia de todo lo que tiene su base de d
 - **Cada noche trae de vuelta** todo menos los eventos, los días de eventos que son nuevos y uno de los otros, distinto cada noche. El resto de los archivos se compara con su SHA-256.
 - **Dice cómo le fue.** La página **Estado** tiene la última buena. Cuando una no es buena, o no hay ninguna desde hace día y medio, dice por qué, y una hora después sale una alerta, que va a donde van las demás.
 - **Se quedan 14 días,** una de cada día. La última buena no se va nunca.
-- **No tienen el archivo.** Los días que salieron de la base de datos hacia `EVENT_ARCHIVE_DIR` ya son archivos, y la copia solo sabe cuáles hay. Copia también esa carpeta. La lista de países tampoco está en las copias, y `countries:update` [la trae otra vez](SECURITY.md#the-inventory-and-the-countries) (en inglés).
+- **El archivo va aparte.** Con `EVENT_ARCHIVE_DIR`, los días de eventos que salieron de la base de datos están en esa carpeta y no en las copias. Cópiala también: una base de datos que vuelve sin ella no deja salir ningún otro día hasta que esté.
 
 **Ponlas en otro lugar.** La carpeta que viene sola, `/var/backups/ambar`, es de la misma máquina, y con un disco que se rompe se van las dos. `BACKUP_DIR` puede ser otro disco o una carpeta de la red que esta máquina tenga montada. Cuando no está montada, la copia lo dice, en vez de escribir en la carpeta vacía que queda. Para llevarlas más lejos, copia esa carpeta con lo que usas para lo demás: sus archivos no cambian una vez escritos.
 
@@ -173,7 +173,7 @@ cd /opt/ambar
 sudo ./deploy/ambar restore /mnt/nas/ambar
 ```
 
-Si había un archivo de eventos, pon antes su carpeta en su sitio: sin su último archivo, el servidor no escribe ninguno más. Queda como estaba esa noche: las mismas cuentas, los mismos ajustes y la misma autoridad, así que las máquinas que envían logs no se enteran, si el nombre de antes lleva a la máquina nueva. Desde entonces las copias van a esa carpeta. Lo que alguien revocó o desactivó después de esa noche vuelve a funcionar, así que mira **Cuentas** y **Seguridad** cuando esté de vuelta.
+Si había un archivo de eventos, pon antes su carpeta en su sitio. La lista de países tampoco está en las copias, y hay que [traerla otra vez](SECURITY.md#the-inventory-and-the-countries) (en inglés). Todo lo demás queda como estaba esa noche: las mismas cuentas, los mismos ajustes y la misma autoridad, así que las máquinas que envían logs no se enteran, si el nombre de antes lleva a la máquina nueva. Desde entonces las copias van a esa carpeta. Lo que alguien revocó o desactivó después de esa noche vuelve a funcionar, así que mira **Cuentas** y **Seguridad** cuando esté de vuelta.
 
 En la máquina donde está Ámbar, `sudo ./deploy/ambar restore` pone la última copia en el lugar de todo lo que hay ahora, y pregunta antes. `--copy 20261224T080000Z` trae otra, por el nombre de su carpeta en `copies/`.
 

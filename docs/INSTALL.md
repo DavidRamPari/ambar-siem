@@ -127,13 +127,13 @@ sudo ./deploy/ambar apply
 **Go back to the version of before.** When the new one changed the database, the one of before cannot read it, so the copy that was taken then goes back with it:
 
 ```bash
-sudo git reflog                             # says which commit it was
+sudo git reflog                     # says which commit it was
 sudo git checkout <the commit of before>
-ls /var/backups/ambar/copies                # by date and hour, in UTC; or where BACKUP_DIR says
+ls /var/backups/ambar/copies        # by date and hour, in UTC; or where BACKUP_DIR says
 sudo ./deploy/ambar restore --copy <that copy> --replace
 ```
 
-What arrived after that copy is lost. Without `--copy` it brings the last one, which is of the new version once a night has gone by, and then it is refused. When the new version did not change the database, `sudo ./deploy/ambar apply` after the `git checkout` is enough.
+Say which one with `--copy`: those of the nights after that are of the new version, and the one of before cannot read them. What arrived after the copy is lost. When the new version did not change the database, `sudo ./deploy/ambar apply` after the `git checkout` is enough.
 
 **Nobody can enter.** From the server, a temporary password for an account, or its second factor off:
 
@@ -155,7 +155,7 @@ Each night, at 03:00, Ámbar takes a copy of all that its database has, of its s
 - **Each night it brings back** all but the events, the days of events that are new and one of the others, another each night. The rest of the files are compared with their SHA-256.
 - **It says how it went.** The page **Health** has the last good one. When one is not good, or there is none for a day and a half, it says why, and an hour later there is an alert, which goes where the others do.
 - **They stay for 14 days,** one of each day. The last good one never goes.
-- **They do not have the archive.** The days that left the database for `EVENT_ARCHIVE_DIR` are files already, and the copy only knows which ones there are. Copy that folder too. The list of countries is not in the copies either, and `countries:update` [brings it again](SECURITY.md#the-inventory-and-the-countries).
+- **The archive is apart.** With `EVENT_ARCHIVE_DIR`, the days of events that left the database are in that folder and not in the copies. Copy it as well: a database that comes back without it lets no other day leave until it is there.
 
 **Put them in another place.** The folder that comes by itself, `/var/backups/ambar`, is of the same machine, and with a disk that breaks both go. `BACKUP_DIR` can be another disk or a folder of the network that this machine has mounted. When it is not mounted, the copy says so instead of writing in the empty folder that is left. To take them further, copy that folder with what you use for the rest: its files do not change once they are written.
 
@@ -173,7 +173,7 @@ cd /opt/ambar
 sudo ./deploy/ambar restore /mnt/nas/ambar
 ```
 
-If there was an archive, put its folder in its place before: without its last file the server writes no other one. It is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder. What somebody revoked or disabled after that night works again, so look at **Accounts** and **Security** when it is back.
+If there was an archive, put its folder in its place before. The list of countries is not in the copies either, and has to be [brought again](SECURITY.md#the-inventory-and-the-countries). All the rest is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder. What somebody revoked or disabled after that night works again, so look at **Accounts** and **Security** when it is back.
 
 In the machine where Ámbar is, `sudo ./deploy/ambar restore` puts the last copy in the place of all that there is now, and asks before. `--copy 20261224T080000Z` brings another one, by the name of its folder in `copies/`.
 
