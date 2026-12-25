@@ -258,14 +258,18 @@ export async function failingDestinations(db: Queryable): Promise<{ id: string; 
 // The work of the notifier
 // ---------------------------------------------------------------------------
 
-/** A destination that nobody else works on until the transaction ends, or undefined. */
+/**
+ * A destination that nobody else works on until the transaction ends, or undefined. The lock is
+ * the one that lets others write notices for it: making a long summary does not hold back the
+ * alerts, whose transaction writes them.
+ */
 export async function lockDestination(
   client: PoolClient,
   id: string,
 ): Promise<StoredDestination | undefined> {
   const { rows } = await client.query<DestinationRow>(
     `SELECT ${COLUMNS} FROM destinations d
-      WHERE d.tenant_id = $1 AND d.id = $2 FOR UPDATE OF d SKIP LOCKED`,
+      WHERE d.tenant_id = $1 AND d.id = $2 FOR NO KEY UPDATE OF d SKIP LOCKED`,
     [DEFAULT_TENANT_ID, id],
   );
   return rows[0] && fromRow(rows[0]);
