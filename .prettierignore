@@ -5,6 +5,7 @@ dist-demo/
 coverage/
 samples/
 packages/web/public/mockServiceWorker.js
+docs/openapi.json
 # Test snapshots are written by Vitest and compared byte for byte
 __snapshots__/
 

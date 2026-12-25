@@ -1,0 +1,381 @@
+# Accounts
+
+Who enters, with what and what they did. [The rest of the API](README.md).
+
+### `POST /api/auth/login`
+
+Sign in. The answer sets two cookies: the session, and the one of `X-CSRF-Token`.
+
+For anybody, without signing in.
+
+Body: [LoginBody](#loginbody).
+
+Answers `200`: [SessionInfo](#sessioninfo).
+
+### `GET /api/auth/me`
+
+Who is signed in.
+
+For whoever is signed in.
+
+Answers `200`: [SessionInfo](#sessioninfo).
+
+### `POST /api/auth/logout`
+
+Sign out.
+
+For whoever is signed in.
+
+Answers `204`, with nothing in it.
+
+### `POST /api/auth/password`
+
+Another password for one’s own account.
+
+For whoever is signed in.
+
+Body: [PasswordBody](#passwordbody).
+
+Answers `200`: [SessionInfo](#sessioninfo).
+
+### `POST /api/auth/second-factor/draft`
+
+A secret for an authenticator app; it keeps nothing yet.
+
+For whoever is signed in.
+
+Body: [ConfirmBody](#confirmbody).
+
+Answers `200`: [SecondFactorDraft](#secondfactordraft).
+
+### `POST /api/auth/second-factor`
+
+Turn the second factor on.
+
+For whoever is signed in.
+
+Body: [SecondFactorOnBody](#secondfactoronbody).
+
+Answers `200`: [RecoveryCodes](#recoverycodes).
+
+### `POST /api/auth/second-factor/off`
+
+Turn the second factor off.
+
+For whoever is signed in.
+
+Body: [SecondFactorOffBody](#secondfactoroffbody).
+
+Answers `204`, with nothing in it.
+
+### `POST /api/auth/recovery-codes`
+
+Other recovery codes, in the place of those of before.
+
+For whoever is signed in.
+
+Body: [ConfirmBody](#confirmbody).
+
+Answers `200`: [RecoveryCodes](#recoverycodes).
+
+### `GET /api/auth/setup`
+
+Whether there is no administrator yet.
+
+For anybody, without signing in.
+
+Answers `200`: [SetupState](#setupstate).
+
+### `POST /api/auth/setup`
+
+Create the first administrator, with the code of the installation.
+
+For anybody, without signing in.
+
+Body: [SetupBody](#setupbody).
+
+Answers `201`: [SessionInfo](#sessioninfo).
+
+### `GET /api/accounts`
+
+The accounts.
+
+For administrators.
+
+Answers `200`: [AccountList](#accountlist).
+
+### `POST /api/accounts`
+
+A new account, with a password for the first time.
+
+For administrators.
+
+Body: [AccountCreateBody](#accountcreatebody).
+
+Answers `201`: [AccountWithPassword](#accountwithpassword).
+
+### `PATCH /api/accounts/{id}`
+
+Another name or role, or turn it on or off.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Body: [AccountUpdateBody](#accountupdatebody).
+
+Answers `200`: [Account](#account).
+
+### `POST /api/accounts/{id}/password`
+
+Another password for the first time, for whoever forgot theirs.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Answers `200`: [AccountWithPassword](#accountwithpassword).
+
+### `POST /api/accounts/{id}/second-factor/off`
+
+For whoever lost the phone and the codes.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Answers `200`: [Account](#account).
+
+### `GET /api/tokens`
+
+The tokens of the machines, without their secret.
+
+For administrators.
+
+Answers `200`: [IngestTokenList](#ingesttokenlist).
+
+### `POST /api/tokens`
+
+A new token; its secret is in this answer only.
+
+For administrators.
+
+Body: [IngestTokenCreateBody](#ingesttokencreatebody).
+
+Answers `201`: [IngestTokenCreated](#ingesttokencreated).
+
+### `POST /api/tokens/{id}/revoke`
+
+Revoke a token.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Answers `200`: [IngestToken](what-is-connected.md#ingesttoken).
+
+### `GET /api/audit`
+
+What everybody did, the last first.
+
+For administrators.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`. |
+| `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
+| `limit` (optional) | number from 1 to 200 | The most that one answer has. |
+
+Answers `200`: [AuditPage](#auditpage).
+
+## What is sent and answered
+
+### Account
+
+| Field | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+| `username` | text |  |
+| `name` | text |  |
+| `role` | `viewer`, `analyst` or `admin` |  |
+| `origin` | `configuration` or `dashboard` | Where an account comes from: ADMIN_USERNAME and ADMIN_PASSWORD_HASH, or the dashboard. |
+| `secondFactor` | `true` or `false` |  |
+| `temporaryUntil` | time or `null` | Until when its temporary password works; null once the person chose their own. |
+| `createdAt` | time |  |
+| `createdBy` | text or `null` |  |
+| `lastSignInAt` | time or `null` |  |
+| `disabledAt` | time or `null` | An account is never deleted, since the audit log names it: it is disabled. |
+
+### AccountCreateBody
+
+| Field | What it is | |
+| --- | --- | --- |
+| `username` | text (64 characters at most) | The name somebody signs in with. Two that differ only in capitals are the same. |
+| `name` | text (100 characters at most) | Printable text only: the name is shown to others and written to the audit log. `""` when it is not said. |
+| `role` | `viewer`, `analyst` or `admin` |  |
+
+### AccountList
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of [Account](#account) |  |
+
+### AccountUpdateBody
+
+| Field | What it is | |
+| --- | --- | --- |
+| `name` (optional) | text (100 characters at most) | Printable text only: the name is shown to others and written to the audit log. |
+| `role` (optional) | `viewer`, `analyst` or `admin` |  |
+| `disabled` (optional) | `true` or `false` |  |
+
+### AccountWithPassword
+
+An account with the password to give to its owner, which is shown once.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `account` | [Account](#account) |  |
+| `temporaryPassword` | text |  |
+
+### AuditEntry
+
+| Field | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+| `at` | time |  |
+| `actor` | text or `null` | Signed-in analyst, or the attempted user name for a failed login (attacker-chosen). |
+| `action` | text (100 characters at most) | The action of a stored entry: one of `AUDIT_ACTIONS`, or a name this version does not know. Entries are never rewritten, so after a rollback the log holds actions a newer version wrote; they must not stop the log from being read. Writing an entry and filtering the log still take only known actions (`auditActionSchema`). |
+| `target` | text or `null` | Alert, rule or token id the action applies to. |
+| `ip` | text or `null` |  |
+| `details` | any JSON by name |  |
+
+### AuditPage
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of [AuditEntry](#auditentry) |  |
+| `nextCursor` | text (256 characters at most) or `null` |  |
+
+### ConfirmBody
+
+`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `password` | text (1,024 characters at most) |  |
+
+### IngestTokenCreateBody
+
+| Field | What it is | |
+| --- | --- | --- |
+| `label` | text (100 characters at most) |  |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` (10 at most) | Leave empty to allow every source. `[]` when it is not said. |
+| `hosts` | list of text (256 characters at most) (100 at most) | Leave empty to allow every host. `[]` when it is not said. |
+
+### IngestTokenCreated
+
+| Field | What it is | |
+| --- | --- | --- |
+| `token` | [IngestToken](what-is-connected.md#ingesttoken) | A stored ingest token. The secret itself is shown once, when the token is created. |
+| `secret` | text | The bearer token for `POST /api/ingest`; it cannot be shown again. |
+
+### IngestTokenList
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of [IngestToken](what-is-connected.md#ingesttoken) |  |
+
+### LoginBody
+
+| Field | What it is | |
+| --- | --- | --- |
+| `username` | text (128 characters at most) |  |
+| `password` | text (1,024 characters at most) |  |
+| `code` (optional) | text (40 characters at most) | Of the second factor, for an account that has it. |
+
+### PasswordBody
+
+`POST /api/auth/password`: what is wrong with the new one is answered as a `400`.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `current` | text (1,024 characters at most) |  |
+| `password` | text (1,024 characters at most) |  |
+
+### RecoveryCodes
+
+Shown once: each one signs in once in the place of a code.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `codes` | list of text |  |
+
+### SecondFactorDraft
+
+What an app of codes needs, before anything is kept.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `secret` | text | For whoever types it: base32, in groups of four. |
+| `uri` | text | For whoever points the camera at it: `otpauth://totp/…`. |
+| `draft` | text | The same secret, sealed by the server, to give back with the first code. |
+
+### SecondFactorOffBody
+
+`POST /api/auth/second-factor/off`.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `password` | text (1,024 characters at most) |  |
+| `code` | text (40 characters at most) | Six digits, or a recovery code of sixteen letters and digits, with spaces or dashes. |
+
+### SecondFactorOnBody
+
+`POST /api/auth/second-factor`: turns it on.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `draft` | text (1,024 characters at most) |  |
+| `code` | text (40 characters at most) | Six digits, or a recovery code of sixteen letters and digits, with spaces or dashes. |
+
+### SessionInfo
+
+The signed-in analyst; answer of `POST /api/auth/login` and `GET /api/auth/me`.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+| `username` | text |  |
+| `name` | text | The name of the person; empty when nobody wrote it. |
+| `role` | `viewer`, `analyst` or `admin` |  |
+| `origin` | `configuration` or `dashboard` | Where an account comes from: ADMIN_USERNAME and ADMIN_PASSWORD_HASH, or the dashboard. |
+| `secondFactor` | `true` or `false` | Whether it signs in with a code besides the password, whether the configuration asks for it, and how many recovery codes it has. |
+| `secondFactorRequired` | `true` or `false` |  |
+| `recoveryCodes` | number |  |
+| `pending` | `password`, `second-factor` or `null` | What it has to do before anything else: choose a password in the place of the temporary one, or turn on the second factor where the configuration asks for it. |
+| `expiresAt` | time | Absolute end of the session; idle sessions end earlier. |
+
+### SetupBody
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | text (200 characters at most) | The one of SETUP_CODE: whoever installed it has it, and nobody else of the network. |
+| `username` | text (64 characters at most) | The name somebody signs in with. Two that differ only in capitals are the same. |
+| `name` | text (100 characters at most) | Printable text only: the name is shown to others and written to the audit log. `""` when it is not said. |
+| `password` | text (1,024 characters at most) | What is wrong with it is answered as a `400`, as in `POST /api/auth/password`. |
+
+### SetupState
+
+Whether nobody can enter yet, so the first administrator has to be created.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `needed` | `true` or `false` |  |
