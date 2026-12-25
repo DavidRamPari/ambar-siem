@@ -16,6 +16,7 @@ const rules = {
   hours: { days: [5, 1, 1, 3], from: '09:00', to: '18:00', outside: 'critical' },
   cases: true,
   summaryAt: '08:00',
+  summaryOf: 'day',
   timeZone: 'America/Lima',
 };
 
