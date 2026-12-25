@@ -436,7 +436,7 @@ describe('cases and the summary', () => {
     expect(JSON.stringify(got)).not.toContain('This stays here');
   });
 
-  it('tells that somebody has to approve an action, but not for what (S36)', async () => {
+  it('tells what waits for approval and what was not done, but not for what (S36)', async () => {
     await destination();
     const { id } = await open();
     const asked = {
@@ -449,10 +449,25 @@ describe('cases and the summary', () => {
     await doIn(id, { kind: 'ran', ...asked, state: 'done', error: null });
     await doIn(id, { kind: 'tasks', count: 1, first: ['Call whoever uses deploy'] });
     await pass(15 * SECOND);
+    const refused = { code: 'refused' as const, status: 422 };
+    await doIn(id, { kind: 'ran', ...asked, state: 'failed', error: refused });
+    await doIn(id, { kind: 'ran', ...asked, state: 'expired', error: null });
+    await pass(3 * MINUTE);
+    const action = 'Block an address';
     expect(got['one']?.map(({ body }) => body)).toMatchObject([
       {
         type: 'cases.changed',
-        data: { total: 1, changes: [{ what: 'asked', by: 'ana', action: 'Block an address' }] },
+        data: { total: 1, changes: [{ what: 'asked', by: 'ana', action }] },
+      },
+      {
+        type: 'cases.changed',
+        data: {
+          total: 2,
+          changes: [
+            { what: 'failed', action },
+            { what: 'expired', action },
+          ],
+        },
       },
     ]);
     for (const inside of ['203.0.113.45', 'guessed', 'deploy']) {

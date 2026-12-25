@@ -46,12 +46,13 @@ const caseChangeSchema = z.object({
   id: z.uuid(),
   number: z.int(),
   title: z.string(),
-  what: z.enum(['opened', 'owner', 'closed', 'reopened', 'asked']),
+  /** The last two are of an action: it was approved and not done, or nobody approved it (S36). */
+  what: z.enum(['opened', 'owner', 'closed', 'reopened', 'asked', 'failed', 'expired']),
   by: z.string(),
   /** Who has it now, for `owner`; null when nobody does. */
   to: z.string().nullable(),
   resolution: resolutionSchema.nullable(),
-  /** The action that somebody asked for, for `asked` (S36). What it is for stays in Ámbar. */
+  /** The action that somebody asked for (S36). What it is for stays in Ámbar. */
   action: z.string().nullable().default(null),
 });
 
@@ -167,7 +168,13 @@ export async function casesContent(
     number: number;
     title: string;
     made_by: string;
-    action: { kind: string; to?: string | null; resolution?: string; action?: string };
+    action: {
+      kind: string;
+      to?: string | null;
+      resolution?: string;
+      action?: string;
+      state?: string;
+    };
   }>(
     `SELECT c.id, c.number, c.title, e.made_by, e.action
        FROM case_entries e JOIN cases c ON c.tenant_id = e.tenant_id AND c.id = e.case_id
@@ -179,7 +186,7 @@ export async function casesContent(
       id,
       number,
       title,
-      what: action.kind,
+      what: action.kind === 'ran' ? action.state : action.kind,
       by,
       to: action.kind === 'owner' ? (action.to ?? null) : null,
       resolution: action.resolution ?? null,

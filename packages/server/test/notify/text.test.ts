@@ -127,6 +127,16 @@ describe('cases', () => {
       'ana asks to approve “Block an address” in case 14',
       'ana pide aprobar «Block an address» en el caso 14',
     ],
+    [
+      { what: 'failed', by: 'Ámbar', action: 'Block an address' },
+      '“Block an address” was not done in case 14',
+      'No se hizo «Block an address» en el caso 14',
+    ],
+    [
+      { what: 'expired', by: 'Ámbar', action: 'Block an address' },
+      'Nobody approved “Block an address” in time in case 14',
+      'Nadie aprobó a tiempo «Block an address» en el caso 14',
+    ],
   ])('say who did what: %o', (more, en, es) => {
     expect(both(content(more))).toEqual([
       {

@@ -2896,7 +2896,7 @@
       "what": "Qué se le avisa",
       "alerts": "Alertas nuevas",
       "noAlerts": "Ninguna",
-      "cases": "Cuando un caso se abre, se cierra o pasa a alguien",
+      "cases": "Cuando un caso se abre, se cierra o pasa a alguien, y cuando una acción espera aprobación o no se hizo",
       "summary": {
         "label": "Un resumen",
         "none": "Ninguno",

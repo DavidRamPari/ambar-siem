@@ -1208,7 +1208,7 @@ A case is what somebody works on: alerts that belong together, one person who ha
 
 A destination is a place where Ámbar tells people about new alerts and cases: a mailbox, a channel of Slack or of Microsoft Teams, a chat of Telegram, or a webhook (`packages/shared/src/destinations.ts`, `packages/server/src/notify/`, [decisions/S34.md](decisions/S34.md)). There are 20 at most, each with its own rules and its own language.
 
-**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again, an action that waits for approval), and a summary at an hour of the day: of the last 24 hours, every day, or of the week that ended, on Mondays (S35). An alert is told once, when it is raised: more events that fold into it are not another message.
+**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again, an action that waits for approval, that was not done or that nobody approved in time), and a summary at an hour of the day: of the last 24 hours, every day, or of the week that ended, on Mondays (S35). An alert is told once, when it is raised: more events that fold into it are not another message.
 
 **When.** At any hour, or in some hours of some days, in the time zone of the destination. Outside of them, what reaches a second level is told at once, and the rest is held until the hours begin and then told together, without the alerts that somebody has looked at in the meantime.
 

@@ -74,14 +74,18 @@ const TOLD: ReadonlySet<CaseAction['kind']> = new Set([
   'asked',
 ]);
 
-/** Tells whoever has to know that somebody did this in a case. */
+/** What somebody approved and was not done is of whoever has to do it by hand (S36). */
+const isTold = (action: CaseAction): boolean =>
+  action.kind === 'ran' ? action.state !== 'done' : TOLD.has(action.kind);
+
+/** Tells whoever has to know that this happened in a case. */
 export async function queueCaseEntry(
   client: PoolClient,
   entryId: string,
-  kind: CaseAction['kind'],
+  action: CaseAction,
   now: Date,
 ): Promise<void> {
-  if (!TOLD.has(kind)) return;
+  if (!isTold(action)) return;
   const notices = (await listeners(client)).flatMap(({ id, rules }): Notice[] =>
     rules.cases
       ? [

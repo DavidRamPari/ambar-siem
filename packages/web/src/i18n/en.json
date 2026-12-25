@@ -2896,7 +2896,7 @@
       "what": "What it is told",
       "alerts": "New alerts",
       "noAlerts": "None",
-      "cases": "When a case is opened, closed or given to somebody",
+      "cases": "When a case is opened, closed or given to somebody, and when an action waits for approval or was not done",
       "summary": {
         "label": "A summary",
         "none": "None",

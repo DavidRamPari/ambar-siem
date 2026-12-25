@@ -283,7 +283,7 @@ export async function writeEntry(
      VALUES ($1, $2, $3, $4, $5, $6)`,
     [DEFAULT_TENANT_ID, id, caseId, now, by, JSON.stringify(action)],
   );
-  await queueCaseEntry(client, id, action.kind, now);
+  await queueCaseEntry(client, id, action, now);
   await client.query('UPDATE cases SET updated_at = $3 WHERE tenant_id = $1 AND id = $2', [
     DEFAULT_TENANT_ID,
     caseId,
