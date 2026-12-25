@@ -1184,12 +1184,14 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
 
-Six more are about Ámbar itself (S46, S45, S41), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
+Eight more are about Ámbar itself (S46, S45, S41), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
 
 | Monitor | Level | When |
 | --- | --- | --- |
 | `centinela-records-changed` | critical | the audit log or the history of the cases is not as Ámbar wrote it (S41, §8.19), at once. T1565.001 (Stored Data Manipulation) and T1070 (Indicator Removal) |
+| `centinela-disk-full` | critical | no event is taken, because only the room that is not for them is left (S41, §7.7), at once |
 | `centinela-disk-low` | high | little room is left in the disk, for ten minutes |
+| `centinela-token-spent` | high | a token brought all that it can in a day (S41, §7.7), at once |
 | `centinela-ingest-busy` | medium | those who send are told to wait, for an hour |
 | `centinela-lines-unread` | medium | more than half of what a host sends of a log cannot be read, for half an hour. Its dedup key has the log and the host, and the alert is of that host |
 | `centinela-host-late` | medium | the events of a host say an hour that is not the one at which they come, for an hour. Its dedup key is like the one before |
@@ -1312,17 +1314,19 @@ The program answers `2xx` when it did it, and the case says then that it was don
 
 ### 7.7 How Ámbar itself is (S46)
 
-Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and six of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
+Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and eight of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
 
 **What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
 
-**What can be wrong**, in the order in which it is said. While one of the first five lasts something is lost, or the alerts come late, and the Overview says it above what needs attention:
+**What can be wrong**, in the order in which it is said. While one of the first seven lasts something is lost, or the alerts come late, and the Overview says it above what needs attention:
 
 | Code | What it is |
 | --- | --- |
 | `records_changed` | entries of the audit log or of the history of the cases that are not as they were written (S41, §8.19), and that nobody took note of |
 | `alerts_held` | the database does not take the alerts, which wait in the memory of the server (S12-R08) |
-| `disk_low` | less than 5% of the disk is left, or less than 1 GB, or it will fill in less than a week |
+| `disk_full` | less than `DISK_RESERVE_GB` is left, so no event is taken (S41) |
+| `disk_low` | less than 5% of the disk is left, or less than 1 GB, or less than three times `DISK_RESERVE_GB`, or it will fill in less than a week |
+| `token_spent` | tokens that brought `INGEST_TOKEN_GB_PER_DAY` today, by their label (S41) |
 | `ingest_busy` | in half of the last ten minutes, somebody who sends with a valid token was told to wait (`429` or `503`) |
 | `lines_unread` | more than half of the lines that a host sent of a log in the last hour, and twenty at least, are not events. With the reason of the last one |
 | `hosts_silent` | hosts past their limit (§8.3) |
@@ -1332,6 +1336,8 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 | `archive_stuck` | the archive of events that cannot write, for ten minutes |
 | `copies_failing` | the last copy of the database (§8.18) is not good, with why, or nobody has tried to take one for 36 hours. Where there has never been one nothing broke, and the page says that there is none |
 
+- **The disk does not fill with events** (S41, `packages/server/src/health/room.ts`). Below `DISK_RESERVE_GB` whoever sends is answered `503` with `Retry-After: 60`, before its body is read, and keeps what it has. A file that somebody uploads is refused too, the connectors do not read, and no day comes back from the archive. All the rest goes on: the alerts, the cases, signing in, and the days that leave, which make room. The room is read every five seconds at most. PostgreSQL alone gives an error for each thing that it cannot write, and stops when it is its log that does not fit.
+- **What a token brings in a day** is counted as it comes, without compressing, until midnight in UTC. Past `INGEST_TOKEN_GB_PER_DAY` it is answered `429` until then, and `Retry-After` says an hour at most. The count is in the memory of the server, so it starts again with it.
 - **When the disk fills** is worked out from what the database grew in the last seven days, and from what it still has to grow: with a retention of 30 days and 10 of them stored, it grows for 20 more and then stops. When that fits in the disk, it does not fill. Days that somebody brought back from the archive are not counted.
 - **The disk** is the one of `DATABASE_DISK`, a folder, and without it the one where the server is. PostgreSQL does not say how much room its disk has, so with the database in another machine that number is of the wrong one.
 - **Lines that are not events** are counted for each stream (§8.1), also those of a body that is not the NDJSON that it says. A host that only sends those is not silent, and without this nothing would say that no rule sees it. What somebody uploads does not count.
@@ -2170,9 +2176,10 @@ Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /a
 3. The token's own budget, `RATE_LIMIT_INGEST_PER_MINUTE` per token (`INGEST_TOKEN` has one too): `429` with `Retry-After`. Many hosts behind one address no longer share a budget.
 4. The query (`400`), the content type and its encoding (`415`): only `identity` and `gzip`.
 5. The token's scope (§8.2): a `source` outside `allowed_sources` or a `host` outside `allowed_hosts` is `403`. A host entry is an exact name or a prefix ending in `*`, of letters, digits, `.`, `_`, `-` and `:` (the IPv6 address a device may name itself by in a collector's messages, S16-R16), compared without regard to ASCII case and as plain text: nothing a user types is ever compiled as a regex. A request without `host` is for `unknown`, which a token scoped to hosts does not allow.
-6. At most `INGEST_MAX_PENDING` requests past these checks are in progress at once (reading their body, waiting for the pipeline, which runs one batch at a time, or being processed); the next is `503` with `Retry-After: 5`. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` of those places; while there is room, its next request is `429` with `Retry-After: 5`, so a token that writes its bodies slowly cannot keep every place (S11-09). A request keeps its place until the server is done with it, also when its client leaves first: until its pipeline call settles, or until it fails or its body stops arriving before that. Fluent Bit retries both `429` and `503` and, from version 5.2, waits for the time in `Retry-After`.
-7. The body: at most 5 MB once decoded. A gzip body is inflated as it is read and the limit applies to what it inflates to, so a small body that inflates past it is refused with `413` after at most 5 MB of output; the rest of the request is read off the connection and discarded without being inflated.
-8. The pipeline, with the token's id as the stream's `tokenId` (§8.1). A parsed event that names its own host (a syslog header, Sysmon's `Computer`) outside the token's hosts is rejected with `host not allowed for this token` and counted in the answer and in the stream's `rejected`: the scope covers what the events say, not only what the request says.
+6. Room (S41, §7.7): `503` with `Retry-After: 60` when only what is not for events is left in the disk, and `429` when the token brought all that it can in a day.
+7. At most `INGEST_MAX_PENDING` requests past these checks are in progress at once (reading their body, waiting for the pipeline, which runs one batch at a time, or being processed); the next is `503` with `Retry-After: 5`. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` of those places; while there is room, its next request is `429` with `Retry-After: 5`, so a token that writes its bodies slowly cannot keep every place (S11-09). A request keeps its place until the server is done with it, also when its client leaves first: until its pipeline call settles, or until it fails or its body stops arriving before that. Fluent Bit retries both `429` and `503` and, from version 5.2, waits for the time in `Retry-After`.
+8. The body: at most 5 MB once decoded. A gzip body is inflated as it is read and the limit applies to what it inflates to, so a small body that inflates past it is refused with `413` after at most 5 MB of output; the rest of the request is read off the connection and discarded without being inflated.
+9. The pipeline, with the token's id as the stream's `tokenId` (§8.1). A parsed event that names its own host (a syslog header, Sysmon's `Computer`) outside the token's hosts is rejected with `host not allowed for this token` and counted in the answer and in the stream's `rejected`: the scope covers what the events say, not only what the request says.
 
 A rejected line is never stored, is counted in `rejected`, and the first 20 are listed with their line number and one of the server's fixed reasons, never text from the line. Besides a parser's own reason (`not a syslog line`, `invalid JSON`, ...): `host not allowed for this sender` (a message through the collector names a host outside its sender's `hosts`, §4.5), `host not allowed for this token`, `invalid timestamp`, `timestamp too far in the future` (§6.2), and `refused by the database: <class> (SQLSTATE <code>)` for an event PostgreSQL refuses for what it is (§2.3). A request with rejected lines still answers `200` and stores the others, so a shipper does not send it again. A `5xx` because a batch could not be stored means nothing of that batch was stored, and the shipper sends the request again. A batch is 1,000 lines: the collector never puts more in one request, so for it such a request stored nothing. A request of more lines whose later batch fails has its earlier batches stored, and sending it again stores those a second time, as before S16 (events are not deduplicated). Nothing after the store fails a request: when the stream's counters cannot be written at the end of a call, the request still answers `200` with its summary, the stream lacks that request's numbers, and the server logs the error (S16-R15).
 
@@ -2318,6 +2325,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `DETECTOR_CHECKPOINT_SECONDS` | `15` | S12; how often the detector's state is saved while it changes (§6.3) |
 | `EVENT_RETENTION_DAYS` | none | S19; how many days events are kept after their day ends (§8.5), 1 to 3,650. Unset, they are never removed for their age |
 | `EVENT_RETENTION_GB` | none | S19; the most disk the days of events may take before the oldest leave, in GB of 10⁹ bytes. Unset, no limit |
+| `DISK_RESERVE_GB` | `1` | S41; the room of the disk, in GB of 10⁹ bytes, that is never used for events (§7.7). 0: none |
+| `INGEST_TOKEN_GB_PER_DAY` | `5` | S41; how much of its logs each token can bring in a day, before it is told to wait (§7.7). 0: no limit |
 | `EVENT_ARCHIVE_DIR` | none | S22; the folder where events are written before the retention removes them (§8.8), relative to the root of the repository. Unset, there is no archive and what leaves is gone. With Docker Compose it is a folder of the machine, which the server sees as `/var/lib/centinela/archive` |
 | `COUNTRY_DATABASE` | `./data/countries.mmdb` | S28; a database of countries in the MMDB format (§7.2), relative to the root of the repository. No country is shown while there is no file there. `npm run countries:update` writes it. With Docker Compose it is in the volume `countries` |
 | `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again, unless the one before is in `CONNECTOR_SECRET_KEY_PREVIOUS` |

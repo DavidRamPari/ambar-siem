@@ -119,10 +119,24 @@ The database does not take the alerts, which wait in the memory of the server.
 | `code` | `alerts_held` |  |
 | `alerts` | number |  |
 
+Only the room that is never used for events is left, and no event is taken.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `disk_full` |  |
+| `disk` | [Disk](#disk) | The disk of the database, or the one where the program runs when nobody says which it is. |
+
 | Field | What it is | |
 | --- | --- | --- |
 | `code` | `disk_low` |  |
 | `disk` | [Disk](#disk) | The disk of the database, or the one where the program runs when nobody says which it is. |
+
+Tokens that brought all they can in a day, by their label: what they send has to wait.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `token_spent` |  |
+| `names` | list of text |  |
 
 More arrives than it can take, and those who send are told to wait.
 
