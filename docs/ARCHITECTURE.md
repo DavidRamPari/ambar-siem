@@ -1990,6 +1990,26 @@ CREATE TABLE record_links (
 - **What was found stays there** until an administrator takes note of it with a reason. That is an entry more (`audit.accept`), with which links and rows it is about, and a note counts only while its own seal fits. Nothing is sealed again, so what was wrong can always be seen.
 - **Another `SESSION_SECRET`** needs the one before, once, in `SESSION_SECRET_PREVIOUS`: when the server starts, what fits with the old one is sealed with the new one, and what did not fit still does not (`security/change-secrets.ts`). The same transaction seals again the second factors and the credentials of the destinations and the actions, and `CONNECTOR_SECRET_KEY_PREVIOUS` does it for the connectors.
 
+### 8.20 Keys for programs (S41, migration 029)
+
+```sql
+CREATE TABLE api_keys (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,
+  account_id uuid NOT NULL,          -- in whose name it asks
+  name text NOT NULL,
+  key_hash bytea NOT NULL UNIQUE,    -- SHA-256 of the key, which is shown once
+  prefix text NOT NULL,              -- its first 12 characters, to know which one it is
+  role text NOT NULL,                -- viewer or analyst
+  password_version integer NOT NULL, -- the password of the account when it was made
+  created_at timestamptz NOT NULL, expires_at timestamptz NOT NULL,
+  last_used_at timestamptz,          -- to the minute
+  revoked_at timestamptz,
+  PRIMARY KEY (tenant_id, id)
+);
+```
+
+A key works while it is not revoked, its days are not over, its account is not disabled and `password_version` is the one of the account. Nothing has to be written for any of the last three, so there is no moment in which it still works. Disabling an account also revokes its keys: enabling it again does not bring them back.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -2071,11 +2091,16 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/auth/second-factor` | turn the second factor on, or change the phone | body `{ draft, code }` | `{ codes }`, ten recovery codes, once |
 | `POST /api/auth/second-factor/off` | turn it off | body `{ password, code }`; `409` where the configuration asks for it | `204` |
 | `POST /api/auth/recovery-codes` | other recovery codes in the place of those of before | body `{ password }` | `{ codes }` |
+| `GET /api/auth/keys` | the keys of one's own programs (S41, §12.2) | — | `{ items: ApiKey[] }`: those that work and those that ended in the last 30 days, never their secrets |
+| `POST /api/auth/keys` | make one | body `{ password, code?, name, role: 'viewer' or 'analyst', days: 30, 90, 180 or 365 }`; the code for accounts with the second factor; `403` for more than the role of the account, `409` past 10 that work | `201 { key: ApiKey, secret }` (secret shown once) |
+| `POST /api/auth/keys/:id/revoke` | end one of one's own | — | `ApiKey` |
 | `GET /api/accounts` | the accounts of the people who use the dashboard (S32) | — | `{ items: Account[] }`, those that are disabled last |
 | `POST /api/accounts` | a new account | body `{ username, name?, role }`; `409` for a user name taken, whatever its capitals, or past 200 | `201 { account, temporaryPassword }` (the password shown once, good for a week) |
 | `PATCH /api/accounts/:id` | another name, another role, disabled or enabled again; takes effect at once | body `{ name?, role?, disabled? }`; `409` for the role of one's own account or of the one of the configuration, and for the last administrator who can enter (S43) | `Account` |
 | `POST /api/accounts/:id/password` | another temporary password | `409` for one's own account or the one of the configuration | `{ account, temporaryPassword }` |
 | `POST /api/accounts/:id/second-factor/off` | for whoever lost the phone and the codes | `409` for one's own | `Account` |
+| `GET /api/keys` | the keys of everybody's programs (S41) | — | `{ items: ApiKey[] }` (newest 500) |
+| `POST /api/keys/:id/revoke` | end one, whoever made it | — | `ApiKey` |
 | `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (newest 200, revoked included, never secrets) |
 | `POST /api/tokens` | create an ingest token (S6) | body `{ label, sources?, hosts? }` (scope, S11) | `201 { token: IngestToken, secret }` (secret shown once) |
 | `POST /api/tokens/:id/revoke` | revoke an ingest token (S6) | — | `IngestToken` |
@@ -2120,7 +2145,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | --- | --- | --- |
 | `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
 | `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
-| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `GET /api/audit/check`, `POST /api/audit/check`, `POST /api/audit/accept`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
+| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/keys`, `POST /api/keys/:id/revoke`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `GET /api/audit/check`, `POST /api/audit/check`, `POST /api/audit/accept`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
 
 `GET /api/health`, `POST /api/auth/login` and `/api/auth/setup` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
@@ -2199,7 +2224,25 @@ Either way somebody can always enter: the last administrator who can cannot be d
 
 **For the day that nobody can enter:** `npm run accounts` in the server, or `./deploy/ambar accounts` where the installer put it.
 
-### 12.2 The rest
+### 12.2 Keys for programs (S41)
+
+A program asks the API with `Authorization: Bearer amb_…`, a key of 256 random bits that somebody makes in their account. Before, it had to sign in with a user name and a password, keep two cookies and do it again after some hours, so the password of an account ended up in a script.
+
+**What it can do.** What an account of its role can, `viewer` or `analyst`, and never more than the account that made it: one whose role goes down takes its keys along. None is an administrator, so a key makes no accounts, tokens nor other keys. It does not sign in, change the account or upload files either (`requireSession({ keys: true })` is only for the routes behind the guard of the dashboard, and [the reference](api/README.md) says of each endpoint whether it takes one).
+
+**What is asked to make one.** The password again, and a code when the account has the second factor, because the key will be good without them. Ten at most work at a time, for a year at most.
+
+**What it does not need.** A CSRF token: no browser sends a key by itself. A request with a key is of the key, and the cookies that come with it are not looked at. An `Authorization` header that is not a key, as that of a proxy with a password of its own, is for somebody else and changes nothing.
+
+**What ends it.** Its owner or an administrator, its last day, another password of the account, the account disabled, and the second factor turned on for the first time, since whoever only knew the password could have made it. Its live streams end with it, and it has four at most, out of the 50 of the server.
+
+**What it is counted by.** Requests whose key does not work are counted for the client before the key is looked for, as with the tokens: past `RATE_LIMIT_AUTH_PER_MINUTE` it waits, also with a good one. A key that works has `RATE_LIMIT_KEY_PER_MINUTE` of its own.
+
+**What only a person does.** Approve an action or say no to it (§7.6), with `allow('analyst', { peopleOnly: true })`: a program can ask for one, and nothing runs by itself.
+
+**What is written down.** What a program changes is in the audit log with the name of the account and, in `details.key`, that of the key. The history of a case says it too, in the `key` of each entry.
+
+### 12.3 The rest
 
 - Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); server → destinations of the notifications (S34: outbound TLS, or plain HTTP inside a private network, to the addresses that an administrator wrote); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
 - Connectors (S17, §2.6): what a source answers is untrusted like a log line. Every answer is checked with zod, cut at a size limit and given a deadline, and a blob is also limited in the values it may hold before it is parsed; a redirect is never followed; a URL it hands back gets the bearer token only inside the tenant's feed on `manage.office.com`; error messages are Centinela's words with codes checked by pattern, never the source's text. Credentials are sealed with AES-256-GCM under a key derived from `CONNECTOR_SECRET_KEY`, bound to their row, and never leave the server: no API answer, log line, error or audit row carries them. Polling runs on the wall clock outside the detection engine, and the network work never holds the pipeline's queue.
@@ -2265,7 +2308,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | `120`, `12` | S6; idle and absolute session lifetime (at most 168 hours) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; failed sign-ins of an address as one account before both wait, four times as many as any account, and wrong codes of an account (§12.1) |
 | `REQUIRE_SECOND_FACTOR` | `nobody` | S32; whose accounts have to have a second factor: `nobody`, `administrators` or `everybody` (§12.1) |
-| `RATE_LIMIT_INGEST_PER_MINUTE`, `RATE_LIMIT_UPLOAD_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE` | `120`, `30`, `30` | S1's constants, moved to configuration in S6. Ingest is per token since S11; uploads and sign-ins per client IP, with ten times the sign-in budget for all of `/api/auth/*` (S6b-01), and the auth budget also limits ingest requests without a valid token, per client IP (§9) |
+| `RATE_LIMIT_INGEST_PER_MINUTE`, `RATE_LIMIT_UPLOAD_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE`, `RATE_LIMIT_KEY_PER_MINUTE` | `120`, `30`, `30`, `300` | S1's constants, moved to configuration in S6. Ingest is per token since S11; uploads and sign-ins per client IP, with ten times the sign-in budget for all of `/api/auth/*` (S6b-01), and the auth budget also limits requests without a valid token or key, per client IP (§9). The last one is of each key of a program (S41, §12.2) |
 | `INGEST_MAX_PENDING` | `16` | S11; `/api/ingest` requests in progress at once before the next is `503` with `Retry-After` (§9); 1 to 1,000 |
 | `INGEST_MAX_PENDING_PER_TOKEN` | `4` | S11; how many of those places one token may hold before its next request is `429` with `Retry-After` (§9); 1 to 1,000 |
 | `REORDER_WINDOW_SECONDS` | `10` | S12; how far behind the newest event the reorder buffer waits (§6.2). Must exceed the shippers' flush interval plus clock differences between hosts; `0` evaluates on arrival; at most 3,600 |

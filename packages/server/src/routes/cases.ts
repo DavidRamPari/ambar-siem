@@ -24,7 +24,7 @@ import {
 import { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { getAlert, triageAlerts } from '../db/alerts.js';
 import {
@@ -47,7 +47,6 @@ import { withTransaction } from '../db/sql.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { rejectRun, runsOfCase } from '../response/store.js';
-import { clientIp } from '../security/client-ip.js';
 import { caseNotFound, conflict, createCaseChanges, type CaseDeps } from './case-changes.js';
 import { invalidQuery } from './query.js';
 
@@ -108,17 +107,19 @@ export function createCasesRouter(deps: CaseDeps): Router {
   router.post('/cases', allow('analyst'), async (req, res) => {
     const { title, alertIds, ownerId } = validate(caseCreateBodySchema, req.body, 'body');
     const { id: own, username: by } = authOf(res).session.account;
+    const origin = originOf(req, res);
     const now = new Date();
     const { id, acknowledged } = await withTransaction(pool, async (client) => {
       const owner = ownerId === null ? null : await checkOwner(client, ownerId ?? own);
       const { id, number } = await openCase(client, { title, ownerId: owner?.id ?? null, by, now });
       const { added, acknowledged } = await bring(client, id, alertIds, by, now);
-      await writeEntry(client, id, by, { kind: 'opened', alerts: added.ids.length }, now);
+      const opened: CaseAction = { kind: 'opened', alerts: added.ids.length };
+      await writeEntry(client, id, { username: by, key: origin.key }, opened, now);
       await recordAudit(client, {
         actor: by,
         action: 'case.open',
         target: id,
-        ip: clientIp(req),
+        origin,
         details: { number, title, owner: owner?.username ?? null, alerts: added.ids.length },
       });
       return { id, acknowledged };
@@ -174,7 +175,7 @@ export function createCasesRouter(deps: CaseDeps): Router {
       await writeCase(client, found.id, { title, ownerId: owner?.id ?? null });
       // Two things at once are two entries.
       if (renamed !== null && given !== null) {
-        await writeEntry(client, found.id, by.username, renamed, now);
+        await writeEntry(client, found.id, by, renamed, now);
       }
       return {
         action: given ?? renamed,
@@ -249,7 +250,7 @@ export function createCasesRouter(deps: CaseDeps): Router {
           target,
           note: null,
         };
-        await writeEntry(client, found.id, by.username, entry, now);
+        await writeEntry(client, found.id, by, entry, now);
       }
       return {
         action: { kind: 'closed', resolution, summary, alerts: alerts.length },

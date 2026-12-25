@@ -4,8 +4,16 @@
  * expiry. Those of an account end when it is disabled or gets another password (S32). Without
  * this, an SSE connection opened with a stolen or expired cookie would keep receiving alerts
  * after the session is gone.
+ *
+ * Those of a key end the same way (S41), and it has a few at once: one program that opens more
+ * and more would leave everybody without live alerts.
  */
 import type { RequestHandler, Response } from 'express';
+import { HttpError } from '../http/problem.js';
+
+export const MAX_STREAMS_PER_KEY = 4;
+/** The longest that a timer waits, 24 days. A key can last longer, and its program asks again. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
 
 export interface SessionStreams {
   /** Middleware placed before the stream route (after the session guard). */
@@ -18,8 +26,16 @@ export interface SessionStreams {
   readonly size: number;
 }
 
+export interface StreamOwner {
+  idHash: Buffer;
+  account: { id: string };
+  expiresAt: Date;
+  /** Of a program, and not of a browser. */
+  isKey: boolean;
+}
+
 export function createSessionStreams(
-  sessionOf: (res: Response) => { idHash: Buffer; account: { id: string }; expiresAt: Date },
+  ownerOf: (res: Response) => StreamOwner,
   now: () => number = Date.now,
 ): SessionStreams {
   const bySession = new Map<string, { accountId: string; streams: Set<Response> }>();
@@ -34,14 +50,18 @@ export function createSessionStreams(
       next();
       return;
     }
-    const { idHash, account, expiresAt } = sessionOf(res);
+    const { idHash, account, expiresAt, isKey } = ownerOf(res);
     const key = idHash.toString('hex');
     const own = bySession.get(key) ?? { accountId: account.id, streams: new Set<Response>() };
-    bySession.set(key, own);
     const set = own.streams;
+    if (isKey && set.size >= MAX_STREAMS_PER_KEY) {
+      throw new HttpError(429, 'This key has too many live connections; close one first');
+    }
+    bySession.set(key, own);
     set.add(res);
     size += 1;
-    const timer = setTimeout(() => end(res), Math.max(0, expiresAt.getTime() - now()));
+    const left = Math.min(Math.max(0, expiresAt.getTime() - now()), MAX_TIMER_MS);
+    const timer = setTimeout(() => end(res), left);
     timer.unref();
     res.once('close', () => {
       clearTimeout(timer);

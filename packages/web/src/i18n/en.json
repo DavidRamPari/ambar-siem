@@ -143,7 +143,7 @@
     },
     "account": {
       "title": "Your account",
-      "description": "Who you are here, your password and your second factor.",
+      "description": "Who you are here, your password, your second factor and the keys of your programs.",
       "who": "Who you are",
       "name": "Name",
       "role": "What you can do",
@@ -213,6 +213,62 @@
         "turnedOff": "The second factor is off."
       }
     },
+    "keys": {
+      "title": "Keys for programs",
+      "description": "A program of yours asks Ámbar with a key in place of your password. It never does more than you can, and it always ends.",
+      "everybody": "Whose programs ask Ámbar for something, and with what. Each person makes theirs in their account.",
+      "new": "New key",
+      "newTitle": "A new key",
+      "name": "What it is for",
+      "nameHint": "For example \"weekly report\". The audit log says it with each thing that the program changes.",
+      "owner": "Whose",
+      "can": "What it can do",
+      "roles": {
+        "viewer": {
+          "name": "Read",
+          "does": "Alerts, events, cases and rules, without changing anything."
+        },
+        "analyst": {
+          "name": "Read and change",
+          "does": "Alerts, cases, rules and exceptions too, in your name."
+        }
+      },
+      "days": "How long it lasts",
+      "lasts_one": "{{count}} day",
+      "lasts_other": "{{count}} days",
+      "passwordHint": "So that nobody makes one in a browser that you left open.",
+      "missing": "Fill in everything first.",
+      "make": "Make the key",
+      "madeTitle": "The key \"{{name}}\" is ready",
+      "madeOnce": "Copy it now and give it to your program. It is not kept, and it is not shown again.",
+      "secret": "New key",
+      "copy": "Copy the key",
+      "copied": "I have copied it",
+      "example": "How a program uses it:",
+      "until": "Until {{date}}",
+      "ended": {
+        "revoked": "Ended",
+        "expired": "Its days are over",
+        "password": "Ended with the change of password",
+        "disabled": "Its account is disabled"
+      },
+      "never": "Never",
+      "end": "End it",
+      "endLabel": "End the key \"{{name}}\"",
+      "confirmEnd": "Yes, end it",
+      "confirmEndLabel": "Yes, end the key \"{{name}}\"",
+      "empty": {
+        "own": "None of your programs has a key",
+        "everybody": "Nobody has a key"
+      },
+      "emptyHint": {
+        "own": "Make one for each program, so that you can end them one by one.",
+        "everybody": "To send logs there is no need of one: that is what tokens are for."
+      },
+      "loading": "Loading the keys…",
+      "passwordEnds": "With another password your keys for programs stop working too, and you make them again.",
+      "secondFactorEnds": "When you turn it on your keys for programs stop working, because they were made with the password alone."
+    },
     "accounts": {
       "title": "Accounts",
       "description": "Who can enter, and what each person can do.",
@@ -274,12 +330,13 @@
         "own-account": "Another administrator has to do this to your account.",
         "configuration": "That account is changed in the configuration of the server.",
         "second-factor-required": "This server asks for a second factor.",
-        "last-administrator": "Nobody else could enter as an administrator."
+        "last-administrator": "Nobody else could enter as an administrator.",
+        "too-many-keys": "There are 10 keys that work, and there cannot be more. End one first."
       }
     },
     "security": {
       "title": "Security",
-      "description": "Tokens for the agents that send logs, and the record of what each person did."
+      "description": "Tokens for the agents that send logs, keys for programs, and the log of what each person did."
     },
     "tokens": {
       "title": "Ingest tokens",
@@ -328,6 +385,7 @@
       "empty": "No entries",
       "at": "When",
       "actor": "Who",
+      "withKey": "with the key {{key}}",
       "action": "Action",
       "target": "Target",
       "ip": "IP address",
@@ -368,6 +426,8 @@
         "rule_delete": "Rule deleted",
         "token_create": "Token created",
         "token_revoke": "Token revoked",
+        "key_create": "Key for a program made",
+        "key_revoke": "Key for a program ended",
         "ingest_upload": "File uploaded",
         "host_create": "Host added",
         "host_update": "Host changed",

@@ -93,7 +93,7 @@ describe('audit log', () => {
     const at = new Date();
     for (let i = 0; i < 5; i += 1) {
       await withTransaction(db.pool, (client) =>
-        recordAudit(client, { actor: `user-${i}`, action: 'auth.login_failed' }, at),
+        recordAudit(client, { actor: `user-${i}`, origin: null, action: 'auth.login_failed' }, at),
       );
     }
     const seen: AuditEntry[] = [];
@@ -152,7 +152,8 @@ describe('audit log', () => {
     const at = new Date('2026-10-27T10:00:00.000Z');
     const actors = Array.from({ length: 40 }, (_, i) => `same-ms-${i}`);
     await withTransaction(db.pool, async (client) => {
-      for (const actor of actors) await recordAudit(client, { actor, action: 'auth.lockout' }, at);
+      for (const actor of actors)
+        await recordAudit(client, { actor, origin: null, action: 'auth.lockout' }, at);
     });
     const page = await listAudit(db.pool, { actions: ['auth.lockout'], limit: 200 });
     expect(page.items.map((entry) => entry.actor)).toEqual([...actors].reverse());
@@ -172,7 +173,11 @@ describe('audit log', () => {
   it('keeps hostile text as data and cuts it at 256 characters', async () => {
     const hostile = `<script>alert(1)</script>' OR 1=1--${'x'.repeat(400)}`;
     await withTransaction(db.pool, (client) =>
-      recordAudit(client, { actor: hostile, action: 'auth.login_failed', ip: '2001:db8::1' }),
+      recordAudit(client, {
+        actor: hostile,
+        action: 'auth.login_failed',
+        origin: { ip: '2001:db8::1', key: null },
+      }),
     );
     const page = await listAudit(db.pool, { actions: ['auth.login_failed'], limit: 1 });
     expect(page.items[0]?.actor).toBe(hostile.slice(0, 256));

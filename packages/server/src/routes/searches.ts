@@ -7,14 +7,13 @@ import {
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { deleteSavedSearch, listSavedSearches, saveSearch } from '../db/saved-searches.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 import { searchProblem } from './query.js';
 
 /** Searches kept by name, for everyone who uses the dashboard (ARCHITECTURE §9). */
@@ -41,7 +40,7 @@ export function createSearchesRouter({ pool }: Pick<AppDeps, 'pool'>): Router {
           actor,
           action: 'search.save',
           target: result.id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { name: result.name, q: result.q },
         });
       }
@@ -64,7 +63,7 @@ export function createSearchesRouter({ pool }: Pick<AppDeps, 'pool'>): Router {
           actor,
           action: 'search.delete',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { name: search.name, q: search.q },
         });
       }

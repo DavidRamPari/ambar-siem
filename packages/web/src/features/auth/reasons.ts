@@ -27,6 +27,7 @@ export function confirmProblem(t: TFunction, error: unknown): string | undefined
   }
   if (reason === 'password-wrong') return t('auth.account.password.wrong');
   if (reason === 'code-wrong') return t('auth.account.secondFactor.wrong');
+  if (reason === 'code-needed') return t('auth.keys.missing');
   if (reason === 'code-unreadable') return t('auth.login.code.unreadable');
   const conflict = ACCOUNT_CONFLICTS.find((known) => known === reason);
   return conflict && t(`auth.accounts.conflicts.${conflict}`);

@@ -1,4 +1,4 @@
-/** TanStack Query hooks for the session, the accounts, ingest tokens and the audit log. */
+/** TanStack Query hooks for the session, the accounts, keys, ingest tokens and the audit log. */
 import { hasRole, type AccountUpdateBody, type Role, type SessionInfo } from '@centinela/shared';
 import {
   keepPreviousData,
@@ -17,6 +17,7 @@ export const authKeys = {
   setup: ['auth', 'setup'] as const,
   accounts: ['auth', 'accounts'] as const,
   tokens: ['auth', 'tokens'] as const,
+  keys: (whose: 'own' | 'everybody') => ['auth', 'keys', whose] as const,
   audit: (params: QueryParams) => ['auth', 'audit', params] as const,
   records: ['auth', 'records'] as const,
 };
@@ -98,8 +99,9 @@ export function useChangePassword() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: authApi.changePassword,
-    onSuccess: (session) => {
+    onSuccess: async (session) => {
       queryClient.setQueryData(authKeys.session, session);
+      await queryClient.invalidateQueries({ queryKey: authKeys.keys('own') });
     },
   });
 }
@@ -123,7 +125,10 @@ export function useSecondFactor() {
     draft: useMutation({ mutationFn: authApi.draftSecondFactor }),
     turnOn: useMutation({
       mutationFn: authApi.turnOnSecondFactor,
-      onSuccess: ({ codes }) => now(codes.length),
+      onSuccess: async ({ codes }) => {
+        now(codes.length);
+        await queryClient.invalidateQueries({ queryKey: authKeys.keys('own') });
+      },
     }),
     turnOff: useMutation({ mutationFn: authApi.turnOffSecondFactor, onSuccess: () => now(0) }),
     newCodes: useMutation({
@@ -159,6 +164,35 @@ export function useAccountChanges() {
     resetPassword: useMutation({ mutationFn: authApi.resetPassword, onSuccess }),
     turnOffSecondFactor: useMutation({ mutationFn: authApi.turnOffSecondFactorOf, onSuccess }),
   };
+}
+
+/** The keys of one's own programs, or those of everybody for an administrator (S41). */
+export function useKeys(whose: 'own' | 'everybody') {
+  return useQuery({
+    queryKey: authKeys.keys(whose),
+    queryFn: ({ signal }) =>
+      whose === 'own' ? authApi.listOwnKeys(signal) : authApi.listKeys(signal),
+  });
+}
+
+function useInvalidateKeys() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['auth', 'keys'] }),
+      queryClient.invalidateQueries({ queryKey: ['auth', 'audit'] }),
+    ]);
+}
+
+export function useCreateKey() {
+  const onSuccess = useInvalidateKeys();
+  return useMutation({ mutationFn: authApi.createKey, onSuccess });
+}
+
+export function useRevokeKey(whose: 'own' | 'everybody') {
+  const onSuccess = useInvalidateKeys();
+  const mutationFn = whose === 'own' ? authApi.revokeOwnKey : authApi.revokeKey;
+  return useMutation({ mutationFn, onSuccess });
 }
 
 export function useTokens() {

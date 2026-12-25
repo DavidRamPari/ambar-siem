@@ -188,7 +188,10 @@ export function createResponseRouter(
     return run;
   }
 
-  router.post('/cases/:id/runs/:runId/approve', allow('analyst'), async (req, res) => {
+  // What decides on an action is a person: nothing runs by itself, also with a key (S41).
+  const somebody = allow('analyst', { peopleOnly: true });
+
+  router.post('/cases/:id/runs/:runId/approve', somebody, async (req, res) => {
     const { runId } = validate(caseRunParamsSchema, req.params, 'path');
     await change(req, res, 'action.approve', 'open', async (client, found, { by, now }) => {
       const run = await waitingRun(client, found.id, runId, now);
@@ -224,7 +227,7 @@ export function createResponseRouter(
     responder.wake();
   });
 
-  router.post('/cases/:id/runs/:runId/reject', allow('analyst'), async (req, res) => {
+  router.post('/cases/:id/runs/:runId/reject', somebody, async (req, res) => {
     const { runId } = validate(caseRunParamsSchema, req.params, 'path');
     const { note } = validate(runRejectBodySchema, req.body, 'body');
     await change(req, res, 'action.reject', 'open', async (client, found, { by, now }) => {

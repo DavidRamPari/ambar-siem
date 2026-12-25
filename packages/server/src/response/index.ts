@@ -132,9 +132,10 @@ export function createResponder(options: ResponderOptions): Responder {
     await endRun(client, id, state, at, failure);
     const error = failure === null ? null : { code: failure.code, status: failure.status };
     const entry: CaseAction = { kind: 'ran', run: id, action: action.name, target, state, error };
-    await writeEntry(client, caseId, RESPONDER_NAME, entry, at);
+    await writeEntry(client, caseId, { username: RESPONDER_NAME, key: null }, entry, at);
     await recordAudit(client, {
       actor: null,
+      origin: null,
       action: 'action.run',
       target: id,
       details: { case: caseId, name: action.name, target: { ...target }, state, error },

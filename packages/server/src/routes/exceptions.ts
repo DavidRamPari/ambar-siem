@@ -19,7 +19,7 @@ import {
 import { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { triageAlerts } from '../db/alerts.js';
 import { exceptionReach } from '../db/exception-reach.js';
@@ -36,7 +36,6 @@ import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysAfter = (from: Date, days: number) => new Date(from.getTime() + days * DAY_MS);
@@ -159,7 +158,7 @@ export function createExceptionsRouter({
         actor,
         action: 'exception.create',
         target: exception.id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           rule: nameOf(exception),
           reason,
@@ -196,7 +195,7 @@ export function createExceptionsRouter({
         actor,
         action: 'exception.update',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           rule: nameOf(exception),
           ...(reason !== undefined && { reason }),
@@ -223,7 +222,7 @@ export function createExceptionsRouter({
         actor,
         action: 'exception.end',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { rule: nameOf(exception), leftOut: exception.leftOut },
       });
       return exception;

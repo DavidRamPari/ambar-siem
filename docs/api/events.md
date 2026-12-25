@@ -6,7 +6,7 @@ What arrived, event by event. [The rest of the API](README.md).
 
 The events that a search finds, the newest first.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Answers `200`: [EventsPage](#eventspage).
 
 How many events a search finds, and when.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Answers `200`: [EventHistogram](#eventhistogram).
 
 The most frequent values of some fields among the events that a search finds.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Answers `200`: [EventValues](#eventvalues).
 
 The events that a search finds, as a file with 100,000 at most.
 
-For analysts.
+For analysts, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Answers `200`: `text/csv`: CSV, or NDJSON when `format` asks for it.
 
 One event.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Answers `200`: [NormalizedEvent](#normalizedevent).
 
 The searches that were saved.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [SavedSearchList](#savedsearchlist).
 
@@ -113,7 +113,7 @@ Answers `200`: [SavedSearchList](#savedsearchlist).
 
 Save a search.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [SavedSearchBody](#savedsearchbody).
 
@@ -123,7 +123,7 @@ Answers `201`: [SavedSearch](#savedsearch).
 
 Forget a search.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -135,7 +135,7 @@ Answers `204`, with nothing in it.
 
 The days that left the database and are in files.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ Answers `200`: [ArchiveResponse](#archiveresponse).
 
 Bring some days back, for some time.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [RestoreBody](#restorebody).
 
@@ -158,7 +158,7 @@ Answers `202`: [ArchiveResponse](#archiveresponse).
 
 Let days that were brought back go before their time.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [ReleaseBody](#releasebody).
 

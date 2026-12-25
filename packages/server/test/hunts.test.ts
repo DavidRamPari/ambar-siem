@@ -122,7 +122,7 @@ const ask = (ruleId: string, fromMs = 0, toMs = 72 * HOUR): HuntRequest => ({
   to: new Date(MIDNIGHT + toMs),
   utcOffset: 0,
   actor: 'ana',
-  ip: '127.0.0.1',
+  origin: { ip: '127.0.0.1', key: null },
 });
 /** What the hunt of a rule says once it ended. */
 const ended = (ruleId: string): Promise<Hunt> =>

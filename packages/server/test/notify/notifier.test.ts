@@ -405,7 +405,7 @@ describe('a server that stops', () => {
 describe('cases and the summary', () => {
   const doIn = (caseId: string, action: Parameters<typeof writeEntry>[3]) =>
     withTransaction(db.pool, (client) =>
-      writeEntry(client, caseId, 'ana', action, new Date(clock)),
+      writeEntry(client, caseId, { username: 'ana', key: null }, action, new Date(clock)),
     );
   const open = () =>
     withTransaction(db.pool, (client) =>

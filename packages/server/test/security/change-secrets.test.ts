@@ -49,7 +49,9 @@ const change = () => {
 /** As it is once the old ones are out of the configuration. */
 const current = () => ambar({ SESSION_SECRET: AFTER, CONNECTOR_SECRET_KEY: connectorKey('after') });
 const write = (actor: string) =>
-  withTransaction(db.pool, (client) => recordAudit(client, { actor, action: 'rule.update' }));
+  withTransaction(db.pool, (client) =>
+    recordAudit(client, { actor, origin: null, action: 'rule.update' }),
+  );
 
 /** One of each thing that is sealed, and whether it can be opened. */
 async function fill() {

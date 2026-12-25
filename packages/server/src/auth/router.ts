@@ -37,7 +37,14 @@ import {
   type SignInAccount,
 } from './accounts.js';
 import { recordAudit } from './audit.js';
-import { authOf, needsSecondFactor, pendingOf, type SessionGuard } from './guard.js';
+import {
+  authOf,
+  browserOf,
+  needsSecondFactor,
+  originOf,
+  pendingOf,
+  type SessionGuard,
+} from './guard.js';
 import type { PasswordWork } from './password.js';
 import { lockedOut, type Refusals } from './refusals.js';
 import type { CodeCheck, SecondFactors } from './second-factor.js';
@@ -211,7 +218,7 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
       await recordAudit(client, {
         actor: made.account.username,
         action: 'auth.login',
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: used?.ok && used.with === 'recovery-code' ? { recoveryCodesLeft: used.left } : {},
       });
     });
@@ -222,7 +229,8 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
   // Checking the session is not activity: the dashboard polls this to notice expiry.
   const readSession = guard.requireSession({ touch: false, pending: true });
   router.get('/auth/me', readSession, async (req, res) => {
-    const { session, csrfToken } = authOf(res);
+    const { session } = authOf(res);
+    const { csrfToken } = browserOf(res);
     const mode = cookieMode(req, config.isProduction);
     const remainingMs = Math.max(0, session.expiresAt.getTime() - Date.now());
     // Re-issue the CSRF cookie in case the browser lost it.
@@ -235,12 +243,12 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     guard.requireSession({ pending: true }),
     guard.requireCsrf,
     async (req, res) => {
-      const { session, token } = authOf(res);
-      await sessions.delete(token, (client) =>
+      const { session } = authOf(res);
+      await sessions.delete(browserOf(res).token, (client) =>
         recordAudit(client, {
           actor: session.account.username,
           action: 'auth.logout',
-          ip: clientIp(req),
+          origin: originOf(req, res),
         }),
       );
       streams.endSession(session.idHash);

@@ -127,7 +127,9 @@ Every state-changing request (any method except `GET`, `HEAD` and `OPTIONS`) beh
 | `POST /api/auth/login` | none (rate limited, lockout) |
 | `GET /api/auth/setup`, `POST /api/auth/setup` | none to ask whether there is an administrator; the code of `SETUP_CODE` to create the first one (rate limited, lockout), and nothing afterwards |
 | `POST /api/ingest` | `Authorization: Bearer <token>`: `INGEST_TOKEN` or an active ingest token |
-| everything else, including `POST /api/ingest/upload`, `GET /api/stream` and routes added later | dashboard session; plus `X-CSRF-Token` for state-changing requests |
+| `/api/auth/*` and `POST /api/ingest/upload` | dashboard session; plus `X-CSRF-Token` for state-changing requests |
+| what an administrator does | the same, of an administrator |
+| everything else, including `GET /api/stream` and routes added later | the same, or `Authorization: Bearer <key>`: a key for programs, and no CSRF token |
 
 Without a session the API answers `401` (also for unknown paths, so it does not reveal which routes exist); without a valid CSRF token, `403`.
 
@@ -138,11 +140,22 @@ Without a session the API answers `401` (also for unknown paths, so it does not 
 - At most `INGEST_MAX_PENDING` (16) `/api/ingest` requests are in progress at once; the next is answered `503` with `Retry-After: 5` before its body is read. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` (4) of them, so a token that sends its bodies slowly cannot stop the other shippers; its next request is answered `429`. Shippers retry these answers.
 - `/api/ingest` accepts `Content-Encoding: gzip` and nothing else (`415`). The 5 MB limit applies to the inflated body: a small body that inflates past it is refused with `413` after 5 MB of output.
 - `LOGIN_MAX_FAILURES` (5) failed sign-ins from one client IP within `LOGIN_LOCKOUT_MINUTES` (15) lock that IP out for `LOGIN_LOCKOUT_MINUTES`, even with the right password (`429` with `Retry-After`). Locked clients cost no password work. A successful sign-in clears the count.
+- Requests with a key for programs that does not work (S41) are counted like those without a token, and one that works has `RATE_LIMIT_KEY_PER_MINUTE` (300) of its own.
 - `/api/metrics` (S46) counts the requests without its token like `/api/ingest`, and refuses an address past `RATE_LIMIT_AUTH_PER_MINUTE` whatever it sends then.
 - At most 4 password checks run at once (each holds 64 MiB); more answer `503` with `Retry-After: 1`.
 - A search of events takes 20 seconds of the database at most (`422`, with what to do about it). Four run at once and forty wait; more answer `503` with `Retry-After: 5`. One whose page was closed is stopped, so searches never leave the shippers without a connection (S20).
 - A client of IPv6 is its network of 56 bits and not its address, in all of these limits: whoever has one has millions of addresses (S41).
 - Rate limit and lockout state is kept in memory, per process, and resets on restart.
+
+## Keys for programs
+
+A program that asks Ámbar for something, or changes it, uses a key instead of somebody's password (S41). Each person makes theirs in **Your account**, with their password and, if they have the second factor, a code. A key is `amb_` followed by 43 random characters, shown once, and only its SHA-256 is stored.
+
+- It reads, or it also works with alerts, cases, rules and exceptions, and never does more than the account that made it. No key is an administrator.
+- It lasts 30, 90, 180 or 365 days, and no longer. It also ends with another password of the account, when the account is disabled, and when the second factor is turned on for the first time.
+- **Security** lists those of everybody, with when each one was last used, and an administrator can end any. The audit log names the key beside the account in each thing that it changes.
+
+Make one for each program and give it the least that it needs. Keep it where the program keeps its other secrets, and not in the command that runs it: other people of that machine see the commands. For a program that nobody in particular is responsible for, make an account for it, with the role `viewer` if it only reads.
 
 ## Ingest tokens
 

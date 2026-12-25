@@ -1,4 +1,4 @@
-import type { AccountConflict } from '@centinela/shared';
+import { MAX_KEYS_PER_ACCOUNT, type AccountConflict } from '@centinela/shared';
 import { HttpError } from '../http/problem.js';
 
 const MESSAGES: Record<AccountConflict, string> = {
@@ -8,6 +8,7 @@ const MESSAGES: Record<AccountConflict, string> = {
   configuration: 'this account is of the configuration',
   'second-factor-required': 'the configuration asks for a second factor',
   'last-administrator': 'nobody else could enter as an administrator',
+  'too-many-keys': `at most ${MAX_KEYS_PER_ACCOUNT} keys that work; end one first`,
 };
 
 /** `409`: why an account cannot be changed so. */

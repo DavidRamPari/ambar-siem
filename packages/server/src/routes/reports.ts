@@ -15,7 +15,7 @@ import {
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
 import { withTransaction } from '../db/sql.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { alertsOfCase, getCase } from '../db/cases.js';
 import { EXPORT_TYPES } from '../db/event-export.js';
@@ -28,7 +28,6 @@ import { writePiece } from '../http/write-piece.js';
 import { makeCaseReport } from '../reports/case-report.js';
 import { describeEvidence, EvidenceChanged, writeEvidence } from '../reports/evidence.js';
 import { makeWeekReport } from '../reports/week-report.js';
-import { clientIp } from '../security/client-ip.js';
 import { searchesOf } from './searching.js';
 
 export function createReportsRouter(
@@ -67,7 +66,7 @@ export function createReportsRouter(
         actor: authOf(res).session.account.username,
         action: 'case.evidence',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { number: found.number, events, bytes, sha256 },
       }),
     );

@@ -52,7 +52,7 @@ const MIDNIGHT = Date.parse('2026-12-22T00:00:00Z');
 /** The start of the day `n` days before the 22nd. */
 const daysAgo = (n: number) => MIDNIGHT - n * DAY_MS;
 const nameOf = (n: number) => dayName(daysAgo(n));
-const ASKER = { actor: 'ana', ip: '203.0.113.9' };
+const ASKER = { actor: 'ana', origin: { ip: '203.0.113.9', key: null } };
 /** Of what happens to the days at random; `ARCHIVE_SEEDS=200` tries that many more. */
 const SEEDS = Array.from({ length: Number(process.env.ARCHIVE_SEEDS ?? 3) }, (_, n) => n + 1);
 

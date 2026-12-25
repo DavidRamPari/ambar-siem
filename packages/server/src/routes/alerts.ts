@@ -9,7 +9,7 @@ import {
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
@@ -23,7 +23,6 @@ import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { differentValues, valuesOf, type EventValue } from '../indicators/values.js';
 import { monitorMeta } from '../monitors/index.js';
-import { clientIp } from '../security/client-ip.js';
 import { checkIp, parseCursor, resolveTimeRange } from './query.js';
 
 /**
@@ -65,7 +64,7 @@ export function createAlertsRouter({
       await recordAudit(client, {
         actor,
         action: 'alert.bulk_triage',
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           status: body.status,
           resolution: body.resolution ?? null,
@@ -124,7 +123,7 @@ export function createAlertsRouter({
           actor,
           action: 'alert.triage',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: {
             status: body.status,
             resolution: body.resolution ?? null,

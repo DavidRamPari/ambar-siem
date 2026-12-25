@@ -1,3 +1,4 @@
+import { originOf } from './guard.js';
 /**
  * The first administrator of an installation that has none in its configuration (S43,
  * ARCHITECTURE §12.1):
@@ -16,7 +17,6 @@ import type { Config } from '../config.js';
 import { withTransaction } from '../db/sql.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 import { safeEqual } from '../security/compare.js';
 import { createRateLimiter } from '../security/rate-limit.js';
 import { createFirstAdministrator, hasAdministrator } from './accounts.js';
@@ -99,7 +99,7 @@ export function createSetupRouter(options: SetupRouterOptions): Router {
             actor: username,
             action: 'account.create',
             target: result.account.id,
-            ip: clientIp(req),
+            origin: originOf(req, res),
             details: { username, role: 'admin', first: true },
           });
         }

@@ -24,9 +24,8 @@ import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { MAX_NOTED, TooMuchToNote, type Records } from '../records/index.js';
 import { invalidQuery } from '../routes/query.js';
-import { clientIp } from '../security/client-ip.js';
 import { decodeAuditCursor, listAudit, recordAudit } from './audit.js';
-import { authOf } from './guard.js';
+import { askerOf, authOf, originOf } from './guard.js';
 import { MAX_ACTIVE_TOKENS, createToken, listTokens, revokeToken } from './ingest-tokens.js';
 import { allow } from './roles.js';
 
@@ -48,7 +47,7 @@ export function createAdminRouter({ pool, records }: { pool: Pool; records: Reco
           actor,
           action: 'token.create',
           target: created.token.id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { label, prefix: created.token.prefix, sources, hosts },
         });
       }
@@ -71,7 +70,7 @@ export function createAdminRouter({ pool, records }: { pool: Pool; records: Reco
           actor,
           action: 'token.revoke',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { label: revoked.token.label, prefix: revoked.token.prefix },
         });
       }
@@ -100,9 +99,8 @@ export function createAdminRouter({ pool, records }: { pool: Pool; records: Reco
 
   router.post('/audit/accept', allow('admin'), async (req, res) => {
     const { reason } = validate(recordAcceptBodySchema, req.body, 'body');
-    const actor = authOf(res).session.account.username;
     try {
-      if (!(await records.accept({ actor, ip: clientIp(req), reason }))) {
+      if (!(await records.accept(askerOf(req, res), reason))) {
         throw new HttpError(409, 'Everything is as it was written');
       }
     } catch (err) {

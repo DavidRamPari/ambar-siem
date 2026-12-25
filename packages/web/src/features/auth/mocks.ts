@@ -1,6 +1,7 @@
 /**
- * MSW handlers for sign-in and accounts (`account-mocks.ts`), ingest tokens and the audit log,
- * used in tests and with VITE_USE_MOCKS=true. Bodies are validated with the shared schemas.
+ * MSW handlers for sign-in and accounts (`account-mocks.ts`), the keys of programs
+ * (`key-mocks.ts`), ingest tokens and the audit log, used in tests and with VITE_USE_MOCKS=true.
+ * Bodies are validated with the shared schemas.
  */
 import {
   MAX_RECORD_FINDINGS,
@@ -21,6 +22,7 @@ import {
   resetAccountsMock,
   type RecordAudit,
 } from './account-mocks';
+import { createKeyHandlers, endMockKeys, resetKeysMock } from './key-mocks';
 
 export { MOCK_PASSWORD, MOCK_USERNAME, mockActor, mockSignedIn } from './account-mocks';
 
@@ -102,6 +104,7 @@ let state = initialState();
 export function resetAuthMock(): void {
   state = initialState();
   resetAccountsMock();
+  resetKeysMock();
 }
 
 const unauthorized = () => problem(401, 'Unauthorized', 'Sign in to continue');
@@ -160,7 +163,8 @@ export function addMockToken(input: {
 
 export function createAuthHandlers() {
   return [
-    ...createAccountHandlers(audit),
+    ...createAccountHandlers(audit, endMockKeys),
+    ...createKeyHandlers(audit),
 
     http.get('/api/tokens', () =>
       mockSignedIn() ? HttpResponse.json({ items: state.tokens }) : unauthorized(),

@@ -10,7 +10,7 @@ import {
   type RuleMeta,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
-import { recordAudit } from './auth/audit.js';
+import { recordAudit, type Asker } from './auth/audit.js';
 import { readWanted } from './db/hunt-events.js';
 import {
   endHunts,
@@ -32,15 +32,12 @@ const NOTE_INTERVAL_MS = 500;
 /** Matches are counted by hours up to a period this long, and by days past it. */
 const BY_HOURS_MS = 3 * 24 * 60 * 60 * 1000;
 
-export interface HuntRequest {
+export interface HuntRequest extends Asker {
   ruleId: string;
   from: Date;
   to: Date;
   /** Minutes the clock of whoever asks is ahead of UTC. */
   utcOffset: number;
-  /** Who asks for it, and from which address. */
-  actor: string;
-  ip: string | null;
 }
 
 export interface Hunts {
@@ -50,15 +47,12 @@ export interface Hunts {
    * Settles once what the hunt found is written down, and with it who stopped it, if somebody
    * did; false when it was not running.
    */
-  stop(ruleId: string, by?: StoppedBy): Promise<boolean>;
+  stop(ruleId: string, by?: Asker): Promise<boolean>;
   /** Ends, once, the hunts that a server left running when it closed. `start` does it too. */
   recover(): Promise<void>;
   /** Stops the one that is running. */
   close(): Promise<void>;
 }
-
-/** Who stops a hunt, for the audit log. */
-export type StoppedBy = Pick<HuntRequest, 'actor' | 'ip'>;
 
 export interface HuntsOptions {
   pool: Pool;
@@ -145,7 +139,7 @@ class Findings {
 
 export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions): Hunts {
   let running:
-    | { ruleId: string; stopping: AbortController; stoppedBy?: StoppedBy; ended: Promise<void> }
+    | { ruleId: string; stopping: AbortController; stoppedBy?: Asker; ended: Promise<void> }
     | undefined;
   /** One is being written down; nobody else can begin meanwhile. */
   let starting = false;
@@ -232,11 +226,17 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
   /** Writes a hunt down as running, with who asked for it. */
   const write = (request: HuntRequest, rule: RuleMeta) =>
     withTransaction(pool, async (client) => {
-      const { from, to, actor, ip } = request;
+      const { from, to, actor, origin } = request;
       const steps = stepsOf(request);
       await writeNewHunt(client, { ruleId: rule.id, from, to, steps, startedBy: actor });
       const details = { title: rule.title, from: from.toISOString(), to: to.toISOString() };
-      await recordAudit(client, { actor, action: 'hunt.start', target: rule.id, ip, details });
+      await recordAudit(client, {
+        actor,
+        origin,
+        action: 'hunt.start',
+        target: rule.id,
+        details,
+      });
     });
 
   return {

@@ -6,7 +6,7 @@ What the rules found, and what somebody decided about it. [The rest of the API](
 
 The alerts, the last to happen first.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Answers `200`: [AlertsPage](#alertspage).
 
 One alert, with its rule, its first 100 events and why it was triggered.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Answers `200`: [AlertDetailResponse](#alertdetailresponse).
 
 Say how it goes: its state, how it ended and a note.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Answers `200`: [Alert](#alert).
 
 The same for several alerts at once.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [AlertBulkBody](#alertbulkbody).
 
@@ -64,7 +64,7 @@ Answers `200`: [AlertBulkResponse](#alertbulkresponse).
 
 What changes, as it happens: `alert.created`, `alert.updated`, `case.changed`.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: `text/event-stream`: Server-sent events.
 
@@ -72,7 +72,7 @@ Answers `200`: `text/event-stream`: Server-sent events.
 
 The numbers of the Overview.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Answers `200`: [StatsOverviewResponse](#statsoverviewresponse).
 
 What the rules leave out, those in force or those of before.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Answers `200`: [ExceptionList](#exceptionlist).
 
 Leave something out of a rule, or of every one, for some days.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [ExceptionBody](#exceptionbody).
 
@@ -110,7 +110,7 @@ Answers `201`: [ExceptionCreated](#exceptioncreated).
 
 What an exception would have left out in the last 30 days; it changes nothing.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [ExceptionReachBody](#exceptionreachbody).
 
@@ -120,7 +120,7 @@ Answers `200`: [ExceptionReach](#exceptionreach).
 
 Another reason, or more days from now on.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ Answers `200`: [RuleException](#ruleexception).
 
 End an exception now.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ Answers `200`: [RuleException](#ruleexception).
 
 The rules that repeat the most.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |

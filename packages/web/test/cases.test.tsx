@@ -2,7 +2,7 @@
 import { alertSchema, caseDetailSchema, type CaseDetail } from '@centinela/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { MOCK_ACCOUNT_OF, MOCK_USERNAME } from '../src/features/auth/account-mocks';
 import { titleFor } from '../src/features/cases/links';
@@ -151,6 +151,17 @@ describe('one case', () => {
       by: MOCK_USERNAME,
       action: { kind: 'comment', text: '<img src=x onerror=alert(1)>\nThe second line.' },
     });
+  });
+
+  it('says what a program did with the key of somebody (S41)', async () => {
+    const { path, id } = openOne();
+    const detail = await ask(id);
+    const [first, ...rest] = detail.entries;
+    const entries = [{ ...first, key: '<b>Ticketing</b>' }, ...rest];
+    server.use(http.get(`/api/cases/${id}`, () => HttpResponse.json({ ...detail, entries })));
+    renderApp({ path, language: 'en' });
+    const said = await within(await timeline()).findAllByText(/^with the key/);
+    expect(said.map((one) => one.textContent)).toEqual(['with the key <b>Ticketing</b>']);
   });
 
   it('goes from one person to another', async () => {

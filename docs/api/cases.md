@@ -6,7 +6,7 @@ What people do about the alerts, together and with its history. [The rest of the
 
 The cases, the last to be opened first.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Answers `200`: [CasePage](#casepage).
 
 Open a case.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [CaseCreateBody](#casecreatebody).
 
@@ -32,7 +32,7 @@ Answers `201`: [CaseDetail](#casedetail).
 
 Who can have a case.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [CasePeople](#casepeople).
 
@@ -40,7 +40,7 @@ Answers `200`: [CasePeople](#casepeople).
 
 How many wait, and how long those of the last 30 days took.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [CaseTimes](#casetimes).
 
@@ -48,7 +48,7 @@ Answers `200`: [CaseTimes](#casetimes).
 
 The alerts and the cases that could go with an alert.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ Answers `200`: [CaseNear](#casenear).
 
 One case, with all that was done.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Another title, or somebody else.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Bring alerts into it.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Take alerts out of it.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Write what was found or done.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Close it with its alerts, and say how it ended.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Open it again.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 What the guides of its rules say to do.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ Answers `200`: [CaseGuides](#caseguides).
 
 Add something to do, in one’s own words or from a guide.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -184,7 +184,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Say that it is done or not needed, or open it again.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -199,7 +199,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 Ask for an action; nothing is sent until somebody approves it.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -241,7 +241,7 @@ Answers `200`: [CaseDetail](#casedetail).
 
 The report of a case, as it is now.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -257,7 +257,7 @@ Answers `200`: [CaseReport](#casereport).
 
 Every event of its alerts, once each, in a file whose SHA-256 is in the report.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ Answers `200`: `application/x-ndjson`: One event in each line.
 
 The summary of a week.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -504,6 +504,7 @@ What came of it, which Ámbar writes down.
 | `id` | UUID |  |
 | `at` | time |  |
 | `by` | text | The user name of whoever did it. |
+| `key` (optional) | text | The name of the key, when it was a program of theirs that did it. |
 | `action` | [CaseAction](#caseaction) or `null` | Null for one that a newer version wrote and this one cannot read. |
 
 ### CaseGuides

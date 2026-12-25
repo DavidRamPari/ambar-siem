@@ -12,13 +12,12 @@ import {
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { alertCountsByRule } from '../db/alerts.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 import { ownRuleInfo } from './own-rules.js';
 import { invalidQuery } from './query.js';
 
@@ -121,7 +120,7 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
         actor: authOf(res).session.account.username,
         action: 'rule.update',
         target: changed.id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           title: changed.title,
           ...(body.enabled !== undefined && { enabled: body.enabled }),

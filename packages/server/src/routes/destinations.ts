@@ -21,7 +21,7 @@ import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { z } from 'zod';
 import { recordAudit, type JsonValue } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
@@ -44,7 +44,6 @@ import {
 import { textOf } from '../notify/text.js';
 import { lastSummary } from '../notify/time.js';
 import { newSigningSecret } from '../notify/webhook.js';
-import { clientIp } from '../security/client-ip.js';
 
 type CreateBody = z.output<typeof destinationCreateBodySchema>;
 
@@ -141,7 +140,7 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
         actor: authOf(res).session.account.username,
         action: 'destination.create',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { kind, name, ...detailsOf(body) },
       });
       return find(client, id);
@@ -192,7 +191,7 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
         actor: authOf(res).session.account.username,
         action: 'destination.update',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           kind: shown.kind,
           name: after.name,
@@ -222,7 +221,7 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
         actor: authOf(res).session.account.username,
         action: 'destination.delete',
         target: id,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { kind: known.kind, name: known.name },
       });
     });
@@ -241,7 +240,7 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
           actor: authOf(res).session.account.username,
           action: 'destination.test',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: {
             name: destination.shown.name,
             ok: result.ok,

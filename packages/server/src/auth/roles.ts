@@ -8,13 +8,17 @@
 import { hasRole, type Role } from '@centinela/shared';
 import type { RequestHandler, Router } from 'express';
 import { HttpError } from '../http/problem.js';
-import { authOf } from './guard.js';
+import { authOf, notForKeys } from './guard.js';
 
 const least = new WeakMap<object, Role>();
 
-/** For a route behind the session: `403` unless its account has `role` or more. */
-export function allow(role: Role): RequestHandler {
+/**
+ * For a route behind the session: `403` unless its account has `role` or more. With
+ * `peopleOnly`, the key of a program is not enough whatever its role (S41).
+ */
+export function allow(role: Role, { peopleOnly = false } = {}): RequestHandler {
   const handler: RequestHandler = (_req, res, next) => {
+    if (peopleOnly && 'key' in authOf(res).with) throw notForKeys();
     if (!hasRole(authOf(res).session.account.role, role)) {
       throw new HttpError(403, 'Your role does not allow this', [
         { path: 'role', message: `needs ${role}` },

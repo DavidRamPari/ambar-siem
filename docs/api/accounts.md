@@ -78,6 +78,36 @@ Body: [ConfirmBody](#confirmbody).
 
 Answers `200`: [RecoveryCodes](#recoverycodes).
 
+### `GET /api/auth/keys`
+
+The keys of one’s own programs, without their secret.
+
+For whoever is signed in.
+
+Answers `200`: [ApiKeyList](#apikeylist).
+
+### `POST /api/auth/keys`
+
+A new key; its secret is in this answer only.
+
+For whoever is signed in.
+
+Body: [ApiKeyCreateBody](#apikeycreatebody).
+
+Answers `201`: [ApiKeyCreated](#apikeycreated).
+
+### `POST /api/auth/keys/{id}/revoke`
+
+End one of one’s own keys.
+
+For whoever is signed in.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Answers `200`: [ApiKey](#apikey).
+
 ### `GET /api/auth/setup`
 
 Whether there is no administrator yet.
@@ -152,6 +182,26 @@ For administrators.
 
 Answers `200`: [Account](#account).
 
+### `GET /api/keys`
+
+The keys of everybody’s programs, without their secret.
+
+For administrators.
+
+Answers `200`: [ApiKeyList](#apikeylist).
+
+### `POST /api/keys/{id}/revoke`
+
+End a key, whoever made it.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Answers `200`: [ApiKey](#apikey).
+
 ### `GET /api/tokens`
 
 The tokens of the machines, without their secret.
@@ -190,7 +240,7 @@ For administrators.
 
 | In the query | What it is | |
 | --- | --- | --- |
-| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
+| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
 | `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
 | `limit` (optional) | number from 1 to 200 | The most that one answer has. |
 
@@ -270,6 +320,49 @@ An account with the password to give to its owner, which is shown once.
 | --- | --- | --- |
 | `account` | [Account](#account) |  |
 | `temporaryPassword` | text |  |
+
+### ApiKey
+
+| Field | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+| `name` | text | What it is for, as whoever made it wrote it. The audit log says it with each change. |
+| `prefix` | text | How it begins, to know which one it is. |
+| `username` | text | In whose name it asks. |
+| `role` | `viewer` or `analyst` | The most that it can do. It never does more than its account can. |
+| `createdAt` | time |  |
+| `expiresAt` | time |  |
+| `lastUsedAt` | time or `null` |  |
+| `ended` | `revoked`, `expired`, `password`, `disabled` or `null` | Null while it works. |
+
+### ApiKeyCreateBody
+
+`POST /api/auth/keys`: a browser that somebody left open is not enough to make one.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `password` | text (1,024 characters at most) |  |
+| `code` (optional) | text (40 characters at most) | Of the second factor, for the accounts that have it on. |
+| `name` | text (60 characters at most) |  |
+| `role` | `viewer` or `analyst` |  |
+| `days` | `30`, `90`, `180` or `365` |  |
+
+### ApiKeyCreated
+
+A key that was just made, with its secret, which is shown once.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `key` | [ApiKey](#apikey) |  |
+| `secret` | text |  |
+
+### ApiKeyList
+
+Those that work, and those that ended in the last days, the newest first.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of [ApiKey](#apikey) |  |
 
 ### AuditEntry
 

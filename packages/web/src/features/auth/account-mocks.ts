@@ -100,6 +100,8 @@ export const MOCK_ROLE_OF: Readonly<Record<Exclude<Role, 'viewer'>, readonly str
     'PATCH /api/accounts/:id',
     'POST /api/accounts/:id/password',
     'POST /api/accounts/:id/second-factor/off',
+    'GET /api/keys',
+    'POST /api/keys/:id/revoke',
     'GET /api/tokens',
     'POST /api/tokens',
     'POST /api/tokens/:id/revoke',
@@ -294,9 +296,9 @@ export const mockActor = (): string => signedIn()?.account.username ?? MOCK_USER
 export type RecordAudit = (entry: Omit<AuditEntry, 'id' | 'at' | 'ip'>) => void;
 
 const unauthorized = () => problem(401, 'Unauthorized', 'Sign in to continue');
-const refusal = (status: 400 | 401 | 403 | 409, path: string, message: string) =>
+export const mockRefusal = (status: 400 | 401 | 403 | 409, path: string, message: string) =>
   problem(status, 'Refused', message, [{ path, message }]);
-const conflict = (reason: AccountConflict) =>
+export const mockConflict = (reason: AccountConflict) =>
   problem(409, 'Conflict', 'The account cannot be changed so', [{ path: reason, message: reason }]);
 
 /**
@@ -309,14 +311,14 @@ export const mockRoles = http.all('/api/*', ({ request }) => {
   const url = new URL(request.url);
   const { pending } = sessionOf(who);
   if (pending !== null && !url.pathname.startsWith('/api/auth/')) {
-    return refusal(403, pending, 'the account cannot do anything else yet');
+    return mockRefusal(403, pending, 'the account cannot do anything else yet');
   }
   for (const role of ['analyst', 'admin'] as const) {
     if (hasRole(who.account.role, role)) continue;
     for (const endpoint of MOCK_ROLE_OF[role]) {
       const [method, path = ''] = endpoint.split(' ');
       if (method === request.method && matchRequestUrl(url, path).matches) {
-        return refusal(403, 'role', `needs ${role}`);
+        return mockRefusal(403, 'role', `needs ${role}`);
       }
     }
   }
@@ -328,7 +330,7 @@ function passwordProblem(
   { account }: { account: Pick<Account, 'username'> },
   current: string,
 ) {
-  const refused = (reason: PasswordProblem) => refusal(400, reason, 'Choose another password');
+  const refused = (reason: PasswordProblem) => mockRefusal(400, reason, 'Choose another password');
   if (password.length < MIN_PASSWORD_LENGTH) return refused('too-short');
   if (password === current) return refused('same');
   if (password.toLowerCase().includes(account.username.toLowerCase()))
@@ -336,21 +338,53 @@ function passwordProblem(
   return new Set(password).size < 5 ? refused('repeated') : undefined;
 }
 
-export function createAccountHandlers(audit: RecordAudit) {
-  /** Whoever is signed in and the body of the request, or what to answer instead. */
-  async function own<T extends z.ZodType>(
-    request: Request,
-    schema: T,
-    work: (who: Person, body: z.output<T>) => Response,
-  ): Promise<Response> {
-    const who = signedIn();
-    if (who === undefined) return unauthorized();
-    const body = schema.safeParse(await jsonBody(request));
-    return body.success ? work(who, body.data) : validationProblem(body.error);
-  }
-  const isPasswordOf = (who: Person, password: string) =>
-    state.anyPassword || password === who.password;
-  const wrongPassword = () => refusal(403, 'password-wrong', 'That is not your password');
+/** Whoever is signed in and the body of the request, or what to answer instead. */
+async function own<T extends z.ZodType>(
+  request: Request,
+  schema: T,
+  work: (who: Person, body: z.output<T>) => Response,
+): Promise<Response> {
+  const who = signedIn();
+  if (who === undefined) return unauthorized();
+  const body = schema.safeParse(await jsonBody(request));
+  return body.success ? work(who, body.data) : validationProblem(body.error);
+}
+const isPasswordOf = (who: Person, password: string) =>
+  state.anyPassword || password === who.password;
+const wrongPassword = () => mockRefusal(403, 'password-wrong', 'That is not your password');
+/** Spends `code`, of the app or of recovery. */
+function isCodeOf(who: Person, code: string): boolean {
+  const digits = code.replace(/[\s-]/g, '');
+  if (/^\d{6}$/.test(digits)) return digits !== MOCK_WRONG_CODE;
+  const left = who.codes.filter((known) => known !== code.trim().toLowerCase());
+  const found = left.length < who.codes.length;
+  who.codes = left;
+  return found;
+}
+
+/**
+ * The body of what asks for the password again, and for a code of whoever has the second factor
+ * (S41); `work` gets the account and what the body says besides them.
+ */
+export const mockConfirmed = <T extends z.ZodType<{ password: string; code?: string | undefined }>>(
+  request: Request,
+  schema: T,
+  work: (account: Account, body: z.output<T>) => Response,
+): Promise<Response> =>
+  own(request, schema, (who, body) => {
+    if (!isPasswordOf(who, body.password)) return wrongPassword();
+    if (who.account.secondFactor && !state.anyPassword) {
+      if (body.code === undefined) return mockRefusal(403, 'code-needed', 'A code is needed');
+      if (!isCodeOf(who, body.code)) return mockRefusal(403, 'code-wrong', 'The code is not right');
+    }
+    return work(who.account, body);
+  });
+
+/** `endKeys` ends the keys that an account has, when what it is made with changes (S41). */
+export function createAccountHandlers(
+  audit: RecordAudit,
+  endKeys: (username: string, why: 'password' | 'revoked') => void,
+) {
   const say = (action: AuditEntry['action'], target?: Account) =>
     audit({
       actor: mockActor(),
@@ -358,15 +392,6 @@ export function createAccountHandlers(audit: RecordAudit) {
       target: target?.id ?? null,
       details: target ? { username: target.username } : {},
     });
-  /** Spends `code`, of the app or of recovery. */
-  const isCodeOf = (who: Person, code: string) => {
-    const digits = code.replace(/[\s-]/g, '');
-    if (/^\d{6}$/.test(digits)) return digits !== MOCK_WRONG_CODE;
-    const left = who.codes.filter((known) => known !== code.trim().toLowerCase());
-    const found = left.length < who.codes.length;
-    who.codes = left;
-    return found;
-  };
   const newCodes = (who: Person): RecoveryCodes => {
     state.made += RECOVERY_CODES;
     who.codes = Array.from({ length: RECOVERY_CODES }, (_, i) => madeUpCode(state.made + i));
@@ -398,7 +423,8 @@ export function createAccountHandlers(audit: RecordAudit) {
     }),
 
     http.post('/api/auth/setup', async ({ request }) => {
-      const refused = (status: 403 | 409, reason: SetupReason) => refusal(status, reason, reason);
+      const refused = (status: 403 | 409, reason: SetupReason) =>
+        mockRefusal(status, reason, reason);
       if (state.people.length > 0) return refused(409, 'setup-done');
       const body = setupBodySchema.safeParse(await jsonBody(request));
       if (!body.success) return validationProblem(body.error);
@@ -433,13 +459,13 @@ export function createAccountHandlers(audit: RecordAudit) {
       const { account } = known;
       if (account.temporaryUntil !== null && Date.parse(account.temporaryUntil) < Date.now()) {
         failed('temporary-expired');
-        return refusal(401, 'temporary-expired', 'The temporary password has expired');
+        return mockRefusal(401, 'temporary-expired', 'The temporary password has expired');
       }
       if (account.secondFactor && !state.anyPassword) {
-        if (code === undefined) return refusal(401, 'code-needed', 'A code is needed');
+        if (code === undefined) return mockRefusal(401, 'code-needed', 'A code is needed');
         if (!isCodeOf(known, code)) {
           failed('code-wrong');
-          return refusal(401, 'code-wrong', 'The code is not right');
+          return mockRefusal(401, 'code-wrong', 'The code is not right');
         }
       }
       state.signedIn = account.id;
@@ -459,12 +485,13 @@ export function createAccountHandlers(audit: RecordAudit) {
 
     http.post('/api/auth/password', ({ request }) =>
       own(request, passwordBodySchema, (who, { current, password }) => {
-        if (who.account.origin === 'configuration') return conflict('configuration');
+        if (who.account.origin === 'configuration') return mockConflict('configuration');
         if (!isPasswordOf(who, current)) return wrongPassword();
         const refused = passwordProblem(password, who, current);
         if (refused) return refused;
         who.password = password;
         who.account.temporaryUntil = null;
+        endKeys(who.account.username, 'password');
         say('auth.password');
         return HttpResponse.json(sessionOf(who));
       }),
@@ -490,8 +517,9 @@ export function createAccountHandlers(audit: RecordAudit) {
         const digits = code.replace(/[\s-]/g, '');
         const good = /^\d{6}$/.test(digits) && digits !== MOCK_WRONG_CODE;
         if (draft !== `draft-of-${who.account.id}` || !good) {
-          return refusal(400, 'code-wrong', 'The code is not right');
+          return mockRefusal(400, 'code-wrong', 'The code is not right');
         }
+        if (!who.account.secondFactor) endKeys(who.account.username, 'revoked');
         who.account.secondFactor = true;
         say('auth.second_factor_on');
         return HttpResponse.json(newCodes(who));
@@ -501,10 +529,10 @@ export function createAccountHandlers(audit: RecordAudit) {
     http.post('/api/auth/second-factor/off', ({ request }) =>
       own(request, secondFactorOffBodySchema, (who, { password, code }) => {
         if (state.secondFactorFor.includes(who.account.role)) {
-          return conflict('second-factor-required');
+          return mockConflict('second-factor-required');
         }
         if (!isPasswordOf(who, password)) return wrongPassword();
-        if (!isCodeOf(who, code)) return refusal(403, 'code-wrong', 'The code is not right');
+        if (!isCodeOf(who, code)) return mockRefusal(403, 'code-wrong', 'The code is not right');
         who.account.secondFactor = false;
         who.codes = [];
         say('auth.second_factor_off');
@@ -536,7 +564,7 @@ export function createAccountHandlers(audit: RecordAudit) {
       if (!mockSignedIn()) return unauthorized();
       const body = accountCreateBodySchema.safeParse(await jsonBody(request));
       if (!body.success) return validationProblem(body.error);
-      if (byName(body.data.username)) return conflict('username-taken');
+      if (byName(body.data.username)) return mockConflict('username-taken');
       state.made += 1;
       const added = person(state.made, {
         ...body.data,
@@ -555,12 +583,13 @@ export function createAccountHandlers(audit: RecordAudit) {
       const { name, role, disabled } = body.data;
       return other(params, ({ account }) => {
         if (role !== undefined || disabled !== undefined) {
-          if (account.id === state.signedIn) return conflict('own-account');
-          if (account.origin === 'configuration') return conflict('configuration');
+          if (account.id === state.signedIn) return mockConflict('own-account');
+          if (account.origin === 'configuration') return mockConflict('configuration');
         }
         if (name !== undefined) account.name = name;
         if (role !== undefined) account.role = role;
         if (disabled !== undefined) account.disabledAt = disabled ? new Date().toISOString() : null;
+        if (disabled) endKeys(account.username, 'revoked');
         say('account.update', account);
         return HttpResponse.json(account);
       });
@@ -568,9 +597,10 @@ export function createAccountHandlers(audit: RecordAudit) {
 
     http.post('/api/accounts/:id/password', ({ params }) =>
       other(params, (who) => {
-        if (who.account.id === state.signedIn) return conflict('own-account');
-        if (who.account.origin === 'configuration') return conflict('configuration');
+        if (who.account.id === state.signedIn) return mockConflict('own-account');
+        if (who.account.origin === 'configuration') return mockConflict('configuration');
         const temporaryPassword = giveTemporary(who);
+        endKeys(who.account.username, 'password');
         say('account.password', who.account);
         return HttpResponse.json({ account: who.account, temporaryPassword });
       }),
@@ -578,7 +608,7 @@ export function createAccountHandlers(audit: RecordAudit) {
 
     http.post('/api/accounts/:id/second-factor/off', ({ params }) =>
       other(params, (who) => {
-        if (who.account.id === state.signedIn) return conflict('own-account');
+        if (who.account.id === state.signedIn) return mockConflict('own-account');
         who.account.secondFactor = false;
         who.codes = [];
         say('account.second_factor_off', who.account);

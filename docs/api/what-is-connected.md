@@ -6,7 +6,7 @@ Where events come from, and who is told. [The rest of the API](README.md).
 
 The hosts, with their last signal.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [HostList](#hostlist).
 
@@ -38,7 +38,7 @@ Answers `200`: [HostSummary](#hostsummary).
 
 The connectors, which read from a service by themselves.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [ConnectorList](#connectorlist).
 
@@ -94,7 +94,7 @@ Answers `200`: [ConnectorTestResult](#connectortestresult).
 
 Who is told.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [DestinationList](#destinationlist).
 
@@ -150,7 +150,7 @@ Answers `200`: [DestinationTest](#destinationtest).
 
 Its last 20 messages.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Answers `200`: [DestinationMessages](#destinationmessages).
 
 What can be asked for in a case.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [ActionList](#actionlist).
 

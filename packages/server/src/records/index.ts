@@ -7,7 +7,7 @@
  */
 import { MAX_RECORD_FINDINGS, type RecordCheck, type RecordFinding } from '@centinela/shared';
 import type { Pool } from 'pg';
-import { recordAudit } from '../auth/audit.js';
+import { recordAudit, type Asker } from '../auth/audit.js';
 import { withTransaction } from '../db/sql.js';
 import { createFailureLog } from '../failure-log.js';
 import type { Logger } from '../logger.js';
@@ -27,7 +27,7 @@ export interface Records {
   /** Look at all of it now. */
   look(): Promise<RecordCheck>;
   /** Whoever takes note of what was found, and why it is so. False when there is nothing. */
-  accept(by: { actor: string; ip: string | null; reason: string }): Promise<boolean>;
+  accept(by: Asker, reason: string): Promise<boolean>;
   /** One round of the watch. It rejects when the database cannot be read. */
   watchOnce(): Promise<void>;
   start(): void;
@@ -129,7 +129,7 @@ export function createRecords({
       return check;
     },
 
-    async accept({ actor, ip, reason }) {
+    async accept(by, reason) {
       const looked = await lookNow();
       if (looked.found.length === 0 && cutAt === null) return false;
       const note = noteOf(looked.found);
@@ -139,9 +139,8 @@ export function createRecords({
       const cut = cutAt?.toISOString() ?? null;
       await withTransaction(pool, (client) =>
         recordAudit(client, {
-          actor,
+          ...by,
           action: 'audit.accept',
-          ip,
           details: { reason, ...note, cut },
         }),
       );

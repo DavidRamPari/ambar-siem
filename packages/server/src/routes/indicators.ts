@@ -14,7 +14,7 @@ import {
 } from '@centinela/shared';
 import { Router, type Request } from 'express';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import {
   bringIndicators,
@@ -32,7 +32,6 @@ import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { ListReader, readList } from '../indicators/read-list.js';
-import { clientIp } from '../security/client-ip.js';
 
 const NOT_FOUND = 'There is no such list';
 const TAKEN = 'Another list has that name';
@@ -87,7 +86,7 @@ export function createIndicatorsRouter({
         actor,
         action: 'indicators.create',
         target: draft.name,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { id, origin: draft.origin, days: draft.days },
       });
       return found(await readIndicatorList(client, id, at));
@@ -114,7 +113,7 @@ export function createIndicatorsRouter({
         actor,
         action: 'indicators.update',
         target: before.name,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { id, ...said },
       });
       return found(await readIndicatorList(client, id, now));
@@ -133,7 +132,7 @@ export function createIndicatorsRouter({
         actor,
         action: 'indicators.delete',
         target: name,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: { id, indicators: counts.address + counts.domain + counts.file },
       });
     });
@@ -165,7 +164,7 @@ export function createIndicatorsRouter({
           actor,
           action: 'indicators.import',
           target: name,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: { id, mode, added, removed, ...result.found },
         });
         return result;

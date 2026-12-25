@@ -143,7 +143,7 @@
     },
     "account": {
       "title": "Tu cuenta",
-      "description": "Quién eres aquí, tu contraseña y tu segundo factor.",
+      "description": "Quién eres aquí, tu contraseña, tu segundo factor y las claves de tus programas.",
       "who": "Quién eres",
       "name": "Nombre",
       "role": "Qué puedes hacer",
@@ -213,6 +213,62 @@
         "turnedOff": "El segundo factor está inactivo."
       }
     },
+    "keys": {
+      "title": "Claves para programas",
+      "description": "Un programa tuyo le pregunta a Ámbar con una clave en lugar de tu contraseña. Nunca hace más de lo que tú puedes, y siempre caduca.",
+      "everybody": "De quién son los programas que le piden algo a Ámbar, y con qué. Cada persona crea las suyas en su cuenta.",
+      "new": "Nueva clave",
+      "newTitle": "Una clave nueva",
+      "name": "Para qué es",
+      "nameHint": "Por ejemplo \"informe semanal\". El registro de auditoría la nombra en cada cosa que el programa cambie.",
+      "owner": "De quién",
+      "can": "Qué puede hacer",
+      "roles": {
+        "viewer": {
+          "name": "Leer",
+          "does": "Alertas, eventos, casos y reglas, sin cambiar nada."
+        },
+        "analyst": {
+          "name": "Leer y cambiar",
+          "does": "También alertas, casos, reglas y excepciones, en tu nombre."
+        }
+      },
+      "days": "Cuánto dura",
+      "lasts_one": "{{count}} día",
+      "lasts_other": "{{count}} días",
+      "passwordHint": "Para que nadie cree una en un navegador que dejaste abierto.",
+      "missing": "Primero llena todo.",
+      "make": "Crear la clave",
+      "madeTitle": "La clave \"{{name}}\" está lista",
+      "madeOnce": "Cópiala ahora y dásela a tu programa. No se guarda, y no se vuelve a mostrar.",
+      "secret": "Clave nueva",
+      "copy": "Copiar la clave",
+      "copied": "Ya la copié",
+      "example": "Así la usa un programa:",
+      "until": "Hasta el {{date}}",
+      "ended": {
+        "revoked": "Terminada",
+        "expired": "Ya pasaron sus días",
+        "password": "Terminó con el cambio de contraseña",
+        "disabled": "Su cuenta está desactivada"
+      },
+      "never": "Nunca",
+      "end": "Terminarla",
+      "endLabel": "Terminar la clave \"{{name}}\"",
+      "confirmEnd": "Sí, terminarla",
+      "confirmEndLabel": "Sí, terminar la clave \"{{name}}\"",
+      "empty": {
+        "own": "Ningún programa tuyo tiene una clave",
+        "everybody": "Nadie tiene una clave"
+      },
+      "emptyHint": {
+        "own": "Crea una para cada programa, así puedes terminarlas una por una.",
+        "everybody": "Para enviar logs no hace falta una: para eso están los tokens."
+      },
+      "loading": "Cargando las claves…",
+      "passwordEnds": "Con otra contraseña también dejan de funcionar tus claves para programas, y hay que crearlas de nuevo.",
+      "secondFactorEnds": "Al activarlo dejan de funcionar tus claves para programas, porque se crearon solo con la contraseña."
+    },
     "accounts": {
       "title": "Cuentas",
       "description": "Quién puede entrar y qué puede hacer cada persona.",
@@ -274,12 +330,13 @@
         "own-account": "Esto se lo hace a tu cuenta otro administrador.",
         "configuration": "Esa cuenta se cambia en la configuración del servidor.",
         "second-factor-required": "Este servidor pide un segundo factor.",
-        "last-administrator": "Nadie más podría entrar como administrador."
+        "last-administrator": "Nadie más podría entrar como administrador.",
+        "too-many-keys": "Hay 10 claves que funcionan y no puede haber más. Termina una primero."
       }
     },
     "security": {
       "title": "Seguridad",
-      "description": "Tokens para los agentes que envían logs y el registro de lo que hizo cada persona."
+      "description": "Tokens para los agentes que envían logs, claves para programas y el registro de lo que hizo cada persona."
     },
     "tokens": {
       "title": "Tokens de ingesta",
@@ -328,6 +385,7 @@
       "empty": "Sin entradas",
       "at": "Cuándo",
       "actor": "Quién",
+      "withKey": "con la clave {{key}}",
       "action": "Acción",
       "target": "Objetivo",
       "ip": "Dirección IP",
@@ -368,6 +426,8 @@
         "rule_delete": "Regla borrada",
         "token_create": "Token creado",
         "token_revoke": "Token revocado",
+        "key_create": "Clave para un programa creada",
+        "key_revoke": "Clave para un programa terminada",
         "ingest_upload": "Archivo cargado",
         "host_create": "Host agregado",
         "host_update": "Host modificado",

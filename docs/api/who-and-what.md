@@ -6,7 +6,7 @@ The machines and the people that the alerts are about, and what others know of t
 
 Hosts, users or addresses, those that ask most for a look first.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the query | What it is | |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Answers `200`: [EntityList](#entitylist).
 
 One of them, with why it has its points of risk.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Answers `200`: [EntityDetail](#entitydetail).
 
 How much it matters, who looks after it and a note.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Answers `200`: [Entity](alerts.md#entity).
 
 The inventory, as a file for a spreadsheet.
 
-For analysts.
+For analysts, also with a key.
 
 Answers `200`: `text/csv`: A row for each one.
 
@@ -58,7 +58,7 @@ Answers `200`: `text/csv`: A row for each one.
 
 Put an inventory in, or say what it would change.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [InventoryBody](#inventorybody).
 
@@ -68,7 +68,7 @@ Answers `200`: [InventoryResult](#inventoryresult).
 
 The lists of threats.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 Answers `200`: [IndicatorLists](#indicatorlists).
 
@@ -76,7 +76,7 @@ Answers `200`: [IndicatorLists](#indicatorlists).
 
 A new list, with nothing in it.
 
-For analysts.
+For analysts, also with a key.
 
 Body: [IndicatorListCreateBody](#indicatorlistcreatebody).
 
@@ -86,7 +86,7 @@ Answers `201`: [IndicatorList](#indicatorlist).
 
 What is said of a list, and whether it is on.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Answers `200`: [IndicatorList](#indicatorlist).
 
 Delete a list.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Answers `204`, with nothing in it.
 
 Bring what a list has, or say what it would change.
 
-For analysts.
+For analysts, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ Answers `200`: [IndicatorFileResult](#indicatorfileresult).
 
 What a list has.
 
-For whoever can look.
+For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |

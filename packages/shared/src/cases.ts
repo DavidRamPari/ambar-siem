@@ -112,6 +112,8 @@ export const caseEntrySchema = z.object({
   at: utcTimestampSchema,
   /** The user name of whoever did it. */
   by: z.string().min(1),
+  /** The name of the key, when it was a program of theirs that did it (S41). */
+  key: z.string().min(1).optional(),
   /** Null for one that a newer version wrote and this one cannot read. */
   action: caseActionSchema.nullable(),
 });

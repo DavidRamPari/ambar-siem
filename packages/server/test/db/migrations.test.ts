@@ -50,6 +50,7 @@ describe('migrations', () => {
       'actions',
       'alert_events',
       'alerts',
+      'api_keys',
       'audit_log',
       'backups',
       'case_alerts',
@@ -843,7 +844,7 @@ describe('migration 015: hunts (S21)', () => {
       const period = { from: new Date(0), to: new Date(1) };
       const steps = { bucket: '1h', utcOffset: 0 } as const;
       await writeNewHunt(client, { ruleId: 'r', ...period, steps, startedBy: 'ana' });
-      await recordAudit(client, { actor: 'ana', action: 'hunt.start', target: 'r' });
+      await recordAudit(client, { actor: 'ana', origin: null, action: 'hunt.start', target: 'r' });
     });
     await downPast(db, '015_hunts');
     expect(await tables()).toEqual({ hunts: null, said: 1 });
@@ -902,7 +903,12 @@ describe('migration 017: exceptions and the level of a rule (S26)', () => {
         createdAt,
         until: new Date('2027-12-23T10:00:00Z'),
       });
-      await recordAudit(client, { actor: 'ana', action: 'exception.create', target: 'r' });
+      await recordAudit(client, {
+        actor: 'ana',
+        origin: null,
+        action: 'exception.create',
+        target: 'r',
+      });
     });
     await saveRuleState(db.pool, 'r', { enabled: false, level: 'critical' });
     expect((await exceptionsInForce(db.pool)).exceptions).toHaveLength(1);
@@ -987,7 +993,7 @@ describe('migration 019: rules written in the dashboard (S30)', () => {
 
   it('goes down with them, but not with what the audit log says of them', async () => {
     await withTransaction(db.pool, (client) =>
-      recordAudit(client, { actor: 'ana', action: 'rule.create', target: id }),
+      recordAudit(client, { actor: 'ana', origin: null, action: 'rule.create', target: id }),
     );
     await downPast(db, '019_own-rules');
     const { rows } = await db.pool.query(
@@ -1047,7 +1053,7 @@ describe('migration 023: cases (S33)', () => {
     const alert = await newAlert();
     await put(alert, id);
     await withTransaction(db.pool, (client) =>
-      recordAudit(client, { actor: 'ana', action: 'case.open', target: id }),
+      recordAudit(client, { actor: 'ana', origin: null, action: 'case.open', target: id }),
     );
     await downPast(db, '023_cases');
     const { rows } = await db.pool.query(
@@ -1108,7 +1114,12 @@ describe('migration 024: notifications (S34)', () => {
 
   it('goes down with them, and not with what the audit log says', async () => {
     await withTransaction(db.pool, (client) =>
-      recordAudit(client, { actor: 'ana', action: 'destination.create', target: 'x' }),
+      recordAudit(client, {
+        actor: 'ana',
+        origin: null,
+        action: 'destination.create',
+        target: 'x',
+      }),
     );
     await downPast(db, '024_notifications');
     const { rows } = await db.pool.query(
@@ -1210,7 +1221,7 @@ describe('migration 025: tasks and actions (S36)', () => {
   it('goes down with them, and not with the cases nor what the audit log says', async () => {
     const id = await newCase('Five');
     await withTransaction(db.pool, (client) =>
-      recordAudit(client, { actor: 'ana', action: 'action.approve', target: id }),
+      recordAudit(client, { actor: 'ana', origin: null, action: 'action.approve', target: id }),
     );
     await downPast(db, '025_response');
     const { rows } = await db.pool.query(
@@ -1315,7 +1326,7 @@ describe('migration 028: the chain of what was done (S41)', () => {
 
   it('goes down and up again, and the rows stay', async () => {
     await withTransaction(db.pool, (client) =>
-      recordAudit(client, { actor: 'ana', action: 'auth.login' }),
+      recordAudit(client, { actor: 'ana', origin: null, action: 'auth.login' }),
     );
     await downPast(db, '028_record-links');
     expect((await db.pool.query('SELECT actor FROM audit_log')).rows).toEqual([{ actor: 'ana' }]);

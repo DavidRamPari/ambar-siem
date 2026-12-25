@@ -28,6 +28,7 @@ import {
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import { z } from 'zod';
 import { queueCaseEntry } from '../notify/queue.js';
 import { SAYS, linkRow } from '../records/links.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
@@ -163,6 +164,9 @@ export async function alertsOfCase(db: Queryable, id: string): Promise<Alert[]> 
   return rows.map(alertFromRow);
 }
 
+/** What an entry says besides its action: the key of the program that did it (S41). */
+const withKeySchema = z.object({ key: z.string().min(1) });
+
 /** What was done in a case, in the order in which it was. */
 export async function entriesOfCase(db: Queryable, id: string): Promise<CaseEntry[]> {
   const { rows } = await db.query<{ id: string; at: Date; made_by: string; action: unknown }>(
@@ -170,12 +174,16 @@ export async function entriesOfCase(db: Queryable, id: string): Promise<CaseEntr
       WHERE tenant_id = $1 AND case_id = $2 ORDER BY seq`,
     [DEFAULT_TENANT_ID, id],
   );
-  return rows.map(({ id, at, made_by: by, action }) => ({
-    id,
-    at: at.toISOString(),
-    by,
-    action: caseActionSchema.safeParse(action).data ?? null,
-  }));
+  return rows.map(({ id, at, made_by: by, action }) => {
+    const { key } = withKeySchema.safeParse(action).data ?? {};
+    return {
+      id,
+      at: at.toISOString(),
+      by,
+      ...(key === undefined ? {} : { key }),
+      action: caseActionSchema.safeParse(action).data ?? null,
+    };
+  });
 }
 
 /** The case that an alert is in. */
@@ -274,7 +282,8 @@ export async function casesNear(db: Queryable, alert: Alert): Promise<CaseLink[]
 export async function writeEntry(
   client: PoolClient,
   caseId: string,
-  by: string,
+  /** The user name of whoever did it, and the key when it was a program of theirs. */
+  { username, key }: { username: string; key: string | null },
   action: CaseAction,
   now: Date,
 ): Promise<void> {
@@ -283,7 +292,14 @@ export async function writeEntry(
     `INSERT INTO case_entries AS r (tenant_id, id, case_id, at, made_by, action)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING ${SAYS.case} AS says`,
-    [DEFAULT_TENANT_ID, id, caseId, now, by, JSON.stringify(action)],
+    [
+      DEFAULT_TENANT_ID,
+      id,
+      caseId,
+      now,
+      username,
+      JSON.stringify(key === null ? action : { ...action, key }),
+    ],
   );
   linkRow(client, { kind: 'case', id, says: rows[0]?.says ?? '' });
   await queueCaseEntry(client, id, action, now);
