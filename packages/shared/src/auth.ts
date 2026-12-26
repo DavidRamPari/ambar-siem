@@ -129,8 +129,15 @@ export const passwordBodySchema = z.strictObject({
 });
 export type PasswordBody = z.infer<typeof passwordBodySchema>;
 
-/** `POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`. */
-export const confirmBodySchema = z.strictObject({ password: passwordSchema });
+/**
+ * `POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`: the password again,
+ * and a code for an account that has the second factor on.
+ */
+export const confirmBodySchema = z.strictObject({
+  password: passwordSchema,
+  /** Of the second factor, for the accounts that have it on. */
+  code: codeSchema.optional(),
+});
 export type ConfirmBody = z.infer<typeof confirmBodySchema>;
 
 /** What an app of codes needs, before anything is kept. */

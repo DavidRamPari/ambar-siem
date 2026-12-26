@@ -67,6 +67,60 @@ describe('labels', () => {
     );
   });
 
+  it('hides an address that no alert names however it is written', () => {
+    const labels = createLabels();
+    expect(
+      labels.hide(
+        'It got http://198.51.100.7:8080/a.sh from `10.20.30.40:5432`, all of 10.20.0.0/16, ' +
+          '[2001:db8::1]:443 and fe80::2: then 203.0.113.9-203.0.113.20.',
+      ),
+    ).toBe(
+      'It got http://IP-1:8080/a.sh from `IP-2:5432`, all of IP-3/16, ' +
+        '[IP-4]:443 and IP-5: then IP-6-IP-7.',
+    );
+  });
+
+  it('takes no number for an address', () => {
+    const labels = createLabels();
+    const text =
+      'The disk was 99.5 full after 1.5 hours; nginx 1.24.0, at 10.30, for 1,250.75. ' +
+      'Part 1.2.3.4.5, at 10:30:15, from 00:1a:2b:3c:4d:5e.';
+    expect(labels.hide(text)).toBe(text);
+    expect(labels.count()).toBe(0);
+  });
+
+  it('hides a name that is known with its domain where it is written without it', () => {
+    const labels = createLabels();
+    labels.know('HOST', 'web-01.corp.example.com');
+    labels.know('USER', 'CORP\\maria');
+    labels.know('USER', 'jose@corp.example.com');
+    expect(labels.hide('Maria and jose entered WEB-01, and then web-01.corp.example.com.')).toBe(
+      'USER-1 and USER-2 entered HOST-1, and then HOST-1.',
+    );
+    expect(labels.hide('It was ACME\\jose.')).toBe('It was USER-2.');
+    // The name that comes back is the whole one.
+    expect(labels.show('HOST-1, USER-1, USER-2')).toBe(
+      'web-01.corp.example.com, CORP\\maria, jose@corp.example.com',
+    );
+  });
+
+  it('takes a name that is known as it is before the short one of another', () => {
+    const labels = createLabels();
+    labels.know('HOST', 'db.corp.example.com');
+    labels.know('HOST', 'db');
+    expect(labels.of('HOST', 'db')).toBe('HOST-1');
+    expect(labels.hide('db and db.corp.example.com')).toBe('HOST-1 and HOST-2');
+  });
+
+  it('makes no short name of an address, of a number or of a mail that somebody wrote', () => {
+    const labels = createLabels();
+    labels.know('HOST', '10.0.0.5');
+    labels.know('HOST', '10.example.com');
+    expect(
+      labels.hide('In 10 minutes root@10.9.8.7 found the root of it, and info@acme.pe has info'),
+    ).toBe('In 10 minutes USER-1 found the root of it, and USER-2 has info');
+  });
+
   it('reads no pattern in a name', () => {
     const labels = createLabels();
     labels.know('USER', 'x.*y');

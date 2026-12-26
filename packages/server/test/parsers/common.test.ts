@@ -85,6 +85,35 @@ describe('sanitizeLine and truncate', () => {
   });
 });
 
+describe('buildEvent', () => {
+  it('leaves no null character in an event, wherever a parser found one', () => {
+    // A parser that decodes something, as the query of a web request, can make one out of a
+    // line that had none. PostgreSQL refuses the event, and a refused event is never evaluated.
+    const result = buildEvent({
+      ts: Date.UTC(2026, 9, 21),
+      source: 'syslog',
+      host: 'h\u0000ost',
+      logsources: [],
+      category: 'web',
+      action: 'http_request',
+      outcome: 'success',
+      user: 'a\u0000na',
+      message: 'm\u0000',
+      fields: { decoded: 'q=1\u0000', number: 7, 'another.one': '\u0000\u0000' },
+    });
+    if (!result.ok) throw new Error('rejected');
+    expect(JSON.stringify(result.event)).not.toContain('\\u0000');
+    expect(result.event).toMatchObject({
+      host: 'h\uFFFDost',
+      user: 'a\uFFFDna',
+      message: 'm\uFFFD',
+      fields: { decoded: 'q=1\uFFFD', number: 7, 'another.one': '\uFFFD\uFFFD' },
+    });
+    expect(result.event.fields['host.name']).toBe('h\uFFFDost');
+    expect(result.event.fields['user.name']).toBe('a\uFFFDna');
+  });
+});
+
 describe('time helpers', () => {
   const received = new Date('2026-10-26T12:00:00Z');
 

@@ -513,7 +513,9 @@ Combined format: `$remote_addr - $remote_user [$time_local] "$request" $status $
 - `action`: `http_request`, or `http_malformed` when the request line is not `METHOD SP target SP HTTP/x` (scanners send TLS handshakes and garbage to HTTP ports; keep them).
 - `outcome`: `success` for status < 400, `failure` for ≥ 400.
 - Sigma fields keep the raw, URL-encoded text (SigmaHQ rules list encoded variants themselves). `cs-uri-query` excludes the leading `?`. `-` means absent (omit the field).
-- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it.
+- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it. A null character in it is U+FFFD, since PostgreSQL stores none.
+- `$remote_user` is whatever the client wrote in its `Authorization: Basic` header, with its spaces and brackets: it is all that there is between the identity and the time, and the time is the first text between brackets that has the quote of the request right after it.
+- A line longer than `MAX_LINE_LENGTH` is read up to the cut and marked `log.flags: truncated`, as an event of Sysmon for Linux is (§4.7): the fields that arrived whole and what there is of the text that the cut fell in. A request without a status has `outcome: unknown`.
 
 ### 4.3 Demo data scenarios (`packages/loggen`)
 
@@ -833,11 +835,11 @@ and_expr   := not_expr ( "and" not_expr )*
 not_expr   := "not" not_expr | primary
 primary    := "(" or_expr ")" | quantifier | identifier
 quantifier := ( "1" | "any" | "all" ) "of" ( pattern | "them" )
-identifier := [A-Za-z0-9_]+
+identifier := [A-Za-z0-9_-]+
 pattern    := identifier characters plus "*" wildcards
 ```
 
-Keywords are case-insensitive. `them` means every search identifier except those starting with `_`. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
+Keywords are case-insensitive. `them` means every search identifier except those starting with `_`, and a pattern takes one of those only when it starts with `_` itself. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
 
 ### 5.5 Unsupported features
 
@@ -852,6 +854,8 @@ The patterns of `|re` run on what an attacker writes. They have the syntax of RE
 - **Looked for.** While a text is read there is one bit for each place, that says whether a match can be there. With each character all the bits go on to the places that come after, and those that do not take that character are put out. When one of the last places is lit there is a match. It is the automaton of Glushkov, followed in the bits of a number.
 
 What it does for each character is the same with any text: `work` in the code, some operations for each 32 places and for each jump between places that are not next to each other. An expression can ask for 4,000 at most, and so can all those of a rule that is written in the dashboard (§5.12). The rule of SigmaHQ that asks for most asks for 295.
+
+What it keeps in memory is counted too: `size`, the numbers of its tables and of the ranges of its classes. An expression can keep 60,000, and so can all those of a rule of the dashboard; those of the rule of SigmaHQ that keeps most keep 2,004. A class of 25,000 characters that are not next to each other asks for 9 and kept 2.7 MB (S25-S30 review). The scripts of Unicode have the names that RE2 has for them (`\p{Greek}`, not `\p{Grek}`), and all of them are read in one pass.
 
 The worst line of 8,192 characters that was found for each expression, on the machine where it was written, with RE2 (`re2-wasm`, the engine until S30c) and now:
 
@@ -870,7 +874,7 @@ The rest is so that few expressions look at few texts:
 - Every field value is cut at 8,192 characters before matching (`message` is already truncated at ingest).
 - An expression looks only where it can match: the texts that every match of it has are read from its tree (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from it asks for nothing.
 - Patterns are lower-cased when they are compiled, and the values of an event once for all the rules.
-- Simple wildcard patterns are `startsWith`, `endsWith`, `includes` or an equality, and not expressions.
+- Simple wildcard patterns are `startsWith`, `endsWith`, `includes` or an equality, and not expressions. A part with `?` is looked for where its longest run of text is and, when that is in many places where the part is not, with one bit for each of its places, so a value is read once (S25-S30 review).
 
 `test/detection/regex.test.ts` compares it with RE2 itself (S30c-02).
 
@@ -961,7 +965,7 @@ A rule finds nothing when no log of the kind that it asks for arrives, and nothi
 | `web_access`, `fortigate`, `m365` | The access log of nginx and Apache, a FortiGate, Microsoft 365 |
 
 - **What is written down.** Of each event that is accepted, the logsources of the rules that it has, with its feed: `windows_sysmon windows||dns_query` (`detection/arrivals.ts`). They are kept for each stream with the last day that something like it arrived (`ingest_streams.arrivals`, §8.1), once a day each. The logsources of the event itself are not kept: a line can say that it is of any program, and the rules ask for 81.
-- **When a rule has something to look at.** Somebody who has sent anything in the last 7 days has sent a log of its kind in the last 30. Some kinds are rare, and a laptop that has been off for a week sees nothing. A correlation that counts needs one of its rules to have logs, and one that waits for all of them to match, all.
+- **When a rule has something to look at.** Somebody who has sent anything in the last 7 days has sent a log of its kind in the last 30. Some kinds are rare, and a laptop that has been off for a week sees nothing. A correlation that counts needs one of its rules to have logs, one that waits for all of them to match, all, and one that waits for some of them (`temporal` with `gte: 2`), that many.
 - **Logs that come only when something is wrong.** The rules for an antivirus look at the threats that Microsoft Defender found. They are ready when its log arrives, which has something every day, and not when it finds the first one.
 - **What it does not say.** That something arrives is not that all of it does: a configuration of Sysmon that leaves out a folder sends processes all the same.
 - **By hand.** What somebody uploads and what the command line reads counts, because the rules look at it. It is of no machine, and the page says so.
@@ -981,7 +985,7 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its field names go in another table, which goes away with it. Each pause of whoever writes leaves nothing behind.
 
-**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295.
+**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character and keep 60,000 numbers in memory. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295. A text can say 30,000 values once its aliases are read, as many as it could write one by one: an alias of YAML is a few characters that stand for a whole list (S25-S30 review).
 
 **Keeping one.**
 
@@ -992,7 +996,7 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 - Deleting a rule ends its exceptions and forgets its state and its last hunt. Its alerts stay, with the author and the licence that they had.
 - The changes go one at a time in the server. If the database stops answering right after one, the engine cannot read it: the answer is `503`, the change is stored all the same, and the pipeline reads it before its next batch.
 
-**Next to the rules of the repository.** `addRules` makes a new rule set from the one that was compiled at startup and the own rules, which takes 9 ms with one and 255 ms with the 500 that there can be. When a version of Ámbar brings a rule with the id of an own one, the own one is the one that runs. A name that two rules have is that of the repository. A rule that could run and cannot any more, because a newer version of Ámbar came with other rules, stays: the list shows it as one that does not run, and the log names it.
+**Next to the rules of the repository.** `addRules` makes a new rule set from the one that was compiled at startup and the own rules, which takes 9 ms with one and 255 ms with the 500 that there can be. What the own rules look for is in an index of their own, over that of the repository, which goes away with them. When a version of Ámbar brings a rule with the id of an own one, the own one is the one that runs. A name that two rules have is that of the repository. A rule that could run and cannot any more, because a newer version of Ámbar came with other rules, stays: the list shows it as one that does not run, and the log names it.
 
 **Correlations.** An own correlation can count what any rule finds. The rules that it refers to raise no alerts of their own only while it is on (D-010 with S30-05), because it was somebody here who decided it, and turning it off leaves everything as it was.
 
@@ -1057,7 +1061,7 @@ Semantics:
 - Chaining: when a referenced correlation fires, that firing counts as one match for the outer correlation, at the time of its last contributing event and with the group-by values of its group. The inner rule's `group-by` must contain every field of the outer `group-by`. Evaluate correlations in dependency order.
 - `group-by` values come from `fields`; an event missing a group-by field does not take part in that correlation. Group key format: `field=value` pairs joined by `,` in the declared order.
 - `timespan`: integer plus `s`, `m`, `h` or `d`.
-- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below).
+- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below). An event that several of the listed rules match is one match for a group, here and in every type but the temporal ones, which ask which rules matched.
 - `value_count`: number of distinct values of `condition.field` within the window. Several fields count as one value, all of them together.
 - `value_sum`, `value_avg`, `value_median` and `value_percentile` (S24): of the numbers in `condition.field`. `condition.percentile` is 0 to 100, and the median is the percentile 50; between two numbers it takes the part of the way, as PostgreSQL's `percentile_cont` does. A number is a decimal one, with a sign, a fraction or an exponent; a match whose field says something else does not take part.
 - `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order. With a `condition`, it is about how many different rules did (S24), and `temporal_ordered` counts the steps of the longest run that is in order.
@@ -1182,7 +1186,7 @@ A monitor watches Centinela's own inputs instead of events and raises `system` a
 
 A silence cannot be measured in event time, so monitors run on the wall clock: the server runs them every minute, one run at a time, and stops them before it closes. They are outside the detection engine and outside its determinism guarantee (§6), and tests run them with an injected clock.
 
-A monitor must not take Centinela's own absence for a host's. While Centinela is stopped, its database is down or its machine is suspended, hosts cannot deliver: their shippers keep the logs and try again, Fluent Bit after a wait that grows to 2,000 seconds (its `scheduler.cap`). So the runner raises nothing until its runs have followed each other for 45 minutes (`MONITOR_GRACE_MS`), counted from when it starts, and again from a gap of more than five minutes between two runs (a suspended machine, a clock that jumped ahead) and from a run that fails (the database did not answer, so ingest did not either). A clock set back adds nothing to the wait and takes nothing away. After the wait a host that has still not delivered is silent, and its alert's first sighting is still its last signal. Only `centinela-records-changed` does not wait (S41): nobody takes a changed log for a server that was off. A silent-host alert can therefore come up to 45 minutes after a restart; the hosts page shows the status at once.
+A monitor must not take Centinela's own absence for a host's. While Centinela is stopped, its database is down or its machine is suspended, hosts cannot deliver: their shippers keep the logs and try again, Fluent Bit after a wait that grows to 2,000 seconds (its `scheduler.cap`). So the runner raises nothing until its runs have followed each other for 45 minutes (`MONITOR_GRACE_MS`), counted from when it starts, and again from a gap of more than five minutes between two runs (a suspended machine, a clock that jumped ahead) and from a run that fails (the database did not answer, so ingest did not either). A clock set back adds nothing to the wait and takes nothing away. After the wait a host that has still not delivered is silent, and its alert's first sighting is still its last signal. Three do not wait (S41): `centinela-records-changed`, because nobody takes a changed log for a server that was off, and `centinela-disk-full` and `centinela-token-spent`, because what arrives meanwhile is not taken. A silent-host alert can therefore come up to 45 minutes after a restart; the hosts page shows the status at once.
 
 `centinela-host-silent` (medium, T1685 Disable or Modify Tools, tactic `defense-impairment`): a host whose last signal (§8.3) is older than its limit is silent, and gets one alert with dedup key `centinela-host-silent|<host>`, first sighting the last signal and last sighting the run that raised it. While the host stays silent no other alert is raised: a run skips a host whose newest alert's last sighting is at or after the host's last signal. Once the host is back and goes quiet again, the new silence starts after that and raises again: a new alert, or one more count on the open one when the host was back for less than the suppression window (§7). A host with no limit is never silent, and one added but never heard from is waiting, not silent.
 
@@ -1223,7 +1227,9 @@ A case is what somebody works on: alerts that belong together, one person who ha
 
 **What it does to its alerts.** An alert is in one case at most. Those that were new when they came into a case are acknowledged, because somebody has them now. Closing a case closes the ones that are still open, with the same resolution, and with what the case says as their note when they have none. Nothing else changes them: whoever works on a case goes on triaging its alerts one by one, and opening it again leaves them closed.
 
-**What is near.** For an alert, or for the alerts of a case, Ámbar offers the open alerts of no case that name the same host, user or address, from a day before the first until a day after the last, those of the highest level first and 50 at most. The accounts that every machine has bring nobody near (§7.2). They are only offered: nothing goes into a case by itself.
+**One that was opened by mistake** can end as that (`mistake`), when it has no alerts: twice the same case, or one that was for nothing. It is still in the list and in what was done, and it does not count in how long cases take nor in the summary of a week, which would show it beside the real one with the same name (S54).
+
+**What is near.** For an alert, or for the alerts of a case, Ámbar offers the open alerts of no case that name the same host, user or address, from a day before the first until a day after the last, those of the highest level first and 50 at most. The accounts that every machine has bring nobody near (§7.2). They are only offered: nothing goes into a case by itself. The ones that somebody closed as a true positive and are in no case are offered too, because closing an attack is how it used to get lost. For anything else, a case looks for open alerts by the name of a host, a user or an address, also when it has none yet, and the ones that are ticked in the list go into a new case or into one that is open (S54).
 
 **What was done.** Each change adds an entry with who did it and when: opened, a comment, alerts brought or taken out, another owner, another title, closed, opened again. No entry is changed or deleted, not even by whoever wrote it. The page of a case puts them among its alerts, each of these at the time when it happened, so that what happened and what was done are read as one thing.
 
@@ -1246,6 +1252,8 @@ A destination is a place where Ámbar tells people about new alerts and cases: a
 3. It makes one message of what waits and stores it, in the same transaction that takes the notices out. What it says does not change after that, however many times it is tried.
 4. It sends the message with no transaction open, and writes down that it went out, or why not and when to try again: after 30 seconds, 1, 2, 5, 10 and 20 minutes, and then every half an hour until it works. A destination that asks to wait is not asked before that.
 
+**Whether it works.** `worked_at` says when a destination last took something, a message or a test, with the address and the credentials that it has now: another address or another password takes it away. Until then the dashboard says that it is not tried yet, and the first step of telling somebody is not done. A test that fails counts as failing, like a message (S54).
+
 One destination has one message on its way at a time, which a row lock and a time that is written before sending see to, also with two servers. If a server stops between sending a message and writing it down, the message goes out again: a webhook knows it by its id, and for a chat it is better twice than never.
 
 **When it is not taken as it is.** After three refusals of one message, the destination gets only that there is something new in Ámbar, so that one message that a service does not like does not hold back the ones behind it. Whoever turns a destination off forgets what waited for it, and one that fails for an hour raises an alert (§7.1).
@@ -1266,7 +1274,9 @@ The body is `{ type, timestamp, data }`, with `type` one of `alerts.new`, `cases
 
 Two pages for people who do not work in the dashboard (`packages/shared/src/reports.ts`, `packages/server/src/reports/`, [decisions/S35.md](decisions/S35.md)). Both are made when somebody opens them, from what there is at that moment, and say when that was. Nothing of them is stored. They are printed, or saved as PDF, with the browser.
 
-**The report of a case.** What happened and how it ended, who it was about, what each rule found and what people did, in the order in which it happened. The alerts of one rule are one thing, with what the rule means in words for somebody who does not know it (the summary of its playbook, S7), who wrote the rule and under which license, the first two of its events and the last one as they were written, and how many more there are.
+**The report of a case.** What happened and how it ended, who it was about, what each rule found and what people did, in the order in which it happened. The alerts of one rule are one thing, with what the rule means in words for somebody who does not know it (the summary of its playbook, S7), the first two of its events and the last one as they were written, and how many more there are. While the case is open the summary says what is known: how many alerts, about which hosts, since when, and the most severe (S54).
+
+**Who wrote the rules**, and under which license, is together at the end of both reports, a line for each rule (DRL 1.1). Whoever hands one over can write some lines of their own over it, which are printed and stored nowhere (S54).
 
 **The evidence.** Every event of the alerts of the case in one file, a line each and in the order in which they happened, written as in the archive (§8.8). An alert keeps 100 of its events at most (§7), and these stay in the server when their day leaves (§8.5), so a case has its evidence for as long as it exists. The report says how many events the file has, its size and its SHA-256: who receives both can check that the file is the one that the report is about. The file is read twice, once to know what it is and once to send it, and when the two do not agree the connection is cut before its end. Who took it, and its SHA-256, are in the audit log.
 
@@ -1279,7 +1289,7 @@ Two pages for people who do not work in the dashboard (`packages/shared/src/repo
 - Each exception that somebody added, with its reason, who added it and until when: it hides something on purpose, and somebody else than who wrote it should see it.
 - What waits now: alerts that nobody has looked at, cases that nobody has, hosts that went silent. Only until a week after it ended.
 
-The week that goes on has its numbers until now, and is not compared with the one before. A destination of the notifications can get this summary on Mondays (§7.4).
+Without a week in the address it is the last one that is over or, when no alert was raised in that one, the one that goes on (S54). The week that goes on has its numbers until now, and is not compared with the one before. A destination of the notifications can get this summary on Mondays (§7.4).
 
 ### 7.6 Tasks and actions (S36)
 
@@ -1324,7 +1334,7 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 
 **What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
 
-**What can be wrong**, in the order in which it is said. While one of the first seven lasts something is lost, or the alerts come late, and the Overview says it above what needs attention:
+**What can be wrong**, in the order in which it is said. While one of the first seven lasts something is lost, or the alerts come late, and the Overview says it above what needs attention. It says the same when nobody can be told of them (`notices_stuck`, S54):
 
 | Code | What it is |
 | --- | --- |
@@ -1338,7 +1348,7 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 | `hosts_silent` | hosts past their limit (§8.3) |
 | `hosts_late` | the newest event of the last call of a host says more than fifteen minutes before it came, or after |
 | `connectors_failing` | a connector that is on and has read nothing for ten minutes, because it cannot |
-| `notices_stuck` | a destination of the notifications that fails, for ten minutes |
+| `notices_stuck` | a destination of the notifications that fails: at once, or after two minutes when it worked before and what stops it can pass by itself, as a service that is busy (S54) |
 | `archive_stuck` | the archive of events that cannot write, for ten minutes |
 | `copies_failing` | the last copy of the database (§8.18) is not good, with why, or nobody has tried to take one for 36 hours. Where there has never been one nothing broke, and the page says that there is none |
 
@@ -1382,7 +1392,7 @@ What happened in a case and what was done about it, in three short paragraphs fo
 **What it is told.** Sentences that Ámbar makes of what it knows (`facts.ts`), in the language of whoever asks, who has to read them (`words.ts`): when the case was opened and how it ended; each rule, 20 at most, with its level, its times, how many alerts, its techniques and what it means; who it is about, with how much each one matters, in which network and country an address is and in which lists of threats; and the last 60 things that people did. No line of a log is in it.
 
 - **Nobody is called by their name.** Each host, account, address and person has a label in its place: `HOST-1`, `USER-2`, `IP-1`, `PERSON-1` (`labels.ts`). The names are put back in what comes back, here.
-- **What people wrote is not there**, unless whoever asks for it says so: the title, the comments, the notes, the reasons and what a rule of the organization says. What that rule is called is always there, and so are the names of the actions and of the lists of threats, because without them nobody knows what happened. In all of it the names that Ámbar knows have their labels too, with the rest of the domain that goes with them, and so do the addresses, of the network and of mail, that no alert names. A name that no alert has stays as it is.
+- **What people wrote is not there**, unless whoever asks for it says so: the title, the comments, the notes, the reasons and what a rule of the organization says. What that rule is called is always there, and so are the names of the actions and of the lists of threats, because without them nobody knows what happened. All of it is told as it is seen, in one line and without the letters that no page shows. In it the names that Ámbar knows have their labels too, with the rest of the domain that goes with them and without the one that they are known with, and so do the addresses, of the network and of mail, that no alert names, however they are written. A name that no alert has stays as it is.
 - **What somebody else wrote is between «»**, which it cannot close, and the instructions say that it is information and never an order. Whoever attacks could still write something for an AI in a comment that somebody copies from a log. What comes of it is a text, which does nothing and says that an AI wrote it.
 
 **First it is seen.** `GET /api/cases/:id/summary` answers with the instructions and the facts, letter by letter, and their SHA-256. `POST` sends them only when they are still those, and with `409` when the case is another one meanwhile. A key of a program cannot ask for it, since nobody would have seen what leaves.
@@ -1804,7 +1814,7 @@ A value is written in one way (`read-value.ts`): an address as RFC 5952 says, a 
 - **Bringing a file.** It travels to a table of its own with `COPY`, and one transaction writes what is new, what the file says differently and, with `replace`, takes out what it does not have. What stays the same is not written. Without `apply` the transaction is undone at the end, so what it says that it would do is what it does.
 - **Limits.** 100 lists, 2 million indicators in all of them and 150 MB in a file.
 - **What is compared:** what is in a list that is on, whose own date has not passed, when the list was brought less than `days` ago.
-- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile.
+- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile. The same when one that was past its date is brought again or given more days, and when an indicator that was past a date of its own comes with another one.
 - **Deleting one** takes its indicators with it. The events that had something of it still say so.
 
 ### 8.13 Accounts and sessions (S32, migration 022)
@@ -1849,7 +1859,7 @@ CREATE TABLE cases (
   owner_id uuid,                                   -- of an account; null when nobody has it
   opened_at timestamptz NOT NULL, opened_by text NOT NULL,
   closed_at timestamptz, closed_by text,           -- these four together, or none of them
-  resolution text, summary text,
+  resolution text, summary text,                   -- also mistake, without alerts (S54, 033)
   updated_at timestamptz NOT NULL
 );
 CREATE TABLE case_alerts (
@@ -1881,6 +1891,7 @@ CREATE TABLE destinations (
   enabled boolean NOT NULL,
   summary_day date,                                -- the last one whose summary was made
   last_sent_at timestamptz,
+  worked_at timestamptz,                           -- what it has works (S54, migration 033)
   failing_since timestamptz, failures integer NOT NULL,
   error_code text, error_status integer, error_at timestamptz,
   next_attempt_at timestamptz,                     -- nobody sends to it before this
@@ -2019,8 +2030,8 @@ CREATE TABLE record_links (
 - **With the change, or not at all.** The row, its link and the change that it is about are of one transaction. The types ask for its client, and `recordAudit` fails outside `withTransaction`. An upload is the only thing that takes several, and it is written down before the first one.
 - **One after another.** Each link needs the one before it, so whoever writes one has a lock until the commit. `leaveForTheEnd` keeps that for the last moment of the transaction: nobody waits for more than a commit, and two transactions cannot wait for each other.
 - **What a version without links wrote** gets them when the first link is written, in the order of its times. It is sealed as it was at that moment, and the page says since when.
-- **Looking at it** goes over every link, once a day and when an administrator asks. It finds rows that say something else, rows and links that are gone, and rows without a link. Each minute the server also looks whether the last link that it saw is still there, because a chain cut at its end is a good chain. After each look the log of the server has the number and the seal of the last link, which is a mark outside of the database. Two hundred thousand links take two and a half seconds, a thousand at a time.
-- **What was found stays there** until an administrator takes note of it with a reason. That is an entry more (`audit.accept`), with which links and rows it is about, and a note counts only while its own seal fits. Nothing is sealed again, so what was wrong can always be seen.
+- **Looking at it** goes over every link, once a day and when an administrator asks. It finds rows that say something else, rows and links that are gone, and rows without a link. The row after a link that is gone is said too: its seal was made with that link, so nobody can check it. Each minute the server also looks whether the last link that it saw is still there, because a chain cut at its end is a good chain. After each look the log of the server has the number and the seal of the last link, which is a mark outside of the database. Two hundred thousand links take two and a half seconds, a thousand at a time.
+- **What was found stays there** until an administrator takes note of it with a reason. That is an entry more (`audit.accept`), with which links and rows it is about and a mark of what they said then. A note counts only while its own seal fits, and what it says of entries that are there only while they say the same: when one of them changes again, they are said again. Nothing is sealed again, so what was wrong can always be seen.
 - **Another `SESSION_SECRET`** needs the one before, once, in `SESSION_SECRET_PREVIOUS`: when the server starts, what fits with the old one is sealed with the new one, and what did not fit still does not (`security/change-secrets.ts`). The same transaction seals again the second factors and the credentials of the destinations and the actions, and `CONNECTOR_SECRET_KEY_PREVIOUS` does it for the connectors.
 
 ### 8.20 Keys for programs (S41, migration 029)
@@ -2108,7 +2119,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | Method and path | Purpose | Main parameters | Response |
 | --- | --- | --- | --- |
 | `GET /api/health` | liveness and database check | — | `{ status, db, version }` |
-| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, steps, ingest, detection, database, disk, copy, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `steps`, `{ host, notices, retention, people }`, are the first steps that are done (S43); `copy`, `{ at, events, bytes }`, is the last good copy of the database (S45), or null; `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
+| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, steps, ingest, detection, database, disk, copy, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `steps`, `{ host, notices, noticesAdded, retention, people }`, are the first steps that are done (S43); `notices` when something got to a destination, and `noticesAdded` when there is one (S54); `copy`, `{ at, events, bytes }`, is the last good copy of the database (S45), or null; `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
 | `GET /api/metrics` | the same for Prometheus (S46, §7.7) | `Authorization: Bearer <METRICS_TOKEN>`; `401` without it, `404` when the server has none | text, version 0.0.4 of its format |
 | `POST /api/ingest` | ingest lines from agents and scripts | query `source`, `host`, `tz`, `ack` (`evaluated`, the default, or `stored`; §6.2); body `text/plain` lines or `application/x-ndjson`, optionally `Content-Encoding: gzip`; `Authorization: Bearer <token>`. `403` outside the token's scope, or when the token already delivers for 1,000 source and host pairs (§8.1); `429` and `503` with `Retry-After` (below) | `IngestSummary` |
 | `POST /api/ingest/upload` | file upload from the dashboard | query `source`, `host`, `tz`; body `text/plain` (≤ 5 MB). No token: requires the dashboard session and the CSRF header (S6), in every environment. Always answers with final counts | `IngestSummary` |
@@ -2136,7 +2147,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/cases/:id/alerts` | bring alerts into it | body `{ alertIds }`; `409` below. Those that are in it already are left as they are | `CaseDetail` |
 | `POST /api/cases/:id/alerts/remove` | take alerts out | body `{ alertIds }`; `409` below | `CaseDetail` |
 | `POST /api/cases/:id/comments` | write what was found or done, also when it is closed | body `{ text }`, 4,000 characters at most | `CaseDetail` |
-| `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary }`; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary }`; `409` below, and for `mistake` when it has alerts | `CaseDetail` |
 | `POST /api/cases/:id/reopen` | open it again | `409` below | `CaseDetail` |
 | `GET /api/cases/:id/summary` | what an AI would be told of it (S37, §7.8) | `lang`; `written` (`true`), also what people wrote; `404` where nobody said with which service | `{ writer: { host, model, inside }, instructions, facts, labels, sha256 }` |
 | `POST /api/cases/:id/summary` | have it write a summary, which stays in the case; not for keys | body `{ lang, written, sha256 }`, of what was seen; `409` below; `429` past 20 an hour; `502` with the code in `path` | `CaseDetail` |
@@ -2186,10 +2197,10 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/auth/setup` | what the sign-in page has to know: whether nobody can enter yet (S43, §12.1), whether somebody has a passkey, and the name of the provider or null | — | `{ needed, passkeys, provider }` |
 | `POST /api/auth/setup` | create the first administrator, and sign in | body `{ code, username, name?, password }`; `403` when the code is not the one of `SETUP_CODE`, counted like a wrong password, and `409` once there is an administrator | `201 SessionInfo` |
 | `POST /api/auth/password` | another password for one's own account (S32) | body `{ current, password }`; `400` with why it is not taken, `409` for the account of the configuration | `SessionInfo`, of a new session |
-| `POST /api/auth/second-factor/draft` | a secret for an authenticator app; keeps nothing (S32) | body `{ password }` | `{ secret, uri, draft }` |
+| `POST /api/auth/second-factor/draft` | a secret for an authenticator app; keeps nothing (S32) | body `{ password, code? }`, with a code of the one that there is when it takes its place | `{ secret, uri, draft }` |
 | `POST /api/auth/second-factor` | turn the second factor on, or change the phone | body `{ draft, code }` | `{ codes }`, ten recovery codes, once |
 | `POST /api/auth/second-factor/off` | turn it off | body `{ password, code }`; `409` where the configuration asks for it | `204` |
-| `POST /api/auth/recovery-codes` | other recovery codes in the place of those of before | body `{ password }` | `{ codes }` |
+| `POST /api/auth/recovery-codes` | other recovery codes in the place of those of before | body `{ password, code }` | `{ codes }` |
 | `GET /api/auth/passkeys` | one's own passkeys (S40, §12.3) | — | `{ items: Passkey[] }`, the newest first |
 | `POST /api/auth/passkeys/draft` | what the browser needs to make one; keeps nothing | body `{ password, code? }`; the code for accounts with the second factor | `{ challenge, user, exclude }` |
 | `POST /api/auth/passkeys` | keep the one that the browser made | body `{ name, credentialId, clientData, authenticatorData, publicKey, algorithm }`; `400` when it is not right or came late, `409` past 10 | `201 Passkey` |
@@ -2327,7 +2338,7 @@ Either way somebody can always enter: the last administrator who can cannot be d
 
 **Signing in.** User name, password and, for an account with a second factor, a code, in one request. Without the code the answer is `401` with `code-needed` in the `path` of its errors, and the dashboard sends the three together. The server keeps nothing in between. A password is always checked, also for a name that nobody has, so that both take the same time and get the same answer.
 
-**The second factor.** Codes of six digits every thirty seconds (TOTP, RFC 6238, SHA-1, a secret of 160 bits), taking the one before and the one after. Each code signs in once. The secret is sealed with AES-256-GCM under a key derived from `SESSION_SECRET` and bound to its account. Ten recovery codes of 80 bits, stored as hashes, each good once. `REQUIRE_SECOND_FACTOR` asks it of `nobody`, `administrators` or `everybody`; whoever does not have it can only turn it on.
+**The second factor.** Codes of six digits every thirty seconds (TOTP, RFC 6238, SHA-1, a secret of 160 bits), taking the one before and the one after. Each code signs in once. The secret is sealed with AES-256-GCM under a key derived from `SESSION_SECRET` and bound to its account. Ten recovery codes of 80 bits, stored as hashes, each good once. Another phone and other recovery codes take the password again and a code of the one that there is, of the app or of recovery: either would be a way in without it. `REQUIRE_SECOND_FACTOR` asks it of `nobody`, `administrators` or `everybody`; whoever does not have it can only turn it on.
 
 **What waits.** `LOGIN_MAX_FAILURES` failures of an address as one account lock the two for `LOGIN_LOCKOUT_MINUTES`, and four times as many as any account lock the address; signing in clears only the first count. An IPv6 client is its /56 network and not its address, here and in every limit per client (S41). Wrong codes are counted for the account, because whoever types them knows its password: after five in a row it waits 15 minutes, twice as long each time up to a day, and a recovery code still works. Tries that come at the same moment are as many as one after another: a code is counted before it is compared, and a password looks at the lock again when its check ends (S32-14).
 

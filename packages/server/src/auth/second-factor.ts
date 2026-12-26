@@ -7,6 +7,8 @@
  *   recovery codes still work, since they need no key, and an administrator can turn it off.
  * - Turning it on takes two requests. The first gives a secret and keeps nothing: the browser
  *   gives it back, sealed, with a code that says that the app has it.
+ * - Another phone, or other recovery codes, take a code of the one that there is, besides the
+ *   password: either of them is a way in without it.
  * - A code signs in once, and neither it nor an earlier one again.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -31,7 +33,12 @@ export const SECOND_FACTORS: SealedColumn = {
   row: ['id'],
   belongsTo: ({ id = '' }) => ownerOf(id),
 };
-const draftOf = (accountId: string) => `centinela:second-factor-draft:v1:${accountId}`;
+/**
+ * A draft is for the first second factor of its account, or to take the place of the one that
+ * there is. The second kind is given for a code of that one, so the first kind does not do it.
+ */
+const draftOf = (accountId: string, replaces: boolean) =>
+  `centinela:second-factor-draft:v1:${accountId}:${replaces ? 'another' : 'first'}`;
 
 function hashRecoveryCode(accountId: string, code: string): Buffer {
   return createHash('sha256').update(`recovery-code:${accountId}:${code}`, 'utf8').digest();
@@ -45,13 +52,14 @@ export type CodeCheck =
 
 export interface SecondFactors {
   /** A new secret for an account. Nothing is kept. */
-  draft(account: Pick<SignInAccount, 'id' | 'username'>): SecondFactorDraft;
+  draft(account: Pick<SignInAccount, 'id' | 'username' | 'secondFactor'>): SecondFactorDraft;
   /**
    * What to keep when `code` is of the app that has the secret of `draft`; undefined when it is
-   * not, or when the draft is of another account or too old.
+   * not, or when the draft is of another account, too old, or was given while the account had no
+   * second factor and now `has` one.
    */
   accept(
-    accountId: string,
+    account: { id: string; has: boolean },
     draft: string,
     code: string,
   ): { sealed: Buffer; step: number } | undefined;
@@ -89,26 +97,25 @@ export function createSecondFactors({
   }
 
   return {
-    draft({ id, username }) {
+    draft({ id, username, secondFactor }) {
       const secret = randomBytes(SECRET_BYTES);
       const until = now() + DRAFT_MS;
+      const owner = draftOf(id, secondFactor !== null);
       return {
         secret: toBase32(secret).replace(/(.{4})(?=.)/g, '$1 '),
         uri: otpauthUri(secret, username),
-        draft: seal(key, `${until}:${secret.toString('base64')}`, draftOf(id)).toString(
-          'base64url',
-        ),
+        draft: seal(key, `${until}:${secret.toString('base64')}`, owner).toString('base64url'),
       };
     },
 
-    accept(accountId, draft, code) {
-      const text = unseal(key, Buffer.from(draft, 'base64url'), draftOf(accountId));
+    accept({ id, has }, draft, code) {
+      const text = unseal(key, Buffer.from(draft, 'base64url'), draftOf(id, has));
       const separator = text?.indexOf(':') ?? -1;
       if (text === undefined || Number(text.slice(0, separator)) < now()) return undefined;
       const secret = text.slice(separator + 1);
       const step = matchingStep(Buffer.from(secret, 'base64'), code.replace(/[\s-]/g, ''), now());
       if (step === undefined) return undefined;
-      return { sealed: seal(key, secret, ownerOf(accountId)), step };
+      return { sealed: seal(key, secret, ownerOf(id)), step };
     },
 
     async check(db, account, typed) {

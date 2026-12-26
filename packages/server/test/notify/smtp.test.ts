@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer as createTlsServer, TLSSocket } from 'node:tls';
 import type { DeliveryErrorCode, EmailSettings } from '@centinela/shared';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { encodedHeader, mailSource, sendMail } from '../../src/notify/smtp.js';
 import { failureFrom } from './failures.js';
 
@@ -250,6 +250,8 @@ describe('a server that says no', () => {
     [{ 'RCPT TO:<luis': '550 no' }, 'gone', 550],
     [{ 'RCPT TO:<ana': '554 5.7.1 Relay access denied' }, 'not_allowed', 554],
     [{ '.': '552 5.2.3 Message too big' }, 'refused', 552],
+    // The filter of the server, once it has read the mail: it is not the password.
+    [{ '.': '554 5.7.1 Message rejected as spam' }, 'refused', 554],
     [{ '.': '421 4.3.0 Try again later' }, 'busy', 421],
   ])('is understood: %o', async (answers, code, status) => {
     const server = await start('tls', { answers });
@@ -266,6 +268,33 @@ describe('a server that says no', () => {
     const nobody = await start('tls');
     nobody.close();
     expect((await failureFrom(send(nobody))).code).toBe('unreachable');
+  });
+
+  it('that never begins TLS is not left with a connection that nobody closes', async () => {
+    // It takes the connection and says nothing: no greeting, and no answer to the handshake.
+    const sockets = new Set<Socket>();
+    const mute = createServer((socket) => {
+      sockets.add(socket);
+      socket.on('error', () => undefined).on('data', () => undefined);
+      socket.on('close', () => sockets.delete(socket));
+    });
+    await new Promise<void>((resolve) => mute.listen(0, '127.0.0.1', resolve));
+    const { port } = mute.address() as AddressInfo;
+    const running: Running = {
+      port,
+      heard: [],
+      close: () => {
+        for (const socket of sockets) socket.destroy();
+        mute.close();
+      },
+    };
+    open.push(running);
+    for (const security of ['tls', 'starttls'] as const) {
+      const failure = await failureFrom(send(running, { security }, 300));
+      expect(failure.code).toBe('unreachable');
+    }
+    // A destination that fails is tried again without end, and each try would leave one more.
+    await vi.waitFor(() => expect(sockets.size).toBe(0), { timeout: 5_000 });
   });
 
   it('that wants another way to sign in gets no password', async () => {

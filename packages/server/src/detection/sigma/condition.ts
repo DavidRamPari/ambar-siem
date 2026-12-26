@@ -10,6 +10,8 @@
  *
  * Keywords are case-insensitive; identifiers are not. Quantifiers are resolved against the
  * rule's search identifiers when the condition is parsed, so evaluation is a plain tree.
+ * `them` and the patterns leave out the identifiers that start with `_`; a pattern that
+ * starts with `_` itself takes them.
  */
 import { UnsupportedRuleError } from '../errors.js';
 
@@ -25,7 +27,8 @@ type Token =
   /** An identifier, pattern or keyword; `lower` is used to recognize keywords. */
   | { kind: 'word'; text: string; lower: string };
 
-const WORD_CHAR = /[A-Za-z0-9_*]/;
+/** What an identifier has in pySigma, which the specification leaves open, and `*` for patterns. */
+const WORD_CHAR = /[A-Za-z0-9_*-]/;
 
 export function tokenizeCondition(text: string): Token[] {
   const tokens: Token[] = [];
@@ -135,10 +138,14 @@ export function parseCondition(text: string, identifiers: readonly string[]): Co
       return fail(`expected a pattern or "them" after "${quantifier} of"`);
     }
     pos += 1;
-    const names =
-      target.lower === 'them'
-        ? identifiers.filter((name) => !name.startsWith('_'))
-        : identifiers.filter((name) => identifierPatternMatches(target.text, name));
+    // A pattern is `them` restricted to what it matches, so it leaves out the identifiers that
+    // start with `_` as well, unless it starts with `_` itself and asks for them (as pySigma).
+    const hidden = target.lower === 'them' || !target.text.startsWith('_');
+    const names = identifiers.filter(
+      (name) =>
+        !(hidden && name.startsWith('_')) &&
+        (target.lower === 'them' || identifierPatternMatches(target.text, name)),
+    );
     if (names.length === 0) {
       throw new UnsupportedRuleError('condition:empty-quantifier', target.text);
     }
