@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se registró un protocol handler de Windows llamado \"rogue\" cuyo CLSID es {026CC6D7-34B2-33D5-B551-CA31EB6CE345}. Microsoft documentó este valor exacto en la actividad post-compromiso de Forest Blizzard, por lo que la alerta indica un compromiso probable.",
       "what_it_detects": "Un evento registry_set en el que TargetObject contiene \\PROTOCOLS\\Handler\\rogue\\CLSID y Details es exactamente {026CC6D7-34B2-33D5-B551-CA31EB6CE345}. Un valor así crea un controlador de protocolo personalizado que carga el objeto COM indicado.",
-      "why_it_matters": "Microsoft describe este controlador como parte de la herramienta que Forest Blizzard usa tras comprometer un equipo, en la que explota el Print Spooler para robar credenciales. Registrar handlers COM hace que código del atacante se cargue en procesos legítimos, lo que da persistencia y puede dar privilegios elevados (T1547.001).",
+      "why_it_matters": "Microsoft describe este controlador como parte de la herramienta que Forest Blizzard usa tras comprometer un equipo, en la que explota el Print Spooler para robar credenciales. El exploit usa este controlador para que el Print Spooler cargue la DLL del atacante (wayzgoose.dll) con permisos SYSTEM; la regla lo etiqueta como T1547.001.",
       "triage_steps": [
         "Revisar TargetObject, Details, Image y User del evento. Anotar qué proceso escribió la clave y con qué cuenta lo hizo.",
         "Consultar HKCR\\CLSID\\{026CC6D7-34B2-33D5-B551-CA31EB6CE345}\\InprocServer32 para ubicar la DLL registrada. Obtener su hash, ruta, firma y fecha de creación.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "A Windows protocol handler named \"rogue\" was registered with CLSID {026CC6D7-34B2-33D5-B551-CA31EB6CE345}. Microsoft reported this exact value in Forest Blizzard post-compromise activity, so the alert points to likely compromise.",
       "what_it_detects": "A registry_set event where TargetObject contains \\PROTOCOLS\\Handler\\rogue\\CLSID and Details is exactly {026CC6D7-34B2-33D5-B551-CA31EB6CE345}. Such a value creates a custom protocol handler that loads the given COM object.",
-      "why_it_matters": "Microsoft describes this handler as part of a Forest Blizzard post-compromise tool that exploits Print Spooler to steal credentials. Registering COM handlers makes attacker code load inside legitimate processes, giving persistence and possibly elevated privileges (T1547.001).",
+      "why_it_matters": "Microsoft describes this handler as part of a Forest Blizzard post-compromise tool that exploits Print Spooler to steal credentials. The exploit uses this handler to make Print Spooler load the attacker's DLL (wayzgoose.dll) with SYSTEM permissions; the rule tags it T1547.001.",
       "triage_steps": [
         "Review TargetObject, Details, Image and User in the event. Note which process wrote the key and which account it ran as.",
         "Check HKCR\\CLSID\\{026CC6D7-34B2-33D5-B551-CA31EB6CE345}\\InprocServer32 to find the registered DLL. Collect its hash, path, signature and creation time.",

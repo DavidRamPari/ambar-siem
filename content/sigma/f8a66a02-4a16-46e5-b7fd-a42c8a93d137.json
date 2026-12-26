@@ -28,7 +28,7 @@
         "Ubique el reporte de WER o el volcado de memoria (C:\\ProgramData\\Microsoft\\Windows\\WER) y consérvelo para analizarlo."
       ],
       "false_positives": [
-        "Origen conocido no definido por la regla (Unknown).",
+        "La regla no indica ninguno conocido (Unknown).",
         "Pruebas de penetración o escáneres de vulnerabilidades autorizados que validan CVE-2026-41089.",
         "Fallas por actualizaciones defectuosas o archivos del sistema dañados en netlogon.dll. Compare ModuleVersion con la de otros DC."
       ],

@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el árbol de procesos y el historial de paquetes antes de actuar. Registre los nombres y versiones de los paquetes.",
-        "Aísle el host o deshabilite el runner de CI. Luego elimine de GitHub los runners self-hosted, workflows o repositorios no autorizados.",
+        "Aísle el host o deshabilite el runner de CI. Luego, después de preservar evidencia, elimine de GitHub los runners self-hosted, workflows o repositorios no autorizados.",
         "Revoque y rote los tokens de npm, GitHub, la nube y CI a los que tenían acceso el host o el usuario. Revise las publicaciones recientes de las cuentas de mantenedores afectadas.",
         "Elimine las versiones infectadas, fije versiones confiables y limpie la caché de npm. Reconstruya el runner o la estación a partir de una imagen confiable.",
         "Busque los mismos indicadores y versiones de paquetes en el resto de la flota y en otros pipelines."
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Confirm malicious activity from the process tree and package history before acting. Record the package names and versions.",
-        "Isolate the host or disable the CI runner, then remove any rogue self-hosted runners, workflows or repositories from GitHub.",
+        "Isolate the host or disable the CI runner, then, after preserving evidence, remove any rogue self-hosted runners, workflows or repositories from GitHub.",
         "Revoke and rotate npm, GitHub, cloud and CI tokens that the host or user could reach. Review recent package publishes from affected maintainer accounts.",
         "Remove the infected package versions, pin known-good versions and clear npm caches. Rebuild the runner or workstation from a trusted image.",
         "Search the rest of the fleet and other pipelines for the same indicators and package versions."

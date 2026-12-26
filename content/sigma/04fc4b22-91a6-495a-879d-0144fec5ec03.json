@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Valide con el usuario y el dueño del servidor si la ejecución fue legítima antes de actuar.",
-        "Si se confirma la actividad maliciosa, aísle el endpoint y bloquee el dominio o la IP del servidor WebDAV en el proxy y el firewall.",
-        "Preserve el binario remoto, el archivo .url o .lnk y la memoria del proceso para análisis forense.",
+        "Si se confirma la actividad maliciosa, capture la memoria del proceso y una copia del binario remoto si es posible; después aísle el endpoint y bloquee el dominio o la IP del servidor WebDAV en el proxy y el firewall.",
+        "Preserve el archivo .url o .lnk para análisis forense.",
         "Elimine los artefactos y la persistencia encontrados, y restablezca las credenciales del usuario si se ejecutó un payload.",
         "Aplique el parche y deshabilite el servicio WebClient donde no se use WebDAV."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Before acting, check with the user and the server owner whether the execution was legitimate.",
-        "If it is confirmed malicious, isolate the endpoint and block the WebDAV server's domain or IP at the proxy and firewall.",
-        "Preserve the remote binary, the .url or .lnk file and the process memory for forensics.",
+        "If it is confirmed malicious, capture the process memory and a copy of the remote binary if possible; then isolate the endpoint and block the WebDAV server's domain or IP at the proxy and firewall.",
+        "Preserve the .url or .lnk file for forensics.",
         "Remove any artifacts and persistence you found, and reset the user's credentials if a payload ran.",
         "Apply the patch, and disable the WebClient service wherever WebDAV is not needed."
       ],

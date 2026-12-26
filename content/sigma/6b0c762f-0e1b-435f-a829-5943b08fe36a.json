@@ -35,7 +35,7 @@
         "Confirme el proceso que consultó y la evidencia de infección antes de actuar; documente los hallazgos.",
         "Aísle el endpoint mediante EDR y bloquee los dominios e IP resueltas en DNS, proxy y firewall.",
         "Considere comprometidas las credenciales y sesiones del equipo: restablezca contraseñas, revoque tokens y sesiones y exija MFA.",
-        "Elimine el malware y su persistencia o reinstale el equipo; conserve muestras y hashes para threat intel.",
+        "Conserve muestras y hashes para threat intel, y después elimine el malware y su persistencia o reinstale el equipo.",
         "Restaure el equipo y monitoree DNS y las cuentas del usuario ante nueva actividad o uso indebido."
       ],
       "severity_rationale": "El nivel alto es adecuado porque estos dominios son propios de un infostealer y casi no tienen uso legítimo, por lo que una coincidencia probablemente indica un compromiso activo con exposición de credenciales."
@@ -61,7 +61,7 @@
         "Confirm the querying process and evidence of infection before acting; document findings.",
         "Isolate the affected endpoint through EDR and block the domains and resolved IPs at DNS, proxy and firewall.",
         "Assume credentials and sessions stored on the host are compromised: reset passwords, revoke tokens and sessions, and enforce MFA.",
-        "Remove the malware and its persistence, or reimage the host; collect samples and hashes for threat intel.",
+        "Collect samples and hashes for threat intel, then remove the malware and its persistence, or reimage the host.",
         "Restore the host, then monitor DNS and the user's accounts for renewed activity or misuse."
       ],
       "severity_rationale": "High fits because these domains are specific to an infostealer and have almost no legitimate use, so a match likely means an active compromise with credential exposure."

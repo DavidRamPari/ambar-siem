@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Una CA de ADCS emitió un certificado (evento 4887) cuyos atributos de solicitud contienen 'cdc:' o 'rmd:' apuntando a un host fuera de la lista de DC conocidos. Esto coincide con la ruta de chase de Certighost (CVE-2026-54121) y puede indicar que un atacante ya tiene un certificado con la identidad de un Domain Controller.",
-      "what_it_detects": "El evento de seguridad 4887 (solicitud aprobada y certificado emitido) en una CA donde el campo Attributes contiene 'cdc:' (Client DC) o 'rmd:' (Remote Domain) y el valor no coincide con ninguna entrada de la lista %known_cdcs% de hostnames e IP de DC legítimos.",
+      "what_it_detects": "El evento de seguridad 4887 (solicitud aprobada y certificado emitido) en una CA donde el campo Attributes contiene 'cdc:' (Client DC) o 'rmd:' (Remote Domain) y no contiene ninguna entrada de la lista %known_cdcs% de hostnames e IP de DC legítimos. El filtro mira todo el campo: si la lista tiene nombres de DC, un rmd que nombre al DC objetivo también excluye el evento.",
       "why_it_matters": "Con 'cdc' se puede dirigir la CA a un host malicioso que devuelve una identidad de DC falsificada. El certificado obtenido permite autenticarse por PKINIT como ese DC y luego hacer DCSync de credenciales (T1649, robo o falsificación de certificados de autenticación).",
       "triage_steps": [
         "Lea Attributes en el evento 4887: anote los valores cdc: y rmd: y compárelos con el inventario actual de DC y con la lista %known_cdcs%.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "An ADCS CA issued a certificate (Event 4887) whose request attributes contain 'cdc:' or 'rmd:' pointing to a host not in the known DC list. This matches the Certighost (CVE-2026-54121) chase path and may mean an attacker now holds a certificate with a Domain Controller's identity.",
-      "what_it_detects": "Security Event 4887 (certificate request approved and issued) on a CA where the Attributes field contains 'cdc:' (Client DC) or 'rmd:' (Remote Domain), and the value does not match any entry in the %known_cdcs% list of legitimate DC hostnames and IPs.",
+      "what_it_detects": "Security Event 4887 (certificate request approved and issued) on a CA where the Attributes field contains 'cdc:' (Client DC) or 'rmd:' (Remote Domain) and does not contain any entry from the %known_cdcs% list of legitimate DC hostnames and IPs. The filter checks the whole field: if the list holds DC names, an rmd naming the target DC also excludes the event.",
       "why_it_matters": "Through 'cdc' the CA can be sent to a rogue host that returns a forged DC identity. The resulting certificate allows PKINIT authentication as that DC and then DCSync of domain credentials (T1649, steal or forge authentication certificates).",
       "triage_steps": [
         "Read Attributes in the 4887 event: note the cdc: and rmd: values and compare them with the current DC inventory and the %known_cdcs% list.",

@@ -33,8 +33,8 @@
         "Pruebas de penetración o escaneos de vulnerabilidades autorizados que envían payloads de deserialización a WSUS."
       ],
       "response_steps": [
-        "Si hay procesos hijos, persistencia o una IP de origen no confiable, aísle el servidor WSUS o, como mínimo, bloquee el acceso entrante a los puertos 8530/8531 desde redes no confiables.",
-        "Recolecte memoria, eventos, logs de IIS y archivos sospechosos antes de hacer cambios.",
+        "Si hay procesos hijos, persistencia o una IP de origen no confiable, capture la memoria si es posible y aísle el servidor WSUS o, como mínimo, bloquee el acceso entrante a los puertos 8530/8531 desde redes no confiables.",
+        "Recolecte los eventos, los logs de IIS y los archivos sospechosos antes de hacer cambios.",
         "Aplique la actualización de seguridad del fabricante para CVE-2025-59287 y elimine la persistencia o las herramientas confirmadas.",
         "Rote las credenciales usadas en el servidor y verifique si se aprobaron o distribuyeron actualizaciones maliciosas a los clientes.",
         "Devuelva el servidor a producción solo cuando esté parcheado y monitoreado, y con WSUS accesible únicamente desde las redes necesarias."
@@ -59,8 +59,8 @@
         "Authorized penetration tests or vulnerability scans that send deserialization payloads to WSUS."
       ],
       "response_steps": [
-        "If you see child processes, persistence or an untrusted source IP, isolate the WSUS server, or at least block inbound access to ports 8530/8531 from untrusted networks.",
-        "Collect memory, event logs, IIS logs and suspicious files before you change anything.",
+        "If you see child processes, persistence or an untrusted source IP, capture memory if possible, then isolate the WSUS server, or at least block inbound access to ports 8530/8531 from untrusted networks.",
+        "Collect event logs, IIS logs and suspicious files before you change anything.",
         "Apply the vendor security update for CVE-2025-59287 and remove any confirmed persistence or tools that were dropped.",
         "Rotate credentials used on the server and check whether malicious updates were approved or distributed to clients.",
         "Return the server to service only after it is patched and monitored, with WSUS reachable only from required networks."
