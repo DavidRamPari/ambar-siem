@@ -2,7 +2,7 @@
  * The sentences with which an AI is told of a case (S37), in English and in Spanish: whoever asks
  * for a summary reads them before they are sent, so they are in the language of that person.
  */
-import type { Level, PlaybookLanguage, Resolution } from '@centinela/shared';
+import type { CaseResolution, Level, PlaybookLanguage } from '@centinela/shared';
 
 type Kind = 'host' | 'user' | 'address';
 
@@ -12,7 +12,7 @@ export interface Words {
   caseNumber: (number: number) => string;
   opened: (when: string) => string;
   open: string;
-  closed: (when: string, how: Resolution) => string;
+  closed: (when: string, how: CaseResolution) => string;
   title: (text: string) => string;
   ending: (text: string) => string;
   detected: string;
@@ -47,7 +47,7 @@ export interface Words {
     removed: (alerts: number) => string;
     left: string;
     gave: (to: string) => string;
-    closed: (how: Resolution) => string;
+    closed: (how: CaseResolution) => string;
     reopened: string;
     tasks: (count: number) => string;
     task: Record<'done' | 'skipped' | 'open', string>;
@@ -62,10 +62,11 @@ const count = (one: string, many: string) => (number: number) =>
   `${number} ${number === 1 ? one : many}`;
 
 const enAlerts = count('alert', 'alerts');
-const enHow: Record<Resolution, string> = {
+const enHow: Record<CaseResolution, string> = {
   true_positive: 'an attack that was real',
   false_positive: 'a false alarm: the rule was wrong',
   benign: 'something that did happen and was allowed',
+  mistake: 'a case that was opened by mistake',
 };
 const enKinds: Record<Kind, (number: number) => string> = {
   host: count('host', 'hosts'),
@@ -151,10 +152,11 @@ const en: Words = {
 };
 
 const esAlerts = count('alerta', 'alertas');
-const esHow: Record<Resolution, string> = {
+const esHow: Record<CaseResolution, string> = {
   true_positive: 'un ataque que sí fue real',
   false_positive: 'una falsa alarma: la regla se equivocó',
   benign: 'algo que sí pasó y estaba permitido',
+  mistake: 'un caso que se abrió por error',
 };
 const esKinds: Record<Kind, (number: number) => string> = {
   host: count('equipo', 'equipos'),

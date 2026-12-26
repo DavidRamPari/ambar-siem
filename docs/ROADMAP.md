@@ -184,6 +184,8 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 In parallel with every phase: conversations with IT providers and people who run systems in mid-sized organizations, the author's own lab as the first installation once phase 1 closes, and one pilot organization during phases 2 and 3. What they ask for can reorder the sessions of phases 3 and 4.
 
+On 25 December 2026 the dashboard was used as somebody who had never seen one would, with the data of the demo and ten tasks. S54 is what came of it ([PLAN.md](PLAN.md)). It does not take the place of the people.
+
 ## Left out on purpose
 
 - An endpoint agent of Centinela's own.

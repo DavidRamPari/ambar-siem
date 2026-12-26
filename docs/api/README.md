@@ -85,6 +85,7 @@ What the rules found, and what somebody decided about it.
 | | | For |
 | --- | --- | --- |
 | [`GET /api/alerts`](alerts.md#get-apialerts) | The alerts, the last to happen first | whoever can look |
+| [`GET /api/alerts/histogram`](alerts.md#get-apialertshistogram) | How many alerts are like that, and when | whoever can look |
 | [`GET /api/alerts/{id}`](alerts.md#get-apialertsid) | One alert, with its rule, its first 100 events and why it was triggered | whoever can look |
 | [`PATCH /api/alerts/{id}`](alerts.md#patch-apialertsid) | Say how it goes: its state, how it ended and a note | analysts |
 | [`POST /api/alerts/bulk`](alerts.md#post-apialertsbulk) | The same for several alerts at once | analysts |
@@ -108,6 +109,7 @@ What people do about the alerts, together and with its history.
 | [`GET /api/cases/people`](cases.md#get-apicasespeople) | Who can have a case | whoever can look |
 | [`GET /api/cases/times`](cases.md#get-apicasestimes) | How many wait, and how long those of the last 30 days took | whoever can look |
 | [`GET /api/cases/near`](cases.md#get-apicasesnear) | The alerts and the cases that could go with an alert | whoever can look |
+| [`GET /api/cases/loose-alerts`](cases.md#get-apicasesloose-alerts) | The open alerts that are in no case | whoever can look |
 | [`GET /api/cases/{id}`](cases.md#get-apicasesid) | One case, with all that was done | whoever can look |
 | [`PATCH /api/cases/{id}`](cases.md#patch-apicasesid) | Another title, or somebody else | analysts |
 | [`POST /api/cases/{id}/alerts`](cases.md#post-apicasesidalerts) | Bring alerts into it | analysts |
@@ -144,6 +146,7 @@ What is looked for: the rules of the repository and those written in the dashboa
 | [`DELETE /api/rules/{id}`](rules.md#delete-apirulesid) | Delete a rule of the dashboard | analysts |
 | [`GET /api/rules/{id}/versions`](rules.md#get-apirulesidversions) | Every text that a rule of the dashboard has had | whoever can look |
 | [`GET /api/rules/{id}/playbook`](rules.md#get-apirulesidplaybook) | What to do when it is triggered | whoever can look |
+| [`GET /api/playbooks/in-short`](rules.md#get-apiplaybooksin-short) | What some rules alert of, each in a sentence | whoever can look |
 | [`GET /api/rules/{id}/hunt`](rules.md#get-apirulesidhunt) | The last time that it was run over the stored events | whoever can look |
 | [`POST /api/rules/{id}/hunt`](rules.md#post-apirulesidhunt) | Run it over the stored events; it raises no alerts | analysts |
 | [`POST /api/rules/{id}/hunt/stop`](rules.md#post-apirulesidhuntstop) | Stop it, and keep what it found | analysts |
@@ -177,6 +180,7 @@ Where events come from, and who is told.
 | [`GET /api/hosts`](what-is-connected.md#get-apihosts) | The hosts, with their last signal | whoever can look |
 | [`POST /api/hosts`](what-is-connected.md#post-apihosts) | Add a host: its token and the configuration of Fluent Bit | administrators |
 | [`PATCH /api/hosts/{name}`](what-is-connected.md#patch-apihostsname) | After how long without sending it raises an alert, and a note | administrators |
+| [`DELETE /api/hosts/{name}`](what-is-connected.md#delete-apihostsname) | Take out one that was added and never sent anything, with its keys | administrators |
 | [`GET /api/connectors`](what-is-connected.md#get-apiconnectors) | The connectors, which read from a service by themselves | whoever can look |
 | [`POST /api/connectors`](what-is-connected.md#post-apiconnectors) | Add a connector | administrators |
 | [`PATCH /api/connectors/{id}`](what-is-connected.md#patch-apiconnectorsid) | Change a connector, or turn it on or off | administrators |

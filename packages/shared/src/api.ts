@@ -58,7 +58,7 @@ export const isoTimestampParamSchema = z.iso.datetime({ offset: true });
 export const queryBooleanSchema = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 /** Short free-form filter value from a query string. */
-const filterStringSchema = z.string().trim().min(1).max(256);
+export const filterStringSchema = z.string().trim().min(1).max(256);
 
 /** The parts of a comma-separated list, or of a parameter that is there several times. */
 const listParamSchema = z.union([z.string(), z.array(z.string())]).transform((raw) =>
@@ -349,20 +349,32 @@ export type SavedSearchList = z.infer<typeof savedSearchListSchema>;
 // Alerts
 // ---------------------------------------------------------------------------
 
-export const alertsQuerySchema = timeRangeQuerySchema
+/** The newest first, or the most severe first and of those the newest (S54). */
+export const ALERT_ORDERS = ['recent', 'severity'] as const;
+export const alertOrderSchema = z.enum(ALERT_ORDERS);
+export type AlertOrder = z.infer<typeof alertOrderSchema>;
+
+/** Which alerts are asked for. */
+const alertConditionsSchema = timeRangeQuerySchema.extend({
+  status: csvEnumSchema(ALERT_STATUSES).optional(),
+  level: csvEnumSchema(LEVELS).optional(),
+  /** Those of one rule. */
+  ruleId: filterStringSchema.optional(),
+  /** The id of a technique of ATT&CK, exactly: `T1110.001`. */
+  technique: techniqueIdSchema.optional(),
+  /** Those that name this machine. */
+  host: filterStringSchema.optional(),
+  /** Those that name this address. */
+  ip: filterStringSchema.optional(),
+  /** Those that name this user. */
+  user: filterStringSchema.optional(),
+});
+export type AlertConditions = z.infer<typeof alertConditionsSchema>;
+
+export const alertsQuerySchema = alertConditionsSchema
   .extend({
-    status: csvEnumSchema(ALERT_STATUSES).optional(),
-    level: csvEnumSchema(LEVELS).optional(),
-    /** Those of one rule. */
-    ruleId: filterStringSchema.optional(),
-    /** The id of a technique of ATT&CK, exactly: `T1110.001`. */
-    technique: techniqueIdSchema.optional(),
-    /** Those that name this machine. */
-    host: filterStringSchema.optional(),
-    /** Those that name this address. */
-    ip: filterStringSchema.optional(),
-    /** Those that name this user. */
-    user: filterStringSchema.optional(),
+    /** Which ones come first. A cursor goes on in the order in which it was given. */
+    sort: alertOrderSchema.default('recent'),
     cursor: cursorSchema.optional(),
     limit: limitSchema,
   })
@@ -371,6 +383,19 @@ export type AlertsQuery = z.infer<typeof alertsQuerySchema>;
 
 export const alertsPageSchema = pageSchema(alertSchema);
 export type AlertsPage = z.infer<typeof alertsPageSchema>;
+
+/** `GET /api/alerts/histogram`: the alerts of a list, counted over time (S54). */
+export const alertHistogramQuerySchema = alertConditionsSchema
+  .extend(seriesParams)
+  .refine(fromNotAfterTo, fromNotAfterToMessage);
+export type AlertHistogramQuery = z.infer<typeof alertHistogramQuerySchema>;
+
+export const alertHistogramSchema = z.object({
+  alerts: countSchema,
+  /** Only the times that have any. */
+  overTime: z.array(timeBucketSchema),
+});
+export type AlertHistogram = z.infer<typeof alertHistogramSchema>;
 
 export const MAX_ALERT_DETAIL_EVENTS = 100;
 
@@ -406,7 +431,10 @@ interface TriageFields {
   status: z.infer<typeof alertStatusSchema>;
   resolution?: z.infer<typeof resolutionSchema> | null | undefined;
 }
-/** Closing requires a resolution; other statuses must not carry one (ARCHITECTURE §7). */
+/**
+ * Closing requires a resolution. While somebody works on an alert it can have one too, which is
+ * what they think that it is (S54). A new one has none: nobody has looked at it (ARCHITECTURE §7).
+ */
 function resolutionMatchesStatus(value: TriageFields, ctx: z.RefinementCtx): void {
   const hasResolution = value.resolution !== undefined && value.resolution !== null;
   if (value.status === 'closed' && !hasResolution) {
@@ -416,10 +444,10 @@ function resolutionMatchesStatus(value: TriageFields, ctx: z.RefinementCtx): voi
       path: ['resolution'],
     });
   }
-  if (value.status !== 'closed' && hasResolution) {
+  if (value.status === 'new' && hasResolution) {
     ctx.addIssue({
       code: 'custom',
-      message: 'a resolution is only allowed when closing',
+      message: 'an alert that nobody has looked at has no resolution',
       path: ['resolution'],
     });
   }

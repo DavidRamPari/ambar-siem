@@ -20,7 +20,7 @@ describe('an installation to which nothing has arrived', () => {
     const list = await steps();
     expect(list.getAllByRole('heading', { level: 3 }).map((one) => one.textContent)).toEqual([
       'Connect a machine',
-      'Choose where to be told',
+      'Choose where to get alerts',
       'Protect your account with a second factor',
       'Give each person an account',
     ]);
@@ -60,7 +60,13 @@ describe('an installation to which nothing has arrived', () => {
     server.use(
       http.get('/api/status', () => {
         const status: Status = mockStatus(mockDb());
-        const done = { host: false, notices: true, people: true, retention: false };
+        const done = {
+          host: false,
+          notices: true,
+          noticesAdded: true,
+          people: true,
+          retention: false,
+        };
         return HttpResponse.json({ ...status, steps: done });
       }),
     );
@@ -69,6 +75,33 @@ describe('an installation to which nothing has arrived', () => {
     expect(list.getAllByRole('img', { name: 'Done' })).toHaveLength(2);
     expect(list.queryByRole('link', { name: 'Add a destination' })).toBeNull();
     expect(list.getByText(/EVENT_RETENTION_DAYS, in the .env file/)).toBeVisible();
+    // It is not done from the dashboard, and there is where it says how (S54).
+    expect(list.getByRole('link', { name: /^See how it is done/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/docs\/INSTALL\.md#look-after-it$/),
+    );
+  });
+});
+
+describe('where to be told (S54)', () => {
+  beforeEach(mockNothingYet);
+
+  it('is not done until something gets there', async () => {
+    server.use(
+      http.get('/api/status', () => {
+        const status: Status = mockStatus(mockDb());
+        return HttpResponse.json({ ...status, steps: { ...status.steps, noticesAdded: true } });
+      }),
+    );
+    renderApp({ language: 'en' });
+    const list = await steps();
+    expect(list.queryByRole('heading', { name: 'Choose where to get alerts' })).toBeNull();
+    const step = list.getByRole('heading', { name: 'See that the notices arrive' }).closest('li');
+    expect(within(step as HTMLElement).getByRole('img', { name: 'To do' })).toBeVisible();
+    expect(within(step as HTMLElement).getByRole('link', { name: 'Send a test' })).toHaveAttribute(
+      'href',
+      '/notifications',
+    );
   });
 });
 
@@ -88,6 +121,21 @@ describe('once something arrives', () => {
     renderApp({ language: 'en' });
     expect(await screen.findByRole('heading', { name: 'Needs your attention' })).toBeVisible();
     expect(screen.queryByRole('region', { name: 'One step is left' })).toBeNull();
+  });
+
+  it('says in words what is written in the server, with where it says how (S54)', async () => {
+    server.use(
+      http.get('/api/status', () => {
+        const status: Status = mockStatus(mockDb());
+        return HttpResponse.json({ ...status, steps: { ...status.steps, retention: false } });
+      }),
+    );
+    renderApp({ language: 'es' });
+    const left = await steps('Faltan 2 pasos');
+    expect(
+      left.getByRole('link', { name: /^Decidir cuánto tiempo guardar los logs/ }),
+    ).toHaveAttribute('href', expect.stringMatching(/docs\/INSTALL\.es\.md#cuidarlo$/));
+    expect(left.queryByText(/EVENT_RETENTION_DAYS/)).toBeNull();
   });
 
   it('says nothing to whoever cannot do it, nor when nothing is left', async () => {

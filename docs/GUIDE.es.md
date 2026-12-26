@@ -24,7 +24,7 @@ Que una máquina envíe todavía no quiere decir que esté vigilada. Así que pr
 ssh nadie-aqui@web-01
 ```
 
-En menos de un minuto hay una alerta en **Alertas**, *SSH brute force from a single source*, con la dirección de tu equipo. Si había que avisar a alguien, ya le llegó. Ciérrala como **Verdadero positivo**, con una nota que diga que fuiste tú.
+En menos de un minuto hay una alerta en **Alertas**, *Fuerza bruta por SSH desde una dirección*, con la dirección de tu equipo. Si había que avisar a alguien, ya le llegó. Ciérrala como **Verdadero positivo**, con una nota que diga que fuiste tú.
 
 Si no llegó nada, mira en **Hosts** cuándo envió algo cada máquina por última vez. La [última parte](#cuando-algo-no-es-como-esperas) de esta guía sigue desde ahí.
 
@@ -49,9 +49,9 @@ Después decide:
 | **Falso positivo** | No pasó: la regla tomó una cosa por otra |
 | **Benigna** | Pasó, y aquí es normal: un administrador, un escáner propio |
 
-Las tres últimas son cómo terminó: elige una en **Resolución** y pulsa **Cerrar alerta**. Antes, escribe en la nota cómo lo sabes. Dentro de tres meses alguien verá la misma alerta, y puede que seas tú.
+Las tres últimas dicen qué es. Elige una en cuanto lo sepas: se guarda al reconocer la alerta, al cerrarla, o con **Guardar** mientras sigues trabajando. Escribe en la nota cómo lo sabes. Dentro de tres meses alguien verá la misma alerta, y puede que seas tú.
 
-Si fue un ataque, no la cierres todavía: [abre un caso](#trabajar-un-caso) con ella. Lo que se cierra ya no cuenta en **Riesgo**, ni como en curso en el **Resumen**, y al cerrar el caso se cierran sus alertas.
+Pulsa **Cerrar alerta** cuando no quede nada por hacer. Si fue un ataque, todavía no: elige **Verdadero positivo** y [abre un caso](#trabajar-un-caso), que la misma página te ofrece. Lo que se cierra ya no cuenta en **Riesgo**, ni como en curso en el **Resumen**, y al cerrar el caso se cierran sus alertas.
 
 Cuando lo mismo sigue pasando no hay una alerta por cada vez: la primera las cuenta, mientras no pasen más de quince minutos entre una y la siguiente. Después de un silencio más largo, o si ya se cerró, hay una nueva.
 
@@ -84,7 +84,7 @@ Los eventos más viejos que lo que se guarda están en el archivo, si hay uno. C
 Cuando algo es más que una alerta, abre un caso con ella: **Abrir un caso**, en la alerta, o en la lista con varias elegidas. El caso tiene un responsable, y su página guarda en orden lo que hizo cada uno.
 
 1. **Encárgate.** Un caso sin responsable no es de nadie.
-2. **Trae lo que va con él.** El caso muestra alertas abiertas que pasaron cerca, con el mismo equipo, usuario o dirección.
+2. **Trae lo que va con él.** El caso muestra alertas abiertas que pasaron cerca, con el mismo equipo, usuario o dirección, y busca otras por un nombre.
 3. **Escribe las tareas**, o tómalas de las guías de sus reglas. Cada una dice quién la hizo y cuándo.
 4. **Pide una acción** si otro programa la puede hacer, como bloquear una dirección. No se hace nada hasta que alguien la apruebe, y se puede exigir que no sea la misma persona. Las prepara un administrador en **Acciones**.
 5. **Ciérralo**: cómo terminó, qué pasó y qué se hizo. También cierra sus alertas.
@@ -97,7 +97,7 @@ Su informe está hecho para imprimirlo, o guardarlo como PDF. **Descargar la evi
 
 Una regla que siempre se equivoca enseña a no mirar. La página **Excepciones** dice qué reglas se repiten más y cuántas de sus alertas no eran nada. Para cada una, de menos a más:
 
-1. **Una excepción** para lo que aquí es normal: este escáner, esta cuenta, este programa. Tiene un motivo y un final, porque lo normal cambia. Antes de guardarla dice cuántas de las últimas alertas habría dejado fuera. Si son casi todas, es demasiado amplia. Una alerta de más de cien eventos no entra en esa cuenta, porque Ámbar guarda cien.
+1. **Una excepción** para lo que aquí es normal: este escáner, esta cuenta, este programa. Tiene un motivo y un final, porque lo normal cambia. Antes de guardarla dice cuántas de las últimas alertas habría dejado fuera. Si son casi todas, es demasiado amplia. De una alerta de más de cien eventos Ámbar guarda cien, así que dice aparte si esos coinciden.
 2. **Otro nivel** para la regla, cuando lo que encuentra es cierto pero aquí no importa tanto.
 3. **Desactivar la regla**, cuando busca algo que esta organización no tiene.
 
@@ -105,7 +105,7 @@ Los eventos se guardan y se cuentan como siempre, se deje fuera lo que se deje.
 
 ## Buscar algo propio
 
-**Reglas** tiene las de [SigmaHQ](https://github.com/SigmaHQ/sigma) y las de Ámbar, unas tres mil. La página de **ATT&CK** dice cuáles tienen hoy algo que mirar, y qué hay que conectar para las demás.
+**Reglas** tiene las de [SigmaHQ](https://github.com/SigmaHQ/sigma) y las de Ámbar, unas tres mil. El **Resumen** dice cuántas no tienen hoy nada que mirar, y su enlace dice qué hay que conectar para ellas.
 
 Para escribir una, empieza por un evento: ábrelo y elige **Nueva regla con este evento**. El editor dice qué está mal mientras escribes, y prueba la regla con los eventos de los últimos días. Una regla nueva está apagada. Actívala cuando lo que encuentra sea lo que querías.
 
@@ -152,7 +152,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 ## Cuando algo no es como esperas
 
-**Un host no envía nada.** En **Hosts**, mira cuándo se supo de él por última vez. Si es nunca, el servicio de Fluent Bit de esa máquina dice por qué en su propio log: la dirección, el certificado o el token. Si dejó de enviar, puede estar apagado, o alguien lo detuvo, y eso conviene saberlo.
+**Un host no envía nada.** En **Hosts**, mira cuándo se supo de él por última vez. Si es nunca, **Ver los pasos** enseña otra vez cómo instalarlo, con otra clave, y el servicio de Fluent Bit de esa máquina dice en su propio log qué falla: la dirección, el certificado o el token. Si dejó de enviar, puede estar apagado, o alguien lo detuvo, y eso conviene saberlo.
 
 **Envía, y no hay alertas.** Puede que no haya pasado nada. En **ATT&CK**, mira si las reglas tienen algo que mirar de esa máquina: un Windows sin Sysmon cuenta mucho menos. Después [provoca una](#comprueba-que-funciona).
 

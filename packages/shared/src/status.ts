@@ -159,8 +159,10 @@ export const statusSchema = z.object({
   steps: z.object({
     /** Something that is not a file of a person has sent an event. */
     host: z.boolean(),
-    /** Somebody is told of the alerts without having the dashboard open. */
+    /** Somebody is told of the alerts without having the dashboard open: something got there. */
     notices: z.boolean(),
+    /** There is where to be told, although nothing got there yet (S54). */
+    noticesAdded: z.boolean(),
     /** There is a limit for the events, so the disk does not fill with them. */
     retention: z.boolean(),
     /** More than one account can enter. */

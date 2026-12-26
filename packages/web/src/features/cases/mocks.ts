@@ -21,6 +21,7 @@ import {
   caseUpdateBodySchema,
   casesQuerySchema,
   isSharedAccount,
+  looseAlertsQuerySchema,
   uuidParamsSchema,
   type ActionRun,
   type Alert,
@@ -31,10 +32,10 @@ import {
   type CaseDetail,
   type CaseEntry,
   type CaseLink,
+  type CaseResolution,
   type CaseSummaryDraft,
   type CaseTask,
   type CaseTimes,
-  type Resolution,
   type SummaryWriter,
 } from '@centinela/shared';
 import { HttpResponse, http, type PathParams } from 'msw';
@@ -57,7 +58,7 @@ export interface MockCase {
   ownerId: string | null;
   openedAt: string;
   openedBy: string;
-  end: { at: string; by: string; resolution: Resolution; summary: string } | null;
+  end: { at: string; by: string; resolution: CaseResolution; summary: string } | null;
   updatedAt: string;
   alertIds: Set<string>;
   entries: CaseEntry[];
@@ -287,16 +288,15 @@ function areNear(a: Alert, b: Alert): boolean {
   );
 }
 
+const highestFirst = (a: Alert, b: Alert) =>
+  levelWeight(b.level) - levelWeight(a.level) || Date.parse(b.lastSeen) - Date.parse(a.lastSeen);
+
 function near(db: MockDb, alerts: readonly Alert[]): Alert[] {
   const ids = new Set(alerts.map(({ id }) => id));
   return db.alerts
     .filter(({ id, status }) => status !== 'closed' && !ids.has(id) && !mockCaseOf(db, id))
     .filter((alert) => alerts.some((other) => areNear(alert, other)))
-    .toSorted(
-      (a, b) =>
-        levelWeight(b.level) - levelWeight(a.level) ||
-        Date.parse(b.lastSeen) - Date.parse(a.lastSeen),
-    )
+    .toSorted(highestFirst)
     .slice(0, MAX_NEAR_ALERTS);
 }
 
@@ -540,6 +540,24 @@ export function createCasesHandlers(getDb: () => MockDb) {
       });
     }),
 
+    http.get('/api/cases/loose-alerts', ({ request }) => {
+      if (!mockSignedIn()) return unauthorized();
+      const query = looseAlertsQuerySchema.safeParse(queryObject(request));
+      if (!query.success) return validationProblem(query.error);
+      const about = query.data.about?.toLowerCase() ?? '';
+      const db = getDb();
+      const alerts = db.alerts
+        .filter(({ id, status }) => status !== 'closed' && !mockCaseOf(db, id))
+        .filter(({ host, entities: { hosts, users, ips } }) =>
+          [host ?? '', ...hosts, ...users, ...ips].some((name) =>
+            name.toLowerCase().includes(about),
+          ),
+        )
+        .toSorted(highestFirst)
+        .slice(0, MAX_NEAR_ALERTS);
+      return HttpResponse.json({ alerts });
+    }),
+
     http.get('/api/cases/:id', ({ params }) => {
       if (!mockSignedIn()) return unauthorized();
       const path = uuidParamsSchema.safeParse(params);
@@ -618,7 +636,11 @@ export function createCasesHandlers(getDb: () => MockDb) {
         request,
         { schema: caseCloseBodySchema, action: 'case.close', needs: 'open' },
         (found, { resolution, summary }, db) => {
-          const open = alertsOf(db, found).filter(({ status }) => status !== 'closed');
+          const its = alertsOf(db, found);
+          if (resolution === 'mistake' && its.length > 0) {
+            return caseConflict('has-alerts', 'it has alerts, so it ends as they do');
+          }
+          const open = its.filter(({ status }) => status !== 'closed');
           for (const alert of open) {
             Object.assign(alert, { status: 'closed', resolution, note: alert.note ?? summary });
           }

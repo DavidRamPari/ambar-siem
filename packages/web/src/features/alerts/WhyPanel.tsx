@@ -32,7 +32,7 @@ export function WhyPanel({
       title={t('alertDetail.why.title')}
       aside={
         why.type === 'sigma' && eventTime !== undefined ? (
-          <Link to={`/events?event=${why.eventId}`} className={LINK}>
+          <Link to={`?event=${why.eventId}`} preventScrollReset className={LINK}>
             {t('alertDetail.why.event', { time: format.eventTime(eventTime) })}
           </Link>
         ) : undefined

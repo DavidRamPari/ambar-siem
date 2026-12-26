@@ -1,5 +1,6 @@
 import {
   LEVEL_WEIGHT,
+  hasInSpanishTitle,
   ruleIdParamsSchema,
   rulePatchBodySchema,
   rulesQuerySchema,
@@ -33,7 +34,10 @@ export function compareRules(a: RuleMeta, b: RuleMeta): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-/** Filters of `GET /api/rules`; `q` is a case-insensitive substring of the rule's texts. */
+/**
+ * Filters of `GET /api/rules`; `q` is a case-insensitive substring of the rule's texts, its title in
+ * Spanish too (S54).
+ */
 export function ruleMatches(
   rule: RuleMeta,
   query: Omit<RulesQuery, 'cursor' | 'limit'>,
@@ -44,7 +48,8 @@ export function ruleMatches(
     (q === undefined ||
       [rule.title, rule.name ?? '', rule.description ?? '', rule.id, rule.path].some((text) =>
         text.toLowerCase().includes(q),
-      )) &&
+      ) ||
+      hasInSpanishTitle(rule.id, q)) &&
     (query.level === undefined || query.level.includes(rule.level)) &&
     (query.technique === undefined || rule.techniques.includes(query.technique)) &&
     (query.origin === undefined || rule.origin === query.origin) &&

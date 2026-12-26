@@ -14,6 +14,7 @@ import {
   reportQuerySchema,
   uuidParamsSchema,
   weekReportQuerySchema,
+  titleIn,
   type Alert,
   type CaseReport,
   type Detection,
@@ -88,7 +89,7 @@ async function caseReport(
       return [
         {
           ruleId: first.ruleId,
-          title: first.ruleTitle,
+          title: titleIn(lang, { ruleId: first.ruleId, title: first.ruleTitle }),
           level: levelOf(own),
           alerts: own.length,
           matches: own.reduce((total, { count }) => total + count, 0),
@@ -229,7 +230,7 @@ async function weekReport(
         const { ruleId, ruleTitle: title, author, ruleUrl: url, license } = first;
         return explain(ruleId, lang).then((explained) => ({
           ruleId,
-          title,
+          title: titleIn(lang, { ruleId, title }),
           level: levelOf(own),
           alerts: own.length,
           hosts: new Set(own.flatMap(({ host }) => host ?? [])).size,

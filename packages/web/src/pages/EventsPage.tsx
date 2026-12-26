@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { ListFilter } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { flattenPages, useEventsList } from '../api/hooks';
 import { Button } from '../components/ui/Button';
@@ -38,6 +38,7 @@ import { useFormat } from '../lib/format';
 import { useMediaQuery, WIDE_QUERY } from '../lib/media';
 import { useParamUpdater } from '../lib/search-params';
 import { widerPreset, writeTimeRange, type RangePreset } from '../lib/time-range';
+import { isToSearch } from '../lib/to-search';
 
 const eventIdSchema = z.uuid();
 const PAGE = 50;
@@ -53,6 +54,7 @@ export default function EventsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('pages.events.title'));
   const [params] = useSearchParams();
+  const location = useLocation();
   const update = useParamUpdater();
   // The drawer is part of the URL too, so a link can open one event; it does not search.
   const written = useMemo(() => {
@@ -82,6 +84,7 @@ export default function EventsPage() {
       />
       <SearchBox
         q={search.q}
+        ready={isToSearch(location.state) ? location.key : undefined}
         onSearch={onSearch}
         actions={
           <>
@@ -123,8 +126,7 @@ export default function EventsPage() {
         <EventDrawer
           id={openId.data}
           onClose={() => update({ event: undefined })}
-          editor={editSearch(search.q)}
-          onSearch={onSearch}
+          narrow={{ editor: editSearch(search.q), onSearch }}
         />
       ) : null}
     </section>

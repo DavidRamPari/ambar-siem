@@ -20,6 +20,8 @@ import {
   alertDetailResponseSchema,
   alertPatchBodySchema,
   alertSchema,
+  alertHistogramQuerySchema,
+  alertHistogramSchema,
   alertsPageSchema,
   alertsQuerySchema,
   apiKeyCreateBodySchema,
@@ -40,6 +42,8 @@ import {
   caseGuidesSchema,
   caseNearQuerySchema,
   caseNearSchema,
+  looseAlertsQuerySchema,
+  looseAlertsSchema,
   casePageSchema,
   casePeopleSchema,
   caseReportSchema,
@@ -128,6 +132,8 @@ import {
   passkeyLoginBodySchema,
   passkeySchema,
   passwordBodySchema,
+  inShortQuerySchema,
+  inShortResponseSchema,
   playbookQuerySchema,
   playbookResponseSchema,
   providerBeginQuerySchema,
@@ -335,6 +341,12 @@ export const AREAS: readonly Area[] = [
         query: alertsQuerySchema,
         answer: alertsPageSchema,
       },
+      'GET /alerts/histogram': {
+        who: 'viewer',
+        summary: 'How many alerts are like that, and when',
+        query: alertHistogramQuerySchema,
+        answer: alertHistogramSchema,
+      },
       'GET /alerts/:id': {
         who: 'viewer',
         summary: 'One alert, with its rule, its first 100 events and why it was triggered',
@@ -437,6 +449,12 @@ export const AREAS: readonly Area[] = [
         summary: 'The alerts and the cases that could go with an alert',
         query: caseNearQuerySchema,
         answer: caseNearSchema,
+      },
+      'GET /cases/loose-alerts': {
+        who: 'viewer',
+        summary: 'The open alerts that are in no case',
+        query: looseAlertsQuerySchema,
+        answer: looseAlertsSchema,
       },
       'GET /cases/:id': {
         who: 'viewer',
@@ -638,6 +656,12 @@ export const AREAS: readonly Area[] = [
         query: playbookQuerySchema,
         answer: playbookResponseSchema,
       },
+      'GET /playbooks/in-short': {
+        who: 'viewer',
+        summary: 'What some rules alert of, each in a sentence',
+        query: inShortQuerySchema,
+        answer: inShortResponseSchema,
+      },
       'GET /rules/:id/hunt': {
         who: 'viewer',
         summary: 'The last time that it was run over the stored events',
@@ -779,6 +803,12 @@ export const AREAS: readonly Area[] = [
         path: hostNameParamsSchema,
         body: hostPatchBodySchema,
         answer: hostSummarySchema,
+      },
+      'DELETE /hosts/:name': {
+        who: 'admin',
+        summary: 'Take out one that was added and never sent anything, with its keys',
+        path: hostNameParamsSchema,
+        status: 204,
       },
       'GET /connectors': {
         who: 'viewer',

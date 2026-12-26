@@ -17,6 +17,7 @@ import {
   countText,
   hasWaiting,
   isActive,
+  isBlind,
   valueOf,
   type Mode,
   type Tactic,
@@ -38,7 +39,8 @@ function rangeSearch(range: TimeRange): URLSearchParams {
 /**
  * ATT&CK: which techniques have we seen, and where are we blind? By default only techniques
  * with activity are shown, and tactics without any are folded away; "Show all techniques"
- * brings back the full matrix (`?all=1`). Direction D: live state and the time range at the
+ * brings back the full matrix (`?all=1`). Of the rules, `?blind=1` leaves what has some and none of
+ * them has anything to look at. Direction D: live state and the time range at the
  * top right, the controls and legend in one row; on a phone the matrix is a list by tactic.
  */
 export default function AttackPage() {
@@ -53,17 +55,20 @@ export default function AttackPage() {
   const query = useMemo(() => rangeQuery(range), [range]);
   const matrix = useAttackMatrix(query);
   const mode: Mode = params.get('view') === 'coverage' ? 'coverage' : 'alerts';
-  const showAll = params.get('all') === '1';
+  // Of the rules, what would not be seen today is asked for alone (S54).
+  const blindOnly = mode === 'coverage' && params.get('blind') === '1';
+  const showAll = params.get('all') === '1' && !blindOnly;
 
   const tactics = matrix.data?.tactics ?? [];
   const max = Math.max(
     0,
     ...tactics.flatMap((tactic) => tactic.techniques.map((tech) => valueOf(mode, tech))),
   );
-  const visible = showAll
-    ? tactics
-    : tactics.filter((tactic) => tactic.techniques.some((tech) => isActive(mode, tech)));
-  const hidden = tactics.length - visible.length;
+  const shows = (technique: Technique): boolean =>
+    blindOnly ? isBlind(technique) : showAll || isActive(mode, technique);
+  const visible = showAll ? tactics : tactics.filter((tactic) => tactic.techniques.some(shows));
+  const hidden = blindOnly ? 0 : tactics.length - visible.length;
+  const anyBlind = tactics.some((tactic) => tactic.techniques.some(isBlind));
 
   function cellHref(technique: Technique): string {
     if (mode === 'coverage') return `/rules?technique=${technique.id}`;
@@ -72,11 +77,12 @@ export default function AttackPage() {
     return `/alerts?${next.toString()}`;
   }
 
-  const legend = phone ? null : max > 0 ? (
-    <Legend max={max} mode={mode} />
-  ) : matrix.isPending ? (
-    <LegendSkeleton mode={mode} />
-  ) : null;
+  const legend =
+    phone || blindOnly ? null : max > 0 ? (
+      <Legend max={max} mode={mode} />
+    ) : matrix.isPending ? (
+      <LegendSkeleton mode={mode} />
+    ) : null;
 
   return (
     <section>
@@ -119,8 +125,20 @@ export default function AttackPage() {
           className="min-h-8"
           label={t('attack.showAll')}
           checked={showAll}
-          onChange={(event) => update({ all: event.target.checked ? '1' : undefined })}
+          onChange={(event) =>
+            update({ all: event.target.checked ? '1' : undefined, blind: undefined })
+          }
         />
+        {mode === 'coverage' ? (
+          <Checkbox
+            className="min-h-8"
+            label={t('attack.blindOnly')}
+            checked={blindOnly}
+            onChange={(event) =>
+              update({ blind: event.target.checked ? '1' : undefined, all: undefined })
+            }
+          />
+        ) : null}
         {mode === 'alerts' ? legend : null}
       </div>
       {mode === 'coverage' ? <Connect alone={matrix.data === undefined} /> : null}
@@ -130,6 +148,7 @@ export default function AttackPage() {
             <>{t('attack.hiddenTactics', { count: hidden, value: format.number(hidden) })} </>
           ) : null}
           {t(mode === 'alerts' ? 'attack.openAlerts' : 'attack.openRules')}
+          {mode === 'coverage' && anyBlind && !phone ? <> {t('attack.dashed')}</> : null}
         </p>
         {/* Beside the matrix, which here has what to connect over it. */}
         {mode === 'coverage' ? legend : null}
@@ -149,17 +168,17 @@ export default function AttackPage() {
           <Updating active={matrix.isPlaceholderData}>
             {visible.length === 0 ? (
               <EmptyState
-                title={t(mode === 'alerts' ? 'attack.emptyAlerts' : 'attack.empty')}
+                title={t(
+                  blindOnly
+                    ? 'attack.noneBlind'
+                    : mode === 'alerts'
+                      ? 'attack.emptyAlerts'
+                      : 'attack.empty',
+                )}
                 description={mode === 'alerts' ? t('attack.emptyAlertsHint') : undefined}
               />
             ) : phone ? (
-              <AttackList
-                tactics={visible}
-                mode={mode}
-                max={max}
-                showAll={showAll}
-                href={cellHref}
-              />
+              <AttackList tactics={visible} mode={mode} max={max} shows={shows} href={cellHref} />
             ) : (
               /* Positioned: the cells' visually hidden counts are absolute and must scroll with
                     the matrix, not widen the page (S7b-18). */
@@ -180,7 +199,7 @@ export default function AttackPage() {
                       tactic={tactic}
                       mode={mode}
                       max={max}
-                      showAll={showAll}
+                      shows={shows}
                       href={cellHref}
                     />
                   ))}
@@ -279,21 +298,19 @@ function TacticColumn({
   tactic,
   mode,
   max,
-  showAll,
+  shows,
   href,
 }: {
   tactic: Tactic;
   mode: Mode;
   max: number;
-  showAll: boolean;
+  shows: (technique: Technique) => boolean;
   href: (technique: Technique) => string;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
   const active = tactic.techniques.filter((tech) => valueOf(mode, tech) > 0).length;
-  const techniques = showAll
-    ? tactic.techniques
-    : tactic.techniques.filter((tech) => isActive(mode, tech));
+  const techniques = tactic.techniques.filter(shows);
   return (
     <section aria-labelledby={`tactic-${tactic.id}`} className="flex min-w-0 flex-col">
       <header className="mb-2">
@@ -315,7 +332,7 @@ function TacticColumn({
         {techniques.map((technique) => {
           const level = heatLevel(valueOf(mode, technique), max);
           const label = countText(t, format, mode, technique);
-          const blind = level === 0 && isActive(mode, technique);
+          const blind = mode === 'coverage' && isBlind(technique);
           return (
             <li key={technique.id}>
               <Link

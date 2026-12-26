@@ -3,8 +3,18 @@
  * playbook of a rule in one language, with the rule's attribution (author, link, license,
  * as DRL 1.1 requires) and the generator's notice. `404` when the rule is unknown or has
  * no playbook (10 vendored rules have none, see content/README.md).
+ *
+ * `GET /api/playbooks/in-short?lang=en|es&rules=…` (S54): the first sentence of each one, for the
+ * lists.
  */
-import { playbookQuerySchema, ruleIdParamsSchema, type PlaybookResponse } from '@centinela/shared';
+import {
+  firstSentence,
+  inShortQuerySchema,
+  playbookQuerySchema,
+  ruleIdParamsSchema,
+  type InShortResponse,
+  type PlaybookResponse,
+} from '@centinela/shared';
 import { Router } from 'express';
 import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
@@ -42,6 +52,18 @@ export function createPlaybookRouter({ config, rules }: Pick<AppDeps, 'config' |
       },
       generated: stored.generated,
       ruleChanged: changedAfter(rule.meta.modified, stored.generated.at),
+    };
+    res.json(response);
+  });
+
+  router.get('/playbooks/in-short', allow('viewer'), (req, res) => {
+    const { lang, rules: ids } = validate(inShortQuerySchema, req.query, 'query');
+    const pack = loadContentPack(config.contentDir);
+    const response: InShortResponse = {
+      items: ids.flatMap((ruleId) => {
+        const stored = pack.get(ruleId);
+        return stored ? [{ ruleId, text: firstSentence(stored.playbooks[lang].summary) }] : [];
+      }),
     };
     res.json(response);
   });

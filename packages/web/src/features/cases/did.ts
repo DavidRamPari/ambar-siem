@@ -1,5 +1,5 @@
 /** What somebody did in a case, in one line (S33), for its page and for its report. */
-import type { CaseAction, CaseEntry, Resolution } from '@centinela/shared';
+import type { CaseAction, CaseEntry, CaseResolution } from '@centinela/shared';
 import type { TFunction } from 'i18next';
 
 const TASK_DID = {
@@ -40,7 +40,7 @@ export function didText(
   t: TFunction,
   { by, action }: CaseEntry,
   /** How it ended, in the words of whoever reads it. */
-  named: (resolution: Resolution) => string = (resolution) => t(`resolutions.${resolution}`),
+  named: (resolution: CaseResolution) => string = (resolution) => t(`resolutions.${resolution}`),
 ): string {
   switch (action?.kind) {
     case 'opened':

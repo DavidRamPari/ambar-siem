@@ -12,6 +12,8 @@ const LOSING: ReadonlySet<StatusProblem['code']> = new Set([
   'token_spent',
   'ingest_busy',
   'lines_unread',
+  // An alert comes and nobody is told (S54).
+  'notices_stuck',
 ]);
 
 export const losesSomething = ({ code }: StatusProblem): boolean => LOSING.has(code);

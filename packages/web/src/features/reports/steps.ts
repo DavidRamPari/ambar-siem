@@ -21,15 +21,21 @@ export type ReportStep =
  * rule with nothing done in between are one step, at the time of the first: on paper nobody can
  * ask for the rest of a list.
  */
-export function reportSteps(alerts: readonly Alert[], entries: readonly CaseEntry[]): ReportStep[] {
+export function reportSteps(
+  alerts: readonly Alert[],
+  entries: readonly CaseEntry[],
+  /** The title of an alert, in the language of the report. */
+  titleOf: (alert: Alert) => string,
+): ReportStep[] {
   return inOrder(alerts, entries).flatMap((step): ReportStep[] => {
     if (step.kind === 'entry') return [{ kind: 'entry', at: step.entry.at, entry: step.entry }];
     const byRule = new Map<string, Extract<ReportStep, { kind: 'alerts' }>>();
-    for (const { ruleId, ruleTitle, level, firstSeen, host } of step.alerts) {
+    for (const alert of step.alerts) {
+      const { ruleId, level, firstSeen, host } = alert;
       const found = byRule.get(ruleId);
       if (found === undefined) {
         const hosts = host === null ? [] : [host];
-        const title = ruleTitle;
+        const title = titleOf(alert);
         byRule.set(ruleId, {
           kind: 'alerts',
           at: firstSeen,

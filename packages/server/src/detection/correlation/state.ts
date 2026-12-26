@@ -29,6 +29,8 @@ export interface EventRef {
   time: number;
   host: string;
   ip?: string;
+  /** The addresses of others that it goes to (S54). */
+  outside?: string[];
   user?: string;
 }
 

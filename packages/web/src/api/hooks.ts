@@ -31,6 +31,7 @@ export const queryKeys = {
   events: (params: QueryParams) => ['events', 'list', params] as const,
   event: (id: string) => ['events', 'detail', id] as const,
   alerts: (params: QueryParams) => ['alerts', 'list', params] as const,
+  alertHistogram: (params: QueryParams) => ['alerts', 'histogram', params] as const,
   alert: (id: string) => ['alerts', 'detail', id] as const,
   rules: (params: QueryParams) => ['rules', 'list', params] as const,
   rule: (id: string) => ['rules', 'detail', id] as const,
@@ -91,6 +92,15 @@ export function useAlertsList(params: QueryParams) {
     queryFn: ({ pageParam, signal }) => api.listAlerts({ ...params, cursor: pageParam }, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextCursor,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** How many alerts a list has and when, whatever it is narrowed by. */
+export function useAlertHistogram(params: QueryParams) {
+  return useQuery({
+    queryKey: queryKeys.alertHistogram(params),
+    queryFn: ({ signal }) => api.alertHistogram(params, signal),
     placeholderData: keepPreviousData,
   });
 }

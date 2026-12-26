@@ -35,11 +35,14 @@ export function NamesOf({
   names,
   about,
   display = (name) => name,
+  says,
 }: {
   kind: EntityKind;
   names: readonly string[];
   about: readonly Entity[];
   display?: (name: string) => string;
+  /** What else there is to say of one, in a few words. */
+  says?: (name: string) => string | undefined;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -76,6 +79,9 @@ export function NamesOf({
             <li key={one.name} className="flex min-w-0 flex-wrap items-center gap-x-2.5">
               {nameOf(one)}
               {one.entity ? <Facts entity={one.entity} /> : null}
+              {says?.(one.name) ? (
+                <span className="text-small text-muted">{says(one.name)}</span>
+              ) : null}
               <CopyButton value={display(one.name)} />
             </li>
           ))}

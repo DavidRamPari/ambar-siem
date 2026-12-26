@@ -285,7 +285,7 @@ describe('a destination', () => {
     expect(dialog.getByText(/^Nothing has gone out since .* nothing is lost/)).toHaveTextContent(
       /It is tried again at \d\d:\d\d\.$/,
     );
-    expect(dialog.getByText(/There are 3 things waiting to be told\.$/)).toBeVisible();
+    expect(dialog.getByText(/There are 3 messages waiting to go out\.$/)).toBeVisible();
     const messages = within(dialog.getByRole('region', { name: 'Last messages' }));
     expect((await messages.findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
       '2 alertas nuevasWaiting',
@@ -298,6 +298,24 @@ describe('a destination', () => {
     setTestAnswer({ code: 'gone', status: 404, at: new Date().toISOString() });
     await user.click(dialog.getByRole('button', { name: 'Send a test' }));
     expect(await dialog.findByText(/nobody is at that address/)).toBeVisible();
+  });
+
+  it('is not said to be on until something gets there (S54)', async () => {
+    const { user, dialog: form } = await openNew(/^Slack/);
+    await user.type(form.getByLabelText('Name'), 'Nights');
+    await user.type(form.getByLabelText('Address'), 'https://hooks.slack.com/services/T0/B0/abc');
+    await user.click(form.getByRole('button', { name: 'Add' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Nights' }));
+    expect(dialog.getByText('Not tried yet')).toBeVisible();
+    expect(dialog.getByText(/until one gets there, nobody knows whether it works/)).toBeVisible();
+    setTestAnswer({ code: 'not_allowed', status: 403, at: new Date().toISOString() });
+    await user.click(dialog.getByRole('button', { name: 'Send a test' }));
+    expect(await dialog.findByText('The test did not go out')).toBeVisible();
+    expect(await dialog.findByText('Not going out')).toBeVisible();
+    setTestAnswer(null);
+    await user.click(dialog.getByRole('button', { name: 'Send a test' }));
+    expect(await dialog.findByText(/^The test went out/)).toBeVisible();
+    expect(await dialog.findByText('On')).toBeVisible();
   });
 
   it('is paused and turned on again', async () => {

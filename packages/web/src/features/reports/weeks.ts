@@ -19,3 +19,14 @@ export function weekRange(week: string, locale: string): string {
   const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
   return format.formatRange(at(week), at(addDays(week, 6)));
 }
+
+/** "14 – 20 dic", for the head of a column. */
+export function weekShort(week: string, locale: string): string {
+  const format = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
+  return format.formatRange(at(week), at(addDays(week, 6)));
+}

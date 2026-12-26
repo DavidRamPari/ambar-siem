@@ -146,6 +146,19 @@ For whoever can look, also with a key.
 
 Answers `200`: [PlaybookResponse](#playbookresponse).
 
+### `GET /api/playbooks/in-short`
+
+What some rules alert of, each in a sentence.
+
+For whoever can look, also with a key.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `lang` | `en` or `es` | In which language it is written. `"en"` when it is not said. |
+| `rules` | text (8,000 characters at most) | The ids of the rules, with commas between them. |
+
+Answers `200`: [InShortResponse](#inshortresponse).
+
 ### `GET /api/rules/{id}/hunt`
 
 The last time that it was run over the stored events.
@@ -309,6 +322,16 @@ One match: an event or, for a correlation, the events that fulfil it.
 | Field | What it is | |
 | --- | --- | --- |
 | `hunt` | [Hunt](#hunt) or `null` |  |
+
+### InShortResponse
+
+What each rule alerts of, in a sentence: the first one of its playbook.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of object | Those that have a playbook. |
+| `items[].ruleId` | text |  |
+| `items[].text` | text (300 characters at most) |  |
 
 ### NewRuleBody
 

@@ -1479,3 +1479,31 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - The Overview of thirty days takes less than a second where it took four.
 - Storing events is no slower.
 - No gate drops.
+
+## S54 — What the first use found
+
+**Depends on.** Everything that has a page, S33 for the cases and S34 for the notifications ([decisions/S54.md](decisions/S54.md)).
+
+**Owns.** Migration 033; `packages/shared/src/own-titles.ts` and `in-short.ts`; `packages/server/src/db/demo.ts`; `BringAlertsDrawer.tsx` and `ToCaseDrawer.tsx` in the dashboard; and `docs/decisions/S54.md`. It changes something in nearly every page.
+
+**Goal.** Somebody who never saw a SIEM knows what to look at first, what happened and what to do, and the dashboard says nothing that is not so.
+
+**Build.**
+
+1. What somebody decides about an alert is kept when they decide it, and an attack is offered a case.
+2. The address of whoever attacks, in the alert, in its filter, in the risk, in the case and in the reports, also when it is our machine that connects.
+3. What happened in a sentence with the names of the events, titles in Spanish for the rules of Ámbar, and what each rule alerts of under its title.
+4. Nothing is said to be on, ready or done until it is seen to work: a destination, a host, a step.
+5. Cases that can be filled from both sides, and one that was opened by mistake.
+6. The report of the week that says something, and what an exception does not know.
+7. What the review of the documents left in the code: the demo that begins again, a burst of Windows, the helps of the command line and the Compose file.
+
+**Acceptance.**
+
+- Each stumble of the first use has a test that fails with the version of before, or a decision that says why it stays.
+- In the worst attack of the demo, the filter of Alerts finds the address of whoever is behind it, and the case and its report name it.
+- The same events give the same alerts as before, with more names.
+- A host that was added before goes on working.
+- No gate drops.
+
+**Not in S54.** The test with people who have not seen it, which is better done after this.

@@ -9,10 +9,14 @@ export function DestinationState({ destination }: { destination: Destination }) 
   if (!destination.enabled) {
     return <span className="text-small text-muted">{t('notifications.state.paused')}</span>;
   }
-  return destination.failingSince === null ? (
+  if (destination.failingSince !== null) {
+    return <StatusLine tone="warn">{t('notifications.state.failing')}</StatusLine>;
+  }
+  // Until something gets there, nobody knows whether it works (S54).
+  return destination.proven ? (
     <StatusLine tone="ok">{t('notifications.state.on')}</StatusLine>
   ) : (
-    <StatusLine tone="warn">{t('notifications.state.failing')}</StatusLine>
+    <StatusLine tone="warn">{t('notifications.state.untried')}</StatusLine>
   );
 }
 

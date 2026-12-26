@@ -9,6 +9,7 @@ import {
   type AlertDetailResponse,
   type ExceptionCondition,
   type ExceptionKind,
+  type NoiseRule,
   type NormalizedEvent,
 } from '@centinela/shared';
 
@@ -17,7 +18,9 @@ const KNOWN = [
   ['host', ['host.name', 'Computer']],
   ['user', ['user.name', 'User', 'TargetUserName']],
   ['ip', ['source.ip', 'IpAddress']],
-  ['program', ['Image', 'process.executable', 'NewProcessName', 'process.name']],
+  ['program', ['Image', 'process.executable', 'NewProcessName']],
+  // In the logs of Linux and of a web server it is who wrote the line, and not what somebody ran.
+  ['writer', ['process.name']],
   ['command', ['CommandLine', 'process.command_line', 'sudo.command']],
   ['parent', ['ParentImage', 'process.parent.executable', 'ParentProcessName']],
   ['parentCommand', ['ParentCommandLine', 'process.parent.command_line']],
@@ -91,9 +94,11 @@ function ofEvent({ fields, host, user, srcIp }: NormalizedEvent): Choices {
   };
   const first: Choice[] = [];
   const seen = new Set<string>();
+  const seenAs = new Set<KnownField>();
   for (const [known, names] of KNOWN) {
     const field = names.find((name) => textOf(all[name]) !== undefined);
-    if (field === undefined) continue;
+    if (field === undefined || (known === 'writer' && seenAs.has('program'))) continue;
+    seenAs.add(known);
     first.push({ field, value: textOf(all[field]) ?? '', known });
     seen.add(field);
   }
@@ -121,6 +126,18 @@ export function choicesOf({ why, events }: AlertDetailResponse): Choices {
   const event = events.find(({ id }) => id === why?.eventId) ?? events.at(-1);
   return event === undefined ? { first: [], others: [] } : ofEvent(event);
 }
+
+/** What repeats in most of the alerts of a rule, as it is asked for: whoever comes from there meant it. */
+export const draftsOfRepeated = (
+  { first }: Choices,
+  often: NoiseRule['often'],
+): Map<string, Draft> =>
+  new Map(
+    often.flatMap(({ what, value }): Array<[string, Draft]> => {
+      const field = first.find(({ known }) => known === what)?.field;
+      return field === undefined ? [] : [[field, { field, kind: 'is', value }]];
+    }),
+  );
 
 /** The comparisons that make sense for a value: a network only for an address. */
 export function kindsFor(value: string): ExceptionKind[] {

@@ -204,9 +204,8 @@ Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 - **El historial de cargas** de la página Ingesta se guarda en cada navegador, en el almacenamiento local ([S3](docs/decisions/S3.md)).
 - **Los contadores del Resumen** se detienen en "200+" alertas nuevas; un conteo exacto requiere cambiar la API ([S7b-15](docs/decisions/S7b.md)).
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).
-- **La dirección a la que se conectó un equipo** está en su evento y no entre las direcciones de la alerta, así que no sale en el filtro de Alertas ni en Riesgo. En Eventos es `destination.ip:` ([revisión](docs/decisions/docs-review.md#left-open)).
 - **Los usuarios de Windows** aparecen sin su dominio en la tabla de alertas; la página de la alerta muestra `DOMINIO\nombre` ([S7b-15](docs/decisions/S7b.md)).
-- **Un equipo Windows que escribe muchos eventos de golpe** puede perder algunos. Fluent Bit lee su registro al ritmo que trae de fábrica, y en el laboratorio una ráfaga de 830 eventos por segundo perdió 50,250 ([notas de la 0.2](docs/releases/0.2.0.md#checked-with-real-data)).
+- **Un equipo Windows que escribe muchos eventos de golpe** puede perder algunos: Fluent Bit lee como mucho unos 700 de Sysmon por segundo, y lo que no lee a tiempo se pierde ([SECURITY.md](docs/SECURITY.md#hosts-and-their-fluent-bit-configuration), en inglés).
 - **Firefox y Safari** no se miraron con el diseño de hoy, solo Chromium ([S50-11](docs/decisions/S50.md)).
 - El estado de detección está en un solo proceso ([modelo de amenazas](docs/THREAT_MODEL.md#residual-risks)).
 

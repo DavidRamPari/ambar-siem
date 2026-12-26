@@ -1,15 +1,27 @@
 /**
  * Alert queries and triage for `GET/PATCH /api/alerts...` (ARCHITECTURE §7, §9). Lists
- * are newest first by `(last_seen, id)`; the time filter applies to `last_seen` (S3-07).
+ * are newest first by `(last_seen, id)`, or the most severe first and of those the newest (S54);
+ * the time filter applies to `last_seen` (S3-07).
  */
-import type { Alert, AlertStatus, Level, Page, Resolution } from '@centinela/shared';
+import {
+  LEVELS,
+  type Alert,
+  type AlertHistogram,
+  type AlertOrder,
+  type AlertStatus,
+  type Level,
+  type Page,
+  type Resolution,
+} from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { encodeCursor, type KeysetPosition } from './cursor.js';
 import type { TimeRange } from './events-read.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
-import { SqlParams, toCount, whereClause } from './sql.js';
+import { levelWeightSql, SqlParams, toCount, whereClause } from './sql.js';
+import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
 
-export interface AlertFilter extends TimeRange {
+/** Which alerts. */
+export interface AlertConditions extends TimeRange {
   status?: AlertStatus[] | undefined;
   level?: Level[] | undefined;
   ruleId?: string | undefined;
@@ -20,12 +32,17 @@ export interface AlertFilter extends TimeRange {
   /** Matches the alert's entities. */
   ip?: string | undefined;
   user?: string | undefined;
+}
+
+export interface AlertFilter extends AlertConditions {
+  /** `recent` when it does not say. */
+  sort?: AlertOrder | undefined;
+  /** Of a list in the same order. */
   after?: KeysetPosition | undefined;
   limit: number;
 }
 
-export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<Alert>> {
-  const params = new SqlParams();
+function conditionsOf(filter: AlertConditions, params: SqlParams): string[] {
   const conditions = [
     `a.last_seen >= ${params.add(filter.from)}`,
     `a.last_seen <= ${params.add(filter.to)}`,
@@ -39,22 +56,51 @@ export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<
   if (filter.host) conditions.push(`lower(a.host) = lower(${params.add(filter.host)})`);
   if (filter.ip) conditions.push(`a.entities -> 'ips' ? ${params.add(filter.ip)}`);
   if (filter.user) conditions.push(`a.entities -> 'users' ? ${params.add(filter.user)}`);
+  return conditions;
+}
+
+/** How many there are and when, over a list with the same conditions (S54). */
+export async function alertHistogram(
+  pool: Pool,
+  filter: AlertConditions,
+  steps: Steps,
+): Promise<AlertHistogram> {
+  const params = new SqlParams();
+  const { rows } = await pool.query<SeriesRow>(
+    `SELECT ${stepOf('a.last_seen', steps, params)} AS t, count(*) AS count FROM alerts a
+     ${whereClause(conditionsOf(filter, params))} GROUP BY 1 ORDER BY 1`,
+    params.values,
+  );
+  const overTime = toSeries(rows);
+  return { alerts: overTime.reduce((sum, { count }) => sum + count, 0), overTime };
+}
+
+export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<Alert>> {
+  const params = new SqlParams();
+  const conditions = conditionsOf(filter, params);
+  const severe = filter.sort === 'severity';
+  const weight = severe ? [levelWeightSql('a.level')] : [];
   if (filter.after) {
-    conditions.push(
-      `(a.last_seen, a.id) < (${params.add(filter.after.ts)}::timestamptz, ${params.add(filter.after.id)}::uuid)`,
-    );
+    const { ts, id, weight: last = 0 } = filter.after;
+    const after = [`${params.add(ts)}::timestamptz`, `${params.add(id)}::uuid`];
+    if (severe) after.unshift(`${params.add(last)}::int`);
+    conditions.push(`(${[...weight, 'a.last_seen', 'a.id'].join(', ')}) < (${after.join(', ')})`);
   }
+  const order = [...weight, 'a.last_seen', 'a.id'].map((column) => `${column} DESC`).join(', ');
   const { rows } = await pool.query<AlertRow>(
     `SELECT ${ALERT_COLUMNS} FROM alerts a ${whereClause(conditions)}
-      ORDER BY a.last_seen DESC, a.id DESC LIMIT ${params.add(filter.limit + 1)}`,
+      ORDER BY ${order} LIMIT ${params.add(filter.limit + 1)}`,
     params.values,
   );
   const items = rows.slice(0, filter.limit).map(alertFromRow);
   const last = items[items.length - 1];
+  if (rows.length <= filter.limit || last === undefined) return { items, nextCursor: null };
+  const position = { ts: last.lastSeen, id: last.id };
   return {
     items,
-    nextCursor:
-      rows.length > filter.limit && last ? encodeCursor({ ts: last.lastSeen, id: last.id }) : null,
+    nextCursor: encodeCursor(
+      severe ? { ...position, weight: LEVELS.indexOf(last.level) + 1 } : position,
+    ),
   };
 }
 
@@ -70,8 +116,8 @@ export async function getAlert(pool: Pool, id: string): Promise<Alert | undefine
 /**
  * Statuses an alert may move from, per target status (ARCHITECTURE §7, S3-09):
  * `new → acknowledged → closed`, closing straight from `new`, and reopening
- * (`closed → new`). Setting the current status again is allowed (it updates the note,
- * or the resolution of a closed alert).
+ * (`closed → new`). Setting the current status again is allowed: it updates the note and the
+ * resolution.
  */
 export const ALLOWED_FROM: Readonly<Record<AlertStatus, readonly AlertStatus[]>> = {
   new: ['new', 'closed'],
@@ -81,7 +127,10 @@ export const ALLOWED_FROM: Readonly<Record<AlertStatus, readonly AlertStatus[]>>
 
 export interface TriageChange {
   status: AlertStatus;
-  /** Required when closing (the request schema enforces it); cleared otherwise. */
+  /**
+   * Required when closing (the request schema enforces it). In an alert that somebody works on
+   * `undefined` keeps the one it has. A new one has none.
+   */
   resolution?: Resolution | null | undefined;
   /** `undefined` keeps the note, `null` clears it. */
   note?: string | null | undefined;
@@ -98,7 +147,10 @@ export type TriageResult =
 
 /** `UPDATE` for a triage change; `idCondition` selects the alerts (its values are in `params`). */
 function triageUpdate(params: SqlParams, idCondition: string, change: TriageChange, now: Date) {
-  const resolution = change.status === 'closed' ? (change.resolution ?? null) : null;
+  const resolution =
+    change.status === 'acknowledged' && change.resolution === undefined
+      ? 'a.resolution'
+      : params.add(change.status === 'new' ? null : (change.resolution ?? null));
   const from = change.from ?? ALLOWED_FROM[change.status];
   const noteSet =
     change.note !== undefined
@@ -109,7 +161,7 @@ function triageUpdate(params: SqlParams, idCondition: string, change: TriageChan
   return {
     text: `UPDATE alerts a
               SET status = ${params.add(change.status)},
-                  resolution = ${params.add(resolution)}${noteSet},
+                  resolution = ${resolution}${noteSet},
                   updated_at = ${params.add(now)}
             WHERE ${idCondition} AND a.status = ANY(${params.add(from)}::text[])
         RETURNING ${ALERT_COLUMNS}`,

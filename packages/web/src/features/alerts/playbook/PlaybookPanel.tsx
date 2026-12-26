@@ -9,12 +9,13 @@ import { LoadingRegion, SkeletonLines, SkeletonText } from '../../../components/
 import { EmptyState, ErrorState } from '../../../components/ui/States';
 import { isLanguage } from '../../../i18n';
 import { useFormat } from '../../../lib/format';
+import { useTitles } from '../../rules/titles';
 import { LicenseValue } from '../RulePanel';
 import { PlaybookText } from './PlaybookText';
 import { usePlaybook } from './use-playbook';
 
 /** The parts a page can show somewhere else, so the panel does not repeat them. */
-export type PlaybookPart = 'summary' | 'whatItDetects';
+export type PlaybookPart = 'summary' | 'whatItDetects' | 'whyItMatters';
 
 /**
  * Playbook for a rule, from the content pack (session S7), in the UI language: the triage
@@ -179,11 +180,12 @@ function PlaybookContent({
   const { t } = useTranslation();
   const format = useFormat();
   const { playbook, rule, generated } = data;
+  const title = useTitles().ofRule({ id: data.ruleId, title: rule.title });
   /** Two columns from a panel of about 670 px: the alert's; the rule's page has a narrow one. */
   const pair = 'grid grid-cols-1 gap-x-8 gap-y-5 @3xl:grid-cols-2';
   const detects = !omit.includes('whatItDetects');
   /** On the side that keeps the two columns of a similar height. */
-  const matters = (
+  const matters = omit.includes('whyItMatters') ? null : (
     <Part heading={partHeading} title={t('playbook.sections.whyItMatters')}>
       <p>
         <PlaybookText text={playbook.whyItMatters} />
@@ -231,7 +233,7 @@ function PlaybookContent({
       </div>
       <dl className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-3 text-small">
         <Source term={t('playbook.attribution.rule')}>
-          {rule.url ? <ExternalLink href={rule.url}>{rule.title}</ExternalLink> : rule.title}
+          {rule.url ? <ExternalLink href={rule.url}>{title}</ExternalLink> : title}
         </Source>
         <Source term={t('rules.fields.author')}>{rule.author ?? <None />}</Source>
         <Source term={t('rules.fields.license')}>

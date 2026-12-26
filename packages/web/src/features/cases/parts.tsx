@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { LevelPips } from '../../components/ui/Badges';
 import { useFormat } from '../../lib/format';
+import { useTitles } from '../rules/titles';
 import { personName } from './links';
 
 /** Open, with a dot, or closed: the word says it, never the colour alone. */
@@ -41,6 +42,7 @@ export const MARKED = 'grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2';
 /** One alert in a list of them: how bad it is, what it is, where, and when unless `aside`. */
 export function AlertLine({ alert, aside }: { alert: Alert; aside?: ReactNode }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   return (
     <span className={MARKED}>
@@ -57,7 +59,7 @@ export function AlertLine({ alert, aside }: { alert: Alert; aside?: ReactNode })
               alert.level === 'critical' ? 'text-sev-critical' : 'text-fg',
             )}
           >
-            {alert.ruleTitle}
+            {titles.ofAlert(alert)}
           </Link>
         </span>
         <span className="flex flex-wrap items-center gap-x-3 text-small text-muted">

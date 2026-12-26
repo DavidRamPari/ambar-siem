@@ -5,11 +5,19 @@
  */
 import type { License } from '@centinela/shared';
 import { Printer } from 'lucide-react';
-import { createContext, useContext, useId, type ComponentProps, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lockup } from '../../components/brand/Wordmark';
 import { Button } from '../../components/ui/Button';
 import { ExternalLink } from '../../components/ui/ExternalLink';
+import { TextArea } from '../../components/ui/Fields';
 import { useFormat } from '../../lib/format';
 import { LicenseValue } from '../alerts/RulePanel';
 import { useSession } from '../auth/hooks';
@@ -109,34 +117,66 @@ export function SheetSection({
   );
 }
 
-/** Whoever wrote a rule, where it is and under which license, as the DRL asks. */
-export function RuleBy({
-  author,
-  url,
-  license,
-}: {
+interface Written {
+  ruleId: string;
+  title: string;
   author: string | null;
   url: string | null;
   license: License | null;
-}) {
+}
+
+/**
+ * Whoever wrote each rule, where it is and under which license, as the DRL asks. They go together
+ * at the end: whoever reads a report wants to know what happened first (S54).
+ */
+export function RulesBy({ rules }: { rules: readonly Written[] }) {
   const { t } = useTranslation();
-  if (author === null && license === null) return null;
+  const known = rules.filter(({ author, license }) => author !== null || license !== null);
+  if (known.length === 0) return null;
   return (
-    <p className="text-small text-muted">
-      {author === null ? null : (
-        <>
-          {url === null ? (
-            t('reports.ruleBy', { author })
-          ) : (
-            <ExternalLink href={url}>{t('reports.ruleBy', { author })}</ExternalLink>
-          )}{' '}
-        </>
+    <SheetSection title={t('reports.rulesBy')}>
+      <ul className="flex flex-col gap-1 text-small text-muted">
+        {known.map(({ ruleId, title, author, url, license }) => (
+          <li key={ruleId} className="break-inside-avoid break-words">
+            {url === null ? title : <ExternalLink href={url}>{title}</ExternalLink>}
+            {author === null ? null : `, ${t('reports.writtenBy', { author })}`}
+            {license === null ? null : (
+              <>
+                {'. '}
+                {t('reports.license')} <LicenseValue license={license} />
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </SheetSection>
+  );
+}
+
+/**
+ * Some lines of whoever hands the report over, which are printed with it and stay nowhere (S54):
+ * the numbers do not say what the boss has to know.
+ */
+export function OwnWords({ hint }: { hint: string }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  return (
+    <div className="mb-4">
+      <div className="print:hidden">
+        <TextArea
+          label={t('reports.own')}
+          hint={hint}
+          rows={2}
+          maxLength={2_000}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </div>
+      {text.trim() === '' ? null : (
+        <p className="hidden max-w-[70ch] text-lead break-words whitespace-pre-wrap text-fg print:block">
+          {text.trim()}
+        </p>
       )}
-      {license === null ? null : (
-        <>
-          {t('reports.license')} <LicenseValue license={license} />
-        </>
-      )}
-    </p>
+    </div>
   );
 }

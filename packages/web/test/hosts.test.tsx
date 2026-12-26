@@ -3,7 +3,7 @@
  * adding a host with its one-time configuration, and system alerts shown with their
  * monitor. Notes render as text; the add-host flow works from the keyboard.
  */
-import { FLUENT_BIT_INSTALL_URL } from '@centinela/shared';
+import { FLUENT_BIT_INSTALL_URL, fluentBitCommands } from '@centinela/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -164,18 +164,19 @@ describe('hosts page', () => {
     expect(screen.getByLabelText('Host name')).toHaveAccessibleDescription(
       /Exactly as the machine names itself in its logs/,
     );
-    expect(screen.getByText('hostname -s')).toBeInTheDocument();
+    expect(screen.getByText('hostname')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'nginx access log' }));
     await user.click(
       screen.getByRole('button', { name: 'Create the token and the configuration' }),
     );
 
-    expect(await screen.findByText('web-03 is ready to send')).toBeInTheDocument();
+    // Nothing is said to be ready: what is left is to install it (S54).
+    expect(await screen.findByText('Now install it on web-03')).toBeInTheDocument();
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
       name: 'web-03',
       system: 'linux',
-      sources: ['linux_auth', 'nginx_access'],
+      sources: ['journald', 'nginx_access'],
       serverUrl: window.location.origin,
     });
     const config = screen.getByLabelText('Fluent Bit configuration for web-03');
@@ -185,14 +186,17 @@ describe('hosts page', () => {
     expect(install).toHaveAttribute('href', FLUENT_BIT_INSTALL_URL);
     expect(install).toHaveAttribute('target', '_blank');
     expect(screen.getByText(/signing key has the fingerprint the page shows/)).toBeInTheDocument();
-    expect(screen.getByText('sudo mkdir -p /var/lib/fluent-bit/centinela')).toBeInTheDocument();
+    const commands = fluentBitCommands('linux');
+    const shown = [...document.querySelectorAll('pre')].map(({ textContent }) => textContent);
+    expect(shown.slice(1)).toEqual([commands.place, commands.check, commands.service]);
+    expect(screen.getAllByRole('button', { name: 'Copy the commands' })).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Download fluent-bit.yaml' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy the configuration' })).toBeInTheDocument();
-    expect(screen.getByText(/the machine uses another name in its logs/)).toBeInTheDocument();
+    expect(screen.getByText(/Waiting for its first events/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.queryByText('web-03 is ready to send')).not.toBeInTheDocument();
+    expect(screen.queryByText('Now install it on web-03')).not.toBeInTheDocument();
     // Focus returns to the button that opened the assistant; a new one starts empty.
     expect(screen.getByRole('button', { name: 'Add a host' })).toHaveFocus();
     expect(within(await hostsTable()).getByText('web-03')).toBeInTheDocument();
@@ -202,7 +206,7 @@ describe('hosts page', () => {
 
   it('gives the certificate of a server that nobody else signed, as one more step (S43)', async () => {
     const user = userEvent.setup();
-    mockOwnAuthority({ filename: 'centinela-ca.crt', text: 'PEM', fingerprint: 'AA:BB' });
+    mockOwnAuthority({ filename: 'ambar-ca.crt', text: 'PEM', fingerprint: 'AA:BB' });
     renderApp({ path: '/hosts', language: 'es' });
     await openAddHost(user, 'Agregar un host');
     await user.type(await screen.findByLabelText('Nombre del host'), 'web-03');
@@ -212,10 +216,8 @@ describe('hosts page', () => {
     ).closest('li');
     if (step === null) throw new Error('the certificate is not in a step');
     expect(step).toHaveTextContent(/^d/);
-    expect(within(step).getByRole('button', { name: 'Descargar centinela-ca.crt' })).toBeVisible();
-    expect(step).toHaveTextContent(
-      'sudo install -m 644 centinela-ca.crt /var/lib/fluent-bit/centinela/',
-    );
+    expect(within(step).getByRole('button', { name: 'Descargar ambar-ca.crt' })).toBeVisible();
+    expect(step).toHaveTextContent('sudo install -m 644 ambar-ca.crt /var/lib/fluent-bit/ambar/');
     // The two that come after it are still the last ones.
     const letters = screen.getAllByRole('listitem').map((item) => item.textContent.charAt(0));
     expect(letters.join('')).toContain('abcdef');
@@ -228,15 +230,19 @@ describe('hosts page', () => {
     await openAddHost(user);
     await user.type(await screen.findByLabelText('Host name'), 'app-01');
     const authLog = screen.getByRole('checkbox', { name: 'Linux auth.log' });
-    const journal = screen.getByRole('checkbox', { name: 'journald (systemd journal)' });
-    expect(authLog).toBeChecked();
-    expect(journal).not.toBeChecked();
+    const journal = screen.getByRole('checkbox', {
+      name: 'journald (systemd journal), recommended',
+    });
+    expect(journal).toBeChecked();
+    expect(authLog).not.toBeChecked();
     expect(
-      screen.getByText(/a host that sent both would have every sign-in stored and counted twice/),
+      screen.getByText(/With both, every sign-in would be stored and counted twice/),
     ).toBeInTheDocument();
 
     // Ticking one clears the other, and the other sources stay as they were.
     await user.click(screen.getByRole('checkbox', { name: 'Apache access log' }));
+    await user.click(authLog);
+    expect(journal).not.toBeChecked();
     await user.click(journal);
     expect(journal).toBeChecked();
     expect(authLog).not.toBeChecked();
@@ -253,7 +259,7 @@ describe('hosts page', () => {
     await user.click(
       screen.getByRole('button', { name: 'Create the token and the configuration' }),
     );
-    expect(await screen.findByText('app-01 is ready to send')).toBeInTheDocument();
+    expect(await screen.findByText('Now install it on app-01')).toBeInTheDocument();
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
       name: 'app-01',
@@ -270,10 +276,10 @@ describe('hosts page', () => {
     renderApp({ path: '/hosts', language: 'es' });
     await openAddHost(user, 'Agregar un host');
     expect(
-      await screen.findByRole('checkbox', { name: 'journald (diario de systemd)' }),
+      await screen.findByRole('checkbox', { name: 'journald (diario de systemd), recomendado' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/tendría cada inicio de sesión guardado y contado dos veces/),
+      screen.getByText(/cada inicio de sesión quedaría guardado y contado dos veces/),
     ).toBeInTheDocument();
     // Read with the group, not only printed under it (S14b-R02).
     expect(screen.getByRole('group', { name: 'Qué recolectar' })).toHaveAccessibleDescription(
@@ -281,7 +287,7 @@ describe('hosts page', () => {
     );
   });
 
-  it('chooses the journal from the keyboard alone, told beforehand that it clears auth.log (S14b-R02)', async () => {
+  it('changes the journal for auth.log from the keyboard alone, told beforehand that one clears the other (S14b-R02)', async () => {
     const user = userEvent.setup();
     const bodies = captureBodies('POST', '/api/hosts');
     renderApp({ path: '/hosts', language: 'en' });
@@ -292,26 +298,24 @@ describe('hosts page', () => {
     const group = screen.getByRole('group', { name: 'What to collect' });
     expect(group).toHaveAccessibleDescription(/Choose one of the two/);
     const authLog = within(group).getByRole('checkbox', { name: 'Linux auth.log' });
-    const journal = within(group).getByRole('checkbox', { name: 'journald (systemd journal)' });
-    authLog.focus();
+    const journal = within(group).getByRole('checkbox', { name: /^journald/ });
+    journal.focus();
     await user.tab();
-    expect(journal).toHaveFocus();
-    await user.keyboard(' ');
-    expect(journal).toBeChecked();
-    expect(authLog).not.toBeChecked();
-    // Back to the auth log, and the journal is cleared in turn; focus stays where it was.
-    await user.tab({ shift: true });
     expect(authLog).toHaveFocus();
     await user.keyboard(' ');
     expect(authLog).toBeChecked();
     expect(journal).not.toBeChecked();
-    expect(authLog).toHaveFocus();
-    await user.tab();
+    // Back to the journal, and auth.log is cleared in turn; focus stays where it was.
+    await user.tab({ shift: true });
+    expect(journal).toHaveFocus();
     await user.keyboard(' ');
+    expect(journal).toBeChecked();
+    expect(authLog).not.toBeChecked();
+    expect(journal).toHaveFocus();
     screen.getByLabelText(/Ámbar's address/).focus();
     await user.keyboard('{Enter}');
 
-    expect(await screen.findByText('app-02 is ready to send')).toBeInTheDocument();
+    expect(await screen.findByText('Now install it on app-02')).toBeInTheDocument();
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
       name: 'app-02',
@@ -332,12 +336,12 @@ describe('hosts page', () => {
     expect(group.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     screen.getByRole('button', { name: 'Windows' }).focus();
     await user.tab();
-    expect(within(group).getByRole('checkbox', { name: 'Linux auth.log' })).toHaveFocus();
+    // The journal goes first, and is chosen: nearly any Linux of today has it (S54).
+    const journal = within(group).getByRole('checkbox', { name: /^journald/ });
+    expect(journal).toHaveFocus();
+    expect(journal).toBeChecked();
     await user.tab();
-    expect(
-      within(group).getByRole('checkbox', { name: 'journald (systemd journal)' }),
-    ).toHaveFocus();
-    await user.keyboard(' ');
+    expect(within(group).getByRole('checkbox', { name: 'Linux auth.log' })).toHaveFocus();
     await user.tab();
     await user.tab();
     expect(within(group).getByRole('checkbox', { name: 'Apache access log' })).toHaveFocus();
@@ -351,7 +355,7 @@ describe('hosts page', () => {
     await user.keyboard('app-01.corp.example');
     await user.keyboard('{Enter}');
 
-    expect(await screen.findByText('app-01.corp.example is ready to send')).toBeInTheDocument();
+    expect(await screen.findByText('Now install it on app-01.corp.example')).toBeInTheDocument();
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
       name: 'app-01.corp.example',
@@ -403,7 +407,7 @@ describe('hosts page', () => {
     screen.getByLabelText(/Ámbar's address/).focus();
     await user.keyboard('{Enter}');
 
-    expect(await screen.findByText('ws-0190.corp.example is ready to send')).toBeInTheDocument();
+    expect(await screen.findByText('Now install it on ws-0190.corp.example')).toBeInTheDocument();
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
       name: 'ws-0190.corp.example',
@@ -412,6 +416,79 @@ describe('hosts page', () => {
       channels: ['security', 'system', 'powershell', 'sysmon'],
     });
     expect(screen.getByText(/compare what Get-FileHash prints/)).toBeInTheDocument();
+  });
+
+  it('says that the address of this machine is of no use to another one (S54)', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/hosts', language: 'es' });
+    await openAddHost(user, 'Agregar un host');
+    const address = screen.getByLabelText(/Dirección de Ámbar/);
+    // The tests, as whoever tries it in their own machine, open the dashboard at localhost.
+    expect(address).toHaveValue(window.location.origin);
+    expect(address).toHaveAccessibleDescription(/solo sirve si el host es esta misma máquina/);
+    await user.type(screen.getByLabelText('Nombre del host'), 'archivos-01');
+    expect(address).toHaveAccessibleDescription(/solo sirve si archivos-01 es esta misma/);
+    await user.clear(address);
+    await user.type(address, 'https://siem.empresa.lan');
+    expect(address).toHaveAccessibleDescription(/Usa https/);
+  });
+
+  it('says by itself when the first events arrive, or that they are refused (S54)', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
+    await user.type(await screen.findByLabelText('Host name'), 'web-03');
+    await user.click(
+      screen.getByRole('button', { name: 'Create the token and the configuration' }),
+    );
+    await screen.findByText('Now install it on web-03');
+    expect(screen.getByText(/Waiting for its first events/)).toHaveAttribute('role', 'status');
+    const host = mockHosts().find(({ name }) => name === 'web-03');
+    if (!host) throw new Error('it is not among the hosts');
+    host.linesRejected = 12;
+    expect(
+      await screen.findByText(/Ámbar refuses them: the machine uses another name/, undefined, {
+        timeout: 8_000,
+      }),
+    ).toBeInTheDocument();
+    host.eventsLast24h = 40;
+    expect(
+      await screen.findByText('The events of web-03 are arriving.', undefined, { timeout: 8_000 }),
+    ).toBeInTheDocument();
+  }, 20_000);
+
+  it('shows the steps again of one that has not sent anything, or takes it out (S54)', async () => {
+    const user = userEvent.setup();
+    const bodies = captureBodies('POST', '/api/hosts');
+    renderApp({ path: '/hosts', language: 'en' });
+    const row = rowOf(await hostsTable(), 'new-host-01');
+    await user.click(
+      within(row).getByRole('button', { name: 'See the steps to install new-host-01' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Install new-host-01' });
+    expect(within(dialog).getByLabelText('Host name')).toHaveValue('new-host-01');
+    expect(dialog).toHaveTextContent('that it never used are not valid any more');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create the token and the configuration' }),
+    );
+    await screen.findByText('Now install it on new-host-01');
+    expect(bodies).toMatchObject([{ name: 'new-host-01', again: true }]);
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+
+    // Its row opens what there is to do with it.
+    await user.click(rowOf(await hostsTable(), 'new-host-01'));
+    const drawer = await screen.findByRole('dialog', { name: 'Change new-host-01' });
+    const todo = within(drawer).getByRole('region', { name: 'It does not send anything yet' });
+    await user.click(within(todo).getByRole('button', { name: 'Take it out' }));
+    expect(await screen.findByText('new-host-01 is not in the list any more')).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(within(await hostsTable()).queryByText('new-host-01')).toBeNull(),
+    );
+    expect(mockHosts().some(({ name }) => name === 'new-host-01')).toBe(false);
+    // One that sends has none of it.
+    await user.click(rowOf(await hostsTable(), 'web-01'));
+    const other = await screen.findByRole('dialog', { name: 'Change web-01' });
+    expect(within(other).queryByRole('button', { name: 'Take it out' })).toBeNull();
   });
 
   it.each([
@@ -480,7 +557,8 @@ describe('system alerts', () => {
     const { router } = renderApp({ path: `/alerts/${silentAlert().id}`, language: 'es' });
     expect(await screen.findByText(/Ámbar no ha recibido nada de este host/)).toBeInTheDocument();
     expect(screen.getAllByText('Monitor de Ámbar').length).toBeGreaterThan(0);
-    expect(screen.getByText('Un host dejó de enviar eventos')).toBeInTheDocument();
+    // As the title of the alert and as the name of the monitor.
+    expect(screen.getAllByText('Un host dejó de enviar eventos')).toHaveLength(2);
     // A monitor is part of the code, so its license is the code's (S49).
     expect(
       screen.getByRole('link', { name: /GNU Affero General Public License 3.0/ }),

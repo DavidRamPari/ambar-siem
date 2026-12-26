@@ -6,9 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { Panel } from '../../components/ui/Panel';
 import { NewExceptionDrawer } from './NewException';
+import { useTitles } from '../rules/titles';
 
 export function AlertException({ alert }: { alert: Alert }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const [adding, setAdding] = useState(false);
   return (
     <Panel title={t('exceptions.ofAlert.title')}>
@@ -18,7 +20,7 @@ export function AlertException({ alert }: { alert: Alert }) {
       </Button>
       {adding ? (
         <NewExceptionDrawer
-          rule={{ id: alert.ruleId, title: alert.ruleTitle }}
+          rule={{ id: alert.ruleId, title: titles.ofAlert(alert) }}
           alertId={alert.id}
           onClose={() => setAdding(false)}
         />

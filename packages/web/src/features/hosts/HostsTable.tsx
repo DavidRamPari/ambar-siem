@@ -8,7 +8,7 @@
  */
 import { MAX_HOST_NOTE_LENGTH, type HostStatus, type HostSummary } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { Pencil } from 'lucide-react';
+import { ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { usePhone } from '../../lib/media';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,12 +19,13 @@ import { DescriptionList } from '../../components/ui/DescriptionList';
 import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
 import { SelectField, TextArea } from '../../components/ui/Fields';
 import { ErrorState } from '../../components/ui/States';
+import { useToasts } from '../../components/ui/toast-context';
 import { Truncate } from '../../components/ui/Truncate';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { useCan } from '../auth/hooks';
 import { LIMIT_OPTIONS, isOffered, limitValue } from './form';
-import { useUpdateHost } from './hooks';
+import { useRemoveHost, useUpdateHost } from './hooks';
 
 /**
  * A host's state as direction D draws it: a dot and the state's name, never the colour
@@ -60,7 +61,14 @@ function HostDot({ status }: { status: HostStatus }) {
   );
 }
 
-export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
+export function HostsTable({
+  hosts,
+  onAgain,
+}: {
+  hosts: HostSummary[] | undefined;
+  /** Shows once more how to install one that has not sent anything (S54). */
+  onAgain?: ((name: string) => void) | undefined;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   const phone = usePhone();
@@ -182,17 +190,28 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
   const actions: Column<HostSummary> = {
     id: 'actions',
     header: <span className="sr-only">{t('hosts.columns.actions')}</span>,
-    cell: (host) => (
-      <Button
-        size="sm"
-        variant="quiet"
-        icon={Pencil}
-        aria-label={t('hosts.changeHost', { host: host.name })}
-        onClick={() => setEditing(host)}
-      >
-        {t('hosts.change')}
-      </Button>
-    ),
+    cell: (host) =>
+      host.status === 'waiting' && onAgain ? (
+        <Button
+          size="sm"
+          variant="quiet"
+          icon={ListChecks}
+          aria-label={t('hosts.again.stepsOf', { host: host.name })}
+          onClick={() => onAgain(host.name)}
+        >
+          {t('hosts.again.steps')}
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="quiet"
+          icon={Pencil}
+          aria-label={t('hosts.changeHost', { host: host.name })}
+          onClick={() => setEditing(host)}
+        >
+          {t('hosts.change')}
+        </Button>
+      ),
     className: 'w-px whitespace-nowrap',
   };
   const own = useCan('admin') ? [...columns, actions] : columns;
@@ -223,7 +242,12 @@ export function HostsTable({ hosts }: { hosts: HostSummary[] | undefined }) {
       {/* The cards of a phone leave these two columns to the drawer, which explains them. */}
       {phone ? null : <ColumnHints />}
       {editing ? (
-        <EditHostDrawer host={editing} facts={facts(editing)} onClose={() => setEditing(null)} />
+        <EditHostDrawer
+          host={editing}
+          facts={facts(editing)}
+          onAgain={onAgain}
+          onClose={() => setEditing(null)}
+        />
       ) : null}
     </div>
   );
@@ -280,13 +304,65 @@ function HostCard({ host, lastSignal }: { host: HostSummary; lastSignal: ReactNo
   );
 }
 
+/** What there is to do with a host that was added and has not sent anything (S54). */
+function NotYet({
+  host,
+  onAgain,
+  onClose,
+}: {
+  host: HostSummary;
+  onAgain: (name: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { push } = useToasts();
+  const remove = useRemoveHost();
+  const flight = useSingleFlight();
+  return (
+    <section
+      aria-label={t('hosts.again.notYet')}
+      className="mb-5 flex flex-col gap-3 border-b border-line pb-5"
+    >
+      <p className="text-fg">{t('hosts.again.hint')}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          icon={ListChecks}
+          onClick={() => {
+            onClose();
+            onAgain(host.name);
+          }}
+        >
+          {t('hosts.again.steps')}
+        </Button>
+        <Button
+          variant="danger"
+          icon={Trash2}
+          loading={flight.busy}
+          onClick={() =>
+            flight.run(async () => {
+              await remove.mutateAsync(host.name);
+              push({ title: t('hosts.again.removed', { host: host.name }) });
+              onClose();
+            })
+          }
+        >
+          {t('hosts.again.remove')}
+        </Button>
+      </div>
+      {remove.isError ? <ErrorState error={remove.error} /> : null}
+    </section>
+  );
+}
+
 function EditHostDrawer({
   host,
   facts,
+  onAgain,
   onClose,
 }: {
   host: HostSummary;
   facts: ReadonlyArray<{ term: string; value: ReactNode }>;
+  onAgain: ((name: string) => void) | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -339,6 +415,9 @@ function EditHostDrawer({
         <DescriptionList items={facts} />
         <ColumnHints />
       </div>
+      {host.status === 'waiting' && onAgain ? (
+        <NotYet host={host} onAgain={onAgain} onClose={onClose} />
+      ) : null}
       <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
         <div className="flex flex-col gap-1.5">
           <SelectField

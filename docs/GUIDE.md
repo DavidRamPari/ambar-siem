@@ -49,9 +49,9 @@ Then decide:
 | **False positive** | It did not happen: the rule took one thing for another |
 | **Benign** | It happened, and it is normal here: an administrator, a scanner of your own |
 
-The last three are how it ended: choose one as the **Resolution** and press **Close alert**. Before that, write in the note how you know. In three months somebody will see the same alert, and it may be you.
+The last three are what it is. Choose one as soon as you know it: it is kept when you acknowledge the alert, when you close it, or with **Save** while you go on working. Write in the note how you know. In three months somebody will see the same alert, and it may be you.
 
-If it was an attack, do not close it yet: [open a case](#work-on-a-case) with it. What is closed does not count any more in **Risk**, nor as in progress in the **Overview**, and closing the case closes its alerts.
+Press **Close alert** when there is nothing left to do. If it was an attack, that is not yet: choose **True positive** and [open a case](#work-on-a-case), which the same page offers. What is closed does not count any more in **Risk**, nor as in progress in the **Overview**, and closing the case closes its alerts.
 
 When the same thing goes on happening there is not an alert for each time: the first one counts them, as long as no more than fifteen minutes go by between one and the next. After a longer silence, or when it was closed, there is a new one.
 
@@ -84,7 +84,7 @@ Events that are older than what is kept are in the archive, if there is one. Whe
 When something is more than an alert, open a case with it: **Open a case**, in the alert, or in the list with several of them chosen. The case has an owner, and its page keeps what everybody did, in order.
 
 1. **Take it.** A case without an owner is of nobody.
-2. **Bring what goes with it.** The case shows open alerts that happened near, with the same host, user or address.
+2. **Bring what goes with it.** The case shows open alerts that happened near, with the same host, user or address, and looks for others by a name.
 3. **Write the tasks**, or take them from the guides of its rules. Each one says who did it and when.
 4. **Ask for an action** if another program can do it, such as blocking an address. Nothing is done until somebody approves it, and it can be asked that it is not the same person. An administrator prepares them in **Actions**.
 5. **Close it**: how it ended, what happened and what was done. It closes its alerts too.
@@ -97,7 +97,7 @@ Its report is made to be printed, or saved as a PDF. **Download the evidence** t
 
 A rule that is always wrong teaches people not to look. The page **Exceptions** says which rules repeat the most, and how many of their alerts were nothing. For each one, from less to more:
 
-1. **An exception** for what is normal here: this scanner, this account, this program. It has a reason and an end, because what is normal changes. Before it is kept, it says how many of the last alerts it would have left out. If it is most of them, it is too wide. An alert of more than a hundred events is not in that number, because Ámbar keeps a hundred of them.
+1. **An exception** for what is normal here: this scanner, this account, this program. It has a reason and an end, because what is normal changes. Before it is kept, it says how many of the last alerts it would have left out. If it is most of them, it is too wide. Of an alert of more than a hundred events Ámbar keeps a hundred, so it says apart whether those match.
 2. **Another level** for the rule, when what it finds is true but does not matter so much here.
 3. **Turning the rule off**, when it looks for something that this organization does not have.
 
@@ -105,7 +105,7 @@ The events are kept and counted as always, whatever is left out.
 
 ## Look for something of your own
 
-**Rules** has those of [SigmaHQ](https://github.com/SigmaHQ/sigma) and those of Ámbar, some three thousand. The page of **ATT&CK** says which of them have something to look at today, and what has to be connected for the others.
+**Rules** has those of [SigmaHQ](https://github.com/SigmaHQ/sigma) and those of Ámbar, some three thousand. The **Overview** says how many of them have nothing to look at today, and its link says what has to be connected for them.
 
 To write one, begin with an event: open it, and **New rule from this event**. The editor says what is wrong while you write, and tries the rule with the events of the last days. A new rule is off. Turn it on when what it finds is what you wanted.
 
@@ -152,7 +152,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 ## When something is not as you expect
 
-**A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, the service of Fluent Bit in that machine says why in its own log: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
+**A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, **See the steps** shows again how to install it, with another key, and the service of Fluent Bit in that machine says in its own log what is wrong: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
 
 **It sends, and there are no alerts.** It may be that nothing happened. In **ATT&CK**, see whether the rules have something to look at from that machine: a Windows without Sysmon tells much less. Then [provoke one](#see-that-it-works).
 

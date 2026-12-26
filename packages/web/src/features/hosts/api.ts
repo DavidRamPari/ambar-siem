@@ -6,6 +6,7 @@ import {
   type HostCreateBody,
   type HostPatchBody,
 } from '@centinela/shared';
+import { z } from 'zod';
 import { apiRequest } from '../../api/client';
 
 const enc = encodeURIComponent;
@@ -16,4 +17,5 @@ export const hostsApi = {
     apiRequest(`/hosts/${enc(name)}`, hostSummarySchema, { method: 'PATCH', json: body }),
   create: (body: HostCreateBody) =>
     apiRequest('/hosts', hostCreatedSchema, { method: 'POST', json: body }),
+  remove: (name: string) => apiRequest(`/hosts/${enc(name)}`, z.undefined(), { method: 'DELETE' }),
 };
