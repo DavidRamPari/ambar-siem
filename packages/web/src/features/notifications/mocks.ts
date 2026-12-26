@@ -43,6 +43,7 @@ const NEW = {
   dashboardUrl: 'https://ambar.example.org',
   waiting: 0,
   lastSentAt: null,
+  proven: false,
   failingSince: null,
   error: null,
   nextAttemptAt: null,
@@ -71,6 +72,7 @@ function first(now = Date.now()): { destinations: Destination[]; messages: [stri
       host: 'hooks.slack.com',
       rules: { ...RULES, cases: true },
       lastSentAt: at(12 * MINUTE),
+      proven: true,
     },
     {
       ...NEW,
@@ -82,6 +84,7 @@ function first(now = Date.now()): { destinations: Destination[]; messages: [stri
       host: 'api.telegram.org',
       rules: { ...RULES, level: 'critical' },
       lastSentAt: at(9 * HOUR),
+      proven: true,
     },
     {
       ...NEW,
@@ -100,6 +103,7 @@ function first(now = Date.now()): { destinations: Destination[]; messages: [stri
       host: 'smtp.example.org',
       rules: { ...RULES, level: null, summaryAt: '08:00' },
       lastSentAt: at(6 * HOUR),
+      proven: true,
     },
     {
       ...NEW,
@@ -116,6 +120,7 @@ function first(now = Date.now()): { destinations: Destination[]; messages: [stri
       },
       waiting: 3,
       lastSentAt: at(2 * HOUR),
+      proven: true,
       failingSince: at(50 * MINUTE),
       error: { code: 'failing', status: 503, at: at(4 * MINUTE) },
       nextAttemptAt: at(-16 * MINUTE),
@@ -256,7 +261,8 @@ export function createNotificationsHandlers() {
         ...Object.fromEntries(Object.entries(written).filter(([, value]) => value !== undefined)),
         settings,
         host: hostOf(found.kind, settings, credentials ?? {}) || found.host,
-        // It is tried again as if nothing had failed.
+        // It is tried again as if nothing had failed, and somewhere else it has to be proven.
+        proven: found.proven && credentials === undefined && settings === found.settings,
         failingSince: null,
         error: null,
         nextAttemptAt: null,
@@ -279,6 +285,11 @@ export function createNotificationsHandlers() {
       const found = find(params);
       if (found instanceof HttpResponse) return found;
       const error = answer === undefined ? found.error : answer;
+      put(
+        error === null
+          ? { ...found, proven: true, failingSince: null, error: null, nextAttemptAt: null }
+          : { ...found, failingSince: found.failingSince ?? new Date().toISOString(), error },
+      );
       note('destination.test', found.id, { name: found.name, ok: error === null });
       return HttpResponse.json<DestinationTest>({ ok: error === null, error });
     }),

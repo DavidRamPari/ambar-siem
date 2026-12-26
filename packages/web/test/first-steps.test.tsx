@@ -60,7 +60,13 @@ describe('an installation to which nothing has arrived', () => {
     server.use(
       http.get('/api/status', () => {
         const status: Status = mockStatus(mockDb());
-        const done = { host: false, notices: true, people: true, retention: false };
+        const done = {
+          host: false,
+          notices: true,
+          noticesAdded: true,
+          people: true,
+          retention: false,
+        };
         return HttpResponse.json({ ...status, steps: done });
       }),
     );
@@ -69,6 +75,28 @@ describe('an installation to which nothing has arrived', () => {
     expect(list.getAllByRole('img', { name: 'Done' })).toHaveLength(2);
     expect(list.queryByRole('link', { name: 'Add a destination' })).toBeNull();
     expect(list.getByText(/EVENT_RETENTION_DAYS, in the .env file/)).toBeVisible();
+  });
+});
+
+describe('where to be told (S54)', () => {
+  beforeEach(mockNothingYet);
+
+  it('is not done until something gets there', async () => {
+    server.use(
+      http.get('/api/status', () => {
+        const status: Status = mockStatus(mockDb());
+        return HttpResponse.json({ ...status, steps: { ...status.steps, noticesAdded: true } });
+      }),
+    );
+    renderApp({ language: 'en' });
+    const list = await steps();
+    expect(list.queryByRole('heading', { name: 'Choose where to be told' })).toBeNull();
+    const step = list.getByRole('heading', { name: 'See that the notices arrive' }).closest('li');
+    expect(within(step as HTMLElement).getByRole('img', { name: 'To do' })).toBeVisible();
+    expect(within(step as HTMLElement).getByRole('link', { name: 'Send a test' })).toHaveAttribute(
+      'href',
+      '/notifications',
+    );
   });
 });
 

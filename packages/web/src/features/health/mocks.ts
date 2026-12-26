@@ -131,7 +131,8 @@ export function mockStatus(db: MockDb): Status {
     days: sizes(now),
     steps: {
       host: !empty,
-      notices: !empty && mockDestinations().some(({ enabled }) => enabled),
+      notices: !empty && mockDestinations().some(({ enabled, proven }) => enabled && proven),
+      noticesAdded: !empty && mockDestinations().some(({ enabled }) => enabled),
       retention: true,
       people: !empty && mockPeople().length > 1,
     },

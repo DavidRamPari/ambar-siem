@@ -1123,6 +1123,12 @@
         "action": "Add a destination",
         "short": "Choose where to be told"
       },
+      "noticesTest": {
+        "title": "See that the notices arrive",
+        "text": "There is a destination, and nothing has got there yet. Send it a test: when something is wrong, it says what.",
+        "action": "Send a test",
+        "short": "Try that the notices arrive"
+      },
       "secondFactor": {
         "title": "Protect your account with a second factor",
         "text": "A code from your phone besides the password. All your network can be seen from here, so it is worth it.",
@@ -3356,13 +3362,14 @@
     },
     "state": {
       "on": "On",
+      "untried": "Not tried yet",
       "paused": "Paused",
       "failing": "Not going out"
     },
     "now": {
       "nothing": "There has been nothing to tell yet.",
       "none": "No message has gone out yet.",
-      "try": "Send a test to see that it arrives.",
+      "try": "Send a test: until one gets there, nobody knows whether it works.",
       "last": "The last message went out {{when}}.",
       "waiting_one": "There is {{value}} thing waiting to be told.",
       "waiting_other": "There are {{value}} things waiting to be told.",

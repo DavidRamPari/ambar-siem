@@ -16,12 +16,14 @@ import { useCan, useSession } from '../auth/hooks';
 
 /** In the order in which they help: without the first one the others do nothing. */
 const STEPS = ['host', 'notices', 'secondFactor', 'people', 'retention'] as const;
-type Step = (typeof STEPS)[number];
+/** `noticesTest` takes the place of `notices` once there is where to be told, until a test works. */
+type Step = (typeof STEPS)[number] | 'noticesTest';
 
 /** Where each one is done, but for how long events are kept: that is written in the server. */
 const WHERE: Readonly<Record<Exclude<Step, 'retention'>, string>> = {
   host: '/hosts?add',
   notices: '/notifications',
+  noticesTest: '/notifications',
   secondFactor: '/account',
   people: '/accounts',
 };
@@ -31,11 +33,11 @@ const LINK = 'text-link underline decoration-transparent underline-offset-3 hove
 
 function useSteps(status: Status): { step: Step; done: boolean }[] {
   const session = useSession();
-  const done: Record<Step, boolean> = {
-    ...status.steps,
-    secondFactor: session.data?.secondFactor === true,
-  };
-  return STEPS.map((step) => ({ step, done: done[step] })).filter(
+  const { noticesAdded, ...steps } = status.steps;
+  const done = { ...steps, secondFactor: session.data?.secondFactor === true };
+  const nameOf = (step: (typeof STEPS)[number]): Step =>
+    step === 'notices' && noticesAdded && !done.notices ? 'noticesTest' : step;
+  return STEPS.map((step) => ({ step: nameOf(step), done: done[step] })).filter(
     // The installer writes it. It is only here for whoever installed it by hand.
     ({ step, done }) => step !== 'retention' || !done,
   );

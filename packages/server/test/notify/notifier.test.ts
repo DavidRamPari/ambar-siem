@@ -619,7 +619,7 @@ describe('the rest', () => {
       db.pool,
       ID,
       { ...shown, credentials, settings: shown.settings },
-      new Date(clock),
+      { now: new Date(clock), moved: false },
     );
     await pass(3 * SECOND);
     expect(got['one']).toHaveLength(1);

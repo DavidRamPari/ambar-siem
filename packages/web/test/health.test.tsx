@@ -259,8 +259,17 @@ describe('the rest of the dashboard', () => {
     expect(
       await within(foot()).findByRole('link', { name: '1 host without data and 2 more' }),
     ).toHaveAttribute('href', '/health');
-    // None of it loses anything, so it does not come before the alerts.
+    // A host that is silent does not come before the alerts, and that nobody is told of them does.
     await screen.findByRole('region', { name: 'Needs your attention' });
+    const link = screen.getByRole('link', { name: 'See what it is' });
+    expect(link.closest('[role=alert]')).toHaveTextContent(/^Notifications do not go outSee/);
+  });
+
+  it('says nothing above the alerts of what loses nothing', async () => {
+    mockProblems(ALL.filter((problem) => !losesSomething(problem)));
+    renderApp({ language: 'en' });
+    await screen.findByRole('region', { name: 'Needs your attention' });
+    await within(foot()).findByRole('link', { name: /more$/ });
     expect(screen.queryByRole('link', { name: 'See what it is' })).toBeNull();
   });
 
@@ -268,7 +277,7 @@ describe('the rest of the dashboard', () => {
     mockProblems(ALL);
     renderApp({ language: 'en' });
     const link = await screen.findByRole('link', { name: 'See what it is' });
-    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 6 more');
+    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 7 more');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
   });
@@ -369,6 +378,7 @@ describe('in words', () => {
       'token_spent',
       'ingest_busy',
       'lines_unread',
+      'notices_stuck',
     ]);
   });
 });

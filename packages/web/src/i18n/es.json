@@ -1123,6 +1123,12 @@
         "action": "Agregar un destino",
         "short": "Elegir dónde avisarte"
       },
+      "noticesTest": {
+        "title": "Comprueba que los avisos llegan",
+        "text": "Ya hay un destino, y todavía no le llegó nada. Envíale una prueba: si algo está mal, te dice qué.",
+        "action": "Enviar una prueba",
+        "short": "Probar que los avisos llegan"
+      },
       "secondFactor": {
         "title": "Protege tu cuenta con un segundo factor",
         "text": "Un código de tu teléfono además de la contraseña. Desde aquí se ve toda tu red, así que vale la pena.",
@@ -3356,13 +3362,14 @@
     },
     "state": {
       "on": "Activo",
+      "untried": "Sin probar",
       "paused": "En pausa",
       "failing": "No está saliendo"
     },
     "now": {
       "nothing": "Todavía no hubo nada que avisar.",
       "none": "Todavía no salió ningún mensaje.",
-      "try": "Envía una prueba para ver que llega.",
+      "try": "Envía una prueba: hasta que una llegue, no se sabe si funciona.",
       "last": "El último mensaje salió {{when}}.",
       "waiting_one": "Hay {{value}} cosa por avisar.",
       "waiting_other": "Hay {{value}} cosas por avisar.",
