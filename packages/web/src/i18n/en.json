@@ -495,6 +495,7 @@
         "case_close": "Case closed",
         "case_reopen": "Case opened again",
         "case_evidence": "Evidence of a case downloaded",
+        "case_summary": "Summary of a case asked of an AI",
         "case_task": "Task of a case",
         "action_create": "Action added",
         "action_update": "Action changed",
@@ -1475,7 +1476,37 @@
       "ranDone": "“{{action}}” was done for {{target}}",
       "ranFailed": "“{{action}}” was not done for {{target}}",
       "ranExpired": "Nobody approved “{{action}}” for {{target}} in time",
+      "summary": "An AI ({{model}}) wrote this summary. {{by}} asked for it",
       "unknown": "{{by}} did something that this version cannot show"
+    },
+    "summary": {
+      "ask": "Ask for a summary",
+      "title": "Ask an AI for a summary",
+      "what": "It writes what happened in the case and what was done, in a few sentences, for whoever is not a specialist.",
+      "inside": "{{model}} writes it, in {{host}}. It is in your own network, so nothing leaves it.",
+      "outside": "{{model}} writes it, in {{host}}. It is outside of your network.",
+      "written": "Send what people wrote too",
+      "writtenHint": "The title, the comments, the notes, the reasons and what your own rules say. A name that no alert has is not hidden there: read it before.",
+      "loading": "Preparing what would be sent…",
+      "sent": "This is all that is sent",
+      "labels_one": "{{count}} name has a label in its place. It is put back in what comes back.",
+      "labels_other": "{{count}} names have a label in their place. They are put back in what comes back.",
+      "instructions": "What the AI is told to do",
+      "send": "Send it and ask",
+      "waiting": "Writing, a minute at most…",
+      "done": "The summary is in the case",
+      "check": "An AI can be wrong. Read it against what is above before you use it.",
+      "answer": "It answered {{status}}.",
+      "errors": {
+        "unreachable": "{{host}} did not answer in time. The case is as it was.",
+        "certificate": "The certificate of {{host}} is not valid, so nothing was sent.",
+        "refused": "{{host}} did not take the request. Whoever installed Ámbar has to look at the name of the model.",
+        "not_allowed": "{{host}} did not take the key. Whoever installed Ámbar has to change it.",
+        "gone": "There is no such service at {{host}}. Whoever installed Ámbar has to look at its address and at the name of the model.",
+        "busy": "{{host}} asks to wait. Try again in a while.",
+        "failing": "Something is failing at {{host}}. Try again in a while.",
+        "unreadable": "{{host}} answered something that is not a summary. Try again."
+      }
     },
     "comment": {
       "label": "Write what you found or did",
@@ -1610,7 +1641,8 @@
       "action-changed": "Somebody changed the action after it was asked for. Reject this one and ask for it again.",
       "asked-already": "Somebody asked for the same already, and it waits for approval.",
       "not-waiting": "Somebody decided on it already, or its time is over.",
-      "own-request": "Somebody else has to approve what you ask for."
+      "own-request": "Somebody else has to approve what you ask for.",
+      "other-facts": "Somebody did something in the case while you were reading. This is what would be sent now."
     }
   },
   "reports": {

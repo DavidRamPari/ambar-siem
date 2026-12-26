@@ -495,6 +495,7 @@
         "case_close": "Caso cerrado",
         "case_reopen": "Caso abierto de nuevo",
         "case_evidence": "Evidencia de un caso descargada",
+        "case_summary": "Resumen de un caso pedido a una IA",
         "case_task": "Tarea de un caso",
         "action_create": "Acción agregada",
         "action_update": "Acción cambiada",
@@ -1475,7 +1476,37 @@
       "ranDone": "Se hizo «{{action}}» para {{target}}",
       "ranFailed": "No se hizo «{{action}}» para {{target}}",
       "ranExpired": "Nadie aprobó a tiempo «{{action}}» para {{target}}",
+      "summary": "Una IA ({{model}}) escribió este resumen. Lo pidió {{by}}",
       "unknown": "{{by}} hizo algo que esta versión no sabe mostrar"
+    },
+    "summary": {
+      "ask": "Pedir un resumen",
+      "title": "Pedir un resumen a una IA",
+      "what": "Escribe qué pasó en el caso y qué se hizo, en pocas frases, para quien no es especialista.",
+      "inside": "Lo escribe {{model}}, en {{host}}. Está en tu propia red, así que nada sale de ella.",
+      "outside": "Lo escribe {{model}}, en {{host}}. Está fuera de tu red.",
+      "written": "Enviar también lo que escribieron las personas",
+      "writtenHint": "El título, los comentarios, las notas, los motivos y lo que dicen tus propias reglas. Un nombre que ninguna alerta tiene no se tapa ahí: léelo antes.",
+      "loading": "Preparando lo que se enviaría…",
+      "sent": "Esto es todo lo que se envía",
+      "labels_one": "{{count}} nombre tiene una etiqueta en su lugar. En lo que vuelve se pone de nuevo.",
+      "labels_other": "{{count}} nombres tienen una etiqueta en su lugar. En lo que vuelve se ponen de nuevo.",
+      "instructions": "Lo que se le dice a la IA que haga",
+      "send": "Enviar y pedirlo",
+      "waiting": "Escribiendo, un minuto como mucho…",
+      "done": "El resumen ya está en el caso",
+      "check": "Una IA puede equivocarse. Compáralo con lo de arriba antes de usarlo.",
+      "answer": "Respondió {{status}}.",
+      "errors": {
+        "unreachable": "{{host}} no respondió a tiempo. El caso está como estaba.",
+        "certificate": "El certificado de {{host}} no es válido, así que no se envió nada.",
+        "refused": "{{host}} no aceptó el pedido. Quien instaló Ámbar tiene que revisar el nombre del modelo.",
+        "not_allowed": "{{host}} no aceptó la clave. Quien instaló Ámbar tiene que cambiarla.",
+        "gone": "No hay un servicio así en {{host}}. Quien instaló Ámbar tiene que revisar la dirección y el nombre del modelo.",
+        "busy": "{{host}} pide esperar. Inténtalo de nuevo en un rato.",
+        "failing": "Algo está fallando en {{host}}. Inténtalo de nuevo en un rato.",
+        "unreadable": "{{host}} respondió algo que no es un resumen. Inténtalo de nuevo."
+      }
     },
     "comment": {
       "label": "Escribe lo que encontraste o hiciste",
@@ -1610,7 +1641,8 @@
       "action-changed": "Alguien cambió la acción después de que se pidió. Rechaza esta y pídela otra vez.",
       "asked-already": "Alguien ya pidió lo mismo, y espera aprobación.",
       "not-waiting": "Alguien ya decidió, o se le acabó el tiempo.",
-      "own-request": "Lo que tú pides lo tiene que aprobar otra persona."
+      "own-request": "Lo que tú pides lo tiene que aprobar otra persona.",
+      "other-facts": "Alguien hizo algo en el caso mientras leías. Esto es lo que se enviaría ahora."
     }
   },
   "reports": {

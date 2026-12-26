@@ -36,7 +36,7 @@ import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { runsOfCase } from '../response/store.js';
 
-export type CaseDeps = Pick<AppDeps, 'pool' | 'hub' | 'countries'>;
+export type CaseDeps = Pick<AppDeps, 'pool' | 'hub' | 'countries' | 'summaries'>;
 
 export const conflict = (reason: CaseConflict, message: string) =>
   new HttpError(409, 'The case cannot be changed so', [{ path: reason, message }]);
@@ -73,7 +73,7 @@ function isNamed(alerts: readonly Alert[], { kind, name }: ActionTarget): boolea
   });
 }
 
-export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES }: CaseDeps) {
+export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES, summaries }: CaseDeps) {
   /** What somebody asked for in a case, with what is known of each target. */
   async function runsOf(id: string, alerts: readonly Alert[]): Promise<ActionRun[]> {
     const runs = await runsOfCase(pool, id);
@@ -118,6 +118,7 @@ export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES }: CaseD
       near: found.state === 'open' ? await alertsNear(pool, alerts) : [],
       tasks: await tasksOfCase(pool, found.id),
       runs: await runsOf(found.id, alerts),
+      writer: summaries?.writer ?? null,
     };
   }
 
