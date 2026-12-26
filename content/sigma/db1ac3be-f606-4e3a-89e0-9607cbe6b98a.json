@@ -32,8 +32,8 @@
         "Ejercicios de seguridad, pentests autorizados o laboratorios CTF que siguen las técnicas de GTFOBins."
       ],
       "response_steps": [
-        "Si no hay justificación, aísle el host de la red o restrinja la sesión, y conserve la evidencia (lista de procesos, historial del shell, logs de sudo).",
-        "Termine el shell sospechoso solo después de registrar su árbol de procesos y sus conexiones de red.",
+        "Si no hay justificación, conserve la evidencia (árbol de procesos y conexiones de red del shell, historial del shell y logs de sudo) y después aísle el host de la red o restrinja la sesión.",
+        "Después, termine el shell sospechoso.",
         "Quite el bit SUID de capsh o las entradas de sudoers que permitan ejecutarlo, si no tienen justificación operativa.",
         "Restablezca las credenciales de la cuenta implicada y revise si hay persistencia: cron, claves SSH, servicios nuevos o usuarios agregados.",
         "Documente el hallazgo y ajuste la regla con exclusiones para scripts legítimos ya verificados."
@@ -59,8 +59,8 @@
         "Security training, authorized penetration tests or CTF labs that follow GTFOBins techniques."
       ],
       "response_steps": [
-        "If nothing justifies it, isolate the host or restrict the session, and keep the evidence: process list, shell history and sudo logs.",
-        "Terminate the suspicious shell only after you record its process tree and network connections.",
+        "If nothing justifies it, keep the evidence (the shell's process tree and network connections, shell history and sudo logs), then isolate the host or restrict the session.",
+        "Then terminate the suspicious shell.",
         "Remove the SUID bit from capsh, or the sudoers entries that allow it, if there is no operational need for them.",
         "Reset the involved account's credentials and check for persistence: cron jobs, SSH keys, new services or added users.",
         "Document the finding and add exclusions to the rule for legitimate scripts you have verified."

@@ -31,9 +31,9 @@
         "Pruebas de detección o análisis de malware del equipo de seguridad que reproducen el dropper en un laboratorio autorizado."
       ],
       "response_steps": [
-        "Confirme la ejecución con la línea de comandos del proceso padre y con la presencia de los archivos. Luego aísle el endpoint de la red.",
+        "Confirme la ejecución con la línea de comandos del proceso padre y con la presencia de los archivos. Luego capture la memoria si es posible y aísle el endpoint de la red.",
         "Bloquee en el proxy y el firewall los dominios e IP de C2 observados. Busque las mismas conexiones en toda la organización.",
-        "Termine los procesos maliciosos. Conserve copias de wt.exe, system.bat y los scripts para análisis antes de eliminarlos y de quitar la persistencia.",
+        "Conserve copias de wt.exe, system.bat y los scripts para análisis, y después termine los procesos maliciosos, elimine esos archivos y quite la persistencia.",
         "Rote las credenciales, los tokens de npm o Git y los secretos de CI accesibles desde el host. Reinstale las dependencias fijando una versión limpia de axios.",
         "Busque en otros repositorios y pipelines los lockfiles que referencien las versiones afectadas o plain-crypto-js."
       ],
@@ -56,9 +56,9 @@
         "Authorized detection testing or malware analysis that replays the dropper in a lab."
       ],
       "response_steps": [
-        "Confirm execution with the parent command line and the files on disk, then isolate the endpoint.",
+        "Confirm execution with the parent command line and the files on disk, then capture memory if possible and isolate the endpoint.",
         "Block the C2 domains and IPs you observed at the proxy and firewall. Hunt for the same connections across the organization.",
-        "Kill the malicious processes. Keep copies of wt.exe, system.bat and the scripts for analysis before you delete them and remove persistence.",
+        "Keep copies of wt.exe, system.bat and the scripts for analysis, then kill the malicious processes, delete those files and remove persistence.",
         "Rotate the credentials, npm and Git tokens, and CI secrets reachable from the host. Reinstall dependencies with a clean, pinned axios version.",
         "Search other repositories and pipelines for lockfiles that reference the affected versions or plain-crypto-js."
       ],

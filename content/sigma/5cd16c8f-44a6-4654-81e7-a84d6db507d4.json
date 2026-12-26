@@ -32,8 +32,8 @@
         "Pruebas de seguridad o ejercicios de red team autorizados y documentados."
       ],
       "response_steps": [
-        "Confirme con el responsable del sistema si la ejecución es esperada. Si no lo es, aísle de la red el host o el contenedor.",
-        "Capture la memoria, el binario de /proc/<pid>/exe y los detalles del proceso antes de terminarlo, porque el contenido de /dev/shm se pierde al reiniciar.",
+        "Confirme con el responsable del sistema si la ejecución es esperada. Si no lo es, capture la memoria si es posible y aísle de la red el host o el contenedor.",
+        "Capture el binario de /proc/<pid>/exe y los detalles del proceso antes de terminarlo, porque el contenido de /dev/shm se pierde al reiniciar.",
         "Termine los procesos maliciosos, elimine los archivos y la persistencia encontrada, y corrija el vector de acceso inicial, como un servicio vulnerable o credenciales robadas.",
         "Rote las credenciales usadas o expuestas en el host. Evalúe montar /dev/shm con noexec, restablezca el servicio y mantenga el monitoreo."
       ],
@@ -58,8 +58,8 @@
         "Security testing or red team exercises that are authorized and documented."
       ],
       "response_steps": [
-        "Confirm with the system owner whether the execution is expected. If it is not, isolate the host or container from the network.",
-        "Capture memory, the /proc/<pid>/exe binary and process details before killing the process, because /dev/shm content is lost on reboot.",
+        "Confirm with the system owner whether the execution is expected. If it is not, capture memory if possible, then isolate the host or container from the network.",
+        "Capture the /proc/<pid>/exe binary and process details before killing the process, because /dev/shm content is lost on reboot.",
         "Terminate the malicious processes, remove the files and any persistence you found, and fix the initial access vector, such as a vulnerable service or stolen credentials.",
         "Rotate credentials that were used or exposed on the host. Consider mounting /dev/shm with noexec, then restore service and keep monitoring."
       ],
