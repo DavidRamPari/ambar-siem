@@ -5,6 +5,8 @@
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 import { FILE_SOURCES, generate, type GeneratedLine } from '@centinela/loggen';
+import { DEV_ADMIN_PASSWORD } from '../packages/server/src/config.js';
+import { softPasskey } from '../packages/server/test/helpers/passkey.js';
 import { isAtLeast, type Answers, type Delivery } from '../packages/server/test/upgrade/data.js';
 
 const DAY_MS = 86_400_000;
@@ -308,7 +310,7 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
       settings: {},
       ...webhook,
     });
-    await api.ask('POST', '/actions', {
+    const isolate = await api.ask('POST', '/actions', {
       name: 'Isolate a host',
       description: 'Takes it out of the network.',
       target: 'host',
@@ -321,11 +323,35 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     });
     await api.ask('POST', `/cases/${idOf(opened.case)}/comments`, { text: 'I asked who did it.' });
     await api.ask('POST', `/cases/${idOf(opened.case)}/tasks`, { text: 'Look at the other shop' });
+    // It is refused, so that nothing is sent and nothing ends by itself.
+    const runs = `/cases/${idOf(opened.case)}/runs`;
+    const { runs: waiting } = await api.ask('POST', runs, {
+      actionId: idOf(isolate.action),
+      target: 'web-01',
+      reason: 'It may be taken.',
+    });
+    const [run] = waiting as Json[];
+    await api.ask('POST', `${runs}/${idOf(run)}/reject`, { note: 'It is the shop.' });
     const closed = await api.ask('POST', '/cases', { title: 'A test', alertIds: [others[6]] });
     await api.ask('POST', `/cases/${idOf(closed.case)}/close`, {
       resolution: 'benign',
       summary: 'It was us.',
     });
+    const twice = await api.ask('POST', '/cases', { title: 'Opened twice' });
+    await api.ask('POST', `/cases/${idOf(twice.case)}/close`, {
+      resolution: 'mistake',
+      summary: 'The other one has it.',
+    });
+    // What somebody thinks of it before it is closed.
+    await api.ask('PATCH', `/alerts/${others[7]}`, {
+      status: 'acknowledged',
+      resolution: 'true_positive',
+    });
+    const password = DEV_ADMIN_PASSWORD;
+    await api.ask('POST', '/auth/keys', { password, name: 'Tickets', role: 'viewer', days: 365 });
+    const { challenge } = await api.ask('POST', '/auth/passkeys/draft', { password });
+    const passkey = softPasskey({ origin: 'https://ambar.example.org' });
+    await api.ask('POST', '/auth/passkeys', passkey.create(String(challenge)));
   }
 
   // ---- what it says of all that ----------------------------------------------------------
@@ -362,7 +388,7 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
   if (since('0.4.0')) {
     await asked('/accounts', without('lastSignInAt'));
     await asked('/destinations', without('failingSince', 'error', 'nextAttemptAt', 'lastSentAt'));
-    for (const path of ['/actions', '/cases']) await asked(path);
+    for (const path of ['/actions', '/cases', '/auth/keys', '/auth/passkeys']) await asked(path);
     for (const { id } of await api.itemsOf('/cases')) await asked(`/cases/${String(id)}`);
   }
   const get = eventsOf(old);

@@ -2,8 +2,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { clearDemo, nameDemoHosts } from '../../src/db/demo.js';
+import { createEventReader } from '../../src/db/events-recovery.js';
+import { insertEventsInTransaction } from '../../src/db/events-write.js';
 import { listHosts } from '../../src/db/hosts.js';
+import { withTransaction } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { HOUR, ago, testEvent } from '../helpers/seed.js';
 
 describe('the demo in the database', () => {
   let db: TestDatabase;
@@ -12,10 +16,10 @@ describe('the demo in the database', () => {
   });
   afterAll(() => db.cleanup());
 
-  const stream = (kind: string, host: string, source = 'linux_auth') =>
+  const stream = (kind: string, host: string, source = 'linux_auth', id = randomUUID()) =>
     db.pool.query(
       `INSERT INTO ingest_streams (id, kind, source, host, accepted) VALUES ($1, $2, $3, $4, 9)`,
-      [randomUUID(), kind, source, host],
+      [id, kind, source, host],
     );
   const names = async () =>
     (await listHosts(db.pool, new Date())).map(({ name, status }) => [name, status]);
@@ -35,6 +39,24 @@ describe('the demo in the database', () => {
       `SELECT DISTINCT silent_after_seconds AS after FROM hosts`,
     );
     expect(rows).toEqual([{ after: null }]);
+  });
+
+  it('says that a host sent in a day what the other pages have of that day', async () => {
+    // Three days arrive at once, and what a host sent is counted by when it arrived.
+    const id = randomUUID();
+    await stream('cli', 'app-01', 'linux_auth', id);
+    const events = [1, 23, 25, 70].map((hours) =>
+      testEvent({ host: 'app-01', ts: ago(hours * HOUR) }),
+    );
+    await withTransaction(db.pool, (client) => insertEventsInTransaction(client, events, id));
+    await nameDemoHosts(db.pool, ['app-01']);
+    const [host] = (await listHosts(db.pool, new Date())).filter(({ name }) => name === 'app-01');
+    expect(host).toMatchObject({ eventsLast24h: 2, sources: ['linux_auth'], status: 'ok' });
+    // What it did is of the last days all the same.
+    expect((await db.pool.query('SELECT 1 FROM events')).rowCount).toBe(4);
+    // The demo looked at them already. A server that starts and does it again says of every alert
+    // that it happened twice.
+    expect(await createEventReader(db.pool).after(null, 10)).toEqual([]);
   });
 
   it('is emptied with everything that hangs from it, and leaves the rest', async () => {

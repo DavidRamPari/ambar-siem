@@ -20,6 +20,7 @@ import { withTransaction } from '../../src/db/sql.js';
 import { createStreamRegistry } from '../../src/db/streams.js';
 import { createRecords } from '../../src/records/index.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { testEvent } from '../helpers/seed.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
 describe('migrations', () => {
@@ -1394,5 +1395,40 @@ describe('migration 033: what the first use asked for (S54)', () => {
     await downPast(db, '033_first-use');
     const before = await db.pool.query('SELECT resolution FROM cases');
     expect(before.rows).toEqual([{ resolution: 'benign' }]);
+  });
+});
+
+describe('migration 034: the streams of the demo', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('gives the events back to the stream of the command line when it is undone', async () => {
+    const [cli, demo, other] = [randomUUID(), randomUUID(), randomUUID()];
+    const add = (id: string, kind: string, host: string) =>
+      db.pool.query(
+        `INSERT INTO ingest_streams (id, kind, source, host) VALUES ($1, $2, 'linux_auth', $3)`,
+        [id, kind, host],
+      );
+    await add(cli, 'cli', 'web-01');
+    await add(demo, 'demo', 'web-01');
+    await add(other, 'token', 'db-01');
+    const store = createEventStore(db.pool);
+    for (const streamId of [cli, demo, other]) {
+      await store.insertMany([testEvent()], { streamId });
+    }
+    await downPast(db, '034_demo-streams');
+    const { rows } = await db.pool.query<{ kind: string; events: number }>(
+      `SELECT s.kind, count(*)::int AS events
+         FROM events e JOIN ingest_streams s ON s.id = e.stream_id GROUP BY s.kind ORDER BY 1`,
+    );
+    expect(rows).toEqual([
+      { kind: 'cli', events: 2 },
+      { kind: 'token', events: 1 },
+    ]);
+    await expect(add(randomUUID(), 'demo', 'web-01')).rejects.toMatchObject({ code: '23514' });
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['034_demo-streams']);
   });
 });

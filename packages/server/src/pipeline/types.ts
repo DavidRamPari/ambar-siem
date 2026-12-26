@@ -51,7 +51,8 @@ export interface IngestContext {
   store?: EventStore;
 }
 
-export const STREAM_KINDS = ['token', 'upload', 'cli', 'collector', 'connector'] as const;
+/** `demo` is what `npm run demo` stored for its hosts of the last day, which nobody sends. */
+export const STREAM_KINDS = ['token', 'upload', 'cli', 'collector', 'connector', 'demo'] as const;
 export type StreamKind = (typeof STREAM_KINDS)[number];
 
 /** One delivery path: who sent events, for which source and host. */

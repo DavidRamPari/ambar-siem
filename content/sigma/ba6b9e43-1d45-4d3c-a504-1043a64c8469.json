@@ -32,9 +32,9 @@
         "Pruebas autorizadas de pentesting o red team con Mimikatz; confírmelas con el equipo responsable y el alcance acordado."
       ],
       "response_steps": [
-        "Verifique la DLL y la actividad posterior antes de actuar; si se confirma, aísle el endpoint de la red.",
+        "Verifique la DLL y la actividad posterior antes de actuar; si se confirma, capture la memoria si es posible y aísle el endpoint de la red.",
         "Detenga y deshabilite Print Spooler en servidores que no imprimen, sobre todo en controladores de dominio, y aplique los parches de Microsoft para ambas CVE.",
-        "Preserve evidencia (DLL, claves de registro, memoria) y después elimine el controlador malicioso y los archivos asociados.",
+        "Preserve el resto de la evidencia (DLL, claves de registro) y después elimine el controlador malicioso y los archivos asociados.",
         "Si hubo ejecución como SYSTEM, restablezca credenciales expuestas, revise la persistencia y restaure el equipo desde una imagen confiable si es necesario."
       ],
       "severity_rationale": "El nivel crítico es adecuado porque estos nombres de controlador casi nunca aparecen de forma legítima e indican explotación activa que otorga privilegios SYSTEM."
@@ -57,9 +57,9 @@
         "Authorized pentest or red team work with Mimikatz. Confirm it with the team that owns the test and check the agreed scope."
       ],
       "response_steps": [
-        "Check the DLL and what happened afterwards before you act. If you confirm malicious activity, isolate the endpoint from the network.",
+        "Check the DLL and what happened afterwards before you act. If you confirm malicious activity, capture memory if possible, then isolate the endpoint from the network.",
         "Stop and disable the Print Spooler on servers that do not print, especially domain controllers. Apply Microsoft's patches for both CVEs.",
-        "Preserve evidence (DLL, registry keys, memory), then remove the malicious driver and its files.",
+        "Preserve the rest of the evidence (DLL, registry keys), then remove the malicious driver and its files.",
         "If code ran as SYSTEM, reset exposed credentials, look for persistence, and rebuild the host from a trusted image if needed."
       ],
       "severity_rationale": "Critical fits because these driver names almost never appear legitimately and point to active exploitation that gives SYSTEM privileges."

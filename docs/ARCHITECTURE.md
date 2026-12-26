@@ -123,7 +123,7 @@ export interface IngestContext {
   undecoded?: readonly { reason: string }[];               // lines that were lost before they came here (S46)
 }
 
-export type StreamKind = 'token' | 'upload' | 'cli' | 'collector' | 'connector';
+export type StreamKind = 'token' | 'upload' | 'cli' | 'collector' | 'connector' | 'demo';
 
 export type ParseResult =
   | { ok: true; event: Omit<NormalizedEvent, 'id' | 'ingestedAt'> }
@@ -1491,7 +1491,8 @@ CREATE TABLE tenants (
 CREATE TABLE ingest_streams (
   id             uuid PRIMARY KEY,
   tenant_id      uuid NOT NULL DEFAULT '00000000-0000-7000-8000-000000000001' REFERENCES tenants (id),
-  kind           text NOT NULL CHECK (kind IN ('token', 'upload', 'cli', 'collector', 'connector')),
+  kind           text NOT NULL CHECK (kind IN ('token', 'upload', 'cli', 'collector', 'connector',
+                                              'demo')),    -- migration 034
   token_id       uuid REFERENCES ingest_tokens (id),  -- null for INGEST_TOKEN and for kinds without a token
   source         text NOT NULL,
   host           text NOT NULL,                       -- the request's host (IngestContext.host)
@@ -1550,7 +1551,7 @@ CREATE TABLE hosts (
 -- and alerts.rule_type also accepts 'system' (§7.1)
 ```
 
-`hosts` holds what an analyst states about a machine. What Centinela observes comes from `ingest_streams` grouped by host, leaving out the `upload` and `cli` streams (an old file uploaded today is not the machine sending): the source types, the first and last signal, the newest event time, the lines refused, and the events of the last 24 hours, counted by arrival through the event id (ids are UUIDv7 from the server's clock, so the primary key finds them). A host is listed when it is declared, seen, or both (`declared`); a host only seen has the default limit of a day. A row is named by the host a shipper's requests give (`host=`), not by the host each event names: a Fluent Bit host (§2.5) is the machine itself, and a sender of the syslog collector (§2.4) is its `host`, with every event it forwarded counted under that name. A sender that stands for several machines (a network in `match` and a `hosts` list, like `linux-servers` in `collector.example.yml`) is therefore one row, and `centinela-host-silent` calls it silent only when none of its machines sends; a machine that must be watched on its own needs a sender of its own, like `fw-01` there (S14-18). `lagSeconds` is the last signal minus the newest event time. `linesRejected` counts the stream's `rejected` lines, which includes events naming another host than the token allows: a name typed differently from the one in the machine's logs shows up there.
+`hosts` holds what an analyst states about a machine. What Centinela observes comes from `ingest_streams` grouped by host, leaving out the `upload` and `cli` streams (an old file uploaded today is not the machine sending; the last day of `npm run demo` is in streams of kind `demo`, which are shown as if it were, and which a restart does not evaluate again): the source types, the first and last signal, the newest event time, the lines refused, and the events of the last 24 hours, counted by arrival through the event id (ids are UUIDv7 from the server's clock, so the primary key finds them). A host is listed when it is declared, seen, or both (`declared`); a host only seen has the default limit of a day. A row is named by the host a shipper's requests give (`host=`), not by the host each event names: a Fluent Bit host (§2.5) is the machine itself, and a sender of the syslog collector (§2.4) is its `host`, with every event it forwarded counted under that name. A sender that stands for several machines (a network in `match` and a `hosts` list, like `linux-servers` in `collector.example.yml`) is therefore one row, and `centinela-host-silent` calls it silent only when none of its machines sends; a machine that must be watched on its own needs a sender of its own, like `fw-01` there (S14-18). `lagSeconds` is the last signal minus the newest event time. `linesRejected` counts the stream's `rejected` lines, which includes events naming another host than the token allows: a name typed differently from the one in the machine's logs shows up there.
 
 Status (`HostStatus`): `waiting` before the first signal, `silent` when the last signal is older than `silent_after_seconds`, `ok` otherwise or with no limit. The list returns at most 1,000 hosts by name; the monitor reads every host without the counts of the last 24 hours.
 

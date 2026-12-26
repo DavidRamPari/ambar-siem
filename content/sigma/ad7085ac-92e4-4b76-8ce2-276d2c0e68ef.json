@@ -37,7 +37,7 @@
         "Aísle el endpoint de la red mediante el EDR, sin apagarlo, para preservar evidencia volátil.",
         "Adquiera memoria y copias de los artefactos, el registro y los logs antes de cualquier limpieza.",
         "Restablezca las credenciales de los usuarios que iniciaron sesión en el host e invalide sesiones y tokens activos.",
-        "Erradique tras confirmar el alcance; por la persistencia a nivel kernel, considere reinstalar el equipo desde una imagen limpia.",
+        "Erradique tras confirmar el alcance; por su acceso a nivel kernel, considere reinstalar el equipo desde una imagen limpia.",
         "Aplique las actualizaciones de Microsoft que corrigen CVE-2021-31979 y CVE-2021-33771 en toda la flota y vigile reapariciones del hash."
       ],
       "severity_rationale": "Nivel crítico porque las rutas son indicadores específicos de un spyware con explotación de kernel y casi no tienen usos legítimos."
@@ -64,7 +64,7 @@
         "Isolate the endpoint through EDR without powering it off, to preserve volatile evidence.",
         "Acquire memory and copies of the artifacts, registry and logs before any cleanup.",
         "Reset credentials for users who logged on to the host and revoke active sessions and tokens.",
-        "Eradicate once scope is confirmed; given kernel-level persistence, consider reimaging from a clean image.",
+        "Eradicate once scope is confirmed; given its kernel-level access, consider reimaging from a clean image.",
         "Apply Microsoft updates fixing CVE-2021-31979 and CVE-2021-33771 fleet-wide and watch for the hash reappearing."
       ],
       "severity_rationale": "Critical because the paths are specific indicators of kernel-exploiting spyware with almost no legitimate use."

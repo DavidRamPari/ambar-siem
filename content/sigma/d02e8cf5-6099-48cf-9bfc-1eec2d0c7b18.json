@@ -38,7 +38,7 @@
         "Si se confirma, aísle el endpoint desde el EDR y bloquee las URLs, dominios e IPs extraídos en proxy y firewall.",
         "Termine los procesos maliciosos, ponga en cuarentena los archivos descargados y elimine la persistencia identificada.",
         "Restablezca las credenciales del usuario y revise el correo para purgar el mensaje en otros buzones.",
-        "Reimagine o restaure el host si hubo ejecución del payload, y monitoree por reinfección."
+        "Reinstale o restaure el host si hubo ejecución del payload, y monitoree por reinfección."
       ],
       "severity_rationale": "El nivel high es adecuado porque estas cadenas codificadas son muy específicas de los droppers de Emotet y casi no aparecen en uso legítimo."
     },

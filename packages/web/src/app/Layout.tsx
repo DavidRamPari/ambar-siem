@@ -72,13 +72,13 @@ function Shell() {
         {/* In a window that is short only the links scroll: how Ámbar is, the preferences and the
             way out are always in sight (S54). */}
         <aside className="sticky top-0 flex h-screen flex-col bg-bg">
-          <div className="px-5 pt-[22px] pb-5 [@media(max-height:800px)]:pt-3.5 [@media(max-height:800px)]:pb-3">
+          <div className="px-5 pt-[22px] pb-5 [@media(max-height:885px)]:pt-3.5 [@media(max-height:885px)]:pb-3">
             <Link to="/" className="inline-block rounded-control">
               <Lockup size="rail" lit={lit} />
             </Link>
           </div>
           <RailNav newAlerts={newAlerts} />
-          <RailFoot className="mt-auto border-t border-line px-5 pt-3 pb-4 [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2" />
+          <RailFoot className="mt-auto border-t border-line px-5 pt-3 pb-4 [@media(max-height:885px)]:gap-2 [@media(max-height:885px)]:py-2" />
         </aside>
       </div>
 

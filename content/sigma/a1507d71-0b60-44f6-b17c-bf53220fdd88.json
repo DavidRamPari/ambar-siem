@@ -32,8 +32,8 @@
         "Pruebas autorizadas de red team o emulación de adversarios que recreen el artefacto; confírmelas con el equipo responsable."
       ],
       "response_steps": [
-        "Escale de inmediato como incidente crítico y aísle el host de la red tras confirmar el artefacto.",
-        "Preserve evidencia: imagen de memoria y disco, copia del .sys y registros, antes de modificar el sistema.",
+        "Escale de inmediato como incidente crítico y, tras confirmar el artefacto, capture la memoria si es posible y aísle el host de la red.",
+        "Preserve el resto de la evidencia: imagen de disco, copia del .sys y registros, antes de modificar el sistema.",
         "Deshabilite el servicio asociado y elimine el driver solo después de capturar la evidencia y con aprobación de IR.",
         "Dado el compromiso a nivel de kernel, reinstale el sistema desde una imagen confiable y rote credenciales usadas en el host.",
         "Busque IOC relacionados en todo el entorno y bloquee el hash en las soluciones EDR."
@@ -58,8 +58,8 @@
         "Authorized red team or adversary emulation recreating the artifact; confirm with the owning team."
       ],
       "response_steps": [
-        "Escalate immediately as a critical incident and isolate the host after confirming the artifact.",
-        "Preserve evidence: memory and disk images, a copy of the .sys and logs, before changing the system.",
+        "Escalate immediately as a critical incident and, after confirming the artifact, capture memory if possible, then isolate the host.",
+        "Preserve the rest of the evidence: a disk image, a copy of the .sys and logs, before changing the system.",
         "Disable the related service and remove the driver only after evidence capture and IR approval.",
         "Given kernel-level compromise, rebuild from a trusted image and rotate credentials used on the host.",
         "Hunt for related IOCs across the environment and block the hash in EDR."

@@ -34,7 +34,7 @@
         "Aísle el endpoint de la red si confirma el documento malicioso, la actividad de red o los procesos hijos sospechosos.",
         "Preserve evidencia: haga un volcado de memoria de verclsid.exe y del proceso de Office y copie el documento y su correo antes de terminar los procesos.",
         "Bloquee el hash del documento, los dominios y las IP observadas; elimine el correo de los demás buzones afectados.",
-        "Erradique la persistencia y los payloads descargados, restablezca las credenciales del usuario y reimagine el equipo si hubo ejecución confirmada.",
+        "Erradique la persistencia y los payloads descargados, restablezca las credenciales del usuario y reinstale el equipo si hubo ejecución confirmada.",
         "Refuerce los controles: bloquee macros de Internet y habilite reglas ASR que impiden que Office inyecte código en otros procesos."
       ],
       "severity_rationale": "El nivel alto se justifica porque una aplicación de Office rara vez abre un binario de Windows con acceso total desde memoria sin módulo, y esto indica una ejecución de malware casi segura."

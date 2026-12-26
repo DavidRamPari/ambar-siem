@@ -267,13 +267,13 @@ export default function AlertsPage() {
         ) : (
           <None />
         ),
-      className: 'hidden @3xl:table-cell w-36',
+      className: 'hidden @3xl:table-cell w-32',
     },
     {
       id: 'entities',
       header: t('alerts.table.entities'),
       cell: (alert) => <EntitySummary entities={alert.entities} />,
-      className: 'hidden @6xl:table-cell w-52',
+      className: 'hidden @6xl:table-cell w-48',
     },
     {
       id: 'count',

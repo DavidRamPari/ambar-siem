@@ -77,7 +77,7 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent('Everything works');
-    expect(frame).toHaveTextContent('Version 0.3.0. On for 12d 5h, with 312 MB of memory.');
+    expect(frame).toHaveTextContent('Version 0.4.0. On for 12d 5h, with 312 MB of memory.');
     const figures = screen.getByLabelText('What it takes in and what it needs');
     expect(
       within(figures)

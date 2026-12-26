@@ -37,9 +37,9 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el hash, la cadena de procesos y las conexiones de red antes de actuar.",
-        "Aísle el endpoint desde el EDR y bloquee en el perímetro las IP y dominios extraídos de CommandLine.",
+        "Capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee en el perímetro las IP y dominios extraídos de CommandLine.",
         "Restablezca las credenciales del usuario afectado y de las cuentas de servicio o SQL expuestas en el host.",
-        "Preserve evidencia (memoria, binarios, scripts) y elimine los artefactos y mecanismos de persistencia solo tras recolectarla.",
+        "Preserve el resto de la evidencia (binarios, scripts) y elimine los artefactos y mecanismos de persistencia solo tras recolectarla.",
         "Busque los mismos indicadores en todo el entorno y restaure el host desde una imagen confiable."
       ],
       "severity_rationale": "El nivel critical es adecuado porque los indicadores son de alta fidelidad, casi no tienen usos legítimos y apuntan a control remoto activo del atacante."
@@ -65,9 +65,9 @@
       ],
       "response_steps": [
         "Confirm malicious activity using the hash, process chain and network connections before acting.",
-        "Isolate the endpoint via EDR and block IPs and domains extracted from CommandLine at the perimeter.",
+        "Capture memory if possible, then isolate the endpoint via EDR and block IPs and domains extracted from CommandLine at the perimeter.",
         "Reset credentials for the affected user and any service or SQL accounts exposed on the host.",
-        "Preserve evidence (memory, binaries, scripts), then remove artifacts and persistence only after collection.",
+        "Preserve the rest of the evidence (binaries, scripts), then remove artifacts and persistence only after collection.",
         "Hunt for the same indicators across the environment and rebuild the host from a trusted image."
       ],
       "severity_rationale": "Critical fits because the indicators are high fidelity, have almost no legitimate use and point to active attacker remote control."

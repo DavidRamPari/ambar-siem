@@ -17,10 +17,10 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó una herramienta nativa de Windows (bcdedit, net, net1, netsh, wevtutil o vssadmin) con el argumento '11111111', un patrón asociado a la ejecución del ransomware Rorschach. Trate la alerta como un posible cifrado en curso.",
-      "what_it_detects": "Eventos de creación de procesos donde Image termina en bcdedit.exe, net.exe, net1.exe, netsh.exe, wevtutil.exe o vssadmin.exe y CommandLine contiene '11111111'. Según el análisis de Check Point, Rorschach lanza estas utilidades con ese argumento adicional para borrar shadow copies, limpiar logs, modificar el arranque, detener servicios o cambiar el firewall.",
+      "what_it_detects": "Eventos de creación de procesos donde Image termina en bcdedit.exe, net.exe, net1.exe, netsh.exe, wevtutil.exe o vssadmin.exe y CommandLine contiene '11111111'. Según el análisis de Check Point, Rorschach crea estos procesos suspendidos con un argumento falso de unos, del mismo largo que el real, y luego lo reemplaza en memoria por el real, que sirve para borrar shadow copies, limpiar logs, modificar el arranque, detener servicios o cambiar el firewall.",
       "why_it_matters": "Estas acciones preparan el cifrado e impiden la recuperación: borran copias de seguridad locales, eliminan evidencia y desactivan defensas. Corresponde a ejecución mediante intérpretes de comandos (T1059.003 cmd, T1059.001 PowerShell). Rorschach cifra muy rápido, así que cada minuto cuenta.",
       "triage_steps": [
-        "Revise CommandLine completo e Image: identifique la acción (delete shadows, wevtutil cl, bcdedit /set, net stop, netsh advfirewall) y confirme que '11111111' aparece como argumento.",
+        "Revise CommandLine completo e Image. La acción real no aparece en la línea de comandos registrada: dedúzcala por la utilidad (vssadmin, wevtutil, bcdedit, net o netsh) y confirme sus efectos en el equipo: shadow copies borradas, logs vaciados, cambios de arranque, servicios detenidos o cambios en el firewall.",
         "Identifique ParentImage y el proceso padre: busque un ejecutable desconocido, firmado por terceros o ubicado en rutas inusuales (C:\\Users\\Public, %TEMP%, recursos compartidos).",
         "Pivote en el mismo host +/- 15 minutos: otras ejecuciones con '11111111', cmd.exe o powershell.exe hijos del mismo padre, y creación masiva de archivos con extensiones nuevas o notas de rescate.",
         "Revise el usuario de la ejecución y su origen de sesión; verifique inicios de sesión recientes y uso de cuentas privilegiadas o de dominio.",
@@ -42,10 +42,10 @@
     },
     "en": {
       "summary": "A native Windows tool (bcdedit, net, net1, netsh, wevtutil or vssadmin) ran with the argument '11111111', a pattern linked to Rorschach ransomware execution. Treat this as possible active encryption.",
-      "what_it_detects": "Process creation events where Image ends with bcdedit.exe, net.exe, net1.exe, netsh.exe, wevtutil.exe or vssadmin.exe and CommandLine contains '11111111'. Per Check Point's analysis, Rorschach launches these utilities with that extra argument to delete shadow copies, clear logs, change boot settings, stop services or alter the firewall.",
+      "what_it_detects": "Process creation events where Image ends with bcdedit.exe, net.exe, net1.exe, netsh.exe, wevtutil.exe or vssadmin.exe and CommandLine contains '11111111'. Per Check Point's analysis, Rorschach starts these processes suspended with a fake argument of 1s, as long as the real one, and then replaces it in memory with the real argument, which deletes shadow copies, clears logs, changes boot settings, stops services or alters the firewall.",
       "why_it_matters": "These actions prepare for encryption and block recovery by removing local backups, wiping evidence and disabling defenses. It maps to command interpreter execution (T1059.003 cmd, T1059.001 PowerShell). Rorschach encrypts very fast, so speed matters.",
       "triage_steps": [
-        "Read the full CommandLine and Image: identify the action (delete shadows, wevtutil cl, bcdedit /set, net stop, netsh advfirewall) and confirm '11111111' is an argument.",
+        "Read the full CommandLine and Image. The real action is not in the logged command line: infer it from the utility (vssadmin, wevtutil, bcdedit, net or netsh) and confirm its effects on the host: deleted shadow copies, cleared logs, boot changes, stopped services or firewall changes.",
         "Identify ParentImage and the parent process: look for an unknown executable, third-party signed binary or unusual path (C:\\Users\\Public, %TEMP%, network shares).",
         "Pivot on the same host +/- 15 minutes: other '11111111' executions, cmd.exe or powershell.exe children of the same parent, mass file renames or ransom notes.",
         "Check the executing user and logon source; review recent logons and use of privileged or domain accounts.",

@@ -24,7 +24,7 @@ cd /opt/ambar
 sudo ./deploy/ambar install
 ```
 
-Este instalador es nuevo y todavía no está en ninguna versión, así que lo que clonas es `main`. Se probó desde cero hasta la primera alerta, pero no con las imágenes de Docker Hub ni con un certificado de Let's Encrypt ([S43-13](decisions/S43.md), en inglés). Si algo no es como dice esta página, [cuéntanoslo](https://github.com/DavidRamPari/ambar-siem/issues).
+Este instalador es nuevo: la versión 0.4 es la primera que lo tiene. Se probó desde cero hasta la primera alerta, pero no con las imágenes de Docker Hub ni con un certificado de Let's Encrypt ([S43-13](decisions/S43.md), en inglés). Si algo no es como dice esta página, [cuéntanoslo](https://github.com/DavidRamPari/ambar-siem/issues).
 
 Habla en español si la máquina está en español. Si quieres el otro idioma, `AMBAR_LANGUAGE` dice cuál:
 
