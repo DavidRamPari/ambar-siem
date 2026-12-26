@@ -76,3 +76,9 @@ These need a decision, so they were not changed.
 - **The other switches of the backend of SQLite** (`cidr_mode=expanded`, `modifier_mode=pysigma`, `week_mode=legacy`) and the rules with a placeholder.
 - **The rules of the dashboard** go through the same code and were not tried apart.
 - **Suspected:** a text with `ſ` (the long s) where a rule says `s` matches in an engine that folds Unicode fully and not here. No log is known to write it.
+
+## After the review: `main` merged in (2026-12-25)
+
+`main` was merged once, never rebased: `d64acb1e`, with S48 (`#90`) and S37 (`#91`). There was no conflict and `package-lock.json` did not change. Neither of them touches the detection.
+
+The whole definition of done was run in a new clone of the branch at `d64acb1e`, pinned to two CPUs and with a database of its own: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run db:migrate`, `npm test` and `npm run build`. All of it passed: 316 files of tests and 6,269 tests. Four more skip themselves by a condition of their own, a version or a folder, in files that this branch does not touch. The commit after that one changes this file and nothing else.
