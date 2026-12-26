@@ -104,7 +104,7 @@ export function mockStatus(db: MockDb): Status {
   const events = [...counts.values()].reduce((sum, count) => sum + count, 0);
   return {
     at: new Date(now).toISOString(),
-    version: '0.3.0',
+    version: '0.4.0',
     startedAt: new Date(now - 12 * DAY - 5 * 60 * MINUTE).toISOString(),
     problems: [...(problems ?? problemsOfTheOthers())],
     ingest: {

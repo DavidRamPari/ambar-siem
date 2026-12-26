@@ -7,11 +7,15 @@ A version closes something of the [roadmap](ROADMAP.md): the number says which p
 ## 1. Its number
 
 ```bash
-npm version 0.4.0 --workspaces --include-workspace-root --no-git-tag-version
-npm run api:reference
+npm version 0.4.0 --workspaces --include-workspace-root --no-git-tag-version --no-workspaces-update
 ```
 
-A test says where the old one is still written ([releases.test.ts](../packages/server/test/upgrade/releases.test.ts)).
+That leaves the old one where a package asks for another of ours, and in two files more. A test says each place ([releases.test.ts](../packages/server/test/upgrade/releases.test.ts)). With all of them changed:
+
+```bash
+npm install --package-lock-only
+npm run api:reference
+```
 
 ## 2. Its notes
 
