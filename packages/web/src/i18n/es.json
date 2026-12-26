@@ -1105,6 +1105,9 @@
     "seeHosts_other": "Ver los {{count}} hosts",
     "noHosts": "Ningún host envía eventos todavía.",
     "addHost": "Agregar un host",
+    "waitingRules_one": "Hay {{value}} regla sin logs que mirar.",
+    "waitingRules_other": "Hay {{value}} reglas sin logs que mirar.",
+    "whatToConnect": "Ver qué conectar",
     "noSources": "Ninguna fuente todavía",
     "silentSince": "Sin datos desde {{time}}",
     "steps": {
@@ -2080,6 +2083,7 @@
     "legendRules": "Reglas con logs por técnica",
     "empty": "No hay datos de ATT&CK.",
     "showAll": "Mostrar todas las técnicas",
+    "blindOnly": "Solo lo que hoy no verías",
     "hiddenTactics_one": "Se oculta {{value}} táctica sin actividad. Muestra todas las técnicas para verla.",
     "hiddenTactics_other": "Se ocultan {{value}} tácticas sin actividad. Muestra todas las técnicas para verlas.",
     "activeAlerts": "{{value}} de {{total}} técnicas con alertas",
@@ -2097,6 +2101,8 @@
     "loading": "Cargando la matriz ATT&CK…",
     "openAlerts": "Toca una técnica para ver sus alertas.",
     "openRules": "Cada celda cuenta las reglas que hoy tienen logs que mirar. Toca una técnica para verlas.",
+    "dashed": "Con borde punteado, las que tienen reglas y hoy ningún log que mirar.",
+    "noneBlind": "Todas las técnicas que tienen reglas tienen logs que mirar",
     "connect": {
       "title": "Qué conectar",
       "ready": "{{value}} de {{total}} reglas tienen logs que mirar",

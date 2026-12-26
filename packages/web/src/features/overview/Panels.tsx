@@ -8,6 +8,7 @@ import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useCoverage } from '../../api/hooks';
 import { useFormat } from '../../lib/format';
 import { trend } from '../../lib/time-range';
 import { LevelPips } from '../../components/ui/Badges';
@@ -211,6 +212,27 @@ export function LevelsPanel({
 
 const SOURCES_SHOWN = 5;
 
+/**
+ * How many rules have nothing to look at, and where it says what to connect (S54): with what
+ * arrives nobody sees what is missing. It is one line more, and waits for nobody.
+ */
+function RulesWithoutLogs() {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const waiting = useCoverage().data?.rules.waiting ?? 0;
+  if (waiting === 0) return null;
+  return (
+    <p className="mt-auto pt-4 text-small text-muted">
+      <span className="block border-t border-line pt-3">
+        {t('overview.waitingRules', { count: waiting, value: format.number(waiting) })}{' '}
+        <Link to="/attack?view=coverage" className={linkClass}>
+          {t('overview.whatToConnect')}
+        </Link>
+      </span>
+    </p>
+  );
+}
+
 /** The hosts that send, the quiet ones first, with how much they sent and when. */
 export function SourcesPanel() {
   const { t } = useTranslation();
@@ -302,6 +324,7 @@ export function SourcesPanel() {
           ))}
         </ul>
       )}
+      <RulesWithoutLogs />
     </Panel>
   );
 }

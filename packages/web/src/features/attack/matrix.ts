@@ -17,6 +17,9 @@ export function isActive(mode: Mode, technique: Technique): boolean {
   return (mode === 'alerts' ? technique.alerts : technique.rules) > 0;
 }
 
+/** It has rules, and none of them has anything to look at today: this would not be seen. */
+export const isBlind = ({ rules, waiting }: Technique): boolean => rules > 0 && waiting >= rules;
+
 /** Rules that wait for logs are part of the count, which then says how many of how many. */
 export const hasWaiting = (mode: Mode, { waiting }: Technique) =>
   mode === 'coverage' && waiting > 0;

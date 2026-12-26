@@ -1105,6 +1105,9 @@
     "seeHosts_other": "See the {{count}} hosts",
     "noHosts": "No host sends events yet.",
     "addHost": "Add a host",
+    "waitingRules_one": "{{value}} rule has no logs to look at.",
+    "waitingRules_other": "{{value}} rules have no logs to look at.",
+    "whatToConnect": "See what to connect",
     "noSources": "No source yet",
     "silentSince": "No data since {{time}}",
     "steps": {
@@ -2080,6 +2083,7 @@
     "legendRules": "Rules with logs per technique",
     "empty": "No ATT&CK data.",
     "showAll": "Show all techniques",
+    "blindOnly": "Only what you would not see today",
     "hiddenTactics_one": "{{value}} tactic without activity is hidden. Show all techniques to see it.",
     "hiddenTactics_other": "{{value}} tactics without activity are hidden. Show all techniques to see them.",
     "activeAlerts": "{{value}} of {{total}} techniques with alerts",
@@ -2097,6 +2101,8 @@
     "loading": "Loading the ATT&CK matrix…",
     "openAlerts": "Select a technique to see its alerts.",
     "openRules": "Each cell counts the rules that have logs to look at today. Select a technique to see them.",
+    "dashed": "With a dashed border, the ones that have rules and no logs to look at today.",
+    "noneBlind": "Every technique that has rules has logs to look at",
     "connect": {
       "title": "What to connect",
       "ready": "{{value}} of {{total}} rules have logs to look at",
