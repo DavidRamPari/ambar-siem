@@ -886,12 +886,14 @@
   "resolutions": {
     "true_positive": "Verdadero positivo",
     "false_positive": "Falso positivo",
-    "benign": "Benigna"
+    "benign": "Benigna",
+    "mistake": "Abierto por error"
   },
   "resolutionsExplained": {
     "true_positive": "Verdadero positivo: es un incidente real",
     "false_positive": "Falso positivo: la regla se equivocó",
-    "benign": "Benigna: pasó, y está permitido"
+    "benign": "Benigna: pasó, y está permitido",
+    "mistake": "Por error: ya había otro igual, o no hacía falta"
   },
   "sources": {
     "linux_auth": "auth.log de Linux",
@@ -1427,7 +1429,8 @@
       "open": "No hay casos abiertos",
       "hint": "Abre uno desde una alerta que alguien tenga que investigar, con las demás que van con ella.",
       "closed": "Todavía no se ha cerrado ningún caso",
-      "found": "No hay ningún caso así"
+      "found": "No hay ningún caso así",
+      "openOnes": "Casos abiertos"
     },
     "pick": {
       "all_one": "Esta",
@@ -1672,7 +1675,34 @@
       "asked-already": "Alguien ya pidió lo mismo, y espera aprobación.",
       "not-waiting": "Alguien ya decidió, o se le acabó el tiempo.",
       "own-request": "Lo que tú pides lo tiene que aprobar otra persona.",
-      "other-facts": "Alguien hizo algo en el caso mientras leías. Esto es lo que se enviaría ahora."
+      "other-facts": "Alguien hizo algo en el caso mientras leías. Esto es lo que se enviaría ahora.",
+      "has-alerts": "Un caso con alertas termina como ellas. Elige otra respuesta."
+    },
+    "bring": {
+      "title": "Traer alertas",
+      "look": "Buscar alertas",
+      "others": "Buscar otras",
+      "empty": "Este caso no tiene alertas",
+      "emptyHint": "Trae las que van con él. Si se abrió por error, ciérralo con esa respuesta.",
+      "more": "¿Van más alertas con él?",
+      "moreHint": "Ninguna otra alerta abierta nombra lo mismo que estas.",
+      "about": "Host, usuario o dirección",
+      "hint": "Abiertas y en ningún caso, las más graves primero.",
+      "none": "No hay alertas abiertas fuera de un caso.",
+      "notFound": "Ninguna alerta abierta fuera de un caso nombra «{{about}}».",
+      "done_one": "La alerta ya está en el caso",
+      "done_other": "Las {{count}} alertas ya están en el caso"
+    },
+    "into": {
+      "title": "Llevar a un caso",
+      "which": "¿A cuál?",
+      "new": "Uno nuevo",
+      "open": "Uno abierto",
+      "add": "Agregar",
+      "addTo": "Agregar al caso {{number}}",
+      "more": "Mostrar más casos",
+      "done_one": "La alerta ya está en el caso {{number}}",
+      "done_other": "Las {{count}} alertas ya están en el caso {{number}}"
     }
   },
   "reports": {
@@ -1687,7 +1717,8 @@
     "outcomes": {
       "true_positive": "incidente real",
       "false_positive": "falsa alarma",
-      "benign": "actividad legítima"
+      "benign": "actividad legítima",
+      "mistake": "caso abierto por error"
     },
     "case": {
       "kind": "Informe de incidente",

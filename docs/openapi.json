@@ -293,9 +293,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -303,9 +301,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -314,9 +310,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -325,9 +319,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -440,9 +432,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -450,9 +440,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -461,9 +449,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -472,9 +458,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -589,9 +573,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -599,9 +581,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -610,9 +590,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -621,9 +599,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -749,9 +725,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -759,9 +733,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -770,9 +742,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -781,9 +751,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1265,9 +1233,7 @@
       "required": false,
       "description": "Those of one rule.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1285,9 +1251,7 @@
       "required": false,
       "description": "Those that name this machine.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1296,9 +1260,7 @@
       "required": false,
       "description": "Those that name this address.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1307,9 +1269,7 @@
       "required": false,
       "description": "Those that name this user.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -2251,6 +2211,57 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/CaseNear"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/cases/loose-alerts": {
+   "get": {
+    "operationId": "getCasesLooseAlerts",
+    "tags": [
+     "Cases"
+    ],
+    "summary": "The open alerts that are in no case",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "about",
+      "in": "query",
+      "required": false,
+      "description": "Part of the name of a machine, a user or an address that they name.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LooseAlerts"
         }
        }
       }
@@ -3382,9 +3393,7 @@
       "required": false,
       "description": "Part of its title, its name, its description, its id or its file.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -9536,13 +9545,12 @@
      "resolution": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Resolution"
+        "$ref": "#/components/schemas/CaseResolution"
        },
        {
         "type": "null"
        }
-      ],
-      "description": "The same words as for an alert."
+      ]
      },
      "summary": {
       "type": [
@@ -9777,7 +9785,7 @@
         "const": "closed"
        },
        "resolution": {
-        "$ref": "#/components/schemas/Resolution"
+        "$ref": "#/components/schemas/CaseResolution"
        },
        "summary": {
         "type": "string",
@@ -10099,7 +10107,8 @@
     "type": "object",
     "properties": {
      "resolution": {
-      "$ref": "#/components/schemas/Resolution"
+      "$ref": "#/components/schemas/CaseResolution",
+      "description": "`mistake` is for a case without alerts."
      },
      "summary": {
       "type": "string",
@@ -10585,6 +10594,15 @@
      "evidence"
     ],
     "additionalProperties": false
+   },
+   "CaseResolution": {
+    "type": "string",
+    "enum": [
+     "true_positive",
+     "false_positive",
+     "benign",
+     "mistake"
+    ]
    },
    "CaseState": {
     "type": "string",
@@ -11620,6 +11638,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11629,7 +11651,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11676,6 +11698,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -11734,6 +11757,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11743,7 +11770,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11792,6 +11819,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -11850,6 +11878,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11859,7 +11891,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11908,6 +11940,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -11966,6 +11999,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11975,7 +12012,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -12022,6 +12059,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -12080,6 +12118,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -12089,7 +12131,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -12138,6 +12180,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -14032,6 +14075,12 @@
      "null"
     ]
    },
+   "FilterString": {
+    "description": "Short free-form filter value from a query string.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 256
+   },
    "Guid": {
     "description": "A GUID, as Microsoft Entra writes tenant and application ids; kept lower-cased.",
     "type": "string",
@@ -15735,6 +15784,22 @@
      "doneFrom",
      "events",
      "found"
+    ],
+    "additionalProperties": false
+   },
+   "LooseAlerts": {
+    "type": "object",
+    "properties": {
+     "alerts": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Alert"
+      }
+     }
+    },
+    "required": [
+     "alerts"
     ],
     "additionalProperties": false
    },
@@ -19302,7 +19367,11 @@
        },
        "notices": {
         "type": "boolean",
-        "description": "Somebody is told of the alerts without having the dashboard open."
+        "description": "Somebody is told of the alerts without having the dashboard open: something got there."
+       },
+       "noticesAdded": {
+        "type": "boolean",
+        "description": "There is where to be told, although nothing got there yet."
        },
        "retention": {
         "type": "boolean",
@@ -19316,6 +19385,7 @@
       "required": [
        "host",
        "notices",
+       "noticesAdded",
        "retention",
        "people"
       ],

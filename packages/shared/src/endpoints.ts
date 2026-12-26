@@ -40,6 +40,8 @@ import {
   caseGuidesSchema,
   caseNearQuerySchema,
   caseNearSchema,
+  looseAlertsQuerySchema,
+  looseAlertsSchema,
   casePageSchema,
   casePeopleSchema,
   caseReportSchema,
@@ -439,6 +441,12 @@ export const AREAS: readonly Area[] = [
         summary: 'The alerts and the cases that could go with an alert',
         query: caseNearQuerySchema,
         answer: caseNearSchema,
+      },
+      'GET /cases/loose-alerts': {
+        who: 'viewer',
+        summary: 'The open alerts that are in no case',
+        query: looseAlertsQuerySchema,
+        answer: looseAlertsSchema,
       },
       'GET /cases/:id': {
         who: 'viewer',

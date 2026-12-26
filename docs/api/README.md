@@ -106,6 +106,7 @@ What people do about the alerts, together and with its history.
 | [`GET /api/cases/people`](cases.md#get-apicasespeople) | Who can have a case | whoever can look |
 | [`GET /api/cases/times`](cases.md#get-apicasestimes) | How many wait, and how long those of the last 30 days took | whoever can look |
 | [`GET /api/cases/near`](cases.md#get-apicasesnear) | The alerts and the cases that could go with an alert | whoever can look |
+| [`GET /api/cases/loose-alerts`](cases.md#get-apicasesloose-alerts) | The open alerts that are in no case | whoever can look |
 | [`GET /api/cases/{id}`](cases.md#get-apicasesid) | One case, with all that was done | whoever can look |
 | [`PATCH /api/cases/{id}`](cases.md#patch-apicasesid) | Another title, or somebody else | analysts |
 | [`POST /api/cases/{id}/alerts`](cases.md#post-apicasesidalerts) | Bring alerts into it | analysts |

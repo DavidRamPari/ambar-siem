@@ -8,7 +8,7 @@ import {
   addDays,
   type Level,
   type MessageLanguage,
-  type Resolution,
+  type CaseResolution,
 } from '@centinela/shared';
 import { monitorMeta } from '../monitors/index.js';
 import { MAX_NAMED, type Content, type LevelCounts } from './content.js';
@@ -35,7 +35,7 @@ interface Words {
   level: Record<Level, string>;
   /** For several alerts: «3 críticas». */
   levels: Record<Level, string>;
-  resolution: Record<Resolution, string>;
+  resolution: Record<CaseResolution, string>;
   alertOn: (level: Level, host: string | null) => string;
   newAlerts: (total: number) => string;
   /** The highest of them, when it is not all of them. */
@@ -81,6 +81,7 @@ const EN: Words = {
     true_positive: 'true positive',
     false_positive: 'false positive',
     benign: 'benign',
+    mistake: 'opened by mistake',
   },
   alertOn: (level, host) => `${EN.level[level]} alert${host === null ? '' : ` on ${host}`}`,
   newAlerts: (total) => `${total} new alerts`,
@@ -154,6 +155,7 @@ const ES: Words = {
     true_positive: 'verdadero positivo',
     false_positive: 'falso positivo',
     benign: 'benigno',
+    mistake: 'abierto por error',
   },
   alertOn: (level, host) =>
     `Alerta ${ES.level[level].toLowerCase()}${host === null ? '' : ` en ${host}`}`,

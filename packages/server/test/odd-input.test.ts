@@ -173,6 +173,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
     'GET /cases': { query: { state: 'open', owner: 'me', q: 'root', limit: '5' } },
     'POST /cases': { body: { title: 'Another', alertIds: [], ownerId: null } },
     'GET /cases/near': { query: { alert: of['alert'] ?? '' } },
+    'GET /cases/loose-alerts': { query: { about: 'web' } },
     'GET /cases/:id': id('case'),
     'PATCH /cases/:id': { ...id('case'), body: { title: 'A better name', ownerId: null } },
     'POST /cases/:id/alerts': { ...id('case'), body: { alertIds: [of['alert'] ?? ''] } },

@@ -25,14 +25,22 @@ import { caseProblem } from './problem';
 /** How many of the alerts that it begins with are named. */
 const NAMED = 5;
 
-export function OpenCaseDrawer({
-  alerts,
-  onClose,
-}: {
+interface OpenCaseProps {
   /** Those that it begins with. */
   alerts: readonly Alert[];
   onClose: () => void;
-}) {
+}
+
+export function OpenCaseDrawer(props: OpenCaseProps) {
+  const { t } = useTranslation();
+  return (
+    <Drawer narrow eyebrow={t('cases.title')} title={t('cases.open.title')} onClose={props.onClose}>
+      <OpenCaseForm {...props} />
+    </Drawer>
+  );
+}
+
+export function OpenCaseForm({ alerts, onClose }: OpenCaseProps) {
   const { t } = useTranslation();
   const titles = useTitles();
   const navigate = useNavigate();
@@ -69,83 +77,81 @@ export function OpenCaseDrawer({
   }
 
   return (
-    <Drawer narrow eyebrow={t('cases.title')} title={t('cases.open.title')} onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-        <TextField
-          label={t('cases.open.name')}
-          hint={t('cases.open.nameHint')}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          maxLength={MAX_CASE_TITLE_LENGTH}
-          aria-invalid={invalid || undefined}
-          required
-        />
-        <SelectField
-          label={t('cases.owner')}
-          value={owner}
-          onChange={(event) => setOwner(event.target.value)}
-          options={[
-            // Until the others are known there is whoever opens it.
-            ...(people.length === 0 ? [{ value: own, label: t('cases.me') }] : []),
-            ...people.map((person) => ({
-              value: person.id,
-              label:
-                person.id === own
-                  ? t('cases.personMe', { name: personName(person) })
-                  : personName(person),
-            })),
-            { value: '', label: t('cases.nobody') },
-          ]}
-        />
-        {alerts.length > 0 ? (
-          <section className="flex flex-col gap-2">
-            <h3 className="text-small font-semibold text-fg">
-              {t('cases.open.with', { count: alerts.length })}
-            </h3>
-            <ul className="flex flex-col gap-2">
-              {alerts.slice(0, NAMED).map((alert) => (
-                <li key={alert.id}>
-                  <AlertLine alert={alert} />
-                </li>
-              ))}
-            </ul>
-            {alerts.length > NAMED ? (
-              <p className="text-small text-muted">
-                {t('cases.more', { count: alerts.length - NAMED })}
-              </p>
-            ) : null}
-          </section>
-        ) : null}
-        {alerts.length === 1 && near.data === undefined && near.isPending ? (
-          <SkeletonLines lines={3} />
-        ) : near.data && near.data.alerts.length > 0 ? (
-          <section className="flex flex-col gap-2.5 border-t border-line pt-4">
-            <div>
-              <h3 className="text-small font-semibold text-fg">{t('cases.near.title')}</h3>
-              <p className="text-small text-muted">{t('cases.near.hint')}</p>
-            </div>
-            <AlertPicker
-              alerts={near.data.alerts}
-              chosen={also}
-              onChange={setAlso}
-              label={t('cases.near.title')}
-            />
-          </section>
-        ) : null}
-        {invalid ? (
-          <FormError>{t('cases.open.invalid')}</FormError>
-        ) : open.isError ? (
-          <FormError>{caseProblem(t, open.error)}</FormError>
-        ) : null}
-        <DrawerFooter>
-          <div className="flex justify-between gap-2">
-            <Button onClick={onClose}>{t('cases.cancel')}</Button>
-            <Button type="submit" variant="primary" icon={FolderPlus} loading={flight.busy}>
-              {total === 0 ? t('cases.open.submit') : t('cases.open.submitWith', { count: total })}
-            </Button>
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
+      <TextField
+        label={t('cases.open.name')}
+        hint={t('cases.open.nameHint')}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        maxLength={MAX_CASE_TITLE_LENGTH}
+        aria-invalid={invalid || undefined}
+        required
+      />
+      <SelectField
+        label={t('cases.owner')}
+        value={owner}
+        onChange={(event) => setOwner(event.target.value)}
+        options={[
+          // Until the others are known there is whoever opens it.
+          ...(people.length === 0 ? [{ value: own, label: t('cases.me') }] : []),
+          ...people.map((person) => ({
+            value: person.id,
+            label:
+              person.id === own
+                ? t('cases.personMe', { name: personName(person) })
+                : personName(person),
+          })),
+          { value: '', label: t('cases.nobody') },
+        ]}
+      />
+      {alerts.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-small font-semibold text-fg">
+            {t('cases.open.with', { count: alerts.length })}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {alerts.slice(0, NAMED).map((alert) => (
+              <li key={alert.id}>
+                <AlertLine alert={alert} />
+              </li>
+            ))}
+          </ul>
+          {alerts.length > NAMED ? (
+            <p className="text-small text-muted">
+              {t('cases.more', { count: alerts.length - NAMED })}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+      {alerts.length === 1 && near.data === undefined && near.isPending ? (
+        <SkeletonLines lines={3} />
+      ) : near.data && near.data.alerts.length > 0 ? (
+        <section className="flex flex-col gap-2.5 border-t border-line pt-4">
+          <div>
+            <h3 className="text-small font-semibold text-fg">{t('cases.near.title')}</h3>
+            <p className="text-small text-muted">{t('cases.near.hint')}</p>
           </div>
-        </DrawerFooter>
-      </form>
-    </Drawer>
+          <AlertPicker
+            alerts={near.data.alerts}
+            chosen={also}
+            onChange={setAlso}
+            label={t('cases.near.title')}
+          />
+        </section>
+      ) : null}
+      {invalid ? (
+        <FormError>{t('cases.open.invalid')}</FormError>
+      ) : open.isError ? (
+        <FormError>{caseProblem(t, open.error)}</FormError>
+      ) : null}
+      <DrawerFooter>
+        <div className="flex justify-between gap-2">
+          <Button onClick={onClose}>{t('cases.cancel')}</Button>
+          <Button type="submit" variant="primary" icon={FolderPlus} loading={flight.busy}>
+            {total === 0 ? t('cases.open.submit') : t('cases.open.submitWith', { count: total })}
+          </Button>
+        </div>
+      </DrawerFooter>
+    </form>
   );
 }

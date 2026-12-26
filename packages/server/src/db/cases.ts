@@ -24,7 +24,7 @@ import {
   type CasePerson,
   type CaseState,
   type CaseTimes,
-  type Resolution,
+  type CaseResolution,
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
@@ -260,6 +260,32 @@ export async function alertsNear(db: Queryable, alerts: readonly Alert[]): Promi
   return rows.map(alertFromRow);
 }
 
+/** The open alerts of no case, of those that name something like `about`; the highest go first. */
+export async function looseAlerts(db: Queryable, about: string | undefined): Promise<Alert[]> {
+  const params = new SqlParams();
+  const like = (column: string, text: string) => `strpos(lower(${column}), lower(${text})) > 0`;
+  const naming = (text: string) =>
+    [
+      like(`coalesce(a.host, '')`, text),
+      ...['hosts', 'users', 'ips'].map(
+        (kind) =>
+          `EXISTS (SELECT 1 FROM jsonb_array_elements_text(a.entities -> '${kind}') AS n(name)
+                    WHERE ${like('n.name', text)})`,
+      ),
+    ].join(' OR ');
+  const { rows } = await db.query<AlertRow>(
+    `SELECT ${ALERT_COLUMNS} FROM alerts a
+      WHERE a.tenant_id = ${params.add(DEFAULT_TENANT_ID)} AND a.status <> 'closed'
+        ${about === undefined ? '' : `AND (${naming(params.add(about))})`}
+        AND NOT EXISTS (SELECT 1 FROM case_alerts ca
+                         WHERE ca.tenant_id = a.tenant_id AND ca.alert_id = a.id)
+      ORDER BY ${levelWeightSql('a.level')} DESC, a.last_seen DESC, a.id
+      LIMIT ${params.add(MAX_NEAR_ALERTS)}`,
+    params.values,
+  );
+  return rows.map(alertFromRow);
+}
+
 /** Open cases with an alert that is near this one; the last to be opened go first. */
 export async function casesNear(db: Queryable, alert: Alert): Promise<CaseLink[]> {
   const params = new SqlParams();
@@ -425,7 +451,7 @@ export async function writeCase(
 export async function writeEnd(
   client: PoolClient,
   id: string,
-  end: { at: Date; by: string; resolution: Resolution; summary: string } | null,
+  end: { at: Date; by: string; resolution: CaseResolution; summary: string } | null,
 ): Promise<void> {
   await client.query(
     `UPDATE cases SET closed_at = $3, closed_by = $4, resolution = $5, summary = $6
@@ -437,6 +463,9 @@ export async function writeEnd(
 // ---------------------------------------------------------------------------
 // How long they take
 // ---------------------------------------------------------------------------
+
+/** What was opened twice or by mistake says nothing of how the team works (S54). */
+const NOT_A_MISTAKE = "c.resolution IS DISTINCT FROM 'mistake'";
 
 /**
  * Seconds from the first alert of a case until somebody opened it and until it was closed. A
@@ -464,7 +493,7 @@ export async function caseTimes(pool: Pool, now: Date = new Date()): Promise<Cas
                 c.opened_at >= $2::timestamptz - $3 * interval '1 day' AS recent,
                 least(c.opened_at, s.first_alert_at) AS since
            ${FROM}
-          WHERE c.tenant_id = $1
+          WHERE c.tenant_id = $1 AND ${NOT_A_MISTAKE}
        ) counted`,
     [DEFAULT_TENANT_ID, now, CASE_TIMES_DAYS],
   );
@@ -500,7 +529,7 @@ export async function casesDuring(
   toOpen: number | null;
   toClose: number | null;
 }> {
-  const during = 'c.opened_at < $3 AND (c.closed_at IS NULL OR c.closed_at >= $2)';
+  const during = `c.opened_at < $3 AND (c.closed_at IS NULL OR c.closed_at >= $2) AND ${NOT_A_MISTAKE}`;
   const values = [DEFAULT_TENANT_ID, from, to];
   const { rows } = await client.query<CaseRow>(
     `SELECT ${COLUMNS} ${FROM} WHERE c.tenant_id = $1 AND ${during}

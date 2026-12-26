@@ -41,7 +41,7 @@ function newAlert(host = 'bastion-01') {
   return alert;
 }
 
-const timeline = () => screen.findByRole('list', { name: 'What happened and what was done' });
+const timeline = (name = 'What happened and what was done') => screen.findByRole('list', { name });
 
 describe('the list of cases', () => {
   it('has the open ones, with who has them and how long they take', async () => {
@@ -396,14 +396,48 @@ describe('opening a case', () => {
       if (!first || !second) throw new Error('too few alerts');
       await user.click(first);
       await user.click(second);
-      await user.click(screen.getByRole('button', { name: 'Open a case' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Open a case' });
+      await user.click(screen.getByRole('button', { name: 'Put in a case' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Put in a case' });
+      // In a new one, unless they say that it is one of those that are open.
+      expect(within(dialog).getByRole('button', { name: 'A new one' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
       expect(dialog).toHaveTextContent('With these 2 alerts');
       expect(within(dialog).queryByText('Could go with it')).toBeNull();
       await user.selectOptions(within(dialog).getByLabelText('Who has it'), 'Ana Torres');
       await user.click(within(dialog).getByRole('button', { name: 'Open with 2 alerts' }));
       expect(await timeline()).toHaveTextContent(`${MOCK_USERNAME} opened the case with 2 alerts`);
       expect(screen.getByLabelText('Who has it')).toHaveDisplayValue('Ana Torres');
+    } finally {
+      restore();
+    }
+  });
+
+  it('is not needed when they go with one that is open', async () => {
+    const { id, number, title } = openOne();
+    const restore = wideWindow();
+    try {
+      const user = userEvent.setup();
+      renderApp({ path: '/alerts?range=30d&status=new', language: 'en' });
+      const table = await screen.findByRole('table', { name: 'Alerts, newest first' });
+      const [, first, second] = await within(table).findAllByRole('checkbox');
+      if (!first || !second) throw new Error('too few alerts');
+      await user.click(first);
+      await user.click(second);
+      const before = (await ask(id)).case.alerts;
+      await user.click(screen.getByRole('button', { name: 'Put in a case' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Put in a case' });
+      await user.click(await within(dialog).findByRole('button', { name: 'An open one' }));
+      const open = within(dialog).getByRole('list', { name: 'Open cases' });
+      expect(open).toHaveTextContent(`Case ${number}: ${title}`);
+      expect(await violations()).toEqual([]);
+      await user.click(within(open).getByRole('button', { name: `Add to case ${number}` }));
+      expect(await screen.findByText(`The 2 alerts are in case ${number} now`)).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect((await ask(id)).case.alerts).toBe(before + 2);
+      // Whoever goes on with the list begins with none ticked.
+      expect(screen.queryByRole('button', { name: 'Put in a case' })).toBeNull();
     } finally {
       restore();
     }
@@ -420,6 +454,59 @@ describe('opening a case', () => {
       await screen.findByRole('heading', { level: 1, name: 'Un correo raro' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Al momento')).toBeInTheDocument();
+
+    // The alerts are looked for from it, by the name of somebody or of something (S54).
+    expect(screen.getByRole('heading', { name: 'Este caso no tiene alertas' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Buscar alertas' }));
+    const bring = await screen.findByRole('dialog', { name: 'Traer alertas' });
+    const list = await within(bring).findByRole('list', { name: 'Traer alertas' });
+    expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(1);
+    expect(await violations()).toEqual([]);
+    const field = within(bring).getByRole('searchbox', { name: 'Host, usuario o dirección' });
+    await user.type(field, 'nobody-is-called-so{Enter}');
+    expect(await within(bring).findByRole('status')).toHaveTextContent(
+      'Ninguna alerta abierta fuera de un caso nombra «nobody-is-called-so».',
+    );
+    await user.clear(field);
+    await user.type(field, 'bastion{Enter}');
+    const found = await within(bring).findByRole('list', { name: 'Traer alertas' });
+    await waitFor(() => {
+      for (const item of within(found).getAllByRole('listitem')) {
+        expect(item).toHaveTextContent('bastion');
+      }
+    });
+    expect(within(bring).getByRole('button', { name: 'Traerlas' })).toBeDisabled();
+    const [box] = within(found).getAllByRole('checkbox');
+    if (box === undefined) throw new Error('no alert');
+    await user.click(box);
+    await user.click(within(bring).getByRole('button', { name: 'Traer 1 alerta' }));
+    expect(await screen.findByText('La alerta ya está en el caso')).toBeInTheDocument();
+    expect(await timeline('Qué pasó y qué se hizo')).toHaveTextContent('trajo 1 alerta');
+  });
+
+  it('that was a mistake ends as one, and only when it has no alerts', async () => {
+    const { path } = openOne();
+    const user = userEvent.setup();
+    const { router } = renderApp({ path, language: 'en' });
+    await timeline();
+    const ways = () =>
+      within(screen.getByLabelText('How did it end?'))
+        .getAllByRole('option')
+        .map(({ textContent }) => textContent);
+    const mistake = 'By mistake: there was another one, or it was not needed';
+    expect(ways()).not.toContain(mistake);
+    await act(() => router.navigate('/cases'));
+    await user.click(await screen.findByRole('button', { name: 'Open a case' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Open a case' });
+    await user.type(within(dialog).getByLabelText('What is it about?'), 'The same again');
+    await user.click(within(dialog).getByRole('button', { name: 'Open the case' }));
+    await screen.findByRole('heading', { level: 1, name: 'The same again' });
+    await user.selectOptions(screen.getByLabelText('How did it end?'), mistake);
+    await user.type(screen.getByLabelText('What happened, and what was done'), 'See case 2.');
+    await user.click(screen.getByRole('button', { name: 'Close the case' }));
+    await waitFor(async () =>
+      expect(await timeline()).toHaveTextContent(`${MOCK_USERNAME} closed it: Opened by mistake`),
+    );
   });
 
   it('says in which case some of them are already', async () => {

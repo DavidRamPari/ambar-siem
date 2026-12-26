@@ -405,7 +405,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -424,7 +425,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -443,7 +445,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -462,7 +465,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -481,7 +485,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |

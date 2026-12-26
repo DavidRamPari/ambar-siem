@@ -95,7 +95,8 @@ A host that sends, and whose events do not say the hour at which they arrive.
 | `days[].bytes` | number |  |
 | `steps` | object | What there is to do after installing it, and whether it was done. |
 | `steps.host` | `true` or `false` | Something that is not a file of a person has sent an event. |
-| `steps.notices` | `true` or `false` | Somebody is told of the alerts without having the dashboard open. |
+| `steps.notices` | `true` or `false` | Somebody is told of the alerts without having the dashboard open: something got there. |
+| `steps.noticesAdded` | `true` or `false` | There is where to be told, although nothing got there yet. |
 | `steps.retention` | `true` or `false` | There is a limit for the events, so the disk does not fill with them. |
 | `steps.people` | `true` or `false` | More than one account can enter. |
 

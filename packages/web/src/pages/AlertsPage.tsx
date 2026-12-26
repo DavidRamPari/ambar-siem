@@ -32,7 +32,7 @@ import { LivePill } from '../features/live/LiveIndicator';
 import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
 import { TimeRangeSelect } from '../components/ui/TimeRangeSelect';
 import { useCan } from '../features/auth/hooks';
-import { OpenCaseDrawer } from '../features/cases/OpenCaseDrawer';
+import { ToCaseDrawer } from '../features/cases/ToCaseDrawer';
 import { useMediaQuery, WIDE_QUERY } from '../lib/media';
 import { useParamUpdater } from '../lib/search-params';
 import { fillBuckets, seriesQuery, writeTimeRange } from '../lib/time-range';
@@ -84,7 +84,7 @@ export default function AlertsPage() {
       return text === undefined ? [] : [[id, text]];
     }),
   );
-  // Those that were ticked when somebody began to open a case with them.
+  // Those that were ticked when somebody began to put them in a case.
   const [forCase, setForCase] = useState<Alert[] | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [selectionKey, setSelectionKey] = useState(search);
@@ -414,7 +414,7 @@ export default function AlertsPage() {
               disabled={flight.busy}
               onClick={() => setForCase(visibleSelected)}
             >
-              {t('cases.open.title')}
+              {t('cases.into.title')}
             </Button>
             <Button
               variant="primary"
@@ -428,7 +428,16 @@ export default function AlertsPage() {
           </span>
         ) : null}
       </div>
-      {forCase ? <OpenCaseDrawer alerts={forCase} onClose={() => setForCase(null)} /> : null}
+      {forCase ? (
+        <ToCaseDrawer
+          alerts={forCase}
+          onClose={() => setForCase(null)}
+          onDone={() => {
+            setForCase(null);
+            setSelected(new Set());
+          }}
+        />
+      ) : null}
       {panelAlert ? (
         <div className="fixed inset-y-0 right-0 z-20 hidden w-[392px] animate-drawer-in lg:block">
           <AlertSidePanel

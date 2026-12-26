@@ -886,12 +886,14 @@
   "resolutions": {
     "true_positive": "True positive",
     "false_positive": "False positive",
-    "benign": "Benign"
+    "benign": "Benign",
+    "mistake": "Opened by mistake"
   },
   "resolutionsExplained": {
     "true_positive": "True positive: a real incident",
     "false_positive": "False positive: the rule was wrong",
-    "benign": "Benign: it happened, and it is allowed"
+    "benign": "Benign: it happened, and it is allowed",
+    "mistake": "By mistake: there was another one, or it was not needed"
   },
   "sources": {
     "linux_auth": "Linux auth.log",
@@ -1427,7 +1429,8 @@
       "open": "There are no open cases",
       "hint": "Open one from an alert that somebody has to look into, with the others that go with it.",
       "closed": "No case was closed yet",
-      "found": "No case is like that"
+      "found": "No case is like that",
+      "openOnes": "Open cases"
     },
     "pick": {
       "all_one": "This one",
@@ -1672,7 +1675,34 @@
       "asked-already": "Somebody asked for the same already, and it waits for approval.",
       "not-waiting": "Somebody decided on it already, or its time is over.",
       "own-request": "Somebody else has to approve what you ask for.",
-      "other-facts": "Somebody did something in the case while you were reading. This is what would be sent now."
+      "other-facts": "Somebody did something in the case while you were reading. This is what would be sent now.",
+      "has-alerts": "A case with alerts ends as they do. Choose another answer."
+    },
+    "bring": {
+      "title": "Bring alerts",
+      "look": "Look for alerts",
+      "others": "Look for others",
+      "empty": "This case has no alerts",
+      "emptyHint": "Bring those that go with it. If it was opened by mistake, close it with that answer.",
+      "more": "Do more alerts go with it?",
+      "moreHint": "No other open alert names the same as these.",
+      "about": "Host, user or address",
+      "hint": "Open and in no case, the most severe first.",
+      "none": "There are no open alerts outside of a case.",
+      "notFound": "No open alert outside of a case names “{{about}}”.",
+      "done_one": "The alert is in the case now",
+      "done_other": "The {{count}} alerts are in the case now"
+    },
+    "into": {
+      "title": "Put in a case",
+      "which": "In which one?",
+      "new": "A new one",
+      "open": "An open one",
+      "add": "Add",
+      "addTo": "Add to case {{number}}",
+      "more": "Show more cases",
+      "done_one": "The alert is in case {{number}} now",
+      "done_other": "The {{count}} alerts are in case {{number}} now"
     }
   },
   "reports": {
@@ -1687,7 +1717,8 @@
     "outcomes": {
       "true_positive": "real incident",
       "false_positive": "false alarm",
-      "benign": "legitimate activity"
+      "benign": "legitimate activity",
+      "mistake": "case opened by mistake"
     },
     "case": {
       "kind": "Incident report",

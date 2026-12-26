@@ -16,6 +16,7 @@ import {
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
+import { casesDuring } from '../../src/db/cases.js';
 import type { AlertRuleInfo } from '../../src/pipeline/types.js';
 import { createTestApp } from '../helpers/app.js';
 import { TEST_USERNAME, createSignedInSession, createTestAccount } from '../helpers/auth.js';
@@ -312,6 +313,29 @@ describe('cases API', () => {
     expect((await statusOf(plain)).status).toBe('closed');
     expect((await audit('case.close'))[0]?.details).toMatchObject({ resolution: 'benign' });
     expect(await audit('case.reopen')).toHaveLength(1);
+  });
+
+  it('ends one that was opened by mistake, which then counts for nothing', async () => {
+    const body = { resolution: 'mistake', summary: 'There is another one about the same.' };
+    const { case: wrong } = await open();
+    const { case: real } = await open({ alertIds: [await alert()] });
+    const ended = caseDetailSchema.parse((await act(wrong.id, 'close', body).expect(200)).body);
+    expect(ended.case).toMatchObject({ state: 'closed', resolution: 'mistake' });
+    expect(ended.entries.at(-1)?.action).toMatchObject({ resolution: 'mistake', alerts: 0 });
+    // One with alerts ends as they do, and nothing of it changes.
+    expect(reasonOf(await act(real.id, 'close', body).expect(409))?.path).toBe('has-alerts');
+    expect((await read(real.id)).case).toMatchObject({ state: 'open', openAlerts: 1 });
+
+    const times = await request(app).get('/api/cases/times').expect(200);
+    expect(times.body).toMatchObject({ opened: 1, closed: 0, open: 1 });
+    const client = await db.pool.connect();
+    const lastHour = { from: new Date(ago(HOUR)), to: new Date(ago(-HOUR)) };
+    const during = await casesDuring(client, lastHour, 10).finally(() => client.release());
+    expect(during).toMatchObject({ total: 1, opened: 1, closed: 0 });
+    expect(during.items.map(({ id }) => id)).toEqual([real.id]);
+    // It is in the list, for whoever looks for it.
+    const list = await request(app).get('/api/cases?state=closed').expect(200);
+    expect(casePageSchema.parse(list.body).items.map(({ id }) => id)).toEqual([wrong.id]);
   });
 
   it('is only for accounts that can work on it', async () => {

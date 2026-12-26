@@ -56,6 +56,18 @@ For whoever can look, also with a key.
 
 Answers `200`: [CaseNear](#casenear).
 
+### `GET /api/cases/loose-alerts`
+
+The open alerts that are in no case.
+
+For whoever can look, also with a key.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `about` (optional) | text (256 characters at most) | Part of the name of a machine, a user or an address that they name. |
+
+Answers `200`: [LooseAlerts](#loosealerts).
+
 ### `GET /api/cases/{id}`
 
 One case, with all that was done.
@@ -373,7 +385,7 @@ What it is done to. It comes from a log or from a person, and is only ever a val
 | `openedBy` | text |  |
 | `closedAt` | time or `null` |  |
 | `closedBy` | text or `null` |  |
-| `resolution` | `true_positive`, `false_positive`, `benign` or `null` | The same words as for an alert. |
+| `resolution` | `true_positive`, `false_positive`, `benign`, `mistake` or `null` |  |
 | `summary` | text or `null` |  |
 | `waitingActions` | number | Actions that somebody asked for in it and nobody has approved yet. |
 | `updatedAt` | time | The last time that somebody did something in it. |
@@ -425,7 +437,7 @@ It is one of these:
 | Field | What it is | |
 | --- | --- | --- |
 | `kind` | `closed` |  |
-| `resolution` | `true_positive`, `false_positive` or `benign` |  |
+| `resolution` | `true_positive`, `false_positive`, `benign` or `mistake` |  |
 | `summary` | text |  |
 | `alerts` | number | Alerts that were still open and were closed with it. |
 
@@ -504,7 +516,7 @@ An AI wrote it because somebody asked for it.
 
 | Field | What it is | |
 | --- | --- | --- |
-| `resolution` | `true_positive`, `false_positive` or `benign` |  |
+| `resolution` | `true_positive`, `false_positive`, `benign` or `mistake` | `mistake` is for a case without alerts. |
 | `summary` | text (4,000 characters at most) | What people write or paste, with its line breaks; it is only ever shown as text. |
 
 ### CaseCommentBody
@@ -754,6 +766,12 @@ Somebody or something that the alerts of a case name.
 | `owner` | text or `null` |  |
 | `address` | [AddressFacts](alerts.md#addressfacts) or `null` | Of an address. |
 | `alerts` | number |  |
+
+### LooseAlerts
+
+| Field | What it is | |
+| --- | --- | --- |
+| `alerts` | list of [Alert](alerts.md#alert) (50 at most) |  |
 
 ### RunCreateBody
 

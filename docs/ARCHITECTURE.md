@@ -2125,6 +2125,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/cases/people` | who can have a case | — | `{ items: [{ id, username, name }] }` |
 | `GET /api/cases/times` | how many wait, and how long those of the last 30 days took | — | `{ days, opened, closed, open, withoutOwner, toOpen, toClose }`, the last two in seconds, null with none |
 | `GET /api/cases/near` | what could go with an alert, before a case is opened for it | `alert` (its id) | `{ alerts: Alert[], cases }`: the open cases with an alert that is near it, five at most |
+| `GET /api/cases/loose-alerts` | the open alerts of no case, to bring some into one | `about` (part of the name of a host, a user or an address) | `{ alerts: Alert[] }`, the highest first, 50 at most |
 | `GET /api/cases/:id` | one case | — | `CaseDetail`: `{ case, alerts: Alert[], entries: CaseEntry[], near: Alert[], tasks: CaseTask[], runs: ActionRun[] }`, the alerts by when they happened, the entries as they were written, the tasks as they were added and the last action that somebody asked for first |
 | `PATCH /api/cases/:id` | another title, or somebody else | body `{ title?, ownerId? }`, one of them at least; `409` below | `CaseDetail` |
 | `POST /api/cases/:id/alerts` | bring alerts into it | body `{ alertIds }`; `409` below. Those that are in it already are left as they are | `CaseDetail` |

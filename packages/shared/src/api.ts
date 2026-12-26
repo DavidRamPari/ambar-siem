@@ -58,7 +58,7 @@ export const isoTimestampParamSchema = z.iso.datetime({ offset: true });
 export const queryBooleanSchema = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 /** Short free-form filter value from a query string. */
-const filterStringSchema = z.string().trim().min(1).max(256);
+export const filterStringSchema = z.string().trim().min(1).max(256);
 
 /** The parts of a comma-separated list, or of a parameter that is there several times. */
 const listParamSchema = z.union([z.string(), z.array(z.string())]).transform((raw) =>

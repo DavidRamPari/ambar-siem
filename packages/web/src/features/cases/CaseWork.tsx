@@ -1,10 +1,11 @@
 /** "What to do now" of a case (S33): who has it, and how it ends. */
 import {
   MAX_CASE_TEXT_LENGTH,
+  CASE_RESOLUTIONS,
   RESOLUTIONS,
   type Alert,
   type Case,
-  type Resolution,
+  type CaseResolution,
 } from '@centinela/shared';
 import { CircleCheckBig, Hand, RotateCcw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -119,9 +120,11 @@ function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
   const { push } = useToasts();
   const { close } = useCaseActions(found.id);
   const flight = useSingleFlight();
-  const [resolution, setResolution] = useState<Resolution | ''>('');
+  const [resolution, setResolution] = useState<CaseResolution | ''>('');
   const [summary, setSummary] = useState('');
   const [missing, setMissing] = useState(false);
+  // One with alerts was not opened by mistake: it ends as they do.
+  const ways = found.alerts === 0 ? CASE_RESOLUTIONS : RESOLUTIONS;
   function submit(event: FormEvent) {
     event.preventDefault();
     const text = summary.trim();
@@ -139,11 +142,11 @@ function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
         label={t('cases.work.resolution')}
         value={resolution}
         onChange={(event) =>
-          setResolution(RESOLUTIONS.find((value) => value === event.target.value) ?? '')
+          setResolution(ways.find((value) => value === event.target.value) ?? '')
         }
         options={[
           { value: '', label: t('cases.work.choose') },
-          ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutionsExplained.${value}`) })),
+          ...ways.map((value) => ({ value, label: t(`resolutionsExplained.${value}`) })),
         ]}
       />
       <TextArea
