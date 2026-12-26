@@ -8,7 +8,7 @@ To look at it first, [the demo](https://davidrampari.github.io/ambar-siem/) runs
 
 ## What it needs
 
-- **A Linux machine that is always on,** physical or virtual, with 2 cores, 4 GB of memory and an SSD.
+- **A Linux machine that is always on,** physical or virtual, with 2 cores, 4 GB of memory and an SSD. It is enough for a hundred machines that send their logs. For more, see [what machine to ask for](CAPACITY.md#what-machine-to-ask-for).
 - **Disk for the events.** Thirty-five machines write about 10 GB each month, so 90 days of them are 30 GB ([CAPACITY.md](CAPACITY.md)).
 - **Somewhere else for the copies:** another disk or a folder of the network, with a tenth of that ([Copies](#copies)).
 - **Docker Engine with its compose plugin,** from [its official page](https://docs.docker.com/engine/install/), and `git`.

@@ -2157,7 +2157,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/accounts/:id/second-factor/off` | for whoever lost the phone and the codes | `409` for one's own | `Account` |
 | `GET /api/keys` | the keys of everybody's programs (S41) | — | `{ items: ApiKey[] }` (newest 500) |
 | `POST /api/keys/:id/revoke` | end one, whoever made it | — | `ApiKey` |
-| `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (newest 200, revoked included, never secrets) |
+| `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (every active one, at most 1,000, and the last 200 that were revoked, S48; never secrets) |
 | `POST /api/tokens` | create an ingest token (S6) | body `{ label, sources?, hosts? }` (scope, S11) | `201 { token: IngestToken, secret }` (secret shown once) |
 | `POST /api/tokens/:id/revoke` | revoke an ingest token (S6) | — | `IngestToken` |
 | `GET /api/audit` | audit log (S6) | `action`, `cursor`, `limit` | page of `AuditEntry` |
