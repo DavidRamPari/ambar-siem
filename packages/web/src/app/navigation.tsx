@@ -45,7 +45,7 @@ export function RailLink({ item, count }: { item: NavItem; count?: number }) {
       end={item.to === '/'}
       className={({ isActive }) =>
         clsx(
-          'relative flex h-[34px] items-center gap-2.5 [@media(min-height:801px)_and_(max-height:960px)]:h-[30px] [@media(max-height:800px)]:h-[26px] rounded-control px-2.5 transition-colors duration-100',
+          'relative flex h-[34px] items-center gap-2.5 [@media(min-height:886px)_and_(max-height:965px)]:h-[30px] [@media(min-height:706px)_and_(max-height:885px)]:h-[26px] [@media(max-height:705px)]:h-[24px] rounded-control px-2.5 transition-colors duration-100',
           isActive
             ? 'bg-hover font-bold text-fg before:absolute before:inset-y-[7px] before:-left-2.5 before:w-[3px] before:rounded-r-sm before:bg-accent-edge'
             : 'text-muted hover:bg-hover hover:text-fg active:bg-pressed',
@@ -80,10 +80,10 @@ export function RailNav({ newAlerts }: { newAlerts: number | undefined }) {
 function NavGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <div className="mt-3.5 first:mt-0 [@media(max-height:800px)]:mt-1.5">
+    <div className="mt-3.5 first:mt-0 [@media(max-height:885px)]:mt-1.5">
       <h2
         id={id}
-        className="mb-0.5 px-2.5 text-caption font-bold text-rail-faint [@media(max-height:800px)]:mb-0 [@media(max-height:800px)]:leading-4"
+        className="mb-0.5 px-2.5 text-caption font-bold text-rail-faint [@media(max-height:885px)]:mb-0 [@media(max-height:885px)]:leading-4 [@media(max-height:705px)]:sr-only"
       >
         {title}
       </h2>
@@ -121,7 +121,7 @@ function FootGroup({ title, children }: { title: string; children: ReactNode }) 
       {/* Beside so few lines the title is only for who does not see them. */}
       <h2
         id={id}
-        className="mb-0.5 text-caption font-bold text-rail-faint lg:[@media(max-height:800px)]:sr-only"
+        className="mb-0.5 text-caption font-bold text-rail-faint lg:[@media(max-height:885px)]:sr-only"
       >
         {title}
       </h2>
