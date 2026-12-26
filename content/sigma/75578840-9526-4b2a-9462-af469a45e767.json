@@ -32,8 +32,8 @@
         "Pruebas autorizadas de penetración o de emulación de adversarios que reproduzcan estos comandos; confírmelas con el equipo responsable."
       ],
       "response_steps": [
-        "Si se confirma actividad maliciosa, aísle el servidor Serv-U de la red o bloquee su exposición a Internet sin apagarlo.",
-        "Preserve evidencia: memoria, logs de Serv-U, archivos en Client\\Common y Temp, y eventos de seguridad.",
+        "Si se confirma actividad maliciosa, capture la memoria si es posible y aísle el servidor Serv-U de la red o bloquee su exposición a Internet sin apagarlo.",
+        "Preserve el resto de la evidencia: logs de Serv-U, archivos en Client\\Common y Temp, y eventos de seguridad.",
         "Deshabilite o elimine las cuentas locales creadas por el atacante, después de documentarlas, y rote las credenciales del servidor.",
         "Aplique el parche de Serv-U, reconstruya el servidor si hubo compromiso y busque movimiento lateral desde ese host."
       ],
@@ -57,8 +57,8 @@
         "Authorized penetration tests or adversary emulation that reproduce these commands. Confirm them with the team that owns the test."
       ],
       "response_steps": [
-        "If malicious activity is confirmed, isolate the Serv-U server or block its Internet exposure. Do not power it off.",
-        "Preserve evidence: memory, Serv-U logs, files in Client\\Common and Temp, and security events.",
+        "If malicious activity is confirmed, capture memory if possible, then isolate the Serv-U server or block its Internet exposure. Do not power it off.",
+        "Preserve the rest of the evidence: Serv-U logs, files in Client\\Common and Temp, and security events.",
         "Document any local accounts the attacker created, then disable or remove them and rotate the server's credentials.",
         "Patch Serv-U, rebuild the server if it was compromised, and hunt for lateral movement from the host."
       ],

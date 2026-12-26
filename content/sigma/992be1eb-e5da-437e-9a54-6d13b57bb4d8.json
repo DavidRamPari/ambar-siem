@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Valide con el equipo de seguridad si hubo un escaneo autorizado. Si no lo hubo, trate el caso como un incidente confirmado.",
-        "Restrinja el acceso externo al servidor Exchange o aíslelo, y bloquee la IP de origen en el perímetro.",
-        "Preserve los logs de IIS, los de Exchange y la memoria antes de modificar el sistema.",
+        "Capture la memoria del servidor si es posible; después restrinja el acceso externo al servidor Exchange o aíslelo, y bloquee la IP de origen en el perímetro.",
+        "Preserve los logs de IIS y los de Exchange antes de modificar el sistema.",
         "Elimine los webshells y las solicitudes de exportación o asignaciones de rol maliciosas solo después de verificarlos y documentarlos.",
         "Restablezca las credenciales que pudieron verse expuestas, aplique las actualizaciones de seguridad de Exchange y vigile si se repite la actividad."
       ],
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Check with the security team whether a scan was authorized. If not, treat this as a confirmed incident.",
-        "Restrict external access to the Exchange server or isolate it, and block the source IP at the perimeter.",
-        "Preserve IIS logs, Exchange logs and memory before you change the system.",
+        "Capture the server's memory if possible, then restrict external access to the Exchange server or isolate it, and block the source IP at the perimeter.",
+        "Preserve IIS logs and Exchange logs before you change the system.",
         "Remove webshells, malicious export requests and rogue role assignments only after you verify and document them.",
         "Reset credentials that may have been exposed, apply Exchange security updates and watch for the activity coming back."
       ],

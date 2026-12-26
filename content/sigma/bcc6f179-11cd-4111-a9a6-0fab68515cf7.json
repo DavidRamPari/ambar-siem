@@ -33,7 +33,7 @@
         "Si se confirma, aísle el endpoint de la red con el EDR y conserve memoria, el archivo .txt y los artefactos del directorio Temp.",
         "Bloquee el hash, los dominios y las IP de C2 identificados. Busque coincidencias en otros hosts.",
         "Elimine la persistencia y los archivos maliciosos después de documentarlos. Restablezca las credenciales del usuario afectado.",
-        "Reimagine el equipo si hay indicios de ejecución posterior o movimiento lateral. Active el escalamiento a respuesta a incidentes."
+        "Reinstale el equipo si hay indicios de ejecución posterior o movimiento lateral. Active el escalamiento a respuesta a incidentes."
       ],
       "severity_rationale": "El nivel critical se justifica porque la combinación exacta de JScript en modo batch sobre un .txt en Temp es muy específica de Griffon y rara vez tiene usos legítimos."
     },

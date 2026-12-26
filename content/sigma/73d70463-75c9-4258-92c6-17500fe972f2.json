@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso se ejecutó con parámetros de línea de comandos que ESET reportó para el instalador del backdoor Pipemon, atribuido al grupo Winnti. Trátelo como un compromiso probable hasta demostrar lo contrario.",
       "what_it_detects": "Eventos de creación de procesos cuyo CommandLine contiene 'setup0.exe -p', o contiene 'setup.exe' y termina en '-x:0', '-x:1' o '-x:2'. Son patrones de argumentos del instalador y del lanzador descritos en el informe de ESET de 2020 sobre Pipemon.",
-      "why_it_matters": "Pipemon es un backdoor modular que persiste y carga su payload secuestrando el orden de búsqueda de DLL de Windows (T1574.001). Esto otorga acceso sigiloso, privilegiado y prolongado, y se ha usado para comprometer infraestructura de compilación o actualización.",
+      "why_it_matters": "Pipemon es un backdoor modular. Según ESET, persiste registrando su DLL como procesador de impresión, que el servicio de cola de impresión carga en cada arranque (la regla lo etiqueta T1574.001). Esto otorga acceso sigiloso, privilegiado y prolongado, y se ha usado para comprometer infraestructura de compilación o actualización.",
       "triage_steps": [
         "Revise el CommandLine completo, la ruta de Image y el hash. Un setup.exe que corre desde Temp, ProgramData, Public o un perfil de usuario es más sospechoso que uno en una carpeta firmada del fabricante.",
         "Verifique la firma y la reputación del binario. Se reportaron muestras de Pipemon firmadas con certificados robados, así que la firma por sí sola no descarta el riesgo.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "A process started with command-line flags that ESET reported for the Pipemon backdoor installer, attributed to the Winnti Group. Treat it as a likely compromise until proven otherwise.",
       "what_it_detects": "Process creation events where CommandLine contains 'setup0.exe -p', or contains 'setup.exe' and ends with '-x:0', '-x:1' or '-x:2'. These are installer and launcher argument patterns described in ESET's 2020 Pipemon report.",
-      "why_it_matters": "Pipemon is a modular backdoor that persists and loads its payload by hijacking how Windows looks up DLLs (T1574.001). This gives stealthy, privileged, long-term access, often used to compromise build or update infrastructure.",
+      "why_it_matters": "Pipemon is a modular backdoor. According to ESET, it persists by registering its DLL as a print processor, which the print spooler loads at every boot (the rule tags it T1574.001). This gives stealthy, privileged, long-term access, often used to compromise build or update infrastructure.",
       "triage_steps": [
         "Read the full CommandLine, Image path and hash. A setup.exe running from Temp, ProgramData, Public or a user profile is more suspicious than one in a signed vendor install folder.",
         "Check the binary's signature and reputation. Pipemon samples were reported as signed with stolen certificates, so a signature alone does not make the file safe.",

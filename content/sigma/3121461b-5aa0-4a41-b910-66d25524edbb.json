@@ -32,8 +32,8 @@
         "Ejercicios de red team o emulación de adversarios que reproduzcan esta campaña."
       ],
       "response_steps": [
-        "Escale de inmediato a respuesta a incidentes y aísle el endpoint de la red tras confirmar que los artefactos no son legítimos.",
-        "Preserve memoria y una copia forense de C:\\ProgramData\\DRM y C:\\Windows\\Temp antes de eliminar nada.",
+        "Escale de inmediato a respuesta a incidentes y, tras confirmar que los artefactos no son legítimos, capture la memoria si es posible y aísle el endpoint de la red.",
+        "Preserve una copia forense de C:\\ProgramData\\DRM y C:\\Windows\\Temp antes de eliminar nada.",
         "Elimine los mecanismos de persistencia identificados y los binarios maliciosos, y bloquee sus hash en el EDR.",
         "Restablezca las credenciales usadas en el host y busque movimiento lateral desde él; reconstruya el equipo si no se puede garantizar su limpieza."
       ],
@@ -57,8 +57,8 @@
         "Red team or adversary emulation exercises replaying this campaign."
       ],
       "response_steps": [
-        "Escalate to incident response immediately and isolate the endpoint once the artifacts are confirmed not legitimate.",
-        "Preserve memory and a forensic copy of C:\\ProgramData\\DRM and C:\\Windows\\Temp before deleting anything.",
+        "Escalate to incident response immediately and, once the artifacts are confirmed not legitimate, capture memory if possible, then isolate the endpoint.",
+        "Preserve a forensic copy of C:\\ProgramData\\DRM and C:\\Windows\\Temp before deleting anything.",
         "Remove identified persistence and malicious binaries, and block their hashes in the EDR.",
         "Reset credentials used on the host and hunt for lateral movement from it; rebuild the machine if cleanliness cannot be assured."
       ],
