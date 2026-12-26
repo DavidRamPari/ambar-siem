@@ -308,6 +308,45 @@ describe('a destination that is down', () => {
     expect(got['one']).toHaveLength(1);
   });
 
+  it('that asks to wait for hours is asked again in an hour, and not every three seconds', async () => {
+    await insertDestination(
+      db.pool,
+      { id: ID, kind: 'telegram', summaryDay: null, now: new Date(clock) },
+      {
+        name: 'one',
+        settings: { chatId: '-100123' },
+        credentials: notifier.seal(
+          { id: ID, kind: 'telegram' },
+          { token: '123456789:AAsecretsecretsecretsecret' },
+        ),
+        host: 'api.telegram.org',
+        language: 'en',
+        rules: ALL_DAY,
+        dashboardUrl: null,
+        enabled: true,
+      },
+    );
+    let asked = 0;
+    // What Telegram answers to a bot that wrote too much: wait, here for more than eight hours.
+    const wait = { ok: false, error_code: 429, parameters: { retry_after: 30_000 } };
+    notifier = createNotifier({
+      pool: db.pool,
+      sessionSecret: SESSION_SECRET,
+      log,
+      now: () => new Date(clock),
+      fetch: () => {
+        asked += 1;
+        return Promise.resolve(new Response(JSON.stringify(wait), { status: 429 }));
+      },
+    });
+    await raise();
+    await pass(5 * MINUTE);
+    expect(asked).toBe(1);
+    expect((await read()).shown.error).toMatchObject({ code: 'busy', status: 429 });
+    await pass(HOUR, MINUTE);
+    expect(asked).toBe(2);
+  });
+
   it('that does not take a message as it is gets a short one, and the queue goes on', async () => {
     await insertDestination(
       db.pool,
