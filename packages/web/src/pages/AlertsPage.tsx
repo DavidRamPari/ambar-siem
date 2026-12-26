@@ -486,7 +486,6 @@ function AlertsByHour({ filters }: { filters: ReturnType<typeof readAlertFilters
 function AlertCard({ alert, says }: { alert: Alert; says: string | undefined }) {
   const { t } = useTranslation();
   const titles = useTitles();
-  const format = useFormat();
   return (
     <span className="flex flex-col gap-1.5">
       <span className="flex items-center justify-between gap-3">

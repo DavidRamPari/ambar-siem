@@ -11,7 +11,7 @@ export function AlertWhen({ alert, relative = false }: { alert: Alert; relative?
   const format = useFormat();
   const { lastSeen } = alert;
   const found = foundApart(alert);
-  const say = relative ? format.relative : format.shortDateTime;
+  const say = (time: string) => (relative ? format.relative(time) : format.shortDateTime(time));
   const time = (
     <time dateTime={lastSeen} title={format.dateTime(lastSeen)} className="whitespace-nowrap">
       {say(lastSeen)}

@@ -392,9 +392,11 @@ export interface Alert {
   host: string | null;
   techniques: string[];           // e.g. ['T1110.001']
   tactics: string[];              // ATT&CK shortnames derived from techniques, e.g. ['credential-access']
-  entities: { ips: string[]; users: string[]; hosts: string[] };
-  firstSeen: string;
+  // 100 of each at most; `more` has the kinds of which its events name others (§7)
+  entities: { ips: string[]; users: string[]; hosts: string[]; more?: ('ips' | 'users' | 'hosts')[] };
+  firstSeen: string;              // by what its events say
   lastSeen: string;
+  matchedAt: string;              // its last match, by the clock of the server (§7)
   count: number;                  // matches folded into this alert
   author: string | null;          // DRL 1.1 attribution for SigmaHQ rules
   ruleUrl: string | null;
@@ -1023,7 +1025,7 @@ An event with `threat.indicator.value` also has the logsource `{ category: threa
 
 **When a list changes** the server reads all of them again, in the background, and the new table takes the place of the other between two events. It asks once a minute whether one changed, for what another process did.
 
-**Looking back** (`look-back.ts`). What is new in the lists is looked for in what was stored before, from today to the past. For each day PostgreSQL gives the different values of the fields above, the filter says which may be new indicators, and only the events with those are read. What is found is written in the stored event, and the same rules raise the alert, in an engine of its own with their levels and their exceptions. An event that already says something of a list is not looked at again. A list that is in 10,000 events of the past is left, the page says so, and the others go on. Correlations do not see these events: their time is over.
+**Looking back** (`look-back.ts`). What is new in the lists is looked for in what was stored before, from today to the past. For each day PostgreSQL gives the different values of the fields above, the filter says which may be new indicators, and only the events with those are read. What is found is written in the stored event, and the same rules raise the alert, in an engine of its own with their levels and their exceptions. An event has one mark, so one that already says something of a list is only looked at again for what says more, in the order above: the hash of its file takes the place of its address, as it would have when it arrived (S55). A list that is in 10,000 events of the past is left, the page says so, and the others go on. Correlations do not see these events: their time is over.
 
 ## 6. Correlation engine
 
@@ -1174,9 +1176,10 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 
 - Dedup key: `ruleId|groupKey` for correlations; `ruleId|host|<entity>` for single-event rules, where entity is the first present of `source.ip`, `user.name`, `Image`, otherwise empty. For the rules of `threat_indicator` it is what the list has (§5.13).
 - Suppression: if an alert with the same dedup key is `new` or `acknowledged` and its `lastSeen` is within 15 minutes of the new match, increment `count`, extend `lastSeen`, add event links (at most 100) and merge entities; otherwise create a new alert. S4 enforces this inside a transaction.
+- When it counts (S55): `matchedAt` is when the rule matched for the last time, by the clock of the server. An event can say another day: a laptop that was off for a week, a clock that is wrong, a list of threats that is compared with what was stored, or somebody who writes the date. The lists, the Overview, the reports and the menu have an alert in a range when it was matched in it or when its last event says so, and it is placed by the first of the two that holds, so what was raised a minute ago is at the top of the last day and a week of the past still has what happened in it. The risk (§7.2), the counts of the exceptions and what an exception would have covered go by `matchedAt` alone. Folding goes by the time of the events, as the detection does: the same events give the same alerts. Where the two are more than an hour apart (`foundApart`) the pages say both. The demo raises its alerts when its events say (`asItHappened`).
 - Exceptions (S26, §5.9): what one leaves out raises no alert and adds nothing to one that exists.
 - Level: the one the rule has here when the alert is created. An alert keeps its level when that of its rule changes.
-- Entities: the hosts and users of its events, and their addresses. The addresses of others go first (S54): the one that a machine of ours connects to (`destination.ip`, when it is outside and `source.ip` is not) and those that a command names (`CommandLine`, `ScriptBlockText`), five of each event at most. In a reverse shell the attacker is there, and `source.ip` is the machine that was attacked.
+- Entities: the hosts and users of its events, and their addresses. The addresses of others go first (S54): the one that a machine of ours connects to (`destination.ip`, when it is outside and `source.ip` is not) and those that a command names (`CommandLine`, `ScriptBlockText`), five of each event at most. In a reverse shell the attacker is there, and `source.ip` is the machine that was attacked. An alert holds 100 of each kind. Whoever tries passwords chooses the names and their order, so when there are more it keeps the ones that the inventory knows (§8.11) before the others, those that matter most first, and says of which kinds there were more (`entities.more`, `db/alert-names.ts`, S55).
 - Lifecycle: `new` → `acknowledged` → `closed`. Closing requires `resolution`. An acknowledged alert can have one too: what whoever works on it says that it is, which counts from then on (S54). `closed` → `new` (reopen) is allowed, and takes it away. Every change updates `updatedAt` (and, after S6, writes the audit log).
 - Sorting weight: informational 1, low 2, medium 3, high 4, critical 5.
 
@@ -1213,7 +1216,7 @@ T1562 (Impair Defenses), which a silent log shipper is usually filed under, is n
 
 Each host, user and address of an alert is an *entity*. The page of Risk lists them with the points that their open alerts add up to, and each one has a page of its own with the sum open (`packages/shared/src/entities.ts`, `packages/server/src/db/entities.ts`).
 
-**The sum.** An open alert of the last 30 days adds, for its level, 80 (critical), 40 (high), 16 (medium), 4 (low) or nothing (informational). It adds the whole of that until a day after it was last seen, half until 7 days and a quarter until 30. A rule counts once for each entity, with the alert that adds most. The total is multiplied by the importance that somebody gave to the entity: 0.5 (low), 1 (normal, and the one of those that nobody spoke of), 1.5 (high) or 2 (critical). The level of the total begins where one alert of that level takes it.
+**The sum.** An open alert of the last 30 days adds, for its level, 80 (critical), 40 (high), 16 (medium), 4 (low) or nothing (informational). It adds the whole of that until a day after its rule matched for the last time (`matchedAt`, §7), half until 7 days and a quarter until 30. A rule counts once for each entity, with the alert that adds most. The total is multiplied by the importance that somebody gave to the entity: 0.5 (low), 1 (normal, and the one of those that nobody spoke of), 1.5 (high) or 2 (critical). The level of the total begins where one alert of that level takes it.
 
 It is worked out in SQL on each read and never stored, by the server's clock, because it says where to look now. It is outside the detection engine: no rule and no level of an alert depends on it.
 
@@ -1225,7 +1228,7 @@ It is worked out in SQL on each read and never stored, by the server's clock, be
 
 A case is what somebody works on: alerts that belong together, one person who has them, what was found and done, and how it ended (`packages/shared/src/cases.ts`, `packages/server/src/db/cases.ts`, [decisions/S33.md](decisions/S33.md)). It has a number, which is what people call it by, and a title. It can begin with alerts or without any, for what somebody was told by phone.
 
-**What it does to its alerts.** An alert is in one case at most. Those that were new when they came into a case are acknowledged, because somebody has them now. Closing a case closes the ones that are still open, with the same resolution, and with what the case says as their note when they have none. Nothing else changes them: whoever works on a case goes on triaging its alerts one by one, and opening it again leaves them closed.
+**What it does to its alerts.** An alert is in one case at most. Those that were new when they came into a case are acknowledged, because somebody has them now. Closing a case closes the ones that are still open, with the same resolution, and with what the case says as their note when they have none. Nothing else changes them: whoever works on a case goes on triaging its alerts one by one, and opening it again leaves them closed. Since closing it closes alerts, the page says which was the last entry that was read (`seen`), and when somebody else has done something in the case since then it stays open and shows it (S55).
 
 **One that was opened by mistake** can end as that (`mistake`), when it has no alerts: twice the same case, or one that was for nothing. It is still in the list and in what was done, and it does not count in how long cases take nor in the summary of a week, which would show it beside the real one with the same name (S54).
 
@@ -1460,6 +1463,9 @@ CREATE INDEX alerts_status_level_idx ON alerts (status, level);
 CREATE INDEX alerts_rule_idx         ON alerts (rule_id);
 CREATE INDEX alerts_dedup_open_idx   ON alerts (dedup_key) WHERE status <> 'closed';
 CREATE INDEX alerts_techniques_idx   ON alerts USING gin (techniques);
+-- 035 (S55): when its rule matched for the last time, by the clock of the server (§7).
+ALTER TABLE alerts ADD COLUMN matched_at timestamptz NOT NULL DEFAULT now();
+CREATE INDEX alerts_matched_at_idx   ON alerts (matched_at DESC, id DESC);
 
 CREATE TABLE alert_events (
   alert_id  uuid NOT NULL REFERENCES alerts (id) ON DELETE CASCADE,
@@ -2132,7 +2138,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/searches` | saved searches (S20) | — | `{ items: SavedSearch[] }`, by name |
 | `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
 | `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
-| `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `sort` (`recent` by default, `severity`), `cursor`, `limit` | page of `Alert` |
+| `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `sort` (`recent` by default, `severity`), `cursor`, `limit` | page of `Alert`: those that were matched between `from` and `to`, or whose last event says so (§7) |
 | `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2). `threats`: which of its values are in a list now, §5.13. `inCase`: the case that it is in, `{ id, number, title, state }` or null, §7.3 |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `GET /api/alerts/histogram` | how many alerts a list has and when, whatever it is narrowed by (S54) | the filters of `GET /api/alerts`, `bucket`, `utcOffset` | `{ alerts, overTime }` |
@@ -2148,7 +2154,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/cases/:id/alerts` | bring alerts into it | body `{ alertIds }`; `409` below. Those that are in it already are left as they are | `CaseDetail` |
 | `POST /api/cases/:id/alerts/remove` | take alerts out | body `{ alertIds }`; `409` below | `CaseDetail` |
 | `POST /api/cases/:id/comments` | write what was found or done, also when it is closed | body `{ text }`, 4,000 characters at most | `CaseDetail` |
-| `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary }`; `409` below, and for `mistake` when it has alerts | `CaseDetail` |
+| `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary, seen? }`; `409` below, for `mistake` when it has alerts, and when somebody else did something in it after the entry `seen` | `CaseDetail` |
 | `POST /api/cases/:id/reopen` | open it again | `409` below | `CaseDetail` |
 | `GET /api/cases/:id/summary` | what an AI would be told of it (S37, §7.8) | `lang`; `written` (`true`), also what people wrote; `404` where nobody said with which service | `{ writer: { host, model, inside }, instructions, facts, labels, sha256 }` |
 | `POST /api/cases/:id/summary` | have it write a summary, which stays in the case; not for keys | body `{ lang, written, sha256 }`, of what was seen; `409` below; `429` past 20 an hour; `502` with the code in `path` | `CaseDetail` |
@@ -2323,6 +2329,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 - Severity must be readable without color: badges carry the text label and a five-pip level meter.
 - Accessibility: visible focus, keyboard navigation in tables (arrow keys, Enter opens), drawers trap focus and close with Escape, charts have text alternatives.
 - i18n: `en` and `es` (neutral Latin American Spanish), formatted dates and numbers per locale, technique names stay in English (official ATT&CK names).
+- Characters that are not seen, or that turn around the order of the others, are written out as `‹U+202E›` where an answer of the server comes in (`src/lib/hidden-characters.ts`, S55), so no page can forget it. A request has the characters again: a filter, a link or an exception for such a name is about that name. The joiners of the scripts that need them and of the emoji stay as they are, and so do the files that are downloaded.
 
 ## 12. Security design
 

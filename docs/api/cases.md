@@ -518,6 +518,7 @@ An AI wrote it because somebody asked for it.
 | --- | --- | --- |
 | `resolution` | `true_positive`, `false_positive`, `benign` or `mistake` | `mistake` is for a case without alerts. |
 | `summary` | text (4,000 characters at most) | What people write or paste, with its line breaks; it is only ever shown as text. |
+| `seen` (optional) | UUID | The last entry of the case that whoever closes it has read. If somebody else did something in it afterwards it stays open (`something-new`), since closing it closes its alerts too. Without this it is closed as it is. |
 
 ### CaseCommentBody
 
