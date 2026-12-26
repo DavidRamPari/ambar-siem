@@ -30,6 +30,7 @@ import { changeSecrets } from './security/change-secrets.js';
 import { createResponder } from './response/index.js';
 import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
+import { createSummaries } from './summary/index.js';
 import { version } from './version.js';
 
 function readConfig(): Config {
@@ -180,6 +181,8 @@ const app = createApp({
   pool,
   notifier,
   responder,
+  // Without a service in the configuration there is nobody to ask (ARCHITECTURE §7.8).
+  ...(config.summaries === null ? {} : { summaries: createSummaries(config.summaries) }),
   health,
   records,
   room,

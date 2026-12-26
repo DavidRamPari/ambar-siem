@@ -264,6 +264,16 @@ A person can ask, from a case, for something that another program of yours does,
 - **Its address and its key are write-only.** They are sealed as those of the notifications, and with another `SESSION_SECRET` they have to be written again. The key is shown once. Whoever has it can ask your program for anything that it does, without Ámbar and without anybody approving it: keep it like a password, and let the program listen only to the server of Ámbar.
 - **What was not taken is not kept for later.** It is tried again for two minutes, and then the case says that it was not done. Do it by hand, or ask for it again.
 
+## Summaries that an AI writes
+
+An AI can write what happened in a case in a few sentences, for whoever is not a specialist (S37, [ARCHITECTURE.md](ARCHITECTURE.md) §7.8). It is off until `AI_URL` and `AI_MODEL` say with which service, and until then no AI is told anything. It is in the configuration and not in the dashboard, so whoever steals the session of an administrator cannot turn it on.
+
+- **The best place for it is your own network.** A model that runs in one of your machines with [Ollama](https://ollama.com/), vLLM or LM Studio is told everything without anything leaving: `AI_URL=http://10.0.0.5:11434/v1`, `AI_MODEL=` the name of the model, and no key. It writes worse than a large one.
+- **With a service of the Internet**, `AI_URL` is where its API begins, such as `https://api.example.com/v1`, and `AI_KEY` is a key of yours. It has to answer the chat completions of OpenAI, as nearly all of them do. Read what it does with what it is sent, for how long it keeps it and whether it learns from it, and make a key for this alone, with a limit of what it can spend.
+- **What leaves.** Which rules matched, when and how many times, how much each thing matters to you, in which country an address is and in which lists of threats, and what people did in the case. Hosts, accounts, addresses and people are told as `HOST-1` or `USER-2`. The names of your own rules, of your actions and of your lists of threats go too, because without them nobody knows what happened. No line of a log. What people wrote goes only when whoever asks says so, with the names that Ámbar knows hidden there too. A name that no alert has stays, so read it before.
+- **It is seen before it leaves.** The page shows the whole text, and only that text is sent. Before it leaves, the audit log says who asked, with which service and model, and the SHA-256 of what is sent (`case.summary`). It says so also when nothing comes back.
+- **It can be wrong**, and so it says that an AI wrote it wherever it is read. It decides nothing and closes nothing. Whoever closes a case writes what happened.
+
 ## Reports
 
 The report of a case and the summary of a week (S35, [ARCHITECTURE.md](ARCHITECTURE.md) §7.5) are made to leave: on paper, or as a PDF in a mail.
