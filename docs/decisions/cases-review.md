@@ -44,17 +44,17 @@ Severity: medium. A list that was not brought for longer than its days is not co
 
 The three now make the list be looked for again. ARCHITECTURE.md §8.12 says so. Tests: `test/indicators/look-back.test.ts`, "what was past its date and comes back"; `test/routes/indicators.test.ts`, "does not compare with what is past its date".
 
-## CASES-R07 — An alert of events that say an older date gave no points (2026-12-25, review)
-
-Severity: medium. The risk counts an alert whole for a day, half for a week and a quarter for a month from the last time that it was seen, which is what its events say. Events can say an old date: a shipper that delivers after days without a connection, a host with a wrong clock, or somebody who writes the date. Thirteen lines of SSH dated forty days ago raised two alerts, one of them critical, and its host had no points and was not in the page of the risk.
-
-An alert is now counted from when it was raised when that is later than what its events say. The same host has 120 points. The page says so in its explanation, in both languages, and so does ARCHITECTURE.md §7.2. Test: `test/db/entities.test.ts`, "count from when the alert was raised, when its events say an older date". The lists of alerts have the same problem and are in "Left open".
-
-## CASES-R08 — What was done in a case was dated before its turn came (2026-12-25, review)
+## CASES-R07 — What was done in a case was dated before its turn came (2026-12-25, review)
 
 Severity: low. Whatever changes a case waits for whoever is in it, and the time of the change was read before waiting. Of two things done to a case at the same moment, the second could be dated before the first, and a case could say that it was last changed before its last entry. With two people and the sink in one case, the program found entries out of the order of their times, and finds none after the change. Nothing was lost nor given to another person.
 
 The time is now read once the case is taken, and the one at which a case is opened once its number is. Test: `test/routes/cases.test.ts`, "dates what is done when it is done, after whoever was in the case before".
+
+## CASES-R08 — A name with `%2F` in it opened the page of another one (2026-12-26, review)
+
+Severity: low. The name of a user or of a host is whatever a log said, and the address of its page had it encoded once. The router reads `%2F` as a slash in what it has already decoded, so the link of the user `a%2Fb` in an alert opened the page of `a/b`: a name that nobody has seen, with no alerts and no points. Seen in Chrome with the user `a%2Fb%00%0a`, whose page had the title `a/b%00%0a`.
+
+The name is now encoded twice in the address, and the page takes the second encoding off. Test: `packages/web/test/risk.test.tsx`, "is the page of the name of its link, whatever an address would read in it".
 
 ## What was looked at and is as it says
 
@@ -64,20 +64,19 @@ The time is now read once the case is taken, and the one at which a case is open
 - **A huge list.** 600,000 names took 17.4 s, and the slowest of the other requests meanwhile took 141 ms.
 - **Events that say a date to come.** They count from when they arrived.
 - **What the screen does with hostile text.** With the 321 alerts, at 1440 and at 390 pixels: no page is wider than its window, no page gives an error, nothing is shown as HTML, and the translations take `{{count}}` and `$t(...)` as text. What it does with letters that are read backwards is in "Left open".
-- **How long the risk takes.** With 300,000 closed alerts and 1,000 open ones the page of the risk took 75 ms before CASES-R07 and takes 17 ms after it. With 20,000 open ones it takes 1.2 s, before and after.
+- **How long the risk takes.** With 300,000 closed alerts and 1,000 open ones the page of the risk takes 75 ms, and 1.2 s with 20,000 open ones.
 
 ## Left open
 
-- **The lists do not show an alert of events that say an older date.** They go by the last time that it was seen. The two alerts of CASES-R07 are not in the last 24 hours nor in the last 30 days, the menu does not count them and the Overview does not ask for attention. To show them, the lists have to go by the later of that time and the one at which the alert was raised, which needs an index, and so a migration: it is for David to decide. The events that fold into an alert that was already open leave no time of the server at all, so the risk does not count them again either.
+- **An alert of events that say an older date gives no points and is in no list.** The risk counts an alert whole for a day, half for a week and a quarter for a month from the last time that it was seen, and the lists go by that time too. It is what its events say, and events can say an old date: a shipper that delivers after days without a connection, a host with a wrong clock, or somebody who writes the date. Thirteen lines of SSH dated forty days ago raised two alerts, one of them critical: its host had no points and was not in the page of the risk, and the alerts were not in the last 24 hours nor in the last 30 days, the menu did not count them and the Overview did not ask for attention. Counting from when the alert was raised, when that is later, gave the host 120 points. It was on this branch and was taken out: it changes what Ámbar says of the data of a version that is published, as `test/upgrade` found with the database of 0.3.0, where every alert was raised after its events. Which clock says when an alert counts is for David to decide, for the risk and for the lists at once. Both need a time of the server for the last match of an alert, and so a column, an index and a migration.
 - **The look-back skips an event that is already marked.** An event carries one mark. When a list brings the hash of a file for an event that was marked for its address, the live comparison would have chosen the file and raised a critical alert, and the look-back raises nothing.
 - **Closing a case closes the alerts that joined it after the page was read.** Whoever closes it has not seen them.
 - **A line that the shipper finds too long does not arrive.** The configuration of Fluent Bit that Ámbar gives has `skip_long_lines: on` and no `buffer_max_size`, which is 32 KB unless it is said. nginx wrote 31,683 characters for a request with one header of 7,900 quotes, and the 94,885 of CASES-R03 with three. What Fluent Bit does with them was not measured: there is none in the machine of this review.
 - **Letters that are read backwards are shown as their writer wants.** A user whose name is `factura`, the character U+202E and `fdp.exe` is shown as `facturaexe.pdf` in the alert, in its events and in the page of its risk, and its command line is shown in another order than it was written. The alert of the rule that looks for that character shows the name that it warns about.
-- **A name with `%2F` in it opens the page of another one.** The router turns that text into a slash, so the link of the user `a%2Fb` asks for `a/b`.
 - **A line that is rejected leaves no trace that an analyst sees.** The three first findings are of one kind, and there will be a fourth.
 
 ## Where it stands
 
 Still to look at when this was written: the list with the addresses that everybody uses, the file of the inventory and its countries, the demo, and the cases, the alerts and the lists in English, in a phone and with the keyboard alone. Docker Hub is not allowed in the machine of the review, so nothing was tried in a container.
 
-Outside the code that it was asked to read, it changed `parsers/common.ts`, `parsers/web-access.ts`, `parsers/sysmon-linux/index.ts`, `db/cases.ts`, `db/indicators.ts`, `db/indicator-events.ts` and `db/entities.ts`, one sentence of the explanation of the risk in `en.json` and `es.json`, and ARCHITECTURE.md §4.2, §7.2 and §8.12.
+Outside the code that it was asked to read, it changed `parsers/common.ts`, `parsers/web-access.ts`, `parsers/sysmon-linux/index.ts`, `db/cases.ts`, `db/indicators.ts` and `db/indicator-events.ts`, and ARCHITECTURE.md §4.2 and §8.12.
