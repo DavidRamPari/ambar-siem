@@ -81,6 +81,14 @@ const PID = /^\d{1,10}$/;
 
 const nameOf = ({ source, host, guid, pid }: ProcessKey) => `${source} ${host} ${guid} ${pid}`;
 
+/**
+ * A text of its own, to keep. What a parser reads from a line is a piece of it, and V8 holds the
+ * whole line for as long as a piece of 13 characters or more is held: the limit counted the
+ * command lines, and what stayed in memory were the events that they came in. Joined to a
+ * space and cut again, the piece is of a new text that has nothing else.
+ */
+const own = (text: string) => ` ${text}`.slice(1);
+
 /** A value as Sysmon logged it; undefined when it has none. */
 function logged(event: NormalizedEvent, field: string): string | undefined {
   const value = event.fields[field];
@@ -174,7 +182,7 @@ export function createParentCommandLines(options: ParentCommandLinesOptions = {}
   let nextLookupAt = 0;
 
   const remember = (key: ProcessKey, commandLine: string) =>
-    known.set(nameOf(key), commandLine.slice(0, MAX_COMMAND_LINE));
+    known.set(own(nameOf(key)), own(commandLine.slice(0, MAX_COMMAND_LINE)));
 
   /** Looks up parents that are not in memory, and remembers those that are nowhere too. */
   async function lookUp(wanted: ReadonlyMap<string, ProcessKey>): Promise<void> {

@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { entityPath } from '../src/features/entities/links';
 import { mockEntity } from '../src/features/entities/mocks';
 import { othersIn } from '../src/features/entities/others';
 import { HOSTILE } from '../src/mocks/fixtures/build';
@@ -212,6 +213,19 @@ describe('the page of one', () => {
     unmount();
     openList('/risk/planet/mars');
     expect(await screen.findByText('There is no such page')).toBeVisible();
+  });
+
+  it('is the page of the name of its link, whatever an address would read in it', async () => {
+    // The router reads `%2F` as a slash in what it has already decoded, so the link of the user
+    // `a%2Fb` opened the page of `a/b`: another one, with none of its alerts.
+    for (const name of ['a%2Fb', 'a/b', 'a%252Fb', '100%', 'a%41b', 'a?b#c', 'a b', '%']) {
+      const { unmount } = openList(entityPath('user', name));
+      expect(await screen.findByRole('heading', { level: 1, name })).toBeVisible();
+      unmount();
+    }
+    // An address that somebody wrote by hand, with a `%` that encodes nothing.
+    openList('/risk/user/100%25');
+    expect(await screen.findByRole('heading', { level: 1, name: '100%' })).toBeVisible();
   });
 
   it('writes a name and a note that are markup as text', async () => {
