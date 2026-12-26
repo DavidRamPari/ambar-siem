@@ -26,7 +26,7 @@ import { createNotifier } from './notify/index.js';
 import { createSseHub } from './realtime/hub.js';
 import { createRecords } from './records/index.js';
 import { sealRecordsOf } from './records/links.js';
-import { changeSecrets } from './security/change-secrets.js';
+import { changeSecrets, secretsBeforeOf } from './security/change-secrets.js';
 import { createResponder } from './response/index.js';
 import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
@@ -170,6 +170,7 @@ const health = createHealth({
   records,
   room,
   reserveBytes: config.room.reserveBytes,
+  secretsBefore: secretsBeforeOf(config),
   retention: config.retention,
   reorderWindowMs: config.detection.reorderWindowMs,
   diskPath: config.databaseDisk,

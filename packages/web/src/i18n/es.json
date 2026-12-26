@@ -626,6 +626,7 @@
       "notices_stuck": "Notificaciones sin salir",
       "archive_stuck": "El archivo no funciona",
       "copies_failing": "Sin copia buena",
+      "secret_before": "Sigue un secreto de antes",
       "empty": "Todavía no llega nada"
     },
     "problems": {
@@ -712,6 +713,13 @@
         "good": "La última buena es de {{time}}. Si esta máquina se rompe, lo que llegó desde entonces se va con ella.",
         "noGood": "No hay ninguna buena. Si esta máquina se rompe, se va todo con ella.",
         "action": "Cómo funcionan las copias"
+      },
+      "secret_before": {
+        "title_one": "Queda un secreto de antes en la configuración",
+        "title_other": "Quedan {{count}} secretos de antes en la configuración",
+        "text_one": "{{names}} ya hizo lo suyo: lo que sellaba está sellado con el nuevo. Mientras siga ahí, lo que alguien selle con el de antes se dará por bueno en cada arranque. Quítalo de la configuración.",
+        "text_other": "{{names}} ya hicieron lo suyo: lo que sellaban está sellado con los nuevos. Mientras sigan ahí, lo que alguien selle con los de antes se dará por bueno en cada arranque. Quítalos de la configuración.",
+        "action": "Cómo se cambia un secreto"
       }
     },
     "figures": {
@@ -1534,6 +1542,8 @@
       "sent": "Esto es todo lo que se envía",
       "labels_one": "{{count}} nombre tiene una etiqueta en su lugar. En lo que vuelve se pone de nuevo.",
       "labels_other": "{{count}} nombres tienen una etiqueta en su lugar. En lo que vuelve se ponen de nuevo.",
+      "inWritten_one": "En lo que escribieron las personas, {{count}} palabra de {{words}} es una etiqueta. Un nombre como admin o mail también es una palabra: si tapa demasiado, el resumen saldrá peor.",
+      "inWritten_other": "En lo que escribieron las personas, {{count}} de {{words}} palabras son etiquetas. Un nombre como admin o mail también es una palabra: si tapan demasiado, el resumen saldrá peor.",
       "instructions": "Lo que se le dice a la IA que haga",
       "send": "Enviar y pedirlo",
       "waiting": "Escribiendo, un minuto como mucho…",
@@ -1621,6 +1631,8 @@
       "whyHint": "Es opcional y queda en el caso.",
       "cancel": "Cancelar",
       "unnamed": "no está en las alertas de este caso",
+      "ours_one": "{{count}} persona de tu equipo entra a Ámbar desde esta dirección, la última vez {{time}}. Si la bloqueas, puede quedarse fuera.",
+      "ours_other": "{{count}} personas de tu equipo entran a Ámbar desde esta dirección, la última vez {{time}}. Si la bloqueas, pueden quedarse fuera.",
       "byHand": "Hazlo a mano, o pídela otra vez.",
       "again": "Se intenta de nuevo durante un par de minutos.",
       "new": {

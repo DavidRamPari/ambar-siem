@@ -32,3 +32,6 @@ export const copiesGuide = (language: string | undefined): string =>
 /** What the guide says of changing a setting (S43, S54), in the language of the page. */
 export const settingsGuide = (language: string | undefined): string =>
   `${SOURCE_URL}/blob/main/docs/${language === 'es' ? 'INSTALL.es.md#cuidarlo' : 'INSTALL.md#look-after-it'}`;
+
+/** How a secret of the configuration is changed (S41), which is only written in English. */
+export const SECRETS_GUIDE = `${SOURCE_URL}/blob/main/docs/SECURITY.md#changing-a-secret`;

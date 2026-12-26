@@ -423,6 +423,15 @@ describe('each thing that goes wrong is said', () => {
       { code: 'archive_stuck', since: since.toISOString() },
     ]);
   });
+
+  it('a secret of before that somebody left in the configuration (S56)', async () => {
+    const { deps } = server();
+    const names = ['SESSION_SECRET_PREVIOUS'];
+    expect((await healthOf(deps, { secretsBefore: names }).read()).problems).toEqual([
+      { code: 'secret_before', names },
+    ]);
+    expect((await healthOf(deps, { secretsBefore: [] }).read()).problems).toEqual([]);
+  });
 });
 
 function healthOf(

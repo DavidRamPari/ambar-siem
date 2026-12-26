@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { useFormat } from '../../lib/format';
-import { copiesGuide } from '../../lib/links';
+import { copiesGuide, SECRETS_GUIDE } from '../../lib/links';
 import { losesSomething } from './says';
 
 /** Whether it works, in the frame of the page: that it does, or what there is to look at. */
@@ -260,6 +260,25 @@ function useProblem(problem: StatusProblem, at: string): Said {
           </p>
         ),
       };
+    case 'secret_before': {
+      const { names: settings } = problem;
+      return {
+        title: t('health.problems.secret_before.title', { count: settings.length }),
+        text: [
+          t('health.problems.secret_before.text', {
+            count: settings.length,
+            names: names(settings),
+          }),
+        ],
+        children: (
+          <p className="mt-1">
+            <ExternalLink href={SECRETS_GUIDE}>
+              {t('health.problems.secret_before.action')}
+            </ExternalLink>
+          </p>
+        ),
+      };
+    }
   }
 }
 

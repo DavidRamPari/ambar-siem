@@ -66,6 +66,7 @@ const ALL: StatusProblem[] = [
     why: 'trial',
     goodAt: new Date(Date.now() - 48 * 3600_000).toISOString(),
   },
+  { code: 'secret_before', names: ['SESSION_SECRET_PREVIOUS', 'CONNECTOR_SECRET_KEY_PREVIOUS'] },
 ];
 
 const answer = () =>
@@ -110,7 +111,7 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent(
-      '13 things to look at',
+      '14 things to look at',
     );
     const items = within(frame).getAllByRole('heading', { level: 3 });
     expect(items.map((item) => item.textContent)).toEqual([
@@ -127,8 +128,10 @@ describe('the page of Health', () => {
       'There are notifications that do not go out',
       'The archive of events does not work',
       'The last copy of the database is not good',
+      '2 secrets of before are still in the configuration',
     ]);
     for (const text of [
+      'SESSION_SECRET_PREVIOUS and CONNECTOR_SECRET_KEY_PREVIOUS have done their work',
       '3 things in the log, or in the history of the cases, are not as Ámbar wrote them.',
       'There are 2 GB left of 40 GB, and as this week went it fills in 3 days.',
       'Those who send keep what they have and try again',
@@ -158,6 +161,7 @@ describe('the page of Health', () => {
       '/notifications',
       '/events',
       'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.md#copies',
+      'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/SECURITY.md#changing-a-secret',
     ]);
     // The name of a host is written by others.
     expect(document.querySelector('main script')).toBeNull();
@@ -170,13 +174,14 @@ describe('the page of Health', () => {
   it('is in Spanish too', async () => {
     mockProblems(ALL);
     renderApp({ path: '/health', language: 'es' });
-    const frame = await screen.findByRole('region', { name: '13 cosas por revisar' });
+    const frame = await screen.findByRole('region', { name: '14 cosas por revisar' });
     expect(frame).toHaveTextContent('1 alerta espera para guardarse');
     expect(frame).toHaveTextContent('Encendido hace 12 d 5 h');
     expect(frame).toHaveTextContent('No llega nada de m365 y branch.');
     expect(frame).toHaveTextContent('db-01auth.log de Linux5 h tarde');
     expect(frame).toHaveTextContent('Se tomó, y no se pudo traer de vuelta.');
     expect(frame).toHaveTextContent('La última buena es de anteayer.');
+    expect(frame).toHaveTextContent('Quedan 2 secretos de antes en la configuración');
     expect(within(frame).getByRole('link', { name: /Cómo funcionan las copias/ })).toHaveAttribute(
       'href',
       'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.es.md#copias',

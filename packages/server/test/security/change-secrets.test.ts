@@ -199,6 +199,16 @@ describe('changing the secrets', () => {
       `SELECT FROM audit_log WHERE action = 'secret.change'`,
     );
     expect(rowCount).toBe(2);
+    // A start with nothing to seal says that the old one is there only for somebody else.
+    const said = log.warn.mock.calls.map(([details, words]: unknown[]) => [details, words]);
+    expect(said).toEqual(
+      ['SESSION_SECRET', 'CONNECTOR_SECRET_KEY', 'SESSION_SECRET', 'CONNECTOR_SECRET_KEY'].map(
+        (name) => [
+          { sealed: 0, unreadable: 0, links: 0, remove: `${name}_PREVIOUS` },
+          expect.stringContaining('nothing needs it'),
+        ],
+      ),
+    );
   });
 
   it('leaves alone what neither of the two can open, and says how much it is', async () => {
@@ -248,7 +258,10 @@ describe('changing the secrets', () => {
     sealRecordsOf(pool, AFTER);
     await changeSecrets(pool, deps.config, log, 1);
     expect(tries).toBeGreaterThan(3);
-    expect(log.warn).toHaveBeenCalledOnce();
+    const waited = log.warn.mock.calls.filter(([, words]: unknown[]) =>
+      /waiting/.test(String(words)),
+    );
+    expect(waited).toHaveLength(1);
     // What is wrong with something else is not waited for.
     await db.pool.query('DROP TABLE actions CASCADE');
     await expect(changeSecrets(pool, deps.config, log, 1)).rejects.toThrow('actions');
