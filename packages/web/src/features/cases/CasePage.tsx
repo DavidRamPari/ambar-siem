@@ -222,9 +222,12 @@ function Body({ detail }: { detail: CaseDetail }) {
           push({ tone: 'error', title: t('cases.failed'), description: caseProblem(t, error) }),
       }),
     );
+  const more = working ? <MoreAlerts found={found} near={near} /> : null;
   return (
     <div className={COLUMNS}>
       <div className="flex min-w-0 flex-col gap-4">
+        {/* In a case without alerts this is what there is to do first. */}
+        {alerts.length === 0 ? more : null}
         <CaseRuns found={found} runs={runs} />
         <CaseTasks detail={detail} />
         <Panel title={t('cases.timeline.title')}>
@@ -239,7 +242,7 @@ function Body({ detail }: { detail: CaseDetail }) {
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         <CaseWork found={found} alerts={alerts} openTasks={openTasks} />
-        {working ? <MoreAlerts found={found} near={near} /> : null}
+        {alerts.length > 0 ? more : null}
         <Took found={found} />
         {alerts.length > 0 ? <About alerts={alerts} /> : null}
       </div>

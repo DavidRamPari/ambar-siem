@@ -51,9 +51,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="region"
         aria-label={t('toasts.region')}
-        // Over what has buttons at its foot: a drawer, and on a phone the bar of the pages or the
-        // actions of an alert, so there they are under the top bar (S54).
-        className="pointer-events-none fixed top-14 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 lg:top-auto lg:bottom-20 print:hidden"
+        // At the top, over the titles: what there is to press next is at the foot of a drawer, at
+        // the right of a page and, on a phone, in the bar at the bottom (S54).
+        className="pointer-events-none fixed top-14 left-1/2 z-50 flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2 lg:top-3 print:hidden"
       >
         {toasts.map((toast) => (
           <div
