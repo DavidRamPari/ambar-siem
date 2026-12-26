@@ -4,6 +4,8 @@
  * asked of the memory and of the database that it looks parents up in.
  */
 import { PARENT_COMMAND_LINE_LOGGED, type NormalizedEvent } from '@centinela/shared';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createParentCommandLines,
@@ -191,6 +193,32 @@ describe('the command line of a parent, for Sysmon for Linux', () => {
     const child = start(shell, java);
     await createParentCommandLines().complete([start(java), child]);
     expect(parentOf(child)).toBe(java.commandLine.slice(0, 8192));
+  });
+
+  it('keeps what its limit counts, and not the lines that the values were read from', async () => {
+    // What a parser reads from a line is a piece of it, and to V8 a piece of 13 characters or more
+    // is the line, which stays whole while the piece is kept. A server that took four million
+    // events held the 30,000 events of its last starts, 50 MB of them, for 4 that the limit counted,
+    // and whoever starts processes with long lines chooses how much more.
+    setFlagsFromString('--expose-gc');
+    const collect = runInNewContext('gc') as () => void;
+    const used = () => {
+      collect();
+      return process.memoryUsage().heapUsed;
+    };
+    const parents = createParentCommandLines();
+    const before = used();
+    for (let n = 1; n <= 2000; n += 1) {
+      const line = `${guid(n)} /usr/bin/program --with ${n} ${'x'.repeat(32_000)}`;
+      const event = start({ n, commandLine: line.slice(39, 70) });
+      event.fields.ProcessGuid = line.slice(0, 38);
+      await parents.complete([event]);
+    }
+    // 64 MB of lines, of which it keeps 2,000 names and command lines.
+    expect(used() - before).toBeLessThan(8_000_000);
+    const child = start(shell, { n: 2000, commandLine: '/usr/bin/program --with 2000 xxx' });
+    await parents.complete([child]);
+    expect(parentOf(child)).toBe('/usr/bin/program --with 2000 xx');
   });
 
   describe('and the stored events', () => {

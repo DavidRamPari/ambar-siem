@@ -127,7 +127,10 @@ export function createAccessLogParser(
     const cut = whole === null && raw.length >= MAX_LINE_LENGTH;
     const m = cut ? CUT_REQUEST_ON.exec(rest) : whole;
     if (!at || !client || !m) return reject('not an access log line');
-    const [, remoteAddr = '', , remoteUser] = client;
+    const [, remoteAddr = '', identity = '', remoteUser] = client;
+    // An address where the identity is: a format with something before the address, such as
+    // Apache's `vhost_combined`. Its address would be lost, and its user would be two words.
+    if (normalizeIp(identity) !== undefined) return reject('not an access log line');
     const [, time = ''] = at;
     const [, request = '', status, bytes, referer, userAgent, trailer] = m;
 

@@ -84,10 +84,17 @@ function readRows(text: string, separator: string): { rows: Row[]; unclosed: num
   let line = 1;
   let row: Row = { line, cells: [] };
   let cell = '';
+  /**
+   * Whether the cell has only spaces so far, which is where a quote begins a quoted one. It is
+   * kept as the cell grows: looking at the whole cell at each quote took four minutes for two
+   * million characters of `a"`, in which the server did nothing else.
+   */
+  let blank = true;
   let at = 0;
   const endCell = () => {
     row.cells.push(cell);
     cell = '';
+    blank = true;
   };
   const endRow = () => {
     endCell();
@@ -96,7 +103,7 @@ function readRows(text: string, separator: string): { rows: Row[]; unclosed: num
   };
   while (at < text.length) {
     const char = text.charAt(at);
-    if (char === '"' && cell.trim() === '') {
+    if (char === '"' && blank) {
       const began = line;
       cell = '';
       for (at += 1; ; at += 1) {
@@ -106,6 +113,7 @@ function readRows(text: string, separator: string): { rows: Row[]; unclosed: num
         if (inside === '"') at += 1;
         if (inside === '\n') line += 1;
         cell += inside;
+        blank &&= inside.trim() === '';
       }
       at += 1;
       continue;
@@ -115,7 +123,10 @@ function readRows(text: string, separator: string): { rows: Row[]; unclosed: num
     else if (char === '\n') {
       line += 1;
       endRow();
-    } else if (char !== '\r') cell += char;
+    } else if (char !== '\r') {
+      cell += char;
+      blank &&= char.trim() === '';
+    }
   }
   endRow();
   return { rows, unclosed: undefined };
