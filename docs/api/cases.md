@@ -338,6 +338,7 @@ Answers `200`: [WeekReport](#weekreport).
 | `target` | [ActionTarget](#actiontarget) | What it is done to. It comes from a log or from a person, and is only ever a value. |
 | `named` | `true` or `false` | Whether some alert of the case names it. |
 | `about` | object or `null` | What Ámbar knows of it now. |
+| `signedIn` | object or `null` | The people who signed in to Ámbar from the target, when it is an address, in the last thirty days. Null when nobody did. |
 | `reason` | text |  |
 | `state` | `waiting`, `sending`, `done`, `failed`, `rejected` or `expired` | How it goes: it waits for somebody to approve it, it is being sent, the other side took it, it did not, somebody said no, or nobody said anything in time. |
 | `askedAt` | time |  |
@@ -648,6 +649,9 @@ Somebody who can have a case: an account that is an analyst or an administrator.
 | `instructions` | text | What the AI is told to do, the same for every case. |
 | `facts` | text | What it is told of the case, with a label in the place of each name. |
 | `labels` | number | How many names have a label. |
+| `written` | object | The words that somebody wrote which are in it, and how many of them are a label now. Whoever tries passwords tries `admin` and `mail`, so a name of the case can also be a word. |
+| `written.words` | number |  |
+| `written.labels` | number |  |
 | `sha256` | text | Of the instructions and the facts: by it, what is sent is what somebody saw. |
 
 ### CaseTask

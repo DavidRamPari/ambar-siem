@@ -63,6 +63,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S53 | The numbers of a month | S48 | done (PR #92) |
 | S54 | What the first use found | S33, S34, S35 | done (PR #95) |
 | S55 | When an alert counts, and what a page shows | S27, S28, S33 | done (PR #98) |
+| S56 | Who is still signed in, and what leaves | S32, S34, S36, S37 | done (PR #99) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1550,3 +1551,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S55.** The three things of that review about lines that do not arrive.
+
+## S56 — Who is still signed in, and what leaves
+
+**Depends on.** S32, S34, S36, S37, S40 and S41, whose two reviews left this for later ([decisions/sign-in-review.md](decisions/sign-in-review.md#for-david-to-decide), [decisions/outgoing-review.md](decisions/outgoing-review.md#for-david-to-decide), [decisions/S56.md](decisions/S56.md)).
+
+**Owns.** `packages/server/src/auth/streams.ts` and the second factor in `auth/accounts.ts`; `notify/text.ts`, `notify/content.ts` and `notify/deliver.ts`; `summary/labels.ts` and `facts.ts`; and `docs/decisions/S56.md`.
+
+**Goal.** What THREAT_MODEL.md promises of whoever knows a password is so, and nothing that somebody else named keeps a message from arriving or does something where it is read.
+
+**Build.**
+
+1. A right code takes one wrong code off the count, and another password all of them.
+2. A live stream that ends with its session, whatever the process that ended it.
+3. A secret of before that somebody left in the configuration, in the log and in Health.
+4. The facts without names for a webhook that refused them, and names that Telegram takes for names.
+5. How much of what people wrote is hidden from the AI, and everybody with an account by their whole name.
+6. A warning when the address that somebody asks to block is one that the team signs in from.
+
+**Acceptance.**
+
+- A year of trying codes has less than one chance in a hundred, also when the owner signs in every few hours.
+- A session that `npm run accounts` ended sees no alert after a minute.
+- A name written to be refused, or to be pressed, is neither.
+- No gate drops.
+
+**Not in S56.** Another signing key for an action or a destination, and checking the address when the connection is made.
