@@ -60,7 +60,11 @@ function recordingStreams(limitAfter = Number.POSITIVE_INFINITY) {
 }
 
 function livePipeline(
-  options: OrchestratorOptions & { alertSink?: AlertSink; eventStore?: EventStore } = {},
+  options: OrchestratorOptions & {
+    alertSink?: AlertSink;
+    eventStore?: EventStore;
+    streams?: StreamRegistry;
+  } = {},
 ) {
   const eventStore = recordingStore();
   const recorder = recordingDetector();
@@ -101,6 +105,8 @@ describe('ack=evaluated (the default)', () => {
       late: 0,
       early: 0,
       heldAlerts: 0,
+      accepted: 5,
+      rejected: 0,
     });
   });
 
@@ -385,6 +391,49 @@ describe('idle release', () => {
   });
 });
 
+describe('what was done since somebody asked (S46)', () => {
+  it('says how many events, and the longest that one waited since it arrived', async () => {
+    let clock = Date.parse('2026-10-25T12:00:00Z');
+    const { pipeline } = livePipeline({
+      now: () => new Date(clock),
+      reorder: { windowMs: 10_000, idleMs: Infinity },
+    });
+    const nothing = { evaluated: 0, rulesMs: 0, longestWaitMs: null };
+    expect(pipeline.takeWork()).toEqual({ ...nothing, busyMs: 0 });
+    await pipeline.ingest([line(0, 'a'), line(5, 'b')], stored);
+    expect(pipeline.takeWork()).toMatchObject(nothing);
+    clock += 4_000;
+    await pipeline.ingest([line(12, 'c')], stored);
+    expect(pipeline.takeWork()).toMatchObject({ evaluated: 1, longestWaitMs: 4_000 });
+    clock += 3_000;
+    await pipeline.drain();
+    const work = pipeline.takeWork();
+    expect(work).toMatchObject({ evaluated: 2, longestWaitMs: 7_000 });
+    expect(work.rulesMs).toBeGreaterThanOrEqual(0);
+    expect(work.busyMs).toBeGreaterThanOrEqual(work.rulesMs);
+    expect(pipeline.takeWork()).toEqual({ ...nothing, busyMs: 0 });
+  });
+
+  it('says how long the calls took, also one that failed', async () => {
+    const wait = 30;
+    let fails = false;
+    const { pipeline } = livePipeline({
+      eventStore: {
+        async insertMany() {
+          await new Promise((resolve) => setTimeout(resolve, wait));
+          if (fails) throw new Error('the database is down');
+        },
+      },
+    });
+    await Promise.all([pipeline.ingest([line(1, 'a')], ctx), pipeline.ingest([line(2, 'b')], ctx)]);
+    // A timer of Node can end a millisecond before.
+    expect(pipeline.takeWork().busyMs).toBeGreaterThanOrEqual(2 * (wait - 1));
+    fails = true;
+    await expect(pipeline.ingest([line(3, 'c')], ctx)).rejects.toThrow('the database is down');
+    expect(pipeline.takeWork().busyMs).toBeGreaterThanOrEqual(wait - 1);
+  });
+});
+
 describe('the bound on waiting events', () => {
   it('evaluates the oldest early when the buffer is full, and counts them', async () => {
     const { pipeline, users } = livePipeline({ reorder: { maxEvents: 3 } });
@@ -461,6 +510,35 @@ describe('streams', () => {
         at: ctx.receivedAt,
       },
     ]);
+  });
+
+  it('counts the lines that a body lost before they came, and remembers why the last one was', async () => {
+    const streams = recordingStreams();
+    const { pipeline } = livePipeline({ streams: streams.registry });
+    const lost = [{ reason: 'invalid NDJSON line' }, { reason: 'no message in object' }];
+    const summary = await pipeline.ingest(['garbage', line(1, 'a')], { ...ctx, undecoded: lost });
+    // Whoever calls knows of those already, and says them with the others.
+    expect(summary).toMatchObject({ accepted: 1, rejected: 1 });
+    expect(streams.counts).toMatchObject([{ accepted: 1, rejected: 3 }]);
+    expect(pipeline.stats()).toMatchObject({ accepted: 1, rejected: 3 });
+    const sender = () => pipeline.senders.get('stream-bastion-01');
+    expect(sender()).toMatchObject({ rejection: 'not a test line' });
+    await pipeline.ingest([], { ...ctx, undecoded: lost });
+    await pipeline.ingest([line(2, 'a')], ctx);
+    expect(sender()).toMatchObject({ rejection: 'no message in object' });
+  });
+
+  it('remembers how late the newest event of the last call was, or how early', async () => {
+    const { pipeline } = livePipeline({ streams: recordingStreams().registry });
+    const lag = () => pipeline.senders.get('stream-bastion-01')?.lag;
+    const received = (seconds: number) => ({ ...ctx, receivedAt: at(seconds) });
+    await pipeline.ingest([line(40, 'a'), line(10, 'b')], received(100));
+    expect(lag()).toEqual({ ms: 60_000, at: at(100) });
+    // A call without events says nothing of its clock.
+    await pipeline.ingest(['garbage'], received(200));
+    expect(lag()).toEqual({ ms: 60_000, at: at(100) });
+    await pipeline.ingest([line(330, 'c')], received(300));
+    expect(lag()).toEqual({ ms: -30_000, at: at(300) });
   });
 
   it('is the command line when the caller does not say who delivers', async () => {

@@ -45,8 +45,15 @@ The same generator went over every rule folder of SigmaHQ between 2026-10-25 and
 
 `npm run content:validate`: 11,603 of 11,621 fixtures pass (99.8%) for 2,979 rules. The other 18 belong to 15 rules that SigmaHQ changed after they were written ([docs/decisions/S31.md](../docs/decisions/S31.md), S31-05), and `repair` can write them again. The dashboard says on the page of a rule when it is newer than its playbook.
 
+## The fifteen that were missing (2026-12-24, S52)
+
+Rules that are newer than the generator's runs: of Centinela's own, the five for Microsoft 365, their two correlations and the four for the lists of threats; and four of SigmaHQ from November and December. These were written with AI in the session and not with the generator, from the text of each rule and from what the parsers give, and nobody has reviewed them either ([docs/decisions/S52.md](../docs/decisions/S52.md)).
+
+- `npm run content:validate -- --content content/centinela`: 94 of 94 fixtures pass for 22 detection rules, and the 9 correlations have a playbook only.
+- `npm run content:validate`: 11,914 of 11,932 fixtures pass for 3,058 rules. The other 18 are the ones of S31.
+
 ### Rules without content
 
-Six SigmaHQ rules. For *Potential Perl Reverse Shell Execution*, *Potential PHP Reverse Shell* and *Potential Ruby Reverse Shell* the safety filter stopped the answer in both attempts. *Microsoft Office Application Loading Task Scheduler DLL*, *DNS Query to Wildcard DNS Services - Windows* and *PHP Memory Corruption Log - Potential PHP2Shell Indicators* are newer than the dataset.
+Three SigmaHQ rules: *Potential Perl Reverse Shell Execution*, *Potential PHP Reverse Shell* and *Potential Ruby Reverse Shell*. The safety filter of the generator stopped the answer in both attempts, and that was left as it is.
 
-Of Centinela's own rules, the five for Microsoft 365 and their two correlations.
+All of Centinela's own rules have theirs.

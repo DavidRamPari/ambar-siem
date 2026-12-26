@@ -36,7 +36,7 @@ import {
 } from './pattern.js';
 import type { LiteralIndex, LiteralShape } from './literal-index.js';
 import { piecesOfPattern, piecesOfRegex, type Pieces } from './pieces.js';
-import { compileRegex, type CompiledRegex, type RegexFlags } from './regex.js';
+import { compileRegex, type RegexFlags } from './regex.js';
 import { isTimeUnit, TIME_LIMITS, TIME_UNITS, timePart, type TimeUnit } from './time-part.js';
 import { requireAll, requireAny, type Requirement } from './requirement.js';
 
@@ -471,6 +471,20 @@ export function inNetwork(address: ipaddr.IPv4 | ipaddr.IPv6, [base, bits]: Netw
   return address.kind() === base.kind() && address.match(base, bits);
 }
 
+/**
+ * The network that a rule names; throws when it is none. Its address has to be written as the
+ * ones of the events are. The library also reads `010.0.0.0` (in octal, so 8.0.0.0), `10` and
+ * `0x0a.0.0.0`, and the rule would look in another network than the one its author wrote.
+ */
+function ruleNetwork(text: string): Network {
+  const network = text.trim();
+  const address = network.slice(0, Math.max(0, network.indexOf('/')));
+  if (!ipaddr.IPv4.isValidFourPartDecimal(address) && !ipaddr.IPv6.isValid(address)) {
+    throw new Error('not an address');
+  }
+  return ipaddr.parseCIDR(network);
+}
+
 const NUMERIC_TEXT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 function toNumber(value: unknown): number | undefined {
@@ -564,8 +578,7 @@ function compileForOneValue(
       };
     }
     case 're': {
-      const patterns = requireStrings(values, 're');
-      const regexes: CompiledRegex[] = patterns.map((pattern) =>
+      const regexes = requireStrings(values, 're').map((pattern) =>
         compileRegex(pattern, plan.regexFlags),
       );
       return {
@@ -575,16 +588,14 @@ function compileForOneValue(
           return text !== undefined && combine(regexes, plan.all, (re) => re.test(text));
         },
         requires: requirement(
-          patterns.map((pattern) =>
-            requirementOf(piecesOfRegex(pattern, plan.regexFlags), literals),
-          ),
+          regexes.map(({ tree }) => requirementOf(piecesOfRegex(tree), literals)),
         ),
       };
     }
     case 'cidr': {
       const networks: Network[] = requireStrings(values, 'cidr').map((text) => {
         try {
-          return ipaddr.parseCIDR(text.trim());
+          return ruleNetwork(text);
         } catch {
           throw new UnsupportedRuleError('modifier:cidr-value', text);
         }

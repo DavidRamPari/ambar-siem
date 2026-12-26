@@ -14,7 +14,7 @@ import { http, HttpResponse, type JsonBodyType, type PathParams } from 'msw';
 import { BUCKET_MS } from '../../lib/time-range';
 import type { MockDb } from '../../mocks/fixtures/build';
 import { jsonBody, problem, validationProblem } from '../../mocks/respond';
-import { audit, MOCK_USERNAME } from '../auth/mocks';
+import { audit, mockActor } from '../auth/mocks';
 
 const hunts = new Map<string, Hunt>();
 
@@ -76,7 +76,7 @@ export const newHunt = ({ from, to, utcOffset }: HuntBody): Hunt => ({
   utcOffset,
   overTime: [],
   found: [],
-  startedBy: MOCK_USERNAME,
+  startedBy: mockActor(),
   startedAt: new Date().toISOString(),
   endedAt: null,
 });
@@ -91,7 +91,7 @@ export function createHuntHandlers(getDb: () => MockDb) {
   }
   const lastOf = (rule: RuleMeta) => ({ hunt: hunts.get(rule.id) ?? null });
   const record = (action: 'hunt.start' | 'hunt.stop', { id, title }: RuleMeta) =>
-    audit({ actor: MOCK_USERNAME, action, target: id, details: { title } });
+    audit({ actor: mockActor(), action, target: id, details: { title } });
 
   return [
     http.get('/api/rules/:id/hunt', ({ params }) => {

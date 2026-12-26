@@ -25,6 +25,9 @@ import {
   type StatsOverviewResponse,
 } from '@centinela/shared';
 import { mockWaits } from '../features/attack/mocks';
+import { mockCaseOf } from '../features/cases/mocks';
+import { mockAbout } from '../features/entities/mocks';
+import { mockThreats } from '../features/threats/mocks';
 import { matchesSearch, valueOf } from './event-search';
 import type { MockDb } from './fixtures/build';
 import { mockMonitor } from './fixtures/monitors';
@@ -163,7 +166,16 @@ export function alertDetail(db: MockDb, id: string) {
   const rule = system ? null : (db.rules.find((r) => r.id === alert.ruleId) ?? null);
   const monitor = system ? mockMonitor(alert.ruleId) : null;
   const why = rule === null ? null : mockWhy(rule, db.rules, events);
-  const detail: AlertDetailResponse = { alert, rule, monitor, events, why };
+  const detail: AlertDetailResponse = {
+    alert,
+    rule,
+    monitor,
+    events,
+    why,
+    ...mockAbout(db, alert),
+    threats: mockThreats(alert.entities.ips),
+    inCase: mockCaseOf(db, alert.id),
+  };
   return detail;
 }
 

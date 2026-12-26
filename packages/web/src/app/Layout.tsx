@@ -2,11 +2,15 @@ import { clsx } from 'clsx';
 import { Search } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useMatch } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useMatch } from 'react-router';
 import { Lockup } from '../components/brand/Wordmark';
 import { Mark } from '../components/brand/Mark';
 import { LoadingState } from '../components/ui/States';
 import { ToastProvider } from '../components/ui/Toasts';
+import { DemoNotice } from '../demo/DemoNotice';
+import { IS_DEMO } from '../demo/is-demo';
+import { useStatus } from '../features/health/hooks';
+import { inShort } from '../features/health/says';
 import { useFreshAlerts } from '../features/live/live-context';
 import { LiveUpdates } from '../features/live/LiveUpdates';
 import { usePhone } from '../lib/media';
@@ -18,7 +22,7 @@ import { CountPill, RailFoot, RailNav } from './navigation';
  * menu in three groups and, at its foot, the system status, preferences and account; then
  * the workspace. Narrower: a top bar with the mark and a bottom bar with Overview, Alerts,
  * Events and More (S50-01). Toasts and live updates live here, inside the router, so toasts
- * can link to pages.
+ * can link to pages. On paper there is only the page (S35).
  */
 export function Layout() {
   return (
@@ -40,7 +44,7 @@ function Shell() {
   const actionsAtFoot = useMatch('/alerts/:id') !== null && phone;
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)] print:block print:min-h-0">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-accent focus:px-3 focus:py-2 focus:font-semibold focus:text-accent-fg"
@@ -48,7 +52,7 @@ function Shell() {
         {t('app.skipToContent')}
       </a>
 
-      <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-bg px-3 lg:hidden">
+      <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-bg px-3 lg:hidden print:hidden">
         <Link to="/" className="grid size-10 place-items-center rounded-control">
           <Mark size={24} title={t('app.name')} lit={lit} />
         </Link>
@@ -62,7 +66,7 @@ function Shell() {
       </header>
 
       {/* The wrapper runs the full page height, so the side bar's edge line does too. */}
-      <div className="hidden lg:block lg:border-r lg:border-line">
+      <div className="hidden lg:block lg:border-r lg:border-line print:hidden">
         <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto bg-bg">
           <div className="px-5 pt-[22px] pb-5">
             <Link to="/" className="inline-block rounded-control">
@@ -74,8 +78,12 @@ function Shell() {
         </aside>
       </div>
 
-      <main id="main" className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8">
+      <main
+        id="main"
+        className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8 print:p-0"
+      >
         <div className="mx-auto max-w-[1480px]">
+          {IS_DEMO ? <DemoNotice /> : null}
           <Suspense fallback={<LoadingState />}>
             <Outlet />
           </Suspense>
@@ -83,13 +91,19 @@ function Shell() {
       </main>
 
       {actionsAtFoot ? null : <BottomBar newAlerts={newAlerts} />}
+      {/* Another page opens at its top, and going back returns to where one was. */}
+      <ScrollRestoration />
     </div>
   );
 }
 
-/** The phone's bottom bar: Overview, Alerts with its count, Events and More. */
+/**
+ * The phone's bottom bar: Overview, Alerts with its count, Events and More, which has a mark while
+ * something is wrong with the server: what it is is behind it, at the foot of the menu.
+ */
 function BottomBar({ newAlerts }: { newAlerts: number | undefined }) {
   const { t } = useTranslation();
+  const problems = useStatus().data?.problems ?? [];
   const items: ReadonlyArray<NavItem & { label: string }> = [
     ...BOTTOM_ITEMS.map((item) => ({ ...item, label: t(`nav.${item.key}`) })),
     { to: '/more', key: 'overview', icon: MORE_ICON, label: t('nav.more') },
@@ -97,7 +111,7 @@ function BottomBar({ newAlerts }: { newAlerts: number | undefined }) {
   return (
     <nav
       aria-label={t('app.bottomNavigation')}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
       <ul className="grid grid-cols-4">
         {items.map((item) => {
@@ -124,8 +138,17 @@ function BottomBar({ newAlerts }: { newAlerts: number | undefined }) {
                       className="absolute -top-2 left-3 px-[5px] text-[11px] leading-4"
                     />
                   ) : null}
+                  {item.to === '/more' && problems.length > 0 ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-0.5 -right-1.5 size-2 rounded-full bg-danger"
+                    />
+                  ) : null}
                 </span>
                 {item.label}
+                {item.to === '/more' && problems.length > 0 ? (
+                  <span className="sr-only">{`, ${inShort(problems, t)}`}</span>
+                ) : null}
               </NavLink>
             </li>
           );

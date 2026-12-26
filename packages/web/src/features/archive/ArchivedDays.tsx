@@ -20,6 +20,7 @@ import { useToasts } from '../../components/ui/toast-context';
 import { describeError } from '../../lib/error-text';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { useCan } from '../auth/hooks';
 import { byState, daysOf, spanOf, useArchive, useReleaseDays, useRestoreDays } from './hooks';
 
 /** Days that they can stay. */
@@ -80,6 +81,7 @@ function Row({
   actions?: ReactNode;
   children?: ReactNode;
 }) {
+  const can = useCan('analyst');
   return (
     <div className="flex flex-wrap items-start gap-x-3 gap-y-2.5 py-3">
       <Icon
@@ -91,7 +93,7 @@ function Row({
         <p className="font-semibold text-fg">{title}</p>
         {children ? <div className="max-w-prose text-small text-muted">{children}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions && can ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

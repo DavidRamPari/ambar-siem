@@ -20,6 +20,8 @@ interface TimeSeriesChartProps {
   yWidth?: number;
   /** Leave the hours to the chart below. */
   hideTimes?: boolean;
+  /** What a value is, when it is not how many there are of something. */
+  say?: (value: number) => string;
 }
 
 const axis = {
@@ -48,8 +50,10 @@ export function TimeSeriesChart({
   heightClass = 'h-44',
   yWidth,
   hideTimes = false,
+  say,
 }: TimeSeriesChartProps) {
   const format = useFormat();
+  const text = say ?? ((value: number) => format.number(value));
   // A day is told by its noon: when the clocks change, some days begin an hour before midnight.
   const noon = (iso: string) => new Date(Date.parse(iso) + 12 * 60 * 60 * 1000).toISOString();
   const tick = (iso: string) =>
@@ -83,8 +87,8 @@ export function TimeSeriesChart({
       ticks={ticks}
       domain={[0, ticks.at(-1) ?? 1]}
       interval={0}
-      width={yWidth ?? chartYWidth(data, (value) => format.number(value))}
-      tickFormatter={(value: number) => format.number(value)}
+      width={yWidth ?? chartYWidth(data, text)}
+      tickFormatter={text}
       axisLine={false}
       {...axis}
     />,
@@ -95,7 +99,7 @@ export function TimeSeriesChart({
       itemStyle={{ color: 'var(--c-fg)' }}
       cursor={kind === 'bar' ? { fill: 'var(--c-hover)' } : { stroke: 'var(--c-line-strong)' }}
       labelFormatter={(value) => (typeof value === 'string' ? whole(value) : '')}
-      formatter={(value) => [typeof value === 'number' ? format.number(value) : '', label]}
+      formatter={(value) => [typeof value === 'number' ? text(value) : '', label]}
     />,
   ];
   return (
@@ -131,7 +135,7 @@ export function TimeSeriesChart({
             {data.map((point) => (
               <tr key={point.t}>
                 <th scope="row">{whole(point.t)}</th>
-                <td>{format.number(point.count)}</td>
+                <td>{text(point.count)}</td>
               </tr>
             ))}
           </tbody>

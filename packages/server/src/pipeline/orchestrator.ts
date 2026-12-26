@@ -17,6 +17,7 @@
 import { performance } from 'node:perf_hooks';
 import type { Alert, NormalizedEvent } from '@centinela/shared';
 import { z } from 'zod';
+import { SeenNames } from '../context/seen.js';
 import { createEventIds, type EventIds } from './event-ids.js';
 import { ReorderBuffer, type Buffered } from './reorder.js';
 import type {
@@ -25,6 +26,7 @@ import type {
   AlertSink,
   CheckpointStore,
   Detector,
+  EntityDirectory,
   EventCompleter,
   EventReader,
   EventStore,
@@ -175,6 +177,8 @@ export interface PipelineComponents {
   eventReader?: EventReader;
   /** Completes events with what earlier ones say, before they are stored (S15b). */
   completer?: EventCompleter;
+  /** The inventory of hosts and users (S28). */
+  directory?: EntityDirectory;
 }
 
 export interface RestoreSummary {
@@ -205,6 +209,38 @@ export interface PipelineStats {
   early: number;
   /** Alerts waiting to be written after a failed write (S12-R08). */
   heldAlerts: number;
+  /** Events stored since the start, and lines of which there is no event. */
+  accepted: number;
+  rejected: number;
+}
+
+/** What there is to know of somebody who sends, from its last calls. */
+export interface SenderState {
+  /** Why the last line that it lost was refused. */
+  rejection: string | null;
+  /**
+   * How much later than it says the newest event of its last call arrived, and when that was.
+   * Less than nothing is an event that says that it has not happened yet.
+   */
+  lag: { ms: number; at: Date } | null;
+}
+
+/** What was done in some time, by the clock: unlike `PipelineStats`, never twice the same. */
+export interface PipelineWork {
+  /** Events that the rules looked at, and how long they took, in milliseconds. */
+  evaluated: number;
+  rulesMs: number;
+  /**
+   * How long a call was going on, in milliseconds. One goes after another, so this is how much of
+   * the time is taken: when it is all of it, those who send have to wait.
+   */
+  busyMs: number;
+  /**
+   * The longest that an event waited, from when it arrived until the rules had looked at it;
+   * null when none was evaluated. Those that were read back at the start do not count: they
+   * waited for the server and not for the rules.
+   */
+  longestWaitMs: number | null;
 }
 
 export interface Pipeline {
@@ -236,6 +272,10 @@ export interface Pipeline {
   /** Cancel the idle timer (shutdown and tests). Buffered events stay buffered. */
   stop(): void;
   stats(): PipelineStats;
+  /** What was done since this was last asked (S46). */
+  takeWork(): PipelineWork;
+  /** What the last calls of each stream said of whoever sends, by its id, since the start (S46). */
+  readonly senders: ReadonlyMap<string, SenderState>;
 }
 
 export interface Timers {
@@ -304,6 +344,8 @@ export interface OrchestratorOptions {
  *   of the batch is stored (S16-R17);
  * - `event-completion`: looking among the stored events for what completes a new one, which
  *   is stored as it came (S15b);
+ * - `indicators`: asking which list has what an event has, which is stored all the same and
+ *   says it without the name of the list (S27);
  * - `stream-counters`: adding a call's counts to its stream, after its events are stored
  *   (S16-R15). The stream then lacks that call's numbers, as it lacks those of every
  *   call that failed;
@@ -315,7 +357,9 @@ export type BackgroundWork =
   | 'alert-publish'
   | 'event-refusal-report'
   | 'event-completion'
+  | 'indicators'
   | 'stream-counters'
+  | 'entity-directory'
   | 'left-out-counters';
 
 /** What the server's log says for each `BackgroundWork` that failed. */
@@ -324,7 +368,9 @@ export const BACKGROUND_WORK_FAILED: Readonly<Record<BackgroundWork, string>> = 
   'alert-publish': 'telling the live view of written alerts failed',
   'event-refusal-report': 'reporting the events the database refused failed',
   'event-completion': 'looking for the parents of new processes failed; they are as logged',
+  indicators: 'asking the lists of threat indicators failed; the events do not name the list',
   'stream-counters': "adding a call's counts to its stream failed; its events are stored",
+  'entity-directory': 'noting the hosts and users of a call failed; its events are stored',
   'left-out-counters': 'writing down what exceptions left out failed; it waits for the next write',
 };
 
@@ -352,13 +398,17 @@ export function createOrchestrator(
   const idleMs = options.reorder?.idleMs ?? DEFAULT_REORDER_IDLE_MS;
   const maxFutureSkewMs = options.maxFutureSkewMs ?? DEFAULT_MAX_FUTURE_SKEW_MS;
   const { parsers, eventStore, detector, alertSink, publisher } = components;
-  const { streams, checkpoints, eventReader, completer } = components;
+  const { streams, checkpoints, eventReader, completer, directory } = components;
 
   const buffer = new ReorderBuffer({
     windowMs: options.reorder?.windowMs ?? DEFAULT_REORDER_WINDOW_MS,
     maxEvents: options.reorder?.maxEvents ?? DEFAULT_REORDER_MAX_EVENTS,
   });
-  const totals = { evaluated: 0, late: 0, early: 0 };
+  const totals = { evaluated: 0, late: 0, early: 0, accepted: 0, rejected: 0 };
+  const noWork: PipelineWork = { evaluated: 0, rulesMs: 0, busyMs: 0, longestWaitMs: null };
+  /** What `takeWork` gives next. */
+  let work = { ...noWork };
+  const senders = new Map<string, SenderState>();
   /** Sequence number of the current ingest call (0: events read back at start). */
   let callNumber = 0;
   /** Id of the last event handed to the buffer: the checkpoint's position. */
@@ -489,9 +539,20 @@ export function createOrchestrator(
   async function evaluate(items: readonly Buffered[], counts: AlertCounts): Promise<void> {
     if (items.length === 0) return;
     const candidates: AlertCandidate[] = [];
+    const started = performance.now();
+    /** Of the first of them to arrive; all of these times are written the same way. */
+    let arrived: string | undefined;
     for (const item of items) {
       for (const candidate of detector.process(item.event, item.time)) candidates.push(candidate);
       if (evaluatedNewest === undefined || item.time > evaluatedNewest) evaluatedNewest = item.time;
+      const { ingestedAt } = item.event;
+      if (item.call > 0 && (arrived === undefined || ingestedAt < arrived)) arrived = ingestedAt;
+    }
+    work.evaluated += items.length;
+    work.rulesMs += performance.now() - started;
+    if (arrived !== undefined) {
+      const waited = now().getTime() - Date.parse(arrived);
+      work.longestWaitMs = Math.max(work.longestWaitMs ?? 0, waited);
     }
     totals.evaluated += items.length;
     dirty = true;
@@ -537,6 +598,8 @@ export function createOrchestrator(
     newestEventTime: number | undefined;
     /** What the accepted events are for the rules (S29). */
     arrivals: Set<string>;
+    /** The hosts and users of the accepted events (S28). */
+    names: SeenNames;
   }
 
   async function processBatch(
@@ -621,15 +684,18 @@ export function createOrchestrator(
       }
     }
     for (const { line, reason } of rejected) reject(summary, line, reason);
+    totals.rejected += rejected.length;
     if (kept.length === 0) return;
 
     summary.accepted += kept.length;
+    totals.accepted += kept.length;
     for (const { item, eventTime } of kept) {
       if (state.newest === undefined || item.time > state.newest) state.newest = item.time;
       if (state.newestEventTime === undefined || eventTime > state.newestEventTime) {
         state.newestEventTime = eventTime;
       }
       for (const key of detector.arrivals?.(item.event.logsources) ?? []) state.arrivals.add(key);
+      if (directory) state.names.add(item.event);
     }
 
     const late = await admit(
@@ -663,6 +729,7 @@ export function createOrchestrator(
       newest: undefined,
       newestEventTime: undefined,
       arrivals: new Set(),
+      names: new SeenNames(ctx.host),
     };
     if (streams) {
       state.streamId = await streams.resolve({
@@ -699,13 +766,27 @@ export function createOrchestrator(
     // Alerts held after an earlier failed write, when this call wrote nothing.
     await sinkAndPublish([], summary);
 
+    const undecoded = ctx.undecoded ?? [];
+    totals.rejected += undecoded.length;
+    const lost = summary.rejections.at(-1) ?? undecoded.at(-1);
+    if (state.streamId !== null) {
+      const known = senders.get(state.streamId);
+      const at = ctx.receivedAt;
+      senders.set(state.streamId, {
+        rejection: lost?.reason ?? known?.rejection ?? null,
+        lag:
+          state.newestEventTime === undefined
+            ? (known?.lag ?? null)
+            : { ms: at.getTime() - state.newestEventTime, at },
+      });
+    }
     if (streams && state.streamId !== null) {
       // Every event of this call is stored and in the buffer by now. A call that failed
       // here would be sent again, and its events stored and evaluated twice (S16-R15).
       try {
         await streams.record(state.streamId, {
           accepted: summary.accepted,
-          rejected: summary.rejected,
+          rejected: summary.rejected + undecoded.length,
           late: summary.late,
           lastEventTs: state.newestEventTime === undefined ? null : new Date(state.newestEventTime),
           arrivals: state.arrivals,
@@ -714,6 +795,11 @@ export function createOrchestrator(
       } catch (err) {
         options.onBackgroundError?.(err, 'stream-counters');
       }
+    }
+    try {
+      await directory?.note(state.names, ctx.receivedAt);
+    } catch (err) {
+      options.onBackgroundError?.(err, 'entity-directory');
     }
     summary.durationMs = Math.round((performance.now() - started) * 100) / 100;
     return summary;
@@ -893,9 +979,14 @@ export function createOrchestrator(
 
   let queue: Promise<unknown> = Promise.resolve();
   function enqueue<T>(task: () => Promise<T>): Promise<T> {
-    const result = queue.then(() => {
+    const result = queue.then(async () => {
       taskSeq += 1;
-      return task();
+      const started = performance.now();
+      try {
+        return await task();
+      } finally {
+        work.busyMs += performance.now() - started;
+      }
     });
     queue = result.catch(() => undefined);
     return result;
@@ -903,6 +994,7 @@ export function createOrchestrator(
 
   return {
     components,
+    senders,
     ingest(lines, ctx) {
       return enqueue(async () => {
         try {
@@ -943,6 +1035,11 @@ export function createOrchestrator(
     },
     stats() {
       return { buffered: buffer.size, ...totals, heldAlerts: held.length };
+    },
+    takeWork() {
+      const done = work;
+      work = { ...noWork };
+      return done;
     },
   };
 }

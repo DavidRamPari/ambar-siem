@@ -13,8 +13,8 @@ import {
   type UnreadableConnector,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
-import { HOSTILE } from '../../mocks/fixtures/build';
-import { MOCK_USERNAME, audit, mockSignedIn } from '../auth/mocks';
+import { HOSTILE, withMarkup } from '../../mocks/fixtures/build';
+import { audit, mockActor, mockSignedIn } from '../auth/mocks';
 
 const MINUTE = 60_000;
 const TENANT_ID = '00000000-0000-4000-8000-00000000aaaa';
@@ -67,7 +67,10 @@ function initialConnectors(now = Date.now()): ConnectorSummary[] {
       // Server text, rendered as text: it holds no markup Centinela would ever write.
       lastError: {
         code: 'auth_failed',
-        message: `token request refused (HTTP 401) invalid_client (AADSTS7000215) ${HOSTILE.script}`,
+        message: withMarkup(
+          'token request refused (HTTP 401) invalid_client (AADSTS7000215)',
+          HOSTILE.script,
+        ),
         at: at(4),
       },
       progress: [{ contentType: 'Audit.AzureActiveDirectory', readThrough: at(3 * 24 * 60) }],
@@ -184,7 +187,7 @@ export function createConnectorsHandlers() {
       };
       connectors.push(created);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'connector.create',
         target: created.id,
         details: { kind: created.kind, name: created.name },
@@ -212,7 +215,7 @@ export function createConnectorsHandlers() {
           : found.status;
       found.updatedAt = new Date().toISOString();
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'connector.update',
         target: found.id,
         details: {
@@ -235,7 +238,7 @@ export function createConnectorsHandlers() {
       connectors = connectors.filter((c) => c !== found);
       unreadable = unreadable.filter((c) => c !== found);
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'connector.delete',
         target: found.id,
         details: { kind: found.kind, name: found.name },

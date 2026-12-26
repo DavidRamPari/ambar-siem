@@ -10,6 +10,7 @@ import { createTestApp } from '../helpers/app.js';
 import {
   TEST_PASSWORD,
   TEST_USERNAME,
+  createTestAccount,
   setCookies,
   signIn,
   signedInHeaders,
@@ -100,7 +101,8 @@ describe('sign-in, session and sign-out', () => {
 
       // Only a keyed hash of the token is stored.
       const { rows } = await db.pool.query<{ id_hash: Buffer; username: string; ip: string }>(
-        'SELECT id_hash, username, host(ip) AS ip FROM admin_sessions',
+        `SELECT s.id_hash, a.username, host(s.ip) AS ip
+           FROM sessions s JOIN accounts a ON a.id = s.account_id`,
       );
       const token = session?.value ?? '';
       const plain = createHash('sha256').update(`session:${token}`).digest();
@@ -192,6 +194,28 @@ describe('sign-in, session and sign-out', () => {
       await login(ip, { username: TEST_USERNAME, password: TEST_PASSWORD }).expect(200);
       for (let i = 0; i < 4; i += 1) expectProblem(await login(ip, wrong), 401);
     });
+
+    it('counts the failures of an account together, however its name is written', async () => {
+      await createTestAccount(db.pool, { username: 'wilma', role: 'viewer' });
+      const ip = freshIp();
+      const as = (username: string, password = TEST_PASSWORD) => login(ip, { username, password });
+      for (const username of ['wilma', 'WILMA', 'Wilma', 'wILMa']) {
+        expectProblem(await as(username, 'guess'), 401);
+      }
+      expectProblem(await as('wilmA', 'guess'), 429);
+      expectProblem(await as('WILMA'), 429);
+      // PostgreSQL takes these for capitals of `i` and of `k`, and what counts the failures does
+      // not: written so, the name was the same account with five more tries, and opened it while
+      // it had to wait.
+      for (const username of ['w\u0130lma', 'W\u0130LMA']) {
+        const res = await as(username);
+        expect(setCookies(res).size).toBe(0);
+        expectProblem(res, 401);
+      }
+      await createTestAccount(db.pool, { username: 'kim', role: 'viewer' });
+      expectProblem(await login(freshIp(), { username: '\u212Aim', password: TEST_PASSWORD }), 401);
+      await login(freshIp(), { username: 'KIM', password: TEST_PASSWORD }).expect(200);
+    });
   });
 
   describe('GET /api/auth/me', () => {
@@ -217,11 +241,11 @@ describe('sign-in, session and sign-out', () => {
       const expired = await signIn(app);
       const idle = await signIn(app);
       await db.pool.query(
-        `UPDATE admin_sessions SET expires_at = now() - interval '1 second' WHERE id_hash = $1`,
+        `UPDATE sessions SET expires_at = now() - interval '1 second' WHERE id_hash = $1`,
         [idHash(expired.token)],
       );
       await db.pool.query(
-        `UPDATE admin_sessions SET last_seen_at = now() - interval '121 minutes' WHERE id_hash = $1`,
+        `UPDATE sessions SET last_seen_at = now() - interval '121 minutes' WHERE id_hash = $1`,
         [idHash(idle.token)],
       );
       expectProblem(await request(app).get('/api/auth/me').set('Cookie', expired.cookie), 401);
@@ -232,13 +256,13 @@ describe('sign-in, session and sign-out', () => {
       const session = await signIn(app);
       const lastSeen = async () => {
         const { rows } = await db.pool.query<{ last_seen_at: Date }>(
-          'SELECT last_seen_at FROM admin_sessions WHERE id_hash = $1',
+          'SELECT last_seen_at FROM sessions WHERE id_hash = $1',
           [idHash(session.token)],
         );
         return rows[0]?.last_seen_at.getTime() ?? 0;
       };
       await db.pool.query(
-        `UPDATE admin_sessions SET last_seen_at = now() - interval '10 minutes' WHERE id_hash = $1`,
+        `UPDATE sessions SET last_seen_at = now() - interval '10 minutes' WHERE id_hash = $1`,
         [idHash(session.token)],
       );
       const before = await lastSeen();
@@ -339,11 +363,11 @@ describe('sign-in, session and sign-out', () => {
       await new Promise((resolve) => server.close(resolve));
     });
 
-    function openStream(cookie?: string): Promise<IncomingMessage> {
+    function openStream(cookie?: string, path = '/api/stream'): Promise<IncomingMessage> {
       return new Promise((resolve, reject) => {
         const req = get({
           port,
-          path: '/api/stream',
+          path,
           headers: { Accept: 'text/event-stream', ...(cookie ? { Cookie: cookie } : {}) },
         });
         req.on('error', reject);
@@ -374,6 +398,20 @@ describe('sign-in, session and sign-out', () => {
       expect(otherEnded).toBe(false);
       otherStream.destroy();
     });
+
+    // Express takes these for the same route: the stream is as much of its session.
+    it.each(['/api/stream/', '/api/STREAM', '/api/Stream/'])(
+      'ends with its session when its address is written as %s',
+      async (path) => {
+        const session = await signIn(server);
+        const stream = await openStream(session.cookie, path);
+        expect(stream.statusCode).toBe(200);
+        stream.resume();
+        const ended = new Promise<void>((resolve) => stream.once('end', resolve));
+        await request(server).post('/api/auth/logout').set(session.headers).expect(204);
+        await ended;
+      },
+    );
   });
 
   it('builds the expected headers for a signed-in browser', () => {

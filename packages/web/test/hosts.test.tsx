@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { HOSTILE } from '../src/mocks/fixtures/build';
 import { hostNameCommand, withSource } from '../src/features/hosts/form';
-import { mockHosts } from '../src/features/hosts/mocks';
+import { mockHosts, mockOwnAuthority } from '../src/features/hosts/mocks';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 import { server } from './setup';
@@ -52,9 +52,9 @@ describe('hosts page', () => {
     const counts = await screen.findByRole('list', { name: 'Hosts by state' });
     const items = within(counts).getAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
-      '4Sending',
-      '1Silent for longer than allowed',
-      '1Waiting for their first event',
+      '4 Sending',
+      '1 Silent for longer than allowed',
+      '1 Waiting for their first event',
     ]);
     // A silent host is a dot and the word, never the colour alone.
     const table = await hostsTable();
@@ -198,6 +198,27 @@ describe('hosts page', () => {
     expect(within(await hostsTable()).getByText('web-03')).toBeInTheDocument();
     await openAddHost(user);
     expect(screen.getByLabelText('Host name')).toHaveValue('');
+  });
+
+  it('gives the certificate of a server that nobody else signed, as one more step (S43)', async () => {
+    const user = userEvent.setup();
+    mockOwnAuthority({ filename: 'centinela-ca.crt', text: 'PEM', fingerprint: 'AA:BB' });
+    renderApp({ path: '/hosts', language: 'es' });
+    await openAddHost(user, 'Agregar un host');
+    await user.type(await screen.findByLabelText('Nombre del host'), 'web-03');
+    await user.click(screen.getByRole('button', { name: 'Crear el token y la configuración' }));
+    const step = (
+      await screen.findByRole('heading', { name: /certificado de este servidor/ })
+    ).closest('li');
+    if (step === null) throw new Error('the certificate is not in a step');
+    expect(step).toHaveTextContent(/^d/);
+    expect(within(step).getByRole('button', { name: 'Descargar centinela-ca.crt' })).toBeVisible();
+    expect(step).toHaveTextContent(
+      'sudo install -m 644 centinela-ca.crt /var/lib/fluent-bit/centinela/',
+    );
+    // The two that come after it are still the last ones.
+    const letters = screen.getAllByRole('listitem').map((item) => item.textContent.charAt(0));
+    expect(letters.join('')).toContain('abcdef');
   });
 
   it('adds a Linux host that sends its journal: the journal or auth.log, never both', async () => {

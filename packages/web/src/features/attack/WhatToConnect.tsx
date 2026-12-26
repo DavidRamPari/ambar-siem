@@ -14,8 +14,12 @@ import { useFormat } from '../../lib/format';
 import { usePhone } from '../../lib/media';
 
 /** Where each is connected, and what there is to do there: a host that sends is on the list. */
-function placeOf(feed: FeedCoverage): { to: string; label: 'connectors' | 'hosts' | 'add' } {
+function placeOf(feed: FeedCoverage): {
+  to: string;
+  label: 'connectors' | 'hosts' | 'add' | 'lists';
+} {
   if (feed.feed === 'm365') return { to: '/connectors', label: 'connectors' };
+  if (feed.feed === 'threat_lists') return { to: '/threats', label: 'lists' };
   return { to: '/hosts', label: isInReach(feed) ? 'hosts' : 'add' };
 }
 

@@ -64,18 +64,22 @@ export function parsePublicUrl(value: unknown): string | undefined {
 /** One `<meta>` tag: `name` for the description and Twitter, `property` for Open Graph. */
 export type MetaTag = { name: string; content: string } | { property: string; content: string };
 
-/** The meta tags for the head: always the description; the cards only with an origin. */
-export function linkPreviewTags(origin: string | undefined): MetaTag[] {
+/**
+ * The meta tags for the head: always the description; the cards only with an origin. `base` is
+ * the path that the page is served from, which is not `/` for the demo on the web (S51).
+ */
+export function linkPreviewTags(origin: string | undefined, base = '/'): MetaTag[] {
   const tags: MetaTag[] = [{ name: 'description', content: LINK_PREVIEW.description }];
   if (origin === undefined) return tags;
-  const image = `${origin}${PREVIEW_IMAGE.path}`;
+  const home = `${origin}${base}`;
+  const image = `${home}${PREVIEW_IMAGE.path.slice(1)}`;
   return [
     ...tags,
     { property: 'og:type', content: 'website' },
     { property: 'og:site_name', content: PRODUCT_NAME },
     { property: 'og:title', content: LINK_PREVIEW.title },
     { property: 'og:description', content: LINK_PREVIEW.description },
-    { property: 'og:url', content: `${origin}/` },
+    { property: 'og:url', content: home },
     { property: 'og:image', content: image },
     { property: 'og:image:type', content: 'image/png' },
     { property: 'og:image:width', content: String(PREVIEW_IMAGE.width) },

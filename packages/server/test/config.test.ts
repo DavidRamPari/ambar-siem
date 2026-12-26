@@ -9,6 +9,7 @@ import {
   DEV_DATABASE_URL,
   DEV_INGEST_TOKEN,
   DEV_SESSION_SECRET,
+  countryDatabasePath,
   loadConfig,
   parseConnectorKey,
 } from '../src/config.js';
@@ -24,6 +25,19 @@ const productionAuth = {
   ADMIN_PASSWORD_HASH: strongHash,
   SESSION_SECRET: 's'.repeat(48),
 };
+
+/** The folders that the image makes for the user that runs the server. */
+function foldersOfTheImage(): string[] {
+  const image = readFileSync(join(repoRoot, 'packages/server/Dockerfile'), 'utf8');
+  const [, made, owned] = /^RUN mkdir -p ([^&]+)&& chown node:node (.+)$/m.exec(image) ?? [];
+  const folders = (text = '') =>
+    text
+      .split('\n', 1)[0]
+      ?.split(/[\s\\]+/)
+      .filter(Boolean) ?? [];
+  expect(folders(made)).toEqual(folders(owned));
+  return folders(made);
+}
 
 describe('loadConfig', () => {
   it('uses development defaults for an empty environment', () => {
@@ -115,6 +129,31 @@ describe('loadConfig', () => {
       passwordHash: strongHash,
       usingDevPassword: false,
     });
+  });
+
+  it('takes a setup code in the place of an account, for whoever sets it up in the dashboard', () => {
+    const production = {
+      NODE_ENV: 'production',
+      INGEST_TOKEN: strongToken,
+      DATABASE_URL: productionDb,
+      SESSION_SECRET: productionAuth.SESSION_SECRET,
+    };
+    const code = '0123456789abcdef0123';
+    const config = loadConfig({ ...production, SETUP_CODE: code });
+    expect(config).toMatchObject({ admin: null, setupCode: code });
+    expect(() => loadConfig({ ...production, SETUP_CODE: 'too-short' })).toThrow(
+      /SETUP_CODE: must be at least 20 characters/,
+    );
+    // Half an account is a mistake, and not a reason to let somebody else create one.
+    expect(() =>
+      loadConfig({ ...production, SETUP_CODE: code, ADMIN_USERNAME: 'soc-admin' }),
+    ).toThrow('ADMIN_PASSWORD_HASH');
+    const both = loadConfig({ ...production, ...productionAuth, SETUP_CODE: 'x' });
+    expect(both.admin?.username).toBe('soc-admin');
+    expect(both.setupCode).toBeNull();
+    // To try it: a development server without a code has the development sign-in.
+    expect(loadConfig({ SETUP_CODE: 'x' })).toMatchObject({ admin: null, setupCode: 'x' });
+    expect(loadConfig({}).setupCode).toBeNull();
   });
 
   it('uses the development sign-in and secret outside production', () => {
@@ -256,7 +295,7 @@ describe('loadConfig', () => {
         DATABASE_URL: productionDb,
         ...productionAuth,
         ADMIN_PASSWORD_HASH: reordered,
-      }).admin.passwordHash,
+      }).admin?.passwordHash,
     ).toBe(reordered);
   });
 
@@ -322,6 +361,50 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('the secrets of before (S41)', () => {
+    const key = (byte: number) =>
+      Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 5 + byte) % 256)).toString('base64');
+
+    it('are none, unless a secret is being changed', () => {
+      const none = { sessionSecret: null, connectorKey: null };
+      expect(loadConfig({}).previous).toEqual(none);
+      // As Docker Compose hands them when nobody sets them.
+      const empty = { SESSION_SECRET_PREVIOUS: '', CONNECTOR_SECRET_KEY_PREVIOUS: '' };
+      expect(loadConfig(empty).previous).toEqual(none);
+      const compose = readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8');
+      for (const name of Object.keys(empty)) expect(compose).toContain(`${name}: \${${name}:-}`);
+    });
+
+    it('are read with the ones that take their place', () => {
+      const { previous } = loadConfig({
+        SESSION_SECRET: 'the new one',
+        SESSION_SECRET_PREVIOUS: 'the old one',
+        CONNECTOR_SECRET_KEY: key(1),
+        CONNECTOR_SECRET_KEY_PREVIOUS: key(2),
+      });
+      expect(previous.sessionSecret).toBe('the old one');
+      expect(previous.connectorKey?.toString('base64')).toBe(key(2));
+    });
+
+    it.each([
+      ['alone', { SESSION_SECRET_PREVIOUS: 'the-old-one' }],
+      ['the same', { SESSION_SECRET: 'the-old-one', SESSION_SECRET_PREVIOUS: 'the-old-one' }],
+      ['alone', { CONNECTOR_SECRET_KEY_PREVIOUS: key(3) }],
+      ['the same', { CONNECTOR_SECRET_KEY: key(3), CONNECTOR_SECRET_KEY_PREVIOUS: key(3) }],
+      ['no key', { CONNECTOR_SECRET_KEY: key(3), CONNECTOR_SECRET_KEY_PREVIOUS: 'the-old-one' }],
+    ])('are refused when they are %s, without saying them', (_, env) => {
+      let said = '';
+      try {
+        loadConfig(env);
+      } catch (err) {
+        said = String(err);
+      }
+      expect(said).toContain('_PREVIOUS');
+      expect(said).not.toContain('the-old-one');
+      expect(said).not.toContain(key(3));
+    });
+  });
+
   describe('retention of events (S19)', () => {
     it('is off until someone asks for it', () => {
       expect(loadConfig({}).retention).toEqual({ days: null, maxBytes: null });
@@ -345,13 +428,35 @@ describe('loadConfig', () => {
       const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
         services: {
           server: { environment: Record<string, string> };
-          postgres: { command: string[] };
+          postgres: { command: string[]; shm_size: string };
         };
       };
       const handed = compose.services.server.environment;
       expect(handed['EVENT_RETENTION_DAYS']).toBe('${EVENT_RETENTION_DAYS:-}');
       expect(handed['EVENT_RETENTION_GB']).toBe('${EVENT_RETENTION_GB:-}');
       expect(compose.services.postgres.command).toContain('max_locks_per_transaction=512');
+      // The 64 MB of Docker are not enough for several searches over 31 million events (S18-06).
+      expect(compose.services.postgres.shm_size).toBe('256mb');
+    });
+  });
+
+  describe('the room for events (S41)', () => {
+    it('has a part that is never used, and a limit for each token', () => {
+      expect(loadConfig({}).room).toEqual({ reserveBytes: 1e9, tokenBytesPerDay: 5e9 });
+      const { room } = loadConfig({ DISK_RESERVE_GB: '20', INGEST_TOKEN_GB_PER_DAY: '50' });
+      expect(room).toEqual({ reserveBytes: 20e9, tokenBytesPerDay: 50e9 });
+    });
+
+    it('has no limits when somebody says so', () => {
+      const { room } = loadConfig({ DISK_RESERVE_GB: '0', INGEST_TOKEN_GB_PER_DAY: '0' });
+      expect(room).toEqual({ reserveBytes: 0, tokenBytesPerDay: null });
+      expect(() => loadConfig({ DISK_RESERVE_GB: '-1' })).toThrow(/DISK_RESERVE_GB/);
+    });
+
+    it('reaches the server Docker Compose starts', () => {
+      const compose = readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8');
+      expect(compose).toContain('DISK_RESERVE_GB: ${DISK_RESERVE_GB:-1}');
+      expect(compose).toContain('INGEST_TOKEN_GB_PER_DAY: ${INGEST_TOKEN_GB_PER_DAY:-5}');
     });
   });
 
@@ -377,10 +482,70 @@ describe('loadConfig', () => {
       const { environment, volumes } = compose.services.server;
       const inside = '/var/lib/centinela/archive';
       expect(environment['EVENT_ARCHIVE_DIR']).toBe(`\${EVENT_ARCHIVE_DIR:+${inside}}`);
-      expect(volumes).toEqual([`\${EVENT_ARCHIVE_DIR:-archive}:${inside}`]);
+      expect(volumes).toContain(`\${EVENT_ARCHIVE_DIR:-archive}:${inside}`);
       expect(compose.volumes).toHaveProperty('archive');
-      const image = readFileSync(join(repoRoot, 'packages/server/Dockerfile'), 'utf8');
-      expect(image).toContain(`mkdir -p ${inside} && chown node:node ${inside}`);
+      expect(foldersOfTheImage()).toContain(inside);
+    });
+  });
+
+  describe('the database of countries (S28)', () => {
+    it('is where the command that brings it leaves it', () => {
+      const file = join(repoRoot, 'data', 'countries.mmdb');
+      expect(loadConfig({}).countryDatabase).toBe(file);
+      expect(countryDatabasePath({})).toBe(file);
+      const elsewhere = resolve('/srv/geo.mmdb');
+      expect(loadConfig({ COUNTRY_DATABASE: elsewhere }).countryDatabase).toBe(elsewhere);
+      expect(countryDatabasePath({ COUNTRY_DATABASE: elsewhere })).toBe(elsewhere);
+    });
+
+    it('is in Docker a file of a volume that the server can write in', () => {
+      const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
+        services: { server: { environment: Record<string, string>; volumes: string[] } };
+        volumes: Record<string, unknown>;
+      };
+      const { environment, volumes } = compose.services.server;
+      const inside = '/var/lib/centinela/countries';
+      expect(environment['COUNTRY_DATABASE']).toBe(`${inside}/countries.mmdb`);
+      expect(volumes).toContain(`countries:${inside}`);
+      expect(compose.volumes).toHaveProperty('countries');
+      expect(foldersOfTheImage()).toContain(inside);
+    });
+  });
+
+  describe('how the server itself is (S46)', () => {
+    it('gives metrics to nobody until there is a token for them', () => {
+      expect(loadConfig({}).metricsToken).toBeNull();
+      expect(loadConfig({ METRICS_TOKEN: ' ' }).metricsToken).toBeNull();
+      expect(loadConfig({ METRICS_TOKEN: 'for-prometheus' }).metricsToken).toBe('for-prometheus');
+    });
+
+    it('wants a long one in production', () => {
+      const production = {
+        NODE_ENV: 'production',
+        INGEST_TOKEN: strongToken,
+        DATABASE_URL: productionDb,
+        ...productionAuth,
+      };
+      expect(() => loadConfig({ ...production, METRICS_TOKEN: 'for-prometheus' })).toThrow(
+        /METRICS_TOKEN: must be at least 32 characters/,
+      );
+      expect(loadConfig({ ...production, METRICS_TOKEN: 'm'.repeat(32) }).metricsToken).toBe(
+        'm'.repeat(32),
+      );
+      expect(loadConfig(production).metricsToken).toBeNull();
+    });
+
+    it('looks at the disk where the program is unless it is told another', () => {
+      expect(loadConfig({}).databaseDisk).toBe(resolve(repoRoot));
+      const elsewhere = resolve('/var/lib/postgresql');
+      expect(loadConfig({ DATABASE_DISK: elsewhere }).databaseDisk).toBe(elsewhere);
+    });
+
+    it('takes the token from Docker Compose', () => {
+      const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
+        services: { server: { environment: Record<string, string> } };
+      };
+      expect(compose.services.server.environment['METRICS_TOKEN']).toBe('${METRICS_TOKEN:-}');
     });
   });
 

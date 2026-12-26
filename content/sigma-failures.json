@@ -4,9 +4,9 @@
   "contentDir": "content/sigma",
   "pruned": false,
   "summary": {
-    "rules": 3054,
-    "fixtures": 11916,
-    "passed": 11898,
+    "rules": 3058,
+    "fixtures": 11932,
+    "passed": 11914,
     "failed": 18
   },
   "unsupported": [

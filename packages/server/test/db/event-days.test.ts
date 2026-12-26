@@ -40,7 +40,7 @@ afterAll(() => db.cleanup());
 
 /** Every test starts with no events, no days and an empty audit log. */
 beforeEach(async () => {
-  await db.pool.query('TRUNCATE alert_events, alerts, events, audit_log');
+  await db.pool.query('TRUNCATE case_alerts, alert_events, alerts, events, audit_log');
   for (const { startMs } of await readEventDays(db.pool)) {
     await db.pool.query(`DROP TABLE ${dayTable(startMs)}`);
   }

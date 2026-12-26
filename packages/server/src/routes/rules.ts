@@ -12,12 +12,12 @@ import {
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { alertCountsByRule } from '../db/alerts.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 import { ownRuleInfo } from './own-rules.js';
 import { invalidQuery } from './query.js';
 
@@ -67,7 +67,7 @@ function decodeRuleCursor(cursor: string): string | undefined {
 export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules'>): Router {
   const router = Router();
 
-  router.get('/rules', async (req, res) => {
+  router.get('/rules', allow('viewer'), async (req, res) => {
     const query = validate(rulesQuerySchema, req.query, 'query');
     const coverage = await rules.coverage();
     const waits = (rule: RuleMeta) => coverage.waits(rule.id);
@@ -95,7 +95,7 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
     res.json(response);
   });
 
-  router.get('/rules/:id', async (req, res) => {
+  router.get('/rules/:id', allow('viewer'), async (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
     const coverage = await rules.coverage();
     const rule = rules.get(id);
@@ -110,25 +110,25 @@ export function createRulesRouter({ pool, rules }: Pick<AppDeps, 'pool' | 'rules
     res.json(response);
   });
 
-  router.patch('/rules/:id', async (req, res) => {
+  router.patch('/rules/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
     const body = validate(rulePatchBodySchema, req.body, 'body');
     await rules.ready();
     const before = rules.get(id)?.meta;
-    const rule = await rules.change(id, body);
+    const rule = await rules.change(id, body, (client, changed) =>
+      recordAudit(client, {
+        actor: authOf(res).session.account.username,
+        action: 'rule.update',
+        target: changed.id,
+        origin: originOf(req, res),
+        details: {
+          title: changed.title,
+          ...(body.enabled !== undefined && { enabled: body.enabled }),
+          ...(body.level !== undefined && { level: changed.level, before: before?.level ?? null }),
+        },
+      }),
+    );
     if (!rule) throw new HttpError(404, 'Rule not found');
-    // Written after the change: the rule catalog owns the rule_state write (S6-07).
-    await recordAudit(pool, {
-      actor: authOf(res).session.username,
-      action: 'rule.update',
-      target: rule.id,
-      ip: clientIp(req),
-      details: {
-        title: rule.title,
-        ...(body.enabled !== undefined && { enabled: body.enabled }),
-        ...(body.level !== undefined && { level: rule.level, before: before?.level ?? null }),
-      },
-    });
     res.json(rule);
   });
 

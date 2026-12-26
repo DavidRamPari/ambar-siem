@@ -1,10 +1,11 @@
+import type { Role } from '@centinela/shared';
 import { render } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { Providers } from '../src/app/providers';
 import { createQueryClient } from '../src/app/query-client';
 import { routes } from '../src/app/routes';
 import { authKeys } from '../src/features/auth/hooks';
-import { MOCK_USERNAME, setMockSignedIn } from '../src/features/auth/mocks';
+import { MOCK_ACCOUNT_OF, mockSignIn } from '../src/features/auth/account-mocks';
 import type { LiveSource } from '../src/features/live/live-source';
 import { createI18n, type Language } from '../src/i18n';
 
@@ -22,18 +23,21 @@ export function renderApp({
   language,
   liveSource,
   auth = 'signed-in',
-}: { path?: string; language?: Language; liveSource?: LiveSource; auth?: AuthStart } = {}) {
+  role = 'admin',
+}: {
+  path?: string;
+  language?: Language;
+  liveSource?: LiveSource;
+  auth?: AuthStart;
+  /** Of whoever is signed in (S32). */
+  role?: Role;
+} = {}) {
   const i18n = createI18n(language);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 15_000 } });
-  setMockSignedIn(auth !== 'signed-out');
-  if (auth === 'signed-in') {
-    queryClient.setQueryData(authKeys.session, {
-      username: MOCK_USERNAME,
-      expiresAt: new Date(Date.now() + 12 * 3_600_000).toISOString(),
-    });
-  }
+  const session = mockSignIn(auth === 'signed-out' ? null : MOCK_ACCOUNT_OF[role]);
+  if (auth === 'signed-in') queryClient.setQueryData(authKeys.session, session);
   const view = render(
     <Providers i18n={i18n} queryClient={queryClient} liveSource={liveSource}>
       <RouterProvider router={router} />

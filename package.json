@@ -1,6 +1,6 @@
 {
   "name": "centinela",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Lightweight, open-source SIEM: Sigma detection, correlation and a bilingual dashboard.",
   "license": "AGPL-3.0-only",
@@ -26,16 +26,23 @@
     "format": "prettier --write .",
     "db:migrate": "npm run db:migrate -w packages/server --",
     "hash-password": "npm run hash-password -w packages/server --silent --",
+    "accounts": "npm run accounts -w packages/server --silent --",
     "ingest": "npm run ingest -w packages/server --",
     "loggen": "npm run loggen -w packages/loggen --",
     "rules:report": "npm run rules:report -w packages/server --",
     "rules:lint": "npm run rules:lint -w packages/server --",
     "rules:update": "npm run rules:update -w packages/server --",
+    "countries:update": "npm run countries:update -w packages/server --",
     "bench": "npm run bench -w packages/server --",
     "content:validate": "npm run content:validate -w packages/server --",
     "captures:sanitize": "npm run captures:sanitize -w packages/server --",
     "demo": "tsx --conditions=@centinela/source scripts/demo.ts",
-    "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts"
+    "demo:online": "tsx --conditions=@centinela/source scripts/online-demo.ts",
+    "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts",
+    "soak": "tsx --conditions=@centinela/source scripts/soak.ts",
+    "upgrade:data": "tsx --conditions=@centinela/source scripts/upgrade-data.ts",
+    "sbom": "npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only",
+    "api:reference": "tsx --conditions=@centinela/source scripts/api-reference.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

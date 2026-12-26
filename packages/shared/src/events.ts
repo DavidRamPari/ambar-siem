@@ -54,6 +54,10 @@ export const logSourceSchema = z.object({
 });
 export type LogSource = z.infer<typeof logSourceSchema>;
 
+/** Any JSON: what each kind of message or of entry says of its own. */
+export const jsonSchema = z.json();
+
+/** What a field of an event has. */
 export const fieldValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 export type FieldValue = z.infer<typeof fieldValueSchema>;
 
@@ -72,18 +76,28 @@ export const PARENT_COMMAND_LINE_LOGGED = 'process.parent.command_line_logged';
 
 export const normalizedEventSchema = z.object({
   id: z.uuid(),
+  /** When it happened, as its log says. */
   ts: utcTimestampSchema,
+  /** When it arrived. */
   ingestedAt: utcTimestampSchema,
+  /** What wrote it. */
   source: sourceTypeSchema,
+  /** The machine it is of. */
   host: z.string().min(1),
+  /** Which rules look at it, as Sigma says it. */
   logsources: z.array(logSourceSchema),
   category: eventCategorySchema,
+  /** What happened, such as `ssh_login`. */
   action: z.string().min(1),
+  /** Whether it was done. */
   outcome: outcomeSchema,
   user: z.string().optional(),
+  /** Where it came from. */
   srcIp: ipAddressSchema.optional(),
   srcPort: z.number().int().min(0).max(65535).optional(),
+  /** The line, as it was written. */
   message: z.string().max(MAX_MESSAGE_LENGTH),
+  /** Everything that was read in it, by the names that the rules use. */
   fields: z.record(z.string(), fieldValueSchema),
 });
 export type NormalizedEvent = z.infer<typeof normalizedEventSchema>;

@@ -425,7 +425,9 @@ describe('the page of the exceptions', () => {
     const past = within(await screen.findByRole('list', { name: 'Terminadas y vencidas' }));
     expect(past.getByText('practicante')).toBeVisible();
     // What somebody wrote is text, whatever it looks like.
-    expect(past.getByText('<img src=x onerror=alert(1)>')).toBeVisible();
+    expect(
+      past.getByText('Mudanza de las bases de datos. <img src=x onerror=alert(1)>'),
+    ).toBeVisible();
     expect(document.querySelector('img[src="x"]')).toBeNull();
     expect(past.queryByRole('button', { name: 'Renovar' })).toBeNull();
   });

@@ -26,6 +26,7 @@ import { ErrorState } from '../../components/ui/States';
 import { StatusLine } from '../../components/ui/StatusLine';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { Can } from '../auth/access';
 import { oneTimeSecret, useRemoveConnector, useTestConnector, useUpdateConnector } from './hooks';
 
 export function ConnectorStatusLine({ status }: { status: ConnectorStatus }) {
@@ -300,51 +301,55 @@ function ConnectorCard({
       {test.error ? <ErrorState error={test.error} /> : null}
       {update.error ? <ErrorState error={update.error} /> : null}
       <Facts items={facts} />
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        <Button
-          size="sm"
-          loading={test.isPending}
-          disabled={!available}
-          aria-label={t('connectors.actions.testName', { name })}
-          onClick={() => test.mutate(connector.id)}
-        >
-          {t('connectors.actions.test')}
-        </Button>
-        <Button
-          size="sm"
-          loading={flight.busy}
-          aria-label={t(
-            connector.enabled ? 'connectors.actions.turnOffName' : 'connectors.actions.turnOnName',
-            { name },
-          )}
-          onClick={() =>
-            flight.run(() =>
-              update.mutateAsync({ id: connector.id, body: { enabled: !connector.enabled } }),
-            )
-          }
-        >
-          {t(connector.enabled ? 'connectors.actions.turnOff' : 'connectors.actions.turnOn')}
-        </Button>
-        <Button
-          size="sm"
-          disabled={!available}
-          aria-label={t('connectors.actions.secretName', { name })}
-          aria-expanded={panel === 'secret'}
-          onClick={() => setPanel(panel === 'secret' ? 'none' : 'secret')}
-        >
-          {t('connectors.actions.secret')}
-        </Button>
-        <Button
-          size="sm"
-          variant="danger"
-          className="ml-auto"
-          aria-label={t('connectors.actions.removeName', { name })}
-          aria-expanded={panel === 'remove'}
-          onClick={() => setPanel(panel === 'remove' ? 'none' : 'remove')}
-        >
-          {t('connectors.actions.remove')}
-        </Button>
-      </div>
+      <Can role="admin">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          <Button
+            size="sm"
+            loading={test.isPending}
+            disabled={!available}
+            aria-label={t('connectors.actions.testName', { name })}
+            onClick={() => test.mutate(connector.id)}
+          >
+            {t('connectors.actions.test')}
+          </Button>
+          <Button
+            size="sm"
+            loading={flight.busy}
+            aria-label={t(
+              connector.enabled
+                ? 'connectors.actions.turnOffName'
+                : 'connectors.actions.turnOnName',
+              { name },
+            )}
+            onClick={() =>
+              flight.run(() =>
+                update.mutateAsync({ id: connector.id, body: { enabled: !connector.enabled } }),
+              )
+            }
+          >
+            {t(connector.enabled ? 'connectors.actions.turnOff' : 'connectors.actions.turnOn')}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!available}
+            aria-label={t('connectors.actions.secretName', { name })}
+            aria-expanded={panel === 'secret'}
+            onClick={() => setPanel(panel === 'secret' ? 'none' : 'secret')}
+          >
+            {t('connectors.actions.secret')}
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            className="ml-auto"
+            aria-label={t('connectors.actions.removeName', { name })}
+            aria-expanded={panel === 'remove'}
+            onClick={() => setPanel(panel === 'remove' ? 'none' : 'remove')}
+          >
+            {t('connectors.actions.remove')}
+          </Button>
+        </div>
+      </Can>
       {panel === 'secret' ? (
         <ReplaceSecret connector={connector} onDone={() => setPanel('none')} />
       ) : null}
@@ -372,18 +377,20 @@ function UnreadableCard({ connector }: { connector: UnreadableConnector }) {
         status={<StatusLine tone="warn">{t('connectors.unreadable.status')}</StatusLine>}
       />
       <p className="max-w-prose text-fg">{t('connectors.unreadable.explain')}</p>
-      <div className="flex border-t border-line pt-3">
-        <Button
-          size="sm"
-          variant="danger"
-          className="ml-auto"
-          aria-label={t('connectors.actions.removeName', { name })}
-          aria-expanded={removing}
-          onClick={() => setRemoving(!removing)}
-        >
-          {t('connectors.actions.remove')}
-        </Button>
-      </div>
+      <Can role="admin">
+        <div className="flex border-t border-line pt-3">
+          <Button
+            size="sm"
+            variant="danger"
+            className="ml-auto"
+            aria-label={t('connectors.actions.removeName', { name })}
+            aria-expanded={removing}
+            onClick={() => setRemoving(!removing)}
+          >
+            {t('connectors.actions.remove')}
+          </Button>
+        </div>
+      </Can>
       {removing ? <ConfirmRemove connector={connector} onDone={() => setRemoving(false)} /> : null}
     </article>
   );

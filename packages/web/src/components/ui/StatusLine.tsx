@@ -22,7 +22,8 @@ export function StatusLine({ tone, children }: { tone: StatusTone; children: Rea
           className={clsx('size-4 shrink-0 animate-spin text-muted')}
         />
       )}
-      <span className={tone === 'warn' ? 'text-warn' : undefined}>{children}</span>
+      {/* In a row of a table the words are on its line, and not the foot of the shape. */}
+      <span className={clsx('self-baseline', tone === 'warn' && 'text-warn')}>{children}</span>
     </span>
   );
 }

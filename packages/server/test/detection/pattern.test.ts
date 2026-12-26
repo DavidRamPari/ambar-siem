@@ -103,6 +103,70 @@ describe('compilePattern', () => {
     }
   });
 
+  it('agrees with it too on long values that have the same text again and again', () => {
+    // Where a segment with `?` is looked for with one bit for each of its places.
+    let seed = 11;
+    const next = (below: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % below;
+    };
+    const part = (): PatternToken => {
+      const r = next(8);
+      return r === 0 ? one : r === 1 ? dash : text('ab-'[next(3)] ?? 'a');
+    };
+    let found = 0;
+    for (let round = 0; round < 1500; round += 1) {
+      // Segments of one, two and three numbers of bits.
+      const segments = Array.from({ length: 1 + next(3) }, () =>
+        Array.from({ length: 1 + next([4, 30, 40, 70][next(4)] ?? 4) }, part),
+      );
+      const tokens = segments.flatMap((segment, i) => (i === 0 ? segment : [any, ...segment]));
+      if (next(2) === 0) tokens.unshift(any);
+      if (next(2) === 0) tokens.push(any);
+      const source = tokens
+        .map((t) =>
+          t.kind === 'any' ? '.*' : t.kind === 'one' ? '.' : t.kind === 'dash' ? '[-/]' : t.text,
+        )
+        .join('')
+        .replaceAll('-', '\\-')
+        .replaceAll('[\\-/]', '[-/]');
+      const reference = new RegExp(`^${source}$`, 's');
+      for (let i = 0; i < 4; i += 1) {
+        // Mostly one letter, so that a short anchor is nearly everywhere.
+        const letters = ['a', 'a', 'a', 'a', 'b', '-', '/'].slice(0, 2 + next(6));
+        const value = Array.from({ length: next(300) }, () => letters[next(letters.length)]).join(
+          '',
+        );
+        const matched = compilePattern(tokens)(value);
+        expect(matched, `${source} on ${value}`).toBe(reference.test(value));
+        if (matched) found += 1;
+      }
+    }
+    expect(found).toBeGreaterThan(300);
+  });
+
+  /**
+   * `*a?a?…b*` was tried at each of the 8,192 places where `a` is, for the 1,025 characters of
+   * the segment: 45 ms with a longer one, and seconds for a list of them in a rule.
+   */
+  it('reads a value once for a segment, however many times its anchor is there', () => {
+    const matcher = glob(`*${'a?'.repeat(512)}b*`);
+    const value = 'a'.repeat(8192);
+    const real = Object.getOwnPropertyDescriptor(String.prototype, 'charCodeAt');
+    const charCodeAt = real?.value as (this: string, index: number) => number;
+    let read = 0;
+    String.prototype.charCodeAt = function counted(this: string, index: number): number {
+      read += 1;
+      return charCodeAt.call(this, index);
+    };
+    try {
+      expect(matcher(value)).toBe(false);
+    } finally {
+      if (real) Object.defineProperty(String.prototype, 'charCodeAt', real);
+    }
+    expect(read).toBeLessThan(4 * value.length);
+  });
+
   it('stays fast on long values with many segments', () => {
     const value = 'a'.repeat(8192);
     const started = performance.now();

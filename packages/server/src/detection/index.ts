@@ -8,7 +8,7 @@
  * pipeline that never sees an event costs nothing.
  */
 import { resolve } from 'node:path';
-import type { AttackIndex } from '@centinela/shared';
+import type { AttackIndex, RuleMeta } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import { createEngine, type DetectionEngine } from './engine.js';
 import { readRuleSources, readSigmaCommit } from './rules/loader.js';
@@ -66,4 +66,14 @@ export function createDetector(options: DetectorOptions): DetectionEngine {
     setExceptions: (list, countedFrom) => get().setExceptions(list, countedFrom),
     takeLeftOut: () => get().takeLeftOut(),
   };
+}
+
+/** An engine of its own with some of the Sigma rules of a rule set, and without correlations. */
+export function engineOf(ruleSet: RuleSet, wanted: (rule: RuleMeta) => boolean): DetectionEngine {
+  const sources = ruleSet.rules.flatMap(({ meta, source }) =>
+    meta.type === 'sigma' && meta.supported && wanted(meta)
+      ? [{ relPath: meta.path.replace(/^rules\//, ''), text: source }]
+      : [],
+  );
+  return createEngine(buildRuleSet(sources, ruleSet.options));
 }

@@ -10,7 +10,7 @@ import {
   type RuleMeta,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
-import { recordAudit } from './auth/audit.js';
+import { recordAudit, type Asker } from './auth/audit.js';
 import { readWanted } from './db/hunt-events.js';
 import {
   endHunts,
@@ -32,22 +32,22 @@ const NOTE_INTERVAL_MS = 500;
 /** Matches are counted by hours up to a period this long, and by days past it. */
 const BY_HOURS_MS = 3 * 24 * 60 * 60 * 1000;
 
-export interface HuntRequest {
+export interface HuntRequest extends Asker {
   ruleId: string;
   from: Date;
   to: Date;
   /** Minutes the clock of whoever asks is ahead of UTC. */
   utcOffset: number;
-  /** Who asks for it, and from which address. */
-  actor: string;
-  ip: string | null;
 }
 
 export interface Hunts {
   /** `unknown` when the engine has no such rule or cannot run it; `busy` when one is running. */
   start(request: HuntRequest): Promise<'started' | 'unknown' | 'busy'>;
-  /** Settles once what the hunt found is written down; false when it was not running. */
-  stop(ruleId: string): Promise<boolean>;
+  /**
+   * Settles once what the hunt found is written down, and with it who stopped it, if somebody
+   * did; false when it was not running.
+   */
+  stop(ruleId: string, by?: Asker): Promise<boolean>;
   /** Ends, once, the hunts that a server left running when it closed. `start` does it too. */
   recover(): Promise<void>;
   /** Stops the one that is running. */
@@ -138,7 +138,9 @@ class Findings {
 }
 
 export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions): Hunts {
-  let running: { ruleId: string; stopping: AbortController; ended: Promise<void> } | undefined;
+  let running:
+    | { ruleId: string; stopping: AbortController; stoppedBy?: Asker; ended: Promise<void> }
+    | undefined;
   /** One is being written down; nobody else can begin meanwhile. */
   let starting = false;
   let recovered: Promise<void> | undefined;
@@ -159,7 +161,12 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
     utcOffset,
   });
 
-  async function run(request: HuntRequest, plan: HuntPlan, signal: AbortSignal): Promise<void> {
+  async function run(
+    request: HuntRequest,
+    title: string,
+    plan: HuntPlan,
+    signal: AbortSignal,
+  ): Promise<void> {
     const { ruleId, from, to } = request;
     const started = performance.now();
     const findings = new Findings(request, stepsOf(request));
@@ -204,7 +211,13 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
       if (state === 'failed') log.error({ err, rule: ruleId }, 'a hunt failed');
     }
     const progress = findings.now();
-    await writeHunt(pool, ruleId, progress, state);
+    const by = running?.stoppedBy;
+    await withTransaction(pool, async (client) => {
+      await writeHunt(client, ruleId, progress, state);
+      // One that ended before it could be stopped was not.
+      if (state !== 'stopped' || by === undefined) return;
+      await recordAudit(client, { ...by, action: 'hunt.stop', target: ruleId, details: { title } });
+    });
     const { events, matches } = progress;
     const ms = Math.round(performance.now() - started);
     log.info({ rule: ruleId, state, events, matches, ms }, 'a hunt ended');
@@ -213,11 +226,17 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
   /** Writes a hunt down as running, with who asked for it. */
   const write = (request: HuntRequest, rule: RuleMeta) =>
     withTransaction(pool, async (client) => {
-      const { from, to, actor, ip } = request;
+      const { from, to, actor, origin } = request;
       const steps = stepsOf(request);
       await writeNewHunt(client, { ruleId: rule.id, from, to, steps, startedBy: actor });
       const details = { title: rule.title, from: from.toISOString(), to: to.toISOString() };
-      await recordAudit(client, { actor, action: 'hunt.start', target: rule.id, ip, details });
+      await recordAudit(client, {
+        actor,
+        origin,
+        action: 'hunt.start',
+        target: rule.id,
+        details,
+      });
     });
 
   return {
@@ -236,7 +255,7 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
         starting = false;
       }
       const stopping = new AbortController();
-      const ended = run(request, plan, stopping.signal)
+      const ended = run(request, rule.title, plan, stopping.signal)
         .catch((err: unknown) => {
           log.error({ err, rule: rule.id }, 'what a hunt found could not be written down');
         })
@@ -247,9 +266,10 @@ export function createHunts({ pool, ruleSet, exceptionsOf, log }: HuntsOptions):
       return 'started';
     },
 
-    async stop(ruleId) {
+    async stop(ruleId, by) {
       if (running?.ruleId.toLowerCase() !== ruleId.toLowerCase()) return false;
       const { stopping, ended } = running;
+      if (by !== undefined) running.stoppedBy ??= by;
       stopping.abort();
       await ended;
       return true;

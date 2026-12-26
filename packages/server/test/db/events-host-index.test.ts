@@ -43,7 +43,8 @@ describe('searching events by host, source or action', () => {
     const { pool, statements } = recordStatements(db.pool);
     const range = { from: new Date(START_MS), to: new Date(START_MS + EVENTS * 1000) };
     const page = await listEvents(pool, { ...range, ...conditions, limit: 50 });
-    const [statement] = statements;
+    // The first ones say which way is shorter, and the last gives the whole answer (S20-13).
+    const statement = statements.at(-1);
     const { rows } = await db.pool.query<{ 'QUERY PLAN': unknown }>(
       `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${statement?.text ?? ''}`,
       statement?.values,

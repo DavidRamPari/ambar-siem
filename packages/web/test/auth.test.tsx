@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { ApiError, apiRequest, onUnauthorized } from '../src/api/client';
-import { actionKey, formatDetails } from '../src/features/auth/audit-format';
+import { actionKey, formatDetails, keyOf } from '../src/features/auth/audit-format';
 import { MOCK_PASSWORD, MOCK_USERNAME, audit } from '../src/features/auth/mocks';
 import { loginPath, safeNextPath } from '../src/features/auth/next-path';
 import { SOURCE_URL } from '../src/lib/links';
@@ -227,6 +227,28 @@ describe('sign-in flow', () => {
     );
   });
 
+  it('tells a server that is busy from a database that does not answer (S46)', async () => {
+    const user = userEvent.setup();
+    let errors: { path: string; message: string }[] = [];
+    server.use(
+      http.post('/api/auth/login', () =>
+        HttpResponse.json(
+          { type: 'about:blank', title: 'Service Unavailable', status: 503, errors },
+          { status: 503, headers: { 'Retry-After': '10' } },
+        ),
+      ),
+    );
+    renderApp({ path: '/login', language: 'en', auth: 'signed-out' });
+    await user.type(await screen.findByLabelText('User name'), 'admin');
+    await user.type(screen.getByLabelText('Password'), 'a password');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Sign-in is busy. Try again in a moment.')).toBeInTheDocument();
+    errors = [{ path: 'database', message: 'cannot be used now' }];
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    const alert = await screen.findByText('The database does not answer');
+    expect(alert.closest('[role=alert]')).toHaveTextContent('try again in 10 seconds');
+  });
+
   it('ignores a ?next= that leaves the dashboard', async () => {
     const user = userEvent.setup();
     const { router } = renderApp({
@@ -434,9 +456,19 @@ describe('security page', () => {
   });
 
   it('formats details and action keys', () => {
-    expect(formatDetails({ status: 'closed', updated: ['a', 'b'], note: null })).toBe(
-      'status=closed updated=["a","b"] note=null',
-    );
+    const entry = {
+      id: '01930f6e-8a4b-7c2d-9e1f-000000000001',
+      at: '2026-12-25T08:00:00.000Z',
+      actor: 'ana',
+      action: 'alert.triage',
+      target: null,
+      ip: null,
+      details: { status: 'closed', updated: ['a', 'b'], note: null },
+    };
+    expect(formatDetails(entry)).toBe('status=closed updated=["a","b"] note=null');
+    // The key of a program is said beside whose it is (S41).
+    const byKey = { ...entry, details: { status: 'closed', key: 'Weekly report' } };
+    expect([formatDetails(byKey), keyOf(byKey)]).toEqual(['status=closed', 'Weekly report']);
     expect(actionKey('auth.login_failed')).toBe('auth_login_failed');
   });
 

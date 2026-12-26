@@ -9,15 +9,14 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/client';
-import { HealthBadge } from '../components/ui/HealthBadge';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { useToasts } from '../components/ui/toast-context';
 import { authKeys, useLogout, useSession } from '../features/auth/hooks';
-import { useHosts } from '../features/hosts/hooks';
+import { SystemStatus } from '../features/health/SystemStatus';
 import { LiveIndicator } from '../features/live/LiveIndicator';
 import { useSingleFlight } from '../lib/single-flight';
-import { NAV_GROUPS, type NavItem } from './nav-items';
+import { NAV_GROUPS, useOwnGroups, type NavItem } from './nav-items';
 
 /** The count on Alerts: a pill in amber, read as "19 new". */
 export function CountPill({ count, className }: { count: number; className?: string }) {
@@ -46,7 +45,7 @@ export function RailLink({ item, count }: { item: NavItem; count?: number }) {
       end={item.to === '/'}
       className={({ isActive }) =>
         clsx(
-          'relative flex h-[34px] items-center gap-2.5 rounded-control px-2.5 transition-colors duration-100',
+          'relative flex h-[34px] items-center gap-2.5 [@media(max-height:960px)]:h-[30px] rounded-control px-2.5 transition-colors duration-100',
           isActive
             ? 'bg-hover font-bold text-fg before:absolute before:inset-y-[7px] before:-left-2.5 before:w-[3px] before:rounded-r-sm before:bg-accent-edge'
             : 'text-muted hover:bg-hover hover:text-fg active:bg-pressed',
@@ -62,9 +61,10 @@ export function RailLink({ item, count }: { item: NavItem; count?: number }) {
 
 export function RailNav({ newAlerts }: { newAlerts: number | undefined }) {
   const { t } = useTranslation();
+  const groups = useOwnGroups(NAV_GROUPS);
   return (
     <nav aria-label={t('app.mainNavigation')} className="px-2.5">
-      {NAV_GROUPS.map((group) => (
+      {groups.map((group) => (
         <NavGroup key={group.key} title={t(`nav.groups.${group.key}`)}>
           {group.items.map((item) => (
             <li key={item.key}>
@@ -91,20 +91,6 @@ function NavGroup({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Hosts that went quiet, linked to Hosts; nothing when every host sends. */
-export function SilentHosts() {
-  const { t } = useTranslation();
-  const hosts = useHosts();
-  const silent = hosts.data?.items.filter((host) => host.status === 'silent').length ?? 0;
-  if (silent === 0) return null;
-  return (
-    <Link to="/hosts" className="inline-flex items-center gap-2 text-small text-fg hover:underline">
-      <span aria-hidden="true" className="mx-1 size-2 shrink-0 rounded-full bg-danger" />
-      {t('app.silentHosts', { count: silent })}
-    </Link>
-  );
-}
-
 /** System status, preferences and account: the side bar's foot and the phone's "More". */
 export function RailFoot({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -112,8 +98,7 @@ export function RailFoot({ className }: { className?: string }) {
     <div className={clsx('flex flex-col gap-3', className)}>
       <FootGroup title={t('app.groups.system')}>
         <LiveIndicator />
-        <HealthBadge />
-        <SilentHosts />
+        <SystemStatus />
       </FootGroup>
       <FootGroup title={t('app.groups.display')}>
         <div className="flex flex-wrap gap-2">
@@ -138,7 +123,7 @@ function FootGroup({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-/** "Signed in as admin" and the sign-out button, on one line. */
+/** "Signed in as ana", which opens one's own account, and the sign-out button, on one line. */
 export function AccountLine() {
   const { t } = useTranslation();
   const session = useSession();
@@ -157,9 +142,15 @@ export function AccountLine() {
   if (!session.data) return null;
   return (
     <section aria-label={t('app.groups.account')} className="flex items-center gap-2 text-small">
-      <p className="min-w-0 flex-1">
-        <span className="text-muted">{t('auth.session.signedInAs')} </span>
-        <span className="font-bold break-all text-fg">{session.data.username}</span>
+      <p className="flex min-w-0 flex-1 flex-wrap gap-x-1">
+        <span className="text-muted">{t('auth.session.signedInAs')}</span>{' '}
+        <Link
+          to="/account"
+          title={t('auth.session.account')}
+          className="max-w-full truncate font-bold text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg"
+        >
+          {session.data.username}
+        </Link>
       </p>
       <button
         type="button"

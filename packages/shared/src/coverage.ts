@@ -16,6 +16,8 @@ export const FEEDS = [
   'web_access',
   'fortigate',
   'm365',
+  /** Not a log: the lists of threat indicators that events are compared with (S27). */
+  'threat_lists',
 ] as const;
 export const feedSchema = z.enum(FEEDS);
 export type Feed = z.infer<typeof feedSchema>;

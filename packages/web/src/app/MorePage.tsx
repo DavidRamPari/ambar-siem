@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { PageHeader } from '../components/ui/PageHeader';
 import { useDocumentTitle } from '../lib/document-title';
-import { MORE_GROUPS } from './nav-items';
+import { MORE_GROUPS, useOwnGroups } from './nav-items';
 import { RailFoot } from './navigation';
 
 /**
@@ -14,11 +14,12 @@ import { RailFoot } from './navigation';
 export default function MorePage() {
   const { t } = useTranslation();
   useDocumentTitle(t('nav.more'));
+  const groups = useOwnGroups(MORE_GROUPS);
   return (
     <section>
       <PageHeader title={t('nav.more')} />
       <div className="flex flex-col gap-6">
-        {MORE_GROUPS.map((group) => (
+        {groups.map((group) => (
           <section key={group.key} aria-labelledby={`more-${group.key}`}>
             <h2 id={`more-${group.key}`} className="mb-2 text-lead font-bold text-fg">
               {t(`nav.groups.${group.key}`)}

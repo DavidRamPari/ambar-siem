@@ -3,7 +3,7 @@
  * connect for it to arrive. A rule for any other logsource can never match here, so this decides
  * which rules of SigmaHQ are taken (S31) and what a rule without logs is waiting for (S29).
  */
-import type { Feed, LogSource } from '@centinela/shared';
+import { THREAT_INDICATOR_CATEGORY, type Feed, type LogSource } from '@centinela/shared';
 import type { FortigateKind } from './fortigate/index.js';
 import { classify, DEFENDER_THREAT_IDS } from './windows/classify.js';
 import { DEFENDER_CHANNEL, knownServices, SECURITY_CHANNEL } from './windows/channels.js';
@@ -71,6 +71,7 @@ export function feedOf(logsources: readonly LogSource[]): Feed | null {
         return product;
       case undefined:
         if (category === 'webserver') return 'web_access';
+        if (category === THREAT_INDICATOR_CATEGORY) return 'threat_lists';
         break;
     }
   }
@@ -118,6 +119,8 @@ function all(): readonly Given[] {
       ...windows(),
       ...FORTIGATE_LOGS.map(fortigateLogsources),
       m365Logsources(),
+      // Any event, when it has something of a list (S27).
+      [{ category: THREAT_INDICATOR_CATEGORY }],
     ];
     const byKey = new Map<string, Given>();
     for (const logsources of events) {

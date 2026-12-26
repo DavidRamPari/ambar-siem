@@ -1,0 +1,72 @@
+{
+  "rule": {
+    "id": "cb90ae8a-dbb1-486d-8bee-b125b86ba27b",
+    "title": "Many failed Microsoft 365 sign-ins for one account",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/m365_bruteforce.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una cuenta de Microsoft 365 tuvo diez inicios de sesión fallidos o más en diez minutos, desde una o muchas direcciones.",
+      "what_it_detects": "Una correlación event_count sobre centinela-m365-signin-failure, agrupada por user.name y host.name (el conector). Cuenta por cuenta y no por dirección, porque los ataques a la nube usan muchas a la vez. Las mayúsculas del nombre no importan.",
+      "why_it_matters": "Alguien prueba contraseñas contra esa cuenta (MITRE ATT&CK T1110.001). Si acierta y no hay segundo factor, entra al correo, a los archivos y a lo demás a lo que llega esa persona.",
+      "triage_steps": [
+        "Vea cuántas direcciones distintas hay en los eventos y de qué países son. Una sola, de la oficina o de la casa del usuario, suele ser un equipo con la contraseña vieja.",
+        "Mire si los fallos llegan cada pocos segundos, como los de un programa.",
+        "Lea el motivo en ErrorNumber o LogonError: contraseña equivocada, cuenta bloqueada o cuenta que no existe.",
+        "Busque un inicio de sesión correcto de la misma cuenta después de los fallos. Si llega en los 30 minutos siguientes, otra alerta lo dice.",
+        "Busque otras cuentas que fallen desde las mismas direcciones.",
+        "Pregunte al usuario si cambió su contraseña hoy."
+      ],
+      "false_positives": [
+        "Un teléfono o un programa de correo que sigue con la contraseña anterior.",
+        "Un usuario que no recuerda la contraseña nueva."
+      ],
+      "response_steps": [
+        "Si el origen es un equipo del usuario, corrija la contraseña que tiene guardada.",
+        "Si viene de fuera, compruebe que la cuenta tiene segundo factor, y cambie la contraseña si es débil o la usó en otro sitio.",
+        "Bloquee en el acceso condicional las direcciones, o los países desde los que nadie trabaja.",
+        "Si atacan muchas cuentas, avise a los usuarios y vigile sus inicios de sesión los días siguientes."
+      ],
+      "severity_rationale": "Nivel alto: diez fallos en diez minutos pocas veces son una persona. No es crítico porque todavía nadie entró."
+    },
+    "en": {
+      "summary": "A Microsoft 365 account had ten or more failed sign-ins in ten minutes, from one address or from many.",
+      "what_it_detects": "An event_count correlation over centinela-m365-signin-failure, grouped by user.name and host.name (the connector). It counts by account and not by address, because attacks on the cloud use many at once. The capitals of the name do not matter.",
+      "why_it_matters": "Somebody is guessing passwords for that account (MITRE ATT&CK T1110.001). If they get it right and there is no second factor, they reach the mail, the files and whatever else that person can reach.",
+      "triage_steps": [
+        "See how many different addresses the events have and from which countries. A single one, from the office or the home of the user, is often a device with the old password.",
+        "See whether the failures come every few seconds, like those of a program.",
+        "Read the reason in ErrorNumber or LogonError: a wrong password, a locked account or an account that does not exist.",
+        "Look for a successful sign-in of the same account after the failures. If it comes in the next 30 minutes, another alert says so.",
+        "Look for other accounts that fail from the same addresses.",
+        "Ask the user whether they changed their password today."
+      ],
+      "false_positives": [
+        "A phone or a mail client that goes on with the previous password.",
+        "A user who does not remember the new password."
+      ],
+      "response_steps": [
+        "If it comes from a device of the user, correct the password that it has saved.",
+        "If it comes from outside, check that the account has a second factor, and change the password if it is weak or was used somewhere else.",
+        "Block in conditional access the addresses, or the countries that nobody works from.",
+        "If many accounts are attacked, warn the users and watch their sign-ins in the next days."
+      ],
+      "severity_rationale": "High: ten failures in ten minutes are seldom a person. It is not critical because nobody has got in yet."
+    }
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

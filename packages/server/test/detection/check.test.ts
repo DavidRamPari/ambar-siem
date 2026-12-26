@@ -1,10 +1,9 @@
-import type { RuleProblem } from '@centinela/shared';
+import { MAX_RULE_LENGTH, THREAT_FIELDS, type RuleProblem } from '@centinela/shared';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkRule, fieldsFor, logsourceIn } from '../../src/detection/check.js';
-import { loadRuleSet, type RuleSet } from '../../src/detection/index.js';
-import { OWN_FOLDER } from '../../src/detection/rules/meta.js';
-import { addRules } from '../../src/detection/rules/ruleset.js';
+import { addRules, loadRuleSet, type RuleSet } from '../../src/detection/index.js';
 import { repoRoot } from '../../src/paths.js';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -185,7 +184,7 @@ describe('checking a rule', () => {
       put("contains: ' -enc '", "re: '(?=x)'"),
       'regex',
       16,
-      'invalid perl operator: (?=',
+      '(?=x)',
       null,
     ],
     [
@@ -264,6 +263,25 @@ describe('checking a rule', () => {
     expect(problems(GOOD, OTHER).map(short)).toEqual([['id-changed', 2, OTHER, null]]);
   });
 
+  it('does not take the id of another rule for its name, nor a name for its id', () => {
+    // A correlation that names a rule by its id would count this one in its place.
+    const other = ruleSet.rule(OTHER)?.meta.title ?? null;
+    const named = put('status: experimental', `name: ${OTHER}`);
+    expect(problems(named).map(short)).toEqual([['name-taken', 3, other, null]]);
+    // Its own id is a name like any other.
+    expect(problems(put('status: experimental', `name: ${ID}`))).toEqual([]);
+    expect(problems(put(ID, OTHER, named), OTHER)).toEqual([]);
+    // The other way round: an id that is how somebody already called a rule.
+    const called = '22222222-2222-4222-8222-222222222222';
+    const first = {
+      relPath: `own/${ID}.yml`,
+      text: put('status: experimental', `name: ${called}`),
+    };
+    const withIt = addRules(ruleSet, [first]);
+    const taken = checkRule(put(ID, called), { ruleSet: withIt }).problems;
+    expect(taken.map(short)).toEqual([['id-taken', 2, 'Encoded PowerShell', null]]);
+  });
+
   it('knows what a part of a date can be', () => {
     const text = put("CommandLine|contains: ' -enc '", 'UtcTime|hour: 24');
     expect(problems(text).map(({ code, detail }) => [code, detail])).toContainEqual([
@@ -280,52 +298,36 @@ describe('checking a rule', () => {
       return problems(text).map(({ code, line }) => [code, line]);
     };
 
-    it.each(['(ab){1,1000}x', '(\\w+ ){1,1000}x', '.{1,1000}x', 'x.{1,200}y', '\\pL{1,900}'])(
-      'with one that counts for long: %s',
+    it.each(['(a?b?c?d?){1,250}', `x${'a?'.repeat(400)}`])(
+      'with one that nobody would write: %s',
       (expression) => {
         expect(withExpressions(expression)).toEqual(TOO_MUCH);
       },
     );
 
     it('with several that are not, each on its own', () => {
-      expect(withExpressions('x.{1,60}y')).toEqual([]);
-      expect(withExpressions('x.{1,60}y', 'y.{1,60}z')).toEqual(TOO_MUCH);
+      const [one, other] = ['(?:a|b|ab){1,300}x', '(?:a|b|ab){1,300}y'];
+      expect(withExpressions(one)).toEqual([]);
+      expect(withExpressions(one, other)).toEqual(TOO_MUCH);
     });
 
-    it('with one that is longer than anybody writes', () => {
-      expect(withExpressions(`^${'a'.repeat(4_000)}`)).toEqual([]);
-      expect(withExpressions(`^${'a'.repeat(4_001)}`)).toEqual(TOO_MUCH);
-      expect(withExpressions('('.repeat(20_000))).toEqual(TOO_MUCH);
-    });
-
-    it('once, however many there are, and compiles none of them', () => {
+    it('once, however many there are, and compiles no more of them', () => {
       const many = Array.from({ length: 1_700 }, (_, i) => `\\w{1,900}b${i}`);
       expect(withExpressions(...many)).toEqual(TOO_MUCH);
     });
 
-    it('unless the rule that it is made from has them', () => {
-      const original = ruleSet.rules.find(({ meta }) =>
-        meta.path.endsWith('posh_ps_copy_item_system_directory.yml'),
-      );
-      const { source = '', meta } = original ?? {};
-      const mine = source.replace(meta?.id ?? '', ID);
-      const isTooMuch = (text: string) => problems(text).some(({ code }) => code === 'too-much');
-      expect(isTooMuch(mine)).toBe(true);
-      const related = `related:\n    - id: ${meta?.id}\n      type: derived\n`;
-      expect(isTooMuch(mine.replace(/^status:/m, `${related}status:`))).toBe(false);
-      // What is new in it counts as in any other.
-      const more = mine.replace(/^status:/m, `${related}status:`).replace('.{2,128}', '.{2,129}');
-      expect(isTooMuch(more)).toBe(true);
+    it('with those that keep megabytes and ask for little', () => {
+      // A class of characters that are not next to each other: 110 bytes for each, and no work.
+      const scattered = (length: number) =>
+        `[${Array.from({ length }, (_, i) => String.fromCodePoint(0x4e00 + 2 * i)).join('')}]`;
+      expect(withExpressions(scattered(25_000))).toEqual(TOO_MUCH);
+      expect(withExpressions(scattered(6_000))).toEqual([]);
+      expect(withExpressions(scattered(6_000), `${scattered(6_000)}x`)).toEqual(TOO_MUCH);
     });
 
-    it('unless it already costs so much, and no more', () => {
-      const own = put("contains: ' -enc '", "re: 'x.{1,120}y'");
-      const rules = addRules(ruleSet, [{ relPath: `${OWN_FOLDER}${ID}.yml`, text: own }]);
-      const said = (text: string) =>
-        checkRule(text, { ruleSet: rules, id: ID }).problems.map(({ code }) => code);
-      expect(said(own.replace('level: high', 'level: low'))).toEqual([]);
-      expect(said(own.replace('x.{1,120}y', 'xx.{1,119}y'))).toEqual([]);
-      expect(said(own.replace('x.{1,120}y', 'x.{1,121}y'))).toEqual(['too-much']);
+    it('and not with what counts for long', () => {
+      const long = ['(ab){1,1000}x', '(\\w+ ){1,1000}x', '.{1,1000}x', 'x.{1,200}y', '\\pL{1,900}'];
+      expect(withExpressions(...long)).toEqual([]);
     });
   });
 
@@ -336,6 +338,26 @@ describe('checking a rule', () => {
     ]);
     const aliases = `a: &a [x, x]\nb: &b [*a, *a]\nc: &c [*b, *b]\n${GOOD}`;
     expect(() => problems(aliases)).not.toThrow();
+  });
+
+  it('counts what a text says once its aliases are read, and not its characters', () => {
+    // A list that 99 fields refer to: 46,000 characters and 891,000 values. It took 10 s and
+    // 1.8 GB to check, and it could be kept.
+    const list = Array.from({ length: 9_000 }, (_, i) => `v${i.toString(36)}`).join(',');
+    const fields = Array.from({ length: 99 }, (_, i) => `        f${i}|contains: *v`).join('\n');
+    const text = put(
+      "        CommandLine|contains: ' -enc '",
+      `        a|contains: &v [${list}]\n${fields}`,
+    );
+    expect(text.length).toBeLessThan(MAX_RULE_LENGTH);
+    expect(problems(text).map(short)).toEqual([['too-much', null, null, null]]);
+    // An alias for what two fields look for is as it was.
+    const few = put(
+      "        CommandLine|contains: ' -enc '",
+      '        CommandLine|contains: &v [one, two]\n        ParentCommandLine|contains: *v',
+    );
+    expect(problems(few).filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(checkRule(few, { ruleSet }).loaded).not.toBeNull();
   });
 
   describe('of a correlation', () => {
@@ -414,5 +436,20 @@ describe('the logs of a rule', () => {
     expect(fields.slice(0, 2)).toEqual(['CommandLine', 'Image']);
     expect(new Set(fields.map((field) => field.toLowerCase())).size).toBe(fields.length);
     expect(fieldsFor(ruleSet, { product: 'no-such-thing' })).toEqual([]);
+  });
+
+  it('have what the lists of threats write in the events, before one has ever arrived', () => {
+    const ruleSet = loadRuleSet(join(repoRoot, 'rules'));
+    const fields = fieldsFor(ruleSet, { category: 'threat_indicator' });
+    expect(fields).toEqual(expect.arrayContaining(Object.values(THREAT_FIELDS)));
+    expect(new Set(fields).size).toBe(fields.length);
+    // The example of the guide is right as it is written there.
+    const guide = readFileSync(join(repoRoot, 'docs', 'DETECTION.md'), 'utf8');
+    const [, example = ''] = /```yaml\n(title: Web request from an address of my list.*?)```/s.exec(
+      guide,
+    ) ?? [''];
+    const { problems, loaded } = checkRule(example, { ruleSet });
+    expect(problems).toEqual([]);
+    expect(loaded?.record.meta.logsource).toEqual({ category: 'threat_indicator' });
   });
 });

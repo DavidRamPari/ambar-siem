@@ -58,7 +58,8 @@ flowchart LR
 ```text
 centinela/
   CLAUDE.md                    instructions for Claude sessions
-  docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY
+  docs/                        ROADMAP, PLAN, ARCHITECTURE, DECISIONS, DETECTION, THREAT_MODEL, SECURITY, INSTALL, GUIDE
+    api/  openapi.json         the reference of the API, written by `npm run api:reference` (S47)
   data/mitre-attack/           compact ATT&CK tactics and techniques (from mitre/cti)
   rules/
     sigma/                     vendored SigmaHQ subset (DRL 1.1) + regression samples, written by `npm run rules:update` (S31)
@@ -84,12 +85,20 @@ centinela/
         monitors/              checks on Centinela's own inputs, raising system alerts (S14)
         captures/              the capture sanitizer, npm run captures:sanitize (S14)
         connectors/            sources Centinela polls: scheduler, sealed credentials, m365/ (S17)
+        records/               the chain that says whether somebody changed what was done (S41)
+        notify/                messages to the destinations of the notifications (S34)
+        reports/               the report of a case, its evidence and the summary of a week (S35)
+        response/              the steps of the guides, and what a person approved (S36)
+        summary/               the summary of a case that an AI writes (S37)
+        health/                how the server itself is, and its metrics (S46)
     web/
       src/
         app/  pages/  features/<area>/  components/ui/  api/  i18n/  mocks/
     loggen/                    seeded demo data generator with ground truth (S1, S5)
     collector/                 syslog collector: listeners, framing, disk spool, forwarder (S16)
+  deploy/                      the installer for an organization: ambar, its Docker Compose file, the HTTPS proxy (S43, INSTALL.md) and the copies (backup.sh, S45)
   scripts/                     cloud-session-start.sh, demo helpers
+    api-reference/             the reference of the API, from the list of endpoints and the schemas (S47)
     captures/                  sanitized captures of what shippers send, and how to record one (S14)
   tools/content-pack/          Python tool using the Claude Message Batches API
 ```
@@ -111,6 +120,7 @@ export interface IngestContext {
   ack?: 'evaluated' | 'stored';                            // when the call ends (§6.2); default 'evaluated'
   acceptsHost?: (host: string) => boolean;                 // a scoped token's hosts (§9); events outside are rejected
   store?: EventStore;      // this call's own store instead of the pipeline's (S17, below); at most one batch
+  undecoded?: readonly { reason: string }[];               // lines that were lost before they came here (S46)
 }
 
 export type StreamKind = 'token' | 'upload' | 'cli' | 'collector' | 'connector';
@@ -281,6 +291,8 @@ A machine sends its logs with Fluent Bit, which Centinela configures but never i
 - One `http` output per source, since a request carries one source: `json_lines` (NDJSON) without a date key (for the journal, with the record's time under `date` as ISO 8601: an entry's time is not one of its fields, §4.8), `compress gzip`, `uri /api/ingest?source=…&host=…&ack=stored`, the token in an `Authorization` header, `tls on` with `tls.verify on` and `tls.verify_hostname on` (off by default in Fluent Bit, which then accepts a certificate issued for any name), unlimited retries (Fluent Bit retries `429` and `503` and from 5.2 waits for `Retry-After`; other `4xx` answers drop the chunk), and a filesystem buffer under a state folder, capped at 500 MB per output.
 
 The host name must match the ingest endpoint's rule (`^[A-Za-z0-9._-]{1,255}$`). The server address must be `https`, or plain `http` to `localhost`, `127.0.0.1` or `[::1]` (Fluent Bit on the same machine), because the file carries the token; it may not hold a user, password, query, fragment, whitespace, `\` or control characters, and its host and path are checked against allowlists of characters. Every value is then written as a double-quoted YAML scalar, so nothing an analyst types can start a key or a list item. The file's comments and the add-host screen show the same setup steps (`fluentBitCommands` in `packages/shared`): install from Fluent Bit's official page and verify the download as it says, create the state folder, make the file readable by administrators only, check it with `--dry-run`, run it.
+
+**The certificate of the server** (S43). `tls.verify` is never off, so a host has to know who signed it. When that is somebody that machines know, nothing is needed. When it is the authority of the installation or of the organization, `HTTPS_CA_FILE` says where its certificate is: the configuration then has `tls.ca_file`, a file in its state folder, and `POST /api/hosts` answers with the certificate and its SHA-256, which the form offers as one more step. The file is read each time that a host is added, and only what is a certificate goes out, so a private key left in it stays there. When it cannot be read nothing is stored, because the host would never send. `serverUrl` with plain `http` needs no certificate.
 
 What Centinela observes about hosts and how it notices one going quiet are in §8.3 and §7.1. Captures of what Fluent Bit really sends live in `scripts/captures/` (§13).
 
@@ -499,7 +511,9 @@ Combined format: `$remote_addr - $remote_user [$time_local] "$request" $status $
 - `action`: `http_request`, or `http_malformed` when the request line is not `METHOD SP target SP HTTP/x` (scanners send TLS handshakes and garbage to HTTP ports; keep them).
 - `outcome`: `success` for status < 400, `failure` for ≥ 400.
 - Sigma fields keep the raw, URL-encoded text (SigmaHQ rules list encoded variants themselves). `cs-uri-query` excludes the leading `?`. `-` means absent (omit the field).
-- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it.
+- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it. A null character in it is U+FFFD, since PostgreSQL stores none.
+- `$remote_user` is whatever the client wrote in its `Authorization: Basic` header, with its spaces and brackets: it is all that there is between the identity and the time, and the time is the first text between brackets that has the quote of the request right after it.
+- A line longer than `MAX_LINE_LENGTH` is read up to the cut and marked `log.flags: truncated`, as an event of Sysmon for Linux is (§4.7): the fields that arrived whole and what there is of the text that the cut fell in. A request without a status has `outcome: unknown`.
 
 ### 4.3 Demo data scenarios (`packages/loggen`)
 
@@ -819,25 +833,48 @@ and_expr   := not_expr ( "and" not_expr )*
 not_expr   := "not" not_expr | primary
 primary    := "(" or_expr ")" | quantifier | identifier
 quantifier := ( "1" | "any" | "all" ) "of" ( pattern | "them" )
-identifier := [A-Za-z0-9_]+
+identifier := [A-Za-z0-9_-]+
 pattern    := identifier characters plus "*" wildcards
 ```
 
-Keywords are case-insensitive. `them` means every search identifier except those starting with `_`. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
+Keywords are case-insensitive. `them` means every search identifier except those starting with `_`, and a pattern takes one of those only when it starts with `_` itself. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
 
 ### 5.5 Unsupported features
 
-Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `modifier:expand`, `condition:aggregation`, `regex:not-re2`): aggregation syntax in conditions (`| count() by …`), `near`, `timeframe` outside correlation rules, `expand`, unknown modifiers, multi-document YAML, regexes the linear-time engine cannot compile.
+Skip the rule and record `unsupportedReason` (a short code plus detail, e.g. `modifier:expand`, `condition:aggregation`, `regex:not-re2`): aggregation syntax in conditions (`| count() by …`), `near`, `timeframe` outside correlation rules, `expand`, unknown modifiers, multi-document YAML, regular expressions that are not in the syntax of RE2 or that ask for too much (§5.6).
 
-### 5.6 Regex safety and limits
+### 5.6 Regular expressions
 
-- Compile `|re` patterns with a linear-time engine (`re2-wasm`). Patterns RE2 cannot express (backreferences, lookaround) make the rule unsupported. If `re2-wasm` proves unusable, fall back to native `RegExp` with a 4,096-character input cap per field plus a static ReDoS check, and record the decision.
-- Truncate every field value to 8,192 characters before matching (`message` is already truncated at ingest).
-- Precompute lower-cased patterns at compile time; lower-case event values once per event (cache per field).
-- Run a regex only where it can match: the texts that every match of it has are read from the pattern (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from a pattern asks for nothing.
-- Translate simple wildcard patterns to `startsWith`/`endsWith`/`includes`/equality instead of regexes.
-- The memory of RE2 is 16 MB and nothing gives it back. When it is full another one is started, and the expressions are compiled again in it as they are used (`sigma/re2.ts`, S30-10).
-- Linear is not cheap. A counted repetition after something short, like `a.{1,200}b`, makes RE2 follow hundreds of places for each character. What an expression that somebody writes in the dashboard can cost is counted, and one that costs too much is refused (§5.12).
+The patterns of `|re` run on what an attacker writes. They have the syntax of RE2, which has no backreferences and no lookaround; a pattern with those makes the rule unsupported. The engine looks for them itself (S30c), so that a text costs what its length says and nothing in it can make it cost more.
+
+- **Read** (`sigma/regex-syntax.ts`). An expression becomes a tree: what comes after what, one of several, how many times. The classes are ranges of characters (`sigma/characters.ts`).
+- **Prepared** (`sigma/regex-places.ts`). With its counted repetitions written out, an expression has one place for each character that it takes. `ab{2,3}` has four: `a`, `b`, `b` and one `b` more that can be missing. What is kept of them is which ones can come after each, which ones can begin a match and which ones can end it, and for each character the places that take it.
+- **Looked for.** While a text is read there is one bit for each place, that says whether a match can be there. With each character all the bits go on to the places that come after, and those that do not take that character are put out. When one of the last places is lit there is a match. It is the automaton of Glushkov, followed in the bits of a number.
+
+What it does for each character is the same with any text: `work` in the code, some operations for each 32 places and for each jump between places that are not next to each other. An expression can ask for 4,000 at most, and so can all those of a rule that is written in the dashboard (§5.12). The rule of SigmaHQ that asks for most asks for 295.
+
+What it keeps in memory is counted too: `size`, the numbers of its tables and of the ranges of its classes. An expression can keep 60,000, and so can all those of a rule of the dashboard; those of the rule of SigmaHQ that keeps most keep 2,004. A class of 25,000 characters that are not next to each other asks for 9 and kept 2.7 MB (S25-S30 review). The scripts of Unicode have the names that RE2 has for them (`\p{Greek}`, not `\p{Grek}`), and all of them are read in one pass.
+
+The worst line of 8,192 characters that was found for each expression, on the machine where it was written, with RE2 (`re2-wasm`, the engine until S30c) and now:
+
+| Expression | Asks for | With RE2 | Now |
+| --- | ---: | ---: | ---: |
+| `whoami\|ipconfig` | 11 | 2 ms | 0.2 ms |
+| `(Copy-Item\|cpi) .{2,128} -Destination …`, of SigmaHQ | 74 | 981 ms | 0.6 ms |
+| `a.{1,200}x` | 53 | 6,058 ms | 0.5 ms |
+| `\W?\S{0,80}x` | 32 | 6,901 ms | 0.4 ms |
+| `.{1,1000}x` | 203 | 24,310 ms | 1.4 ms |
+
+With ordinary lines an expression of the rules takes 1.2 µs, and 2.3 µs with RE2.
+
+The rest is so that few expressions look at few texts:
+
+- Every field value is cut at 8,192 characters before matching (`message` is already truncated at ingest).
+- An expression looks only where it can match: the texts that every match of it has are read from its tree (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from it asks for nothing.
+- Patterns are lower-cased when they are compiled, and the values of an event once for all the rules.
+- Simple wildcard patterns are `startsWith`, `endsWith`, `includes` or an equality, and not expressions. A part with `?` is looked for where its longest run of text is and, when that is in many places where the part is not, with one bit for each of its places, so a value is read once (S25-S30 review).
+
+`test/detection/regex.test.ts` compares it with RE2 itself (S30c-02).
 
 ### 5.7 A rule over the stored events (S21)
 
@@ -924,7 +961,7 @@ A rule finds nothing when no log of the kind that it asks for arrives, and nothi
 | `web_access`, `fortigate`, `m365` | The access log of nginx and Apache, a FortiGate, Microsoft 365 |
 
 - **What is written down.** Of each event that is accepted, the logsources of the rules that it has, with its feed: `windows_sysmon windows||dns_query` (`detection/arrivals.ts`). They are kept for each stream with the last day that something like it arrived (`ingest_streams.arrivals`, §8.1), once a day each. The logsources of the event itself are not kept: a line can say that it is of any program, and the rules ask for 81.
-- **When a rule has something to look at.** Somebody who has sent anything in the last 7 days has sent a log of its kind in the last 30. Some kinds are rare, and a laptop that has been off for a week sees nothing. A correlation that counts needs one of its rules to have logs, and one that waits for all of them to match, all.
+- **When a rule has something to look at.** Somebody who has sent anything in the last 7 days has sent a log of its kind in the last 30. Some kinds are rare, and a laptop that has been off for a week sees nothing. A correlation that counts needs one of its rules to have logs, one that waits for all of them to match, all, and one that waits for some of them (`temporal` with `gte: 2`), that many.
 - **Logs that come only when something is wrong.** The rules for an antivirus look at the threats that Microsoft Defender found. They are ready when its log arrives, which has something every day, and not when it finds the first one.
 - **What it does not say.** That something arrives is not that all of it does: a configuration of Sysmon that leaves out a folder sends processes all the same.
 - **By hand.** What somebody uploads and what the command line reads counts, because the rules look at it. It is of no machine, and the page says so.
@@ -942,22 +979,9 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **What it would find** (`trials.ts`, `detection/tried.ts`). `POST /api/rules/try` runs a text that nobody has kept, and writes nothing down. It takes the events of the last days, one event, or a line that somebody pastes. With the last days it looks at an hour, then at a day and then at a week, and answers with the longest one that there was time for in four seconds. When nothing matches it shows the event that comes closest, with each thing that the rule asks for next to what the event says there. A rule can be tried before it has a title.
 
-**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its expressions go in another memory of RE2 and its field names in another table, and both go away with it. Each pause of whoever writes leaves nothing behind.
+**Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its field names go in another table, which goes away with it. Each pause of whoever writes leaves nothing behind.
 
-**What it may cost.** The rules look at texts that an attacker chooses, and nothing can stop RE2 once it looks at one. So what the expressions of a rule can cost is counted from how they are written (`sigma/regex-cost.ts`, S30b-06), before any of them is compiled. All of them together can cost 4,000, and a rule that goes over that has an error with its line.
-
-| In an expression, with its counted repetitions written out | Costs |
-| --- | ---: |
-| A character, or a class of them | 1 |
-| A class of Unicode, like `\pL` | 200 |
-| Each one of a counted repetition that is at the beginning, like `.{1,100}x` | 6 more |
-| Each one of any other, like the one of `a.{1,100}x` | 40 more |
-
-RE2 takes a time in proportion to the places of the expression that it has to follow at once. A repetition that comes after something can have begun at any of the last characters, and each of those is a place. One that is at the beginning is always in the first places of it, and RE2 remembers what it did for each number of them.
-
-Five of the 102 rules of the repository that have expressions cost more than 4,000. What a copy of one of them has from it does not count. A rule that is being changed can cost as much as it already does.
-
-The numbers come from 689 expressions at random that cost a bit less than the limit, each with seven texts of 8,192 characters, which is the most that a rule looks at. Half of them take less than 20 ms with their worst text, and one of every twenty takes some two seconds or more. With texts made for each one, `powershell.{1,97}x` takes 0.3 s, `a.{1,97}x` takes 2 s, and the worst that was found, `\W?\S{0,80}x`, takes 6 s. The slowest of the rules of SigmaHQ takes 1 s.
+**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character and keep 60,000 numbers in memory. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295. A text can say 30,000 values once its aliases are read, as many as it could write one by one: an alias of YAML is a few characters that stand for a whole list (S25-S30 review).
 
 **Keeping one.**
 
@@ -968,11 +992,34 @@ The numbers come from 689 expressions at random that cost a bit less than the li
 - Deleting a rule ends its exceptions and forgets its state and its last hunt. Its alerts stay, with the author and the licence that they had.
 - The changes go one at a time in the server. If the database stops answering right after one, the engine cannot read it: the answer is `503`, the change is stored all the same, and the pipeline reads it before its next batch.
 
-**Next to the rules of the repository.** `addRules` makes a new rule set from the one that was compiled at startup and the own rules, which takes 9 ms with one and 255 ms with the 500 that there can be. When a version of Ámbar brings a rule with the id of an own one, the own one is the one that runs. A name that two rules have is that of the repository. A rule that could run and cannot any more, because a newer version of Ámbar came with other rules, stays: the list shows it as one that does not run, and the log names it.
+**Next to the rules of the repository.** `addRules` makes a new rule set from the one that was compiled at startup and the own rules, which takes 9 ms with one and 255 ms with the 500 that there can be. What the own rules look for is in an index of their own, over that of the repository, which goes away with them. When a version of Ámbar brings a rule with the id of an own one, the own one is the one that runs. A name that two rules have is that of the repository. A rule that could run and cannot any more, because a newer version of Ámbar came with other rules, stays: the list shows it as one that does not run, and the log names it.
 
 **Correlations.** An own correlation can count what any rule finds. The rules that it refers to raise no alerts of their own only while it is on (D-010 with S30-05), because it was somebody here who decided it, and turning it off leaves everything as it was.
 
 **A copy of a rule of SigmaHQ** begins with what the DRL 1.1 asks to keep: its author, a link to it and the licence, and `related` with its id. While `related` says that it is made from that rule, taking away any of the other three is an error (`attribution`), so its alerts say whose rule it was.
+
+### 5.13 Threat indicators (S27)
+
+A list of indicators has addresses, networks, names of the internet and hashes of files (MD5, SHA-1 or SHA-256) that somebody calls dangerous (`packages/server/src/indicators/`, [decisions/S27.md](decisions/S27.md)). Every event is compared with the lists that are on, before it is stored.
+
+**What of an event is compared** (`values.ts`), in the order in which it matters: the hashes of files (`Hashes` of Sysmon without `IMPHASH`, which many files share, and `analyticscksum` and `filehash` of FortiOS), the names (`dns.question.name`, `destination.domain`, and `hostname` and `qname` of FortiOS), what a name led to (`QueryResults`), where the machine goes (`destination.ip`) and who asked (`source.ip`). An address is also in each network that has it, and a name is under each of those that it ends with.
+
+**What the event says then.** The first of those that a list has is written in the event:
+
+| Field | |
+| --- | --- |
+| `threat.indicator.value` | what the list has: `203.0.113.0/24`, `evil.example` |
+| `threat.indicator.type` | `address`, `domain` or `file` |
+| `threat.enrichments.matched.field` | the field of the event where it was |
+| `threat.feed.name` | the names of the lists that have it, with a comma between them |
+
+An event with `threat.indicator.value` also has the logsource `{ category: threat_indicator }`, when it arrives and when it is read back (`db/logsources.ts`). Only the four rules of `rules/centinela/threat/`, and those that somebody writes for that category, look at it. A log that brings fields with these names loses them.
+
+**How.** A pipeline reads the lists before its first batch, and its batches wait for that, as for the rules. `filter.ts` keeps 64 bits of a hash of each indicator in one table, 16 MB for a million, and says which values may be in a list. Those are asked to the database once for each batch, which says in which list each one is and leaves out what is past its date. If it does not answer, the event says what it has and not in which list. `matcher.ts` puts it together.
+
+**When a list changes** the server reads all of them again, in the background, and the new table takes the place of the other between two events. It asks once a minute whether one changed, for what another process did.
+
+**Looking back** (`look-back.ts`). What is new in the lists is looked for in what was stored before, from today to the past. For each day PostgreSQL gives the different values of the fields above, the filter says which may be new indicators, and only the events with those are read. What is found is written in the stored event, and the same rules raise the alert, in an engine of its own with their levels and their exceptions. An event that already says something of a list is not looked at again. A list that is in 10,000 events of the past is left, the page says so, and the others go on. Correlations do not see these events: their time is over.
 
 ## 6. Correlation engine
 
@@ -1010,7 +1057,7 @@ Semantics:
 - Chaining: when a referenced correlation fires, that firing counts as one match for the outer correlation, at the time of its last contributing event and with the group-by values of its group. The inner rule's `group-by` must contain every field of the outer `group-by`. Evaluate correlations in dependency order.
 - `group-by` values come from `fields`; an event missing a group-by field does not take part in that correlation. Group key format: `field=value` pairs joined by `,` in the declared order.
 - `timespan`: integer plus `s`, `m`, `h` or `d`.
-- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below).
+- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below). An event that several of the listed rules match is one match for a group, here and in every type but the temporal ones, which ask which rules matched.
 - `value_count`: number of distinct values of `condition.field` within the window. Several fields count as one value, all of them together.
 - `value_sum`, `value_avg`, `value_median` and `value_percentile` (S24): of the numbers in `condition.field`. `condition.percentile` is 0 to 100, and the median is the percentile 50; between two numbers it takes the part of the way, as PostgreSQL's `percentile_cont` does. A number is a decimal one, with a sign, a fraction or an exponent; a match whose field says something else does not take part.
 - `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order. With a `condition`, it is about how many different rules did (S24), and `temporal_ordered` counts the steps of the longest run that is in order.
@@ -1121,7 +1168,7 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 
 ## 7. Alerts
 
-- Dedup key: `ruleId|groupKey` for correlations; `ruleId|host|<entity>` for single-event rules, where entity is the first present of `source.ip`, `user.name`, `Image`, otherwise empty.
+- Dedup key: `ruleId|groupKey` for correlations; `ruleId|host|<entity>` for single-event rules, where entity is the first present of `source.ip`, `user.name`, `Image`, otherwise empty. For the rules of `threat_indicator` it is what the list has (§5.13).
 - Suppression: if an alert with the same dedup key is `new` or `acknowledged` and its `lastSeen` is within 15 minutes of the new match, increment `count`, extend `lastSeen`, add event links (at most 100) and merge entities; otherwise create a new alert. S4 enforces this inside a transaction.
 - Exceptions (S26, §5.9): what one leaves out raises no alert and adds nothing to one that exists.
 - Level: the one the rule has here when the alert is created. An alert keeps its level when that of its rule changes.
@@ -1134,13 +1181,216 @@ A monitor watches Centinela's own inputs instead of events and raises `system` a
 
 A silence cannot be measured in event time, so monitors run on the wall clock: the server runs them every minute, one run at a time, and stops them before it closes. They are outside the detection engine and outside its determinism guarantee (§6), and tests run them with an injected clock.
 
-A monitor must not take Centinela's own absence for a host's. While Centinela is stopped, its database is down or its machine is suspended, hosts cannot deliver: their shippers keep the logs and try again, Fluent Bit after a wait that grows to 2,000 seconds (its `scheduler.cap`). So the runner raises nothing until its runs have followed each other for 45 minutes (`MONITOR_GRACE_MS`), counted from when it starts, and again from a gap of more than five minutes between two runs (a suspended machine, a clock that jumped ahead) and from a run that fails (the database did not answer, so ingest did not either). A clock set back adds nothing to the wait and takes nothing away. After the wait a host that has still not delivered is silent, and its alert's first sighting is still its last signal. A silent-host alert can therefore come up to 45 minutes after a restart; the hosts page shows the status at once.
+A monitor must not take Centinela's own absence for a host's. While Centinela is stopped, its database is down or its machine is suspended, hosts cannot deliver: their shippers keep the logs and try again, Fluent Bit after a wait that grows to 2,000 seconds (its `scheduler.cap`). So the runner raises nothing until its runs have followed each other for 45 minutes (`MONITOR_GRACE_MS`), counted from when it starts, and again from a gap of more than five minutes between two runs (a suspended machine, a clock that jumped ahead) and from a run that fails (the database did not answer, so ingest did not either). A clock set back adds nothing to the wait and takes nothing away. After the wait a host that has still not delivered is silent, and its alert's first sighting is still its last signal. Three do not wait (S41): `centinela-records-changed`, because nobody takes a changed log for a server that was off, and `centinela-disk-full` and `centinela-token-spent`, because what arrives meanwhile is not taken. A silent-host alert can therefore come up to 45 minutes after a restart; the hosts page shows the status at once.
 
 `centinela-host-silent` (medium, T1685 Disable or Modify Tools, tactic `defense-impairment`): a host whose last signal (§8.3) is older than its limit is silent, and gets one alert with dedup key `centinela-host-silent|<host>`, first sighting the last signal and last sighting the run that raised it. While the host stays silent no other alert is raised: a run skips a host whose newest alert's last sighting is at or after the host's last signal. Once the host is back and goes quiet again, the new silence starts after that and raises again: a new alert, or one more count on the open one when the host was back for less than the suppression window (§7). A host with no limit is never silent, and one added but never heard from is waiting, not silent.
 
 `centinela-archive-stuck` (S22, medium, with no technique, since it is about Centinela and not about what somebody did): the archive (§8.8) has not been able to write for an hour, so the days that should leave stay in the database. A file server that restarts is back before that. Its dedup key is its id, its first sighting is when it stopped working, and there is no other alert until it works and stops again. A day with an event that cannot be read is not a reason, because the others leave. The hour is counted by the server that runs, so one that starts again counts it again.
 
+`centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
+
+Eight more are about Ámbar itself (S46, S45, S41), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
+
+| Monitor | Level | When |
+| --- | --- | --- |
+| `centinela-records-changed` | critical | the audit log or the history of the cases is not as Ámbar wrote it (S41, §8.19), at once. T1565.001 (Stored Data Manipulation) and T1070 (Indicator Removal) |
+| `centinela-disk-full` | critical | no event is taken, because only the room that is not for them is left (S41, §7.7), at once |
+| `centinela-disk-low` | high | little room is left in the disk, for ten minutes |
+| `centinela-token-spent` | high | a token brought all that it can in a day (S41, §7.7), at once |
+| `centinela-ingest-busy` | medium | those who send are told to wait, for an hour |
+| `centinela-lines-unread` | medium | more than half of what a host sends of a log cannot be read, for half an hour. Its dedup key has the log and the host, and the alert is of that host |
+| `centinela-host-late` | medium | the events of a host say an hour that is not the one at which they come, for an hour. Its dedup key is like the one before |
+| `centinela-copies-failing` | medium | the last copy of the database is not good, or there is none for a day and a half, for an hour (S45) |
+
 T1562 (Impair Defenses), which a silent log shipper is usually filed under, is not in the ATT&CK data the repository ships (Enterprise, 2026-07-31); T1685 is its technique there for stopping or reconfiguring a security tool.
+
+### 7.2 Who the alerts are about (S28)
+
+Each host, user and address of an alert is an *entity*. The page of Risk lists them with the points that their open alerts add up to, and each one has a page of its own with the sum open (`packages/shared/src/entities.ts`, `packages/server/src/db/entities.ts`).
+
+**The sum.** An open alert of the last 30 days adds, for its level, 80 (critical), 40 (high), 16 (medium), 4 (low) or nothing (informational). It adds the whole of that until a day after it was last seen, half until 7 days and a quarter until 30. A rule counts once for each entity, with the alert that adds most. The total is multiplied by the importance that somebody gave to the entity: 0.5 (low), 1 (normal, and the one of those that nobody spoke of), 1.5 (high) or 2 (critical). The level of the total begins where one alert of that level takes it.
+
+It is worked out in SQL on each read and never stored, by the server's clock, because it says where to look now. It is outside the detection engine: no rule and no level of an alert depends on it.
+
+**Who is in the list.** Every host, user and address that open alerts name, and the inventory of §8.11. A user only when it is in the inventory: whoever tries passwords chooses the names. The accounts that every machine has (`root`, `SYSTEM`, `WS-0142$`) are nobody (`isSharedAccount`). An alert's page gives all of its names in `about`, also those that are in no list.
+
+**What an address says of itself** (`packages/server/src/context/`). Its network (public, private, the one of a carrier, of documentation...) comes from the address alone. The country of a public one comes from a database in the MMDB format in this machine, `COUNTRY_DATABASE`. There is none until somebody brings it, and nobody outside is ever asked about an address. `npm run countries:update` brings the free one of DB-IP, which has to be named with a link wherever a country is shown: `countries` in the answers says whose it is, and the pages show it. A file that changes is read again within a minute, and one that cannot be read leaves the one before in use. The country is not stored in the event and no rule can ask for it: addresses change hands, and the same events have to give the same alerts.
+
+### 7.3 Cases (S33)
+
+A case is what somebody works on: alerts that belong together, one person who has them, what was found and done, and how it ended (`packages/shared/src/cases.ts`, `packages/server/src/db/cases.ts`, [decisions/S33.md](decisions/S33.md)). It has a number, which is what people call it by, and a title. It can begin with alerts or without any, for what somebody was told by phone.
+
+**What it does to its alerts.** An alert is in one case at most. Those that were new when they came into a case are acknowledged, because somebody has them now. Closing a case closes the ones that are still open, with the same resolution, and with what the case says as their note when they have none. Nothing else changes them: whoever works on a case goes on triaging its alerts one by one, and opening it again leaves them closed.
+
+**What is near.** For an alert, or for the alerts of a case, Ámbar offers the open alerts of no case that name the same host, user or address, from a day before the first until a day after the last, those of the highest level first and 50 at most. The accounts that every machine has bring nobody near (§7.2). They are only offered: nothing goes into a case by itself.
+
+**What was done.** Each change adds an entry with who did it and when: opened, a comment, alerts brought or taken out, another owner, another title, closed, opened again. No entry is changed or deleted, not even by whoever wrote it. The page of a case puts them among its alerts, each of these at the time when it happened, so that what happened and what was done are read as one thing.
+
+**Who has it.** An analyst or an administrator whose account is not disabled. It can also be nobody's, and it is still of whoever had it when their account is disabled later.
+
+**How long it takes.** From the first of its alerts, by when Ámbar raised it, until somebody opened the case, and until it was closed. The page of cases says the median of each one for those of the last 30 days. The median, because one case of a month would move an average for weeks.
+
+### 7.4 Notifications (S34)
+
+A destination is a place where Ámbar tells people about new alerts and cases: a mailbox, a channel of Slack or of Microsoft Teams, a chat of Telegram, or a webhook (`packages/shared/src/destinations.ts`, `packages/server/src/notify/`, [decisions/S34.md](decisions/S34.md)). There are 20 at most, each with its own rules and its own language.
+
+**What it is told.** New alerts from a level up, what happens to the cases (opened, given to somebody, closed, opened again, an action that waits for approval, that was not done or that nobody approved in time), and a summary at an hour of the day: of the last 24 hours, every day, or of the week that ended, on Mondays (S35). An alert is told once, when it is raised: more events that fold into it are not another message.
+
+**When.** At any hour, or in some hours of some days, in the time zone of the destination. Outside of them, what reaches a second level is told at once, and the rest is held until the hours begin and then told together, without the alerts that somebody has looked at in the meantime.
+
+**From the alert to the message.**
+
+1. The transaction that writes an alert, or an entry of a case, also writes a notice for each destination that has to be told (`notify/queue.ts`). There is never one without the other.
+2. Every three seconds the notifier looks at each destination. What waits goes together: ten seconds after the first of it, or two minutes while messages follow each other. A critical alert never waits for more than ten seconds.
+3. It makes one message of what waits and stores it, in the same transaction that takes the notices out. What it says does not change after that, however many times it is tried.
+4. It sends the message with no transaction open, and writes down that it went out, or why not and when to try again: after 30 seconds, 1, 2, 5, 10 and 20 minutes, and then every half an hour until it works. A destination that asks to wait is not asked before that.
+
+One destination has one message on its way at a time, which a row lock and a time that is written before sending see to, also with two servers. If a server stops between sending a message and writing it down, the message goes out again: a webhook knows it by its id, and for a chat it is better twice than never.
+
+**When it is not taken as it is.** After three refusals of one message, the destination gets only that there is something new in Ámbar, so that one message that a service does not like does not hold back the ones behind it. Whoever turns a destination off forgets what waited for it, and one that fails for an hour raises an alert (§7.1).
+
+**What a message says.** Of an alert its level, the title of its rule, its host and when; ten of them by name at most, the highest first, and how many more there are. Of a case its number, its title and who did what. Never a user, an address or a line of a log: a message goes through a company that is not part of the organization, and whoever needs the rest opens the link. Host names and titles are written by others, so each kind of destination is told to take them as text, with nothing in them that is a link, a mention or a format.
+
+**Each kind.** `email` speaks SMTP with TLS always, from the first byte or with STARTTLS, which is not optional. `slack` posts to an incoming webhook, `teams` to a flow of the Workflows app as an adaptive card, and `telegram` to the Bot API. `webhook` posts JSON to an `https` address, or to an `http` one of a private network, signed as the [Standard Webhooks](https://www.standardwebhooks.com/) specification says:
+
+| Header | What it has |
+| --- | --- |
+| `webhook-id` | `msg_` and the id of the message, the same each time that it is tried |
+| `webhook-timestamp` | the seconds since 1970 when it was sent |
+| `webhook-signature` | `v1,` and the HMAC-SHA256, in base64, of the id, the time and the body joined by dots |
+
+The body is `{ type, timestamp, data }`, with `type` one of `alerts.new`, `cases.changed`, `summary`, `summary.week` and `test`. No request follows a redirect, each has fifteen seconds, and what is answered is read up to a limit and never shown.
+
+### 7.5 Reports (S35)
+
+Two pages for people who do not work in the dashboard (`packages/shared/src/reports.ts`, `packages/server/src/reports/`, [decisions/S35.md](decisions/S35.md)). Both are made when somebody opens them, from what there is at that moment, and say when that was. Nothing of them is stored. They are printed, or saved as PDF, with the browser.
+
+**The report of a case.** What happened and how it ended, who it was about, what each rule found and what people did, in the order in which it happened. The alerts of one rule are one thing, with what the rule means in words for somebody who does not know it (the summary of its playbook, S7), who wrote the rule and under which license, the first two of its events and the last one as they were written, and how many more there are.
+
+**The evidence.** Every event of the alerts of the case in one file, a line each and in the order in which they happened, written as in the archive (§8.8). An alert keeps 100 of its events at most (§7), and these stay in the server when their day leaves (§8.5), so a case has its evidence for as long as it exists. The report says how many events the file has, its size and its SHA-256: who receives both can check that the file is the one that the report is about. The file is read twice, once to know what it is and once to send it, and when the two do not agree the connection is cut before its end. Who took it, and its SHA-256, are in the audit log.
+
+**The summary of a week.** From Monday at midnight, where the reader is, until the next one:
+
+- Alerts by level, against the week before, and by day. They count by when they were raised, which does not change, so a week has the same alerts whenever its report is made. How they ended is how they are now.
+- Cases that were open at some moment of it, how many began and ended, and the median of how long they took.
+- The rules that raised them, the most severe first, five at most, with what each one means.
+- How many hosts were sending and how many events there are of the week. When some of them have left the server (§8.5) there is no number, instead of a wrong one.
+- Each exception that somebody added, with its reason, who added it and until when: it hides something on purpose, and somebody else than who wrote it should see it.
+- What waits now: alerts that nobody has looked at, cases that nobody has, hosts that went silent. Only until a week after it ended.
+
+The week that goes on has its numbers until now, and is not compared with the one before. A destination of the notifications can get this summary on Mondays (§7.4).
+
+### 7.6 Tasks and actions (S36)
+
+What there is to do in a case, and what other programs can do for it when a person approves it (`packages/shared/src/case-tasks.ts`, `packages/shared/src/actions.ts`, `packages/server/src/response/`, [decisions/S36.md](decisions/S36.md)).
+
+**A task** is what somebody writes, or a step of the guide of one of its rules (the playbook of S7: what to do to find out, and what to do to end it). The steps are offered, and nobody has a task that nobody chose. The server reads the text of a step in the guide, so a task that says that it is of a guide says what the guide says, and a step is a task of a case once, in whatever language it was brought. A task is open, done or not needed, with who said it, when and what they found. It is never removed. A case has 200 at most, and it can be closed with some of them open.
+
+**An action** is something that a program of the organization does when Ámbar asks it to, such as blocking an address. An administrator writes its name, what it changes, what it is done to (a host, a user or an address), who approves it, and the address of the program. There are 30 at most. Ámbar knows nothing of what the program does.
+
+**Asking, approving and sending** are three things:
+
+1. Somebody who works on a case asks for an action, for one target and with a reason. Nothing is sent. The case and its notifications (§7.4) say that it waits, without the target.
+2. Somebody approves it or says no. When the action says `other`, that is another person than whoever asked, by their account and not by their name. With `anyone` it can be the same person, for a team of one: it still takes two steps. Each one sees all that is going to be sent, what is known of the target (its importance and its owner in the inventory, its network, its country) and whether some alert of the case names it.
+3. The transaction that approves it writes the body of the message. The responder sends it, signed as the webhooks of §7.4, and writes in the case what came of it.
+
+What is approved is what somebody asked for: an action that changed since then, its address among it, or that is off, has to be asked for again. A request that nobody approves in 24 hours is over, and closing the case says no to those that wait.
+
+**Nothing runs by itself.** No rule, no alert and no level asks for an action. The state from which the responder sends is only written by an approval, and the table does not take a row in it without who approved it and when (§8.16).
+
+**How it is sent.** A `POST` to the address of the action, `https`, or `http` in a private network, with the three headers of §7.4 and this body:
+
+```json
+{
+  "type": "action.run",
+  "timestamp": "2026-12-24T21:40:00.000Z",
+  "data": {
+    "action": "Block an address",
+    "target": { "kind": "address", "name": "203.0.113.77" },
+    "reason": "It guessed the password of deploy.",
+    "case": { "number": 14, "title": "Somebody got into bastion-01" },
+    "askedBy": "maria",
+    "approvedBy": "admin"
+  }
+}
+```
+
+The program answers `2xx` when it did it, and the case says then that it was done: Ámbar has no other way to know it. What it cannot take for the moment (no answer, `408`, `429`, `5xx`) is tried again after 10, 30 and 60 seconds and then given up: somebody approved it for now. Any other answer is a no, and is not tried again. The same approval is always the same body with the same `webhook-id`, also when the server stops between sending it and writing it down, so the program does it once for each id. One that is still there ten minutes after it was approved, because the server was off, is not sent (`late`). `examples/actions/block_address.py` is one that does: it checks the signature and the time, does each id once, and takes the target as a value and never as a command.
+
+### 7.7 How Ámbar itself is (S46)
+
+Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and eight of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
+
+**What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
+
+**What can be wrong**, in the order in which it is said. While one of the first seven lasts something is lost, or the alerts come late, and the Overview says it above what needs attention:
+
+| Code | What it is |
+| --- | --- |
+| `records_changed` | entries of the audit log or of the history of the cases that are not as they were written (S41, §8.19), and that nobody took note of |
+| `alerts_held` | the database does not take the alerts, which wait in the memory of the server (S12-R08) |
+| `disk_full` | less than `DISK_RESERVE_GB` is left, so no event is taken (S41) |
+| `disk_low` | less than 5% of the disk is left, or less than 1 GB, or less than three times `DISK_RESERVE_GB`, or it will fill in less than a week |
+| `token_spent` | tokens that brought `INGEST_TOKEN_GB_PER_DAY` today, by their label (S41) |
+| `ingest_busy` | in half of the last ten minutes, somebody who sends with a valid token was told to wait (`429` or `503`) |
+| `lines_unread` | more than half of the lines that a host sent of a log in the last hour, and twenty at least, are not events. With the reason of the last one |
+| `hosts_silent` | hosts past their limit (§8.3) |
+| `hosts_late` | the newest event of the last call of a host says more than fifteen minutes before it came, or after |
+| `connectors_failing` | a connector that is on and has read nothing for ten minutes, because it cannot |
+| `notices_stuck` | a destination of the notifications that fails, for ten minutes |
+| `archive_stuck` | the archive of events that cannot write, for ten minutes |
+| `copies_failing` | the last copy of the database (§8.18) is not good, with why, or nobody has tried to take one for 36 hours. Where there has never been one nothing broke, and the page says that there is none |
+
+- **The disk does not fill with events** (S41, `packages/server/src/health/room.ts`). Below `DISK_RESERVE_GB` whoever sends is answered `503` with `Retry-After: 60`, before its body is read, and keeps what it has. A file that somebody uploads is refused too, the connectors do not read, and no day comes back from the archive. All the rest goes on: the alerts, the cases, signing in, and the days that leave, which make room. The room is read every five seconds at most. PostgreSQL alone gives an error for each thing that it cannot write, and stops when it is its log that does not fit.
+- **What a token brings in a day** is counted as it comes, without compressing, until midnight in UTC. Past `INGEST_TOKEN_GB_PER_DAY` it is answered `429` until then, and `Retry-After` says an hour at most. The count is in the memory of the server, so it starts again with it.
+- **When the disk fills** is worked out from what the database grew in the last seven days, and from what it still has to grow: with a retention of 30 days and 10 of them stored, it grows for 20 more and then stops. When that fits in the disk, it does not fill. Days that somebody brought back from the archive are not counted.
+- **The disk** is the one of `DATABASE_DISK`, a folder, and without it the one where the server is. PostgreSQL does not say how much room its disk has, so with the database in another machine that number is of the wrong one.
+- **Lines that are not events** are counted for each stream (§8.1), also those of a body that is not the NDJSON that it says. A host that only sends those is not silent, and without this nothing would say that no rule sees it. What somebody uploads does not count.
+- **A host whose events are late** may be sending what it kept, and then it catches up, or its clock or its time zone is wrong, and then the difference does not change. The page says how much it is. What a connector reads is always late, because the other side writes it late, and is not looked at.
+
+**Metrics.** `GET /api/metrics` gives the same to Prometheus as text, to whoever has `METRICS_TOKEN`. Without that variable there are none. While the database cannot be used it still answers, with `centinela_database_up 0` and what is in the memory of the server.
+
+| Metric | What it is |
+| --- | --- |
+| `centinela_info{version}` | 1 |
+| `centinela_database_up` | 1 while the database can be used |
+| `centinela_events_total`, `centinela_lines_rejected_total` | events stored and lines lost since the start |
+| `centinela_requests_told_to_wait_total` | requests with a valid token that were answered `429` or `503` |
+| `centinela_events_evaluated_total`, `centinela_events_late_total` | what the rules looked at, and what came to them out of order (§6.2) |
+| `centinela_busy_seconds_total` | time that the pipeline was working, one call at a time. When its rate is close to 1, nothing more fits |
+| `centinela_rules_seconds_total` | of that, what the rules took |
+| `centinela_detection_delay_seconds` | the longest that an event of the last minute waited until the rules had looked at it |
+| `centinela_ingest_lag_seconds` | the most that the events of a host that sends now are late, or early |
+| `centinela_events_waiting`, `centinela_alerts_held` | events in the reorder buffer, and alerts that wait for the database |
+| `centinela_rules_enabled`, `centinela_hosts{status}` | rules that are on, and hosts by how they are |
+| `centinela_database_bytes`, `centinela_disk_free_bytes`, `centinela_disk_size_bytes` | the database and its disk |
+| `centinela_copy_timestamp_seconds` | when the last good copy of the database was taken; it is not there while there is none |
+| `centinela_problem{code}` | 1 while the page says that it is wrong, with the codes above |
+| `process_resident_memory_bytes`, `process_cpu_seconds_total`, `process_start_time_seconds` | of the server, with the names that Prometheus uses for any program |
+
+No metric has the name of a host, of a person or of a place: whoever reads them does not have to be somebody who can see the events.
+
+**The first steps** (S43). An installation to which nothing has ever arrived is not one without attacks, so its Overview has no panels but what there is to do: a host, a place to be told of the alerts, a second factor, an account for each person and, when there is none, a limit for the events. `steps` in `GET /api/status` says which are done, and only what an administrator can do is offered. Once something arrives, one line above the panels says what is left, until whoever reads it hides it in that browser.
+
+### 7.8 The summary that an AI writes (S37)
+
+What happened in a case and what was done about it, in three short paragraphs for whoever is not a specialist (`packages/shared/src/case-summary.ts`, `packages/server/src/summary/`, [decisions/S37.md](decisions/S37.md)). It is off until `AI_URL` and `AI_MODEL` say with which service (§15). Without them no AI is told anything, and no page speaks of it.
+
+**With whom.** Any service that answers the chat completions of OpenAI, `POST <AI_URL>/chat/completions`, which is what nearly all of them have in common: those of the Internet, and a model that runs in the own network with Ollama, vLLM or LM Studio. One of the Internet needs HTTPS and a key. Plain `http` is only for an address of the own network, which can also go without a key. Two fields are sent, the model and the messages, because about the others the services do not agree.
+
+**What it is told.** Sentences that Ámbar makes of what it knows (`facts.ts`), in the language of whoever asks, who has to read them (`words.ts`): when the case was opened and how it ended; each rule, 20 at most, with its level, its times, how many alerts, its techniques and what it means; who it is about, with how much each one matters, in which network and country an address is and in which lists of threats; and the last 60 things that people did. No line of a log is in it.
+
+- **Nobody is called by their name.** Each host, account, address and person has a label in its place: `HOST-1`, `USER-2`, `IP-1`, `PERSON-1` (`labels.ts`). The names are put back in what comes back, here.
+- **What people wrote is not there**, unless whoever asks for it says so: the title, the comments, the notes, the reasons and what a rule of the organization says. What that rule is called is always there, and so are the names of the actions and of the lists of threats, because without them nobody knows what happened. All of it is told as it is seen, in one line and without the letters that no page shows. In it the names that Ámbar knows have their labels too, with the rest of the domain that goes with them and without the one that they are known with, and so do the addresses, of the network and of mail, that no alert names, however they are written. A name that no alert has stays as it is.
+- **What somebody else wrote is between «»**, which it cannot close, and the instructions say that it is information and never an order. Whoever attacks could still write something for an AI in a comment that somebody copies from a log. What comes of it is a text, which does nothing and says that an AI wrote it.
+
+**First it is seen.** `GET /api/cases/:id/summary` answers with the instructions and the facts, letter by letter, and their SHA-256. `POST` sends them only when they are still those, and with `409` when the case is another one meanwhile. A key of a program cannot ask for it, since nobody would have seen what leaves.
+
+**What comes back** is not trusted: 50 seconds at most, no redirect followed, 200,000 characters read, and of them only the text of the first choice, without control characters and cut at 4,000. It is an entry of the case (§7.3), so nothing changes it afterwards, with the model, the service and who asked. Whoever reads it is told that an AI wrote it, on the page of the case and in its report. It closes nothing and is not the summary with which a person closes a case. What an AI wrote is not told to it the next time.
+
+**Before it leaves** it is in the audit log, with the service, the model and the SHA-256 of what is sent, so that it is known also when nothing comes back.
+
+**When there is none**, `502` says why with one of the codes of a notification (§7.4) or `unreadable`, for an answer without a text, and the case stays as it was. Of what the service said only its status is told. Each account can ask for 20 an hour.
 
 ## 8. Storage (PostgreSQL 16)
 
@@ -1215,7 +1465,7 @@ CREATE TABLE rule_state (
 
 Migration `010` (S19) divides `events` by day; how it is since then is in §8.5. Migration `009` (S18) replaces `events_host_ts_idx` with `events_host_lower_ts_idx ON events (lower(host), ts DESC)`: the search compares hosts without regard to case, which an index on `host` cannot answer (S18-04).
 
-S6 adds `admin_sessions` (HMAC of the session token, user name, created, last seen, expiry, IP, user agent), `ingest_tokens` (SHA-256 of the secret, label, display prefix, created/last used/revoked timestamps and actors; migration 005 adds its scope, §8.2) and `audit_log` (time, actor, action, target, IP, `details` jsonb; `seq`, an identity column added by migration `003_audit-log-sequence.sql`, orders the rows) in migration `002_auth-sessions-tokens-audit.sql`. Integration tests create a throwaway schema per run and drop it afterwards.
+S6 adds `admin_sessions`, which S32 replaced with `sessions` (§8.13), `ingest_tokens` (SHA-256 of the secret, label, display prefix, created/last used/revoked timestamps and actors; migration 005 adds its scope, §8.2) and `audit_log` (time, actor, action, target, IP, `details` jsonb; `seq`, an identity column added by migration `003_audit-log-sequence.sql`, orders the rows) in migration `002_auth-sessions-tokens-audit.sql`. Integration tests create a throwaway schema per run and drop it afterwards.
 
 ### 8.1 Organizations, streams and the checkpoint (S12, migration 004)
 
@@ -1364,9 +1614,11 @@ CREATE TABLE events_other PARTITION OF events DEFAULT;
 - **Retention** (`packages/server/src/retention.ts`). Every ten minutes the server removes the days that ended more than `EVENT_RETENTION_DAYS` ago, and then the oldest while all of them take more than `EVENT_RETENTION_GB`. Without either, events are never removed. Yesterday and today always stay. What is in `events_other` leaves when it arrived longer ago than the days kept. Nothing is removed in the first ten minutes after a start, and the log says at the start which days would go: without an archive (§8.8), a removed day does not come back. When everything from before today would leave at once, because the server was stopped for longer than the retention or its clock jumped, it stays until the server has had three days in a row, so a wrong clock does not erase the history.
 - **An alert keeps its events.** Removing a day moves the events an alert holds to `events_other`, where they stay as long as the alert does. The rest goes with the table, whose disk is given back at once.
 - **A day that ended has its indexes rebuilt** (S20b). An index that is filled event by event leaves its pages part empty, and built from all the events at once it takes a third less. Every ten minutes the server does it for one day, the newest that ended more than two hours ago, with `REINDEX TABLE CONCURRENTLY`: the day is read and written meanwhile, and a day of 70,000 events takes a few seconds. The comment of the day's table says that it is done, and with how many events, because a day that grows a fifth afterwards is done again. When the server stops, it stops it in PostgreSQL too. What that leaves halfway serves nothing, and the next time removes it.
+- **Its events are counted too** (S53), so that the numbers of a month do not go over all of them (§8.23).
 - **It is written down.** Each day removed is a row in the audit log, in the same transaction: action `events.expire`, no actor, the day as target, and how many events left, how many stay, the disk and the reason (`age`, `size`, or `restored` for a day that had been brought back, §8.8).
 - **Ids only grow.** An id begins with the millisecond it was made, so ids say when an event arrived, which `ts` does not: the counts of §8.3, the detector's position (§6.3) and the retention of `events_other` read it. When the server starts, new ids go on after the newest one stored, also if its clock was set back meanwhile (S12-R09). They do not follow one more than a day ahead of the clock, which comes from a clock that was wrong; the log then says how far behind the clock is.
 - **PostgreSQL's lock table.** A search with no range takes a lock on every day and each of its indexes, six a day, from a table made for `max_locks_per_transaction` (64) by the number of connections. Past three months of days, ten searches at once can fill it, and then any statement fails, storing events included. The server says so with the value to set, at the start and when days come back from the archive; `docker-compose.yml` sets 512, enough for two years.
+- **PostgreSQL's shared memory** (S18-06). With tens of millions of events PostgreSQL divides a search among several processes, which share what they find in `/dev/shm`. A container has 64 MB there, and the Overview asks for seven things at once: with 31 million events it failed with `could not resize shared memory segment`. `docker-compose.yml` gives it 256 MB, room for all the processes that PostgreSQL uses at once with its default settings.
 
 Going down from migration 010 copies every event back into one table, as going up divided them, and drops the days and the column of the organization from the tables of before migration 004.
 
@@ -1422,7 +1674,8 @@ CREATE INDEX events_words ON events USING gin (event_words(source, host, ..., me
 - **An event of ASCII alone is divided in words without the parser,** by replacing its marks with spaces, in half of the time. The two agree on every word but one that begins like a number with an exponent (`1e5abc`), and there a search asks for how it begins.
 
 - **The filters of the API** by source, host, action and outcome go by the same index since S20b: what they ask for is among the words of the event. Those columns had an index each until migration 014.
-- **What a search may take of the database** (`search-reader.ts`): 20 seconds for each statement (`422` past that, with what to do), four at the same moment and forty waiting (`503` with `Retry-After` past that), and nothing once whoever asked has left: closing the page or typing something else stops its statement. Storing events uses the same ten connections, and this leaves it six.
+- **Which way is shorter** (`event-search.ts`, S20-13). A search looks first at the newest thousand events of its period and counts how many it finds. If they fill the page, the events are read from the newest, with the exact condition alone. If they do not, they come through the index, over a part of the period that grows back from its end until the page is full. PostgreSQL does not choose between the two: it goes by how common it believes each word to be, and of a rare word it only knows that it is not a common one. The values of the fields go the same way. The chart needs all the events and not the newest, so it looks at some in twenty places of the period, and leaves the index out when three of every four are of the search.
+- **What a search may take of the database** (`search-reader.ts`): 20 seconds for all of its statements (`422` past that, with what to do), four at the same moment and forty waiting (`503` with `Retry-After` past that), and nothing once whoever asked has left: closing the page or typing something else stops its statement. Storing events uses the same ten connections, and this leaves it six.
 - **PostgreSQL's JIT is off** for the server's connections. Compiling a plan with a part for each day of a month took four times as long as running it.
 - **The values of a field** (`GET /api/events/values`) are counted in the 100,000 newest events that a search finds, and the answer says when those are not all.
 - **A file** (`GET /api/events/export`) takes the 100,000 newest and its name says when there were more. It is written as it is read. In CSV a cell that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, a tab or a line break first) gets an apostrophe in front, and so does one of those marks after a semicolon, a tab or a line break inside a value, where a spreadsheet that divides cells by semicolons would begin another cell; NDJSON has every field of each event, as it is. Taking one is a row in the audit log, with the search and how many events left.
@@ -1501,13 +1754,361 @@ One row for each text that a rule has had, and the last one is the rule. No row 
 
 Whether it is on and its level are in `rule_state`, as for any other. Going down from migration 019 leaves an installation without these rules. Their alerts stay, and the rows of the audit log too.
 
+### 8.11 The inventory (S28, migration 020)
+
+```sql
+CREATE TABLE entities (
+  tenant_id uuid NOT NULL, kind text NOT NULL,   -- 'host', 'user' or 'address'
+  key text NOT NULL,                             -- the name in lower case; with the two before, the primary key
+  name text NOT NULL,                            -- as it was first written
+  importance text NOT NULL DEFAULT 'normal', owner text, note text,
+  known_since timestamptz, last_seen timestamptz, seen_by text,  -- null: it was never seen
+  stated_by text, stated_at timestamptz                          -- null: nobody said anything of it
+);
+```
+
+A row is there because Ámbar received something of it or because somebody spoke of it. An address only for the second: there are too many, and an alert or a search finds them.
+
+- **What is noted** (`db/entity-directory.ts`). After each delivery, its hosts, and the users of the events that prove that the account exists: the outcome is `success` and it is not what a web server writes as the user of a request (`context/seen.ts`). It is the pipeline's last step and no event waits for it. If it fails, the log says so, the events are stored and the names are noted the next time.
+- **By the server's clock.** `known_since` and `last_seen` are when a delivery arrived and never what a log says. A name is written once an hour at most, and in between it costs a look in memory. It is *new* for a week, if the inventory is itself older than that.
+- **Its limits.** One host brings 5,000 names and all of them 50,000. Nothing leaves to make room, so names made up by whoever controls a host hide none of the ones that were there. The log and the page say which host it is. A name that nobody spoke of is forgotten 400 days after it was last seen.
+- **What somebody says of it** is its importance, who answers for it and a note, for 20,000 names at most. Each change is a row in the audit log (`entity.update`), and a file that goes in is one row (`entity.import`).
+- **As a file** (`context/inventory-file.ts`). CSV with a row of titles, in English or in Spanish. It goes in whole or not at all, and before that it says what it would change.
+
+Going down from migration 020 drops the table with everything that was said. The rows of the audit log stay.
+
+### 8.12 Threat indicators (S27, migration 021)
+
+```sql
+CREATE TABLE indicator_lists (
+  tenant_id uuid NOT NULL, id uuid PRIMARY KEY, name text NOT NULL,  -- one of each name
+  origin text, terms text, enabled boolean NOT NULL, days integer,   -- days: how long it is good
+  created_by text, created_at timestamptz, brought_by text, brought_at timestamptz,
+  addresses integer, domains integer, files integer,                 -- what it has
+  version integer NOT NULL,            -- goes up when what it has changes
+  matches bigint, last_match timestamptz,
+  looked_version integer NOT NULL,     -- up to here it was looked for in what is stored
+  look_state text, look_from timestamptz, look_to timestamptz, look_done timestamptz,
+  look_events bigint, look_found bigint
+);
+CREATE TABLE indicators (
+  list_id uuid NOT NULL, kind text NOT NULL, value text NOT NULL,    -- together, the primary key
+  note text, link text, added_in integer NOT NULL, added_at timestamptz NOT NULL,
+  expires_at timestamptz
+);
+```
+
+A value is written in one way (`read-value.ts`): an address as RFC 5952 says, a network by its first address, a name in lower case and in the letters of DNS, a hash in lower case. Both tables compare it byte by byte.
+
+- **Bringing a file.** It travels to a table of its own with `COPY`, and one transaction writes what is new, what the file says differently and, with `replace`, takes out what it does not have. What stays the same is not written. Without `apply` the transaction is undone at the end, so what it says that it would do is what it does.
+- **Limits.** 100 lists, 2 million indicators in all of them and 150 MB in a file.
+- **What is compared:** what is in a list that is on, whose own date has not passed, when the list was brought less than `days` ago.
+- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile. The same when one that was past its date is brought again or given more days, and when an indicator that was past a date of its own comes with another one.
+- **Deleting one** takes its indicators with it. The events that had something of it still say so.
+
+### 8.13 Accounts and sessions (S32, migration 022)
+
+```sql
+CREATE TABLE accounts (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,       -- together, the primary key
+  username text NOT NULL,                          -- one of each, whatever its capitals
+  name text NOT NULL,                              -- of the person; empty when nobody wrote it
+  role text NOT NULL,                              -- viewer, analyst or admin
+  origin text NOT NULL,                            -- configuration (there is one) or dashboard
+  password_hash text,                              -- argon2id; null for the one of the configuration
+  configuration_mark bytea,                        -- and this only for that one
+  password_version integer NOT NULL,               -- goes up with each password
+  temporary_until timestamptz,                     -- null once the person chose theirs
+  second_factor bytea, second_factor_step bigint,  -- the sealed secret and the last code used
+  code_failures integer NOT NULL, code_locked_until timestamptz,
+  created_at timestamptz NOT NULL, created_by text, last_sign_in_at timestamptz,
+  disabled_at timestamptz, disabled_by text
+);
+CREATE TABLE account_recovery_codes (tenant_id uuid, account_id uuid, code_hash bytea);
+CREATE TABLE sessions (
+  id_hash bytea PRIMARY KEY,                       -- HMAC-SHA256 of the token of the cookie
+  tenant_id uuid NOT NULL, account_id uuid NOT NULL,
+  password_version integer NOT NULL,               -- of the password that was checked
+  created_at timestamptz, last_seen_at timestamptz, expires_at timestamptz, ip inet, user_agent text
+);
+```
+
+- **Reading a session reads its account.** It is good only while the account is not disabled and has the password that was checked, and it brings the role as it is now. So another role, another password or a closed account take effect with the next request.
+- **The account of the configuration** gets its row when the server starts. `configuration_mark` is an HMAC of `ADMIN_PASSWORD_HASH`: with another one, `password_version` goes up and its sessions end. The database does not let it be disabled, or be anything but an administrator.
+- **A recovery code** is a row with the SHA-256 of the code and its account. Using it deletes the row.
+- **An account is never deleted,** since the audit log names it.
+
+### 8.14 Cases (S33, migration 023)
+
+```sql
+CREATE TABLE cases (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,       -- together, the primary key
+  number integer NOT NULL,                         -- 1, 2, 3… in each organization
+  title text NOT NULL,
+  owner_id uuid,                                   -- of an account; null when nobody has it
+  opened_at timestamptz NOT NULL, opened_by text NOT NULL,
+  closed_at timestamptz, closed_by text,           -- these four together, or none of them
+  resolution text, summary text,
+  updated_at timestamptz NOT NULL
+);
+CREATE TABLE case_alerts (
+  tenant_id uuid NOT NULL, alert_id uuid NOT NULL, -- the primary key: one case for each alert
+  case_id uuid NOT NULL, added_at timestamptz NOT NULL, added_by text NOT NULL
+);
+CREATE TABLE case_entries (
+  tenant_id uuid NOT NULL, id uuid NOT NULL, case_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,         -- the order in which they were written
+  at timestamptz NOT NULL, made_by text NOT NULL, action jsonb NOT NULL
+);
+```
+
+- **How many alerts it has, the highest of them and when the first was raised** are asked to its alerts on each read. They are right whatever somebody did to one of them meanwhile.
+- **A change locks the row of its case** and is one transaction with its entry, what it does to the alerts and its row in the audit log. Two people who change the same case go one after the other, and the second one finds it as the first one left it.
+- **The next number** is taken under a lock of its own, so two cases that are opened at once are two numbers, with none missing between them.
+- **An entry that a newer version wrote** is shown with who and when, without saying what it was, instead of failing the page.
+
+### 8.15 Notifications (S34, migration 024)
+
+```sql
+CREATE TABLE destinations (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,       -- together, the primary key
+  kind text NOT NULL,                              -- email, slack, teams, telegram or webhook
+  name text NOT NULL,                              -- unique, whatever its capitals
+  settings jsonb NOT NULL, credentials bytea NOT NULL,
+  host text NOT NULL,                              -- of the address, which is a secret
+  language text NOT NULL, rules jsonb NOT NULL, dashboard_url text,
+  enabled boolean NOT NULL,
+  summary_day date,                                -- the last one whose summary was made
+  last_sent_at timestamptz,
+  failing_since timestamptz, failures integer NOT NULL,
+  error_code text, error_status integer, error_at timestamptz,
+  next_attempt_at timestamptz,                     -- nobody sends to it before this
+  created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
+);
+CREATE TABLE notices (                             -- what a destination has to be told
+  tenant_id uuid NOT NULL, destination_id uuid NOT NULL,
+  subject_id uuid NOT NULL,                        -- the three, the primary key: nothing twice
+  subject text NOT NULL,                           -- alert or case
+  held boolean NOT NULL,                           -- until the working hours begin
+  created_at timestamptz NOT NULL
+);
+CREATE TABLE messages (                            -- what goes out, made of the notices
+  tenant_id uuid NOT NULL, id uuid NOT NULL, destination_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,         -- the order in which they go out
+  content jsonb NOT NULL, refusals integer NOT NULL,
+  created_at timestamptz NOT NULL, sent_at timestamptz
+);
+```
+
+- **What can be used to send**, an address, a password or a token, and the key that signs a webhook, is sealed with AES-256-GCM under a key derived from `SESSION_SECRET` and bound to its row. No answer of the API, no log line and no row of the audit log has it. With another `SESSION_SECRET` it cannot be read, the page says so, and somebody writes it again.
+- **A message that went out** is forgotten after 30 days. One that did not is kept until it goes out, or until its destination is turned off or deleted.
+- **A destination that a newer version wrote** and this one cannot read is told nothing, and the page says how many there are.
+
+### 8.16 Tasks and actions (S36, migration 025)
+
+```sql
+CREATE TABLE case_tasks (
+  tenant_id uuid NOT NULL, id uuid NOT NULL, case_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,         -- the order in which they were added
+  text text NOT NULL,
+  guide_rule text, guide_title text,               -- these four together, or none of them:
+  guide_part text, guide_index integer,            -- a step of a guide, once in each case
+  state text NOT NULL,                             -- open, done or skipped
+  added_at timestamptz NOT NULL, added_by text NOT NULL,
+  ended_at timestamptz, ended_by text, note text
+);
+CREATE TABLE actions (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,
+  name text NOT NULL,                              -- unique, whatever its capitals
+  description text NOT NULL, target text NOT NULL, -- host, user or address
+  approvers text NOT NULL,                         -- other or anyone
+  credentials bytea NOT NULL, host text NOT NULL,  -- the address and the key, sealed
+  enabled boolean NOT NULL,
+  version integer NOT NULL,                        -- another one after each change
+  created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
+);
+CREATE TABLE action_runs (                         -- each time that somebody asked for one
+  tenant_id uuid NOT NULL, id uuid NOT NULL, case_id uuid NOT NULL,
+  seq bigint GENERATED ALWAYS AS IDENTITY,
+  action_id uuid, action_version integer NOT NULL, -- null when the action was deleted
+  action jsonb NOT NULL,                           -- what it said when it was asked for
+  target_kind text NOT NULL, target text NOT NULL, reason text NOT NULL,
+  state text NOT NULL,                             -- waiting, sending, done, failed, rejected
+                                                   -- or expired
+  asked_at timestamptz NOT NULL, asked_by text NOT NULL, asked_by_id uuid NOT NULL,
+  expires_at timestamptz NOT NULL,
+  decided_at timestamptz, decided_by text, note text,
+  body text,                                       -- what is sent, written with the approval
+  attempts integer NOT NULL, next_attempt_at timestamptz,
+  error_code text, error_status integer, error_at timestamptz,
+  ended_at timestamptz,
+  CHECK (state NOT IN ('sending', 'done', 'failed')
+         OR (decided_at IS NOT NULL AND decided_by IS NOT NULL AND body IS NOT NULL))
+);
+```
+
+- **The address of an action and its key** are sealed as those of the notifications (§8.15), under a key of their own.
+- **Who changes a run locks its case first**, whoever approves it and the responder too, so two of them never wait for each other, and one request has one answer.
+- **While something is being sent** its `next_attempt_at` is a minute ahead: no other process sends it, and if this one stops, it is sent again after that.
+
+### 8.17 How the server is (S46, migration 026)
+
+```sql
+CREATE TABLE health_samples (
+  at timestamptz PRIMARY KEY,
+  events integer NOT NULL, rejected integer NOT NULL, refused integer NOT NULL,
+  busy_ms integer NOT NULL, evaluated integer NOT NULL, rules_ms integer NOT NULL,
+  longest_wait_ms integer,
+  waiting integer NOT NULL, held_alerts integer NOT NULL,
+  database_bytes bigint NOT NULL, disk_free bigint, disk_total bigint, memory_bytes bigint NOT NULL,
+  signs text[] NOT NULL DEFAULT '{}',
+  CHECK (num_nonnulls(disk_free, disk_total) IN (0, 2))
+);
+CREATE INDEX health_samples_signs_idx ON health_samples (at) WHERE signs <> '{}';
+```
+
+- **One row each minute**, for 35 days: about 50,000 rows and 10 MB. It is of the installation and not of an organization, so it has no tenant.
+- **Without a row the server was off**, or its database was. What was counted meanwhile goes in the next one.
+- **`signs`** are the codes of §7.7 that the monitors look at: `records_changed`, `disk_low`, `ingest_busy`, `copies_failing`, `lines_unread|<source>|<host>` and `hosts_late|<source>|<host>`, 100 at most. One began at the first row that has it after an hour without it.
+
+### 8.18 The copies of the database (S45, migration 027)
+
+`deploy/backup.sh` takes them, in a container of its own with the programs of PostgreSQL, and not the server: a copy has to be readable without Ámbar, and has to be taken when Ámbar does not work. What the page of Health says of them comes from one table, where the script itself writes each one that it tried.
+
+```sql
+CREATE TABLE backups (
+  name text PRIMARY KEY,             -- of its folder: 20261225T080000Z
+  folder text NOT NULL,              -- where the copies are
+  started_at timestamptz NOT NULL, finished_at timestamptz NOT NULL,
+  problem text,                      -- folder, moved, dump, damaged or trial; null when it is good
+  bytes bigint NOT NULL,             -- what all of them take
+  events bigint NOT NULL,
+  days integer NOT NULL,             -- days of events that it has
+  tried_days integer NOT NULL        -- and how many were brought back to try it
+);
+```
+
+- **All of a copy is of the same moment.** One transaction holds a snapshot, and each `pg_dump` and each count reads with it, whatever arrives meanwhile. Each program lets go of its tables when it ends, so a day of events can leave while the others are being read.
+- **A day of events is a file, and the copies share it.** `database.dump` has everything but the rows of `events`, and each of its tables (§8.5) goes to `events/events_20261224.<key>.dump`. The key is a hash of how many rows it has, of the sum of the transactions that wrote them (`xmin`) and of the last migration. The number of a transaction only grows, so with as many rows the sum is the same only if none is another one. A day that did not change is there already and is not read again but for that sum.
+- **A copy is good when it came back.** The script makes a PostgreSQL in a volume of its own, without network, and puts in it the tables, the rows and then the indexes, as it does when the copy is needed: it is the same code. Every table has to have the rows that it had. Of the events go the days that this copy wrote and one of the others, which is another one each night. The rest are compared with their SHA-256, and so is every other file.
+- **Nothing has its name before it is whole.** A copy is written in `.partial` and renamed at the end. One that is not good stays with the reason in its name (`20261225T080000Z-trial`), and nobody brings it back by mistake.
+- **An empty folder is not the one of the copies,** as with the archive (§8.8): when the last good one that was written in that folder is not in it, and no other copy is, the script says so and writes nothing. With other copies there it goes on, and its log says which one is missing: a database that was brought back knows only of the copies of before.
+- **A file that changed by itself** (`damaged`) is put aside, and the next copy writes that day again if the database still has it.
+- **What stays:** the last one of each day for `BACKUP_KEEP_DAYS` days, those of today, and the last good one always. A file of events goes when no copy has it.
+- **One at a time,** the one of the night or the one that somebody asks for: an advisory lock of the database keeps the turn.
+- **`deploy/ambar`** takes one before it starts a version whose migrations the database does not have, and brings one back with its settings, its authority and its certificates, in the same machine or in another.
+
+### 8.19 The chain of what was done (S41, migration 028)
+
+The application never changes a row of `audit_log` or of `case_entries` (§8.14). Whoever has the password of the database can, and nothing would show it. So each row has a link, with a seal that only the server can make (`packages/server/src/records/`, [decisions/S41.md](decisions/S41.md)).
+
+```sql
+CREATE TABLE record_links (
+  tenant_id uuid NOT NULL,
+  link bigint NOT NULL,              -- 1, 2, 3 ... without a gap
+  kind text NOT NULL,                -- audit or case
+  row_id uuid NOT NULL,              -- without a foreign key: what is gone has to be seen
+  linked_at timestamptz(3) NOT NULL,
+  seal bytea NOT NULL,               -- 32 bytes
+  PRIMARY KEY (tenant_id, link), UNIQUE (tenant_id, kind, row_id)
+);
+```
+
+- **The seal** is an HMAC-SHA256 of the seal before it, the number of the link, its time and what the row says, with a key that HKDF derives from `SESSION_SECRET`. What a row says is the text that PostgreSQL makes of all its columns, the same when it is sealed and when it is checked, so nothing depends on how a value was written.
+- **With the change, or not at all.** The row, its link and the change that it is about are of one transaction. The types ask for its client, and `recordAudit` fails outside `withTransaction`. An upload is the only thing that takes several, and it is written down before the first one.
+- **One after another.** Each link needs the one before it, so whoever writes one has a lock until the commit. `leaveForTheEnd` keeps that for the last moment of the transaction: nobody waits for more than a commit, and two transactions cannot wait for each other.
+- **What a version without links wrote** gets them when the first link is written, in the order of its times. It is sealed as it was at that moment, and the page says since when.
+- **Looking at it** goes over every link, once a day and when an administrator asks. It finds rows that say something else, rows and links that are gone, and rows without a link. The row after a link that is gone is said too: its seal was made with that link, so nobody can check it. Each minute the server also looks whether the last link that it saw is still there, because a chain cut at its end is a good chain. After each look the log of the server has the number and the seal of the last link, which is a mark outside of the database. Two hundred thousand links take two and a half seconds, a thousand at a time.
+- **What was found stays there** until an administrator takes note of it with a reason. That is an entry more (`audit.accept`), with which links and rows it is about and a mark of what they said then. A note counts only while its own seal fits, and what it says of entries that are there only while they say the same: when one of them changes again, they are said again. Nothing is sealed again, so what was wrong can always be seen.
+- **Another `SESSION_SECRET`** needs the one before, once, in `SESSION_SECRET_PREVIOUS`: when the server starts, what fits with the old one is sealed with the new one, and what did not fit still does not (`security/change-secrets.ts`). The same transaction seals again the second factors and the credentials of the destinations and the actions, and `CONNECTOR_SECRET_KEY_PREVIOUS` does it for the connectors.
+
+### 8.20 Keys for programs (S41, migration 029)
+
+```sql
+CREATE TABLE api_keys (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,
+  account_id uuid NOT NULL,          -- in whose name it asks
+  name text NOT NULL,
+  key_hash bytea NOT NULL UNIQUE,    -- SHA-256 of the key, which is shown once
+  prefix text NOT NULL,              -- its first 12 characters, to know which one it is
+  role text NOT NULL,                -- viewer or analyst
+  password_version integer NOT NULL, -- the password of the account when it was made
+  created_at timestamptz NOT NULL, expires_at timestamptz NOT NULL,
+  last_used_at timestamptz,          -- to the minute
+  revoked_at timestamptz,
+  PRIMARY KEY (tenant_id, id)
+);
+```
+
+A key works while it is not revoked, its days are not over, its account is not disabled and `password_version` is the one of the account. Nothing has to be written for any of the last three, so there is no moment in which it still works. Disabling an account also revokes its keys: enabling it again does not bring them back.
+
+### 8.21 Passkeys (S40, migration 030)
+
+```sql
+CREATE TABLE passkeys (
+  tenant_id uuid NOT NULL, id uuid NOT NULL,
+  account_id uuid NOT NULL,
+  name text NOT NULL,
+  credential_id bytea NOT NULL UNIQUE, -- how the browser calls it
+  public_key bytea NOT NULL,           -- SPKI
+  algorithm integer NOT NULL,          -- of COSE: -7, -8 or -257
+  origin text NOT NULL,                -- the only address where it works
+  sign_count bigint NOT NULL,          -- how many times it said that it had signed
+  synced boolean NOT NULL,             -- it can be in more devices than one
+  password_version integer NOT NULL,   -- the password of the account when it was made
+  created_at timestamptz NOT NULL, last_used_at timestamptz,
+  PRIMARY KEY (tenant_id, id)
+);
+CREATE TABLE spent_challenges (hash bytea PRIMARY KEY, expires_at timestamptz NOT NULL);
+```
+
+With all of it nobody can sign in: it has only public halves. `password_version` does what it does in a session and in a key. The migration also gives each session an `id`, to end it from another one, and `signed_in_with`.
+
+### 8.22 With whom of the provider an account opens (S40, migration 031)
+
+```sql
+CREATE TABLE account_identities (
+  tenant_id uuid NOT NULL, account_id uuid NOT NULL,  -- together, the primary key: one each
+  issuer text NOT NULL, subject text NOT NULL,        -- how the provider calls that person
+  shown_as text NOT NULL,                             -- their address the last time
+  password_version integer NOT NULL,
+  created_at timestamptz NOT NULL, last_used_at timestamptz,
+  UNIQUE (tenant_id, issuer, subject)                 -- and nobody opens two
+);
+```
+
+### 8.23 What the events of a day add up to (S53, migration 032)
+
+```sql
+CREATE TABLE event_day_counts (
+  day date PRIMARY KEY,                       -- in UTC, as the tables of the days
+  id uuid NOT NULL UNIQUE,                    -- which count it is
+  counted_at timestamptz NOT NULL,
+  slots integer[],                            -- events in each five minutes, 288 of them
+  addresses boolean NOT NULL, users boolean NOT NULL  -- whether the two lists have the day
+);
+CREATE TABLE event_day_addresses (day date, src_ip inet, events integer, PRIMARY KEY (day, src_ip));
+CREATE TABLE event_day_users (day date, user_name text, events integer, PRIMARY KEY (day, user_name));
+```
+
+The Overview says how many events there are in each hour or day of its range, and from which addresses and of which users. For the last thirty days that was going over every event of them. But a day that ended does not change, so it is counted once, two hours after it ends, by whoever looks after the days (§8.5), ten of them in each turn. `event-totals.ts` adds up the days that are whole in a range and counted, and reads the events of the rest: of today and of part of the first day. The week that a report is about is counted in the same way. The numbers are those that reading everything would give, and a test compares them over ranges, steps and clocks chosen at random.
+
+- **A count that is there is right.** Whoever stores events of a day before today takes its count away afterwards in the same transaction, and so does whoever removes a day or brings one back from the archive. To count a day, a row says first that it is being done and which count it is, while for a moment nobody writes in that day. Then its events are counted without stopping anybody. In the end the row gets the numbers if it is still the same one. If events came meanwhile it is not there, and the next turn counts the day again.
+- **Five minutes** are the shortest step of a chart, and every clock of the world is a whole number of them away from UTC. A range that is asked for with any other offset is read from the events.
+- **How many addresses there are is chosen by whoever attacks.** Of a day with more than 50,000, or with as many users, that list is not kept, and only its events are read as before.
+- **It can be lost.** All of it comes from `events`. The migration leaves the tables empty, and they fill in some hours.
+
 ## 9. HTTP API
 
-JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
+JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. A text with a null character, or with half of another one, is a `400` wherever it comes, since PostgreSQL keeps neither. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
+
+The reference has every field of every endpoint, with who can use it: [api/](api/README.md), and [openapi.json](openapi.json) for programs. `npm run api:reference` makes both from the list in `packages/shared/src/endpoints.ts` and from the schemas, and the tests hold the answers of the server against it (S47). The table below says what each one is for and what is decided about it.
 
 | Method and path | Purpose | Main parameters | Response |
 | --- | --- | --- | --- |
 | `GET /api/health` | liveness and database check | — | `{ status, db, version }` |
+| `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, steps, ingest, detection, database, disk, copy, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `steps`, `{ host, notices, retention, people }`, are the first steps that are done (S43); `copy`, `{ at, events, bytes }`, is the last good copy of the database (S45), or null; `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
+| `GET /api/metrics` | the same for Prometheus (S46, §7.7) | `Authorization: Bearer <METRICS_TOKEN>`; `401` without it, `404` when the server has none | text, version 0.0.4 of its format |
 | `POST /api/ingest` | ingest lines from agents and scripts | query `source`, `host`, `tz`, `ack` (`evaluated`, the default, or `stored`; §6.2); body `text/plain` lines or `application/x-ndjson`, optionally `Content-Encoding: gzip`; `Authorization: Bearer <token>`. `403` outside the token's scope, or when the token already delivers for 1,000 source and host pairs (§8.1); `429` and `503` with `Retry-After` (below) | `IngestSummary` |
 | `POST /api/ingest/upload` | file upload from the dashboard | query `source`, `host`, `tz`; body `text/plain` (≤ 5 MB). No token: requires the dashboard session and the CSRF header (S6), in every environment. Always answers with final counts | `IngestSummary` |
 | `GET /api/events` | search events | `from`, `to`, `q` (the search language, §8.7), `source`, `host`, `user`, `ip`, `action`, `outcome`, `cursor`, `limit` | page of `NormalizedEvent` |
@@ -1519,9 +2120,32 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
 | `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
 | `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `cursor`, `limit` | page of `Alert` |
-| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8) |
+| `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2). `threats`: which of its values are in a list now, §5.13. `inCase`: the case that it is in, `{ id, number, title, state }` or null, §7.3 |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
+| `GET /api/cases` | cases (S33, §7.3) | `state` (`open`, `closed`), `owner` (`me`, `nobody` or the id of an account), `q` (words of the title, or its number), `cursor`, `limit` | page of `Case`, the last to be opened first |
+| `POST /api/cases` | open one | body `{ title, alertIds?, ownerId? }`, 500 alerts at most; without `ownerId` it is of whoever opens it, and with null of nobody; `409` below | `201 CaseDetail` |
+| `GET /api/cases/people` | who can have a case | — | `{ items: [{ id, username, name }] }` |
+| `GET /api/cases/times` | how many wait, and how long those of the last 30 days took | — | `{ days, opened, closed, open, withoutOwner, toOpen, toClose }`, the last two in seconds, null with none |
+| `GET /api/cases/near` | what could go with an alert, before a case is opened for it | `alert` (its id) | `{ alerts: Alert[], cases }`: the open cases with an alert that is near it, five at most |
+| `GET /api/cases/:id` | one case | — | `CaseDetail`: `{ case, alerts: Alert[], entries: CaseEntry[], near: Alert[], tasks: CaseTask[], runs: ActionRun[] }`, the alerts by when they happened, the entries as they were written, the tasks as they were added and the last action that somebody asked for first |
+| `PATCH /api/cases/:id` | another title, or somebody else | body `{ title?, ownerId? }`, one of them at least; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/alerts` | bring alerts into it | body `{ alertIds }`; `409` below. Those that are in it already are left as they are | `CaseDetail` |
+| `POST /api/cases/:id/alerts/remove` | take alerts out | body `{ alertIds }`; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/comments` | write what was found or done, also when it is closed | body `{ text }`, 4,000 characters at most | `CaseDetail` |
+| `POST /api/cases/:id/close` | close it with its alerts | body `{ resolution, summary }`; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/reopen` | open it again | `409` below | `CaseDetail` |
+| `GET /api/cases/:id/summary` | what an AI would be told of it (S37, §7.8) | `lang`; `written` (`true`), also what people wrote; `404` where nobody said with which service | `{ writer: { host, model, inside }, instructions, facts, labels, sha256 }` |
+| `POST /api/cases/:id/summary` | have it write a summary, which stays in the case; not for keys | body `{ lang, written, sha256 }`, of what was seen; `409` below; `429` past 20 an hour; `502` with the code in `path` | `CaseDetail` |
+| `GET /api/cases/:id/guides` | what the guides of its rules say to do (S36, §7.6), the highest rule first | `lang` | `{ items: { ruleId, title, level, steps: { part, index, text, added }[] }[] }`; `part` is `triage` or `response`; `added` when it is a task of the case already |
+| `POST /api/cases/:id/tasks` | something to do | body `{ text }`, or `{ steps: { ruleId, part, index }[], lang }`, 50 at most and of the guides of the case; `409` below | `CaseDetail` |
+| `PATCH /api/cases/:id/tasks/:taskId` | say that it is done or not needed, or open it again | body `{ state, note? }`, with `open`, `done` or `skipped`; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/runs` | ask for an action, which sends nothing | body `{ actionId, target, reason }`; an address has to be one, and no range; `409` below | `CaseDetail` |
+| `POST /api/cases/:id/runs/:runId/approve` | approve it, and then it is sent | `409` below | `CaseDetail` |
+| `POST /api/cases/:id/runs/:runId/reject` | say no, also whoever asked for it | body `{ note? }`; `409` below | `CaseDetail` |
+| `GET /api/cases/:id/report` | the report of a case (S35, §7.5), as it is now | `lang` (`en`, the default, or `es`), of what explains each rule | `CaseReport`: `{ at, case, alerts, entries, detections, moreRules, involved, evidence }`; `evidence` is `{ events, bytes, sha256, missing }`, of the file below |
+| `GET /api/cases/:id/evidence` | every event of its alerts, once each and the first to happen first | — | NDJSON, a line as in the files of the archive (§8.8), `Content-Disposition: attachment`; the same bytes while its alerts are the same. Audited with its SHA-256 (`case.evidence`) |
+| `GET /api/reports/week` | the summary of a week (S35, §7.5) | `week` (its Monday, `2026-12-14`), `timeZone` (IANA name), `lang` | `WeekReport`: `{ at, week, timeZone, from, to, alerts, cases, rules, moreRules, watched, exceptions, pending }`; `pending`, what waits now, is null for a week that ended more than seven days ago |
 | `GET /api/rules` | list rules | `q`, `level`, `technique`, `origin`, `supported`, `enabled`, `waiting`, `cursor`, `limit` | page of `RuleMeta & { matches: number, waiting: boolean }`; `waiting`: nothing that it looks at arrives (S29, §5.11) |
 | `GET /api/rules/:id` | rule detail | — | `{ rule: RuleMeta, source: string, waiting: boolean, own }` (YAML text). `own` is null for one of the repository; for one of the dashboard, `{ version, createdBy, createdAt, changedBy, changedAt }` (S30) |
 | `PATCH /api/rules/:id` | enable or disable; the level of its alerts (S26, §5.9) | body `{ enabled?, level? }`, one of them at least; `level: null` gives back the one of its author | `RuleMeta` |
@@ -1535,7 +2159,7 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/stats/overview` | dashboard numbers | `from`, `to`, `bucket` (`5m`, `1h`, `1d`), `utcOffset` (the reader's minutes ahead of UTC, 0 by default: a day begins at their midnight) | `{ events, alerts: { total, byLevel, byStatus }, eventsOverTime, alertsOverTime, topSourceIps, topUsers, topRules }` |
 | `GET /api/attack` | ATT&CK matrix data | `from`, `to` | `{ tactics: [{ id, shortname, name, techniques: [{ id, name, url, rules, waiting, alerts }] }] }`; `waiting`: those of `rules` that have nothing to look at (S29) |
 | `GET /api/coverage` | what the rules have to look at, and what to connect (S29, §5.11) | — | `{ rules: { enabled, waiting }, techniques: { withRules, seen }, feeds: [{ feed, rules, waiting, techniques, arrives, machines: { sending, without }, missing: [{ logsource, rules }] }], unknown }`, the feeds that more rules wait for first |
-| `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `ping` |
+| `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `case.changed` (S33), `ping` |
 | `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice }, ruleChanged }`, where `ruleChanged` is the day of the rule's `modified` when it is after `generated.at`, and null otherwise (S31); `404` when the rule is unknown or has no playbook |
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
 | `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
@@ -1549,19 +2173,90 @@ JSON over HTTP, all under `/api`. Request and response schemas live in `packages
 | `GET /api/archive` | days in the archive (S22, §8.8) | `from`, `to` (UTC days, both included) | `ArchiveResponse`: `{ enabled, problem, days: [{ day, events, bytes, storedBytes, state, until, problem }] }`. `state` is `archived`, `waiting`, `restoring`, `restored` or `failed`. `problem` is `missing`, `changed`, `unreadable`, `no_space`, `denied` or `error`: outside, why days that should leave are still in the database; in a day, why it could not be brought back |
 | `POST /api/archive/restore` | bring days back | body `{ from, to, keepDays }`, at most 400 days, to stay 1 to 365; `404` when the archive has none of them, `409` when the server keeps no archive | `202` with `ArchiveResponse` |
 | `POST /api/archive/release` | let them go before their time, or stop them from coming | body `{ from, to }` | `ArchiveResponse` |
-| `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password }` | `SessionInfo` (`204` for logout) |
-| `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (newest 200, revoked included, never secrets) |
+| `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | session auth (S6) | login body `{ username, password, code? }`; `401` says in the `path` of its errors when it is the code that is missing or not right (S32, §12.1) | `SessionInfo` (`204` for logout): the account, its role and what it has to do first |
+| `POST /api/auth/login/passkey/challenge` | what a passkey has to sign (S40, §12.3) | — | `{ challenge }`, good once and for five minutes |
+| `POST /api/auth/login/passkey` | sign in with it | body `{ credentialId, clientData, authenticatorData, signature }`, in base64url; `401` says in the `path` of its errors why: `passkey-unknown`, `passkey-late`, `passkey-wrong` or `passkey-copied` | `SessionInfo` |
+| `GET /api/auth/login/provider` | sends the browser to the provider of the organization (S40, §12.4) | `next`, a page of the dashboard | `303` to the provider, or to `/login?problem=failed` when it does not answer; `404`, as the others, without one in the configuration |
+| `GET /api/auth/login/provider/return` | where the provider sends it back | `state`, `code`, `error`, as OpenID Connect has them | `303` to `next`, signed in; to `/login?step=code` when the second factor is missing; or to `/login` or `/account` with `problem`: `cancelled`, `failed`, `late`, `unlinked`, `taken` or `wait` |
+| `POST /api/auth/login/provider/code` | the second factor of whoever came back | body `{ code }`; `401` as in the sign-in, or `provider-late` | `SessionInfo` |
+| `GET /api/auth/setup` | what the sign-in page has to know: whether nobody can enter yet (S43, §12.1), whether somebody has a passkey, and the name of the provider or null | — | `{ needed, passkeys, provider }` |
+| `POST /api/auth/setup` | create the first administrator, and sign in | body `{ code, username, name?, password }`; `403` when the code is not the one of `SETUP_CODE`, counted like a wrong password, and `409` once there is an administrator | `201 SessionInfo` |
+| `POST /api/auth/password` | another password for one's own account (S32) | body `{ current, password }`; `400` with why it is not taken, `409` for the account of the configuration | `SessionInfo`, of a new session |
+| `POST /api/auth/second-factor/draft` | a secret for an authenticator app; keeps nothing (S32) | body `{ password, code? }`, with a code of the one that there is when it takes its place | `{ secret, uri, draft }` |
+| `POST /api/auth/second-factor` | turn the second factor on, or change the phone | body `{ draft, code }` | `{ codes }`, ten recovery codes, once |
+| `POST /api/auth/second-factor/off` | turn it off | body `{ password, code }`; `409` where the configuration asks for it | `204` |
+| `POST /api/auth/recovery-codes` | other recovery codes in the place of those of before | body `{ password, code }` | `{ codes }` |
+| `GET /api/auth/passkeys` | one's own passkeys (S40, §12.3) | — | `{ items: Passkey[] }`, the newest first |
+| `POST /api/auth/passkeys/draft` | what the browser needs to make one; keeps nothing | body `{ password, code? }`; the code for accounts with the second factor | `{ challenge, user, exclude }` |
+| `POST /api/auth/passkeys` | keep the one that the browser made | body `{ name, credentialId, clientData, authenticatorData, publicKey, algorithm }`; `400` when it is not right or came late, `409` past 10 | `201 Passkey` |
+| `DELETE /api/auth/passkeys/:id` | remove one | — | `204` |
+| `GET /api/auth/provider` | with whom of the provider one's own account opens (S40, §12.4) | — | `{ provider: { name, linked } }`, null without one in the configuration |
+| `POST /api/auth/provider/link` | connect it | body `{ password, code? }`; `502` when the provider does not answer | `{ url }`, where the browser goes |
+| `DELETE /api/auth/provider` | disconnect it | — | `204` |
+| `GET /api/auth/sessions` | where one's own account is open (S40) | — | `{ items: OwnSession[] }`, the one that asks first |
+| `POST /api/auth/sessions/:id/end` | end one of them, with its live alerts | — | `204` |
+| `POST /api/auth/sessions/end-others` | end all but the one that asks | — | `{ ended }`, how many there were |
+| `GET /api/auth/keys` | the keys of one's own programs (S41, §12.2) | — | `{ items: ApiKey[] }`: those that work and those that ended in the last 30 days, never their secrets |
+| `POST /api/auth/keys` | make one | body `{ password, code?, name, role: 'viewer' or 'analyst', days: 30, 90, 180 or 365 }`; the code for accounts with the second factor; `403` for more than the role of the account, `409` past 10 that work | `201 { key: ApiKey, secret }` (secret shown once) |
+| `POST /api/auth/keys/:id/revoke` | end one of one's own | — | `ApiKey` |
+| `GET /api/accounts` | the accounts of the people who use the dashboard (S32) | — | `{ items: Account[] }`, those that are disabled last |
+| `POST /api/accounts` | a new account | body `{ username, name?, role }`; `409` for a user name taken, whatever its capitals, or past 200 | `201 { account, temporaryPassword }` (the password shown once, good for a week) |
+| `PATCH /api/accounts/:id` | another name, another role, disabled or enabled again; takes effect at once | body `{ name?, role?, disabled? }`; `409` for the role of one's own account or of the one of the configuration, and for the last administrator who can enter (S43) | `Account` |
+| `POST /api/accounts/:id/password` | another temporary password | `409` for one's own account or the one of the configuration | `{ account, temporaryPassword }` |
+| `POST /api/accounts/:id/second-factor/off` | for whoever lost the phone and the codes | `409` for one's own | `Account` |
+| `GET /api/keys` | the keys of everybody's programs (S41) | — | `{ items: ApiKey[] }` (newest 500) |
+| `POST /api/keys/:id/revoke` | end one, whoever made it | — | `ApiKey` |
+| `GET /api/tokens` | ingest tokens (S6) | — | `{ items: IngestToken[] }` (every active one, at most 1,000, and the last 200 that were revoked, S48; never secrets) |
 | `POST /api/tokens` | create an ingest token (S6) | body `{ label, sources?, hosts? }` (scope, S11) | `201 { token: IngestToken, secret }` (secret shown once) |
 | `POST /api/tokens/:id/revoke` | revoke an ingest token (S6) | — | `IngestToken` |
 | `GET /api/audit` | audit log (S6) | `action`, `cursor`, `limit` | page of `AuditEntry` |
+| `GET /api/audit/check` | whether it and the history of the cases are as they were written (S41, §8.19), as of the last time that somebody looked | — | `RecordCheck`: `{ at, entries, since, found, total, otherSecret }`; `found` has the first 20 things that are not |
+| `POST /api/audit/check` | look at all of it again now (S41) | — | `RecordCheck` |
+| `POST /api/audit/accept` | take note of what was found (S41): it is not said again, and the audit log has it | body `{ reason }`; `409` when there is nothing, or more than 5,000 things | `RecordCheck` |
 | `GET /api/hosts` | hosts (S14, §8.3) | — | `{ items: HostSummary[] }` (at most 1,000, by name) |
 | `PATCH /api/hosts/:name` | state a host's limit or note (S14) | body `{ silentAfterSeconds?: 60 to 31,536,000 or null, note?: ≤ 1,000 characters or null }`; `404` for a host Centinela does not know | `HostSummary` |
-| `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl }` | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text } }` (secret shown once, inside the configuration too) |
+| `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl }`; `503` with `authority` in the `path` of its errors when the file of `HTTPS_CA_FILE` cannot be read | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text }, authority: { filename, text, fingerprint } or null }` (secret shown once, inside the configuration too; `authority` is the certificate that the host needs to know this server, S43) |
+| `GET /api/entities` | who the alerts are about, with their points of risk (S28, §7.2) | `kind` (`host`, the default, `user` or `address`), `q` (part of the name, the owner or the note), `show` (`risk`, the default, or `all`: the inventory too), `offset`, `limit` (50, at most 200) | `EntityList`: `{ items: Entity[], total, atRisk: { host, user, address }, full, countries }`, those with more points first |
+| `GET /api/entities/:kind/:name` | one of them, also when nothing is known of it | — | `EntityDetail`: `{ entity, reasons, alerts, countries, threats }`; `reasons` are the parts of the sum, `alerts` the newest 100 that are counted, and `threats` the lists that have the address (§5.13) |
+| `PATCH /api/entities/:kind/:name` | what the organization says of it | body `{ importance?, owner?, note? }`; `400` for an account that every machine has, `409` past 20,000 names | `Entity` |
+| `GET /api/inventory` | the inventory as a file (§8.11) | — | CSV |
+| `POST /api/inventory` | put one in, or say what it would change | body `{ text, apply }`, 8 MB at most | `InventoryResult`: `{ added, changed, same, wrong, problems, applied }`; with a row that cannot be used nothing is applied |
+| `GET /api/indicators/lists` | the lists of threat indicators (S27, §5.13), with what each one found and how the look at what is stored goes | — | `{ items: IndicatorList[] }` |
+| `POST /api/indicators/lists` | a new list, with nothing in it | body `{ name, origin?, terms?, days? }`; `409` when another has the name | `IndicatorList` |
+| `PATCH /api/indicators/lists/:id` | what is said of it, and whether it is on | body `{ name?, origin?, terms?, days?, enabled? }` | `IndicatorList` |
+| `DELETE /api/indicators/lists/:id` | delete it | — | `204` |
+| `POST /api/indicators/lists/:id/file` | bring what it has, or say what it would change | body: text, 150 MB at most; `mode` (`replace`, the default, or `add`), `apply` (`false` by default) | `IndicatorFileResult`: `{ found, added, removed, problems, applied }`; the lines that cannot be used are counted and left out |
+| `GET /api/indicators/lists/:id/indicators` | what it has, by name | `q` (how it begins), `kind`, `offset`, `limit` (50, at most 100) | `{ items: Indicator[], total }` |
 | `GET /api/connectors` | connectors (S17, §2.6) | — | `{ items: ConnectorSummary[], unreadable: UnreadableConnector[], available }` (at most 20, by name; `unreadable`: stored connectors this version cannot read, as `{ id, name, kind, updatedAt }`; `available` false without `CONNECTOR_SECRET_KEY`; never credentials) |
 | `POST /api/connectors` | add a connector (S17) | body `{ kind: 'm365', name, settings: { tenantId, clientId, contentTypes, domains, pollSeconds? }, credentials: { clientSecret } }`; `409` for a name taken or a twenty-first connector; `503` without `CONNECTOR_SECRET_KEY` | `201 ConnectorSummary` |
 | `PATCH /api/connectors/:id` | turn it on or off, change its settings, replace its secret (S17) | body `{ enabled?, settings?, credentials? }`; the name cannot change; `503` for credentials without `CONNECTOR_SECRET_KEY` | `ConnectorSummary` |
 | `DELETE /api/connectors/:id` | remove a connector (S17); its events stay | — | `204` |
 | `POST /api/connectors/:id/test` | ask the source for a token and its subscriptions with the stored credentials (S17); changes nothing; `409` while a test of it runs | — | `ConnectorTestResult`: `{ ok, error, subscriptions, checkedAt }` |
+| `GET /api/destinations` | the destinations of the notifications (S34, §7.4) and how each one goes | — | `{ items: Destination[], unreadable }`, by name; `unreadable` counts those that this version cannot read; never what is used to send |
+| `POST /api/destinations` | a new one | body `{ kind, name, language, rules: { level, hours, cases, summaryAt, timeZone }, dashboardUrl, settings, credentials }`, with the settings and the credentials of its kind; `409` for a name taken or a twenty-first one | `201 { destination, signingSecret }` (`signingSecret` only for a webhook, shown once) |
+| `PATCH /api/destinations/:id` | change it, or turn it on or off | body `{ kind, name?, enabled?, language?, rules?, dashboardUrl?, settings?, credentials? }`; `kind` is the one that it has; without `credentials` it keeps its own | `{ destination, signingSecret }` (a key only when it had none that can be read) |
+| `DELETE /api/destinations/:id` | delete it, with what waits for it | — | `204` |
+| `POST /api/destinations/:id/test` | send a message of trial now | `409` while another one goes out | `{ ok, error }` |
+| `GET /api/destinations/:id/messages` | its last 20 messages, the newest first | — | `{ items: { id, title, createdAt, sentAt }[] }` |
+| `GET /api/actions` | the actions that can be asked for in a case (S36, §7.6) | — | `{ items: Action[] }`, by name; never their address, only its host |
+| `POST /api/actions` | a new one | body `{ name, description, target, approvers, credentials: { url } }`; `409` for a name taken or a thirty-first one | `201 { action, signingSecret }`, the key shown once |
+| `PATCH /api/actions/:id` | change it, or turn it on or off; what was asked for before can no longer be approved | the same, each of them optional, and `enabled` | `{ action, signingSecret }` (a key only when it had none that can be read) |
+| `DELETE /api/actions/:id` | delete it; the cases keep what was done | — | `204` |
+| `POST /api/actions/:id/test` | send a message of type `test` now, which asks for nothing | `409` while another one goes out | `{ ok, error }` |
+
+**Who may do what (S32, §12.1).** Each role can do all that the one before it can. A request that needs more is answered `403` with `role` in the `path` of its errors, before its body is read. The server does not start with a route that says nothing of its role, and a test compares this table with the routes and tries each one with each role.
+
+| Role | What it adds | Endpoints |
+| --- | --- | --- |
+| `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
+| `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/summary`, `POST /api/cases/:id/summary`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
+| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/keys`, `POST /api/keys/:id/revoke`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `GET /api/audit/check`, `POST /api/audit/check`, `POST /api/audit/accept`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
+
+`GET /api/health`, `/api/auth/login` with what is under it, and `/api/auth/setup` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
+
+Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case); of its tasks and actions (S36), `too-many-tasks`, `action-off`, `action-changed`, `asked-already`, `not-waiting` or `own-request`; and of its summary (S37), `other-facts`. When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` (with the alerts that it closed and the requests for an action that it said no to) and `case.reopen`, with the number of the case; `case.task`; `case.summary`, with the service, the model, whether it had what people wrote and the SHA-256 of what was sent; and of an action `action.ask`, `action.approve` and `action.reject`, with the run, its target and who asked for it, and `action.run`, of nobody, with what came of it.
+
+Destinations (S34, §7.4): the `409` of a change says why in the `path` of its errors: `name-taken`, `too-many` or `other-kind`. The `error` of a test, and the one that a destination has while it fails, is a code and the status of the answer, never its text: `unreachable`, `certificate`, `refused`, `not_allowed`, `gone`, `busy`, `failing`, `unreadable` or `internal`. Each change is written in one transaction with its row in the audit log: `destination.create`, `destination.update` and `destination.delete`, with everything but what is used to send; `destination.test` says whether it went out.
 
 Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many`, or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
 
@@ -1569,7 +2264,9 @@ Connectors (S17, §2.6): every route is behind the dashboard session, and change
 
 `POST /api/hosts` checks the server address before it stores anything (`400` with the error on `serverUrl`), then in one transaction declares the host, creates a token labelled `host <name>` scoped to the sources chosen and to the host's name alone, lower-cased (`web-01`, never `web-01.*`: a wider scope let one host's token write for another host whose name extends it, S14-R08), and records `host.create` and `token.create` in the audit log. Adding a host that exists gives it another token; the old one stays until it is revoked. `PATCH` records `host.update`; the alert detail answers `{ alert, rule, monitor, events }`, with `monitor` (`MonitorMeta`, §7.1) for a `system` alert and `rule` null.
 
-Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` (bearer token) and `POST /api/auth/login` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
+**While the database cannot be used** (S46): any request that needs it is answered `503` with `Retry-After: 10`, whatever the reason: it is starting, its disk is full, it has no connection left or nobody can reach it (`db/away.ts`). A shipper keeps its events with a `503`, and there are some that drop what was answered with a `500`. That one is left for what nobody expected. Its `errors` name the path `database`, and with that the dashboard says that it is the database, also in the sign-in page, where the other `503` is a server that is busy checking passwords.
+
+Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /api/metrics` (bearer tokens), `/api/auth/login` with what is under it, and `/api/auth/setup` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
 
 **`POST /api/ingest` in detail (S11).** One request carries one source and one host. The checks run in this order, and every one before the body answers without reading it:
 
@@ -1578,9 +2275,10 @@ Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` (bearer tok
 3. The token's own budget, `RATE_LIMIT_INGEST_PER_MINUTE` per token (`INGEST_TOKEN` has one too): `429` with `Retry-After`. Many hosts behind one address no longer share a budget.
 4. The query (`400`), the content type and its encoding (`415`): only `identity` and `gzip`.
 5. The token's scope (§8.2): a `source` outside `allowed_sources` or a `host` outside `allowed_hosts` is `403`. A host entry is an exact name or a prefix ending in `*`, of letters, digits, `.`, `_`, `-` and `:` (the IPv6 address a device may name itself by in a collector's messages, S16-R16), compared without regard to ASCII case and as plain text: nothing a user types is ever compiled as a regex. A request without `host` is for `unknown`, which a token scoped to hosts does not allow.
-6. At most `INGEST_MAX_PENDING` requests past these checks are in progress at once (reading their body, waiting for the pipeline, which runs one batch at a time, or being processed); the next is `503` with `Retry-After: 5`. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` of those places; while there is room, its next request is `429` with `Retry-After: 5`, so a token that writes its bodies slowly cannot keep every place (S11-09). A request keeps its place until the server is done with it, also when its client leaves first: until its pipeline call settles, or until it fails or its body stops arriving before that. Fluent Bit retries both `429` and `503` and, from version 5.2, waits for the time in `Retry-After`.
-7. The body: at most 5 MB once decoded. A gzip body is inflated as it is read and the limit applies to what it inflates to, so a small body that inflates past it is refused with `413` after at most 5 MB of output; the rest of the request is read off the connection and discarded without being inflated.
-8. The pipeline, with the token's id as the stream's `tokenId` (§8.1). A parsed event that names its own host (a syslog header, Sysmon's `Computer`) outside the token's hosts is rejected with `host not allowed for this token` and counted in the answer and in the stream's `rejected`: the scope covers what the events say, not only what the request says.
+6. Room (S41, §7.7): `503` with `Retry-After: 60` when only what is not for events is left in the disk, and `429` when the token brought all that it can in a day.
+7. At most `INGEST_MAX_PENDING` requests past these checks are in progress at once (reading their body, waiting for the pipeline, which runs one batch at a time, or being processed); the next is `503` with `Retry-After: 5`. One token holds at most `INGEST_MAX_PENDING_PER_TOKEN` of those places; while there is room, its next request is `429` with `Retry-After: 5`, so a token that writes its bodies slowly cannot keep every place (S11-09). A request keeps its place until the server is done with it, also when its client leaves first: until its pipeline call settles, or until it fails or its body stops arriving before that. Fluent Bit retries both `429` and `503` and, from version 5.2, waits for the time in `Retry-After`.
+8. The body: at most 5 MB once decoded. A gzip body is inflated as it is read and the limit applies to what it inflates to, so a small body that inflates past it is refused with `413` after at most 5 MB of output; the rest of the request is read off the connection and discarded without being inflated.
+9. The pipeline, with the token's id as the stream's `tokenId` (§8.1). A parsed event that names its own host (a syslog header, Sysmon's `Computer`) outside the token's hosts is rejected with `host not allowed for this token` and counted in the answer and in the stream's `rejected`: the scope covers what the events say, not only what the request says.
 
 A rejected line is never stored, is counted in `rejected`, and the first 20 are listed with their line number and one of the server's fixed reasons, never text from the line. Besides a parser's own reason (`not a syslog line`, `invalid JSON`, ...): `host not allowed for this sender` (a message through the collector names a host outside its sender's `hosts`, §4.5), `host not allowed for this token`, `invalid timestamp`, `timestamp too far in the future` (§6.2), and `refused by the database: <class> (SQLSTATE <code>)` for an event PostgreSQL refuses for what it is (§2.3). A request with rejected lines still answers `200` and stores the others, so a shipper does not send it again. A `5xx` because a batch could not be stored means nothing of that batch was stored, and the shipper sends the request again. A batch is 1,000 lines: the collector never puts more in one request, so for it such a request stored nothing. A request of more lines whose later batch fails has its earlier batches stored, and sending it again stores those a second time, as before S16 (events are not deduplicated). Nothing after the store fails a request: when the stream's counters cannot be written at the end of a call, the request still answers `200` with its summary, the stream lacks that request's numbers, and the server logs the error (S16-R15).
 
@@ -1598,11 +2296,11 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ## 10. Realtime
 
-`GET /api/stream` sends `text/event-stream` with `event: alert.created` / `event: alert.updated` and the `Alert` as JSON in `data`, plus a `ping` comment every 25 seconds. The hub keeps a bounded set of clients (default 50) and drops slow clients. The web client reconnects with backoff and refetches the alerts list after reconnecting.
+`GET /api/stream` sends `text/event-stream` with `event: alert.created` / `event: alert.updated` and the `Alert` as JSON in `data`, `event: case.changed` with `{ id }` when somebody does something in a case (S33), so that whoever is looking at it asks for it again, plus a `ping` comment every 25 seconds. The hub keeps a bounded set of clients (default 50) and drops slow clients. The web client reconnects with backoff and refetches the alerts list after reconnecting.
 
 ## 11. Frontend (`packages/web`)
 
-- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, events, attack, rules, exceptions, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
+- Structure: `src/app` (router, providers, layout), `src/pages`, `src/features/<area>` (alerts, cases, events, attack, rules, exceptions, ingest, hosts, connectors, overview), `src/components/ui`, `src/api` (typed client and TanStack Query hooks), `src/i18n` (`en.json`, `es.json`), `src/mocks` (MSW handlers and fixtures).
 - URL search params are the source of truth for filters, so every view is shareable.
 - Visual direction (S7b, `docs/decisions/S7b.md`): a true black base (dark theme by default, light alternative) with neutral greys for structure and off-white text; colour only in small areas that carry meaning: yellow for primary actions, selection and focus, red for danger only, a calm blue for links and information; severities run red, orange, amber, muted blue and grey, and charts and heat maps use one calm sequential scale. Base text 14 px with tabular numbers in Atkinson Hyperlegible Next; Atkinson Hyperlegible Mono only for raw logs, ids and code. Both fonts are self-hosted, so the dashboard makes no request to another origin.
 - Severity must be readable without color: badges carry the text label and a five-pip level meter.
@@ -1611,8 +2309,90 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 
 ## 12. Security design
 
-- Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
+### 12.1 Accounts, roles and the second factor (S32)
+
+**Accounts.** An administrator adds them in the dashboard, 200 at most. A new one has a temporary password of 80 random bits, shown once, that lasts a week and that its owner changes before anything else. The first administrator comes from one of two places, and the server does not start in production without either:
+
+- **The configuration**, `ADMIN_USERNAME` with `ADMIN_PASSWORD_HASH`. That account is always there, nobody can disable it, and its password only changes in the configuration.
+- **The dashboard** (S43), with `SETUP_CODE` and none of the other two. The page `/setup` asks for the code, a user name and a password, and signs in. Without the code the first one of the network to open that page would own the installation. It has 20 characters at least in production, a wrong one is counted like a wrong password, and it travels after the `#` of the link that the installer shows, which no browser sends to a server and which the page takes out of the address. Once there is an administrator the code opens nothing. An account that was in the configuration and is not there any more stays, disabled and without a password, for what the audit log says of it.
+
+Either way somebody can always enter: the last administrator who can cannot be disabled nor given another role, also when two of them do it to each other at the same moment.
+
+**Roles.** `viewer`, `analyst` and `admin`, each with all that the one before it can (`hasRole` in `packages/shared`). A route says the least that it takes with `allow(role)`, and `assertRoles` goes over all of them when the server starts and stops with the name of one that says nothing. Which one each endpoint takes is in §9.
+
+**Signing in.** User name, password and, for an account with a second factor, a code, in one request. Without the code the answer is `401` with `code-needed` in the `path` of its errors, and the dashboard sends the three together. The server keeps nothing in between. A password is always checked, also for a name that nobody has, so that both take the same time and get the same answer.
+
+**The second factor.** Codes of six digits every thirty seconds (TOTP, RFC 6238, SHA-1, a secret of 160 bits), taking the one before and the one after. Each code signs in once. The secret is sealed with AES-256-GCM under a key derived from `SESSION_SECRET` and bound to its account. Ten recovery codes of 80 bits, stored as hashes, each good once. Another phone and other recovery codes take the password again and a code of the one that there is, of the app or of recovery: either would be a way in without it. `REQUIRE_SECOND_FACTOR` asks it of `nobody`, `administrators` or `everybody`; whoever does not have it can only turn it on.
+
+**What waits.** `LOGIN_MAX_FAILURES` failures of an address as one account lock the two for `LOGIN_LOCKOUT_MINUTES`, and four times as many as any account lock the address; signing in clears only the first count. An IPv6 client is its /56 network and not its address, here and in every limit per client (S41). Wrong codes are counted for the account, because whoever types them knows its password: after five in a row it waits 15 minutes, twice as long each time up to a day, and a recovery code still works. Tries that come at the same moment are as many as one after another: a code is counted before it is compared, and a password looks at the lock again when its check ends (S32-14).
+
+**What ends a session.** Signing out, its owner from another one (§12.3), another password, a second factor turned on, the account disabled, two hours without requests or twelve in all. The live stream of alerts ends with it.
+
+**For the day that nobody can enter:** `npm run accounts` in the server, or `./deploy/ambar accounts` where the installer put it.
+
+### 12.2 Keys for programs (S41)
+
+A program asks the API with `Authorization: Bearer amb_…`, a key of 256 random bits that somebody makes in their account. Before, it had to sign in with a user name and a password, keep two cookies and do it again after some hours, so the password of an account ended up in a script.
+
+**What it can do.** What an account of its role can, `viewer` or `analyst`, and never more than the account that made it: one whose role goes down takes its keys along. None is an administrator, so a key makes no accounts, tokens nor other keys. It does not sign in, change the account or upload files either (`requireSession({ keys: true })` is only for the routes behind the guard of the dashboard, and [the reference](api/README.md) says of each endpoint whether it takes one).
+
+**What is asked to make one.** The password again, and a code when the account has the second factor, because the key will be good without them. Ten at most work at a time, for a year at most.
+
+**What it does not need.** A CSRF token: no browser sends a key by itself. A request with a key is of the key, and the cookies that come with it are not looked at. An `Authorization` header that is not a key, as that of a proxy with a password of its own, is for somebody else and changes nothing.
+
+**What ends it.** Its owner or an administrator, its last day, another password of the account, the account disabled, and the second factor turned on for the first time, since whoever only knew the password could have made it. Its live streams end with it, and it has four at most, out of the 50 of the server.
+
+**What it is counted by.** Requests whose key does not work are counted for the client before the key is looked for, as with the tokens: past `RATE_LIMIT_AUTH_PER_MINUTE` it waits, also with a good one. A key that works has `RATE_LIMIT_KEY_PER_MINUTE` of its own.
+
+**What only a person does.** Approve an action or say no to it (§7.6), with `allow('analyst', { peopleOnly: true })`: a program can ask for one, and nothing runs by itself.
+
+**What is written down.** What a program changes is in the audit log with the name of the account and, in `details.key`, that of the key. The history of a case says it too, in the `key` of each entry.
+
+### 12.3 Passkeys (S40)
+
+A passkey is a pair of keys that a device or a password manager makes for one web page and one account. The server keeps the public half. To sign in, the device asks for a finger, a face or a PIN and signs what the server gave it, so whoever does it has the device and is its owner: there is no password nor code (WebAuthn, level 3).
+
+**What it adds to the second factor.** A code can be written in a page that only looks like this one, and is good for some seconds. A passkey is not offered in another page, and what it signs says in which one it was.
+
+**Making one** takes the password again, and a code when the account has the second factor, as with the keys (§12.2). Ten at most for each account. The browser makes it so that it can be found without a user name (`residentKey: required`) and always asks who it is (`userVerification: required`).
+
+**The address.** Ámbar does not know its own name, so a passkey is good for the page where it was made: its origin, with HTTPS (or `localhost`) and the port, is written with it, and from then on it has to be the same. No browser makes one for an address of numbers. With another name of the server they stop working, and each person adds them again.
+
+**What is checked** (`packages/server/src/auth/webauthn.ts`): that it was asked to sign in and not to be made, that the page is the one of the passkey and is not inside of another, that the challenge is of here, for this, of the last five minutes and not used before, that the passkey is for that name, that somebody was there and it knew who, and the signature, with ES256, Ed25519 or RS256. The attestation, with which a device says who made it, is neither asked for nor read.
+
+**The challenge.** Anybody can ask for one, so nothing is kept of those that are given: it is sealed with what it is for and until when, under a key derived from `SESSION_SECRET`. The ones that a passkey signed are written in `spent_challenges` until they are too old.
+
+**One that was copied.** Some passkeys count how many times they have signed. When one says fewer than before, or as many, there are two of it, and it opens nothing.
+
+**It does not take the place of the second factor.** The password is still another door. Where the configuration asks for a second factor (§12.1), whoever signs in with a passkey turns it on too.
+
+**What ends them all**: another password, the account disabled, and the second factor turned on for the first time, since whoever only knew the password could have made one. One is removed by its owner, in their account.
+
+**Where an account is open.** Each person sees their sessions, with the address, the browser and how each one began, and ends one or all the others.
+
+### 12.4 The provider of the organization (S40)
+
+An organization that has Google Workspace or Microsoft 365 has accounts for everybody there, with a second factor and somebody who closes them when a person leaves. With `SIGN_IN_ISSUER` and what goes with it, the sign-in page has one more button, and each person connects their account with the one that they have there. It is one provider of OpenID Connect; Keycloak, Authentik and others do too.
+
+**How it goes.** The authorization code flow with PKCE. The browser goes to the provider, comes back to `/api/auth/login/provider/return` with a code, and the server changes it for a token that says who it was, with the secret that only it has. Of what the provider gives, Ámbar reads that token and throws the rest away: it asks for nothing in the name of anybody.
+
+**Who it is.** The token names a person with an identifier that never changes, `sub`, and that is what an account is connected with. An address of mail is only shown: it can change, and be of somebody else later. So nobody gets an account by having the right address, which is how others were taken. Whoever wants to sign in this way has an account first, goes in with their password, and connects it in **Your account** with the password again and a code.
+
+**What the token has to be** (`packages/server/src/auth/id-token.ts`): signed with RS256 or ES256 by one of the keys that the provider publishes, made by the issuer of the configuration, for this client and no other, of now (two minutes of difference between the clocks), and with the number that was given to that browser. Its keys are asked for again when a token names one that is not known, once a minute at most.
+
+**What is remembered of whoever is on the way** goes in a cookie of their browser, sealed, for ten minutes: what is asked of the token, where to go afterwards, and, to connect an account, which one and in which session. Nothing is kept in the server. An answer that comes back in another browser finds no cookie, so nobody can leave somebody else signed in to an account that is not theirs. It is the only cookie that is `SameSite=Lax`, since the page before is of the provider.
+
+**The second factor.** Ámbar asks for its own after the provider, for the accounts that have it. `SIGN_IN_SECOND_FACTOR=provider` leaves it to the provider, for an organization that asks everybody for one there. An account without one where `REQUIRE_SECOND_FACTOR` asks for it still has to turn it on, because its password is another way in.
+
+**Only the accounts of the organization.** The issuer of Microsoft has to have the id of a tenant: with `common` it would be any account in the world, and the server does not start. With Google, `SIGN_IN_DOMAIN` takes only the accounts of one Workspace.
+
+**What ends it** is what ends the passkeys (§12.3). When a person leaves, close their account here too: closing the one of the provider ends one way in, and a session that is open goes on until it ends.
+
+### 12.5 The rest
+
+- Trust boundaries: log sources → ingest endpoint (authenticated by token); network senders → syslog collector (S16: each listener's allowed networks; TLS, with client certificates to authenticate senders; plain TCP and UDP only where configured); browser → API (session cookie plus CSRF header, S6); server → Microsoft 365 (S17: outbound HTTPS only, to `login.microsoftonline.com` and `manage.office.com`, with the organization's own application credentials); server → destinations of the notifications (S34: outbound TLS, or plain HTTP inside a private network, to the addresses that an administrator wrote); repository → rules (trusted); archive → server (S22: a file is used only if its SHA-256 is the one that was noted, and each of its lines is checked like any other input).
 - Connectors (S17, §2.6): what a source answers is untrusted like a log line. Every answer is checked with zod, cut at a size limit and given a deadline, and a blob is also limited in the values it may hold before it is parsed; a redirect is never followed; a URL it hands back gets the bearer token only inside the tenant's feed on `manage.office.com`; error messages are Centinela's words with codes checked by pattern, never the source's text. Credentials are sealed with AES-256-GCM under a key derived from `CONNECTOR_SECRET_KEY`, bound to their row, and never leave the server: no API answer, log line, error or audit row carries them. Polling runs on the wall clock outside the detection engine, and the network work never holds the pipeline's queue.
+- Notifications (S34, §7.4): what is sent leaves the organization, so a message has titles, levels, host names and times, and no user, address or log line. The server only connects to the addresses that an administrator wrote: the hosts of Slack, Microsoft and Telegram for those kinds, and for a webhook `https`, or `http` inside a private network, never the link-local addresses where the providers of clouds answer. No redirect is followed, and what is answered is read up to a limit and never stored or shown. Credentials are sealed like the secrets of the second factor and never leave the server but to send.
 - Attacker-controlled data: every log line and every field derived from it. Rendered as text only, stored with parameterized queries, matched with linear-time regexes, never executed.
 - Limits: 5 MB per ingest request once decoded (gzip included), 8,192 characters per message and per field, 512 per user name (an index entry holds at most 2,704 bytes), 1,000 lines per batch, rate limits per token on ingest and per client address on `/api/auth/*` and on ingest requests without a valid token, at most `INGEST_MAX_PENDING` ingest requests in progress (`503` past it), sign-in lockout, bounded SSE clients, 100,000 events waiting in the reorder buffer, 1,000 streams per token, 10,000 alerts held after a failed write.
 - A token may be scoped to source types and hosts (S11): checked on the request and on the host each parsed event names, so a compromised shipper writes only for its own hosts (§9).
@@ -1621,9 +2401,9 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 - Sysmon for Linux's events (S15) are trusted as process, network and file events, but any local user can log under the name `sysmon` (`logger -t sysmon`). In `/var/log/syslog` nothing tells those lines from Sysmon's, so `sysmon_linux` trusts whoever can log on the host. The journal can: an entry is read as Sysmon's only when journald's own fields say the `sysmon` process wrote it as root (§4.8); otherwise it is an ordinary message, whose program is what the sender claimed, as in a syslog file.
 - A line the database refuses cannot stop a shipper (S16-R09): an event PostgreSQL refuses for what it is becomes a rejected line and the rest of its batch is stored, at a cost that grows with the number of refused events (§2.3). Parsers still cut what is known to be refused (a user name too long for its index, half a surrogate pair), so this is the second line of defense, not the first.
 - Event time is attacker-controlled like the rest of a log line. Detection runs on `min(ts, receivedAt)` and events dated more than a day ahead are rejected, so a timestamp from the future cannot move the detector's clock (§6.2). The saved detector state is validated like any other input before it is restored (§6.3).
-- Authentication (S6): one admin (argon2id hash in `ADMIN_PASSWORD_HASH`), server-side sessions in PostgreSQL behind an httpOnly `__Host-centinela` cookie, CSRF double-submit (`__Host-centinela-csrf` cookie repeated in `X-CSRF-Token`) on every state-changing request, ingest tokens stored hashed, audit log of analyst actions. Over plain HTTP on localhost outside production the two cookies are `centinela-local` and `centinela-local-csrf`, without `Secure`, because WebKit refuses `Secure` cookies there (S8; `docs/SECURITY.md`).
+- Authentication (S6, S32): accounts with a role (§12.1), passwords with argon2id, server-side sessions in PostgreSQL behind an httpOnly `__Host-centinela` cookie, CSRF double-submit (`__Host-centinela-csrf` cookie repeated in `X-CSRF-Token`) on every state-changing request, ingest tokens stored hashed, audit log of analyst actions. Over plain HTTP on localhost outside production the two cookies are `centinela-local` and `centinela-local-csrf`, without `Secure`, because WebKit refuses `Secure` cookies there (S8; `docs/SECURITY.md`).
 - Headers: API responses carry `helmet` headers with `default-src 'none'` and `Cache-Control: no-store`; the HTML (nginx in Docker, Vite in development) carries a strict Content Security Policy defined in `packages/web/security/headers.ts`.
-- Secrets only in environment variables; production refuses to start with development defaults or without the admin credentials.
+- Secrets only in environment variables; production refuses to start with development defaults, or with neither the admin credentials nor a setup code.
 - `docs/THREAT_MODEL.md` has the full analysis; `docs/SECURITY.md` the operator's guide.
 
 ## 13. Testing strategy
@@ -1637,6 +2417,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 | Captures | Vitest + real PostgreSQL | each sanitized capture in `scripts/captures/captures.json` through the ingest endpoint, with the accepted lines and alerts it must give; no address, SID, e-mail address or SSH key fingerprint outside the placeholders (S14) |
 | UI | Vitest + React Testing Library + MSW | filters, triage actions, i18n parity, hostile strings |
 | Collector | Vitest, real sockets, certificates made with `openssl` in the test | framing, TLS, allowed networks, the hosts and certificate names of senders, limits, the spool across an outage and a restart; end to end with the server (S16) |
+| Reference | in every test of the server | each JSON answer of the API, and each query and body that it took, is read with the schema that the reference says for that endpoint and status, and nothing can be missing or be more (S47, `test/helpers/reference.ts`) |
 | Hostile input | Vitest | XML with entities, a DOCTYPE, deep nesting and a megabyte of attributes rejected within a time bound, and an event that ends early read up to the cut within it (S15, `test/parsers/sysmon-linux-xml.test.ts`, `sysmon-linux-cut.test.ts`) |
 | Connectors | Vitest + real PostgreSQL, an injected `fetch` and clock | pages built from Microsoft's documented format, and 32 anonymized records of a trial tenant (S17-T01), replayed through the connector: every record stored once across restarts, a failed transaction and failed pages; backoff, `Retry-After` and lost content without waiting; the token kept to the tenant's feed; no credential in any answer, audit row or log line (S17). `m365-network.test.ts` talks to HTTP servers on the test machine through Node's own `fetch`: redirects, answers without end and compressed ones (S17 review) |
 
@@ -1646,8 +2427,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 
 - Root (dev): `typescript`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`, `prettier`, `vitest`, `@vitest/coverage-v8`, `tsx`, `concurrently`.
 - `packages/shared`: `zod`.
-- `packages/server`: `express`, `helmet`, `express-rate-limit`, `pg`, `pg-copy-streams` (S20b), `node-pg-migrate`, `pino`, `pino-http`, `yaml`, `uuid`, `re2-wasm`, `ipaddr.js`; dev: `@types/express`, `@types/pg`, `@types/pg-copy-streams`, `supertest`, `@types/supertest`, `pino-pretty`.
-- `packages/web`: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `recharts`, `i18next`, `react-i18next`, `clsx`, `lucide-react`; dev: `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `msw`.
+- `packages/server`: `express`, `helmet`, `express-rate-limit`, `pg`, `pg-copy-streams` (S20b), `node-pg-migrate`, `pino`, `pino-http`, `yaml`, `uuid`, `ipaddr.js`, `mmdb-lib` (S28-06); dev: `@types/express`, `@types/pg`, `@types/pg-copy-streams`, `supertest`, `@types/supertest`, `pino-pretty`, `re2-wasm` (the tests compare the expressions with it, S30c).
+- `packages/web`: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `recharts`, `i18next`, `react-i18next`, `clsx`, `lucide-react`, `qr` (S32-12); dev: `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `msw`.
 - `packages/loggen`: no runtime dependencies (own PRNG); uses `@centinela/shared` types.
 - `packages/collector` (S16): `yaml`, `zod`, `ipaddr.js`, the server's own versions; nothing else at run time. Tests generate certificates with the `openssl` command.
 - Later sessions may add: `argon2` (S6, added to `packages/server`), a CSP helper if needed (S6: not needed, the policy is a plain string in `packages/web/security/headers.ts`).
@@ -1664,12 +2445,21 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `RULES_DIR` | `./rules` | |
 | `CONTENT_DIR` | `./content` | S7 |
 | `TRUST_PROXY` | `false` | set when behind a reverse proxy (rate limiting, lockout and audit by client IP): a hop count (1–32) or a comma-separated list of proxy addresses, subnets or `loopback`/`linklocal`/`uniquelocal`; `true` is refused (S6) |
-| `ADMIN_USERNAME` | `admin` | S6; required in production |
-| `ADMIN_PASSWORD_HASH` | argon2id hash of `centinela-dev` | S6; required in production (`npm run hash-password`), argon2id with m ≥ 19456 and t ≥ 2, never the development password |
-| `SESSION_SECRET` | `dev-session-secret-change-me` | S6; keys session ids (together with `ADMIN_PASSWORD_HASH`, so a new password ends every session) and CSRF tokens; required, at least 32 characters, in production |
+| `ADMIN_USERNAME` | `admin` | S6; required in production, unless there is a `SETUP_CODE` |
+| `ADMIN_PASSWORD_HASH` | argon2id hash of `centinela-dev` | S6; required in production (`npm run hash-password`) unless there is a `SETUP_CODE`, argon2id with m ≥ 19456 and t ≥ 2, never the development password |
+| `SETUP_CODE` | none | S43; without `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH`, the code with which the first administrator is created in the dashboard (§12.1), at least 20 characters in production. With either of them it does nothing |
+| `HTTPS_CA_FILE` | none | S43; the certificate, as PEM, of whoever signed the one of the dashboard, when machines do not know it: the configuration of each host carries it (§2.5). Relative to the root of the repository |
+| `SESSION_SECRET` | `dev-session-secret-change-me` | S6; keys session ids and CSRF tokens, and seals the second factors (S32), the credentials of the destinations and the actions, and what was done (S41); required, at least 32 characters, in production. With another one everybody signs in again |
+| `SESSION_SECRET_PREVIOUS` | none | S41; the one that `SESSION_SECRET` takes the place of, for one start: what it sealed is sealed again with the new one (§8.19). Without it the codes of the apps, the destinations and the actions have to be set again |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | `120`, `12` | S6; idle and absolute session lifetime (at most 168 hours) |
-| `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; per-IP sign-in lockout |
-| `RATE_LIMIT_INGEST_PER_MINUTE`, `RATE_LIMIT_UPLOAD_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE` | `120`, `30`, `30` | S1's constants, moved to configuration in S6. Ingest is per token since S11; uploads and sign-ins per client IP, with ten times the sign-in budget for all of `/api/auth/*` (S6b-01), and the auth budget also limits ingest requests without a valid token, per client IP (§9) |
+| `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; failed sign-ins of an address as one account before both wait, four times as many as any account, and wrong codes of an account (§12.1) |
+| `REQUIRE_SECOND_FACTOR` | `nobody` | S32; whose accounts have to have a second factor: `nobody`, `administrators` or `everybody` (§12.1) |
+| `DASHBOARD_URL` | none | S40; how people open the dashboard, such as `https://siem.company.lan`; needed for a provider, and written by the installer |
+| `SIGN_IN_ISSUER`, `SIGN_IN_CLIENT_ID`, `SIGN_IN_CLIENT_SECRET` | none | S40; the provider of OpenID Connect with which people sign in, all three or none (§12.4). With Microsoft the issuer has the id of the tenant |
+| `SIGN_IN_DOMAIN` | none | S40; with Google, the domain of the only Workspace whose accounts are taken |
+| `SIGN_IN_NAME` | `Google`, `Microsoft` or the host of the issuer | S40; what the button says |
+| `SIGN_IN_SECOND_FACTOR` | `ambar` | S40; who asks for the second factor of whoever signs in with the provider: `ambar` or `provider` |
+| `RATE_LIMIT_INGEST_PER_MINUTE`, `RATE_LIMIT_UPLOAD_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE`, `RATE_LIMIT_KEY_PER_MINUTE` | `120`, `30`, `30`, `300` | S1's constants, moved to configuration in S6. Ingest is per token since S11; uploads and sign-ins per client IP, with ten times the sign-in budget for all of `/api/auth/*` (S6b-01), and the auth budget also limits requests without a valid token or key, per client IP (§9). The last one is of each key of a program (S41, §12.2) |
 | `INGEST_MAX_PENDING` | `16` | S11; `/api/ingest` requests in progress at once before the next is `503` with `Retry-After` (§9); 1 to 1,000 |
 | `INGEST_MAX_PENDING_PER_TOKEN` | `4` | S11; how many of those places one token may hold before its next request is `429` with `Retry-After` (§9); 1 to 1,000 |
 | `REORDER_WINDOW_SECONDS` | `10` | S12; how far behind the newest event the reorder buffer waits (§6.2). Must exceed the shippers' flush interval plus clock differences between hosts; `0` evaluates on arrival; at most 3,600 |
@@ -1679,9 +2469,19 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `DETECTOR_CHECKPOINT_SECONDS` | `15` | S12; how often the detector's state is saved while it changes (§6.3) |
 | `EVENT_RETENTION_DAYS` | none | S19; how many days events are kept after their day ends (§8.5), 1 to 3,650. Unset, they are never removed for their age |
 | `EVENT_RETENTION_GB` | none | S19; the most disk the days of events may take before the oldest leave, in GB of 10⁹ bytes. Unset, no limit |
+| `DISK_RESERVE_GB` | `1` | S41; the room of the disk, in GB of 10⁹ bytes, that is never used for events (§7.7). 0: none |
+| `INGEST_TOKEN_GB_PER_DAY` | `5` | S41; how much of its logs each token can bring in a day, before it is told to wait (§7.7). 0: no limit |
 | `EVENT_ARCHIVE_DIR` | none | S22; the folder where events are written before the retention removes them (§8.8), relative to the root of the repository. Unset, there is no archive and what leaves is gone. With Docker Compose it is a folder of the machine, which the server sees as `/var/lib/centinela/archive` |
-| `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again |
+| `COUNTRY_DATABASE` | `./data/countries.mmdb` | S28; a database of countries in the MMDB format (§7.2), relative to the root of the repository. No country is shown while there is no file there. `npm run countries:update` writes it. With Docker Compose it is in the volume `countries` |
+| `CONNECTOR_SECRET_KEY` | none | S17; 32 random bytes in base64 (`openssl rand -base64 32`), from which the key that seals connector credentials is derived (§2.6). Without it connectors neither run nor can be added, and the server says so at start-up. Changing it makes the stored secrets unreadable: each connector then asks for its secret again, unless the one before is in `CONNECTOR_SECRET_KEY_PREVIOUS` |
+| `CONNECTOR_SECRET_KEY_PREVIOUS` | none | S41; the one that `CONNECTOR_SECRET_KEY` takes the place of, for one start |
+| `AI_URL`, `AI_MODEL` | none | S37; with which AI the summaries of the cases are written, both or none (§7.8): where its API begins, such as `https://api.example.com/v1` or `http://10.0.0.5:11434/v1`, and the name of the model. `http` is only for an address of the own network |
+| `AI_KEY` | none | S37; its key, needed for a service that is not in the own network |
+| `METRICS_TOKEN` | none | S46; the bearer token to read `GET /api/metrics` (§7.7), at least 32 characters in production. Unset, there are no metrics |
+| `DATABASE_DISK` | the root of the repository | S46; a folder of the disk where the database is, when it is not the one of the server. The page of Health says how much room it has |
 | `VITE_USE_MOCKS` | `false` | web: use MSW instead of the API |
+| `VITE_ONLINE_DEMO` | empty | web build: `npm run demo:online` sets it to `true` for a page with no API behind it (S51) |
+| `BACKUP_DIR`, `BACKUP_TIME`, `BACKUP_TIMEZONE`, `BACKUP_KEEP_DAYS` | a volume of Docker, `03:00`, `UTC`, `14` | S45; only of `deploy/compose.yml`: where the copies go, at which hour and in which time zone, and for how many days they stay (§8.18). The server does not read them |
 | `COLLECTOR_CONFIG` | `collector.yml` | collector (S16): its YAML file, also `--config <path>`. Its keys are explained in `packages/collector/collector.example.yml`, and those of a sender in §2.4 |
 | `COLLECTOR_TOKEN` | none | collector (S16): its ingest token; without it, the file `server.token_file` names |
 | `COLLECTOR_LOG_LEVEL` | `info` | collector (S16): `debug`, `info`, `warn` or `error` |

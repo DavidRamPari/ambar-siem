@@ -12,6 +12,9 @@ import './index.css';
 
 /** With VITE_USE_MOCKS=true the API is served by MSW and the live stream is simulated. */
 async function enableMocks(): Promise<LiveSource | undefined> {
+  // Written out here, so that the build of the real dashboard leaves the data out.
+  if (import.meta.env.VITE_ONLINE_DEMO === 'true')
+    return (await import('./demo/start')).startDemo();
   if (import.meta.env.VITE_USE_MOCKS !== 'true') return undefined;
   const { worker, mockLiveSource } = await import('./mocks/browser');
   await worker.start({ onUnhandledFrame: 'bypass' });
@@ -23,10 +26,15 @@ async function main(): Promise<void> {
   const liveSource = await enableMocks();
   const container = document.getElementById('root');
   if (!container) throw new Error('#root element missing from index.html');
-  const router = createBrowserRouter(routes);
+  const router = createBrowserRouter(routes, { basename: import.meta.env.BASE_URL });
+  const i18n = createI18n();
+  const queryClient = createQueryClient();
+  // The people of the demo write in the language of the page, so in another one it asks again.
+  if (import.meta.env.VITE_ONLINE_DEMO === 'true')
+    i18n.on('languageChanged', () => void queryClient.invalidateQueries());
   createRoot(container).render(
     <StrictMode>
-      <Providers i18n={createI18n()} queryClient={createQueryClient()} liveSource={liveSource}>
+      <Providers i18n={i18n} queryClient={queryClient} liveSource={liveSource}>
         <RouterProvider router={router} />
       </Providers>
     </StrictMode>,

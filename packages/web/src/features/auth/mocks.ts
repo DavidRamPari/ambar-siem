@@ -1,26 +1,37 @@
 /**
- * MSW handlers for sign-in, ingest tokens and the audit log, used in tests and with
- * VITE_USE_MOCKS=true. The mock starts signed in; signing in accepts the development
- * credentials (`admin` / `centinela-dev`). Bodies are validated with the shared schemas.
+ * MSW handlers for sign-in and accounts (`account-mocks.ts`), passkeys and sessions
+ * (`passkey-mocks.ts`), the keys of programs (`key-mocks.ts`), ingest tokens and the audit log,
+ * used in tests and with VITE_USE_MOCKS=true.
+ * Bodies are validated with the shared schemas.
  */
 import {
-  CSRF_COOKIE,
+  MAX_RECORD_FINDINGS,
   ingestTokenCreateBodySchema,
-  loginBodySchema,
+  recordAcceptBodySchema,
   type AuditEntry,
   type IngestToken,
-  type SessionInfo,
+  type RecordCheck,
+  type RecordFinding,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
+import { jsonBody, problem, validationProblem } from '../../mocks/respond';
+import {
+  MOCK_USERNAME,
+  createAccountHandlers,
+  mockActor,
+  mockSignedIn,
+  resetAccountsMock,
+  type RecordAudit,
+} from './account-mocks';
+import { createKeyHandlers, endMockKeys, resetKeysMock } from './key-mocks';
+import { createPasskeyHandlers, endMockPasskeys, resetPasskeysMock } from './passkey-mocks';
 
-export const MOCK_USERNAME = 'admin';
-export const MOCK_PASSWORD = 'centinela-dev';
-const MOCK_CSRF = 'mock-csrf-token';
+export { MOCK_PASSWORD, MOCK_USERNAME, mockActor, mockSignedIn } from './account-mocks';
 
 interface AuthMockState {
-  signedIn: boolean;
   tokens: IngestToken[];
   audit: AuditEntry[];
+  records: RecordCheck;
   nextId: number;
 }
 
@@ -36,8 +47,15 @@ function mockId(n: number): string {
 function initialState(): AuthMockState {
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
   return {
-    signedIn: true,
     nextId: 100,
+    records: {
+      at: at(3 * 60),
+      entries: 1284,
+      since: at(30 * 24 * 60),
+      found: [],
+      total: 0,
+      otherSecret: false,
+    },
     tokens: [
       {
         id: mockId(1),
@@ -87,36 +105,28 @@ let state = initialState();
 
 export function resetAuthMock(): void {
   state = initialState();
-}
-
-/** Tests start a case signed out with `setMockSignedIn(false)`. */
-export function setMockSignedIn(signedIn: boolean): void {
-  state.signedIn = signedIn;
-}
-
-function session(): SessionInfo {
-  return {
-    username: MOCK_USERNAME,
-    expiresAt: new Date(Date.now() + 12 * 3_600_000).toISOString(),
-  };
-}
-
-function problem(
-  status: number,
-  title: string,
-  detail: string,
-  headers: Record<string, string> = {},
-) {
-  return HttpResponse.json(
-    { type: 'about:blank', title, status, detail },
-    { status, headers: { 'Content-Type': 'application/problem+json', ...headers } },
-  );
+  resetAccountsMock();
+  resetKeysMock();
+  resetPasskeysMock();
 }
 
 const unauthorized = () => problem(401, 'Unauthorized', 'Sign in to continue');
 
+/** As if somebody had changed the log in the database, for the tests (S41). */
+export function changeMockRecords(
+  found: readonly RecordFinding[],
+  change: Partial<RecordCheck> = {},
+): void {
+  state.records = {
+    ...state.records,
+    found: found.slice(0, MAX_RECORD_FINDINGS),
+    total: found.length,
+    ...change,
+  };
+}
+
 /** Records an audit entry, as the server does with each change (also for the hosts mock). */
-export function audit(entry: Omit<AuditEntry, 'id' | 'at' | 'ip'>): void {
+export const audit: RecordAudit = (entry) => {
   state.nextId += 1;
   state.audit.unshift({
     ...entry,
@@ -124,20 +134,7 @@ export function audit(entry: Omit<AuditEntry, 'id' | 'at' | 'ip'>): void {
     at: new Date().toISOString(),
     ip: '127.0.0.1',
   });
-}
-
-async function jsonBody(request: Request): Promise<unknown> {
-  try {
-    return (await request.json()) as unknown;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Whether the mock is signed in (the hosts mock answers 401 like the server otherwise). */
-export function mockSignedIn(): boolean {
-  return state.signedIn;
-}
+};
 
 /** A new active token, audited as the server does; the secret is returned once. */
 export function addMockToken(input: {
@@ -159,7 +156,7 @@ export function addMockToken(input: {
   };
   state.tokens.unshift(token);
   audit({
-    actor: MOCK_USERNAME,
+    actor: mockActor(),
     action: 'token.create',
     target: token.id,
     details: { label: token.label, sources: token.sources, hosts: token.hosts },
@@ -169,55 +166,32 @@ export function addMockToken(input: {
 
 export function createAuthHandlers() {
   return [
-    http.get('/api/auth/me', () =>
-      state.signedIn ? HttpResponse.json(session()) : unauthorized(),
-    ),
-
-    http.post('/api/auth/login', async ({ request }) => {
-      const body = loginBodySchema.safeParse(await jsonBody(request));
-      if (!body.success) return problem(400, 'Bad Request', 'Invalid body');
-      if (body.data.username !== MOCK_USERNAME || body.data.password !== MOCK_PASSWORD) {
-        audit({
-          actor: body.data.username,
-          action: 'auth.login_failed',
-          target: null,
-          details: {},
-        });
-        return problem(401, 'Unauthorized', 'Wrong user name or password');
-      }
-      state.signedIn = true;
-      audit({ actor: MOCK_USERNAME, action: 'auth.login', target: null, details: {} });
-      // The real server sets both cookies; a mock can only set the readable one.
-      document.cookie = `${CSRF_COOKIE}=${MOCK_CSRF}; Path=/; Secure; SameSite=Strict`;
-      return HttpResponse.json(session());
+    ...createAccountHandlers(audit, (username, why) => {
+      endMockKeys(username, why);
+      endMockPasskeys(username);
     }),
-
-    http.post('/api/auth/logout', () => {
-      if (!state.signedIn) return unauthorized();
-      state.signedIn = false;
-      audit({ actor: MOCK_USERNAME, action: 'auth.logout', target: null, details: {} });
-      return new HttpResponse(null, { status: 204 });
-    }),
+    ...createPasskeyHandlers(audit),
+    ...createKeyHandlers(audit),
 
     http.get('/api/tokens', () =>
-      state.signedIn ? HttpResponse.json({ items: state.tokens }) : unauthorized(),
+      mockSignedIn() ? HttpResponse.json({ items: state.tokens }) : unauthorized(),
     ),
 
     http.post('/api/tokens', async ({ request }) => {
-      if (!state.signedIn) return unauthorized();
+      if (!mockSignedIn()) return unauthorized();
       const body = ingestTokenCreateBodySchema.safeParse(await jsonBody(request));
-      if (!body.success) return problem(400, 'Bad Request', 'Invalid body');
+      if (!body.success) return validationProblem(body.error);
       return HttpResponse.json(addMockToken(body.data), { status: 201 });
     }),
 
     http.post('/api/tokens/:id/revoke', ({ params }) => {
-      if (!state.signedIn) return unauthorized();
+      if (!mockSignedIn()) return unauthorized();
       const token = state.tokens.find((t) => t.id === params.id);
       if (!token) return problem(404, 'Not Found', 'Token not found');
       if (!token.revokedAt) {
         token.revokedAt = new Date().toISOString();
         audit({
-          actor: MOCK_USERNAME,
+          actor: mockActor(),
           action: 'token.revoke',
           target: token.id,
           details: { label: token.label },
@@ -227,11 +201,38 @@ export function createAuthHandlers() {
     }),
 
     http.get('/api/audit', ({ request }) => {
-      if (!state.signedIn) return unauthorized();
+      if (!mockSignedIn()) return unauthorized();
       const action = new URL(request.url).searchParams.get('action');
       const actions = action ? action.split(',') : undefined;
       const items = state.audit.filter((entry) => !actions || actions.includes(entry.action));
       return HttpResponse.json({ items, nextCursor: null });
+    }),
+
+    http.get('/api/audit/check', () =>
+      mockSignedIn() ? HttpResponse.json(state.records) : unauthorized(),
+    ),
+
+    http.post('/api/audit/check', () => {
+      if (!mockSignedIn()) return unauthorized();
+      state.records = { ...state.records, at: new Date().toISOString() };
+      return HttpResponse.json(state.records);
+    }),
+
+    http.post('/api/audit/accept', async ({ request }) => {
+      if (!mockSignedIn()) return unauthorized();
+      const body = recordAcceptBodySchema.safeParse(await jsonBody(request));
+      if (!body.success) return validationProblem(body.error);
+      if (state.records.total === 0) {
+        return problem(409, 'Conflict', 'Everything is as it was written');
+      }
+      audit({
+        actor: mockActor(),
+        action: 'audit.accept',
+        target: null,
+        details: { reason: body.data.reason },
+      });
+      changeMockRecords([], { at: new Date().toISOString(), otherSecret: false });
+      return HttpResponse.json(state.records);
     }),
   ];
 }

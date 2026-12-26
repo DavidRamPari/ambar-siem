@@ -309,7 +309,7 @@ export function Segmented<T extends string>({
               onClick={() => onChange(option.value)}
               className={clsx(
                 'rounded-badge text-small font-semibold transition-colors duration-100',
-                compact ? 'h-7 px-2.5' : 'h-8 px-3',
+                compact ? 'min-h-7 px-2.5 py-0.5' : 'min-h-8 px-3 py-1',
                 pressed
                   ? 'bg-selected text-fg ring-1 ring-accent-edge ring-inset'
                   : 'text-muted hover:bg-hover hover:text-fg active:bg-pressed',

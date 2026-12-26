@@ -5,12 +5,15 @@
  *   event: alert.created | alert.updated
  *   data: <the Alert as JSON>
  *
+ * and each change of a case (S33) as `event: case.changed` with its id, for whoever is looking
+ * at it to ask for it again,
  * plus a `: ping` comment every 25 seconds so proxies keep idle streams open. The hub
  * holds at most `maxClients` streams and drops a client whose unsent output grows past
  * `maxBufferedBytes` (a slow or stalled reader must not make the server buffer without
  * bound). `JSON.stringify` escapes line breaks inside strings, so attacker-controlled
  * text in an alert can never end the `data:` line or inject an SSE field.
  */
+import { CASE_CHANGE_TYPE, type CaseChange } from '@centinela/shared';
 import type { Response } from 'express';
 import type { Logger } from '../logger.js';
 import type { AlertPublisher } from '../pipeline/types.js';
@@ -32,6 +35,8 @@ export interface SseHub extends AlertPublisher {
    * nothing) when the hub is full or closed.
    */
   attach(res: Response): boolean;
+  /** Somebody did something in a case. */
+  caseChanged(id: string): void;
   /** Connected clients. */
   readonly size: number;
   /** End every stream and stop accepting new ones (shutdown). */
@@ -95,6 +100,12 @@ export function createSseHub(options: SseHubOptions = {}): SseHub {
     publish({ type, alert }) {
       if (clients.size === 0) return;
       broadcast(`event: ${type}\ndata: ${JSON.stringify(alert)}\n\n`);
+    },
+
+    caseChanged(id) {
+      if (clients.size === 0) return;
+      const change: CaseChange = { id };
+      broadcast(`event: ${CASE_CHANGE_TYPE}\ndata: ${JSON.stringify(change)}\n\n`);
     },
 
     close() {

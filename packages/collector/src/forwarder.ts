@@ -219,7 +219,7 @@ export class Forwarder {
             'content-type': 'application/x-ndjson',
             'content-encoding': 'gzip',
             'content-length': String(body.length),
-            'user-agent': 'centinela-collector/0.2.0',
+            'user-agent': 'centinela-collector/0.3.0',
           },
           timeout: this.options.timeoutMs ?? 30_000,
           ...(this.options.ca === undefined ? {} : { ca: this.options.ca }),

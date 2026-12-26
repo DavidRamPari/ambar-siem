@@ -1,0 +1,169 @@
+# Using Ámbar
+
+**English** | [Español](GUIDE.es.md)
+
+For whoever looks at the alerts of an organization, and for whoever looks after Ámbar. It begins where the [installation](INSTALL.md) ends. Each page says what it shows, so this guide is about what to do with them, and in what order.
+
+- [See that it works](#see-that-it-works)
+- [Each morning](#each-morning)
+- [Look into something](#look-into-something)
+- [Work on a case](#work-on-a-case)
+- [Have fewer alerts](#have-fewer-alerts)
+- [Look for something of your own](#look-for-something-of-your-own)
+- [Say what matters](#say-what-matters)
+- [Tell others](#tell-others)
+- [The people who use it](#the-people-who-use-it)
+- [Look after Ámbar](#look-after-ámbar)
+- [When something is not as you expect](#when-something-is-not-as-you-expect)
+
+## See that it works
+
+A machine that sends is not yet a machine that is watched. So make an alert happen. From another computer, try to enter in a Linux machine that sends its authentication log, with a user that does not exist and a wrong password, three times in a row. Do that four times:
+
+```bash
+ssh nobody-here@web-01
+```
+
+In less than a minute there is an alert in **Alerts**, *SSH brute force from a single source*, with the address of your computer. If somebody has to be told, they were told. Close it as a **True positive**, with a note that says that it was you.
+
+If nothing came, look at **Hosts**: it says when each machine sent something for the last time. The [last part](#when-something-is-not-as-you-expect) of this guide goes on from there.
+
+## Each morning
+
+![The Overview](screenshots/guide/overview.png)
+
+**Overview** says what needs a look, with the worst first. Open an alert and read it from top to bottom. It says:
+
+- **What happened**: who, where, from which address and when.
+- **Why it was triggered**: what the rule looks for, next to what the event says.
+- **Playbook**: steps to find out whether it matters, and what to do if it does. They were written with AI, from the rule, and nobody has reviewed them. They are a beginning, not an answer.
+
+![An alert](screenshots/guide/alert.png)
+
+Then decide:
+
+| | When |
+| --- | --- |
+| **Acknowledge** | You are looking at it. The others see that somebody has it |
+| **True positive** | It was an attack, or somebody did what should not be done |
+| **False positive** | It did not happen: the rule took one thing for another |
+| **Benign** | It happened, and it is normal here: an administrator, a scanner of your own |
+
+The last three are how it ended: choose one as the **Resolution** and press **Close alert**. Before that, write in the note how you know. In three months somebody will see the same alert, and it may be you.
+
+If it was an attack, do not close it yet: [open a case](#work-on-a-case) with it. What is closed does not count any more in **Risk**, nor as in progress in the **Overview**, and closing the case closes its alerts.
+
+When the same thing goes on happening there is not an alert for each time: the first one counts them, as long as no more than fifteen minutes go by between one and the next. After a longer silence, or when it was closed, there is a new one.
+
+## Look into something
+
+![Events](screenshots/guide/events.png)
+
+**Events** has everything that arrived, also what no rule looks for. The box takes words, and fields with their values:
+
+| | It finds |
+| --- | --- |
+| `failed password` | the events that say both words |
+| `"Failed password"` | that text, as it is |
+| `user:root and outcome:failure` | what root could not do |
+| `host:(web-01 or web-02) not user:backup*` | those of two machines, but for the users that begin so |
+| `ip:203.0.113.0/24` | what came from a network |
+| `destination.ip:203.0.113.0/24` | what went to it |
+| `process.name:*` | what has that field |
+
+At the side are the values that are repeated the most. Press **+** to keep one, and **−** to leave it out: two or three of those and what is left is what is strange. A search can be saved, or taken as a file for a spreadsheet.
+
+**Risk** begins at the other end. It adds up what the open alerts say of each host, each user and each address, so what appears in several small alerts comes before one that made noise once.
+
+Events that are older than what is kept are in the archive, if there is one. When a search asks for one of those days, the page says so and offers to bring it back.
+
+## Work on a case
+
+![A case](screenshots/guide/case.png)
+
+When something is more than an alert, open a case with it: **Open a case**, in the alert, or in the list with several of them chosen. The case has an owner, and its page keeps what everybody did, in order.
+
+1. **Take it.** A case without an owner is of nobody.
+2. **Bring what goes with it.** The case shows open alerts that happened near, with the same host, user or address.
+3. **Write the tasks**, or take them from the guides of its rules. Each one says who did it and when.
+4. **Ask for an action** if another program can do it, such as blocking an address. Nothing is done until somebody approves it, and it can be asked that it is not the same person. An administrator prepares them in **Actions**.
+5. **Close it**: how it ended, what happened and what was done. It closes its alerts too.
+
+If whoever installed Ámbar [said with which one](SECURITY.md#summaries-that-an-ai-writes), **Ask for a summary** has an AI write what happened in a few sentences, for whoever has to be told and is not a specialist. First the page shows all that is going to be sent, with a label in the place of each name. Read what comes back before you send it to anybody: an AI can be wrong.
+
+Its report is made to be printed, or saved as a PDF. **Download the evidence** takes the events of its alerts in a file, up to a hundred of each one; the others are in **Events**, for as long as they are kept. The report has its SHA-256, so that months later somebody can see that the file was not changed.
+
+## Have fewer alerts
+
+A rule that is always wrong teaches people not to look. The page **Exceptions** says which rules repeat the most, and how many of their alerts were nothing. For each one, from less to more:
+
+1. **An exception** for what is normal here: this scanner, this account, this program. It has a reason and an end, because what is normal changes. Before it is kept, it says how many of the last alerts it would have left out. If it is most of them, it is too wide. An alert of more than a hundred events is not in that number, because Ámbar keeps a hundred of them.
+2. **Another level** for the rule, when what it finds is true but does not matter so much here.
+3. **Turning the rule off**, when it looks for something that this organization does not have.
+
+The events are kept and counted as always, whatever is left out.
+
+## Look for something of your own
+
+**Rules** has those of [SigmaHQ](https://github.com/SigmaHQ/sigma) and those of Ámbar, some three thousand. The page of **ATT&CK** says which of them have something to look at today, and what has to be connected for the others.
+
+To write one, begin with an event: open it, and **New rule from this event**. The editor says what is wrong while you write, and tries the rule with the events of the last days. A new rule is off. Turn it on when what it finds is what you wanted.
+
+A rule can also be run over what is stored, up to 400 days back. It is how to know whether something that you learn today happened here before.
+
+**Threat lists** are addresses, names and files that others saw in attacks. Ámbar has none of its own: you bring the ones that you trust. What is new in a list is looked for in what is stored too.
+
+## Say what matters
+
+An alert of the server that has everything is not like the one of a printer. **Risk** has the **Inventory**: import the list of machines and people that you have in a spreadsheet, with how much each one matters and who looks after it. It counts in the points of risk, and the alert says whom to call.
+
+## Tell others
+
+In **Notifications** each destination has its own rules: from which level, at what hours, and whether it gets a summary each day or each week. Begin with *high* and with one destination that somebody reads, and send it a test to see that it arrives. What waits because a service did not answer is sent later, however long that takes. If Ámbar stops just while it sends a message, that one can come twice.
+
+**Reports** has the summary of each week, for whoever does not open Ámbar: what happened, how it ended, how long it took and what is waiting. It is made to be printed.
+
+## The people who use it
+
+| Role | What it can do |
+| --- | --- |
+| **Read only** | See everything that the analysts see |
+| **Analyst** | Decide about alerts, cases, rules and exceptions, and take events out |
+| **Administrator** | Everything else: accounts, hosts, connectors, notifications and the audit log |
+
+Give each person an account: the audit log says who did each thing, and that only helps if it was that person. Two administrators are better than one. The second factor is turned on by each one in their account, and it can be asked of everybody with `REQUIRE_SECOND_FACTOR`.
+
+In **Your account** each person also adds passkeys, to sign in with a finger, a face or the PIN of the device and write nothing. Nobody can ask for one with a page that only looks like Ámbar, so it is the best way to sign in. The same page says where the account is open, and closes what somebody forgot in another computer. An organization with Google Workspace or Microsoft 365 can also let people sign in with those accounts: [SECURITY.md](SECURITY.md#signing-in-with-google-or-microsoft) says how.
+
+The **Security** page has that log, and says whether somebody changed it with access to the database. If it ever says so, there is a critical alert too, and [SECURITY.md](SECURITY.md#audit-log) has what to do.
+
+A program that asks Ámbar for something, or changes it, has a key. Each person makes the ones of their programs in **Your account**: what it is for, whether it only reads, and for how many days. The key is shown once. It never does more than its owner, the audit log names it, and it ends by itself. A program that only sends logs has a token instead, from **Hosts**. The [reference of the API](api/README.md) says how to use them.
+
+## Look after Ámbar
+
+**Health** says first whether it works. If something needs somebody, it says what and what to do. Nearly everything that it says there raises an alert too, after an hour at most, so there is no need to go and look each day. Two things do not: a connector that cannot read, which raises one only when it has brought nothing for a day, and alerts that the database does not take, which come when it takes them.
+
+| How often | What |
+| --- | --- |
+| Each week | Look at the hosts that went silent, and at the rules that repeat the most |
+| Each month | See that the exceptions that end are still needed, and that the accounts are of people who are still there |
+| Each version | Read its [notes](releases), and then `sudo git pull` and `sudo ./deploy/ambar apply`. It takes a copy before it changes the database |
+| Each year | Bring a [copy](INSTALL.md#copies) back in another machine, as if this one had burnt. Ámbar does it each night with a part; you do it with all of it, and with the clock |
+
+## When something is not as you expect
+
+**A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, the service of Fluent Bit in that machine says why in its own log: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
+
+**It sends, and there are no alerts.** It may be that nothing happened. In **ATT&CK**, see whether the rules have something to look at from that machine: a Windows without Sysmon tells much less. Then [provoke one](#see-that-it-works).
+
+**There are too many alerts.** It is usual in the first week. Begin with **Exceptions**: a few rules make most of the noise.
+
+**The times are wrong.** A machine with another time zone says so in its log or not at all. An alert says when events arrive that claim another hour, and how much.
+
+**An alert of Microsoft 365 comes late.** Microsoft hands its records over some time after they happen: in the lab, one day, up to eight and a half hours. The alert says when each thing happened.
+
+**A machine is not there any more.** A host cannot be deleted from the page yet. Revoke its token in **Security**, and put **Alert after** in never, so that it raises no alert for being silent.
+
+**Somebody cannot sign in.** An administrator gives them another password for the first time, in **Accounts**. If it is the only administrator, `sudo ./deploy/ambar accounts temporary-password <user name>` does it from the machine.
+
+**It says that the disk will be full.** Keep events for fewer days (`EVENT_RETENTION_DAYS`), and give what leaves a folder in another disk (`EVENT_ARCHIVE_DIR`): there it takes a tenth of the room, and it can come back.

@@ -11,21 +11,33 @@
     "bottomNavigation": "Bottom navigation",
     "searchEvents": "Search events",
     "newCount_one": "{{count}} new",
-    "newCount_other": "{{count}} new",
-    "silentHosts_one": "{{count}} host without data",
-    "silentHosts_other": "{{count}} hosts without data"
+    "newCount_other": "{{count}} new"
+  },
+  "demo": {
+    "name": "About this demo",
+    "what": "This is a demo. The company, the people and the attacks are invented, and nothing that you do here leaves your browser.",
+    "source": "See the code",
+    "signIn": "This is a demo, and any password works. Sign in as admin, ana.torres or luis.vega to see what each role has."
   },
   "nav": {
     "overview": "Overview",
     "alerts": "Alerts",
+    "cases": "Cases",
+    "risk": "Risk",
+    "reports": "Reports",
     "events": "Events",
     "attack": "ATT&CK",
     "rules": "Rules",
     "exceptions": "Exceptions",
     "ingest": "Ingest",
+    "accounts": "Accounts",
     "hosts": "Hosts",
     "connectors": "Connectors",
+    "threats": "Threat lists",
+    "notifications": "Notifications",
+    "actions": "Actions",
     "security": "Security",
+    "health": "Health",
     "groups": {
       "watch": "Watch",
       "investigate": "Investigate",
@@ -44,10 +56,67 @@
       "locked": "Too many failed attempts. Try again in {{minutes}} min.",
       "busy": "Sign-in is busy. Try again in a moment.",
       "pitch": "Detection for Linux, web servers and Windows, mapped to MITRE ATT&CK.",
-      "hint": "Use the analyst account set up for this server.",
+      "hint": "Use the account that you have on this server.",
       "footer": "Ámbar is open source, under the GNU Affero General Public License 3.0. Detection rules from SigmaHQ are used under the Detection Rule License 1.1.",
       "source": "See the source code",
-      "missing": "Enter your user name and password."
+      "missing": "Enter your user name and password.",
+      "temporaryExpired": "Your temporary password has expired. Ask an administrator for another one.",
+      "code": {
+        "title": "Write the code",
+        "hint": "Your authenticator app shows six digits for Ámbar. They change every thirty seconds.",
+        "label": "Code",
+        "submit": "Continue",
+        "missing": "Write the code.",
+        "noPhone": "I don’t have my phone",
+        "recoveryHint": "Write one of the recovery codes that you kept. Each one works once.",
+        "recoveryLabel": "Recovery code",
+        "withPhone": "Use the code of the app",
+        "back": "Sign in as somebody else",
+        "wrong": "That code is not right. Wait for the next one and try again.",
+        "wrongRecovery": "That recovery code is not right, or it was already used.",
+        "locked": "Too many wrong codes. Try again in {{minutes}} min, or use a recovery code.",
+        "unreadable": "This server can no longer read the codes of this account. Use a recovery code, or ask an administrator to turn off your second factor.",
+        "late": "That took too long. Go back and begin again."
+      },
+      "passkey": {
+        "submit": "Sign in with a passkey",
+        "cancelled": "Nothing was signed. Try again, or use your password.",
+        "unusable": "This browser could not use a passkey here. Use your password.",
+        "passkey-unknown": "That passkey opens no account here. It was removed, or it ended with a change of password. Sign in with your password and add it again.",
+        "passkey-late": "That took too long. Try again.",
+        "passkey-wrong": "That passkey could not be checked. Try again, or use your password.",
+        "passkey-copied": "That passkey has been used in another device with a copy of it, so it does not open your account. Sign in with your password and remove it."
+      },
+      "provider": {
+        "submit": "Sign in with {{name}}",
+        "cancelled": "Nothing was done in {{name}}. Try again, or use your password.",
+        "failed": "{{name}} could not say who you are. Try again. If it goes on, the log of the server has the reason.",
+        "late": "That took too long, or it began in another browser. Try again.",
+        "unlinked": "That account of {{name}} opens no account here. Sign in with your password, and connect it in your account.",
+        "taken": "That account of {{name}} opens another account here already.",
+        "wait": "Too many failed attempts. Try again in some minutes."
+      }
+    },
+    "setup": {
+      "title": "Create your account",
+      "hint": "It is the first one of this installation, and an administrator. Those of the others are added in the dashboard.",
+      "code": "Installation code",
+      "codeHint": "It is in the link that the installer gave, and in SETUP_CODE of the .env file.",
+      "wrongCode": "That is not the code of this installation.",
+      "usernameHint": "What you write to sign in. Letters, digits and . _ - @",
+      "name": "Your name",
+      "nameHint": "Optional. For the others to know who you are.",
+      "again": "Password, again",
+      "submit": "Create account",
+      "creating": "Creating the account…",
+      "problems": {
+        "missing": "Something is missing: only the name is optional.",
+        "different": "The password is not the same in the two fields.",
+        "too-short": "The password is too short: it needs at least 12 characters.",
+        "same": "Choose another password.",
+        "has-username": "The password has your user name in it. Choose another one.",
+        "repeated": "The password repeats the same few characters. Choose another one."
+      }
     },
     "password": {
       "show": "Show",
@@ -61,11 +130,293 @@
     "session": {
       "signedInAs": "Signed in as",
       "signOut": "Sign out",
-      "signOutFailed": "Could not sign out. Check the connection and try again."
+      "signOutFailed": "Could not sign out. Check the connection and try again.",
+      "account": "Your account"
+    },
+    "roles": {
+      "viewer": {
+        "name": "Read only",
+        "does": "Sees alerts, events and rules. Changes nothing."
+      },
+      "analyst": {
+        "name": "Analyst",
+        "does": "Also works with alerts, rules, exceptions and threat lists."
+      },
+      "admin": {
+        "name": "Administrator",
+        "does": "Also decides who enters and what is connected."
+      }
+    },
+    "access": {
+      "needs": {
+        "analyst": "Your account can only look. An analyst or an administrator can do this.",
+        "admin": "Only an administrator can do this."
+      },
+      "pageTitle": "Your account does not open this page"
+    },
+    "first": {
+      "password": "Choose your password",
+      "passwordHint": "The one that you were given was only for entering the first time.",
+      "secondFactor": "Turn on the second factor",
+      "secondFactorHint": "This server asks for a code from your phone besides the password."
+    },
+    "account": {
+      "title": "Your account",
+      "description": "Who you are here, how you sign in, where your account is open and the keys of your programs.",
+      "who": "Who you are",
+      "name": "Name",
+      "role": "What you can do",
+      "can": {
+        "viewer": "You see alerts, events and rules, and change nothing.",
+        "analyst": "You see everything here, and work with alerts, rules, exceptions and threat lists.",
+        "admin": "You do everything, and decide who enters and what is connected."
+      },
+      "fromConfiguration": "This account is in the configuration of the server, so nobody can disable it.",
+      "password": {
+        "title": "Password",
+        "current": "Current password",
+        "temporary": "The password that you were given",
+        "next": "New password",
+        "nextHint": "At least 12 characters. A phrase of several words is easy to remember and hard to guess.",
+        "again": "New password, once more",
+        "submit": "Change password",
+        "done": "Password changed. Your other sessions were closed.",
+        "inConfiguration": "The password of this account is changed in the configuration of the server, in ADMIN_PASSWORD_HASH.",
+        "wrong": "That is not your password.",
+        "locked": "Too many wrong passwords. Try again in {{minutes}} min.",
+        "problems": {
+          "missing": "Fill in the three fields.",
+          "different": "The new password is not the same in both fields.",
+          "too-short": "The new password is too short: it needs at least 12 characters.",
+          "same": "The new password is the one that you already have.",
+          "has-username": "The new password has your user name in it. Choose another one.",
+          "repeated": "The new password repeats the same few characters. Choose another one."
+        }
+      },
+      "secondFactor": {
+        "title": "Second factor",
+        "state": {
+          "on": "On",
+          "off": "Off"
+        },
+        "off": "With it, whoever finds out your password still cannot enter without your phone.",
+        "on": "You sign in with your password and a code from your phone.",
+        "turnOn": "Turn it on",
+        "otherPhone": "Use another phone",
+        "newCodes": "New recovery codes",
+        "turnOff": "Turn it off",
+        "codesLeft_one": "You have {{count}} recovery code left.",
+        "codesLeft_other": "You have {{count}} recovery codes left.",
+        "required": "This server asks for it, so it cannot be turned off.",
+        "confirm": "Write your password to go on.",
+        "confirmBoth": "Write your password and a code to go on: from the app that you have now, or a recovery code.",
+        "yourPassword": "Your password",
+        "next": "Next",
+        "step": "Step {{step}} of 3",
+        "scan": "Scan this with your phone",
+        "scanHint": "Open an authenticator app, such as Google Authenticator, Microsoft Authenticator or Aegis, add an account and point the camera here.",
+        "picture": "QR code for your authenticator app",
+        "manual": "If you cannot scan it, type this key in the app:",
+        "copyKey": "Copy the key",
+        "code": "Code that the app shows",
+        "wrong": "That code is not right. Check that the clock of your phone is set by itself, and write the one that you see now.",
+        "keep": "Keep these recovery codes",
+        "keepHint": "If you lose your phone, each one lets you in once. Keep them away from this computer: on paper or in your password manager. They are not shown again.",
+        "copyCodes": "Copy them",
+        "download": "Download them",
+        "fileHead": "Ámbar recovery codes for {{username}}. Each one works once.",
+        "kept": "I kept them",
+        "offTitle": "Turn off the second factor",
+        "offHint": "Write your password and a code. From then on the password alone lets you in.",
+        "offCode": "Code from the app, or a recovery code",
+        "turnedOn": "The second factor is on.",
+        "turnedOff": "The second factor is off."
+      }
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Sign in with your finger, your face or the PIN of your device, without a password nor a code. A passkey only works in the real page, so nobody can steal it with a false one.",
+      "add": "Add a passkey",
+      "name": "What to call it",
+      "make": "Make it",
+      "next": "Then your browser asks for your finger, your face or your PIN.",
+      "added": "The passkey is ready. You can sign in with it.",
+      "since": "Made on {{date}}.",
+      "used": "Last used {{when}}.",
+      "neverUsed": "Not used yet.",
+      "synced": "It is in all your devices.",
+      "single": "It is only in the device where you made it.",
+      "elsewhere": "It only works in {{address}}.",
+      "remove": "Remove",
+      "removeLabel": "Remove the passkey \"{{name}}\"",
+      "confirmRemove": "Yes, remove it",
+      "confirmRemoveLabel": "Yes, remove the passkey \"{{name}}\"",
+      "cannot": {
+        "address": "There are none when this page is opened with an address of numbers: a passkey is made for a name, such as siem.company.lan.",
+        "browser": "There are none in this browser, or this page is not open with HTTPS."
+      },
+      "problems": {
+        "cancelled": "No passkey was made. It was cancelled, it took too long, or the browser does not trust the certificate of this page.",
+        "exists": "This device has a passkey of your account already.",
+        "unusable": "This browser could not make a passkey here."
+      },
+      "passwordEnds": "With another password your passkeys stop working too, and you add them again.",
+      "secondFactorEnds": "When you turn it on your passkeys stop working, because they were made with the password alone. Add them again after it."
+    },
+    "provider": {
+      "title": "Sign in with {{name}}",
+      "description": "Connect this account with the one that you have in {{name}}, and sign in with it in place of your password here.",
+      "linked": "It opens with {{who}}.",
+      "since": "Connected on {{date}}.",
+      "connect": "Connect it",
+      "another": "Connect another one",
+      "go": "Go to {{name}}",
+      "end": "Disconnect",
+      "confirmEnd": "Yes, disconnect it"
+    },
+    "sessions": {
+      "title": "Where your account is open",
+      "description": "Each browser where you signed in and did not sign out. Close what you do not know, and then change your password.",
+      "name": "{{browser}} on {{system}}",
+      "unknown": "A browser that does not say which it is",
+      "since": "Since {{since}}.",
+      "sinceFrom": "Since {{since}}, from {{ip}}.",
+      "with": {
+        "passkey": "With a passkey.",
+        "provider": "With the account of your organization."
+      },
+      "lastSeen": "Last used {{when}}.",
+      "current": "This one",
+      "end": "Close it",
+      "endLabel": "Close {{name}}, open since {{since}}",
+      "endOthers": "Close all but this one"
+    },
+    "keys": {
+      "title": "Keys for programs",
+      "description": "A program of yours asks Ámbar with a key in place of your password. It never does more than you can, and it always ends.",
+      "everybody": "Whose programs ask Ámbar for something, and with what. Each person makes theirs in their account.",
+      "new": "New key",
+      "newTitle": "A new key",
+      "name": "What it is for",
+      "nameHint": "For example \"weekly report\". The audit log says it with each thing that the program changes.",
+      "owner": "Whose",
+      "can": "What it can do",
+      "roles": {
+        "viewer": {
+          "name": "Read",
+          "does": "Alerts, events, cases and rules, without changing anything."
+        },
+        "analyst": {
+          "name": "Read and change",
+          "does": "Alerts, cases, rules and exceptions too, in your name."
+        }
+      },
+      "days": "How long it lasts",
+      "lasts_one": "{{count}} day",
+      "lasts_other": "{{count}} days",
+      "passwordHint": "So that nobody makes one in a browser that you left open.",
+      "missing": "Fill in everything first.",
+      "make": "Make the key",
+      "madeTitle": "The key \"{{name}}\" is ready",
+      "madeOnce": "Copy it now and give it to your program. It is not kept, and it is not shown again.",
+      "secret": "New key",
+      "copy": "Copy the key",
+      "copied": "I have copied it",
+      "example": "How a program uses it:",
+      "until": "Until {{date}}",
+      "ended": {
+        "revoked": "Ended",
+        "expired": "Its days are over",
+        "password": "Ended with the change of password",
+        "disabled": "Its account is disabled"
+      },
+      "never": "Never",
+      "end": "End it",
+      "endLabel": "End the key \"{{name}}\"",
+      "confirmEnd": "Yes, end it",
+      "confirmEndLabel": "Yes, end the key \"{{name}}\"",
+      "empty": {
+        "own": "None of your programs has a key",
+        "everybody": "Nobody has a key"
+      },
+      "emptyHint": {
+        "own": "Make one for each program, so that you can end them one by one.",
+        "everybody": "To send logs there is no need of one: that is what tokens are for."
+      },
+      "loading": "Loading the keys…",
+      "passwordEnds": "With another password your keys for programs stop working too, and you make them again.",
+      "secondFactorEnds": "When you turn it on your keys for programs stop working, because they were made with the password alone."
+    },
+    "accounts": {
+      "title": "Accounts",
+      "description": "Who can enter, and what each person can do.",
+      "add": "Add account",
+      "loading": "Loading the accounts…",
+      "person": "Person",
+      "role": "Role",
+      "secondFactor": "Second factor",
+      "lastSignIn": "Last sign-in",
+      "never": "Never",
+      "state": "State",
+      "active": "Active",
+      "temporary": "Temporary password",
+      "temporaryUntil": "The temporary password works until {{date}}.",
+      "expired": "The temporary password expired",
+      "disabled": "Disabled",
+      "you": "You",
+      "new": {
+        "title": "Add an account",
+        "username": "User name",
+        "usernameHint": "What this person writes to sign in. Letters, digits, and . _ - @",
+        "usernameInvalid": "The user name needs 1 to 64 letters, digits, or . _ - @, and begins with a letter or a digit.",
+        "name": "Name of the person",
+        "nameHint": "Optional. So that the others know who it is.",
+        "role": "What can this person do?",
+        "submit": "Add account",
+        "cancel": "Cancel"
+      },
+      "password": {
+        "created": "{{username}} has an account",
+        "reset": "{{username}} has a new password",
+        "give": "Give this password to {{username}} in person or by phone. It is shown only now, lasts a week, and has to be changed on the first sign-in.",
+        "label": "Temporary password",
+        "copy": "Copy password",
+        "done": "Done"
+      },
+      "edit": {
+        "eyebrow": "Account",
+        "role": "What can {{username}} do?",
+        "saved": "Changed. It takes effect at once.",
+        "reset": "Give a new password",
+        "resetHint": "For whoever forgot theirs. The one that they have stops working and their sessions are closed.",
+        "secondFactorOff": "Turn off the second factor",
+        "secondFactorHint": "For whoever lost the phone and the recovery codes. Speak with that person first: asking for this is a common trick to enter as somebody else.",
+        "disable": "Disable the account",
+        "disableHint": "{{username}} cannot enter any more and their sessions are closed. What they did stays in the audit log.",
+        "enable": "Enable the account",
+        "enableHint": "{{username}} can enter again with the password that they had.",
+        "confirm": "Yes, do it",
+        "cancel": "Cancel",
+        "own": "You cannot change the role of your own account, nor disable it: another administrator has to.",
+        "configuration": "This is the account of ADMIN_USERNAME. It is always an administrator, so that nobody can be locked out, and its password is in the configuration.",
+        "createdOn": "Created on {{date}}",
+        "createdOnBy": "Created on {{date}} by {{by}}"
+      },
+      "conflicts": {
+        "username-taken": "Another account has that user name.",
+        "too-many": "There are 200 accounts, and there cannot be more.",
+        "own-account": "Another administrator has to do this to your account.",
+        "configuration": "That account is changed in the configuration of the server.",
+        "second-factor-required": "This server asks for a second factor.",
+        "last-administrator": "Nobody else could enter as an administrator.",
+        "too-many-keys": "There are 10 keys that work, and there cannot be more. End one first.",
+        "too-many-passkeys": "There are 10 passkeys, and there cannot be more. Remove one first.",
+        "passkey-taken": "That passkey is of an account already."
+      }
     },
     "security": {
       "title": "Security",
-      "description": "Tokens for the agents that send logs, and the record of what analysts did."
+      "description": "Tokens for the agents that send logs, keys for programs, and the log of what each person did."
     },
     "tokens": {
       "title": "Ingest tokens",
@@ -105,15 +456,17 @@
       "loading": "Loading tokens…",
       "createTitle": "Create an ingest token",
       "lastUsedOn": "Last used:",
+      "find": "Find a token",
       "revoked": "Revoked"
     },
     "audit": {
       "title": "Audit log",
-      "description": "Sign-ins, triage, rule, token and host changes, uploads, downloads and saved searches, newest first.",
+      "description": "Sign-ins, accounts, triage, rule, token and host changes, uploads, downloads and saved searches, newest first.",
       "filter": "Action",
       "empty": "No entries",
       "at": "When",
       "actor": "Who",
+      "withKey": "with the key {{key}}",
       "action": "Action",
       "target": "Target",
       "ip": "IP address",
@@ -123,6 +476,35 @@
         "auth_login_failed": "Failed sign-in",
         "auth_lockout": "Locked out",
         "auth_logout": "Signed out",
+        "auth_password": "Password changed",
+        "auth_second_factor_on": "Second factor turned on",
+        "auth_second_factor_off": "Second factor turned off",
+        "auth_recovery_codes": "New recovery codes",
+        "auth_passkey_add": "Passkey added",
+        "auth_passkey_remove": "Passkey removed",
+        "auth_provider_link": "Account connected with the provider",
+        "auth_provider_unlink": "Account disconnected from the provider",
+        "auth_sessions_end": "Own sessions closed from another place",
+        "account_create": "Account added",
+        "account_update": "Account changed",
+        "account_password": "Temporary password given",
+        "account_second_factor_off": "Second factor of another account turned off",
+        "case_open": "Case opened",
+        "case_update": "Case changed",
+        "case_comment": "Comment in a case",
+        "case_close": "Case closed",
+        "case_reopen": "Case opened again",
+        "case_evidence": "Evidence of a case downloaded",
+        "case_summary": "Summary of a case asked of an AI",
+        "case_task": "Task of a case",
+        "action_create": "Action added",
+        "action_update": "Action changed",
+        "action_delete": "Action deleted",
+        "action_test": "Test of an action",
+        "action_ask": "Action asked for",
+        "action_approve": "Action approved",
+        "action_reject": "Action rejected",
+        "action_run": "Outcome of an action",
         "alert_triage": "Alert triaged",
         "alert_bulk_triage": "Alerts triaged in bulk",
         "rule_update": "Rule changed",
@@ -131,12 +513,18 @@
         "rule_delete": "Rule deleted",
         "token_create": "Token created",
         "token_revoke": "Token revoked",
+        "key_create": "Key for a program made",
+        "key_revoke": "Key for a program ended",
         "ingest_upload": "File uploaded",
         "host_create": "Host added",
         "host_update": "Host changed",
         "connector_create": "Connector added",
         "connector_update": "Connector changed",
         "connector_delete": "Connector removed",
+        "destination_create": "Destination of notifications added",
+        "destination_update": "Destination of notifications changed",
+        "destination_delete": "Destination of notifications deleted",
+        "destination_test": "Test of a destination",
         "events_expire": "Day of events removed",
         "events_export": "Events downloaded",
         "events_restore": "Archived days asked for",
@@ -147,10 +535,46 @@
         "hunt_stop": "Search for a rule stopped",
         "exception_create": "Exception added",
         "exception_update": "Exception changed",
-        "exception_end": "Exception ended"
+        "exception_end": "Exception ended",
+        "entity_update": "Inventory changed",
+        "entity_import": "Inventory loaded from a file",
+        "indicators_create": "Threat list added",
+        "indicators_update": "Threat list changed",
+        "indicators_import": "File brought to a threat list",
+        "indicators_delete": "Threat list deleted",
+        "audit_accept": "Changes of the log noted",
+        "secret_change": "Secret of the server changed"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
+    },
+    "records": {
+      "fine": "Nobody changed anything since it was written",
+      "fineText_one": "{{entries}} entry, with those of the history of the cases. It has a seal since {{since}}. All of them are looked at every day; the last time, {{time}}.",
+      "fineText_other": "{{entries}} entries, with those of the history of the cases. Each one has a seal since {{since}}. All of them are looked at every day; the last time, {{time}}.",
+      "never": "Nobody has looked yet at whether somebody changed it",
+      "look": "Look now",
+      "again": "Look again",
+      "wrong_one": "{{count}} thing is not as Ámbar wrote it",
+      "wrong_other": "{{count}} things are not as Ámbar wrote them",
+      "wrongText": "Nobody can change an entry from the dashboard: somebody did it in the database. Before anything else keep a copy of the database, and compare it with an older one, which still says what they said.",
+      "otherSecret": "The first entries do not fit and all of the others do. SESSION_SECRET may be another one since then: if you have the one before, put it in SESSION_SECRET_PREVIOUS and restart Ámbar. If nobody changed it, somebody changed all of those entries.",
+      "changed": "The entry of {{time}} does not say what it said",
+      "unchecked": "The entry of {{time}} comes after one that is missing, and nobody can tell whether it says what it said",
+      "saysNow": "It says now:",
+      "added": "Ámbar did not write the entry of {{time}}, or a version that did not put seals did",
+      "missing_one": "{{count}} entry from around {{time}} is missing",
+      "missing_other": "{{count}} entries from around {{time}} are missing",
+      "cut": "The last entries that there were on {{time}} are missing",
+      "noTime": "a date that cannot be read",
+      "ofCase": "From the history of a case",
+      "more_one": "And {{count}} more.",
+      "more_other": "And {{count}} more.",
+      "accept": "I know why",
+      "reason": "Why it is so",
+      "reasonHint": "It stays in the log with your name, and Ámbar does not say this again. If something else changes, it does.",
+      "note": "Write it down",
+      "cancel": "Cancel"
     }
   },
   "language": {
@@ -164,10 +588,176 @@
     "light": "Light"
   },
   "health": {
-    "checking": "Checking the API…",
-    "ok": "API online",
-    "degraded": "Database unreachable",
-    "unreachable": "API unreachable"
+    "title": "Health",
+    "description": "Whether Ámbar works: what it takes in, how long it needs and the room that is left.",
+    "loading": "Looking at how Ámbar is…",
+    "server": {
+      "checking": "Checking the server…",
+      "unreachable": "The server does not answer",
+      "degraded": "The database does not answer",
+      "unknown": "The server does not say how it is"
+    },
+    "fine": "Everything works",
+    "fineHint": "Ámbar looks at itself every minute. What goes wrong is said here, and if it lasts there is an alert too.",
+    "empty": "It works, and nothing has arrived yet",
+    "emptyHint": "Until the first machine sends something there is nothing to watch.",
+    "wrong_one": "{{count}} thing to look at",
+    "wrong_other": "{{count}} things to look at",
+    "andMore_one": "{{problem}} and {{count}} more",
+    "andMore_other": "{{problem}} and {{count}} more",
+    "about": "Version {{version}}. On for {{time}}, with {{memory}} of memory.",
+    "see": "See what it is",
+    "moreHosts_one": "and {{count}} more",
+    "moreHosts_other": "and {{count}} more",
+    "short": {
+      "records_changed": "Audit log changed",
+      "alerts_held": "Alerts that are not saved",
+      "disk_full": "The disk is full",
+      "disk_low": "Little disk space left",
+      "token_spent": "A token sent too much",
+      "ingest_busy": "More arrives than fits",
+      "lines_unread": "Lines nobody can read",
+      "hosts_silent_one": "{{count}} host without data",
+      "hosts_silent_other": "{{count}} hosts without data",
+      "hosts_late": "Events with another hour",
+      "connectors_failing_one": "{{count}} connector fails",
+      "connectors_failing_other": "{{count}} connectors fail",
+      "notices_stuck": "Notifications do not go out",
+      "archive_stuck": "The archive does not work",
+      "copies_failing": "No good copy",
+      "empty": "Nothing has arrived yet"
+    },
+    "problems": {
+      "records_changed": {
+        "title": "Somebody changed the audit log",
+        "text_one": "{{count}} thing in the log, or in the history of the cases, is not as Ámbar wrote it. That can only be done with access to the database.",
+        "text_other": "{{count}} things in the log, or in the history of the cases, are not as Ámbar wrote them. That can only be done with access to the database.",
+        "action": "See what changed"
+      },
+      "alerts_held": {
+        "title_one": "{{count}} alert waits to be saved",
+        "title_other": "{{count}} alerts wait to be saved",
+        "text_one": "The database does not take it. It waits in the memory of the server, and is saved by itself as soon as it can be. See if the database is on and if its disk has room.",
+        "text_other": "The database does not take them. They wait in the memory of the server, and are saved by themselves as soon as they can be. See if the database is on and if its disk has room."
+      },
+      "disk_full": {
+        "title": "Ámbar takes no more events, because the disk is full",
+        "text": "What is left is for the database not to stop. Those who send keep what they have and try again, for as long as it fits. Keep fewer days of events, or give it a bigger disk."
+      },
+      "disk_low": {
+        "title": "There is little room left in the disk",
+        "room": "There are {{free}} left of {{total}}.",
+        "roomDays_zero": "There are {{free}} left of {{total}}, and as this week went it fills today.",
+        "roomDays_one": "There are {{free}} left of {{total}}, and as this week went it fills in {{count}} day.",
+        "roomDays_other": "There are {{free}} left of {{total}}, and as this week went it fills in {{count}} days.",
+        "text": "When it is full no more events are stored and no alert is raised. Keep fewer days of events, or give it a bigger disk."
+      },
+      "token_spent": {
+        "title_one": "A token brought all that it can in a day",
+        "title_other": "{{count}} tokens brought all that they can in a day",
+        "text": "Ámbar takes nothing more of {{names}} until the day ends, in UTC. That machine may be sending much more than usual, also because somebody wants to fill the disk or to hide in the noise. If it is what it always sends, INGEST_TOKEN_GB_PER_DAY gives it more."
+      },
+      "ingest_busy": {
+        "title": "More arrives than it can take",
+        "text_one": "In the last ten minutes it told those who send to wait {{count}} time. They keep what they could not send, so the alerts come late.",
+        "text_other": "In the last ten minutes it told those who send to wait {{count}} times. They keep what they could not send, so the alerts come late.",
+        "action": "See how much each host sends"
+      },
+      "lines_unread": {
+        "title": "There are lines that it cannot read",
+        "text": "There are no events of them, so no rule sees them. The format of the log may have changed with an update, or the token may not be for that host.",
+        "lines": "{{unread}} of {{lines}} lines in the last hour",
+        "action": "See the hosts"
+      },
+      "hosts_silent": {
+        "title_one": "{{count}} host stopped sending",
+        "title_other": "{{count}} hosts stopped sending",
+        "text_one": "It may be off or without network, or somebody may have stopped what sends its logs. If it is one that comes and goes, take the limit away.",
+        "text_other": "They may be off or without network, or somebody may have stopped what sends their logs. For those that come and go, take the limit away.",
+        "action": "See the hosts"
+      },
+      "hosts_late": {
+        "title": "There are events that say another hour",
+        "text": "A host that is sending what it kept catches up by itself. If the difference does not change, its clock or its time zone is wrong, and the rules that put together what several machines say do not match.",
+        "late": "{{time}} late",
+        "early": "{{time}} in the future",
+        "action": "See the hosts"
+      },
+      "connectors_failing": {
+        "title_one": "{{count}} connector cannot read its source",
+        "title_other": "{{count}} connectors cannot read their source",
+        "text": "Nothing arrives from {{names}}.",
+        "action": "See the connectors"
+      },
+      "notices_stuck": {
+        "title": "There are notifications that do not go out",
+        "text": "Nobody can be told in {{names}}. What waits goes out when it works again.",
+        "action": "See the notifications"
+      },
+      "archive_stuck": {
+        "title": "The archive of events does not work",
+        "text": "For {{time}} it has not been able to write the days that have to leave the database, so the database grows.",
+        "action": "See the archive"
+      },
+      "copies_failing": {
+        "title": "The last copy of the database is not good",
+        "titleNone": "There is no copy of the last day",
+        "folder": "The folder of the copies could not be written. It may be full, or it may not be there.",
+        "moved": "The copies of before are not in their folder. Its disk may not be mounted.",
+        "dump": "The database could not be read whole.",
+        "damaged": "A file of the copies is no longer as it was written. Their disk may be failing.",
+        "trial": "It was taken, and it could not be brought back.",
+        "none": "What takes them may be stopped.",
+        "good": "The last good one is from {{time}}. If this machine breaks, what arrived since then goes with it.",
+        "noGood": "There is no good one. If this machine breaks, everything goes with it.",
+        "action": "How the copies work"
+      }
+    },
+    "figures": {
+      "label": "What it takes in and what it needs",
+      "arriving": "Events a minute",
+      "arrivingHint_one": "{{number}} event in the last 24 hours.",
+      "arrivingHint_other": "{{number}} events in the last 24 hours.",
+      "lost_one": "{{number}} line could not be read.",
+      "lost_other": "{{number}} lines could not be read.",
+      "delay": "Until the rules check them",
+      "delayNone": "Nothing came in the last five minutes.",
+      "delayWindow": "Up to {{time}} of it is on purpose: it waits for those that send slowly, to see everything in order.",
+      "busyLittle": "It works less than 1% of the time, and the rest it waits for something to arrive.",
+      "busy": "It works {{percent}}% of the time, and the rest it waits for something to arrive.",
+      "busyMuch": "It works {{percent}}% of the time: that is close to what it can take.",
+      "database": "Database",
+      "grows": "It grows {{size}} a day.",
+      "shrinks": "It does not grow.",
+      "growsUnknown": "In a day it will be known how much it grows.",
+      "keepDays_one": "It keeps {{count}} day.",
+      "keepDays_other": "It keeps {{count}} days.",
+      "keepBytes": "It keeps up to {{size}}.",
+      "keepBoth_one": "It keeps {{count}} day, or up to {{size}}.",
+      "keepBoth_other": "It keeps {{count}} days, or up to {{size}}.",
+      "keepAll": "It keeps everything.",
+      "disk": "Free disk space",
+      "diskOf": "Of {{total}}.",
+      "diskDays_zero": "Of {{total}}. As this week went, it lasts less than a day.",
+      "diskDays_one": "Of {{total}}. As this week went, it lasts {{count}} day.",
+      "diskDays_other": "Of {{total}}. As this week went, it lasts {{count}} days.",
+      "diskLong": "Of {{total}}. As this week went, it lasts more than a year.",
+      "diskFine": "Of {{total}}. It will not fill at this pace.",
+      "diskUnknown": "Unknown",
+      "copy": "Last copy",
+      "copyTried": "It was brought back to see that it is good.",
+      "copyAll": "All of them take {{size}}.",
+      "copyNone": "Ámbar knows of none. If this machine breaks, everything goes with it.",
+      "copyGuide": "How to take them"
+    },
+    "charts": {
+      "events": "Events every 10 minutes",
+      "delay": "The longest that one took",
+      "last24h": "Last 24 hours",
+      "size": "Size of the database",
+      "last30d": "Last 30 days",
+      "sizeSoon": "It is drawn from tomorrow on: it needs two days."
+    }
   },
   "live": {
     "status": {
@@ -200,6 +790,9 @@
     "loadMore": "Load more",
     "shown": "Showing {{value}}",
     "endOfList": "End of the list",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "nothingFound": "Nothing here has \"{{text}}\"",
     "newTab": "(opens in a new tab)",
     "none": "None",
     "noneFeminine": "None",
@@ -214,9 +807,17 @@
         "title": "The server ran into a problem",
         "action": "This is usually temporary: try again in a moment. If it keeps failing, check the server logs."
       },
+      "database": {
+        "title": "The database does not answer",
+        "action": "Those who send keep their events meanwhile. See if the database is on and if its disk has room, and try again in {{seconds}} seconds."
+      },
       "rateLimited": {
         "title": "Too many requests",
         "action": "Wait {{seconds}} seconds, then try again."
+      },
+      "notAllowed": {
+        "title": "Your account cannot do this",
+        "action": "Its role may have changed. If you need it, ask an administrator."
       },
       "notFound": {
         "title": "Not found",
@@ -337,6 +938,10 @@
     "m365": {
       "name": "Microsoft 365",
       "what": "Sign-ins and changes to the accounts of the organization."
+    },
+    "threat_lists": {
+      "name": "Threat lists",
+      "what": "Addresses, names and files that others found in attacks. Bring one from a file."
     }
   },
   "outcomes": {
@@ -376,6 +981,22 @@
     "alerts": {
       "title": "Alerts",
       "description": "The most recent first. Choose one to see its summary beside the list."
+    },
+    "risk": {
+      "title": "Risk",
+      "description": "Which host, user or address to look at first: those whose open alerts add up to the most points."
+    },
+    "threats": {
+      "title": "Threat lists",
+      "description": "Addresses, names and files that somebody calls dangerous. Every event is compared with them when it arrives."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Where Ámbar tells people about new alerts and cases, and when."
+    },
+    "actions": {
+      "title": "Actions",
+      "description": "What other programs can do for a case, once a person approves it."
     },
     "events": {
       "title": "Events",
@@ -479,7 +1100,49 @@
     "noHosts": "No host sends events yet.",
     "addHost": "Add a host",
     "noSources": "No source yet",
-    "silentSince": "No data since {{time}}"
+    "silentSince": "No data since {{time}}",
+    "steps": {
+      "title": "First steps",
+      "hint": "Ámbar works, and there is nothing for it to watch yet. Begin with the first one.",
+      "waiting": "Nothing has arrived yet",
+      "waitingHint": "An administrator has to connect the first machine. When it sends something, you will see it here.",
+      "done": "Done",
+      "toDo": "To do",
+      "host": {
+        "title": "Connect a machine",
+        "text": "A Linux server or a Windows computer. Ámbar gives you the configuration, and the first events arrive in a minute.",
+        "action": "Add a host",
+        "short": "Connect a machine"
+      },
+      "notices": {
+        "title": "Choose where to be told",
+        "text": "By email, Slack, Teams, Telegram or another program. Without it you only know of an alert when you open the dashboard.",
+        "action": "Add a destination",
+        "short": "Choose where to be told"
+      },
+      "secondFactor": {
+        "title": "Protect your account with a second factor",
+        "text": "A code from your phone besides the password. All your network can be seen from here, so it is worth it.",
+        "action": "Turn it on",
+        "short": "Turn on your second factor"
+      },
+      "people": {
+        "title": "Give each person an account",
+        "text": "Then it is written down who did each thing, and each one changes only what they should.",
+        "action": "Add an account",
+        "short": "Give each person an account"
+      },
+      "retention": {
+        "title": "Decide how many days to keep",
+        "text": "Without a limit the disk fills. It is written in EVENT_RETENTION_DAYS, in the .env file of the server.",
+        "short": "Set a limit in EVENT_RETENTION_DAYS"
+      },
+      "demo": "Do you want to see it full before connecting anything?",
+      "demoLink": "Open the demo, with made-up data",
+      "left_one": "One step is left",
+      "left_other": "{{count}} steps are left",
+      "hide": "Hide"
+    }
   },
   "alerts": {
     "filters": {
@@ -666,13 +1329,492 @@
     "monitor": {
       "title": "Monitor",
       "missing": "This monitor is no longer part of Ámbar; the attribution below was stored with the alert.",
-      "noEvents": "A monitor raised this alert because something stopped happening, so there are no events to show.",
+      "noEvents": "A monitor raised this alert. It looks at Ámbar and at those who send to it, and not at what they say, so there are no events to show.",
       "hostsLink": "Open the hosts page",
       "hostsHint": "Check the host there, or give it no limit if its silence is expected.",
       "archiveLink": "Open the events page",
-      "archiveHint": "What is wrong with the archive is said there. Fix it before the disk of the database fills."
+      "archiveHint": "What is wrong with the archive is said there. Fix it before the disk of the database fills.",
+      "notificationsLink": "Open the notifications page",
+      "notificationsHint": "The page of notifications says which one fails and why, and there it can be tried.",
+      "healthLink": "Open the Health page",
+      "healthHint": "The Health page says what is wrong now, and what to do about it."
     },
     "timesIn": "{{times}} in {{span}}"
+  },
+  "cases": {
+    "title": "Cases",
+    "one": "Case",
+    "description": "Alerts that belong together, with somebody who has them and what was done.",
+    "numbered": "Case {{number}}: {{title}}",
+    "loading": "Loading the cases…",
+    "loadingOne": "Loading the case…",
+    "notFound": "There is no such case",
+    "search": "Search by title or number",
+    "owner": "Who has it",
+    "nobody": "Nobody yet",
+    "me": "Me",
+    "personMe": "{{name}} (you)",
+    "cancel": "Cancel",
+    "failed": "The case could not be changed",
+    "openedBy": "Opened by {{by}}, {{date}}",
+    "about": "Who it is about",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "alerts_one": "{{value}} alert",
+    "alerts_other": "{{value}} alerts",
+    "states": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "shown": {
+      "open": "Open",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "owners": {
+      "all": "Whoever has them",
+      "me": "Mine",
+      "nobody": "Without an owner"
+    },
+    "table": {
+      "number": "No.",
+      "title": "Case",
+      "level": "Level",
+      "alerts": "Alerts",
+      "state": "State",
+      "opened": "Opened",
+      "updated": "Last change"
+    },
+    "times": {
+      "label": "How many there are, and how long they take",
+      "open_one": "open",
+      "open_other": "open",
+      "withoutOwner": "without an owner",
+      "toOpen": "until somebody has it",
+      "toClose": "until it is closed",
+      "hint_one": "From the first alert, for half of the cases of the last day.",
+      "hint_other": "From the first alert, for half of the cases of the last {{count}} days."
+    },
+    "empty": {
+      "open": "There are no open cases",
+      "hint": "Open one from an alert that somebody has to look into, with the others that go with it.",
+      "closed": "No case was closed yet",
+      "found": "No case is like that"
+    },
+    "pick": {
+      "all_one": "This one",
+      "all_other": "All {{count}}",
+      "one": "Choose {{title}}"
+    },
+    "open": {
+      "title": "Open a case",
+      "name": "What is it about?",
+      "nameHint": "One line that the others understand without opening it.",
+      "with_one": "With this alert",
+      "with_other": "With these {{count}} alerts",
+      "submit": "Open the case",
+      "submitWith_one": "Open with {{count}} alert",
+      "submitWith_other": "Open with {{count}} alerts",
+      "invalid": "Write what the case is about, in one line.",
+      "done": "Case {{number}} is open"
+    },
+    "rename": {
+      "title": "Change the title",
+      "save": "Save"
+    },
+    "near": {
+      "title": "Could go with it",
+      "hint": "Open alerts of no case, about the same host, user or address, at most a day apart.",
+      "add": "Bring them",
+      "addSome_one": "Bring {{count}} alert",
+      "addSome_other": "Bring {{count}} alerts"
+    },
+    "ofAlert": {
+      "title": "Does it need more than a look?",
+      "in": "In case {{number}}",
+      "none": "A case has somebody who works on it, and keeps what was done.",
+      "near_one": "There is {{count}} more open alert about the same. A case holds them together.",
+      "near_other": "There are {{count}} more open alerts about the same. A case holds them together.",
+      "cases": "Open cases about the same",
+      "add": "Add it",
+      "addTo": "Add it to case {{number}}",
+      "added": "It is in case {{number}} now"
+    },
+    "timeline": {
+      "title": "What happened and what was done",
+      "more_one": "Show {{count}} more alert",
+      "more_other": "Show {{count}} more alerts",
+      "remove": "Take “{{title}}” out of the case",
+      "removeShort": "Take out of the case",
+      "removed": "The alert is out of the case"
+    },
+    "did": {
+      "opened": "{{by}} opened the case",
+      "openedWith_one": "{{by}} opened the case with {{count}} alert",
+      "openedWith_other": "{{by}} opened the case with {{count}} alerts",
+      "comment": "{{by}} wrote",
+      "added_one": "{{by}} brought {{count}} alert",
+      "added_other": "{{by}} brought {{count}} alerts",
+      "removed_one": "{{by}} took {{count}} alert out",
+      "removed_other": "{{by}} took {{count}} alerts out",
+      "took": "{{by}} has it now",
+      "gave": "{{by}} gave it to {{to}}",
+      "left": "{{by}} left it without an owner",
+      "title": "{{by}} changed the title to “{{title}}”",
+      "closed": "{{by}} closed it: {{resolution}}",
+      "closedAlerts_one": "The alert that was still open was closed with it.",
+      "closedAlerts_other": "{{count}} alerts that were open were closed with it.",
+      "reopened": "{{by}} opened it again",
+      "tasks_one": "{{by}} added a task",
+      "tasks_other": "{{by}} added {{count}} tasks",
+      "taskDone": "{{by}} did a task",
+      "taskSkipped": "{{by}} left a task: it is not needed",
+      "taskOpen": "{{by}} opened a task again",
+      "asked": "{{by}} asked for “{{action}}” for {{target}}",
+      "approved": "{{by}} approved “{{action}}” for {{target}}",
+      "rejected": "{{by}} said no to “{{action}}” for {{target}}",
+      "ranDone": "“{{action}}” was done for {{target}}",
+      "ranFailed": "“{{action}}” was not done for {{target}}",
+      "ranExpired": "Nobody approved “{{action}}” for {{target}} in time",
+      "summary": "An AI ({{model}}) wrote this summary. {{by}} asked for it",
+      "unknown": "{{by}} did something that this version cannot show"
+    },
+    "summary": {
+      "ask": "Ask for a summary",
+      "title": "Ask an AI for a summary",
+      "what": "It writes what happened in the case and what was done, in a few sentences, for whoever is not a specialist.",
+      "inside": "{{model}} writes it, in {{host}}. It is in your own network, so nothing leaves it.",
+      "outside": "{{model}} writes it, in {{host}}. It is outside of your network.",
+      "written": "Send what people wrote too",
+      "writtenHint": "The title, the comments, the notes, the reasons and what your own rules say. A name that no alert has is not hidden there: read it before.",
+      "loading": "Preparing what would be sent…",
+      "sent": "This is all that is sent",
+      "labels_one": "{{count}} name has a label in its place. It is put back in what comes back.",
+      "labels_other": "{{count}} names have a label in their place. They are put back in what comes back.",
+      "instructions": "What the AI is told to do",
+      "send": "Send it and ask",
+      "waiting": "Writing, a minute at most…",
+      "done": "The summary is in the case",
+      "check": "An AI can be wrong. Read it against what is above before you use it.",
+      "answer": "It answered {{status}}.",
+      "errors": {
+        "unreachable": "{{host}} did not answer in time. The case is as it was.",
+        "certificate": "The certificate of {{host}} is not valid, so nothing was sent.",
+        "refused": "{{host}} did not take the request. Whoever installed Ámbar has to look at the name of the model.",
+        "not_allowed": "{{host}} did not take the key. Whoever installed Ámbar has to change it.",
+        "gone": "There is no such service at {{host}}. Whoever installed Ámbar has to look at its address and at the name of the model.",
+        "busy": "{{host}} asks to wait. Try again in a while.",
+        "failing": "Something is failing at {{host}}. Try again in a while.",
+        "unreadable": "{{host}} answered something that is not a summary. Try again."
+      }
+    },
+    "comment": {
+      "label": "Write what you found or did",
+      "hint": "It stays as you write it: it cannot be changed or removed.",
+      "submit": "Add to the case"
+    },
+    "tasks": {
+      "title": "Tasks",
+      "progress": "{{done}} of {{total}} done",
+      "empty": "Nobody has said what there is to do.",
+      "new": "Something to do",
+      "add": "Add",
+      "fromGuides": "Steps of the guides",
+      "more": "Say how it ended",
+      "moreOf": "Say how “{{text}}” ended",
+      "note": "What you found or did",
+      "noteHint": "It is optional, and stays in the case.",
+      "done": "It is done",
+      "skip": "It is not needed",
+      "reopen": "It is needed after all",
+      "doneBy": "{{by}}, {{date}}",
+      "skippedBy": "Not needed, says {{by}}, {{date}}",
+      "ofGuide": "Guide of {{title}}",
+      "byAi": "Written with AI from the rule.",
+      "parts": {
+        "triage": "To find out what happened",
+        "response": "To put an end to it"
+      },
+      "open_one": "There is still {{count}} task to do. It stays as it is.",
+      "open_other": "There are still {{count}} tasks to do. They stay as they are.",
+      "guides": {
+        "title": "Steps of the guides",
+        "explain": "Choose the ones that this case needs. They become its tasks.",
+        "byAi": "They were written with AI, from each rule.",
+        "none": "The rules of this case have no guide. Write what there is to do yourself.",
+        "all": "Choose all",
+        "added": "It is a task already",
+        "submit": "Add the tasks",
+        "submitSome_one": "Add {{count}} task",
+        "submitSome_other": "Add {{count}} tasks",
+        "loading": "Loading the guides…"
+      }
+    },
+    "runs": {
+      "title": "Actions",
+      "ask": "Ask for an action",
+      "waiting_one": "{{count}} to approve",
+      "waiting_other": "{{count}} to approve",
+      "toApprove_one": "{{count}} action to approve",
+      "toApprove_other": "{{count}} actions to approve",
+      "states": {
+        "waiting": "Waits for approval",
+        "sending": "On its way",
+        "done": "Done",
+        "failed": "It was not done",
+        "rejected": "Rejected",
+        "expired": "Nobody approved it in time"
+      },
+      "asked": "{{by}} asks for it, {{date}}",
+      "approved": "{{by}} approved it, {{date}}",
+      "rejected": "{{by}} said no, {{date}}",
+      "host": "It is asked of {{host}} as soon as somebody approves it.",
+      "until": "It can be approved until {{date}}.",
+      "own": "Somebody else has to approve it.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "takeBack": "Take it back",
+      "why": "Why not",
+      "whyHint": "It is optional, and stays in the case.",
+      "cancel": "Cancel",
+      "unnamed": "not in the alerts of this case",
+      "byHand": "Do it by hand, or ask for it again.",
+      "again": "It is tried again for a couple of minutes.",
+      "new": {
+        "title": "Ask for an action",
+        "explain": "Nothing is done until somebody approves it.",
+        "action": "What has to be done",
+        "target": {
+          "host": "To which host",
+          "user": "To which user",
+          "address": "To which address"
+        },
+        "another": "Another one…",
+        "which": "Which one",
+        "reason": "Why",
+        "reasonHint": "For whoever has to approve it.",
+        "approvers": {
+          "other": "Somebody else has to approve it.",
+          "anyone": "You can approve it yourself, or anybody else."
+        },
+        "submit": "Ask for it",
+        "done": "It waits for somebody to approve it",
+        "invalid": {
+          "target": "Say what it has to be done to.",
+          "address": "Write one address, such as 203.0.113.7.",
+          "reason": "Say why it has to be done."
+        }
+      }
+    },
+    "work": {
+      "title": "What to do now",
+      "take": "I take it",
+      "resolution": "How did it end?",
+      "summary": "What happened, and what was done",
+      "summaryHint": "For whoever reads it in a month.",
+      "missing": "Say how it ended, and what happened.",
+      "close": "Close the case",
+      "closesAlerts_one": "It also closes the alert that is still open.",
+      "closesAlerts_other": "It also closes its {{count}} open alerts.",
+      "closed": "Case {{number}} is closed",
+      "ended": "Closed by {{by}}, {{date}}",
+      "reopen": "Open it again",
+      "endedTitle": "How it ended"
+    },
+    "took": {
+      "title": "How long it took",
+      "first": "Ámbar raised it",
+      "opened": "Somebody had it",
+      "closed": "Closed",
+      "after": "{{span}} later",
+      "atOnce": "At once",
+      "not": "Not yet"
+    },
+    "conflicts": {
+      "in-other-case": "Some of those alerts are in another case already ({{cases}}).",
+      "too-many-alerts": "A case can have 500 alerts at most.",
+      "closed": "Somebody closed the case meanwhile. Open it again first.",
+      "not-closed": "The case is not closed.",
+      "owner": "That account cannot have cases any more.",
+      "too-many-tasks": "A case can have 200 tasks at most.",
+      "action-off": "That action is off, or it is not there any more.",
+      "action-changed": "Somebody changed the action after it was asked for. Reject this one and ask for it again.",
+      "asked-already": "Somebody asked for the same already, and it waits for approval.",
+      "not-waiting": "Somebody decided on it already, or its time is over.",
+      "own-request": "Somebody else has to approve what you ask for.",
+      "other-facts": "Somebody did something in the case while you were reading. This is what would be sent now."
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "print": "Print or save as PDF",
+    "loading": "Preparing the report…",
+    "made": "Made with Ámbar on {{date}}, by {{by}}.",
+    "zone": "Times are those of {{zone}}.",
+    "ai": "What each rule means is written with AI, from the rule.",
+    "ruleBy": "Rule by {{author}}.",
+    "license": "License:",
+    "outcomes": {
+      "true_positive": "real incident",
+      "false_positive": "false alarm",
+      "benign": "legitimate activity"
+    },
+    "case": {
+      "kind": "Incident report",
+      "link": "Report",
+      "number": "Case {{number}}",
+      "documentTitle": "Report of case {{number}}",
+      "download": "Download the evidence",
+      "what": "Summary",
+      "timeline": "Timeline",
+      "still": "The case is still open. This report says what is known so far.",
+      "endedAs": "Closed: {{outcome}}",
+      "notEnded": "Still open",
+      "first": "First alert",
+      "opened": "Opened",
+      "closed": "Closed",
+      "owner": "In charge",
+      "by": "{{date}}, by {{by}}",
+      "byAfter": "{{date}}, by {{by}}, {{span}} after the first alert",
+      "involved": "Machines, users and addresses",
+      "kinds": {
+        "host": "Machines",
+        "user": "Users",
+        "address": "Addresses"
+      },
+      "ofOwner": "of {{owner}}",
+      "inList": "in the list “{{list}}”",
+      "threats": "In threat lists",
+      "found": "What was found",
+      "nothing": "The case has no alerts.",
+      "noEvents": "No events of this rule are kept.",
+      "moreEvents_one": "and {{value}} more event, in the evidence file",
+      "moreEvents_other": "and {{value}} more events, in the evidence file",
+      "moreRules_one": "There is {{count}} more rule, of the same level or lower. It is in the timeline.",
+      "moreRules_other": "There are {{count}} more rules, of the same level or lower. They are in the timeline.",
+      "evidence": "Evidence",
+      "file_one": "{{value}} event, as it arrived, in a file of {{size}}.",
+      "file_other": "{{value}} events, as they arrived, in a file of {{size}}.",
+      "fileName": "File",
+      "sha256": "SHA-256",
+      "check": "Whoever gets the report and the file can check that they belong together: the hash of the file has to be this one.",
+      "linux": "On Linux",
+      "macos": "On macOS",
+      "windows": "On Windows, which prints it in capitals",
+      "noFile": "No events are kept of the alerts of this case.",
+      "missing_one": "{{value}} event of its alerts is not in the server any more.",
+      "missing_other": "{{value}} events of its alerts are not in the server any more.",
+      "matches_one": "matched {{value}} time",
+      "matches_other": "matched {{value}} times"
+    },
+    "week": {
+      "kind": "Weekly summary",
+      "description": "What happened in a week, for whoever decides and does not look at the dashboard.",
+      "documentTitle": "Week of {{range}}",
+      "previous": "Previous week",
+      "next": "Next week",
+      "short": "In short",
+      "running": "The week is not over: these are its numbers so far.",
+      "says": {
+        "none": "There were no alerts.",
+        "noneYet": "There are no alerts so far.",
+        "more_one": "There was {{value}} alert, {{change}} more than the week before.",
+        "more_other": "There were {{value}} alerts, {{change}} more than the week before.",
+        "fewer_one": "There was {{value}} alert, {{change}} fewer than the week before.",
+        "fewer_other": "There were {{value}} alerts, {{change}} fewer than the week before.",
+        "same_one": "There was {{value}} alert, as in the week before.",
+        "same_other": "There were {{value}} alerts, as many as the week before.",
+        "first_one": "There was {{value}} alert. There were none the week before.",
+        "first_other": "There were {{value}} alerts. There were none the week before.",
+        "yet_one": "There is {{value}} alert so far. There were {{before}} in all of the week before.",
+        "yet_other": "There are {{value}} alerts so far. There were {{before}} in all of the week before.",
+        "notSevere": "None was of level high or critical.",
+        "severeDone_one": "{{value}} was high or critical, and it is closed.",
+        "severeDone_other": "{{value}} were high or critical, and they are closed.",
+        "real_one": "{{value}} was part of a real incident.",
+        "real_other": "{{value}} were part of a real incident.",
+        "opened_one": "{{value}} case was opened.",
+        "opened_other": "{{value}} cases were opened.",
+        "openedAfter_one": "{{value}} case was opened, {{span}} after its first alert.",
+        "openedAfter_other": "{{value}} cases were opened, half of them within {{span}} of their first alert.",
+        "closed_one": "{{value}} case was closed.",
+        "closed_other": "{{value}} cases were closed.",
+        "nothingLeft": "Nothing is left to do today.",
+        "yetFirst_one": "There is {{value}} alert so far. There were none the week before.",
+        "yetFirst_other": "There are {{value}} alerts so far. There were none the week before.",
+        "severeOpen_one": "{{value}} is high or critical and still open.",
+        "severeOpen_other": "{{value}} are high or critical and still open.",
+        "severeSome_one": "Of the {{severe}} high or critical ones, {{value}} is still open.",
+        "severeSome_other": "Of the {{severe}} high or critical ones, {{value}} are still open."
+      },
+      "alerts": "Alerts",
+      "level": "Level",
+      "this": "This week",
+      "before": "The one before",
+      "total": "Total",
+      "byDay": "Alerts of each day",
+      "day_one": "{{day}}: {{value}} alert",
+      "day_other": "{{day}}: {{value}} alerts",
+      "daySevere_one": "{{value}} of level high or critical",
+      "daySevere_other": "{{value}} of level high or critical",
+      "severe": "High or critical",
+      "rest": "The other levels",
+      "today": "How they are today",
+      "open": "Still open",
+      "cases": "Cases",
+      "noCases": "No case was open.",
+      "ownedBy": "{{name}} in charge",
+      "moreCases_one": "There is {{count}} more case, of the same level or lower.",
+      "moreCases_other": "There are {{count}} more cases, of the same level or lower.",
+      "found": "What was found",
+      "hosts_one": "on {{value}} machine",
+      "hosts_other": "on {{value}} machines",
+      "falseAlarms_one": "{{value}} was a false alarm",
+      "falseAlarms_other": "{{value}} were false alarms",
+      "moreRules_one": "{{count}} more rule raised alerts, of the same level or lower.",
+      "moreRules_other": "{{count}} more rules raised alerts, of the same level or lower.",
+      "pending": "What is left to do",
+      "asOf": "As of {{date}}",
+      "unseen_one": "{{value}} alert that nobody has looked at",
+      "unseen_other": "{{value}} alerts that nobody has looked at",
+      "openCases_one": "{{value}} open case",
+      "openCases_other": "{{value}} open cases",
+      "withoutOwner_one": "{{value}} has nobody in charge",
+      "withoutOwner_other": "{{value}} have nobody in charge",
+      "silent_one": "{{value}} machine stopped sending logs",
+      "silent_other": "{{value}} machines stopped sending logs",
+      "silentSince": "{{name}} (since {{date}})",
+      "nothing": "Nothing: every alert has been looked at, no case is open and every machine is sending.",
+      "watched": "What was watched",
+      "watchedHosts_one": "{{value}} machine sent logs.",
+      "watchedHosts_other": "{{value}} machines sent logs.",
+      "noHosts": "No machine sent logs by itself.",
+      "events_one": "There is {{value}} event of the week.",
+      "events_other": "There are {{value}} events of the week.",
+      "eventsGone": "Some events of the week are not in the server any more, so how many there were is not said.",
+      "inForce_one": "{{value}} exception is in force today: with it, a rule does not tell about something that is known.",
+      "inForce_other": "{{value}} exceptions are in force today: with them, a rule does not tell about something that is known.",
+      "ofLevel": {
+        "critical_one": "{{value}} critical",
+        "critical_other": "{{value}} critical",
+        "high_one": "{{value}} high",
+        "high_other": "{{value}} high",
+        "medium_one": "{{value}} medium",
+        "medium_other": "{{value}} medium",
+        "low_one": "{{value}} low",
+        "low_other": "{{value}} low",
+        "informational_one": "{{value}} informational",
+        "informational_other": "{{value}} informational"
+      },
+      "exceptions": {
+        "title": "New exceptions",
+        "hint": "With an exception, a rule stops telling about something that somebody knows already. These were added in the week.",
+        "everyRule": "Every rule",
+        "by": "Added by {{by}}, until {{date}}.",
+        "more_one": "There is {{count}} more.",
+        "more_other": "There are {{count}} more."
+      }
+    }
   },
   "triage": {
     "note": "Note",
@@ -894,7 +2036,8 @@
       "go": {
         "hosts": "See the hosts",
         "add": "Add a host",
-        "connectors": "See the connectors"
+        "connectors": "See the connectors",
+        "lists": "Bring a list"
       },
       "loading": "Loading what to connect…"
     }
@@ -1085,7 +2228,7 @@
       "exists": "“exists” only takes true or false.",
       "number": "“{{detail}}” has to be a number.",
       "time": "That part of a date cannot be this: {{detail}}.",
-      "regex": "The regular expression has something that the engine does not take (it is RE2: no lookahead or backreferences). {{detail}}",
+      "regex": "“{{detail}}” cannot be read in the regular expression. Its syntax is that of RE2, with no lookahead or backreferences.",
       "timeframe": "“timeframe” belongs to old rules. To count within a time, write a correlation rule.",
       "condition": "The condition cannot be read: {{detail}}",
       "condition-name": "The condition names “{{detail}}”, which is not in “detection:”.",
@@ -1358,6 +2501,151 @@
       "text": "With an exception, this rule will not alert on it again."
     }
   },
+  "entities": {
+    "kindsLabel": "What to list",
+    "kinds": {
+      "host": "Hosts",
+      "user": "Users",
+      "address": "Addresses"
+    },
+    "kind": {
+      "host": "Host",
+      "user": "User",
+      "address": "Address"
+    },
+    "kindIn": {
+      "host": "host",
+      "user": "user",
+      "address": "address"
+    },
+    "caption": {
+      "host": "Hosts by risk",
+      "user": "Users by risk",
+      "address": "Addresses by risk"
+    },
+    "loading": "Loading the risk",
+    "search": "Search by name, owner or note",
+    "showAll": "Also those without open alerts",
+    "noRisk": "No risk",
+    "points_one": "{{value}} point",
+    "points_other": "{{value}} points",
+    "riskOf": "risk: {{level}}",
+    "openAlerts_one": "{{value}} open alert",
+    "openAlerts_other": "{{value}} open alerts",
+    "new": "New",
+    "importance": {
+      "label": "Importance",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "importanceTag": {
+      "low": "Low importance",
+      "normal": "Normal importance",
+      "high": "High importance",
+      "critical": "Critical importance"
+    },
+    "table": {
+      "risk": "Risk",
+      "place": "Where it is",
+      "top": "What weighs most",
+      "alerts": "Open alerts",
+      "last": "Last alert"
+    },
+    "empty": {
+      "risk": "Nobody here has open alerts that add risk",
+      "riskHint": "Closed alerts and those of more than a month ago do not count.",
+      "showAll": "See the whole inventory",
+      "all": "There is nobody here yet",
+      "allHint": {
+        "host": "A host appears when its first event arrives.",
+        "user": "A user appears the first time they sign in or run something, not when somebody only tries their name.",
+        "address": "An address appears when an alert names it, or when you write something about it."
+      },
+      "search": "Nothing matches “{{text}}”",
+      "searchHint": "Only those with open alerts were searched. Tick “Also those without open alerts” to search the whole inventory."
+    },
+    "full": "{{host}} has brought more than 5,000 different names, so no more new ones are noted from it. Somebody may be making them up: look at what it sends.",
+    "networks": {
+      "public": "Unknown country",
+      "private": "Internal network",
+      "carrier": "A carrier's shared network",
+      "loopback": "The machine itself",
+      "link-local": "Same network segment",
+      "multicast": "A group of machines",
+      "documentation": "Example address",
+      "reserved": "Reserved address"
+    },
+    "countriesBy": "Countries by",
+    "neverIn_one": "This name has never signed in: it may not exist.",
+    "neverIn_other": "None of these names has ever signed in: they may not exist.",
+    "showMore": "See {{value}} more",
+    "page": {
+      "notFound": "There is no such page",
+      "events": "Search its events",
+      "reasons": "Where the points come from",
+      "noReasons": "No open alerts in the last month",
+      "noReasonsHint": "Closing an alert takes its points away at once.",
+      "rule": "Rule",
+      "last": "Last seen",
+      "points": "Points",
+      "total": "Total",
+      "totalTimes": "{{sum}} × {{times}}, {{importance}}",
+      "howItCounts": "Each rule counts once, with its heaviest alert: critical {{critical}}, high {{high}}, medium {{medium}}, low {{low}}. After a day it is worth half, after a week a quarter, and after a month nothing. A closed alert does not count.",
+      "happened": "What happened, in order",
+      "newest": "The newest {{value}}",
+      "others": "Also in its alerts",
+      "inAlerts_one": "in {{value}} alert",
+      "inAlerts_other": "in {{value}} alerts",
+      "about": "About it",
+      "knownSince": "Known since",
+      "lastSeen": "Last seen",
+      "neverSeen": {
+        "host": "Nothing has arrived from this host yet.",
+        "user": "Ámbar has never seen this user sign in or run anything. Somebody may only be trying the name."
+      },
+      "owner": "Who looks after it",
+      "note": "Note",
+      "save": "Save",
+      "saved": "Saved",
+      "shared": "Every machine has this account",
+      "sharedHint": "The root of one server is not the root of another, so adding up their alerts would say nothing. Open the host of the alert instead."
+    },
+    "inventory": {
+      "open": "Inventory",
+      "title": "Inventory from a file",
+      "about": "Hosts and users appear on their own as their events arrive. With a file you say at once how much each one matters, who looks after it and what it is.",
+      "how": "What the file is like",
+      "columns": "A CSV file from any spreadsheet, whose first row has the titles. Only the kind and the name are required. A column that is missing changes nothing, and an empty cell clears what was there.",
+      "paste": "Paste it here",
+      "orFile": "Or choose the file. Nothing changes until you have seen what it would do.",
+      "choose": "Choose a file",
+      "download": "Download the current inventory",
+      "tooLong": "The file is too long: two million characters at most.",
+      "look": "See what it would change",
+      "apply": "Apply",
+      "plan": "New: {{added}}. With changes: {{changed}}. The same: {{same}}.",
+      "nothing": "Everything in the file is already like that.",
+      "wrong_one": "{{value}} row has to be corrected first",
+      "wrong_other": "{{value}} rows have to be corrected first",
+      "line": "Line {{value}}:",
+      "done_one": "Inventory updated: {{value}} name",
+      "done_other": "Inventory updated: {{value}} names",
+      "problems": {
+        "no-titles": "the first row needs the titles, with the kind and the name of each one. It has",
+        "no-name": "the name is missing.",
+        "kind": "the kind has to be host, user or address. It says",
+        "address": "this is not an IP address:",
+        "shared": "every machine has this account, so nothing can be said of it alone:",
+        "importance": "the importance has to be low, normal, high or critical. It says",
+        "long": "this text is too long:",
+        "character": "it has a character that cannot be stored:",
+        "repeated": "this name was in a row above:",
+        "quote": "a quotation mark was opened here and never closed."
+      }
+    }
+  },
   "archive": {
     "title": "Archived days",
     "dates": "{{from}} to {{to}}",
@@ -1583,9 +2871,13 @@
       "scoped": "Token created for this host only.",
       "installTitle": "Install Fluent Bit from its official page",
       "installNote": "Ámbar never downloads or runs an installer for you.",
-      "saveTitle": "Save the configuration"
+      "saveTitle": "Save the configuration",
+      "authorityTitle": "Leave the certificate of this server there",
+      "authorityText": "This installation signed it, and not an authority that machines know. Without it Fluent Bit does not trust the server and sends nothing.",
+      "downloadAuthority": "Download {{file}}"
     },
     "eventsInDay": "{{value}} in 24 h",
+    "find": "Find a host",
     "counts": {
       "label": "Hosts by state",
       "ok": "Sending",
@@ -1803,5 +3095,456 @@
   "tabTitles": {
     "alert": "Alert",
     "rule": "Rule"
+  },
+  "threats": {
+    "add": "Add a list",
+    "loading": "Loading the lists",
+    "empty": "There are no lists yet",
+    "emptyHint": "Bring one from a file, with addresses, names of sites or hashes of files. Ámbar compares each event with it, and looks for it in what is already stored.",
+    "taken": "Another list has that name.",
+    "saved": "List saved",
+    "nothing": "Nothing yet",
+    "about": "About the list",
+    "events_one": "{{value}} event",
+    "events_other": "{{value}} events",
+    "last": "the last one {{when}}",
+    "count": {
+      "address_one": "{{value}} address",
+      "address_other": "{{value}} addresses",
+      "domain_one": "{{value}} name",
+      "domain_other": "{{value}} names",
+      "file_one": "{{value}} file",
+      "file_other": "{{value}} files"
+    },
+    "table": {
+      "name": "List",
+      "has": "What it has",
+      "found": "What it found",
+      "brought": "Last brought",
+      "state": "State"
+    },
+    "state": {
+      "on": "On",
+      "off": "Off",
+      "empty": "It has nothing yet",
+      "past": "Past its date",
+      "tooMany": "It finds too much",
+      "failed": "The search stopped; it starts again soon",
+      "waiting": "About to look in what is stored",
+      "running": "Looking in what is stored: {{percent}}%"
+    },
+    "new": {
+      "title": "New list",
+      "about": "Give it a name first. What it has comes next, from a file.",
+      "next": "Next"
+    },
+    "fields": {
+      "name": "Name",
+      "nameHint": "Each alert says it.",
+      "origin": "Where it comes from",
+      "originHint": "The address of the page, or who made it.",
+      "terms": "Terms of use",
+      "termsHint": "Many lists are free only for some uses. Write what theirs say.",
+      "days": "Good for how many days",
+      "daysHint": "After that nothing is compared with it until you bring it again. Leave it empty for no end."
+    },
+    "facts": {
+      "noMatches": "No event has had anything of it yet.",
+      "matches_one": "{{value}} event has had something of it.",
+      "matches_other": "{{value}} events have had something of it.",
+      "looked_one": "It was looked for in the {{value}} event stored since {{from}}.",
+      "looked_other": "It was looked for in the {{value}} events stored since {{from}}.",
+      "tooMany": "It was in {{value}} events of the past, so the search stopped. It probably has an address or a name that you use yourself. Take it out of the file, or turn the list off.",
+      "until": "It is good until {{date}}.",
+      "expired_one": "{{value}} of its entries is past its date.",
+      "expired_other": "{{value}} of its entries are past their date.",
+      "origin": "It comes from",
+      "enabled": "Compare the events with this list"
+    },
+    "bring": {
+      "title": "Bring what it has",
+      "again": "Bring a newer file",
+      "how": "One in each line: an address, a network, the name of a site or the hash of a file. CSV with a row of titles works too, and so do the files that most lists publish.",
+      "paste": "Paste it here",
+      "choose": "Choose a file",
+      "another": "Another file",
+      "mode": "What happens with what it had",
+      "modes": {
+        "replace": "In the place of what it has",
+        "add": "Added to what it has"
+      },
+      "look": "See what it has",
+      "apply": "Use it",
+      "tooLong": "The file is too long. The most is {{size}}.",
+      "done": "List updated: {{name}}",
+      "nothing": "There is nothing in it that can be used.",
+      "same": "The list has all of it already.",
+      "plan": "New: {{added}}. They leave: {{removed}}.",
+      "left": "Some lines cannot be used and stay out:",
+      "lines_one": "{{value}} line:",
+      "lines_other": "{{value}} lines:",
+      "example": "Line {{line}}:"
+    },
+    "problems": {
+      "url": "a whole web address, with its page. The same site can have pages that do no harm.",
+      "not-public": "an address of a private network. Every network has the same ones.",
+      "wide": "a network or a name so wide that it takes in half of the internet.",
+      "one-word": "a name of a single word. Those of the internet have a dot.",
+      "empty-file": "the hash that every empty file has.",
+      "unknown": "not an address, a name or a hash.",
+      "expired": "its date has already passed."
+    },
+    "inside": {
+      "title": "What it has",
+      "search": "Look for one by how it begins",
+      "none": "It has nothing that begins like that.",
+      "until": "Until {{date}}."
+    },
+    "delete": {
+      "ask": "Delete the list",
+      "sure": "The list does not come back. Its alerts stay.",
+      "yes": "Delete",
+      "done": "List deleted: {{name}}",
+      "failed": "It could not be deleted. Try again."
+    },
+    "known": {
+      "label": "In the threat lists",
+      "title": "In a threat list",
+      "isIn": "is in the list",
+      "under": {
+        "address": "is in {{value}}, a network of the list",
+        "domain": "is under {{value}}, a name of the list"
+      },
+      "since": "There since {{date}}.",
+      "more": "What it says"
+    },
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "notifications": {
+    "add": "Add a destination",
+    "loading": "Loading the destinations",
+    "empty": "Nobody is told anything yet",
+    "emptyHint": "Add a place that your team already looks at: a mailbox, a channel or a group. Ámbar writes there when there is a new alert, so nobody has to keep the dashboard open.",
+    "unreadable_one": "Another version of Ámbar wrote {{count}} destination that this one cannot read. Nothing is told there until that version is back.",
+    "unreadable_other": "Another version of Ámbar wrote {{count}} destinations that this one cannot read. Nothing is told there until that version is back.",
+    "about": "The destination",
+    "save": "Save",
+    "saved": "Destination saved",
+    "pause": "Pause",
+    "resume": "Turn on",
+    "kindTo": "{{kind}}, {{where}}",
+    "kinds": {
+      "email": {
+        "name": "Email",
+        "does": "To one or several addresses, through your mail server"
+      },
+      "slack": {
+        "name": "Slack",
+        "does": "To a channel"
+      },
+      "teams": {
+        "name": "Microsoft Teams",
+        "does": "To a channel or a chat"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "does": "To a person, a group or a channel, from a bot of yours"
+      },
+      "webhook": {
+        "name": "Webhook",
+        "does": "To a program: a ticket tool, an automation or a script of yours"
+      }
+    },
+    "table": {
+      "name": "Destination",
+      "where": "Where",
+      "told": "What it is told",
+      "when": "When",
+      "last": "Last message",
+      "state": "State"
+    },
+    "state": {
+      "on": "On",
+      "paused": "Paused",
+      "failing": "Not going out"
+    },
+    "now": {
+      "nothing": "There has been nothing to tell yet.",
+      "none": "No message has gone out yet.",
+      "try": "Send a test to see that it arrives.",
+      "last": "The last message went out {{when}}.",
+      "waiting_one": "There is {{value}} thing waiting to be told.",
+      "waiting_other": "There are {{value}} things waiting to be told.",
+      "failing": "Nothing has gone out since {{since}}, and nothing is lost: it goes when this works again.",
+      "again": "It is tried again at {{time}}.",
+      "paused": "It is told nothing until somebody turns it on. What happens in the meantime is not told later."
+    },
+    "test": {
+      "send": "Send a test",
+      "sent": "The test went out. Look at whether it arrived.",
+      "failed": "The test did not go out"
+    },
+    "messages": {
+      "title": "Last messages",
+      "waiting": "Waiting"
+    },
+    "secret": {
+      "title": "The key of its signatures",
+      "explain": "Put it in the program that gets the messages: with it, that program knows that they come from Ámbar. It is not shown again.",
+      "copy": "Copy the key",
+      "done": "I have it"
+    },
+    "new": {
+      "eyebrow": "New destination",
+      "where": "Where should Ámbar write?",
+      "back": "Back",
+      "add": "Add"
+    },
+    "steps": {
+      "paste": "Paste below the address that you get.",
+      "slack": {
+        "app": "Create an app for your workspace in",
+        "hook": "In its Incoming Webhooks page, turn them on and add one for the channel."
+      },
+      "teams": {
+        "open": "Next to the name of the channel, open More options and choose Workflows.",
+        "template": "Choose the template Send webhook alerts to a channel and save it."
+      },
+      "telegram": {
+        "bot": "In Telegram, send /newbot to @BotFather and paste below the token that you get.",
+        "join": "Add the bot to the group or the channel. For a chat with you alone, write to the bot first.",
+        "number": "The number of the chat is at the end of its address, minus sign included. Yours is the one of Saved Messages. See it in"
+      },
+      "webhook": "Each message is a POST with JSON. It is signed with a key that you see once, when you add the destination, as this says:",
+      "again": "How to get another one"
+    },
+    "fields": {
+      "name": "Name",
+      "nameHint": "How you call this place, such as On call.",
+      "host": "Mail server",
+      "port": "Port",
+      "security": "Encryption",
+      "securities": {
+        "starttls": "STARTTLS",
+        "tls": "TLS"
+      },
+      "username": "User",
+      "usernameHint": "Leave it empty if the server does not ask for one.",
+      "password": "Password",
+      "passwordHint": "Many services ask for a password made for the application, not the one of the account.",
+      "from": "From",
+      "fromHint": "An address that the server lets this user send from.",
+      "to": "To",
+      "toHint": "One in each line.",
+      "url": "Address",
+      "urlHint": "Whoever has it can write there, so it is not shown again.",
+      "token": "Token of the bot",
+      "chatId": "Chat",
+      "chatIdHint": "Its number, or the @name of a public channel.",
+      "known": "It has one, which is not shown. Write another only to change it."
+    },
+    "rules": {
+      "what": "What it is told",
+      "alerts": "New alerts",
+      "noAlerts": "None",
+      "cases": "When a case is opened, closed or given to somebody, and when an action waits for approval or was not done",
+      "summary": {
+        "label": "A summary",
+        "none": "None",
+        "day": "Of the last 24 hours, every day",
+        "week": "Of the week that ended, on Mondays"
+      },
+      "summaryAt": "At",
+      "when": "When",
+      "hours": {
+        "always": "At any hour",
+        "working": "In working hours"
+      },
+      "days": "Days",
+      "begins": "From",
+      "ends": "To",
+      "outside": "The rest of the time",
+      "allWait": "Everything waits",
+      "goes": {
+        "critical": "Critical alerts do not wait",
+        "high": "Critical and high alerts do not wait",
+        "medium": "Alerts from medium up do not wait",
+        "low": "Alerts from low up do not wait",
+        "informational": "No alert waits"
+      },
+      "waits": "What waits is told when the hours begin, unless somebody has already looked at it.",
+      "timeZone": "Time zone",
+      "how": "How it is written",
+      "language": "Language of the messages",
+      "dashboardUrl": "Address of this dashboard",
+      "dashboardUrlHint": "The links in the messages lead here. Leave it empty for messages without links."
+    },
+    "told": {
+      "alerts": {
+        "critical": "Critical alerts",
+        "high": "Critical and high alerts",
+        "medium": "Alerts from medium up",
+        "low": "Alerts from low up",
+        "informational": "Every alert"
+      },
+      "cases": "cases",
+      "summary": "a summary at {{time}}",
+      "week": "a summary of the week, on Mondays at {{time}}"
+    },
+    "when": {
+      "always": "At any hour",
+      "everyDay": "every day",
+      "onceAWeek": "once a week",
+      "range": "{{from}} to {{to}}",
+      "hours": "{{days}}, {{from}} to {{to}}.",
+      "outside": {
+        "critical": "The critical ones at any hour.",
+        "high": "The critical and high ones at any hour.",
+        "medium": "Those from medium up at any hour.",
+        "low": "Those from low up at any hour.",
+        "informational": "The alerts at any hour."
+      }
+    },
+    "invalid": {
+      "name": "Give it a name.",
+      "host": "Write the name of the mail server, such as smtp.example.org.",
+      "port": "The port is a number, almost always 587 or 465.",
+      "username": "That user cannot be used.",
+      "password": "Write the password of that user.",
+      "from": "Write the address that the messages come from.",
+      "to": "Write at least one address, and one in each line.",
+      "url": "That is not an address of this service. Paste it whole, as you got it.",
+      "token": "That is not the token of a bot. It has a number, a colon and many letters.",
+      "chatId": "Write the number of the chat, or the @name of a public channel.",
+      "told": "Choose something to tell: alerts, cases or the summary.",
+      "summaryAt": "Write the time of the summary.",
+      "days": "Choose at least one day.",
+      "hours": "The hours have to end after they begin.",
+      "timeZone": "Choose a time zone.",
+      "dashboardUrl": "Write an address such as https://ambar.example.org, or leave it empty."
+    },
+    "conflicts": {
+      "name-taken": "Another destination has that name.",
+      "too-many": "There are as many destinations as there can be. Delete one first.",
+      "other-kind": "Somebody changed it in the meantime. Load the page again."
+    },
+    "errors": {
+      "unreachable": "{{host}} does not answer. Check how it is written, and that this server can reach it.",
+      "certificate": "The certificate of {{host}} is not valid, so nothing was sent.",
+      "refused": "{{host}} did not take the message.",
+      "not_allowed": "{{host}} does not let Ámbar write. A password, a token or an address that was changed there has to be changed here too.",
+      "gone": "{{host}} says that nobody is at that address. Make another one and write it here.",
+      "noChat": "Telegram does not find that chat. Check its number, and that the bot is in it.",
+      "busy": "{{host}} asks to wait. It is tried again by itself.",
+      "failing": "Something is failing at {{host}}. It is tried again by itself.",
+      "unreadable": "The SESSION_SECRET of this server changed, and with the new one the password, token or address cannot be read. Write it again.",
+      "internal": "Something failed in Ámbar. The log of the server says more.",
+      "answer": "It answered {{status}}."
+    },
+    "delete": {
+      "ask": "Delete",
+      "sure": "Nobody is told anything there any more, and what is waiting is lost.",
+      "yes": "Delete it",
+      "no": "Keep it",
+      "done": "Destination deleted: {{name}}",
+      "failed": "It could not be deleted. Try again."
+    }
+  },
+  "actions": {
+    "add": "Add an action",
+    "loading": "Loading the actions…",
+    "empty": "There are no actions yet",
+    "emptyHint": "An action is something that a program of yours does when Ámbar asks it to, such as blocking an address. Somebody asks for it in a case, and nothing is done until a person approves it.",
+    "table": {
+      "name": "Action",
+      "target": "Done to",
+      "approvers": "Who approves it",
+      "last": "Last time",
+      "state": "State"
+    },
+    "targets": {
+      "host": "A host",
+      "user": "A user",
+      "address": "An address"
+    },
+    "approvers": {
+      "other": "Somebody else",
+      "anyone": "Anybody, also whoever asks"
+    },
+    "state": {
+      "on": "On",
+      "off": "Off"
+    },
+    "fields": {
+      "name": "Name",
+      "nameHint": "What it does in a few words, such as Block an address.",
+      "description": "What changes",
+      "descriptionHint": "For whoever has to approve it: for how long, and how it is undone.",
+      "target": "What is it done to?",
+      "approvers": "Who can approve it?",
+      "approversHint": "If you work alone, choose anybody: it still takes two steps.",
+      "url": "Address of your program",
+      "urlHint": "https, or http in your own network. It is not shown again.",
+      "known": "There is one, which is not shown. Write another only to change it."
+    },
+    "invalid": {
+      "name": "Give it a name.",
+      "url": "Write an address that begins with https://, or with http:// in a private network."
+    },
+    "new": {
+      "eyebrow": "New action",
+      "title": "What can be asked for?",
+      "add": "Add it"
+    },
+    "secret": {
+      "title": "The key of its signatures",
+      "explain": "Put it in your program: with it, it knows that Ámbar asks, and not somebody else. It is not shown again.",
+      "copy": "Copy the key",
+      "done": "I have it"
+    },
+    "gets": {
+      "title": "What your program gets",
+      "explain": "A signed POST for each approval. The same one can come twice if the first answer was lost: webhook-id says which one it is. Answer 2xx only when it is done, because the case says so then. What comes in target was in a log, so take it as a value and never as a command.",
+      "body": "Example of the body",
+      "example": "A program in Python that blocks an address, to begin from"
+    },
+    "test": {
+      "send": "Send a test",
+      "sent": "Your program took the test.",
+      "failed": "Your program did not take the test"
+    },
+    "turnOff": "Turn it off",
+    "turnOn": "Turn it on",
+    "off": "It is off: nobody can ask for it or approve it.",
+    "about": "The action",
+    "changes": "What was asked for before you change it can no longer be approved.",
+    "save": "Save",
+    "saved": "Action saved",
+    "delete": {
+      "ask": "Delete",
+      "sure": "Nobody can ask for it any more. The cases keep what was done.",
+      "yes": "Delete it",
+      "no": "Keep it",
+      "done": "Action deleted: {{name}}",
+      "failed": "It could not be deleted. Try again."
+    },
+    "conflicts": {
+      "name-taken": "There is another action with that name.",
+      "too-many": "There can be 30 actions at most."
+    },
+    "errors": {
+      "unreachable": "{{host}} did not answer.",
+      "certificate": "The certificate of {{host}} is not valid, so nothing was sent.",
+      "refused": "{{host}} did not take it.",
+      "not_allowed": "{{host}} does not let Ámbar ask for anything.",
+      "gone": "The address that somebody approved is not there any more.",
+      "busy": "{{host}} asked to wait for too long.",
+      "failing": "Something failed at {{host}}.",
+      "unreadable": "The SESSION_SECRET of this server changed, and with the new one the address cannot be read. Write it again.",
+      "late": "Ámbar was off when it had to ask {{host}}.",
+      "internal": "Something failed in Ámbar. The log of the server says more.",
+      "answer": "It answered {{status}}."
+    }
   }
 }

@@ -52,6 +52,9 @@ export function contentSecurityPolicy({ nonce, devSocket = false }: CspOptions =
     .join('; ');
 }
 
+/** The same for a `<meta>`, which cannot say who can put the page in a frame. */
+export const policyInPage = contentSecurityPolicy().replace(/; frame-ancestors [^;]*/, '');
+
 const OTHER_HEADERS: Readonly<Record<string, string>> = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',

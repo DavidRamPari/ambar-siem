@@ -62,7 +62,7 @@ const names = async () => (await readEventDays(db.pool)).map((day) => dayName(da
 
 beforeEach(async () => {
   lines.length = 0;
-  await db.pool.query('TRUNCATE alert_events, alerts, events, audit_log');
+  await db.pool.query('TRUNCATE case_alerts, alert_events, alerts, events, audit_log');
   for (const { startMs } of await readEventDays(db.pool)) {
     await db.pool.query(`DROP TABLE ${dayTable(startMs)}`);
   }

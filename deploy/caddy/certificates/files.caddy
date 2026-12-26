@@ -1,0 +1,2 @@
+# The files that the organization has, in deploy/certificate.
+tls /certificate/certificate.pem /certificate/key.pem

@@ -30,7 +30,8 @@ function hue(hex: string): number {
 }
 
 function tokens(selector: string): Record<string, string> {
-  const start = css.indexOf(`\n${selector} {`);
+  // The dark ones are inside of what is only for a screen.
+  const start = css.search(new RegExp(`^ *${selector.replace('.', '\\.')} \\{`, 'm'));
   const block = css.slice(start, css.indexOf('}', start));
   return Object.fromEntries(
     [...block.matchAll(/--c-([a-z0-9-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [

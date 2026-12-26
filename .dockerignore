@@ -15,3 +15,4 @@ tools
 .env.*
 !.env.example
 *.log
+deploy

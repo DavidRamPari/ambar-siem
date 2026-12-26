@@ -35,12 +35,15 @@ export function readTextParam(params: URLSearchParams, key: string): string | un
   return value ? value.slice(0, 256) : undefined;
 }
 
+/** Changes the filters of the page, which stays where it is. */
 export function useParamUpdater() {
   const [, setSearchParams] = useSearchParams();
   return useCallback(
     (updates: ParamUpdates | ((params: URLSearchParams) => URLSearchParams)) => {
-      setSearchParams((prev) =>
-        typeof updates === 'function' ? updates(prev) : applyParamUpdates(prev, updates),
+      setSearchParams(
+        (prev) =>
+          typeof updates === 'function' ? updates(prev) : applyParamUpdates(prev, updates),
+        { preventScrollReset: true },
       );
     },
     [setSearchParams],

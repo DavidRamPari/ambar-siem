@@ -40,7 +40,14 @@ export const queryKeys = {
 };
 
 /** Roots invalidated when alerts change (triage, live updates). */
-export const ALERT_DEPENDENT_KEYS = [['alerts'], ['stats'], ['attack'], ['rules']] as const;
+export const ALERT_DEPENDENT_KEYS = [
+  ['alerts'],
+  ['cases'],
+  ['stats'],
+  ['attack'],
+  ['rules'],
+  ['entities'],
+] as const;
 
 export function useHealth() {
   return useQuery({

@@ -39,6 +39,11 @@ export interface IngestContext {
    */
   acceptsHost?: (host: string) => boolean;
   /**
+   * Lines that were lost before they came here, because the body was not what it said (S46). The
+   * summary is only about the ones that did come; the counts of the stream have these too.
+   */
+  undecoded?: readonly { reason: string }[];
+  /**
    * Where this call's events are stored instead of the pipeline's own store (S17): a
    * connector's, which writes its position in the same transaction as the events it
    * covers. A call with one holds at most one batch of lines, so one transaction.
@@ -82,6 +87,21 @@ export interface StreamRegistry {
   resolve(key: StreamKey): Promise<string>;
   /** Add one call's counts to the stream and move its last signal forward. */
   record(id: string, counts: StreamCounts): Promise<void>;
+}
+
+/** A name in what arrives (S28): a host, or an account that got in or ran something. */
+export interface SeenName {
+  kind: 'host' | 'user';
+  /** As the event writes it. */
+  name: string;
+  /** Who answers for the name: the host of the event, or who sent it when it is a host. */
+  by: string;
+}
+
+/** The inventory of hosts and users, as the pipeline writes it (ARCHITECTURE §8.11). */
+export interface EntityDirectory {
+  /** Note the names of one call, received at `at`. */
+  note(names: Iterable<SeenName>, at: Date): Promise<void>;
 }
 
 export type ParseResult =

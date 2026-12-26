@@ -14,8 +14,8 @@ import {
   type HostSummary,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
-import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES } from '../../mocks/fixtures/build';
-import { MOCK_USERNAME, addMockToken, audit, mockSignedIn } from '../auth/mocks';
+import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES, withMarkup } from '../../mocks/fixtures/build';
+import { addMockToken, audit, mockActor, mockSignedIn } from '../auth/mocks';
 
 const MINUTE = 60_000;
 
@@ -58,7 +58,7 @@ function initialHosts(now = Date.now()): HostSummary[] {
       lagSeconds: 60,
       declared: true,
       // Analysts type notes; they render as text like log content.
-      note: `Standby database ${HOSTILE.script}`,
+      note: withMarkup('Standby database', HOSTILE.script),
       status: 'silent',
     }),
     host({
@@ -98,9 +98,11 @@ function initialHosts(now = Date.now()): HostSummary[] {
 }
 
 let hosts = initialHosts();
+let authority: HostCreated['authority'] = null;
 
 export function resetHostsMock(): void {
   hosts = initialHosts();
+  authority = null;
 }
 
 /** The hosts the mock lists now (tests read it). */
@@ -123,7 +125,15 @@ async function jsonBody(request: Request): Promise<unknown> {
   }
 }
 
-function mockConfig(created: Omit<HostCreated, 'config'>, system: 'linux' | 'windows'): string {
+/** Tests: a server whose certificate nobody else signed (S43). */
+export function mockOwnAuthority(own: HostCreated['authority']): void {
+  authority = own;
+}
+
+function mockConfig(
+  created: Pick<HostCreated, 'host' | 'token' | 'secret'>,
+  system: 'linux' | 'windows',
+): string {
   const commands = fluentBitCommands(system);
   return [
     `# Fluent Bit configuration for ${created.host.name}, made by Centinela (mock).`,
@@ -162,7 +172,7 @@ export function createHostsHandlers() {
       if (body.data.note !== undefined) found.note = body.data.note;
       found.declared = true;
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'host.update',
         target: found.name,
         details: { ...body.data },
@@ -187,7 +197,7 @@ export function createHostsHandlers() {
         hosts: [name.replace(/[A-Z]+/g, (run) => run.toLowerCase())],
       });
       audit({
-        actor: MOCK_USERNAME,
+        actor: mockActor(),
         action: 'host.create',
         target: name,
         details: { system, sources, token: token.id },
@@ -196,6 +206,7 @@ export function createHostsHandlers() {
       const created: HostCreated = {
         ...partial,
         config: { filename: 'fluent-bit.yaml', text: mockConfig(partial, system) },
+        authority,
       };
       return HttpResponse.json(created, { status: 201 });
     }),

@@ -1,5 +1,5 @@
 /**
- * Every endpoint of the API contract (ARCHITECTURE §9) except the three public ones answers
+ * Every endpoint of the API contract (ARCHITECTURE §9) except the few that need no session answers
  * `401` without a dashboard session, and every state-changing one answers `403` without
  * the CSRF header. The endpoint list is read from ARCHITECTURE.md, so an endpoint added to
  * the contract is covered here without editing this file.
@@ -15,7 +15,19 @@ import { createTestApp } from '../helpers/app.js';
 import { createSignedInSession, type SignedIn } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
-const PUBLIC = new Set(['GET /api/health', 'POST /api/ingest', 'POST /api/auth/login']);
+const PUBLIC = new Set([
+  'GET /api/health',
+  'GET /api/metrics',
+  'POST /api/ingest',
+  'POST /api/auth/login',
+  'GET /api/auth/setup',
+  'POST /api/auth/setup',
+  'POST /api/auth/login/passkey/challenge',
+  'POST /api/auth/login/passkey',
+  'GET /api/auth/login/provider',
+  'GET /api/auth/login/provider/return',
+  'POST /api/auth/login/provider/code',
+]);
 const SAMPLE_ID = '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
@@ -93,6 +105,8 @@ describe('protected routes', () => {
 
   it('keeps the public endpoints public', async () => {
     await request(app).get('/api/health').expect(200);
+    // This server has no token for its metrics, and says so (S46).
+    expectProblem(await request(app).get('/api/metrics'), 404);
     // The ingest endpoint uses its bearer token, not the session.
     const ingest = await request(app)
       .post('/api/ingest?source=linux_auth')
@@ -107,6 +121,15 @@ describe('protected routes', () => {
       .send('')
       .expect(200);
     expectProblem(await request(app).post('/api/auth/login').send({}), 400);
+    await request(app).post('/api/auth/login/passkey/challenge').expect(200);
+    expectProblem(await request(app).post('/api/auth/login/passkey').send({}), 400);
+    // This server has no provider, and says so (S40).
+    expectProblem(await request(app).get('/api/auth/login/provider'), 404);
+    // There is an administrator already, so nobody creates the first one (S43).
+    await request(app)
+      .get('/api/auth/setup')
+      .expect(200, { needed: false, passkeys: false, provider: null });
+    expectProblem(await request(app).post('/api/auth/setup').send({}), 409);
   });
 
   it('refuses unknown routes without a session as 401, not 404', async () => {

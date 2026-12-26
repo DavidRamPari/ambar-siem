@@ -34,6 +34,7 @@ import { RuleLevel } from '../features/rules/RuleLevel';
 import { originAfter } from '../features/rules/rule-path';
 import { isLanguage } from '../i18n';
 import { TechniqueList } from '../features/attack/TechniqueList';
+import { Can } from '../features/auth/access';
 import { useDocumentTitle } from '../lib/document-title';
 import { useFormat } from '../lib/format';
 
@@ -109,12 +110,14 @@ function RuleDetail({ id }: { id: string }) {
             >
               {t('ruleDetail.viewAlerts')}
             </ButtonLink>
-            {own === null ? null : (
-              <ButtonLink icon={Pencil} to={`/rules/${rule.id}/edit`}>
-                {t('ruleEditor.editTitle')}
-              </ButtonLink>
-            )}
-            <EnableButton rule={rule} />
+            <Can role="analyst">
+              {own === null ? null : (
+                <ButtonLink icon={Pencil} to={`/rules/${rule.id}/edit`}>
+                  {t('ruleEditor.editTitle')}
+                </ButtonLink>
+              )}
+              <EnableButton rule={rule} />
+            </Can>
           </>
         }
       />
@@ -157,9 +160,11 @@ function WhereItIsFrom({ id, own }: { id: string; own: OwnRuleInfo | null }) {
   return (
     <span className="flex flex-wrap gap-x-4">
       {t('ruleDetail.sourceHint')}
-      <Link to={`/rules/new?from=${id}`} className={LINK}>
-        {t('ruleDetail.copy')}
-      </Link>
+      <Can role="analyst">
+        <Link to={`/rules/new?from=${id}`} className={LINK}>
+          {t('ruleDetail.copy')}
+        </Link>
+      </Can>
     </span>
   );
 }
@@ -287,7 +292,7 @@ function StatePanel({ rule, waiting }: { rule: RuleMeta; waiting: boolean }) {
             </Link>
           </p>
         ) : null}
-        {raisesAlerts(rule) ? <RuleLevel rule={rule} /> : null}
+        <Can role="analyst">{raisesAlerts(rule) ? <RuleLevel rule={rule} /> : null}</Can>
       </div>
     </Panel>
   );
@@ -414,7 +419,7 @@ function AboutRule({ rule, own }: { rule: RuleMeta; own: OwnRuleInfo | null }) {
             : []),
         ]}
       />
-      {own === null ? null : <DeleteRule id={rule.id} />}
+      <Can role="analyst">{own === null ? null : <DeleteRule id={rule.id} />}</Can>
     </Panel>
   );
 }

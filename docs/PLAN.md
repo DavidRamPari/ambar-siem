@@ -25,6 +25,27 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S15 | Sysmon for Linux and journald | S10 | done (PR #29) |
 | S16 | Syslog receiver | S11, S12 | done (PRs #24 and #26) |
 | S17 | Microsoft 365 connector | S11, S12 | done (PR #30) |
+| S15b | Linux on a real machine | S15 | done (PR #53) |
+| S49 | The design contract, the name and the license | S7b | done (PR #37) |
+| S50 | The new design on every screen, and its review (S50b) | S49 | done (PR #47) |
+| S18 | What a month of events costs | S17 | done (PRs #44 and #66) |
+| S19 | Events by day and their retention | S18 | done (PR #45) |
+| S19b | Each value of an event once | S19 | done (PR #46) |
+| S20 | Searching events | S19b | done (PR #49) |
+| S20b | Smaller events | S20 | done (PR #50) |
+| S21 | A rule over the stored events | S20 | done (PR #51) |
+| S21b | Why an alert was triggered | S21 | done (PR #54) |
+| S22 | The archive | S19 | done (PR #55) |
+| S24 | The whole correlation specification | S12 | done (PR #56) |
+| S26 | Exceptions, levels and noise | S24 | done (PR #57) |
+| S31 | The rules of SigmaHQ, kept up to date | S9 | done (PR #58) |
+| S25 | SigmaHQ's rules for no product | S31 | done (PR #59) |
+| S29 | What the connected sources can see | S25, S31 | done (PR #60) |
+| S30 | Rules written in the dashboard, and what was left of it (S30b, S30c) | S21, S24, S26, S29 | done (PRs #61, #62 and #64) |
+| S28 | Who the alerts are about | S26, S30 | done (PR #67) |
+| S27 | Threat indicators | S20, S28, S30 | done (PR #68) |
+| S51 | A demo on the web | S28 | done (PR #69) |
+| S52 | The response guides that were missing | S31 | done (PR #70) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -880,6 +901,69 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 ---
 
+## S27 — Threat indicators
+
+**Depends on.** S12 for the order in which events are evaluated, S15b for completing an event before it is stored, S20 for looking for its fields, S26 for exceptions and levels, S28 for the page of an address, and S30 for the rules that somebody writes with them ([decisions/S27.md](decisions/S27.md)). It runs after S28.
+
+**Owns.** `indicators.ts` in `packages/shared/src/`; `indicators/`, `db/indicators.ts`, `db/indicator-events.ts`, `routes/indicators.ts` and migration 021 in `packages/server/`; `rules/centinela/threat/`; `features/threats/` in the dashboard, and what it adds to the pages of an alert and of an address; `docs/decisions/S27.md`; §5.13 and §8.12 of the architecture.
+
+**Goal.** Whoever looks after a network brings lists of what others found in attacks, and knows when one of those things appears in what arrives or was already there.
+
+**Build.**
+
+1. Lists of addresses, networks, names and hashes, with where they come from, their terms and until when they are good.
+2. Bringing one as it is published, and what of it cannot be used and why.
+3. Comparing each event with them before it is stored, and writing in it what it has.
+4. Rules for what matters: a machine that goes to one, a file that runs, somebody who gets in from one.
+5. Looking for what is new in a list among what is stored.
+6. In an alert and in the page of an address, which lists have it and what they say.
+
+**Acceptance.**
+
+- A million indicators do not slow the events that arrive, and what they take in memory is measured.
+- What a list finds is the same if it was there before the event or came after it, and after a restart.
+- Nothing in a list made on purpose breaks the server or reaches the browser as anything but text.
+- A list with what everybody uses does not fill the alerts.
+- The terms of each list that is named are read, and written with the day.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S27.** MISP and TAXII, whole web addresses, bringing a list on its own each day, and blocking anything.
+
+---
+
+## S28 — Who the alerts are about
+
+**Depends on.** S14 for the hosts, S21b for the page of an alert, S26 for the audit of what an analyst decides, and S50 for the design ([decisions/S28.md](decisions/S28.md)). It runs after S30 and before S27.
+
+**Owns.** `entities.ts` in `packages/shared/src/`; `context/`, `db/entities.ts`, `db/entity-directory.ts`, `routes/entities.ts` and migration 020 in `packages/server/`, with what `pipeline/` and `routes/alerts.ts` need for them; `features/entities/` in the dashboard, and what it adds to the page of an alert; `docs/decisions/S28.md`; §7.2 and §8.11 of the architecture.
+
+**Goal.** Whoever opens the dashboard knows which host, user or address to look at first, and why.
+
+**Build.**
+
+1. The inventory: what each delivery brings, and what the organization says of it: how important it is, who answers for it and a note.
+2. The points of each one, as a sum that anybody can do by hand from its open alerts.
+3. A page with those that add up to most, and one for each, with the sum open and its alerts.
+4. In an alert, who it is about, with its importance and its points.
+5. The country and the network of an address, without asking anybody.
+6. The inventory in and out as a file, in English or in Spanish.
+
+**Acceptance.**
+
+- The sum of the page is the one of the server, and closing an alert takes its points away.
+- Who tries passwords with a thousand names adds none to the list of users.
+- A host that makes names up takes the place of no other.
+- A file goes in whole or not at all, and says before what it would change.
+- No address leaves the machine to know its country, and whose data it is is said where it is shown.
+- What it costs to ingest is measured, and so is the list with many alerts.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S28.** Reading Active Directory or Entra ID (S41), the level of an alert by the importance of its host, telling somebody when the points go over so many (S36), and how they were each day.
+
+---
+
 ## S29 — What the connected sources can see
 
 **Depends on.** S12 for the delivery streams, S14 for the hosts, S25 and S31 for what a rule can be for, and S50 for the page of ATT&CK ([decisions/S29.md](decisions/S29.md)). It runs before S27 and S28.
@@ -913,7 +997,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Depends on.** S21 for running a rule over what is stored, S21b for the parts of a rule, S24 for correlations, S26 for the exceptions of a rule, S29 for what arrives, and S9 for the lint ([decisions/S30.md](decisions/S30.md)). It runs before S27 and S28.
 
-**Owns.** `detection/check.ts`, `check-text.ts`, `draft.ts`, `suggest.ts`, `tried.ts`, `sigma/re2.ts` and `sigma/regex-cost.ts`, `rule-check.ts`, `trials.ts`, `db/own-rules.ts`, `db/newest-events.ts`, `routes/own-rules.ts` and migration 019 in `packages/server/`; `own-rules.ts` in `packages/shared/src/`; `features/rules/` in the dashboard, and what it adds to the pages of a rule, of an event and of the audit log; `docs/decisions/S30.md`; and, in `CLAUDE.md`, the sentence that says where rules come from.
+**Owns.** `detection/check.ts`, `check-text.ts`, `draft.ts`, `suggest.ts`, `tried.ts`, `sigma/re2.ts` (gone since S30c), `rule-check.ts`, `trials.ts`, `db/own-rules.ts`, `db/newest-events.ts`, `routes/own-rules.ts` and migration 019 in `packages/server/`; `own-rules.ts` in `packages/shared/src/`; `features/rules/` in the dashboard, and what it adds to the pages of a rule, of an event and of the audit log; `docs/decisions/S30.md`; and, in `CLAUDE.md`, the sentence that says where rules come from.
 
 **Goal.** An analyst writes a rule for what happens in their organization, sees what it would have found, and turns it on, without touching the installation.
 
@@ -969,3 +1053,429 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S31.** The rules for hunting, writing again the test events of the rules that changed, and telling an installation which rules an update changed.
+
+---
+
+## S32 — Accounts, roles and a second factor
+
+**Depends on.** S6 for sessions, tokens and the audit log, S17 for sealing a secret, and S50 for the design ([decisions/S32.md](decisions/S32.md)). It is the first session of phase 4.
+
+**Owns.** `auth.ts` in `packages/shared/src/`; `auth/`, `security/seal.ts` and migration 022 in `packages/server/`; the line of each route that says its role; `features/auth/` in the dashboard, and what each page leaves out for whoever cannot use it; `docs/decisions/S32.md`; §8.13 and §12.1 of the architecture; and, in the two READMEs, the sentences about accounts.
+
+**Goal.** Each person who works with Ámbar has their own account, can do their part and no more, and the audit log says who did each thing.
+
+**Build.**
+
+1. Accounts in the database, with the one of the configuration always there and always an administrator.
+2. Three roles, each one with all of the one before, and the role of each endpoint next to its route.
+3. A second factor with any app of codes, recovery codes, and a variable that asks it of administrators or of everybody.
+4. One's own page, for the password and the second factor, and a page with the accounts of everybody for administrators.
+5. Each page without what the role does not allow, and a page that says so for whoever comes to an address that is not for them.
+6. A command for the day that nobody can enter.
+
+**Acceptance.**
+
+- The table of the contract says the role of each endpoint, it is the same as in the routes, and each one is tried as each role.
+- The server does not start with a route that does not say its role.
+- What is done with an account is in the audit log with who did it.
+- A code signs in once; wrong ones make the account wait, and its owner can still enter with a recovery code.
+- A copy of the database has no password, no secret of a second factor and no session that can be used.
+- An installation that is updated goes on with the account that it had, and cannot be left without an administrator.
+- The picture of the second factor is read by the tests, and says what it has to.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S32.** Assigning alerts and asking a second person to agree with an exception (S33), signing in with Google or Microsoft, passkeys, and closing one's sessions one by one (S40).
+
+---
+
+## S33 — Cases
+
+**Depends on.** S32 for the people who can have one, S28 for who the alerts are about, and S50 for the design ([decisions/S33.md](decisions/S33.md)).
+
+**Owns.** `cases.ts` and `case-link.ts` in `packages/shared/src/`; `routes/cases.ts`, `db/cases.ts` and migration 023 in `packages/server/`; `features/cases/` in the dashboard; `docs/decisions/S33.md`; and §7.3 and §8.14 of the architecture.
+
+**Goal.** What somebody does about an attack has a place: who has it, what was found and done, and how it ended.
+
+**Build.**
+
+1. Cases with a number, a title, an owner and their alerts, each alert in one case at most.
+2. What could go with an alert or with a case, offered and never chosen by itself.
+3. Comments and everything else that is done, written once and never changed.
+4. Closing with a resolution and a summary, which also closes the alerts that are open.
+5. A page with one timeline of what happened and what was done, and a list with how many wait and how long they take.
+6. The way in from an alert, from several that were ticked in the list, and from nothing.
+
+**Acceptance.**
+
+- A scenario of the demo ends as a case with its whole timeline: every rule that it raises is there, in the order in which it happened.
+- Two people who change the same case at once do not lose what the other did, and two cases opened at once have two numbers.
+- An alert that is in a case cannot be put in another, and whoever tries is told in which one it is.
+- Whoever only looks sees everything and changes nothing.
+- What is done in a case is in the audit log with who did it, and whoever has the case open sees it without loading the page again.
+- What somebody writes is only ever shown as text.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S33.** Telling somebody about a case, and a second person who agrees with an exception (S34); files in a case and its report (S35); the steps of a playbook as tasks (S36).
+
+---
+
+## S34 — Notifications
+
+**Depends on.** S33 for the cases, S32 for who can change them, S28 for the hosts of the summary, and S50 for the design ([decisions/S34.md](decisions/S34.md)).
+
+**Owns.** `destinations.ts` in `packages/shared/src/`; `notify/`, `routes/destinations.ts`, `monitors/notices-stuck.ts` and migration 024 in `packages/server/`; `features/notifications/` in the dashboard; `docs/decisions/S34.md`; and §7.4 and §8.15 of the architecture.
+
+**Goal.** Nobody has to keep the dashboard open to know that something happened.
+
+**Build.**
+
+1. Destinations of five kinds: email, Slack, Microsoft Teams, Telegram and a signed webhook, each in English or in Spanish.
+2. What each one is told: new alerts from a level up, what happens to the cases, and a summary of the day; at any hour or in working hours.
+3. A queue that is written with the alert, messages that are made once, and tries that do not end.
+4. A page that says of each destination what it is told, when, and whether it arrives, with a test and the last messages.
+5. An alert when one has failed for an hour.
+
+**Acceptance.**
+
+- With the destination down, a notification is tried again and is neither lost nor repeated, also when the server stops in the middle.
+- An attack that raises several alerts is one message, and a critical alert goes out in seconds whatever else is waiting.
+- What cannot be told outside of the working hours is told when they begin, without what somebody has looked at.
+- Nothing with which somebody could send is in an answer, in the log or in the audit log.
+- What others wrote, such as the name of a host, is text in every kind: no link, no mention, no format, no other header.
+- The server does not connect to the addresses where the providers of clouds answer, and follows no redirect.
+- Only administrators change a destination, and each change is in the audit log.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S34.** A second person who agrees with an exception (S35); telling a person that they have a case, and passkeys (S40); taking an alert from the chat.
+
+---
+
+## S35 — Reports
+
+**Depends on.** S33 for the cases, S34 for who gets the summary of a week, S26 for the exceptions, S22 for the format of the evidence, S7 for what each rule means, and S50 for the design ([decisions/S35.md](decisions/S35.md)).
+
+**Owns.** `reports.ts` in `packages/shared/src/`; `reports/`, `db/evidence.ts`, `db/week.ts` and `routes/reports.ts` in `packages/server/`; `features/reports/` in the dashboard; `docs/decisions/S35.md`; and §7.5 of the architecture.
+
+**Goal.** Somebody who never opened the dashboard understands what happened, and can check it.
+
+**Build.**
+
+1. The report of a case: how it ended, its timeline, who it was about, what each rule found and what it means.
+2. Its evidence, as a file whose SHA-256 is in the report and in the audit log.
+3. The summary of a week in sentences and numbers, with what is left to do and the exceptions that somebody added.
+4. Both of them for paper: one style for printing, whatever the theme.
+5. The summary of the week as a notification, on Mondays.
+
+**Acceptance.**
+
+- A scenario of the demo that ended as a case has its report, with its whole timeline and its evidence, and the file that is downloaded has the SHA-256 that the report says.
+- A file that would not be the one that was said does not arrive whole.
+- The numbers of a week that ended are the same whenever its report is made, and its days begin where the reader is, also when the clocks change.
+- When events of the week have left the server there is no number of them.
+- What a log or a person wrote is only ever shown as text.
+- What AI wrote says so, and each rule says who wrote it and its license.
+- Whoever only looks reads the reports and cannot take the evidence.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone, and are printed without the menu.
+- No gate drops.
+
+**Not in S35.** Files in a case; the name of the company on the paper (S38); a second person who has to agree with an exception, which the summary of the week takes the place of; an AI summary of a case (S37).
+
+## S36 — Tasks and actions
+
+**Depends on.** S33 for the cases, S7 for the steps of the guides, S34 for the signed webhook and for who is told, S28 for what is known of a target, S32 for who can, and S50 for the design ([decisions/S36.md](decisions/S36.md)).
+
+**Owns.** `actions.ts` and `case-tasks.ts` in `packages/shared/src/`; `response/`, `db/case-tasks.ts`, `routes/response.ts` and `routes/actions.ts` in `packages/server/`; migration 025; `features/response/` in the dashboard; `examples/actions/`; `docs/decisions/S36.md`; and §7.6 of the architecture.
+
+**Goal.** A case says what there is left to do, and an address can be blocked from it without anybody blocking one by mistake.
+
+**Build.**
+
+1. Tasks of a case, written by hand or brought from the guides of its rules, each one open, done or not needed.
+2. Actions that an administrator adds: what they change, what they are done to, who approves them and the address of the program that does them.
+3. Asking for one, approving it or saying no, with what is known of the target in front of whoever decides.
+4. A responder that sends what somebody approved, tries again for two minutes, and writes in the case what came of it.
+5. An example of the other side, which blocks an address in nftables.
+
+**Acceptance.**
+
+- No action runs without approval: nothing is sent before it, whatever is asked of the API, and the database does not take a row that says otherwise.
+- Each one is in the audit log and in its case with who asked for it, who approved it, what for, and how it ended.
+- When an action needs somebody else, whoever asks for it cannot approve it.
+- What is sent is what was approved, also when the action changes meanwhile, when the other side fails and when the server stops in the middle; the same approval always has the same id.
+- What a log says is a value on both sides. The example runs in the tests, and does each approval once.
+- A step that is a task says what its guide says, and that AI wrote it.
+- A scenario of the demo goes from its first event to a closed case, with a step of its guide done and its address blocked.
+- Every text in English and Spanish; the pages work with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
+
+## S37 — A summary that an AI writes
+
+**Depends on.** S33 for the cases, S35 for what is told of one, S28 for what is known of who is in it, S7 for what each rule means, and S50 for the design ([decisions/S37.md](decisions/S37.md)).
+
+**Owns.** `case-summary.ts` in `packages/shared/src/`; `summary/` and `routes/case-summary.ts` in `packages/server/`; `features/cases/AskSummary.tsx` in the dashboard; `docs/decisions/S37.md`; and §7.8 of the architecture.
+
+**Goal.** Whoever has to be told of a case understands it in one minute, and no name of the organization is given to anybody for it.
+
+**Build.**
+
+1. What is told of a case, in sentences and without a line of a log.
+2. Labels in the place of the names, and the names back in what is written.
+3. All that is going to be sent, in front of whoever asks for it, and nothing else sent.
+4. Any AI that answers the chat completions of OpenAI, in the own network or not, with the key of the organization.
+5. What it wrote as an entry of the case, which says what it is.
+
+**Acceptance.**
+
+- Without a service in the configuration no AI is told anything, and no page speaks of it.
+- What is sent is what was shown, letter by letter: a case that changed meanwhile sends nothing.
+- No host, account, address or person of the alerts is in what is sent, also when somebody wrote them in another way or with their domain.
+- What people wrote is sent only when whoever asks chose it.
+- The key is in no answer, no log and no error.
+- Everything that can go wrong with the service is provoked, and the case stays as it was.
+- What an AI wrote says so on the page and in the report, and is only ever shown as text.
+- Every text in English and Spanish; it works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S37.** Asking the AI anything else, a summary that is made by itself, and one of a week.
+
+## S40 — Passkeys, sessions and the provider of the organization
+
+**Depends on.** S32 for the accounts and S41 for the keys, whose rules it shares ([decisions/S40.md](decisions/S40.md)).
+
+**Owns.** `auth/webauthn.ts`, `challenges.ts`, `passkeys.ts`, `passkeys-router.ts`, `sessions-router.ts`, `confirm.ts`, `id-token.ts`, `identities.ts`, `provider.ts`, `provider-settings.ts`, `provider-router.ts` and `ways-in.ts` in `packages/server/src/`; migrations 030 and 031; `passkeys.ts` and `provider.ts` in `packages/shared/src/`; `Passkeys.tsx`, `OwnSessions.tsx`, `OwnProvider.tsx` and `lib/passkeys.ts` in the dashboard; their tests; and `docs/decisions/S40.md`.
+
+**Goal.** Whoever signs in writes nothing that somebody else could ask for, and knows where their account is open.
+
+**Build.**
+
+1. Passkeys: made in one's own account, with the password and the code again, and removed there.
+2. Signing in with one, without a user name, a password or a code.
+3. The sessions of one's own account, with the browser, the address and how they began, to end one or all the others.
+4. Signing in with Google, Microsoft or another provider of OpenID Connect, for the accounts that their owners connected.
+
+**Acceptance.**
+
+- What Chrome gives a page is read as it is, with each algorithm, and with any bit changed it opens nothing.
+- What a passkey signed opens the account once, in the page where it was made and in five minutes.
+- A passkey ends with everything that ends a key, and does not take the place of the second factor where it is asked for.
+- Nobody sees nor ends the sessions of somebody else.
+- With a provider the second factor of an account cannot be skipped, an address opens nothing, and what began in one browser does not end in another.
+- No gate drops.
+
+**Not in S40.** Making accounts by themselves for whoever comes from the provider, or taking their roles from its groups. Seeing it work with the real Google and Microsoft, which needs an application registered in each one.
+
+## S41 — Hardening
+
+**Depends on.** S6, S17, S32, S33 and S34, for what is sealed and written ([decisions/S41.md](decisions/S41.md)).
+
+**Owns.** `packages/server/src/records/`; `security/change-secrets.ts` and `client-ip.ts`; `auth/api-keys.ts`, `key-check.ts` and `keys-router.ts`; `health/room.ts`; migrations 028 and 029; `records.ts` and `keys.ts` in `packages/shared/src/`; `RecordCheck.tsx` and `Keys.tsx` in `features/auth/`; their tests; and `docs/decisions/S41.md`.
+
+**Goal.** Each residual risk of the threat model that can be closed is closed, and the rest says what is left.
+
+**Build.**
+
+1. The audit log and the history of the cases sealed in a chain, with a key that the database does not have, and each row in the transaction of its change.
+2. A look at all of it each day and at its end each minute, with the page, the problem of Health and a critical alert.
+3. Another `SESSION_SECRET` or `CONNECTOR_SECRET_KEY` without losing what the one before sealed.
+4. Every limit per client counts a network of IPv6 as one.
+5. Keys for programs, of an account and never more than it, with a page to make and end them.
+6. Room in the disk that is never used for events, and a limit for what each token brings in a day.
+
+**Acceptance.**
+
+- A row that is changed, taken away or put in by hand, in any of its columns, is found, and one that nobody touched never is.
+- Forty that write at once leave one chain without a gap.
+- After changing both secrets everything that was sealed opens, without the old ones.
+- What was wrong before a change of secret is wrong afterwards.
+- A key is taken where the reference says and nowhere else, and stops working with everything that ends the sessions of its account.
+- Without room no event is taken and all the rest works, and one token cannot use the room of the others.
+- No gate drops.
+
+**Not in S41.** Limits for each organization, which wait for there to be more than one (S38).
+
+## S43 — An installation in one command
+
+**Depends on.** S32 for the accounts, S14 for the hosts, S46 for what is said of the server, S22 for the archive and S50 for the design ([decisions/S43.md](decisions/S43.md)). It is of phase 6, and comes before it because the pilot of phase 3 needs an installation that somebody else can do.
+
+**Owns.** `deploy/`; `docs/INSTALL.md` and `docs/INSTALL.es.md`; `auth/setup-router.ts` and `security/authority.ts` in `packages/server/`; `features/auth/SetupPage.tsx` and `features/overview/FirstSteps.tsx` in the dashboard; and `docs/decisions/S43.md`.
+
+**Goal.** From a machine with Docker to a dashboard over HTTPS with an administrator of its own, by somebody who only read the guide.
+
+**Build.**
+
+1. A script that asks three things, makes the secrets, builds, starts and says where to go on. In English and Spanish.
+2. Containers behind a proxy with HTTPS: signed by the installation, by the organization or by Let's Encrypt.
+3. The first administrator, created in the dashboard with a code that only whoever installs it has.
+4. The certificate of the server in the configuration of each host, when no machine knows who signed it.
+5. The first steps, in the place of an Overview where nothing has arrived.
+6. A check of what is installed, and what is needed to change it, to put a new version, to take a copy and to bring it back.
+
+**Acceptance.**
+
+- From nothing to an alert of a host over HTTPS with real containers, following the guide: the link, the first account, the host with its certificate, its lines.
+- Nobody creates the first administrator without the code, nor a second one with it, also at the same moment.
+- An installation always has an administrator who can enter.
+- No password or secret is one that somebody else could know, and none is on the screen but the code.
+- Only the proxy listens, the database has no way out, and the server writes nowhere but in its own folders.
+- What is asked for and is not right is refused before anything is written, and says what to write.
+- A copy that is brought back in another machine has the same events, alerts, accounts and authority.
+- No gate drops.
+
+**Not in S43.** Images that are built beforehand and signed (S44), copies by themselves (S45), several servers, and an installer for Windows.
+
+## S44 — From one version to the next
+
+**Depends on.** S43 for how a version is put, S45 for the copy before it, and every session with something that is kept ([decisions/S44.md](decisions/S44.md)).
+
+**Owns.** `docs/RELEASING.md`; `scripts/upgrade-data.ts` and `scripts/upgrade-steps.ts`; `packages/server/test/upgrade/`; and `docs/decisions/S44.md`.
+
+**Goal.** Whoever runs a version that was published upgrades it without fear of losing anything, however long ago it was.
+
+**Build.**
+
+1. A database of each version that was published, written by its own server and filled through its own API, with what that API said of it.
+2. A test that takes each one to the version that is being written and asks the same questions.
+3. What is done for each version, in one page, with the checks that a test can make.
+4. The list of what is not ours in the images.
+
+**Acceptance.**
+
+- From 0.1, 0.2 and 0.3, every table keeps its rows and every answer is the same.
+- An attack that had begun is detected once, with what arrived before the upgrade and what arrives after it.
+- The token of the machines, the secrets that are encrypted and the files of the archive of each version still work.
+- The tests fail when a version is published without its database, its notes, or with two numbers.
+- No gate drops.
+
+**Not in S44.** Images that are built beforehand and signed, which need a workflow, and going back to a version without its copy.
+
+## S45 — Copies that somebody tried to bring back
+
+**Depends on.** S43 for the installation, S19 for the days of the events, S46 for the page that says what is wrong, and S22 for what a folder that is not mounted looks like ([decisions/S45.md](decisions/S45.md)).
+
+**Owns.** `deploy/backup.sh`; the commands `backup` and `restore` of `deploy/ambar`; migration 027; `docs/decisions/S45.md`; and §8.18 of the architecture.
+
+**Goal.** The machine breaks and on the same day everything is in another one, and nobody finds out on that day that the copies were not good.
+
+**Build.**
+
+1. A copy of everything each night, of one moment, in which a day of events is written once.
+2. Each one brought back in a database that goes away, with the same steps that bring it back when it is needed.
+3. How it went, on the page of Health, in the metrics and in an alert.
+4. One command that takes a copy and one that brings it back, in the same machine or in a new one.
+5. A copy before each version that changes the database.
+
+**Acceptance.**
+
+- A copy that is brought back in an empty database has the same rows, one by one, in every table, and the same indexes and constraints.
+- A day of events that changed in any way is written again, and one that did not is not.
+- Each failure is provoked and the page says which one it is: a folder that cannot be written, a disk that is not mounted, a file that changed by itself, and a copy that comes back with less than it had.
+- No copy loses a file that it needs when the old ones leave, and the last good one never leaves.
+- With real containers, a copy goes to a machine where there was nothing, and the hosts go on trusting it.
+- Without a good copy no version that changes the database is started, unless somebody says so.
+- No gate drops.
+
+**Not in S45.** Encrypting the copies, sending them somewhere by itself, and copies of each minute (WAL).
+
+## S46 — How Ámbar itself is
+
+**Depends on.** S12 for the pipeline, S14 for the monitors, S19 for the retention, S22, S34 and S17 for what else can fail, S11 for the answers to whoever sends, and S50 for the design ([decisions/S46.md](decisions/S46.md)). It is of phase 6, and comes before it because the pilot of phase 3 runs without anybody looking.
+
+**Owns.** `status.ts` in `packages/shared/src/`; `health/`, `monitors/own-signs.ts`, `routes/status.ts`, `db/away.ts` and `failure-log.ts` in `packages/server/`; migration 026; `features/health/` in the dashboard; `docs/decisions/S46.md`; and §7.7 and §8.17 of the architecture.
+
+**Goal.** Somebody who sees no alerts knows whether it is because nothing happens or because Ámbar is not looking.
+
+**Build.**
+
+1. A sample each minute of what comes in, how long it waits, how busy the pipeline is, the size of the database and the room of its disk.
+2. A page that answers first whether it works, and says what to do when it does not.
+3. The same in the menu, on the Overview while something is lost, and on a phone.
+4. Four monitors: the disk, more than it can take, lines that nobody can read, and events that say another hour.
+5. Metrics for Prometheus, behind a token of their own.
+
+**Acceptance.**
+
+- Each failure is provoked and Ámbar says it: a database that takes no alerts, a disk without room, senders that are told to wait, a log that changed, a body that is not what it says, a host with another time zone, hosts that went silent, and a connector, a destination and an archive that fail.
+- When the disk will fill counts what the retention will take away.
+- With the disk of a real database full, whoever sends is told to come back, no event is lost, and everything goes on by itself when there is room.
+- There is one alert for each time that something goes wrong, also when the server starts again in the middle.
+- The metrics have no name of a host nor of a person, and are there without the database.
+- Every text in English and Spanish; the page works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S46.** The temperature or the load of the machine, which other programs measure; metrics of each host; backups (S45); and saying that the server is off, which only something outside of it can.
+
+## S47 — How it is used, by people and by programs
+
+**Depends on.** S43 for the installation, and every session with a page or an endpoint ([decisions/S47.md](decisions/S47.md)).
+
+**Owns.** `docs/GUIDE.md` and `docs/GUIDE.es.md`; `docs/api/` and `docs/openapi.json`; `scripts/api-reference/`; `endpoints.ts` in `packages/shared/src/`; `packages/server/test/reference.test.ts` and `test/helpers/reference.ts`; and `docs/decisions/S47.md`.
+
+**Goal.** Somebody who has just installed Ámbar knows what to do with it on the next morning, and somebody who writes a program knows what to ask without reading the code.
+
+**Build.**
+
+1. A guide by what has to be done, in English and Spanish, from the first alert made on purpose to what to do when something is not as expected.
+2. A list of every endpoint: who can use it, what it takes and what it answers.
+3. The reference made from that list and from the schemas, as OpenAPI 3.1 and as pages.
+4. Every answer of every test held against it.
+
+**Acceptance.**
+
+- The reference has every route of the server, with its role, and a test fails when it is not the one of this version.
+- No test gets an answer with something that the reference does not say, or without something that it says.
+- No link of its pages leads nowhere.
+- What the guide says that can be typed, works.
+- No gate drops.
+
+**Not in S47.** That a person who does not know Ámbar follows the guide alone, which needs that person, and keys for programs that are not accounts (S41).
+
+## S48 — How many hosts, for how long
+
+**Depends on.** S18 for the measurements of the store, S46 for what the server says of itself, and S14 for the token that each host has ([decisions/S48.md](decisions/S48.md)).
+
+**Owns.** `scripts/soak.ts` and `scripts/soak/`; the sections of S48 in `docs/CAPACITY.md`; `FindInList.tsx` and `find-rows.ts` in `packages/web/src/`; and `docs/decisions/S48.md`.
+
+**Goal.** Whoever is going to install Ámbar knows what machine to ask for, and it has been seen to hold twice what it was made for.
+
+**Build.**
+
+1. A program that sends a server what many hosts write, at the time that each line says, as their shipper does, and counts in the end that nothing is missing.
+2. A table of hosts against processor, memory and disk, with what was measured and what was worked out from it.
+3. What an organization of that size finds in its way in the dashboard: the tokens it can have, and one host among many.
+4. Whether the server has to be several processes.
+
+**Acceptance.**
+
+- With twice the hosts of the target, every line that was sent is stored, and every attack has all of its alerts, although the server stops in the middle.
+- The memory at the end is the one of the beginning, but for what the rules have to remember.
+- An organization of a thousand hosts has a token for each one, and can see and revoke any of them.
+- No gate drops.
+
+**Not in S48.** The twenty-four hours of the roadmap in twenty-four hours, which need a machine that is only for that: a day of logs goes by in two hours here.
+
+## S53 — The numbers of a month
+
+**Depends on.** S19 for the days, S20b for the work that is done when one ends, and S48 for the size at which it matters ([decisions/S53.md](decisions/S53.md)).
+
+**Owns.** `packages/server/src/db/day-counts.ts` and `event-totals.ts`; migration 032; `packages/server/test/db/day-counts.test.ts`; and `docs/decisions/S53.md`.
+
+**Goal.** The Overview of thirty days answers in less than a second with many hosts, and says the same.
+
+**Build.**
+
+1. How many events each day that ended has, in each five minutes, from each address and of each user, counted once.
+2. The numbers of the Overview and of the report of a week from them, and from the events of the days that are not whole.
+3. The count of a day taken away by whatever changes its events, and made again.
+
+**Acceptance.**
+
+- For any range, step and clock the numbers are those that reading every event gives.
+- Events that come while a day is counted, before or after, are never left out.
+- The Overview of thirty days takes less than a second where it took four.
+- Storing events is no slower.
+- No gate drops.

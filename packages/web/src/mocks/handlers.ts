@@ -21,9 +21,13 @@ import {
 import { http, HttpResponse } from 'msw';
 import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
 import { MOCK_COVERAGE, mockWaits } from '../features/attack/mocks';
+import { mockRoles } from '../features/auth/account-mocks';
 import { createAuthHandlers, resetAuthMock } from '../features/auth/mocks';
+import { createCasesHandlers, resetCasesMock } from '../features/cases/mocks';
 import { createConnectorsHandlers, resetConnectorsMock } from '../features/connectors/mocks';
+import { createEntitiesHandlers, resetEntitiesMock } from '../features/entities/mocks';
 import { createEventsHandlers, resetEventsMock } from '../features/events/mocks';
+import { createHealthHandlers, resetHealthMock } from '../features/health/mocks';
 import { createHostsHandlers, resetHostsMock } from '../features/hosts/mocks';
 import { createExceptionsHandlers, resetExceptionsMock } from '../features/exceptions/mocks';
 import {
@@ -32,6 +36,13 @@ import {
   resetOwnRulesMock,
 } from '../features/rules/editor/mocks';
 import { createHuntHandlers, resetHuntsMock } from '../features/rules/hunt-mocks';
+import {
+  createNotificationsHandlers,
+  resetNotificationsMock,
+} from '../features/notifications/mocks';
+import { createReportsHandlers } from '../features/reports/mocks';
+import { createResponseHandlers, resetActionsMock } from '../features/response/mocks';
+import { createThreatsHandlers, resetThreatsMock } from '../features/threats/mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { createMockDb, type MockDb } from './fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from './respond';
@@ -88,14 +99,22 @@ export function mockIngest(source: string, text: string): IngestSummary {
 
 export function createHandlers(getDb: () => MockDb) {
   return [
+    mockRoles,
     ...createAuthHandlers(),
+    ...createCasesHandlers(getDb),
+    ...createReportsHandlers(getDb),
+    ...createResponseHandlers(getDb),
     ...createHostsHandlers(),
+    ...createHealthHandlers(getDb),
+    ...createEntitiesHandlers(getDb),
+    ...createThreatsHandlers(),
     // Before the rule of an id: `new` is not one.
     ...createOwnRulesHandlers(getDb),
     ...createHuntHandlers(getDb),
     ...createExceptionsHandlers(getDb),
     ...createArchiveHandlers(),
     ...createConnectorsHandlers(),
+    ...createNotificationsHandlers(),
 
     http.get('/api/health', () =>
       HttpResponse.json<HealthResponse>({ status: 'ok', db: 'ok', version: '0.1.0-mock' }),
@@ -233,16 +252,27 @@ export function mockDb(): MockDb {
   return current;
 }
 
+/** Another one in its place, for the demo on the web. */
+export function replaceMockDb(db: MockDb): void {
+  current = db;
+}
+
 export function resetMockDb(): void {
   current = undefined;
   resetAuthMock();
   resetHostsMock();
+  resetHealthMock();
+  resetEntitiesMock();
+  resetThreatsMock();
   resetOwnRulesMock();
   resetHuntsMock();
   resetExceptionsMock();
   resetArchiveMock();
   resetEventsMock();
+  resetCasesMock();
   resetConnectorsMock();
+  resetNotificationsMock();
+  resetActionsMock();
 }
 
 export const handlers = createHandlers(mockDb);

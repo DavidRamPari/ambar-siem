@@ -153,8 +153,13 @@ export async function triageAlerts(
   now: Date = new Date(),
 ): Promise<Alert[]> {
   const params = new SqlParams();
-  const query = triageUpdate(params, `a.id = ANY(${params.add(ids)}::uuid[])`, change, now);
-  const { rows } = await pool.query<AlertRow>(query.text, query.values);
+  // By id, as the alert sink takes them: in any other order each one could have an alert that
+  // the other waits for, and PostgreSQL would end one of the two.
+  const held = `WITH held AS MATERIALIZED (
+    SELECT id FROM alerts WHERE id = ANY(${params.add(ids)}::uuid[]) ORDER BY id FOR NO KEY UPDATE
+  )`;
+  const query = triageUpdate(params, 'a.id IN (SELECT id FROM held)', change, now);
+  const { rows } = await pool.query<AlertRow>(`${held} ${query.text}`, query.values);
   return rows.map(alertFromRow);
 }
 

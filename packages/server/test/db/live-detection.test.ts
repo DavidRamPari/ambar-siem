@@ -25,7 +25,7 @@ beforeAll(async () => {
 afterAll(() => db.cleanup());
 beforeEach(async () => {
   await db.pool.query(
-    'TRUNCATE alert_events, alerts, events, detector_checkpoints, ingest_streams, ingest_tokens',
+    'TRUNCATE case_alerts, alert_events, alerts, events, detector_checkpoints, ingest_streams, ingest_tokens',
   );
 });
 

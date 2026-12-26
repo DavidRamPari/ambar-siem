@@ -1,0 +1,140 @@
+{
+  "rule": {
+    "id": "26fb768e-e289-4897-a052-6270830cbbd1",
+    "title": "Microsoft 365 sign-in failure",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/m365/m365_signin_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Falló un inicio de sesión en Microsoft 365. Es un bloque base para contar los fallos de una misma cuenta y no genera alertas por sí solo.",
+      "what_it_detects": "Registros con event.action m365_signin y event.outcome failure: la operación UserLoginFailed, o un inicio de sesión cuyo error (LogonError, o un código AADSTS en ErrorNumber) dice que no funcionó.",
+      "why_it_matters": "Un fallo solo no dice nada. Muchos seguidos de una cuenta son alguien que prueba contraseñas, y fallos de muchas cuentas desde una misma dirección son alguien que prueba una contraseña en todas (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Cuente los fallos de la misma cuenta (user.name) en la última hora y desde cuántas direcciones vienen.",
+        "Lea el motivo en LogonError o en ErrorNumber: 50126 es una contraseña equivocada, 50053 una cuenta bloqueada, y 50074 o 50076 que faltó el segundo factor.",
+        "Busque si después hubo un inicio de sesión correcto de la misma cuenta, y desde qué source.ip.",
+        "Busque la misma source.ip en otras cuentas."
+      ],
+      "false_positives": [
+        "Usuarios que escriben mal su contraseña.",
+        "Teléfonos y programas de correo que siguen usando una contraseña que ya cambió.",
+        "El paso en que Microsoft pide el segundo factor, que se guarda como un fallo."
+      ],
+      "response_steps": [
+        "Con un solo fallo no hay nada que hacer.",
+        "Si son muchos de una cuenta, avise a su dueño y compruebe que tiene segundo factor.",
+        "Si una dirección prueba muchas cuentas, bloquéela en el acceso condicional y busque si alguna entró.",
+        "Si siguen activos los protocolos de correo antiguos que no piden segundo factor, apáguelos."
+      ],
+      "severity_rationale": "Nivel bajo: pasa todos los días. Lo que importa es cuántos son y desde dónde, y eso lo miran las reglas de correlación."
+    },
+    "en": {
+      "summary": "A sign-in to Microsoft 365 failed. It is a building block to count the failures of one account and raises no alert on its own.",
+      "what_it_detects": "Records with event.action m365_signin and event.outcome failure: the operation UserLoginFailed, or a sign-in whose error (LogonError, or an AADSTS code in ErrorNumber) says that it did not work.",
+      "why_it_matters": "One failure says nothing. Many in a row for one account are somebody guessing passwords, and failures of many accounts from one address are somebody trying one password on all of them (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Count the failures of the same account (user.name) in the last hour, and from how many addresses they come.",
+        "Read the reason in LogonError or in ErrorNumber: 50126 is a wrong password, 50053 a locked account, and 50074 or 50076 a missing second factor.",
+        "Look for a successful sign-in of the same account afterwards, and from which source.ip.",
+        "Look for the same source.ip in other accounts."
+      ],
+      "false_positives": [
+        "Users who mistype their password.",
+        "Phones and mail clients that go on using a password that was changed.",
+        "The step where Microsoft asks for the second factor, which is stored as a failure."
+      ],
+      "response_steps": [
+        "With a single failure there is nothing to do.",
+        "If there are many for one account, warn its owner and check that it has a second factor.",
+        "If one address tries many accounts, block it in conditional access and look for any that got in.",
+        "If the old mail protocols that do not ask for a second factor are still on, turn them off."
+      ],
+      "severity_rationale": "Low: it happens every day. What matters is how many there are and from where, and the correlation rules look at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password",
+        "event": {
+          "@timestamp": "2026-12-10T11:20:01Z",
+          "event.action": "m365_signin",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "UserLoginFailed",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "198.51.100.23",
+          "LogonError": "InvalidUserNameOrPassword",
+          "ErrorNumber": "50126",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failed",
+          "message": "UserLoginFailed by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "A locked account",
+        "event": {
+          "@timestamp": "2026-12-10T11:24:37Z",
+          "event.action": "m365_signin",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "UserLoginFailed",
+          "user.name": "sofia.rojas@andes-retail.example",
+          "source.ip": "203.0.113.9",
+          "LogonError": "IdsLocked",
+          "ErrorNumber": "50053",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failed",
+          "message": "UserLoginFailed by sofia.rojas@andes-retail.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A sign-in that worked",
+        "event": {
+          "@timestamp": "2026-12-10T11:30:00Z",
+          "event.action": "m365_signin",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "UserLoggedIn",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "192.0.2.10",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "UserLoggedIn by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "A failure of something else: an inbox rule that could not be created",
+        "event": {
+          "@timestamp": "2026-12-10T11:31:00Z",
+          "event.action": "m365_inbox_rule_created",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "New-InboxRule",
+          "user.name": "ana.quispe@andes-retail.example",
+          "Name": "Boletines",
+          "Workload": "Exchange",
+          "ResultStatus": "False",
+          "message": "New-InboxRule by ana.quispe@andes-retail.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

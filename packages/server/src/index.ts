@@ -1,23 +1,36 @@
 /** Server entry point: configuration, database pool, pipeline, HTTP server, signals. */
 import { createApp } from './app.js';
 import { createEventArchive } from './archive/index.js';
+import { configurationAccountWriter } from './auth/index.js';
 import { isDevPassword } from './auth/password.js';
 import { ConfigError, DEV_ADMIN_PASSWORD, loadConfig, type Config } from './config.js';
 import { createConnectors } from './connectors/index.js';
 import { loadContentPack } from './content/pack.js';
+import { createCountries } from './context/countries.js';
 import { createPgAlertSink } from './db/alert-sink.js';
+import { createEntityDirectory } from './db/entity-directory.js';
 import { createEventDays } from './db/event-days.js';
 import { createPool } from './db/pool.js';
 import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
+import { createFailureLog } from './failure-log.js';
+import { createHealth } from './health/index.js';
+import { createRoom } from './health/room.js';
 import { createHunts } from './hunts.js';
+import { createIndicatorRunner, createIndicators } from './indicators/index.js';
 import { createLogger } from './logger.js';
 import { MONITOR_GRACE_MS, createMonitorRunner } from './monitors/index.js';
 import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
 import { createRuleCatalog } from './pipeline/rule-catalog.js';
+import { createNotifier } from './notify/index.js';
 import { createSseHub } from './realtime/hub.js';
+import { createRecords } from './records/index.js';
+import { sealRecordsOf } from './records/links.js';
+import { changeSecrets } from './security/change-secrets.js';
+import { createResponder } from './response/index.js';
 import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
+import { createSummaries } from './summary/index.js';
 import { version } from './version.js';
 
 function readConfig(): Config {
@@ -38,19 +51,23 @@ const logger = createLogger(config);
 
 // The configuration refuses the development hash itself; this also catches the development
 // password hashed again with another salt (checking a password needs async argon2).
-if (config.isProduction && (await isDevPassword(config.admin.passwordHash))) {
+if (config.isProduction && config.admin && (await isDevPassword(config.admin.passwordHash))) {
   console.error(
     'Invalid configuration:\n  - ADMIN_PASSWORD_HASH: must not hash the development password in production',
   );
   process.exit(1);
 }
-if (config.admin.usingDevPassword) {
+if (config.admin?.usingDevPassword) {
   logger.warn(
     { username: config.admin.username, password: DEV_ADMIN_PASSWORD },
     'development sign-in in use; set ADMIN_PASSWORD_HASH (npm run hash-password) outside local development',
   );
 }
 const pool = createPool(config.databaseUrl, logger);
+sealRecordsOf(pool, config.sessionSecret);
+// Another SESSION_SECRET or CONNECTOR_SECRET_KEY (docs/SECURITY.md): before anything reads what
+// the ones before them sealed. It waits for the database, which nothing else does.
+await changeSecrets(pool, config, logger);
 const detector = createDetector({ rulesDir: config.rulesDir });
 const rules = createRuleCatalog({ engine: detector, pool, log: logger });
 const hub = createSseHub({ logger });
@@ -60,8 +77,20 @@ const eventDays = createEventDays(pool, {
   onError: (err, day) =>
     logger.warn({ err, day }, 'could not make the table of a day; its events are stored apart'),
 });
+// The hosts and users that appear in what arrives (ARCHITECTURE §8.11).
+const directory = createEntityDirectory(pool, {
+  onFull: (host) =>
+    logger.warn({ host }, 'too many different names; the inventory takes no more new ones from it'),
+});
+// The lists that events are compared with (ARCHITECTURE §5.13).
+const indicators = createIndicators({
+  pool,
+  onError: (err) => logger.error({ err }, BACKGROUND_WORK_FAILED.indicators),
+});
 const pipeline = createPipeline({
   pool,
+  directory,
+  indicators,
   detector,
   rules,
   publisher: hub,
@@ -85,11 +114,14 @@ const pipeline = createPipeline({
 // Connectors (S17): sources Centinela polls itself, such as Microsoft 365. Without
 // CONNECTOR_SECRET_KEY none runs and none can be added; `start` says why, as an error in
 // production when connectors exist.
+// What keeps the disk from filling with events (ARCHITECTURE §7.7).
+const room = createRoom({ path: config.databaseDisk, ...config.room });
 const connectors = createConnectors({
   pool,
   pipeline,
   eventDays,
   secretKey: config.connectors.secretKey,
+  isFull: () => room.isFull(),
   log: logger,
   isProduction: config.isProduction,
 });
@@ -103,7 +135,69 @@ const hunts = createHunts({
 hunts.recover().catch((err: unknown) => logger.warn({ err }, 'hunts left halfway not ended yet'));
 // The days that left the database (ARCHITECTURE §8.8), and the way back.
 const archive = createEventArchive({ pool, dir: config.archiveDir, log: logger });
-const app = createApp({ config, logger, pool, pipeline, rules, hunts, archive, hub, connectors });
+const alertSink = createPgAlertSink(pool);
+const indicatorRunner = createIndicatorRunner({
+  pool,
+  indicators,
+  rules,
+  settled: () => pipeline.checkpoint(),
+  sink: alertSink,
+  publisher: hub,
+  log: logger,
+});
+const countries = createCountries(config.countryDatabase, {
+  onError: (err) => logger.warn({ err }, 'the database of countries cannot be read'),
+});
+// Who is told about new alerts and cases (ARCHITECTURE §7.4).
+const notifier = createNotifier({ pool, sessionSecret: config.sessionSecret, log: logger });
+// What people approve in the cases (ARCHITECTURE §7.6).
+const responder = createResponder({
+  pool,
+  hub,
+  sessionSecret: config.sessionSecret,
+  log: logger,
+});
+// Whether what was done is still as it was written (ARCHITECTURE §8.19).
+const records = createRecords({ pool, log: logger });
+records.start();
+// How the server itself is (ARCHITECTURE §7.7), written down each minute.
+const health = createHealth({
+  pool,
+  pipeline,
+  rules,
+  archive,
+  connectors,
+  records,
+  room,
+  reserveBytes: config.room.reserveBytes,
+  retention: config.retention,
+  reorderWindowMs: config.detection.reorderWindowMs,
+  diskPath: config.databaseDisk,
+  log: logger,
+});
+const app = createApp({
+  config,
+  logger,
+  pool,
+  notifier,
+  responder,
+  // Without a service in the configuration there is nobody to ask (ARCHITECTURE §7.8).
+  ...(config.summaries === null ? {} : { summaries: createSummaries(config.summaries) }),
+  health,
+  records,
+  room,
+  pipeline,
+  rules,
+  hunts,
+  archive,
+  hub,
+  connectors,
+  countries,
+  indicators: {
+    changed: () => indicatorRunner.changed(),
+    known: (values) => indicators.known(values),
+  },
+});
 
 // Compile the rules and load their persisted flags now rather than on the first request.
 rules.ready().then(
@@ -125,8 +219,9 @@ pipeline.restore().then(
   },
   (err: unknown) => logger.warn({ err }, 'detector state not restored yet; retrying on first use'),
 );
+const checkpoints = createFailureLog(logger, 'checkpoint failed');
 const checkpointTimer = setInterval(() => {
-  pipeline.checkpoint().catch((err: unknown) => logger.error({ err }, 'checkpoint failed'));
+  void checkpoints(pipeline.checkpoint());
 }, config.detection.checkpointMs);
 checkpointTimer.unref();
 
@@ -135,7 +230,7 @@ checkpointTimer.unref();
 // before they raise anything, so hosts can deliver what they kept while Centinela was down.
 const monitors = createMonitorRunner({
   pool,
-  sink: createPgAlertSink(pool),
+  sink: alertSink,
   publisher: hub,
   archive,
   onError: (err) => logger.error({ err }, 'monitor run failed; monitors wait again'),
@@ -151,6 +246,10 @@ logger.info(
   'monitors started; they raise alerts after the wait',
 );
 await connectors.start();
+indicatorRunner.start();
+notifier.start();
+responder.start();
+health.start();
 
 // The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
 // past the retention, never in the first ten minutes.
@@ -170,6 +269,16 @@ logger.info({ ...config.retention, archive: config.archiveDir }, 'retention of e
 const content = loadContentPack(config.contentDir);
 logger.info({ playbooks: content.size, skipped: content.errors.length }, 'content pack loaded');
 
+// The account of ADMIN_USERNAME (S32), with the password that it has now. Whoever signs in
+// waits for it too, so the server starts without a database as it always did.
+await configurationAccountWriter(config, pool)().catch((err: unknown) => {
+  if (err instanceof ConfigError) {
+    console.error(err.message);
+    process.exit(1);
+  }
+  logger.warn({ err }, 'the account of the configuration is not ready yet; retrying on first use');
+});
+
 const server = app.listen(config.port, (err?: Error) => {
   if (err) {
     logger.fatal({ err }, 'could not start the HTTP server');
@@ -188,7 +297,12 @@ const shutdown = createShutdown({
     clearInterval(checkpointTimer);
     await connectors.stop();
     await hunts.close();
+    await indicatorRunner.stop();
     await monitors.stop();
+    await notifier.stop();
+    await responder.stop();
+    await health.stop();
+    await records.stop();
     await retention.stop();
     await archive.stop();
     pipeline.stop();

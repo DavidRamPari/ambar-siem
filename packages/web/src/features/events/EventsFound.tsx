@@ -13,6 +13,7 @@ import { searchTookTooLong } from '../../lib/error-text';
 import { useFormat } from '../../lib/format';
 import { usePhone } from '../../lib/media';
 import { bucketFor, fillBuckets, utcOffset, type TimeRange } from '../../lib/time-range';
+import { useCan } from '../auth/hooks';
 import { TimeSeriesChart } from '../overview/TimeSeriesChart';
 import { exportUrl } from './api';
 import type { EventConditions } from './event-search';
@@ -26,6 +27,7 @@ export function EventsFound({
   conditions: EventConditions;
 }) {
   const { t } = useTranslation();
+  const can = useCan('analyst');
   const format = useFormat();
   const phone = usePhone();
   const params = useMemo(
@@ -67,7 +69,7 @@ export function EventsFound({
             </>
           )}
         </span>
-        {found === undefined ? null : (
+        {found === undefined || !can ? null : (
           <span className="flex items-center gap-1 max-sm:ml-auto">
             {EVENT_EXPORT_FORMATS.map((kind) => {
               const label = t('events.found.export', { format: t(`events.found.formats.${kind}`) });

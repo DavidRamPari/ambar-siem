@@ -2,52 +2,81 @@
  * Audit log of analyst actions (`audit_log`): sign-ins and failed sign-ins, lockouts,
  * sign-outs, alert triage, rule changes, ingest token changes and dashboard uploads.
  *
- * Rows are only inserted, never updated or deleted by the application. Writers pass the
- * client of the transaction that makes the change when there is one, so the change and its
- * audit row commit together. Rows are ordered by `seq`, a database identity that increases
+ * Rows are only inserted, never updated or deleted by the application. They are written in the
+ * transaction that makes the change, so both commit together, and each one is sealed there (S41,
+ * `records/links.ts`). Rows are ordered by `seq`, a database identity that increases
  * with every insert: several rows can share the same `at` millisecond (a failed sign-in and
  * the lockout it triggers), and their UUIDs carry no order within a millisecond (S6-17).
  */
-import { auditEntrySchema, type AuditAction, type AuditEntry, type Page } from '@centinela/shared';
+import {
+  DEFAULT_TENANT_ID,
+  auditEntrySchema,
+  type AuditAction,
+  type AuditEntry,
+  type Page,
+} from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { SqlParams, whereClause } from '../db/sql.js';
+import { SAYS, linkRow } from '../records/links.js';
 
 export type Queryable = Pool | PoolClient;
 
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
+/** Where a request came from. */
+export interface Origin {
+  ip: string | null;
+  /** The name of the key that was used, when it was a program (S41); null for a person. */
+  key: string | null;
+}
+
+/** Who asks for something, and from where. */
+export interface Asker {
+  actor: string;
+  origin: Origin;
+}
+
 export interface AuditRecord {
   /** Signed-in analyst; for a failed sign-in, the attempted user name. */
   actor: string | null;
+  /** Null for what Ámbar does by itself. */
+  origin: Origin | null;
   action: AuditAction;
   target?: string | null;
-  ip?: string | null;
   details?: Record<string, JsonValue>;
 }
+
+/** With the key that it was done with, so that nobody takes a program for its owner. */
+const detailsOf = ({ details = {}, origin }: AuditRecord): Record<string, JsonValue> =>
+  origin?.key ? { ...details, key: origin.key } : details;
 
 /** Attacker-chosen text (attempted user names) is cut before it is stored. */
 export const MAX_AUDIT_TEXT = 256;
 
+/** Only inside `withTransaction`, and with the change that it is about. */
 export async function recordAudit(
-  db: Queryable,
+  client: PoolClient,
   record: AuditRecord,
   at: Date = new Date(),
 ): Promise<void> {
-  await db.query(
-    `INSERT INTO audit_log (id, at, actor, action, target, ip, details)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+  const id = uuidv7();
+  const { rows } = await client.query<{ says: string }>(
+    `INSERT INTO audit_log AS r (id, at, actor, action, target, ip, details)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING ${SAYS.audit} AS says`,
     [
-      uuidv7(),
+      id,
       at.toISOString(),
       record.actor?.slice(0, MAX_AUDIT_TEXT) ?? null,
       record.action,
       record.target?.slice(0, MAX_AUDIT_TEXT) ?? null,
-      record.ip ?? null,
-      JSON.stringify(record.details ?? {}),
+      record.origin?.ip ?? null,
+      JSON.stringify(detailsOf(record)),
     ],
   );
+  linkRow(client, { kind: 'audit', id, says: rows[0]?.says ?? '' });
 }
 
 /** Keyset cursor of the audit log: base64url of the last row's `seq`. */
@@ -83,7 +112,9 @@ interface AuditRow {
 /** Newest first, in insertion order (`seq`), keyset-paginated. */
 export async function listAudit(pool: Pool, filter: AuditFilter): Promise<Page<AuditEntry>> {
   const params = new SqlParams();
-  const conditions: string[] = [];
+  // Those that the check of the records looks at (`records/check.ts`), and no other: an entry
+  // written by hand with another tenant was in the page, and nothing said that it was not Ámbar's.
+  const conditions: string[] = [`tenant_id = ${params.add(DEFAULT_TENANT_ID)}`];
   if (filter.actions) conditions.push(`action = ANY(${params.add(filter.actions)}::text[])`);
   if (filter.afterSeq !== undefined)
     conditions.push(`seq < ${params.add(filter.afterSeq)}::bigint`);

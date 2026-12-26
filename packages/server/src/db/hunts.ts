@@ -135,13 +135,13 @@ export interface HuntProgress {
 
 /** Writes down how far a hunt is, and that it ended when `state` says so. */
 export async function writeHunt(
-  pool: Pool,
+  db: Pool | PoolClient,
   ruleId: string,
   progress: HuntProgress,
   state: HuntState,
 ): Promise<void> {
   const counted = [...progress.counted].map(([ms, count]) => [String(ms / 1000), count]);
-  await pool.query(
+  await db.query(
     `UPDATE hunts SET done_to = $2, events = $3, matches = $4, alerts = $5, first_match = $6,
             last_match = $7, counted = $8, found = $9, state = $10::text, left_out = $11,
             ended_at = CASE WHEN $10::text <> 'running' THEN now() END

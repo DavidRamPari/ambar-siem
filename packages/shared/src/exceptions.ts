@@ -184,6 +184,7 @@ export const NOISE_DAYS = [7, 30, 90] as const;
 export const MAX_NOISE_RULES = 10;
 
 export const noiseQuerySchema = z.object({
+  /** How many days to look at. */
   days: z
     .enum(['7', '30', '90'])
     .default('30')

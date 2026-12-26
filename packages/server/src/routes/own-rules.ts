@@ -18,7 +18,8 @@ import {
 import express, { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit, type AuditRecord } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { getEvent } from '../db/events-read.js';
 import { endExceptionsOf } from '../db/exceptions.js';
 import { forgetHunt } from '../db/hunts.js';
@@ -31,7 +32,6 @@ import { draftFromEvent, draftFromRule, exampleDraft } from '../detection/draft.
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { createRuleReader } from '../rule-check.js';
-import { clientIp } from '../security/client-ip.js';
 import { createTrials } from '../trials.js';
 
 /** A rule and a line to try it with, both as long as they can be. */
@@ -137,7 +137,7 @@ export function createOwnRulesRouter({
   async function write(
     client: PoolClient,
     version: Parameters<typeof writeVersion>[1],
-    audit: Pick<AuditRecord, 'action' | 'ip' | 'details'>,
+    audit: Pick<AuditRecord, 'action' | 'origin' | 'details'>,
   ): Promise<void> {
     if (!(await writeVersion(client, version))) {
       throw refuse('changed', 'Somebody changed this rule meanwhile');
@@ -164,18 +164,20 @@ export function createOwnRulesRouter({
     return draftFromEvent(event, rules.ruleSet, options);
   }
 
-  router.get('/rules/new', async (req, res) => {
+  router.get('/rules/new', allow('analyst'), async (req, res) => {
     const query = validate(ruleDraftQuerySchema, req.query, 'query');
     await rules.ready();
-    const response: RuleDraft = { source: await draft(query, authOf(res).session.username) };
+    const response: RuleDraft = {
+      source: await draft(query, authOf(res).session.account.username),
+    };
     res.json(response);
   });
 
-  router.post('/rules/check', json, async (req, res) => {
+  router.post('/rules/check', allow('analyst'), json, async (req, res) => {
     res.json(await reader.check(validate(ruleCheckBodySchema, req.body, 'body')));
   });
 
-  router.post('/rules/try', json, async (req, res) => {
+  router.post('/rules/try', allow('analyst'), json, async (req, res) => {
     const body = validate(ruleTryBodySchema, req.body, 'body');
     const gone = new AbortController();
     res.on('close', () => gone.abort());
@@ -196,10 +198,10 @@ export function createOwnRulesRouter({
     res.json(answer.tried);
   });
 
-  router.post('/rules', json, async (req, res) => {
+  router.post('/rules', allow('analyst'), json, async (req, res) => {
     const { source } = validate(newRuleBodySchema, req.body, 'body');
-    const writtenBy = authOf(res).session.username;
-    const ip = clientIp(req);
+    const writtenBy = authOf(res).session.account.username;
+    const origin = originOf(req, res);
     const rule = await inTurn(async () => {
       const { id, title } = await readable(source);
       if (rules.ownCount() >= MAX_OWN_RULES) {
@@ -209,7 +211,11 @@ export function createOwnRulesRouter({
         // One more than the last when a rule with this id was deleted.
         const version = (await lastVersion(client, id)) + 1;
         const written = { id, version, source, writtenBy, writtenAt: new Date() };
-        await write(client, written, { action: 'rule.create', ip, details: { title, version } });
+        await write(client, written, {
+          action: 'rule.create',
+          origin,
+          details: { title, version },
+        });
         await saveRuleState(client, id, { enabled: false, level: null });
       });
       await apply(readOwnRules);
@@ -218,11 +224,11 @@ export function createOwnRulesRouter({
     res.status(201).json(rule);
   });
 
-  router.put('/rules/:id', json, async (req, res) => {
+  router.put('/rules/:id', allow('analyst'), json, async (req, res) => {
     const { id: asked } = validate(ruleIdParamsSchema, req.params, 'path');
     const { source, version: before } = validate(changedRuleBodySchema, req.body, 'body');
-    const writtenBy = authOf(res).session.username;
-    const ip = clientIp(req);
+    const writtenBy = authOf(res).session.account.username;
+    const origin = originOf(req, res);
     const rule = await inTurn(async () => {
       await rules.ready();
       const { rule: current, id } = ownRule(asked);
@@ -236,7 +242,11 @@ export function createOwnRulesRouter({
         const version = before + 1;
         await withTransaction(pool, async (client) => {
           const written = { id, version, source, writtenBy, writtenAt: new Date() };
-          await write(client, written, { action: 'rule.edit', ip, details: { title, version } });
+          await write(client, written, {
+            action: 'rule.edit',
+            origin,
+            details: { title, version },
+          });
           // What a hunt found is of the text that it had.
           await forgetHunt(client, id);
         });
@@ -247,10 +257,10 @@ export function createOwnRulesRouter({
     res.json(rule);
   });
 
-  router.delete('/rules/:id', async (req, res) => {
+  router.delete('/rules/:id', allow('analyst'), async (req, res) => {
     const { id: asked } = validate(ruleIdParamsSchema, req.params, 'path');
-    const writtenBy = authOf(res).session.username;
-    const ip = clientIp(req);
+    const writtenBy = authOf(res).session.account.username;
+    const origin = originOf(req, res);
     await inTurn(async () => {
       await rules.ready();
       const { rule: current, id, title } = ownRule(asked);
@@ -262,7 +272,7 @@ export function createOwnRulesRouter({
         const exceptions = await endExceptionsOf(client, id, writtenBy, writtenAt);
         const details = { title, version, exceptions };
         const written = { id, version, source: null, writtenBy, writtenAt };
-        await write(client, written, { action: 'rule.delete', ip, details });
+        await write(client, written, { action: 'rule.delete', origin, details });
         await forgetRuleState(client, id);
         await forgetHunt(client, id);
       });
@@ -271,7 +281,7 @@ export function createOwnRulesRouter({
     res.status(204).end();
   });
 
-  router.get('/rules/:id/versions', async (req, res) => {
+  router.get('/rules/:id/versions', allow('viewer'), async (req, res) => {
     const { id } = validate(ruleIdParamsSchema, req.params, 'path');
     await rules.ready();
     const response: RuleVersions = { items: await versionsOf(pool, ownRule(id).id) };

@@ -8,7 +8,7 @@ import { parseSearch, type NormalizedEvent } from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createEventStore } from '../../src/db/events-write.js';
-import { searchConditions, WORD_START } from '../../src/db/search-sql.js';
+import { askedInSearch, WORD_START } from '../../src/db/search-sql.js';
 import { SqlParams } from '../../src/db/sql.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { testEvent } from '../helpers/seed.js';
@@ -49,15 +49,14 @@ describe('where a word begins', () => {
     const found = async (text: string, indexed: boolean): Promise<number> => {
       const parsed = parseSearch(text);
       if (!parsed.ok) throw new Error(parsed.error.code);
+      const asked = askedInSearch(parsed.search);
+      expect(asked.indexed).toBeDefined();
       const params = new SqlParams();
-      const conditions = searchConditions(parsed.search, params);
-      const [byIndex = '', exact = ''] = conditions;
-      expect(conditions).toHaveLength(2);
-      // Without the index, its condition lets every event through and its parameter stays.
-      const asked = indexed ? conditions : [`(${byIndex} OR true)`, exact];
+      const conditions = [asked.exact(params)];
+      if (indexed && asked.indexed) conditions.push(asked.indexed(params));
       const ids = params.add(events.map(({ id }) => id));
       const { rowCount } = await db.pool.query(
-        `SELECT 1 FROM events e WHERE e.id = ANY (${ids}::uuid[]) AND ${asked.join(' AND ')}`,
+        `SELECT 1 FROM events e WHERE e.id = ANY (${ids}::uuid[]) AND ${conditions.join(' AND ')}`,
         params.values,
       );
       return rowCount ?? 0;

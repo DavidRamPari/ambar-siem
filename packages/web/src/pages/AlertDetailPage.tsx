@@ -1,4 +1,11 @@
-import type { Alert, AlertDetailResponse, NormalizedEvent } from '@centinela/shared';
+import type {
+  Alert,
+  AlertDetailResponse,
+  CountrySource,
+  Entity,
+  KnownThreat,
+  NormalizedEvent,
+} from '@centinela/shared';
 import { clsx } from 'clsx';
 import {
   ChevronLeft,
@@ -7,6 +14,7 @@ import {
   Globe,
   LayoutGrid,
   Server,
+  ShieldAlert,
   User,
   type LucideIcon,
 } from 'lucide-react';
@@ -31,11 +39,16 @@ import { OnThisHost } from '../features/alerts/OnThisHost';
 import { RulePanel } from '../features/alerts/RulePanel';
 import { Timeline } from '../features/alerts/timeline/Timeline';
 import { TechniqueList } from '../features/attack/TechniqueList';
+import { NamesOf } from '../features/entities/NamesOf';
+import { CountryCredit } from '../features/entities/parts';
+import { AlertCase } from '../features/cases/AlertCase';
 import { AlertException } from '../features/exceptions/AlertException';
+import { KnownThreats } from '../features/threats/KnownThreats';
 import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
 import { WhyPanel } from '../features/alerts/WhyPanel';
 import { useTriage } from '../features/alerts/use-triage';
 import { PlaybookPanel } from '../features/alerts/playbook/PlaybookPanel';
+import { useCan } from '../features/auth/hooks';
 import { isLanguage } from '../i18n';
 import { useFormat } from '../lib/format';
 import { usePhone } from '../lib/media';
@@ -149,9 +162,10 @@ function AlertView({
   const { t, i18n } = useTranslation();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const phone = usePhone();
-  const { alert, rule, monitor, events, why } = data;
+  const { alert, rule, monitor, events, why, about, countries, threats, inCase } = data;
   const system = alert.ruleType === 'system';
   const triage = useTriage(alert);
+  const can = useCan('analyst');
 
   return (
     <section>
@@ -168,6 +182,9 @@ function AlertView({
           alert={alert}
           description={rule?.description ?? (monitor ? monitor.description[language] : null)}
           events={events}
+          about={about}
+          countries={countries}
+          threats={threats}
         />
         {why ? (
           <WhyPanel
@@ -196,7 +213,8 @@ function AlertView({
         <div className={BESIDE}>
           <div className="flex flex-col gap-4 xl:sticky xl:top-6">
             <TriagePanel triage={triage} />
-            {rule ? <AlertException alert={alert} /> : null}
+            <AlertCase alert={alert} inCase={inCase} />
+            {rule && can ? <AlertException alert={alert} /> : null}
             {alert.host && !system ? (
               <OnThisHost
                 alert={alert}
@@ -255,37 +273,6 @@ function HeaderMeta({ alert }: { alert: Alert }) {
   );
 }
 
-function EntityLinks({
-  param,
-  values,
-  display,
-  mono = false,
-}: {
-  param: 'ip' | 'user' | 'host';
-  values: readonly string[];
-  display?: (value: string) => string;
-  mono?: boolean;
-}) {
-  const { t } = useTranslation();
-  if (values.length === 0) return <None feminine={param === 'ip'} />;
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1">
-      {values.map((value) => (
-        <li key={value} className="flex min-w-0 items-center gap-0.5">
-          <Link
-            to={`/events?${new URLSearchParams({ [param]: value, range: '7d' }).toString()}`}
-            className={mono ? `break-all font-mono ${LINK}` : `break-all ${LINK}`}
-            title={t('alertDetail.entities.searchEvents')}
-          >
-            {display?.(value) ?? value}
-          </Link>
-          <CopyButton value={display?.(value) ?? value} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** One fact of "What happened": an icon and a term, then the value. */
 function Fact({
   icon: Icon,
@@ -318,11 +305,17 @@ function WhatHappened({
   alert,
   description,
   events,
+  about,
+  countries,
+  threats,
 }: {
   alert: Alert;
   /** The rule's description, or the monitor's in the page's language. */
   description: string | null;
   events: NormalizedEvent[];
+  about: readonly Entity[];
+  countries: CountrySource | null;
+  threats: readonly KnownThreat[];
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -342,15 +335,17 @@ function WhatHappened({
       />
       <dl className={FACTS}>
         <Fact icon={Server} term={t('alertDetail.hosts')}>
-          <EntityLinks param="host" values={hosts} mono />
+          <NamesOf kind="host" names={hosts} about={about} />
         </Fact>
         <Fact icon={Globe} term={t('alertDetail.entities.ips')}>
-          <EntityLinks param="ip" values={alert.entities.ips} mono />
+          <NamesOf kind="address" names={alert.entities.ips} about={about} />
+          <CountryCredit source={countries} className="mt-1" />
         </Fact>
         <Fact icon={User} term={t('alertDetail.entities.users')}>
-          <EntityLinks
-            param="user"
-            values={alert.entities.users}
+          <NamesOf
+            kind="user"
+            names={alert.entities.users}
+            about={about}
             display={(user) => domains.get(user) ?? user}
           />
         </Fact>
@@ -371,6 +366,11 @@ function WhatHappened({
             </time>
           )}
         </Fact>
+        {threats.length > 0 ? (
+          <Fact icon={ShieldAlert} term={t('threats.known.title')}>
+            <KnownThreats threats={threats} />
+          </Fact>
+        ) : null}
         <Fact icon={LayoutGrid} term={t('alertDetail.attack')}>
           <TechniqueList techniques={alert.techniques} tactics={alert.tactics} />
         </Fact>

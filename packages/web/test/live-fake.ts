@@ -1,5 +1,5 @@
 import type { Alert } from '@centinela/shared';
-import type { AlertChangeType, LiveHandlers, LiveSource } from '../src/features/live/live-source';
+import type { ChangeType, LiveHandlers, LiveSource } from '../src/features/live/live-source';
 
 /** A live source driven by the test: open, emit messages, fail. */
 export function createFakeLiveSource() {
@@ -22,7 +22,7 @@ export function createFakeLiveSource() {
     source,
     connections,
     open: () => active().onOpen(),
-    emit: (type: AlertChangeType, alert: Alert | string) =>
+    emit: (type: ChangeType, alert: Alert | string) =>
       active().onMessage(type, typeof alert === 'string' ? alert : JSON.stringify(alert)),
     fail: () => active().onError(),
   };

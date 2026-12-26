@@ -86,6 +86,29 @@ export function Button({
   );
 }
 
+/** The same for a page that is not of the dashboard: the browser leaves it (S40). */
+export function ButtonAway({
+  href,
+  icon: Icon,
+  className,
+  children,
+}: {
+  href: string;
+  icon?: LucideIcon;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      className={clsx(SHAPE, SIZES.md, VARIANTS.secondary, 'active:translate-y-px', className)}
+    >
+      {Icon ? <Icon aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" /> : null}
+      {children}
+    </a>
+  );
+}
+
 /** A link to where something is done, with the look of a button: it opens in a tab as any link. */
 export function ButtonLink({
   to,

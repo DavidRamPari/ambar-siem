@@ -9,15 +9,20 @@ import {
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
+import { addressFacts } from '../context/addresses.js';
+import { NO_COUNTRIES } from '../context/countries.js';
 import { getAlert, listAlerts, triageAlert, triageAlerts } from '../db/alerts.js';
+import { caseOfAlert } from '../db/cases.js';
+import { findEntities, namesOf } from '../db/entities.js';
 import { eventsForAlert } from '../db/events-read.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { differentValues, valuesOf, type EventValue } from '../indicators/values.js';
 import { monitorMeta } from '../monitors/index.js';
-import { clientIp } from '../security/client-ip.js';
 import { checkIp, parseCursor, resolveTimeRange } from './query.js';
 
 /**
@@ -25,10 +30,16 @@ import { checkIp, parseCursor, resolveTimeRange } from './query.js';
  * and bulk triage. Triage changes are published on the live stream as `alert.updated` and
  * written to the audit log in the same transaction as the change.
  */
-export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 'rules' | 'hub'>) {
+export function createAlertsRouter({
+  pool,
+  rules,
+  hub,
+  countries = NO_COUNTRIES,
+  indicators,
+}: Pick<AppDeps, 'pool' | 'rules' | 'hub' | 'countries' | 'indicators'>) {
   const router = Router();
 
-  router.get('/alerts', async (req, res) => {
+  router.get('/alerts', allow('viewer'), async (req, res) => {
     const query = validate(alertsQuerySchema, req.query, 'query');
     const page = await listAlerts(pool, {
       ...resolveTimeRange(query),
@@ -45,15 +56,15 @@ export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 
     res.json(page);
   });
 
-  router.post('/alerts/bulk', async (req, res) => {
+  router.post('/alerts/bulk', allow('analyst'), async (req, res) => {
     const body = validate(alertBulkBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const updated = await withTransaction(pool, async (client) => {
       const alerts = await triageAlerts(client, body.ids, body);
       await recordAudit(client, {
         actor,
         action: 'alert.bulk_triage',
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           status: body.status,
           resolution: body.resolution ?? null,
@@ -68,11 +79,24 @@ export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 
     res.json(response);
   });
 
-  router.get('/alerts/:id', async (req, res) => {
+  router.get('/alerts/:id', allow('viewer'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const alert = await getAlert(pool, id);
     if (!alert) throw new HttpError(404, 'Alert not found');
     const events = await eventsForAlert(pool, id, MAX_ALERT_DETAIL_EVENTS);
+    const about = await findEntities(pool, new Date(), namesOf(alert), (address) =>
+      addressFacts(address, countries),
+    );
+    // What its events say, and the addresses that it keeps of others that it no longer has.
+    const values = differentValues([
+      ...events.flatMap(valuesOf),
+      ...alert.entities.ips.map((value): EventValue => ({
+        kind: 'address',
+        value,
+        field: 'source.ip',
+      })),
+    ]);
+    const threats = (await indicators?.known(values)) ?? [];
     await rules.ready();
     const response: AlertDetailResponse = {
       alert,
@@ -80,14 +104,18 @@ export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 
       monitor: alert.ruleType === 'system' ? (monitorMeta(alert.ruleId) ?? null) : null,
       events,
       why: alert.ruleType === 'system' ? null : rules.why(alert.ruleId, events),
+      about,
+      countries: about.some(({ address }) => address?.country) ? countries.source() : null,
+      threats,
+      inCase: await caseOfAlert(pool, id),
     };
     res.json(response);
   });
 
-  router.patch('/alerts/:id', async (req, res) => {
+  router.patch('/alerts/:id', allow('analyst'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const body = validate(alertPatchBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const result = await withTransaction(pool, async (client) => {
       const triaged = await triageAlert(client, id, body);
       if (triaged.ok) {
@@ -95,7 +123,7 @@ export function createAlertsRouter({ pool, rules, hub }: Pick<AppDeps, 'pool' | 
           actor,
           action: 'alert.triage',
           target: id,
-          ip: clientIp(req),
+          origin: originOf(req, res),
           details: {
             status: body.status,
             resolution: body.resolution ?? null,

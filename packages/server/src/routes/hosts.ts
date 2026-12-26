@@ -7,12 +7,14 @@
  *   stay quiet (null: it comes and goes and is never silent) or a note.
  * - `POST /api/hosts` `{ name, system, sources, channels?, serverUrl }`: add a host. It
  *   is declared, gets an ingest token scoped to that exact name and to those sources, and
- *   the answer carries the Fluent Bit configuration with the token's secret, shown once.
+ *   the answer carries the Fluent Bit configuration with the token's secret, shown once. With
+ *   HTTPS_CA_FILE it carries that certificate too, without which Fluent Bit trusts nobody (S43).
  *
  * Hosts are wall-clock state (when a machine last sent), so these routes read the clock;
  * detection never does.
  */
 import {
+  AUTHORITY_FILE,
   MAX_TOKEN_LABEL_LENGTH,
   hostCreateBodySchema,
   hostNameParamsSchema,
@@ -23,15 +25,21 @@ import {
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { authOf, originOf } from '../auth/guard.js';
 import { MAX_ACTIVE_TOKENS, createToken } from '../auth/ingest-tokens.js';
+import { allow } from '../auth/roles.js';
 import { declareHost, getHost, listHosts, updateHost } from '../db/hosts.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
-import { ShipperConfigError, fluentBitConfig, parseServerUrl } from '../shippers/fluent-bit.js';
+import { readAuthority, type Authority } from '../security/authority.js';
+import {
+  ShipperConfigError,
+  fluentBitConfig,
+  parseServerUrl,
+  type ServerTarget,
+} from '../shippers/fluent-bit.js';
 
 /** The label of a host's token: the host's name, cut to the label's maximum length. */
 export function hostTokenLabel(name: string): string {
@@ -53,22 +61,40 @@ export function hostTokenScope(name: string): string[] {
   return [name.replace(/[A-Z]+/g, (run) => run.toLowerCase())];
 }
 
-function invalidBody(path: string, message: string): HttpError {
-  return new HttpError(400, 'Invalid body', [{ path, message }]);
+function checkedServerUrl(text: string): ServerTarget {
+  try {
+    return parseServerUrl(text);
+  } catch (err) {
+    if (!(err instanceof ShipperConfigError)) throw err;
+    throw new HttpError(400, 'Invalid body', [{ path: 'serverUrl', message: err.message }]);
+  }
 }
 
-export function createHostsRouter({ pool }: AppDeps): Router {
+export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: AppDeps): Router {
   const router = Router();
 
-  router.get('/hosts', async (_req, res) => {
+  /** The authority that a host needs to send to `target`, or null when it knows it already. */
+  async function authorityFor(target: ServerTarget): Promise<Authority | null> {
+    if (httpsCaFile === null || !target.tls) return null;
+    try {
+      return await readAuthority(httpsCaFile);
+    } catch (err) {
+      logger.error({ err, path: httpsCaFile }, 'the certificate of HTTPS_CA_FILE cannot be read');
+      throw new HttpError(503, 'The certificate that the hosts need cannot be read', [
+        { path: 'authority', message: 'see the log of the server, and HTTPS_CA_FILE' },
+      ]);
+    }
+  }
+
+  router.get('/hosts', allow('viewer'), async (_req, res) => {
     const response: HostList = { items: await listHosts(pool, new Date()) };
     res.json(response);
   });
 
-  router.patch('/hosts/:name', async (req, res) => {
+  router.patch('/hosts/:name', allow('admin'), async (req, res) => {
     const { name } = validate(hostNameParamsSchema, req.params, 'path');
     const body = validate(hostPatchBodySchema, req.body, 'body');
-    const actor = authOf(res).session.username;
+    const actor = authOf(res).session.account.username;
     const now = new Date();
     const host = await withTransaction(pool, async (client): Promise<HostSummary | undefined> => {
       // Only a host Centinela knows can be changed: a PATCH does not add hosts.
@@ -78,7 +104,7 @@ export function createHostsRouter({ pool }: AppDeps): Router {
         actor,
         action: 'host.update',
         target: name,
-        ip: clientIp(req),
+        origin: originOf(req, res),
         details: {
           ...(body.silentAfterSeconds === undefined
             ? {}
@@ -92,17 +118,12 @@ export function createHostsRouter({ pool }: AppDeps): Router {
     res.json(host);
   });
 
-  router.post('/hosts', async (req, res) => {
+  router.post('/hosts', allow('admin'), async (req, res) => {
     const body = validate(hostCreateBodySchema, req.body, 'body');
     // Checked before anything is stored, so a bad address leaves no token behind.
-    try {
-      parseServerUrl(body.serverUrl);
-    } catch (err) {
-      if (err instanceof ShipperConfigError) throw invalidBody('serverUrl', err.message);
-      throw err;
-    }
-    const actor = authOf(res).session.username;
-    const ip = clientIp(req);
+    const authority = await authorityFor(checkedServerUrl(body.serverUrl));
+    const actor = authOf(res).session.account.username;
+    const origin = originOf(req, res);
     const now = new Date();
     const result = await withTransaction(pool, async (client) => {
       const label = hostTokenLabel(body.name);
@@ -120,7 +141,7 @@ export function createHostsRouter({ pool }: AppDeps): Router {
         actor,
         action: 'host.create',
         target: body.name,
-        ip,
+        origin,
         details: {
           system: body.system,
           sources: body.sources,
@@ -132,7 +153,7 @@ export function createHostsRouter({ pool }: AppDeps): Router {
         actor,
         action: 'token.create',
         target: created.token.id,
-        ip,
+        origin,
         details: { label, prefix: created.token.prefix, sources: body.sources, hosts },
       });
       const config = fluentBitConfig({
@@ -142,6 +163,7 @@ export function createHostsRouter({ pool }: AppDeps): Router {
         host: body.name,
         serverUrl: body.serverUrl,
         token: created.secret,
+        ownAuthority: authority !== null,
       });
       const host = await getHost(client, body.name, now);
       if (host === undefined) throw new Error('a declared host is missing from the hosts');
@@ -155,6 +177,7 @@ export function createHostsRouter({ pool }: AppDeps): Router {
       token: result.token,
       secret: result.secret,
       config: result.config,
+      authority: authority && { filename: AUTHORITY_FILE, ...authority },
     };
     res.status(201).json(response);
   });

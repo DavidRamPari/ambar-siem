@@ -6,7 +6,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ArchiveProblem, ArchiveQuery, ArchiveResponse } from '@centinela/shared';
 import type { Pool } from 'pg';
-import { recordAudit } from '../auth/audit.js';
+import { recordAudit, type Asker } from '../auth/audit.js';
 import {
   countEvents,
   deleteStrays,
@@ -67,12 +67,6 @@ const BUSY_RETRY_MS = 15_000;
 const LEAVE_TRIES = 5;
 /** Times that it is tried to write down that a day could not come: ten minutes. */
 const NOTE_TRIES = 40;
-
-/** Who asks for something, and from which address. */
-export interface Asker {
-  actor: string;
-  ip: string | null;
-}
 
 export interface EventArchive {
   /** Null when there is no archive. */
@@ -444,24 +438,24 @@ export function createEventArchive(options: EventArchiveOptions): EventArchive {
       return { enabled: dir !== null, problem, days };
     },
 
-    async restore(range, keepDays, { actor, ip }) {
+    async restore(range, keepDays, by) {
       const days = await withTransaction(pool, async (client) => {
         const found = await askForDays(client, range, keepDays, now());
         if (found === 0) return 0;
         const details = { ...range, days: found, keepDays };
-        await recordAudit(client, { actor, ip, action: 'events.restore', target: null, details });
+        await recordAudit(client, { ...by, action: 'events.restore', target: null, details });
         return found;
       });
       resume();
       return days;
     },
 
-    async release(range, { actor, ip }) {
+    async release(range, by) {
       const days = await withTransaction(pool, async (client) => {
         const found = await releaseDays(client, range, now());
         if (found === 0) return 0;
         const details = { ...range, days: found };
-        await recordAudit(client, { actor, ip, action: 'events.release', target: null, details });
+        await recordAudit(client, { ...by, action: 'events.release', target: null, details });
         return found;
       });
       if (current && current.day >= range.from && current.day <= range.to) current.leaving.abort();

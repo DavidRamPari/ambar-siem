@@ -15,7 +15,7 @@
  *   which the `windows_event` parser reads (§4.4).
  * - One `http` output per source, since a request carries one source: NDJSON with gzip,
  *   `ack=stored`, the host's token, TLS checking the certificate and the name it was
- *   issued for, unlimited retries (Fluent Bit waits out `429` and `503`), and a
+ *   issued for, against the authority of the installation when it has its own, unlimited retries (Fluent Bit waits out `429` and `503`), and a
  *   filesystem buffer that survives restarts.
  *
  * Nothing a user typed reaches the file unchecked: the host name and the server address
@@ -23,6 +23,7 @@
  * double-quoted YAML scalar, so no value can start a new key or a new list item.
  */
 import {
+  AUTHORITY_FILE,
   FLUENT_BIT_INSTALL_URL,
   FLUENT_BIT_LINUX_PROGRAM,
   FLUENT_BIT_STATE_DIR,
@@ -44,6 +45,11 @@ export interface FluentBitOptions {
   host: string;
   serverUrl: string;
   token: string;
+  /**
+   * Whether `AUTHORITY_FILE` goes with it, because nobody but this installation signed the
+   * certificate of the server (S43).
+   */
+  ownAuthority?: boolean;
 }
 
 export class ShipperConfigError extends Error {
@@ -164,8 +170,11 @@ const WINDOWS_CHANNEL_NAMES: Readonly<Record<WindowsChannel, string>> = {
  */
 const BUFFER_LIMIT = '500M';
 
+const joinPath = (system: ShipperSystem, file: string) =>
+  `${FLUENT_BIT_STATE_DIR[system]}${system === 'windows' ? '\\' : '/'}${file}`;
+
 /** The steps at the top of the file. Every value in them is fixed or already checked. */
-function header(system: ShipperSystem, host: string): string[] {
+function header(system: ShipperSystem, host: string, ownAuthority: boolean): string[] {
   const commands = fluentBitCommands(system);
   return [
     `# Fluent Bit configuration for ${host}, made by Centinela.`,
@@ -175,6 +184,12 @@ function header(system: ShipperSystem, host: string): string[] {
     `#    ${FLUENT_BIT_INSTALL_URL}`,
     `# 2. Create the folder where it keeps its place and its buffer:`,
     `#    ${commands.folder}`,
+    ...(ownAuthority
+      ? [
+          `#    and leave in it ${AUTHORITY_FILE}, with which it knows the certificate of the server:`,
+          `#    ${commands.authority}`,
+        ]
+      : []),
     `# 3. Check this file: ${commands.check}`,
     system === 'windows'
       ? `# 4. Run it with -c fluent-bit.yaml as an administrator or as a service: the Security log needs it.`
@@ -247,6 +262,9 @@ function output(target: ServerTarget, options: FluentBitOptions, source: SourceT
     // `tls.verify` checks the certificate's chain only; Fluent Bit checks that it was issued
     // for `host` only with `tls.verify_hostname`, off by default.
     ...(target.tls ? [`      tls.verify: on`, `      tls.verify_hostname: on`] : []),
+    ...(target.tls && options.ownAuthority
+      ? [`      tls.ca_file: ${q(joinPath(options.system, AUTHORITY_FILE))}`]
+      : []),
     `      retry_limit: no_limits`,
     `      storage.total_limit_size: ${q(BUFFER_LIMIT)}`,
   ];
@@ -259,7 +277,7 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
   const state = FLUENT_BIT_STATE_DIR[options.system];
   const sources = [...new Set(options.sources)].sort();
   const lines: string[] = [
-    ...header(options.system, options.host),
+    ...header(options.system, options.host, target.tls && options.ownAuthority === true),
     `service:`,
     `  flush: 5`,
     `  log_level: info`,

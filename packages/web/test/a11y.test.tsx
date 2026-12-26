@@ -5,30 +5,37 @@
  * both themes: jsdom does not lay out or paint, so axe cannot compute it here.
  */
 import { screen } from '@testing-library/react';
-import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
+import { mockCaseOf } from '../src/features/cases/mocks';
 import { mockDb } from '../src/mocks/handlers';
+import { violations } from './axe';
 import { renderApp } from './render';
 import { phoneWindow } from './viewport';
-
-const RULES = {
-  runOnly: {
-    type: 'tag' as const,
-    values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-  },
-  rules: { 'color-contrast': { enabled: false } },
-};
 
 function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
   const db = mockDb();
   const alert = db.alerts[0];
   const rule = db.rules[0];
-  if (!alert || !rule) throw new Error('fixtures are empty');
+  const cases = new Map(
+    db.alerts.flatMap(({ id }) => {
+      const found = mockCaseOf(db, id);
+      return found ? [[found.state, found.id] as const] : [];
+    }),
+  );
+  if (!alert || !rule || cases.size < 2) throw new Error('fixtures are empty');
   return [
     { name: 'sign-in', path: '/login', auth: 'signed-out' },
     { name: 'overview', path: '/' },
+    { name: 'risk', path: '/risk' },
+    { name: 'addresses at risk', path: '/risk?kind=address' },
+    { name: 'one host', path: '/risk/host/db-01' },
     { name: 'alerts', path: '/alerts?range=30d' },
     { name: 'alert', path: `/alerts/${alert.id}` },
+    { name: 'cases', path: '/cases?state=all' },
+    { name: 'a case', path: `/cases/${cases.get('open')}` },
+    { name: 'a case that ended', path: `/cases/${cases.get('closed')}` },
+    { name: 'the report of a case', path: `/cases/${cases.get('open')}/report` },
+    { name: 'the summary of a week', path: '/reports' },
     { name: 'events', path: '/events' },
     { name: 'attack', path: '/attack' },
     { name: 'rules', path: '/rules' },
@@ -37,21 +44,16 @@ function pages(): Array<{ name: string; path: string; auth?: 'signed-out' }> {
     { name: 'exceptions', path: '/exceptions' },
     { name: 'hosts', path: '/hosts' },
     { name: 'connectors', path: '/connectors' },
+    { name: 'threat lists', path: '/threats' },
+    { name: 'notifications', path: '/notifications' },
+    { name: 'actions', path: '/actions' },
     { name: 'ingest', path: '/ingest' },
+    { name: 'accounts', path: '/accounts' },
     { name: 'security', path: '/security' },
+    { name: 'health', path: '/health' },
+    { name: 'your account', path: '/account' },
     { name: 'more', path: '/more' },
   ];
-}
-
-async function violations(): Promise<string[]> {
-  const result = await axe.run(document.body, RULES);
-  return result.violations.map(
-    (violation) =>
-      `${violation.id}: ${violation.help} (${violation.nodes
-        .slice(0, 3)
-        .map((node) => node.target.join(' '))
-        .join(' | ')})`,
-  );
 }
 
 describe('accessibility (axe-core, WCAG 2.2 A and AA)', () => {

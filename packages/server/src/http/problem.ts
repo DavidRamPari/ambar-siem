@@ -16,6 +16,8 @@ export class HttpError extends Error {
     readonly status: number,
     readonly detail?: string,
     readonly errors?: ProblemFieldError[],
+    /** Of the answer, such as `Retry-After`. */
+    readonly headers?: Readonly<Record<string, string>>,
   ) {
     super(detail ?? STATUS_CODES[status] ?? 'Error');
     this.name = 'HttpError';

@@ -5,20 +5,31 @@ server {
     root /usr/share/nginx/html;
     server_tokens off;
 
-    # Uploads through the dashboard are limited to 5 MB by the API; leave headroom.
-    client_max_body_size 6m;
+    # The most that the dashboard sends is an inventory, 8 MB (S28), but for the lists below.
+    client_max_body_size 9m;
+
+    # What both locations of the API have in common. Neither sets a header of its own: nginx
+    # takes these only where there are none.
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # Server-Sent Events (/api/stream) must not be buffered.
+    proxy_buffering off;
+    proxy_read_timeout 1h;
 
     # The API sets its own security headers (helmet, strict CSP, no-store).
     location /api/ {
         proxy_pass ${API_UPSTREAM};
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        # Server-Sent Events (/api/stream) must not be buffered.
-        proxy_buffering off;
-        proxy_read_timeout 1h;
+    }
+
+    # A list of threats can have a million entries (S27). It goes on to the API as it comes, which
+    # reads it line by line and checks first who sends it.
+    location ~ ^/api/indicators/lists/[0-9a-fA-F-]+/file$ {
+        client_max_body_size 151m;
+        proxy_request_buffering off;
+        proxy_pass ${API_UPSTREAM};
     }
 
     location /assets/ {

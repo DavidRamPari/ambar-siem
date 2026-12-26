@@ -19,6 +19,7 @@ import { useSingleFlight } from '../../lib/single-flight';
 import { fillBuckets, utcOffset } from '../../lib/time-range';
 import { displayUser } from '../alerts/entities';
 import { byState, daysOf, spanOf, useArchive } from '../archive/hooks';
+import { useCan } from '../auth/hooks';
 import { eventGist } from '../events/gist';
 import { TimeSeriesChart } from '../overview/TimeSeriesChart';
 import { useHunt, useStartHunt, useStopHunt } from './hunt';
@@ -38,6 +39,7 @@ export function HistoryPanel({ rule }: { rule: RuleMeta }) {
   const start = useStartHunt(rule.id);
   const stop = useStopHunt(rule.id);
   const flight = useSingleFlight();
+  const can = useCan('analyst');
   const hunt = last.data?.hunt ?? null;
   const running = hunt?.state === 'running';
 
@@ -62,6 +64,7 @@ export function HistoryPanel({ rule }: { rule: RuleMeta }) {
   return (
     <Panel title={t('hunt.title')}>
       <p className="max-w-prose text-muted">{t('hunt.intro')}</p>
+      {can ? (
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <SelectField
           label={t('timeRange.label')}
@@ -92,6 +95,7 @@ export function HistoryPanel({ rule }: { rule: RuleMeta }) {
           </Button>
         )}
       </div>
+      ) : null}
       <NotLooked days={Number(period)} />
       {last.isError ? (
         <div className="mt-4">

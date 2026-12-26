@@ -5,6 +5,7 @@
  */
 import { SOURCE_TYPES, type FieldValue, type LogSource, type SourceType } from '@centinela/shared';
 import { MAPPINGS } from '../detection/mapping.js';
+import { withIndicatorLogsource } from '../indicators/values.js';
 import {
   fortigateLogsources,
   journaldLogsources,
@@ -58,7 +59,13 @@ const text = (value: FieldValue | undefined) => (typeof value === 'string' ? val
 const integer = (value: FieldValue | undefined) =>
   typeof value === 'number' && Number.isInteger(value) ? value : undefined;
 
-export function logsourcesFor(
+export const logsourcesFor = (
+  source: SourceType,
+  action: string,
+  fields: Readonly<Record<string, FieldValue>>,
+): LogSource[] => withIndicatorLogsource(ownLogsources(source, action, fields), fields);
+
+function ownLogsources(
   source: SourceType,
   action: string,
   fields: Readonly<Record<string, FieldValue>>,

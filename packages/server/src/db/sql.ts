@@ -46,17 +46,42 @@ export async function withClient<T>(
   }
 }
 
+/** What a transaction does last, with everything that was left for it. */
+export type LastWork<T> = (client: PoolClient, pool: Pool, left: readonly T[]) => Promise<void>;
+
+/** What each transaction in progress has left for its end. */
+const endings = new WeakMap<PoolClient, Map<LastWork<unknown>, unknown[]>>();
+
+/**
+ * Leave something for the end of the transaction of `client`, where `work` gets all of it at once,
+ * right before the commit. It is for work that takes a lock that many transactions need: with
+ * nothing after it, none of them waits for more than a commit, and no two of them for each other.
+ */
+export function leaveForTheEnd<T>(client: PoolClient, work: LastWork<T>, item: T): void {
+  const ending = endings.get(client);
+  if (ending === undefined) throw new Error('this can only be done inside withTransaction');
+  const last = work as LastWork<unknown>;
+  const left = ending.get(last);
+  if (left === undefined) ending.set(last, [item]);
+  else left.push(item);
+}
+
 /** Run `fn` inside a transaction on one client; roll back and rethrow on error. */
 export function withTransaction<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
   return withClient(pool, async (client) => {
+    const ending = new Map<LastWork<unknown>, unknown[]>();
+    endings.set(client, ending);
     try {
       await client.query('BEGIN');
       const result = await fn(client);
+      for (const [work, left] of ending) await work(client, pool, left);
       await client.query('COMMIT');
       return result;
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;
+    } finally {
+      endings.delete(client);
     }
   });
 }

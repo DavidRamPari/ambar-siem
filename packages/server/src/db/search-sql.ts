@@ -6,7 +6,7 @@
  * index can answer: the words that an event must have, or the field with its value, and it
  * holds for every event the exact one holds for. An event is never missed because of an
  * index, and a search that no index can help with (`*katz*`, `sc-bytes>5000`) reads the
- * events of its period.
+ * events of its period. `event-search.ts` says which of the two a statement begins with.
  */
 import type { Comparison, FieldTest, Pattern, Search } from '@centinela/shared';
 import type { Wanted } from '../detection/hunt.js';
@@ -242,21 +242,30 @@ function fieldPasses(name: string, test: FieldTest, params: SqlParams): string {
   return `(${columnPasses(name, test, params)} OR ${inFields})`;
 }
 
-/**
- * The conditions of a filter on a column alone, `/api/events?host=web-01`: what it asks and
- * what the index of words can answer about it.
- */
-export function columnConditions(
+/** What was asked, as conditions on `events e`. */
+export interface Asked {
+  /** True for the events that were asked for. */
+  readonly exact: (params: SqlParams) => string;
+  /** True for all of those and for some more, and answered by an index, when one helps. */
+  readonly indexed: ((params: SqlParams) => string) | undefined;
+}
+
+const askedWith = (needed: Needed | undefined, exact: Asked['exact']): Asked => ({
+  exact,
+  indexed: needed && ((params) => neededSql(needed, params)),
+});
+
+/** What a filter on a column alone asks, `/api/events?host=web-01`. */
+export function askedOfColumn(
   name: 'source' | 'host' | 'action' | 'outcome',
   value: string,
-  params: SqlParams,
-): string[] {
+): Asked {
   const test: FieldTest = { kind: 'like', pattern: [value] };
-  const needed = neededWords(wordsOfTest(test));
-  // What it knows of the column it would multiply by what it knows of the words, as if one
-  // did not follow from the other, and expect too few.
-  const exact = unknowable(columnPasses(name, test, params));
-  return needed === undefined ? [exact] : [neededSql(needed, params), exact];
+  return askedWith(neededWords(wordsOfTest(test)), (params) =>
+    // What PostgreSQL knows of the column it would multiply by what it knows of the words, as
+    // if one did not follow from the other, and expect too few.
+    unknowable(columnPasses(name, test, params)),
+  );
 }
 
 // ---- a search --------------------------------------------------------------------------
@@ -461,9 +470,6 @@ export function wantedCondition({ logsource, said }: Wanted, params: SqlParams):
   return `(${ofSources}${words === undefined ? '' : ` AND ${neededSql(words, params)}`})`;
 }
 
-/** The conditions of a search on `events e`, to join with `AND`. */
-export function searchConditions(search: Search, params: SqlParams): string[] {
-  const needed = neededFor(search);
-  const exact = exactly(search, params);
-  return needed === undefined ? [exact] : [neededSql(needed, params), exact];
-}
+/** What a search asks. */
+export const askedInSearch = (search: Search): Asked =>
+  askedWith(neededFor(search), (params) => exactly(search, params));

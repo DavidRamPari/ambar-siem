@@ -129,6 +129,8 @@ On 12 December David asked to see the dark theme in black too, only to compare, 
 
 S50 moves these values into the contrast test that already checks every pair in both themes (`packages/web/test/theme.test.ts`).
 
+On paper there is one theme, the light one, whatever the screen has, and only the page: no menu, no buttons (S35).
+
 ## 5. The direction: D, "Centinela renewed"
 
 David chose D on 12 December 2026 ("it is easier to look at") over the directions A and B of the first round and C and E of the second.

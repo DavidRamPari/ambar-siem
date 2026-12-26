@@ -12,12 +12,15 @@ import { Button } from '../../components/ui/Button';
 import { SelectField, TextArea } from '../../components/ui/Fields';
 import { Panel } from '../../components/ui/Panel';
 import { usePhone } from '../../lib/media';
+import { LookOnly } from '../auth/access';
+import { useCan } from '../auth/hooks';
 import type { Triage } from './use-triage';
 
-/** "Acknowledge" for a new alert; nothing otherwise. */
+/** "Acknowledge" for a new alert, for whoever can; nothing otherwise. */
 export function AcknowledgeButton({ triage, className }: { triage: Triage; className?: string }) {
   const { t } = useTranslation();
-  if (triage.alert.status !== 'new') return null;
+  const can = useCan('analyst');
+  if (triage.alert.status !== 'new' || !can) return null;
   return (
     <Button
       variant="primary"
@@ -39,6 +42,7 @@ export function AcknowledgeButton({ triage, className }: { triage: Triage; class
 export function TriagePanel({ triage }: { triage: Triage }) {
   const { t } = useTranslation();
   const phone = usePhone();
+  const can = useCan('analyst');
   const { alert, busy, failure } = triage;
 
   const guidance =
@@ -50,6 +54,16 @@ export function TriagePanel({ triage }: { triage: Triage }) {
             resolution: alert.resolution ? t(`resolutions.${alert.resolution}`) : '',
           });
 
+  if (!can) {
+    return (
+      <Panel title={t('alertDetail.next')}>
+        <div className="flex flex-col gap-4">
+          <StatusSteps alert={alert} />
+          <LookOnly role="analyst" />
+        </div>
+      </Panel>
+    );
+  }
   return (
     <Panel title={t('alertDetail.next')}>
       <div aria-busy={busy || undefined} className="flex flex-col gap-4">

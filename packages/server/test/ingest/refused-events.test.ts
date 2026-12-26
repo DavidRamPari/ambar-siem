@@ -1,7 +1,7 @@
 /**
  * S16-R09 through the ingest API, on PostgreSQL: a batch with one event the database
  * refuses answers 200, stores the others and rejects that one with its reason, so no
- * shipper sends the batch again; a failure that is not about the data still answers 500
+ * shipper sends the batch again; a failure that is not about the data answers 503 (S46)
  * and stores nothing of the batch.
  *
  * PostgreSQL itself refuses here. The parsers cut the two inputs known to have done this
@@ -157,7 +157,7 @@ describe('a batch with an event the database refuses (S16-R09)', () => {
     expect(rows).toEqual([{ linked: '10', stored: '10' }]);
   });
 
-  it('answers 500 for a failure that is not about the data, stores nothing, and takes the batch again', async () => {
+  it('answers 503 for a failure that is not about the data, stores nothing, and takes the batch again', async () => {
     const host = 'refused-04';
     const batch = [
       failedPassword(host, 60, 'dave'),
@@ -169,8 +169,11 @@ describe('a batch with an event the database refuses (S16-R09)', () => {
     // The refused event comes first, so dave and erin were stored inside the transaction
     // by the time the disk is full: all of it is rolled back.
     const res = await ingest('source=linux_auth&host=sender-04', batch);
-    expect(res.status).toBe(500);
-    expect(problemSchema.parse(res.body).detail).toBe('An unexpected error occurred');
+    expect(res.status).toBe(503);
+    expect(res.headers['retry-after']).toBe('10');
+    expect(problemSchema.parse(res.body).detail).toBe(
+      'The database cannot be used now; try again later',
+    );
     expect(await users(host)).toEqual([]);
 
     // The disk has room again and the shipper sends the same batch: every event is stored

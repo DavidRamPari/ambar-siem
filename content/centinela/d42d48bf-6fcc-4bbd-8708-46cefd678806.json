@@ -1,0 +1,145 @@
+{
+  "rule": {
+    "id": "d42d48bf-6fcc-4bbd-8708-46cefd678806",
+    "title": "Microsoft 365 administrator role granted",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/m365/m365_admin_role_granted.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1098.003"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una cuenta recibió un rol de administrador de Microsoft Entra ID. El rol está en m365.role y la cuenta en user.target.name. Puede ser un alta normal, o alguien que ya controla a un administrador y se asegura de no perder el acceso.",
+      "what_it_detects": "La operación «Add member to role.» de la auditoría de Microsoft 365 (event.action m365_role_member_added), cuando no falló. user.name es quien dio el rol, user.target.name quien lo recibió y source.ip la dirección desde donde se hizo, si Microsoft la escribe.",
+      "why_it_matters": "Un administrador puede leer el correo de todos, crear cuentas y quitar protecciones. Un atacante que controla a uno suele dar un rol a otra cuenta para seguir dentro cuando se recupere la primera (MITRE ATT&CK T1098.003).",
+      "triage_steps": [
+        "Lea m365.role. Global Administrator, Privileged Role Administrator, Security Administrator y Exchange Administrator son los que más daño permiten.",
+        "Confirme con quien dio el rol (user.name) que fue esa persona, por teléfono o en persona. No use el correo de la organización: el atacante podría leerlo.",
+        "Busque una solicitud o un cambio aprobado para esa cuenta y ese rol.",
+        "Mire la cuenta que lo recibió (user.target.name): si se creó hace poco, si es de un invitado o si su nombre imita al de otra.",
+        "Revise los inicios de sesión de user.name en las 24 horas anteriores y compare su source.ip con las de siempre.",
+        "Busque qué más hizo user.name después: otros roles, reglas de buzón, métodos de segundo factor borrados o aplicaciones con permisos nuevos."
+      ],
+      "false_positives": [
+        "Personal nuevo de TI, o un proveedor de soporte, que recibe su rol.",
+        "Un rol que se activa por unas horas con Privileged Identity Management, si la organización lo usa."
+      ],
+      "response_steps": [
+        "Si nadie lo autorizó, quite el rol a user.target.name en el centro de administración de Entra, desde otra cuenta de administrador que sea de confianza.",
+        "Bloquee el inicio de sesión de user.name y de user.target.name, cierre todas sus sesiones y cambie sus contraseñas.",
+        "Revise los miembros de todos los roles de administrador, y no solo el de esta alerta.",
+        "Revise las aplicaciones registradas y sus permisos: siguen funcionando después de cambiar una contraseña.",
+        "Guarde los registros de auditoría de esos días y anote qué pudo leer o cambiar la cuenta."
+      ],
+      "severity_rationale": "Nivel alto: un rol de administrador abre toda la organización. No es crítico porque muchas veces es un alta aprobada."
+    },
+    "en": {
+      "summary": "An account was given an administrator role of Microsoft Entra ID. The role is in m365.role and the account in user.target.name. It may be an ordinary grant, or somebody who already controls an administrator and makes sure of not losing access.",
+      "what_it_detects": "The operation \"Add member to role.\" of the Microsoft 365 audit log (event.action m365_role_member_added) when it did not fail. user.name is who gave the role, user.target.name who received it, and source.ip the address it was done from, when Microsoft writes it.",
+      "why_it_matters": "An administrator can read the mail of everybody, create accounts and remove protections. An attacker who controls one often gives a role to another account, to stay in after the first one is recovered (MITRE ATT&CK T1098.003).",
+      "triage_steps": [
+        "Read m365.role. Global Administrator, Privileged Role Administrator, Security Administrator and Exchange Administrator allow the most damage.",
+        "Confirm with whoever gave the role (user.name) that it was them, by phone or in person. Do not use the mail of the organization: the attacker could read it.",
+        "Look for a request or an approved change for that account and that role.",
+        "Look at the account that received it (user.target.name): whether it was created recently, belongs to a guest, or has a name that imitates another one.",
+        "Review the sign-ins of user.name in the 24 hours before and compare their source.ip with the usual ones.",
+        "Look for what else user.name did afterwards: other roles, inbox rules, deleted second-factor methods or applications with new permissions."
+      ],
+      "false_positives": [
+        "New IT staff, or a support partner, receiving their role.",
+        "A role that is activated for some hours with Privileged Identity Management, if the organization uses it."
+      ],
+      "response_steps": [
+        "If nobody authorized it, remove the role from user.target.name in the Entra admin center, from another administrator account that is trusted.",
+        "Block sign-in for user.name and user.target.name, end all their sessions and change their passwords.",
+        "Review the members of every administrator role, and not only the one in this alert.",
+        "Review the registered applications and their permissions: they go on working after a password is changed.",
+        "Keep the audit records of those days and write down what the account could read or change."
+      ],
+      "severity_rationale": "High: an administrator role opens the whole organization. It is not critical because it is often an approved grant."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A new administrator is given the Global Administrator role",
+        "event": {
+          "@timestamp": "2026-12-10T15:02:11Z",
+          "event.action": "m365_role_member_added",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "Add member to role.",
+          "user.name": "admin@andes-retail.example",
+          "user.target.name": "soporte2@andes-retail.example",
+          "m365.role": "Global Administrator",
+          "source.ip": "203.0.113.50",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "Add member to role. by admin@andes-retail.example"
+        }
+      },
+      {
+        "description": "A guest account receives the Exchange Administrator role, with no address in the record",
+        "event": {
+          "@timestamp": "2026-12-11T03:41:55Z",
+          "event.action": "m365_role_member_added",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "Add member to role.",
+          "user.name": "jefe.ti@andes-retail.example",
+          "user.target.name": "proveedor_partner.example#EXT#@andes-retail.example",
+          "m365.role": "Exchange Administrator",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "Add member to role. by jefe.ti@andes-retail.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The role is taken away instead of given",
+        "event": {
+          "@timestamp": "2026-12-10T16:20:03Z",
+          "event.action": "m365_role_member_removed",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "Remove member from role.",
+          "user.name": "admin@andes-retail.example",
+          "user.target.name": "soporte2@andes-retail.example",
+          "m365.role": "Global Administrator",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "Remove member from role. by admin@andes-retail.example"
+        }
+      },
+      {
+        "description": "The grant failed because whoever tried had no permission",
+        "event": {
+          "@timestamp": "2026-12-10T16:25:40Z",
+          "event.action": "m365_role_member_added",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "Add member to role.",
+          "user.name": "sofia.rojas@andes-retail.example",
+          "user.target.name": "sofia.rojas@andes-retail.example",
+          "m365.role": "Global Administrator",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failure",
+          "message": "Add member to role. by sofia.rojas@andes-retail.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

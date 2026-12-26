@@ -21,6 +21,9 @@ class NoopResizeObserver {
 }
 globalThis.ResizeObserver ??= NoopResizeObserver;
 
+// Nor does its window scroll, which it says in the output each time that a page asks for it.
+if (typeof window !== 'undefined') window.scrollTo = () => undefined;
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   server.resetHandlers();

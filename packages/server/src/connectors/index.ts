@@ -196,6 +196,8 @@ export interface ConnectorsOptions {
   /** Makes the tables of the days a connector's events belong to (ARCHITECTURE §8.5). */
   eventDays?: EventDays;
   secretKey: Buffer | null;
+  /** Whether there is no room for more events (S41). */
+  isFull?: () => Promise<boolean>;
   /** The network; tests pass recorded pages and never reach Microsoft. */
   fetch?: Fetch;
   now?: () => Date;
@@ -458,6 +460,8 @@ export function createConnectors(options: ConnectorsOptions): Connectors {
 
   async function runDue(): Promise<void> {
     if (key === null || stopping) return;
+    // The other side keeps what is not read now (S41).
+    if (await options.isFull?.()) return;
     const at = now();
     const due = await dueConnectors(pool, at, new Date(at.getTime() + LONGEST_WAIT_MS), (row) => {
       // Said once for each row, not every fifteen seconds.

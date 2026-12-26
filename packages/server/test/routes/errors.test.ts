@@ -75,6 +75,25 @@ describe('problem+json errors', () => {
       expect(body.errors?.[0]?.path).toBe('limit');
     });
 
+    it('asks to come back while the database cannot be used, and says no more of it', async () => {
+      const away = express();
+      away.get('/', () => {
+        throw Object.assign(new Error('could not extend file "base/16385/17073": No space left'), {
+          code: '53100',
+          severity: 'ERROR',
+        });
+      });
+      away.use(createErrorHandler(logger));
+      const res = await request(away).get('/').expect(503);
+      expect(res.headers['retry-after']).toBe('10');
+      // The path is for the dashboard, which says it in its own words.
+      expect(problemSchema.parse(res.body)).toMatchObject({
+        detail: 'The database cannot be used now; try again later',
+        errors: [{ path: 'database' }],
+      });
+      expect(JSON.stringify(res.body)).not.toContain('base/16385');
+    });
+
     it('hides internal error messages behind a generic 500', async () => {
       const res = await request(errorApp).get('/crash').expect(500);
       expect(JSON.stringify(res.body)).not.toContain('hunter2');

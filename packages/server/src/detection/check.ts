@@ -7,6 +7,8 @@
 import {
   LEVELS,
   MAX_RULE_TITLE_LENGTH,
+  THREAT_FIELDS,
+  THREAT_INDICATOR_CATEGORY,
   type LogSource,
   type RuleProblem,
   type RuleProblemCode,
@@ -26,12 +28,12 @@ import { parseCondition, type ConditionNode } from './sigma/condition.js';
 import {
   compileDetectionItem,
   MODIFIERS,
+  planModifiers,
   splitDetectionKey,
   toValueList,
 } from './sigma/modifiers.js';
 import { isPlainObject } from './sigma/parts.js';
-import { memoryApart } from './sigma/re2.js';
-import { MAX_REGEX_COST, regexCost } from './sigma/regex-cost.js';
+import { MOST_REGEX_SIZE, MOST_REGEX_WORK, regexCost } from './sigma/regex.js';
 import { suggest } from './suggest.js';
 import { CORRELATION_TYPES } from './types.js';
 
@@ -100,6 +102,7 @@ const CODES: ReadonlyMap<string, RuleProblemCode> = new Map([
   ['modifier:numeric-value', 'number'],
   ['modifier:time-value', 'time'],
   ['regex:not-re2', 'regex'],
+  ['regex:too-much', 'too-much'],
   ['condition:missing', 'missing'],
   ['condition:syntax', 'condition'],
   ['condition:unknown-identifier', 'condition-name'],
@@ -243,7 +246,8 @@ function checkHeader(
   else if (ownId !== undefined && id.toLowerCase() !== ownId.toLowerCase()) {
     findings.error('id-changed', ['id'], ownId);
   } else {
-    const other = ruleSet.rule(id);
+    // Also when it is how another rule is called: whoever names that one would get this one.
+    const other = ruleSet.named(id);
     if (other && !isOwn(other)) findings.error('id-taken', ['id'], other.meta.title);
   }
 
@@ -253,11 +257,10 @@ function checkHeader(
     findings.error('level', ['level'], level, suggest(level, LEVELS));
   }
 
+  // The name of another rule, or its id, which is how a correlation can refer to it too.
   const name = textOf(doc['name']);
   const named = name === null ? undefined : ruleSet.named(name);
-  if (named?.meta.name === name && named && !isOwn(named)) {
-    findings.error('name-taken', ['name'], named.meta.title);
-  }
+  if (named && !isOwn(named)) findings.error('name-taken', ['name'], named.meta.title);
 
   const status = textOf(doc['status'])?.toLowerCase();
   if (status === 'deprecated' || status === 'unsupported') {
@@ -332,6 +335,10 @@ function checkLogs(logsource: LogSource, findings: Findings): void {
   findings.warn('logsource', ['logsource'], Object.values(logsource).join(', '));
 }
 
+/** Those that every event of a logsource has, whatever the rules ask for (S27). */
+const alwaysIn = ({ category }: LogSource): string[] =>
+  category?.toLowerCase() === THREAT_INDICATOR_CATEGORY ? Object.values(THREAT_FIELDS) : [];
+
 /** The fields of the events of a logsource, those that more rules ask for first. */
 export function fieldsFor(ruleSet: RuleSet, logsource: LogSource, except?: string): string[] {
   const wanted = logsourceKey(logsource);
@@ -347,7 +354,8 @@ export function fieldsFor(ruleSet: RuleSet, logsource: LogSource, except?: strin
   }
   const byRules = ([a, one]: [string, number], [b, other]: [string, number]) =>
     other - one || (a < b ? -1 : 1);
-  return [...rules].sort(byRules).map(([key]) => spelled.get(key) ?? key);
+  const asked = [...rules].sort(byRules).map(([key]) => spelled.get(key) ?? key);
+  return [...new Set([...asked, ...alwaysIn(logsource)])];
 }
 
 /** The names that the events of a source answer to for a category of rules (S25). */
@@ -358,68 +366,37 @@ const mappedFields = ({ category }: LogSource): string[] =>
 
 // ---- what it looks for -----------------------------------------------------------------------
 
-interface Expression {
-  readonly pattern: string;
-  readonly multiline: boolean;
-}
-
-/** What the expressions of a rule can cost (`regexCost`). */
-interface Budget {
-  /** Those of the rule that it is made from, which the engine already runs. */
-  readonly free: ReadonlySet<string>;
-  readonly limit: number;
-  spent: number;
-}
-
 /** What the parts of a detection ask for. */
 interface Asked {
   readonly fields: Array<{ readonly field: string; readonly path: Path }>;
-  readonly budget: Budget;
-}
-
-/** The expressions of a detection, or of a part of it, wherever they are in it. */
-function expressionsIn(value: unknown): Expression[] {
-  if (Array.isArray(value)) return (value as unknown[]).flatMap(expressionsIn);
-  if (!isPlainObject(value)) return [];
-  return Object.entries(value).flatMap(([key, inner]) => {
-    const { modifiers } = splitDetectionKey(key);
-    if (!modifiers.includes('re')) return expressionsIn(inner);
-    const multiline = modifiers.includes('m') || modifiers.includes('multiline');
-    return toValueList(inner).map((pattern) => ({ pattern: String(pattern), multiline }));
-  });
-}
-
-function expressionsOf(record: RuleRecord | undefined): Expression[] {
-  const said = record && readText(record.source);
-  return said && 'doc' in said ? expressionsIn(said.doc['detection']) : [];
-}
-
-/** A rule can cost as much as any other, or as it already does when it is being changed. */
-function budgetOf(doc: Record<string, unknown>, { ruleSet, id }: CheckContext): Budget {
-  const free = new Set(expressionsOf(originalOf(doc, ruleSet)).map(({ pattern }) => pattern));
-  const already = expressionsOf(id === undefined ? undefined : ruleSet.rule(id))
-    .filter(({ pattern }) => !free.has(pattern))
-    .reduce((sum, expression) => sum + regexCost(expression.pattern, expression), 0);
-  return { free, limit: Math.max(MAX_REGEX_COST, already), spent: 0 };
+  /** What its regular expressions come to for each character, and in memory (`regexCost`). */
+  work: number;
+  size: number;
 }
 
 /**
- * Whether there is something left for the expressions of an item. Nothing can stop one once it
- * looks at a text, so this is known before any of them is compiled.
+ * Whether the rule can still have the expressions of an item. They look at texts that an attacker
+ * chooses, so with too many of them nothing more is compiled.
  */
 function canAfford(
-  item: Record<string, unknown>,
+  modifiers: readonly string[],
+  value: unknown,
   path: Path,
   findings: Findings,
-  budget: Budget,
+  asked: Asked,
 ): boolean {
-  for (const expression of expressionsIn(item)) {
-    if (budget.free.has(expression.pattern)) continue;
-    const before = budget.spent;
-    budget.spent += regexCost(expression.pattern, expression);
-    if (budget.spent <= budget.limit) continue;
+  if (!modifiers.includes('re')) return true;
+  const plan = findings.run(path, () => planModifiers(modifiers), MODIFIERS);
+  if (plan === undefined) return false;
+  const fits = () => asked.work <= MOST_REGEX_WORK && asked.size <= MOST_REGEX_SIZE;
+  for (const pattern of toValueList(value).map(String)) {
+    const fitted = fits();
+    const { work, size } = regexCost(pattern, plan.regexFlags);
+    asked.work += work;
+    asked.size += size;
+    if (fits()) continue;
     // Which of them is too much depends on all the others: the first that goes over is said.
-    if (before <= budget.limit) findings.error('too-much', path, expression.pattern);
+    if (fitted) findings.error('too-much', path, pattern);
     return false;
   }
   return true;
@@ -434,7 +411,7 @@ function checkItem(
 ): void {
   const { field, modifiers } = splitDetectionKey(key);
   if (field !== null) asked.fields.push({ field, path });
-  if (!canAfford({ [key]: value }, path, findings, asked.budget)) return;
+  if (!canAfford(modifiers, value, path, findings, asked)) return;
   findings.run(path, () => compileDetectionItem(field, modifiers, value), MODIFIERS);
 }
 
@@ -544,7 +521,7 @@ function checkDetection(
   findings: Findings,
   context: CheckContext,
 ): void {
-  const asked: Asked = { fields: [], budget: budgetOf(doc, context) };
+  const asked: Asked = { fields: [], work: 0, size: 0 };
   const logsource = logsourceOf(doc, findings);
   if (logsource !== null) checkLogs(logsource, findings);
   const { detection } = doc;
@@ -669,9 +646,7 @@ export interface Room {
 }
 
 export function createRoom(): Room {
-  const memory = memoryApart();
-  const inSlots = slotsApart();
-  return { run: (run) => memory.run(() => inSlots(run)) };
+  return { run: slotsApart() };
 }
 
 /** What is wrong with the text of a rule. What is loaded can be used in that room only. */

@@ -192,7 +192,7 @@ function SearchField({
       rows={1}
       className={clsx(
         TEXT,
-        'z-0 h-full w-full resize-none overflow-hidden rounded-control bg-transparent text-transparent caret-fg placeholder:font-sans placeholder:text-faint',
+        'z-0 h-full w-full resize-none overflow-hidden rounded-control bg-transparent text-transparent caret-fg placeholder:truncate placeholder:font-sans placeholder:text-faint',
       )}
       placeholder={t('events.search.placeholder')}
       value={value}

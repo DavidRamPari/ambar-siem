@@ -11,21 +11,33 @@
     "bottomNavigation": "Navegación inferior",
     "searchEvents": "Buscar eventos",
     "newCount_one": "{{count}} nueva",
-    "newCount_other": "{{count}} nuevas",
-    "silentHosts_one": "{{count}} host sin datos",
-    "silentHosts_other": "{{count}} hosts sin datos"
+    "newCount_other": "{{count}} nuevas"
+  },
+  "demo": {
+    "name": "Sobre esta demo",
+    "what": "Esto es una demo. La empresa, las personas y los ataques son inventados, y nada de lo que hagas aquí sale de tu navegador.",
+    "source": "Ver el código",
+    "signIn": "Esto es una demo y sirve cualquier contraseña. Entra como admin, ana.torres o luis.vega para ver lo que tiene cada rol."
   },
   "nav": {
     "overview": "Resumen",
     "alerts": "Alertas",
+    "cases": "Casos",
+    "risk": "Riesgo",
+    "reports": "Informes",
     "events": "Eventos",
     "attack": "ATT&CK",
     "rules": "Reglas",
     "exceptions": "Excepciones",
     "ingest": "Ingesta",
+    "accounts": "Cuentas",
     "hosts": "Hosts",
     "connectors": "Conectores",
+    "threats": "Listas de amenazas",
+    "notifications": "Notificaciones",
+    "actions": "Acciones",
     "security": "Seguridad",
+    "health": "Estado",
     "groups": {
       "watch": "Vigilar",
       "investigate": "Investigar",
@@ -44,10 +56,67 @@
       "locked": "Demasiados intentos fallidos. Vuelve a intentarlo en {{minutes}} min.",
       "busy": "El inicio de sesión está ocupado. Vuelve a intentarlo en un momento.",
       "pitch": "Detección para Linux, servidores web y Windows, mapeada a MITRE ATT&CK.",
-      "hint": "Usa la cuenta de analista configurada para este servidor.",
+      "hint": "Usa la cuenta que tienes en este servidor.",
       "footer": "Ámbar es de código abierto, bajo la GNU Affero General Public License 3.0. Las reglas de detección de SigmaHQ se usan bajo la Detection Rule License 1.1.",
       "source": "Ver el código fuente",
-      "missing": "Escribe tu usuario y tu contraseña."
+      "missing": "Escribe tu usuario y tu contraseña.",
+      "temporaryExpired": "Tu contraseña temporal venció. Pide otra a un administrador.",
+      "code": {
+        "title": "Escribe el código",
+        "hint": "Tu app de autenticación muestra seis dígitos para Ámbar. Cambian cada treinta segundos.",
+        "label": "Código",
+        "submit": "Continuar",
+        "missing": "Escribe el código.",
+        "noPhone": "No tengo mi teléfono",
+        "recoveryHint": "Escribe uno de los códigos de recuperación que guardaste. Cada uno sirve una vez.",
+        "recoveryLabel": "Código de recuperación",
+        "withPhone": "Usar el código de la app",
+        "back": "Entrar con otra cuenta",
+        "wrong": "Ese código no es correcto. Espera el siguiente e inténtalo de nuevo.",
+        "wrongRecovery": "Ese código de recuperación no es correcto o ya se usó.",
+        "locked": "Demasiados códigos equivocados. Inténtalo de nuevo en {{minutes}} min o usa un código de recuperación.",
+        "unreadable": "Este servidor ya no puede leer los códigos de esta cuenta. Usa un código de recuperación o pide a un administrador que desactive tu segundo factor.",
+        "late": "Pasó demasiado tiempo. Vuelve atrás y empieza de nuevo."
+      },
+      "passkey": {
+        "submit": "Entrar con una llave de acceso",
+        "cancelled": "No se firmó nada. Inténtalo de nuevo o usa tu contraseña.",
+        "unusable": "Este navegador no pudo usar una llave de acceso aquí. Usa tu contraseña.",
+        "passkey-unknown": "Esa llave de acceso no abre ninguna cuenta aquí. Se quitó, o terminó con un cambio de contraseña. Entra con tu contraseña y agrégala de nuevo.",
+        "passkey-late": "Pasó demasiado tiempo. Inténtalo de nuevo.",
+        "passkey-wrong": "No se pudo comprobar esa llave de acceso. Inténtalo de nuevo o usa tu contraseña.",
+        "passkey-copied": "Esa llave de acceso se usó en otro dispositivo con una copia de ella, así que no abre tu cuenta. Entra con tu contraseña y quítala."
+      },
+      "provider": {
+        "submit": "Entrar con {{name}}",
+        "cancelled": "No se hizo nada en {{name}}. Inténtalo de nuevo o usa tu contraseña.",
+        "failed": "{{name}} no pudo decir quién eres. Inténtalo de nuevo. Si sigue igual, el motivo está en el log del servidor.",
+        "late": "Pasó demasiado tiempo, o empezó en otro navegador. Inténtalo de nuevo.",
+        "unlinked": "Esa cuenta de {{name}} no abre ninguna cuenta aquí. Entra con tu contraseña y conéctala en tu cuenta.",
+        "taken": "Esa cuenta de {{name}} ya abre otra cuenta aquí.",
+        "wait": "Demasiados intentos fallidos. Vuelve a intentarlo en unos minutos."
+      }
+    },
+    "setup": {
+      "title": "Crea tu cuenta",
+      "hint": "Es la primera de esta instalación, y es administradora. Las de los demás se agregan desde el panel.",
+      "code": "Código de instalación",
+      "codeHint": "Está en el enlace que dio el instalador, y en SETUP_CODE del archivo .env.",
+      "wrongCode": "Ese no es el código de esta instalación.",
+      "usernameHint": "Lo que escribes para entrar. Letras, dígitos y . _ - @",
+      "name": "Tu nombre",
+      "nameHint": "Opcional. Para que los demás sepan quién eres.",
+      "again": "Contraseña, otra vez",
+      "submit": "Crear cuenta",
+      "creating": "Creando la cuenta…",
+      "problems": {
+        "missing": "Falta algo: solo el nombre es opcional.",
+        "different": "La contraseña no es igual en los dos campos.",
+        "too-short": "La contraseña es muy corta: necesita al menos 12 caracteres.",
+        "same": "Elige otra contraseña.",
+        "has-username": "La contraseña contiene tu usuario. Elige otra.",
+        "repeated": "La contraseña repite los mismos pocos caracteres. Elige otra."
+      }
     },
     "password": {
       "show": "Mostrar",
@@ -61,11 +130,293 @@
     "session": {
       "signedInAs": "Sesión iniciada como",
       "signOut": "Cerrar sesión",
-      "signOutFailed": "No se pudo cerrar la sesión. Revisa la conexión e inténtalo de nuevo."
+      "signOutFailed": "No se pudo cerrar la sesión. Revisa la conexión e inténtalo de nuevo.",
+      "account": "Tu cuenta"
+    },
+    "roles": {
+      "viewer": {
+        "name": "Solo lectura",
+        "does": "Ve alertas, eventos y reglas. No cambia nada."
+      },
+      "analyst": {
+        "name": "Analista",
+        "does": "Además trabaja con alertas, reglas, excepciones y listas de amenazas."
+      },
+      "admin": {
+        "name": "Administrador",
+        "does": "Además decide quién entra y qué se conecta."
+      }
+    },
+    "access": {
+      "needs": {
+        "analyst": "Tu cuenta solo puede mirar. Esto lo hace un analista o un administrador.",
+        "admin": "Esto solo lo hace un administrador."
+      },
+      "pageTitle": "Tu cuenta no abre esta página"
+    },
+    "first": {
+      "password": "Elige tu contraseña",
+      "passwordHint": "La que te dieron era solo para entrar la primera vez.",
+      "secondFactor": "Activa el segundo factor",
+      "secondFactorHint": "Este servidor pide un código de tu teléfono además de la contraseña."
+    },
+    "account": {
+      "title": "Tu cuenta",
+      "description": "Quién eres aquí, cómo entras, dónde está abierta tu cuenta y las claves de tus programas.",
+      "who": "Quién eres",
+      "name": "Nombre",
+      "role": "Qué puedes hacer",
+      "can": {
+        "viewer": "Ves alertas, eventos y reglas, sin cambiar nada.",
+        "analyst": "Ves todo lo de aquí y trabajas con alertas, reglas, excepciones y listas de amenazas.",
+        "admin": "Haces de todo, y decides quién entra y qué se conecta."
+      },
+      "fromConfiguration": "Esta cuenta está en la configuración del servidor, así que nadie puede desactivarla.",
+      "password": {
+        "title": "Contraseña",
+        "current": "Contraseña actual",
+        "temporary": "La contraseña que te dieron",
+        "next": "Contraseña nueva",
+        "nextHint": "Al menos 12 caracteres. Una frase de varias palabras es fácil de recordar y difícil de adivinar.",
+        "again": "Contraseña nueva, otra vez",
+        "submit": "Cambiar contraseña",
+        "done": "Contraseña cambiada. Tus otras sesiones se cerraron.",
+        "inConfiguration": "La contraseña de esta cuenta se cambia en la configuración del servidor, en ADMIN_PASSWORD_HASH.",
+        "wrong": "Esa no es tu contraseña.",
+        "locked": "Demasiadas contraseñas equivocadas. Inténtalo de nuevo en {{minutes}} min.",
+        "problems": {
+          "missing": "Llena los tres campos.",
+          "different": "La contraseña nueva no es igual en los dos campos.",
+          "too-short": "La contraseña nueva es muy corta: necesita al menos 12 caracteres.",
+          "same": "La contraseña nueva es la que ya tienes.",
+          "has-username": "La contraseña nueva contiene tu usuario. Elige otra.",
+          "repeated": "La contraseña nueva repite los mismos pocos caracteres. Elige otra."
+        }
+      },
+      "secondFactor": {
+        "title": "Segundo factor",
+        "state": {
+          "on": "Activo",
+          "off": "Inactivo"
+        },
+        "off": "Con él, quien descubra tu contraseña igual no puede entrar sin tu teléfono.",
+        "on": "Entras con tu contraseña y un código de tu teléfono.",
+        "turnOn": "Activarlo",
+        "otherPhone": "Usar otro teléfono",
+        "newCodes": "Nuevos códigos de recuperación",
+        "turnOff": "Desactivarlo",
+        "codesLeft_one": "Te queda {{count}} código de recuperación.",
+        "codesLeft_other": "Te quedan {{count}} códigos de recuperación.",
+        "required": "Este servidor lo pide, así que no se puede desactivar.",
+        "confirm": "Escribe tu contraseña para seguir.",
+        "confirmBoth": "Escribe tu contraseña y un código para seguir: de la app que tienes ahora, o uno de recuperación.",
+        "yourPassword": "Tu contraseña",
+        "next": "Siguiente",
+        "step": "Paso {{step}} de 3",
+        "scan": "Escanea esto con tu teléfono",
+        "scanHint": "Abre una app de autenticación, como Google Authenticator, Microsoft Authenticator o Aegis, agrega una cuenta y apunta la cámara aquí.",
+        "picture": "Código QR para tu app de autenticación",
+        "manual": "Si no puedes escanearlo, escribe esta clave en la app:",
+        "copyKey": "Copiar la clave",
+        "code": "Código que muestra la app",
+        "wrong": "Ese código no es correcto. Revisa que la hora de tu teléfono sea automática y escribe el que ves ahora.",
+        "keep": "Guarda estos códigos de recuperación",
+        "keepHint": "Si pierdes tu teléfono, cada uno te deja entrar una vez. Guárdalos fuera de esta computadora: en papel o en tu gestor de contraseñas. No se vuelven a mostrar.",
+        "copyCodes": "Copiarlos",
+        "download": "Descargarlos",
+        "fileHead": "Códigos de recuperación de Ámbar para {{username}}. Cada uno sirve una vez.",
+        "kept": "Ya los guardé",
+        "offTitle": "Desactivar el segundo factor",
+        "offHint": "Escribe tu contraseña y un código. Desde entonces bastará la contraseña para entrar.",
+        "offCode": "Código de la app o de recuperación",
+        "turnedOn": "El segundo factor está activo.",
+        "turnedOff": "El segundo factor está inactivo."
+      }
+    },
+    "passkeys": {
+      "title": "Llaves de acceso",
+      "description": "Entra con tu huella, tu cara o el PIN de tu dispositivo, sin contraseña ni código. Una llave de acceso solo funciona en la página verdadera, así que nadie puede robarla con una falsa.",
+      "add": "Agregar una llave de acceso",
+      "name": "Cómo llamarla",
+      "make": "Crearla",
+      "next": "Después tu navegador pide tu huella, tu cara o tu PIN.",
+      "added": "La llave de acceso está lista. Ya puedes entrar con ella.",
+      "since": "Creada el {{date}}.",
+      "used": "Se usó {{when}}.",
+      "neverUsed": "Todavía no se usó.",
+      "synced": "Está en todos tus dispositivos.",
+      "single": "Solo está en el dispositivo donde la creaste.",
+      "elsewhere": "Solo funciona en {{address}}.",
+      "remove": "Quitar",
+      "removeLabel": "Quitar la llave de acceso \"{{name}}\"",
+      "confirmRemove": "Sí, quitarla",
+      "confirmRemoveLabel": "Sí, quitar la llave de acceso \"{{name}}\"",
+      "cannot": {
+        "address": "No hay cuando esta página se abre con una dirección de números: una llave de acceso se crea para un nombre, como siem.empresa.lan.",
+        "browser": "No hay en este navegador, o esta página no está abierta con HTTPS."
+      },
+      "problems": {
+        "cancelled": "No se creó ninguna llave de acceso. Se canceló, pasó demasiado tiempo o el navegador no confía en el certificado de esta página.",
+        "exists": "Este dispositivo ya tiene una llave de acceso de tu cuenta.",
+        "unusable": "Este navegador no pudo crear una llave de acceso aquí."
+      },
+      "passwordEnds": "Con otra contraseña también dejan de funcionar tus llaves de acceso, y hay que agregarlas de nuevo.",
+      "secondFactorEnds": "Al activarlo dejan de funcionar tus llaves de acceso, porque se crearon solo con la contraseña. Agrégalas de nuevo después."
+    },
+    "provider": {
+      "title": "Entrar con {{name}}",
+      "description": "Conecta esta cuenta con la que tienes en {{name}}, y entra con ella en lugar de tu contraseña de aquí.",
+      "linked": "Se abre con {{who}}.",
+      "since": "Conectada el {{date}}.",
+      "connect": "Conectarla",
+      "another": "Conectar otra",
+      "go": "Ir a {{name}}",
+      "end": "Desconectar",
+      "confirmEnd": "Sí, desconectarla"
+    },
+    "sessions": {
+      "title": "Dónde está abierta tu cuenta",
+      "description": "Cada navegador donde entraste y no cerraste la sesión. Cierra lo que no conozcas, y después cambia tu contraseña.",
+      "name": "{{browser}} en {{system}}",
+      "unknown": "Un navegador que no dice cuál es",
+      "since": "Desde el {{since}}.",
+      "sinceFrom": "Desde el {{since}}, con la dirección {{ip}}.",
+      "with": {
+        "passkey": "Con una llave de acceso.",
+        "provider": "Con la cuenta de tu organización."
+      },
+      "lastSeen": "Se usó {{when}}.",
+      "current": "Esta",
+      "end": "Cerrarla",
+      "endLabel": "Cerrar {{name}}, abierta desde el {{since}}",
+      "endOthers": "Cerrar todas menos esta"
+    },
+    "keys": {
+      "title": "Claves para programas",
+      "description": "Un programa tuyo le pregunta a Ámbar con una clave en lugar de tu contraseña. Nunca hace más de lo que tú puedes, y siempre caduca.",
+      "everybody": "De quién son los programas que le piden algo a Ámbar, y con qué. Cada persona crea las suyas en su cuenta.",
+      "new": "Nueva clave",
+      "newTitle": "Una clave nueva",
+      "name": "Para qué es",
+      "nameHint": "Por ejemplo \"informe semanal\". El registro de auditoría la nombra en cada cosa que el programa cambie.",
+      "owner": "De quién",
+      "can": "Qué puede hacer",
+      "roles": {
+        "viewer": {
+          "name": "Leer",
+          "does": "Alertas, eventos, casos y reglas, sin cambiar nada."
+        },
+        "analyst": {
+          "name": "Leer y cambiar",
+          "does": "También alertas, casos, reglas y excepciones, en tu nombre."
+        }
+      },
+      "days": "Cuánto dura",
+      "lasts_one": "{{count}} día",
+      "lasts_other": "{{count}} días",
+      "passwordHint": "Para que nadie cree una en un navegador que dejaste abierto.",
+      "missing": "Primero llena todo.",
+      "make": "Crear la clave",
+      "madeTitle": "La clave \"{{name}}\" está lista",
+      "madeOnce": "Cópiala ahora y dásela a tu programa. No se guarda, y no se vuelve a mostrar.",
+      "secret": "Clave nueva",
+      "copy": "Copiar la clave",
+      "copied": "Ya la copié",
+      "example": "Así la usa un programa:",
+      "until": "Hasta el {{date}}",
+      "ended": {
+        "revoked": "Terminada",
+        "expired": "Ya pasaron sus días",
+        "password": "Terminó con el cambio de contraseña",
+        "disabled": "Su cuenta está desactivada"
+      },
+      "never": "Nunca",
+      "end": "Terminarla",
+      "endLabel": "Terminar la clave \"{{name}}\"",
+      "confirmEnd": "Sí, terminarla",
+      "confirmEndLabel": "Sí, terminar la clave \"{{name}}\"",
+      "empty": {
+        "own": "Ningún programa tuyo tiene una clave",
+        "everybody": "Nadie tiene una clave"
+      },
+      "emptyHint": {
+        "own": "Crea una para cada programa, así puedes terminarlas una por una.",
+        "everybody": "Para enviar logs no hace falta una: para eso están los tokens."
+      },
+      "loading": "Cargando las claves…",
+      "passwordEnds": "Con otra contraseña también dejan de funcionar tus claves para programas, y hay que crearlas de nuevo.",
+      "secondFactorEnds": "Al activarlo dejan de funcionar tus claves para programas, porque se crearon solo con la contraseña."
+    },
+    "accounts": {
+      "title": "Cuentas",
+      "description": "Quién puede entrar y qué puede hacer cada persona.",
+      "add": "Agregar cuenta",
+      "loading": "Cargando las cuentas…",
+      "person": "Persona",
+      "role": "Rol",
+      "secondFactor": "Segundo factor",
+      "lastSignIn": "Última entrada",
+      "never": "Nunca",
+      "state": "Estado",
+      "active": "Activa",
+      "temporary": "Contraseña temporal",
+      "temporaryUntil": "La contraseña temporal sirve hasta el {{date}}.",
+      "expired": "La contraseña temporal venció",
+      "disabled": "Desactivada",
+      "you": "Tú",
+      "new": {
+        "title": "Agregar una cuenta",
+        "username": "Usuario",
+        "usernameHint": "Lo que esta persona escribe para entrar. Letras, dígitos y . _ - @",
+        "usernameInvalid": "El usuario necesita de 1 a 64 letras, dígitos o . _ - @, y empieza con una letra o un dígito.",
+        "name": "Nombre de la persona",
+        "nameHint": "Opcional. Para que los demás sepan quién es.",
+        "role": "¿Qué puede hacer esta persona?",
+        "submit": "Agregar cuenta",
+        "cancel": "Cancelar"
+      },
+      "password": {
+        "created": "{{username}} ya tiene cuenta",
+        "reset": "{{username}} tiene una contraseña nueva",
+        "give": "Dale esta contraseña a {{username}} en persona o por teléfono. Solo se muestra ahora, dura una semana y hay que cambiarla al entrar por primera vez.",
+        "label": "Contraseña temporal",
+        "copy": "Copiar contraseña",
+        "done": "Listo"
+      },
+      "edit": {
+        "eyebrow": "Cuenta",
+        "role": "¿Qué puede hacer {{username}}?",
+        "saved": "Cambiado. Vale desde ahora.",
+        "reset": "Dar una contraseña nueva",
+        "resetHint": "Para quien olvidó la suya. La que tiene deja de servir y sus sesiones se cierran.",
+        "secondFactorOff": "Desactivar el segundo factor",
+        "secondFactorHint": "Para quien perdió el teléfono y los códigos de recuperación. Habla antes con esa persona: pedir esto es un truco común para entrar como otro.",
+        "disable": "Desactivar la cuenta",
+        "disableHint": "{{username}} ya no puede entrar y sus sesiones se cierran. Lo que hizo queda en el registro de auditoría.",
+        "enable": "Activar la cuenta",
+        "enableHint": "{{username}} puede entrar otra vez con la contraseña que tenía.",
+        "confirm": "Sí, hacerlo",
+        "cancel": "Cancelar",
+        "own": "No puedes cambiar el rol de tu propia cuenta ni desactivarla: lo hace otro administrador.",
+        "configuration": "Es la cuenta de ADMIN_USERNAME. Siempre es administrador, para que nadie se quede fuera, y su contraseña está en la configuración.",
+        "createdOn": "Creada el {{date}}",
+        "createdOnBy": "Creada el {{date}} por {{by}}"
+      },
+      "conflicts": {
+        "username-taken": "Otra cuenta tiene ese usuario.",
+        "too-many": "Hay 200 cuentas y no puede haber más.",
+        "own-account": "Esto se lo hace a tu cuenta otro administrador.",
+        "configuration": "Esa cuenta se cambia en la configuración del servidor.",
+        "second-factor-required": "Este servidor pide un segundo factor.",
+        "last-administrator": "Nadie más podría entrar como administrador.",
+        "too-many-keys": "Hay 10 claves que funcionan y no puede haber más. Termina una primero.",
+        "too-many-passkeys": "Hay 10 llaves de acceso, y no puede haber más. Quita una primero.",
+        "passkey-taken": "Esa llave de acceso ya es de una cuenta."
+      }
     },
     "security": {
       "title": "Seguridad",
-      "description": "Tokens para los agentes que envían logs y el registro de lo que hicieron los analistas."
+      "description": "Tokens para los agentes que envían logs, claves para programas y el registro de lo que hizo cada persona."
     },
     "tokens": {
       "title": "Tokens de ingesta",
@@ -105,15 +456,17 @@
       "loading": "Cargando tokens…",
       "createTitle": "Crear un token de ingesta",
       "lastUsedOn": "Último uso:",
+      "find": "Buscar un token",
       "revoked": "Revocado"
     },
     "audit": {
       "title": "Registro de auditoría",
-      "description": "Inicios de sesión, triage, cambios de reglas, tokens y hosts, cargas, descargas y búsquedas guardadas, del más reciente al más antiguo.",
+      "description": "Inicios de sesión, cuentas, triage, cambios de reglas, tokens y hosts, cargas, descargas y búsquedas guardadas, del más reciente al más antiguo.",
       "filter": "Acción",
       "empty": "Sin entradas",
       "at": "Cuándo",
       "actor": "Quién",
+      "withKey": "con la clave {{key}}",
       "action": "Acción",
       "target": "Objetivo",
       "ip": "Dirección IP",
@@ -123,6 +476,35 @@
         "auth_login_failed": "Inicio de sesión fallido",
         "auth_lockout": "Bloqueo temporal",
         "auth_logout": "Cierre de sesión",
+        "auth_password": "Contraseña cambiada",
+        "auth_second_factor_on": "Segundo factor activado",
+        "auth_second_factor_off": "Segundo factor desactivado",
+        "auth_recovery_codes": "Códigos de recuperación nuevos",
+        "auth_passkey_add": "Llave de acceso agregada",
+        "auth_passkey_remove": "Llave de acceso quitada",
+        "auth_provider_link": "Cuenta conectada con el proveedor",
+        "auth_provider_unlink": "Cuenta desconectada del proveedor",
+        "auth_sessions_end": "Sesiones propias cerradas desde otro lugar",
+        "account_create": "Cuenta agregada",
+        "account_update": "Cuenta cambiada",
+        "account_password": "Contraseña temporal dada",
+        "account_second_factor_off": "Segundo factor de otra cuenta desactivado",
+        "case_open": "Caso abierto",
+        "case_update": "Caso cambiado",
+        "case_comment": "Comentario en un caso",
+        "case_close": "Caso cerrado",
+        "case_reopen": "Caso abierto de nuevo",
+        "case_evidence": "Evidencia de un caso descargada",
+        "case_summary": "Resumen de un caso pedido a una IA",
+        "case_task": "Tarea de un caso",
+        "action_create": "Acción agregada",
+        "action_update": "Acción cambiada",
+        "action_delete": "Acción borrada",
+        "action_test": "Prueba de una acción",
+        "action_ask": "Acción pedida",
+        "action_approve": "Acción aprobada",
+        "action_reject": "Acción rechazada",
+        "action_run": "Resultado de una acción",
         "alert_triage": "Alerta clasificada",
         "alert_bulk_triage": "Alertas clasificadas en lote",
         "rule_update": "Regla modificada",
@@ -131,12 +513,18 @@
         "rule_delete": "Regla borrada",
         "token_create": "Token creado",
         "token_revoke": "Token revocado",
+        "key_create": "Clave para un programa creada",
+        "key_revoke": "Clave para un programa terminada",
         "ingest_upload": "Archivo cargado",
         "host_create": "Host agregado",
         "host_update": "Host modificado",
         "connector_create": "Conector agregado",
         "connector_update": "Conector modificado",
         "connector_delete": "Conector eliminado",
+        "destination_create": "Destino de notificaciones agregado",
+        "destination_update": "Destino de notificaciones cambiado",
+        "destination_delete": "Destino de notificaciones borrado",
+        "destination_test": "Prueba de un destino",
         "events_expire": "Día de eventos eliminado",
         "events_export": "Eventos descargados",
         "events_restore": "Días archivados pedidos",
@@ -147,10 +535,46 @@
         "hunt_stop": "Búsqueda de una regla detenida",
         "exception_create": "Excepción creada",
         "exception_update": "Excepción modificada",
-        "exception_end": "Excepción terminada"
+        "exception_end": "Excepción terminada",
+        "entity_update": "Inventario cambiado",
+        "entity_import": "Inventario cargado de un archivo",
+        "indicators_create": "Lista de amenazas agregada",
+        "indicators_update": "Lista de amenazas cambiada",
+        "indicators_import": "Archivo cargado en una lista de amenazas",
+        "indicators_delete": "Lista de amenazas eliminada",
+        "audit_accept": "Cambios del registro anotados",
+        "secret_change": "Clave del servidor cambiada"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
+    },
+    "records": {
+      "fine": "Nadie cambió nada desde que se escribió",
+      "fineText_one": "{{entries}} entrada, con las del historial de los casos. Lleva un sello desde el {{since}}. Se revisan todas cada día; la última vez, {{time}}.",
+      "fineText_other": "{{entries}} entradas, con las del historial de los casos. Cada una lleva un sello desde el {{since}}. Se revisan todas cada día; la última vez, {{time}}.",
+      "never": "Todavía no se revisó si alguien lo cambió",
+      "look": "Revisar ahora",
+      "again": "Revisar otra vez",
+      "wrong_one": "Hay {{count}} cosa que no está como Ámbar la escribió",
+      "wrong_other": "Hay {{count}} cosas que no están como Ámbar las escribió",
+      "wrongText": "Desde el panel nadie puede cambiar una entrada: alguien lo hizo en la base de datos. Antes de nada guarda una copia de la base de datos, y compárala con una de antes, que todavía dice lo que decían.",
+      "otherSecret": "Las primeras entradas no encajan y todas las demás sí. Puede que SESSION_SECRET sea otro desde entonces: si tienes el de antes, ponlo en SESSION_SECRET_PREVIOUS y reinicia Ámbar. Si nadie lo cambió, alguien cambió todas esas entradas.",
+      "changed": "La entrada del {{time}} ya no dice lo que decía",
+      "unchecked": "La entrada del {{time}} viene después de una que falta, y no se puede saber si dice lo que decía",
+      "saysNow": "Ahora dice:",
+      "added": "La entrada del {{time}} no la escribió Ámbar, o la escribió una versión que no ponía sellos",
+      "missing_one": "Falta {{count}} entrada de alrededor del {{time}}",
+      "missing_other": "Faltan {{count}} entradas de alrededor del {{time}}",
+      "cut": "Faltan las últimas entradas que había el {{time}}",
+      "noTime": "una fecha que no se puede leer",
+      "ofCase": "Del historial de un caso",
+      "more_one": "Y {{count}} más.",
+      "more_other": "Y {{count}} más.",
+      "accept": "Ya sé por qué",
+      "reason": "Por qué es así",
+      "reasonHint": "Queda en el registro con tu nombre, y Ámbar no vuelve a avisar de esto. Si algo más cambia, avisa.",
+      "note": "Dejarlo anotado",
+      "cancel": "Cancelar"
     }
   },
   "language": {
@@ -164,10 +588,176 @@
     "light": "Claro"
   },
   "health": {
-    "checking": "Verificando la API…",
-    "ok": "API en línea",
-    "degraded": "Base de datos inaccesible",
-    "unreachable": "API inaccesible"
+    "title": "Estado",
+    "description": "Si Ámbar funciona: lo que recibe, lo que tarda y el espacio que le queda.",
+    "loading": "Viendo cómo está Ámbar…",
+    "server": {
+      "checking": "Verificando el servidor…",
+      "unreachable": "El servidor no responde",
+      "degraded": "La base de datos no responde",
+      "unknown": "El servidor no dice cómo está"
+    },
+    "fine": "Todo funciona",
+    "fineHint": "Ámbar se revisa solo cada minuto. Lo que va mal se dice aquí, y si dura también sale una alerta.",
+    "empty": "Funciona, y todavía no le llega nada",
+    "emptyHint": "Hasta que envíe la primera máquina no hay nada que vigilar.",
+    "wrong_one": "{{count}} cosa por revisar",
+    "wrong_other": "{{count}} cosas por revisar",
+    "andMore_one": "{{problem}} y {{count}} más",
+    "andMore_other": "{{problem}} y {{count}} más",
+    "about": "Versión {{version}}. Encendido hace {{time}}, con {{memory}} de memoria.",
+    "see": "Ver qué es",
+    "moreHosts_one": "y {{count}} más",
+    "moreHosts_other": "y {{count}} más",
+    "short": {
+      "records_changed": "Registro cambiado",
+      "alerts_held": "Alertas sin guardar",
+      "disk_full": "El disco está lleno",
+      "disk_low": "Queda poco disco",
+      "token_spent": "Un token envió demasiado",
+      "ingest_busy": "Llega más de lo que cabe",
+      "lines_unread": "Líneas que no se leen",
+      "hosts_silent_one": "{{count}} host sin datos",
+      "hosts_silent_other": "{{count}} hosts sin datos",
+      "hosts_late": "Eventos con otra hora",
+      "connectors_failing_one": "{{count}} conector falla",
+      "connectors_failing_other": "{{count}} conectores fallan",
+      "notices_stuck": "Notificaciones sin salir",
+      "archive_stuck": "El archivo no funciona",
+      "copies_failing": "Sin copia buena",
+      "empty": "Todavía no llega nada"
+    },
+    "problems": {
+      "records_changed": {
+        "title": "Alguien cambió el registro de auditoría",
+        "text_one": "Hay {{count}} cosa en el registro, o en el historial de los casos, que no está como Ámbar la escribió. Solo se puede hacer con acceso a la base de datos.",
+        "text_other": "Hay {{count}} cosas en el registro, o en el historial de los casos, que no están como Ámbar las escribió. Solo se puede hacer con acceso a la base de datos.",
+        "action": "Ver qué cambió"
+      },
+      "alerts_held": {
+        "title_one": "{{count}} alerta espera para guardarse",
+        "title_other": "{{count}} alertas esperan para guardarse",
+        "text_one": "La base de datos no la acepta. Espera en la memoria del servidor y se guarda sola en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio.",
+        "text_other": "La base de datos no las acepta. Esperan en la memoria del servidor y se guardan solas en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio."
+      },
+      "disk_full": {
+        "title": "Ámbar ya no recibe eventos, porque el disco está lleno",
+        "text": "Lo que queda es para que la base de datos no se detenga. Los que envían guardan lo que tienen y vuelven a intentarlo, mientras les quepa. Guarda menos días de eventos o usa un disco más grande."
+      },
+      "disk_low": {
+        "title": "Queda poco espacio en el disco",
+        "room": "Quedan {{free}} de {{total}}.",
+        "roomDays_zero": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena hoy.",
+        "roomDays_one": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena en {{count}} día.",
+        "roomDays_other": "Quedan {{free}} de {{total}}, y al ritmo de esta semana se llena en {{count}} días.",
+        "text": "Cuando se llena ya no se guarda ningún evento ni sale ninguna alerta. Guarda menos días de eventos o usa un disco más grande."
+      },
+      "token_spent": {
+        "title_one": "Un token trajo todo lo que puede en un día",
+        "title_other": "{{count}} tokens trajeron todo lo que pueden en un día",
+        "text": "Ámbar no recibe nada más de {{names}} hasta que termine el día, en UTC. Puede que esa máquina envíe mucho más de lo normal, también porque alguien quiere llenar el disco o esconderse entre el ruido. Si es lo que envía siempre, INGEST_TOKEN_GB_PER_DAY le da más."
+      },
+      "ingest_busy": {
+        "title": "Llega más de lo que puede recibir",
+        "text_one": "En los últimos diez minutos les dijo {{count}} vez a los que envían que esperen. Guardan lo que no pudieron enviar, así que las alertas llegan tarde.",
+        "text_other": "En los últimos diez minutos les dijo {{count}} veces a los que envían que esperen. Guardan lo que no pudieron enviar, así que las alertas llegan tarde.",
+        "action": "Ver cuánto envía cada host"
+      },
+      "lines_unread": {
+        "title": "Hay líneas que no puede leer",
+        "text": "No hay eventos de ellas, así que ninguna regla las ve. El formato del log pudo cambiar con una actualización, o el token puede no ser para ese host.",
+        "lines": "{{unread}} de {{lines}} líneas en la última hora",
+        "action": "Ver los hosts"
+      },
+      "hosts_silent": {
+        "title_one": "{{count}} host dejó de enviar",
+        "title_other": "{{count}} hosts dejaron de enviar",
+        "text_one": "Puede estar apagado o sin red, o alguien pudo detener lo que envía sus logs. Si es de los que van y vienen, quítale el límite.",
+        "text_other": "Pueden estar apagados o sin red, o alguien pudo detener lo que envía sus logs. A los que van y vienen quítales el límite.",
+        "action": "Ver los hosts"
+      },
+      "hosts_late": {
+        "title": "Hay eventos que dicen otra hora",
+        "text": "Un host que está enviando lo que guardó se pone al día solo. Si la diferencia no cambia, su reloj o su zona horaria están mal, y las reglas que juntan lo que dicen varias máquinas no coinciden.",
+        "late": "{{time}} tarde",
+        "early": "{{time}} en el futuro",
+        "action": "Ver los hosts"
+      },
+      "connectors_failing": {
+        "title_one": "{{count}} conector no puede leer su fuente",
+        "title_other": "{{count}} conectores no pueden leer su fuente",
+        "text": "No llega nada de {{names}}.",
+        "action": "Ver los conectores"
+      },
+      "notices_stuck": {
+        "title": "Hay notificaciones que no salen",
+        "text": "No se puede avisar en {{names}}. Lo que espera sale cuando vuelva a funcionar.",
+        "action": "Ver las notificaciones"
+      },
+      "archive_stuck": {
+        "title": "El archivo de eventos no funciona",
+        "text": "Desde hace {{time}} no puede escribir los días que deben salir de la base de datos, así que la base crece.",
+        "action": "Ver el archivo"
+      },
+      "copies_failing": {
+        "title": "La última copia de la base de datos no es buena",
+        "titleNone": "No hay copia del último día",
+        "folder": "No se pudo escribir en la carpeta de las copias. Puede estar llena, o no estar.",
+        "moved": "Las copias de antes no están en su carpeta. Puede que su disco no esté montado.",
+        "dump": "No se pudo leer la base de datos entera.",
+        "damaged": "Un archivo de las copias ya no es como se escribió. Puede que su disco esté fallando.",
+        "trial": "Se tomó, y no se pudo traer de vuelta.",
+        "none": "Lo que las toma puede estar detenido.",
+        "good": "La última buena es de {{time}}. Si esta máquina se rompe, lo que llegó desde entonces se va con ella.",
+        "noGood": "No hay ninguna buena. Si esta máquina se rompe, se va todo con ella.",
+        "action": "Cómo funcionan las copias"
+      }
+    },
+    "figures": {
+      "label": "Lo que recibe y lo que necesita",
+      "arriving": "Eventos por minuto",
+      "arrivingHint_one": "{{number}} evento en las últimas 24 horas.",
+      "arrivingHint_other": "{{number}} eventos en las últimas 24 horas.",
+      "lost_one": "{{number}} línea no se pudo leer.",
+      "lost_other": "{{number}} líneas no se pudieron leer.",
+      "delay": "Tardan en revisarse",
+      "delayNone": "No llegó nada en los últimos cinco minutos.",
+      "delayWindow": "Hasta {{time}} son a propósito: espera a los que envían más lento, para verlo todo en orden.",
+      "busyLittle": "Trabaja menos del 1% del tiempo; el resto espera a que llegue algo.",
+      "busy": "Trabaja el {{percent}}% del tiempo; el resto espera a que llegue algo.",
+      "busyMuch": "Trabaja el {{percent}}% del tiempo: está cerca de lo que puede.",
+      "database": "Base de datos",
+      "grows": "Crece {{size}} al día.",
+      "shrinks": "No crece.",
+      "growsUnknown": "En un día se sabrá cuánto crece.",
+      "keepDays_one": "Guarda {{count}} día.",
+      "keepDays_other": "Guarda {{count}} días.",
+      "keepBytes": "Guarda hasta {{size}}.",
+      "keepBoth_one": "Guarda {{count}} día, o hasta {{size}}.",
+      "keepBoth_other": "Guarda {{count}} días, o hasta {{size}}.",
+      "keepAll": "Guarda todo.",
+      "disk": "Espacio libre en el disco",
+      "diskOf": "De {{total}}.",
+      "diskDays_zero": "De {{total}}. Al ritmo de esta semana alcanza para menos de un día.",
+      "diskDays_one": "De {{total}}. Al ritmo de esta semana alcanza para {{count}} día.",
+      "diskDays_other": "De {{total}}. Al ritmo de esta semana alcanza para {{count}} días.",
+      "diskLong": "De {{total}}. Al ritmo de esta semana alcanza para más de un año.",
+      "diskFine": "De {{total}}. A este ritmo no se llena.",
+      "diskUnknown": "No se sabe",
+      "copy": "Última copia",
+      "copyTried": "Se trajo de vuelta para ver que es buena.",
+      "copyAll": "Entre todas ocupan {{size}}.",
+      "copyNone": "Ámbar no sabe de ninguna. Si esta máquina se rompe, se va todo con ella.",
+      "copyGuide": "Cómo tomarlas"
+    },
+    "charts": {
+      "events": "Eventos cada 10 minutos",
+      "delay": "Lo que más tardó uno",
+      "last24h": "Últimas 24 horas",
+      "size": "Tamaño de la base de datos",
+      "last30d": "Últimos 30 días",
+      "sizeSoon": "Se dibuja desde mañana: hacen falta dos días."
+    }
   },
   "live": {
     "status": {
@@ -200,6 +790,9 @@
     "loadMore": "Cargar más",
     "shown": "Mostrando {{value}}",
     "endOfList": "Fin de la lista",
+    "found_one": "{{count}} encontrado",
+    "found_other": "{{count}} encontrados",
+    "nothingFound": "Nada de aquí tiene «{{text}}»",
     "newTab": "(se abre en una pestaña nueva)",
     "none": "Ninguno",
     "noneFeminine": "Ninguna",
@@ -214,9 +807,17 @@
         "title": "El servidor tuvo un problema",
         "action": "Suele ser pasajero: vuelve a intentarlo en un momento. Si sigue fallando, revisa los registros del servidor."
       },
+      "database": {
+        "title": "La base de datos no responde",
+        "action": "Mientras tanto, los que envían guardan sus eventos. Mira si la base está encendida y si su disco tiene espacio, y vuelve a intentarlo en {{seconds}} segundos."
+      },
       "rateLimited": {
         "title": "Demasiadas solicitudes",
         "action": "Espera {{seconds}} segundos y vuelve a intentarlo."
+      },
+      "notAllowed": {
+        "title": "Tu cuenta no puede hacer esto",
+        "action": "Puede que su rol haya cambiado. Si lo necesitas, pídeselo a un administrador."
       },
       "notFound": {
         "title": "No encontrado",
@@ -337,6 +938,10 @@
     "m365": {
       "name": "Microsoft 365",
       "what": "Inicios de sesión y cambios en las cuentas de la organización."
+    },
+    "threat_lists": {
+      "name": "Listas de amenazas",
+      "what": "Direcciones, nombres y archivos que otros encontraron en ataques. Trae una desde un archivo."
     }
   },
   "outcomes": {
@@ -376,6 +981,22 @@
     "alerts": {
       "title": "Alertas",
       "description": "La más reciente primero. Elige una para ver su resumen al lado."
+    },
+    "risk": {
+      "title": "Riesgo",
+      "description": "Qué host, usuario o dirección mirar primero: los que más puntos juntan con sus alertas abiertas."
+    },
+    "threats": {
+      "title": "Listas de amenazas",
+      "description": "Direcciones, nombres y archivos que alguien considera peligrosos. Cada evento se compara con ellos al llegar."
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "description": "Dónde avisa Ámbar de las alertas y los casos nuevos, y cuándo."
+    },
+    "actions": {
+      "title": "Acciones",
+      "description": "Lo que otros programas pueden hacer por un caso, cuando una persona lo aprueba."
     },
     "events": {
       "title": "Eventos",
@@ -479,7 +1100,49 @@
     "noHosts": "Ningún host envía eventos todavía.",
     "addHost": "Agregar un host",
     "noSources": "Ninguna fuente todavía",
-    "silentSince": "Sin datos desde {{time}}"
+    "silentSince": "Sin datos desde {{time}}",
+    "steps": {
+      "title": "Primeros pasos",
+      "hint": "Ámbar funciona, y todavía no le llega nada que vigilar. Empieza por el primero.",
+      "waiting": "Todavía no llega nada",
+      "waitingHint": "Un administrador tiene que conectar la primera máquina. Cuando envíe algo, lo verás aquí.",
+      "done": "Hecho",
+      "toDo": "Falta",
+      "host": {
+        "title": "Conecta una máquina",
+        "text": "Un servidor Linux o un equipo Windows. Ámbar te da la configuración lista, y en un minuto llega lo primero.",
+        "action": "Agregar un host",
+        "short": "Conectar una máquina"
+      },
+      "notices": {
+        "title": "Elige dónde avisarte",
+        "text": "Por correo, Slack, Teams, Telegram u otro programa. Sin esto, solo te enteras de una alerta si abres el panel.",
+        "action": "Agregar un destino",
+        "short": "Elegir dónde avisarte"
+      },
+      "secondFactor": {
+        "title": "Protege tu cuenta con un segundo factor",
+        "text": "Un código de tu teléfono además de la contraseña. Desde aquí se ve toda tu red, así que vale la pena.",
+        "action": "Activarlo",
+        "short": "Activar tu segundo factor"
+      },
+      "people": {
+        "title": "Da una cuenta a cada persona",
+        "text": "Así queda escrito quién hizo cada cosa, y cada uno cambia solo lo que le toca.",
+        "action": "Agregar una cuenta",
+        "short": "Dar una cuenta a cada persona"
+      },
+      "retention": {
+        "title": "Decide cuántos días guardar",
+        "text": "Sin un límite, el disco se llena. Se escribe en EVENT_RETENTION_DAYS, en el archivo .env del servidor.",
+        "short": "Poner un límite en EVENT_RETENTION_DAYS"
+      },
+      "demo": "¿Quieres verlo lleno antes de conectar nada?",
+      "demoLink": "Abre la demo, con datos inventados",
+      "left_one": "Falta un paso",
+      "left_other": "Faltan {{count}} pasos",
+      "hide": "Ocultar"
+    }
   },
   "alerts": {
     "filters": {
@@ -666,13 +1329,492 @@
     "monitor": {
       "title": "Monitor",
       "missing": "Este monitor ya no forma parte de Ámbar; la atribución de abajo se guardó con la alerta.",
-      "noEvents": "Un monitor levantó esta alerta porque algo dejó de pasar, así que no hay eventos que mostrar.",
+      "noEvents": "Esta alerta la levantó un monitor. Mira a Ámbar y a los que le envían, y no lo que dicen, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
       "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal.",
       "archiveLink": "Abrir la página de eventos",
-      "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos."
+      "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos.",
+      "notificationsLink": "Abrir la página de notificaciones",
+      "notificationsHint": "La página de notificaciones dice cuál falla y por qué, y ahí se puede probar.",
+      "healthLink": "Abrir la página Estado",
+      "healthHint": "La página Estado dice qué va mal ahora y qué hacer."
     },
     "timesIn": "{{times}} en {{span}}"
+  },
+  "cases": {
+    "title": "Casos",
+    "one": "Caso",
+    "description": "Alertas que van juntas, con alguien a cargo y lo que se hizo.",
+    "numbered": "Caso {{number}}: {{title}}",
+    "loading": "Cargando los casos…",
+    "loadingOne": "Cargando el caso…",
+    "notFound": "No hay ningún caso así",
+    "search": "Buscar por título o número",
+    "owner": "A cargo",
+    "nobody": "Nadie todavía",
+    "me": "Yo",
+    "personMe": "{{name}} (tú)",
+    "cancel": "Cancelar",
+    "failed": "No se pudo cambiar el caso",
+    "openedBy": "Abierto por {{by}}, {{date}}",
+    "about": "De quién se trata",
+    "more_one": "y {{count}} más",
+    "more_other": "y {{count}} más",
+    "alerts_one": "{{value}} alerta",
+    "alerts_other": "{{value}} alertas",
+    "states": {
+      "open": "Abierto",
+      "closed": "Cerrado"
+    },
+    "shown": {
+      "open": "Abiertos",
+      "closed": "Cerrados",
+      "all": "Todos"
+    },
+    "owners": {
+      "all": "De cualquiera",
+      "me": "Míos",
+      "nobody": "Sin nadie a cargo"
+    },
+    "table": {
+      "number": "N.º",
+      "title": "Caso",
+      "level": "Nivel",
+      "alerts": "Alertas",
+      "state": "Estado",
+      "opened": "Abierto",
+      "updated": "Último cambio"
+    },
+    "times": {
+      "label": "Cuántos hay y cuánto toman",
+      "open_one": "abierto",
+      "open_other": "abiertos",
+      "withoutOwner": "sin nadie a cargo",
+      "toOpen": "hasta que alguien se hace cargo",
+      "toClose": "hasta que se cierra",
+      "hint_one": "Desde la primera alerta, para la mitad de los casos del último día.",
+      "hint_other": "Desde la primera alerta, para la mitad de los casos de los últimos {{count}} días."
+    },
+    "empty": {
+      "open": "No hay casos abiertos",
+      "hint": "Abre uno desde una alerta que alguien tenga que investigar, con las demás que van con ella.",
+      "closed": "Todavía no se ha cerrado ningún caso",
+      "found": "No hay ningún caso así"
+    },
+    "pick": {
+      "all_one": "Esta",
+      "all_other": "Las {{count}}",
+      "one": "Elegir {{title}}"
+    },
+    "open": {
+      "title": "Abrir un caso",
+      "name": "¿De qué se trata?",
+      "nameHint": "Una línea que los demás entiendan sin abrirlo.",
+      "with_one": "Con esta alerta",
+      "with_other": "Con estas {{count}} alertas",
+      "submit": "Abrir el caso",
+      "submitWith_one": "Abrir con {{count}} alerta",
+      "submitWith_other": "Abrir con {{count}} alertas",
+      "invalid": "Escribe de qué se trata el caso, en una línea.",
+      "done": "El caso {{number}} está abierto"
+    },
+    "rename": {
+      "title": "Cambiar el título",
+      "save": "Guardar"
+    },
+    "near": {
+      "title": "Podrían ir con él",
+      "hint": "Alertas abiertas que no están en ningún caso, sobre el mismo host, usuario o dirección, con un día de diferencia como mucho.",
+      "add": "Traerlas",
+      "addSome_one": "Traer {{count}} alerta",
+      "addSome_other": "Traer {{count}} alertas"
+    },
+    "ofAlert": {
+      "title": "¿Necesita más que un vistazo?",
+      "in": "En el caso {{number}}",
+      "none": "Un caso tiene a alguien a cargo y guarda lo que se hizo.",
+      "near_one": "Hay {{count}} alerta abierta más sobre lo mismo. Un caso las junta.",
+      "near_other": "Hay {{count}} alertas abiertas más sobre lo mismo. Un caso las junta.",
+      "cases": "Casos abiertos sobre lo mismo",
+      "add": "Agregarla",
+      "addTo": "Agregarla al caso {{number}}",
+      "added": "Ya está en el caso {{number}}"
+    },
+    "timeline": {
+      "title": "Qué pasó y qué se hizo",
+      "more_one": "Mostrar {{count}} alerta más",
+      "more_other": "Mostrar {{count}} alertas más",
+      "remove": "Sacar «{{title}}» del caso",
+      "removeShort": "Sacar del caso",
+      "removed": "La alerta ya no está en el caso"
+    },
+    "did": {
+      "opened": "{{by}} abrió el caso",
+      "openedWith_one": "{{by}} abrió el caso con {{count}} alerta",
+      "openedWith_other": "{{by}} abrió el caso con {{count}} alertas",
+      "comment": "{{by}} escribió",
+      "added_one": "{{by}} trajo {{count}} alerta",
+      "added_other": "{{by}} trajo {{count}} alertas",
+      "removed_one": "{{by}} sacó {{count}} alerta",
+      "removed_other": "{{by}} sacó {{count}} alertas",
+      "took": "{{by}} quedó a cargo",
+      "gave": "{{by}} dejó a {{to}} a cargo",
+      "left": "{{by}} lo dejó sin nadie a cargo",
+      "title": "{{by}} cambió el título a «{{title}}»",
+      "closed": "{{by}} lo cerró: {{resolution}}",
+      "closedAlerts_one": "Con él se cerró la alerta que seguía abierta.",
+      "closedAlerts_other": "Con él se cerraron {{count}} alertas que seguían abiertas.",
+      "reopened": "{{by}} lo abrió de nuevo",
+      "tasks_one": "{{by}} agregó una tarea",
+      "tasks_other": "{{by}} agregó {{count}} tareas",
+      "taskDone": "{{by}} hizo una tarea",
+      "taskSkipped": "{{by}} dejó una tarea: no hace falta",
+      "taskOpen": "{{by}} volvió a abrir una tarea",
+      "asked": "{{by}} pidió «{{action}}» para {{target}}",
+      "approved": "{{by}} aprobó «{{action}}» para {{target}}",
+      "rejected": "{{by}} dijo que no a «{{action}}» para {{target}}",
+      "ranDone": "Se hizo «{{action}}» para {{target}}",
+      "ranFailed": "No se hizo «{{action}}» para {{target}}",
+      "ranExpired": "Nadie aprobó a tiempo «{{action}}» para {{target}}",
+      "summary": "Una IA ({{model}}) escribió este resumen. Lo pidió {{by}}",
+      "unknown": "{{by}} hizo algo que esta versión no sabe mostrar"
+    },
+    "summary": {
+      "ask": "Pedir un resumen",
+      "title": "Pedir un resumen a una IA",
+      "what": "Escribe qué pasó en el caso y qué se hizo, en pocas frases, para quien no es especialista.",
+      "inside": "Lo escribe {{model}}, en {{host}}. Está en tu propia red, así que nada sale de ella.",
+      "outside": "Lo escribe {{model}}, en {{host}}. Está fuera de tu red.",
+      "written": "Enviar también lo que escribieron las personas",
+      "writtenHint": "El título, los comentarios, las notas, los motivos y lo que dicen tus propias reglas. Un nombre que ninguna alerta tiene no se tapa ahí: léelo antes.",
+      "loading": "Preparando lo que se enviaría…",
+      "sent": "Esto es todo lo que se envía",
+      "labels_one": "{{count}} nombre tiene una etiqueta en su lugar. En lo que vuelve se pone de nuevo.",
+      "labels_other": "{{count}} nombres tienen una etiqueta en su lugar. En lo que vuelve se ponen de nuevo.",
+      "instructions": "Lo que se le dice a la IA que haga",
+      "send": "Enviar y pedirlo",
+      "waiting": "Escribiendo, un minuto como mucho…",
+      "done": "El resumen ya está en el caso",
+      "check": "Una IA puede equivocarse. Compáralo con lo de arriba antes de usarlo.",
+      "answer": "Respondió {{status}}.",
+      "errors": {
+        "unreachable": "{{host}} no respondió a tiempo. El caso está como estaba.",
+        "certificate": "El certificado de {{host}} no es válido, así que no se envió nada.",
+        "refused": "{{host}} no aceptó el pedido. Quien instaló Ámbar tiene que revisar el nombre del modelo.",
+        "not_allowed": "{{host}} no aceptó la clave. Quien instaló Ámbar tiene que cambiarla.",
+        "gone": "No hay un servicio así en {{host}}. Quien instaló Ámbar tiene que revisar la dirección y el nombre del modelo.",
+        "busy": "{{host}} pide esperar. Inténtalo de nuevo en un rato.",
+        "failing": "Algo está fallando en {{host}}. Inténtalo de nuevo en un rato.",
+        "unreadable": "{{host}} respondió algo que no es un resumen. Inténtalo de nuevo."
+      }
+    },
+    "comment": {
+      "label": "Escribe lo que encontraste o hiciste",
+      "hint": "Queda tal como lo escribas: no se puede cambiar ni borrar.",
+      "submit": "Agregar al caso"
+    },
+    "tasks": {
+      "title": "Tareas",
+      "progress": "{{done}} de {{total}} hechas",
+      "empty": "Nadie ha dicho todavía qué hay que hacer.",
+      "new": "Algo por hacer",
+      "add": "Agregar",
+      "fromGuides": "Pasos de las guías",
+      "more": "Decir cómo terminó",
+      "moreOf": "Decir cómo terminó «{{text}}»",
+      "note": "Qué encontraste o hiciste",
+      "noteHint": "Es opcional y queda en el caso.",
+      "done": "Está hecha",
+      "skip": "No hace falta",
+      "reopen": "Sí hace falta",
+      "doneBy": "{{by}}, {{date}}",
+      "skippedBy": "No hace falta, según {{by}}, {{date}}",
+      "ofGuide": "Guía de {{title}}",
+      "byAi": "Escrita con IA a partir de la regla.",
+      "parts": {
+        "triage": "Para averiguar qué pasó",
+        "response": "Para ponerle fin"
+      },
+      "open_one": "Queda {{count}} tarea por hacer, y así se queda.",
+      "open_other": "Quedan {{count}} tareas por hacer, y así se quedan.",
+      "guides": {
+        "title": "Pasos de las guías",
+        "explain": "Elige los que necesita este caso. Pasan a ser sus tareas.",
+        "byAi": "Están escritos con IA, a partir de cada regla.",
+        "none": "Las reglas de este caso no tienen guía. Escribe tú qué hay que hacer.",
+        "all": "Elegir todos",
+        "added": "Ya es una tarea",
+        "submit": "Agregar las tareas",
+        "submitSome_one": "Agregar {{count}} tarea",
+        "submitSome_other": "Agregar {{count}} tareas",
+        "loading": "Cargando las guías…"
+      }
+    },
+    "runs": {
+      "title": "Acciones",
+      "ask": "Pedir una acción",
+      "waiting_one": "{{count}} por aprobar",
+      "waiting_other": "{{count}} por aprobar",
+      "toApprove_one": "{{count}} acción por aprobar",
+      "toApprove_other": "{{count}} acciones por aprobar",
+      "states": {
+        "waiting": "Espera aprobación",
+        "sending": "En camino",
+        "done": "Hecha",
+        "failed": "No se hizo",
+        "rejected": "Rechazada",
+        "expired": "Nadie la aprobó a tiempo"
+      },
+      "asked": "La pide {{by}}, {{date}}",
+      "approved": "La aprobó {{by}}, {{date}}",
+      "rejected": "{{by}} dijo que no, {{date}}",
+      "host": "Se le pide a {{host}} en cuanto alguien la apruebe.",
+      "until": "Se puede aprobar hasta el {{date}}.",
+      "own": "La tiene que aprobar otra persona.",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "takeBack": "Retirarla",
+      "why": "Por qué no",
+      "whyHint": "Es opcional y queda en el caso.",
+      "cancel": "Cancelar",
+      "unnamed": "no está en las alertas de este caso",
+      "byHand": "Hazlo a mano, o pídela otra vez.",
+      "again": "Se intenta de nuevo durante un par de minutos.",
+      "new": {
+        "title": "Pedir una acción",
+        "explain": "No se hace nada hasta que alguien la apruebe.",
+        "action": "Qué hay que hacer",
+        "target": {
+          "host": "A qué equipo",
+          "user": "A qué usuario",
+          "address": "A qué dirección"
+        },
+        "another": "Otro…",
+        "which": "Cuál",
+        "reason": "Por qué",
+        "reasonHint": "Para quien la tiene que aprobar.",
+        "approvers": {
+          "other": "La tiene que aprobar otra persona.",
+          "anyone": "La puedes aprobar tú, o cualquier otra persona."
+        },
+        "submit": "Pedirla",
+        "done": "Espera a que alguien la apruebe",
+        "invalid": {
+          "target": "Di a qué se le tiene que hacer.",
+          "address": "Escribe una dirección, por ejemplo 203.0.113.7.",
+          "reason": "Di por qué hay que hacerla."
+        }
+      }
+    },
+    "work": {
+      "title": "Qué hacer ahora",
+      "take": "Me encargo yo",
+      "resolution": "¿Cómo terminó?",
+      "summary": "Qué pasó y qué se hizo",
+      "summaryHint": "Para quien lo lea dentro de un mes.",
+      "missing": "Di cómo terminó y qué pasó.",
+      "close": "Cerrar el caso",
+      "closesAlerts_one": "También cierra la alerta que sigue abierta.",
+      "closesAlerts_other": "También cierra sus {{count}} alertas abiertas.",
+      "closed": "El caso {{number}} está cerrado",
+      "ended": "Cerrado por {{by}}, {{date}}",
+      "reopen": "Abrirlo de nuevo",
+      "endedTitle": "Cómo terminó"
+    },
+    "took": {
+      "title": "Cuánto tomó",
+      "first": "Ámbar avisó",
+      "opened": "Alguien se hizo cargo",
+      "closed": "Cerrado",
+      "after": "{{span}} después",
+      "atOnce": "Al momento",
+      "not": "Todavía no"
+    },
+    "conflicts": {
+      "in-other-case": "Algunas de esas alertas ya están en otro caso ({{cases}}).",
+      "too-many-alerts": "Un caso puede tener 500 alertas como mucho.",
+      "closed": "Alguien cerró el caso mientras tanto. Ábrelo de nuevo primero.",
+      "not-closed": "El caso no está cerrado.",
+      "owner": "Esa cuenta ya no puede tener casos a cargo.",
+      "too-many-tasks": "Un caso puede tener 200 tareas como mucho.",
+      "action-off": "Esa acción está apagada, o ya no existe.",
+      "action-changed": "Alguien cambió la acción después de que se pidió. Rechaza esta y pídela otra vez.",
+      "asked-already": "Alguien ya pidió lo mismo, y espera aprobación.",
+      "not-waiting": "Alguien ya decidió, o se le acabó el tiempo.",
+      "own-request": "Lo que tú pides lo tiene que aprobar otra persona.",
+      "other-facts": "Alguien hizo algo en el caso mientras leías. Esto es lo que se enviaría ahora."
+    }
+  },
+  "reports": {
+    "title": "Informes",
+    "print": "Imprimir o guardar en PDF",
+    "loading": "Preparando el informe…",
+    "made": "Hecho con Ámbar el {{date}}, por {{by}}.",
+    "zone": "Las horas son las de {{zone}}.",
+    "ai": "Las explicaciones de las reglas están escritas con IA, a partir de cada regla.",
+    "ruleBy": "Regla de {{author}}.",
+    "license": "Licencia:",
+    "outcomes": {
+      "true_positive": "incidente real",
+      "false_positive": "falsa alarma",
+      "benign": "actividad legítima"
+    },
+    "case": {
+      "kind": "Informe de incidente",
+      "link": "Informe",
+      "number": "Caso {{number}}",
+      "documentTitle": "Informe del caso {{number}}",
+      "download": "Descargar la evidencia",
+      "what": "Resumen",
+      "timeline": "Cronología",
+      "still": "El caso sigue abierto. Este informe dice lo que se sabe hasta ahora.",
+      "endedAs": "Cerrado: {{outcome}}",
+      "notEnded": "Todavía abierto",
+      "first": "Primera alerta",
+      "opened": "Se abrió",
+      "closed": "Se cerró",
+      "owner": "A cargo",
+      "by": "{{date}}, por {{by}}",
+      "byAfter": "{{date}}, por {{by}}, {{span}} después de la primera alerta",
+      "involved": "Equipos, usuarios y direcciones",
+      "kinds": {
+        "host": "Equipos",
+        "user": "Usuarios",
+        "address": "Direcciones"
+      },
+      "ofOwner": "de {{owner}}",
+      "inList": "en la lista «{{list}}»",
+      "threats": "En listas de amenazas",
+      "found": "Qué se detectó",
+      "nothing": "El caso no tiene alertas.",
+      "noEvents": "No hay eventos guardados de esta regla.",
+      "moreEvents_one": "y {{value}} evento más, en el archivo de evidencia",
+      "moreEvents_other": "y {{value}} eventos más, en el archivo de evidencia",
+      "moreRules_one": "Hay {{count}} regla más, de nivel igual o menor. Está en la cronología.",
+      "moreRules_other": "Hay {{count}} reglas más, de nivel igual o menor. Están en la cronología.",
+      "evidence": "Evidencia",
+      "file_one": "{{value}} evento, tal como llegó, en un archivo de {{size}}.",
+      "file_other": "{{value}} eventos, tal como llegaron, en un archivo de {{size}}.",
+      "fileName": "Archivo",
+      "sha256": "SHA-256",
+      "check": "Quien reciba el informe y el archivo puede comprobar que van juntos: la huella del archivo tiene que ser esta.",
+      "linux": "En Linux",
+      "macos": "En macOS",
+      "windows": "En Windows, que la muestra en mayúsculas",
+      "noFile": "Las alertas de este caso no tienen eventos guardados.",
+      "missing_one": "{{value}} evento de sus alertas ya no está en el servidor.",
+      "missing_other": "{{value}} eventos de sus alertas ya no están en el servidor.",
+      "matches_one": "coincidió {{value}} vez",
+      "matches_other": "coincidió {{value}} veces"
+    },
+    "week": {
+      "kind": "Resumen semanal",
+      "description": "Lo que pasó en una semana, para quien decide y no mira el panel.",
+      "documentTitle": "Semana del {{range}}",
+      "previous": "Semana anterior",
+      "next": "Semana siguiente",
+      "short": "En corto",
+      "running": "La semana todavía no termina: estos son sus números hasta ahora.",
+      "says": {
+        "none": "No hubo ninguna alerta.",
+        "noneYet": "Hasta ahora no hay ninguna alerta.",
+        "more_one": "Hubo {{value}} alerta, {{change}} más que la semana anterior.",
+        "more_other": "Hubo {{value}} alertas, {{change}} más que la semana anterior.",
+        "fewer_one": "Hubo {{value}} alerta, {{change}} menos que la semana anterior.",
+        "fewer_other": "Hubo {{value}} alertas, {{change}} menos que la semana anterior.",
+        "same_one": "Hubo {{value}} alerta, igual que la semana anterior.",
+        "same_other": "Hubo {{value}} alertas, las mismas que la semana anterior.",
+        "first_one": "Hubo {{value}} alerta. La semana anterior no hubo ninguna.",
+        "first_other": "Hubo {{value}} alertas. La semana anterior no hubo ninguna.",
+        "yet_one": "Hasta ahora hay {{value}} alerta. En toda la semana anterior hubo {{before}}.",
+        "yet_other": "Hasta ahora hay {{value}} alertas. En toda la semana anterior hubo {{before}}.",
+        "notSevere": "Ninguna fue de nivel alto ni crítico.",
+        "severeDone_one": "{{value}} fue de nivel alto o crítico, y ya está cerrada.",
+        "severeDone_other": "{{value}} fueron de nivel alto o crítico, y ya están cerradas.",
+        "real_one": "{{value}} era de un incidente real.",
+        "real_other": "{{value}} eran de un incidente real.",
+        "opened_one": "Se abrió {{value}} caso.",
+        "opened_other": "Se abrieron {{value}} casos.",
+        "openedAfter_one": "Se abrió {{value}} caso, {{span}} después de su primera alerta.",
+        "openedAfter_other": "Se abrieron {{value}} casos, la mitad en {{span}} o menos desde su primera alerta.",
+        "closed_one": "Se cerró {{value}} caso.",
+        "closed_other": "Se cerraron {{value}} casos.",
+        "nothingLeft": "Hoy no queda nada pendiente.",
+        "yetFirst_one": "Hasta ahora hay {{value}} alerta. La semana anterior no hubo ninguna.",
+        "yetFirst_other": "Hasta ahora hay {{value}} alertas. La semana anterior no hubo ninguna.",
+        "severeOpen_one": "{{value}} es de nivel alto o crítico y sigue sin cerrar.",
+        "severeOpen_other": "{{value}} son de nivel alto o crítico y siguen sin cerrar.",
+        "severeSome_one": "De las {{severe}} de nivel alto o crítico, {{value}} sigue sin cerrar.",
+        "severeSome_other": "De las {{severe}} de nivel alto o crítico, {{value}} siguen sin cerrar."
+      },
+      "alerts": "Alertas",
+      "level": "Nivel",
+      "this": "Esta semana",
+      "before": "La anterior",
+      "total": "Total",
+      "byDay": "Alertas de cada día",
+      "day_one": "{{day}}: {{value}} alerta",
+      "day_other": "{{day}}: {{value}} alertas",
+      "daySevere_one": "{{value}} de nivel alto o crítico",
+      "daySevere_other": "{{value}} de nivel alto o crítico",
+      "severe": "Alto o crítico",
+      "rest": "Los demás niveles",
+      "today": "Cómo están hoy",
+      "open": "Sin cerrar",
+      "cases": "Casos",
+      "noCases": "No hubo ningún caso abierto.",
+      "ownedBy": "a cargo de {{name}}",
+      "moreCases_one": "Hay {{count}} caso más, de nivel igual o menor.",
+      "moreCases_other": "Hay {{count}} casos más, de nivel igual o menor.",
+      "found": "Qué se detectó",
+      "hosts_one": "en {{value}} equipo",
+      "hosts_other": "en {{value}} equipos",
+      "falseAlarms_one": "{{value}} fue una falsa alarma",
+      "falseAlarms_other": "{{value}} fueron falsas alarmas",
+      "moreRules_one": "Hay {{count}} regla más que avisó, de nivel igual o menor.",
+      "moreRules_other": "Hay {{count}} reglas más que avisaron, de nivel igual o menor.",
+      "pending": "Qué queda por hacer",
+      "asOf": "Al {{date}}",
+      "unseen_one": "{{value}} alerta que nadie ha revisado",
+      "unseen_other": "{{value}} alertas que nadie ha revisado",
+      "openCases_one": "{{value}} caso abierto",
+      "openCases_other": "{{value}} casos abiertos",
+      "withoutOwner_one": "{{value}} no tiene a nadie a cargo",
+      "withoutOwner_other": "{{value}} no tienen a nadie a cargo",
+      "silent_one": "{{value}} equipo dejó de enviar registros",
+      "silent_other": "{{value}} equipos dejaron de enviar registros",
+      "silentSince": "{{name}} (desde el {{date}})",
+      "nothing": "Nada: no hay alertas sin revisar, casos abiertos ni equipos en silencio.",
+      "watched": "Qué se vigiló",
+      "watchedHosts_one": "{{value}} equipo envió registros.",
+      "watchedHosts_other": "{{value}} equipos enviaron registros.",
+      "noHosts": "Ningún equipo envió registros por su cuenta.",
+      "events_one": "De la semana hay {{value}} evento.",
+      "events_other": "De la semana hay {{value}} eventos.",
+      "eventsGone": "Parte de los eventos de la semana ya no está en el servidor, así que no se dice cuántos fueron.",
+      "inForce_one": "Hoy hay {{value}} excepción en vigor: con ella, una regla no avisa de algo que ya se conoce.",
+      "inForce_other": "Hoy hay {{value}} excepciones en vigor: con ellas, una regla no avisa de algo que ya se conoce.",
+      "ofLevel": {
+        "critical_one": "{{value}} crítica",
+        "critical_other": "{{value}} críticas",
+        "high_one": "{{value}} alta",
+        "high_other": "{{value}} altas",
+        "medium_one": "{{value}} media",
+        "medium_other": "{{value}} medias",
+        "low_one": "{{value}} baja",
+        "low_other": "{{value}} bajas",
+        "informational_one": "{{value}} informativa",
+        "informational_other": "{{value}} informativas"
+      },
+      "exceptions": {
+        "title": "Excepciones nuevas",
+        "hint": "Con una excepción, una regla deja de avisar de algo que alguien ya conoce. Estas se agregaron en la semana.",
+        "everyRule": "Todas las reglas",
+        "by": "La agregó {{by}}, hasta el {{date}}.",
+        "more_one": "Hay {{count}} más.",
+        "more_other": "Hay {{count}} más."
+      }
+    }
   },
   "triage": {
     "note": "Nota",
@@ -894,7 +2036,8 @@
       "go": {
         "hosts": "Ver hosts",
         "add": "Agregar un host",
-        "connectors": "Ver conectores"
+        "connectors": "Ver conectores",
+        "lists": "Traer una lista"
       },
       "loading": "Cargando qué conectar…"
     }
@@ -1085,7 +2228,7 @@
       "exists": "«exists» solo admite true o false.",
       "number": "«{{detail}}» tiene que ser un número.",
       "time": "Esa parte de una fecha no puede ser esto: {{detail}}.",
-      "regex": "La expresión regular usa algo que el motor no admite (es RE2: sin lookahead ni referencias). {{detail}}",
+      "regex": "«{{detail}}» no se puede leer en la expresión regular. La sintaxis es la de RE2, sin lookahead ni referencias.",
       "timeframe": "«timeframe» es de las reglas antiguas. Para contar dentro de un tiempo, escribe una regla de correlación.",
       "condition": "La condición no se entiende: {{detail}}",
       "condition-name": "La condición nombra «{{detail}}», que no está en «detection:».",
@@ -1358,6 +2501,151 @@
       "text": "Con una excepción, esta regla no volverá a avisar de ello."
     }
   },
+  "entities": {
+    "kindsLabel": "Qué listar",
+    "kinds": {
+      "host": "Hosts",
+      "user": "Usuarios",
+      "address": "Direcciones"
+    },
+    "kind": {
+      "host": "Host",
+      "user": "Usuario",
+      "address": "Dirección"
+    },
+    "kindIn": {
+      "host": "host",
+      "user": "usuario",
+      "address": "dirección"
+    },
+    "caption": {
+      "host": "Hosts por riesgo",
+      "user": "Usuarios por riesgo",
+      "address": "Direcciones por riesgo"
+    },
+    "loading": "Cargando el riesgo",
+    "search": "Buscar por nombre, responsable o nota",
+    "showAll": "También los que no tienen alertas abiertas",
+    "noRisk": "Sin riesgo",
+    "points_one": "{{value}} punto",
+    "points_other": "{{value}} puntos",
+    "riskOf": "riesgo: {{level}}",
+    "openAlerts_one": "{{value}} alerta abierta",
+    "openAlerts_other": "{{value}} alertas abiertas",
+    "new": "Nuevo",
+    "importance": {
+      "label": "Importancia",
+      "low": "Baja",
+      "normal": "Normal",
+      "high": "Alta",
+      "critical": "Crítica"
+    },
+    "importanceTag": {
+      "low": "Importancia baja",
+      "normal": "Importancia normal",
+      "high": "Importancia alta",
+      "critical": "Importancia crítica"
+    },
+    "table": {
+      "risk": "Riesgo",
+      "place": "Dónde está",
+      "top": "Lo que más pesa",
+      "alerts": "Alertas abiertas",
+      "last": "Última alerta"
+    },
+    "empty": {
+      "risk": "Nadie aquí tiene alertas abiertas que sumen riesgo",
+      "riskHint": "Las alertas cerradas y las de hace más de un mes no cuentan.",
+      "showAll": "Ver todo el inventario",
+      "all": "Todavía no hay nadie aquí",
+      "allHint": {
+        "host": "Un host aparece cuando llega su primer evento.",
+        "user": "Un usuario aparece la primera vez que entra o ejecuta algo, no cuando alguien solo prueba su nombre.",
+        "address": "Una dirección aparece cuando una alerta la nombra o cuando escribes algo de ella."
+      },
+      "search": "Nada coincide con «{{text}}»",
+      "searchHint": "Solo se buscó entre los que tienen alertas abiertas. Marca «También los que no tienen alertas abiertas» para buscar en todo el inventario."
+    },
+    "full": "{{host}} ha traído más de 5000 nombres distintos, así que ya no se anotan los nuevos que vienen de ahí. Puede que alguien los esté inventando: mira qué está enviando.",
+    "networks": {
+      "public": "País desconocido",
+      "private": "Red interna",
+      "carrier": "Red compartida de un operador",
+      "loopback": "La propia máquina",
+      "link-local": "Mismo segmento de red",
+      "multicast": "Un grupo de máquinas",
+      "documentation": "Dirección de ejemplo",
+      "reserved": "Dirección reservada"
+    },
+    "countriesBy": "Países según",
+    "neverIn_one": "Este nombre nunca ha entrado: puede que no exista.",
+    "neverIn_other": "Ninguno de estos nombres ha entrado nunca: puede que no existan.",
+    "showMore": "Ver {{value}} más",
+    "page": {
+      "notFound": "Esa página no existe",
+      "events": "Buscar sus eventos",
+      "reasons": "De dónde salen los puntos",
+      "noReasons": "Sin alertas abiertas en el último mes",
+      "noReasonsHint": "Al cerrar una alerta, sus puntos dejan de contar en ese momento.",
+      "rule": "Regla",
+      "last": "Última vez",
+      "points": "Puntos",
+      "total": "Total",
+      "totalTimes": "{{sum}} × {{times}}, {{importance}}",
+      "howItCounts": "Cada regla cuenta una vez, con su alerta que más pesa: crítica {{critical}}, alta {{high}}, media {{medium}}, baja {{low}}. Pasado un día vale la mitad, pasada una semana la cuarta parte y pasado un mes nada. Una alerta cerrada no cuenta.",
+      "happened": "Qué pasó, en orden",
+      "newest": "Las {{value}} más nuevas",
+      "others": "También en sus alertas",
+      "inAlerts_one": "en {{value}} alerta",
+      "inAlerts_other": "en {{value}} alertas",
+      "about": "Ficha",
+      "knownSince": "Se conoce desde",
+      "lastSeen": "Visto por última vez",
+      "neverSeen": {
+        "host": "Todavía no ha llegado nada de este host.",
+        "user": "Ámbar nunca ha visto a este usuario entrar ni ejecutar nada. Puede que alguien solo esté probando el nombre."
+      },
+      "owner": "Quién se encarga",
+      "note": "Nota",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "shared": "Todas las máquinas tienen esta cuenta",
+      "sharedHint": "El root de un servidor no es el root de otro, así que sumar sus alertas no diría nada. Abre mejor el host de la alerta."
+    },
+    "inventory": {
+      "open": "Inventario",
+      "title": "Inventario desde un archivo",
+      "about": "Los hosts y los usuarios aparecen solos cuando llegan sus eventos. Con un archivo dices de una vez cuánto importa cada uno, quién se encarga y qué es.",
+      "how": "Cómo es el archivo",
+      "columns": "Un archivo CSV de cualquier hoja de cálculo, con los títulos en la primera fila. Solo son obligatorios el tipo y el nombre. Una columna que falta no cambia nada, y una celda vacía borra lo que había.",
+      "paste": "Pégalo aquí",
+      "orFile": "O elige el archivo. Nada cambia hasta que veas qué haría.",
+      "choose": "Elegir un archivo",
+      "download": "Descargar el inventario actual",
+      "tooLong": "El archivo es demasiado largo: dos millones de caracteres como máximo.",
+      "look": "Ver qué cambiaría",
+      "apply": "Aplicar",
+      "plan": "Nuevos: {{added}}. Con cambios: {{changed}}. Iguales: {{same}}.",
+      "nothing": "Todo lo que dice el archivo ya está así.",
+      "wrong_one": "Primero hay que corregir {{value}} fila",
+      "wrong_other": "Primero hay que corregir {{value}} filas",
+      "line": "Línea {{value}}:",
+      "done_one": "Inventario actualizado: {{value}} nombre",
+      "done_other": "Inventario actualizado: {{value}} nombres",
+      "problems": {
+        "no-titles": "la primera fila tiene que tener los títulos, con el tipo y el nombre de cada uno. Tiene",
+        "no-name": "falta el nombre.",
+        "kind": "el tipo tiene que ser equipo, usuario o dirección. Dice",
+        "address": "esto no es una dirección IP:",
+        "shared": "todas las máquinas tienen esta cuenta, así que no se puede decir nada de ella sola:",
+        "importance": "la importancia tiene que ser baja, normal, alta o crítica. Dice",
+        "long": "este texto es demasiado largo:",
+        "character": "tiene un carácter que no se puede guardar:",
+        "repeated": "este nombre ya estaba en una fila de arriba:",
+        "quote": "aquí se abrió una comilla que nunca se cierra."
+      }
+    }
+  },
   "archive": {
     "title": "Días archivados",
     "dates": "Del {{from}} al {{to}}",
@@ -1583,9 +2871,13 @@
       "scoped": "Token creado solo para este host.",
       "installTitle": "Instala Fluent Bit desde su página oficial",
       "installNote": "Ámbar nunca descarga ni ejecuta un instalador por ti.",
-      "saveTitle": "Guarda la configuración"
+      "saveTitle": "Guarda la configuración",
+      "authorityTitle": "Deja ahí el certificado de este servidor",
+      "authorityText": "Lo firmó esta instalación y no una autoridad que las máquinas conozcan. Sin él, Fluent Bit no confía en el servidor y no envía nada.",
+      "downloadAuthority": "Descargar {{file}}"
     },
     "eventsInDay": "{{value}} en 24 h",
+    "find": "Buscar un host",
     "counts": {
       "label": "Hosts por estado",
       "ok": "Enviando",
@@ -1803,5 +3095,456 @@
   "tabTitles": {
     "alert": "Alerta",
     "rule": "Regla"
+  },
+  "threats": {
+    "add": "Agregar una lista",
+    "loading": "Cargando las listas",
+    "empty": "Todavía no hay listas",
+    "emptyHint": "Trae una desde un archivo, con direcciones, nombres de sitios o hashes de archivos. Ámbar compara cada evento con ella y la busca en lo que ya está guardado.",
+    "taken": "Otra lista ya tiene ese nombre.",
+    "saved": "Lista guardada",
+    "nothing": "Nada todavía",
+    "about": "Sobre la lista",
+    "events_one": "{{value}} evento",
+    "events_other": "{{value}} eventos",
+    "last": "el último, {{when}}",
+    "count": {
+      "address_one": "{{value}} dirección",
+      "address_other": "{{value}} direcciones",
+      "domain_one": "{{value}} nombre",
+      "domain_other": "{{value}} nombres",
+      "file_one": "{{value}} archivo",
+      "file_other": "{{value}} archivos"
+    },
+    "table": {
+      "name": "Lista",
+      "has": "Qué tiene",
+      "found": "Qué encontró",
+      "brought": "Se trajo",
+      "state": "Estado"
+    },
+    "state": {
+      "on": "Activa",
+      "off": "Apagada",
+      "empty": "Aún no tiene nada",
+      "past": "Ya venció",
+      "tooMany": "Encuentra demasiado",
+      "failed": "La búsqueda se detuvo; pronto empieza de nuevo",
+      "waiting": "Por buscar en lo guardado",
+      "running": "Buscando en lo guardado: {{percent}} %"
+    },
+    "new": {
+      "title": "Lista nueva",
+      "about": "Primero ponle un nombre. Lo que tiene viene después, de un archivo.",
+      "next": "Siguiente"
+    },
+    "fields": {
+      "name": "Nombre",
+      "nameHint": "Aparece en cada alerta.",
+      "origin": "De dónde viene",
+      "originHint": "La dirección de su página, o quién la hizo.",
+      "terms": "Condiciones de uso",
+      "termsHint": "Muchas listas son gratis solo para algunos usos. Anota lo que dicen las suyas.",
+      "days": "Cuántos días sirve",
+      "daysHint": "Después no se compara nada con ella hasta que la traigas de nuevo. Déjalo vacío si no vence."
+    },
+    "facts": {
+      "noMatches": "Ningún evento ha tenido algo de ella todavía.",
+      "matches_one": "{{value}} evento ha tenido algo de ella.",
+      "matches_other": "{{value}} eventos han tenido algo de ella.",
+      "looked_one": "Se buscó en el {{value}} evento guardado desde el {{from}}.",
+      "looked_other": "Se buscó en los {{value}} eventos guardados desde el {{from}}.",
+      "tooMany": "Estaba en {{value}} eventos del pasado, así que la búsqueda se detuvo. Es probable que tenga una dirección o un nombre que tú mismo usas. Quítalo del archivo o apaga la lista.",
+      "until": "Sirve hasta el {{date}}.",
+      "expired_one": "{{value}} de sus entradas ya venció.",
+      "expired_other": "{{value}} de sus entradas ya vencieron.",
+      "origin": "Viene de",
+      "enabled": "Comparar los eventos con esta lista"
+    },
+    "bring": {
+      "title": "Trae lo que tiene",
+      "again": "Trae un archivo más nuevo",
+      "how": "Uno por línea: una dirección, una red, el nombre de un sitio o el hash de un archivo. También sirve un CSV con una fila de títulos, y los archivos que publican la mayoría de las listas.",
+      "paste": "Pégalo aquí",
+      "choose": "Elegir un archivo",
+      "another": "Otro archivo",
+      "mode": "Qué pasa con lo que tenía",
+      "modes": {
+        "replace": "En lugar de lo que tiene",
+        "add": "Se suma a lo que tiene"
+      },
+      "look": "Ver qué tiene",
+      "apply": "Usarlo",
+      "tooLong": "El archivo es demasiado largo. Lo máximo es {{size}}.",
+      "done": "Lista actualizada: {{name}}",
+      "nothing": "No tiene nada que se pueda usar.",
+      "same": "La lista ya tiene todo esto.",
+      "plan": "Nuevos: {{added}}. Salen: {{removed}}.",
+      "left": "Algunas líneas no se pueden usar y quedan fuera:",
+      "lines_one": "{{value}} línea:",
+      "lines_other": "{{value}} líneas:",
+      "example": "Línea {{line}}:"
+    },
+    "problems": {
+      "url": "una dirección web completa, con su página. El mismo sitio puede tener páginas que no hacen daño.",
+      "not-public": "una dirección de una red privada. Todas las redes tienen las mismas.",
+      "wide": "una red o un nombre tan amplio que abarca medio internet.",
+      "one-word": "un nombre de una sola palabra. Los de internet llevan un punto.",
+      "empty-file": "el hash que tiene todo archivo vacío.",
+      "unknown": "no es una dirección, un nombre ni un hash.",
+      "expired": "su fecha ya pasó."
+    },
+    "inside": {
+      "title": "Lo que tiene",
+      "search": "Busca uno por cómo empieza",
+      "none": "No tiene nada que empiece así.",
+      "until": "Hasta el {{date}}."
+    },
+    "delete": {
+      "ask": "Eliminar la lista",
+      "sure": "La lista no se puede recuperar. Sus alertas se quedan.",
+      "yes": "Eliminar",
+      "done": "Lista eliminada: {{name}}",
+      "failed": "No se pudo eliminar. Inténtalo otra vez."
+    },
+    "known": {
+      "label": "En las listas de amenazas",
+      "title": "En una lista de amenazas",
+      "isIn": "está en la lista",
+      "under": {
+        "address": "está en {{value}}, una red de la lista",
+        "domain": "está bajo {{value}}, un nombre de la lista"
+      },
+      "since": "Está ahí desde el {{date}}.",
+      "more": "Lo que dice"
+    },
+    "save": "Guardar",
+    "cancel": "Cancelar"
+  },
+  "notifications": {
+    "add": "Agregar un destino",
+    "loading": "Cargando los destinos",
+    "empty": "Todavía no se avisa a nadie",
+    "emptyHint": "Agrega un lugar que tu equipo ya mira: un correo, un canal o un grupo. Ámbar escribe ahí cuando hay una alerta nueva, así nadie tiene que dejar el panel abierto.",
+    "unreadable_one": "Otra versión de Ámbar escribió {{count}} destino que esta no puede leer. Ahí no se avisa nada hasta que vuelva esa versión.",
+    "unreadable_other": "Otra versión de Ámbar escribió {{count}} destinos que esta no puede leer. Ahí no se avisa nada hasta que vuelva esa versión.",
+    "about": "El destino",
+    "save": "Guardar",
+    "saved": "Destino guardado",
+    "pause": "Pausar",
+    "resume": "Activar",
+    "kindTo": "{{kind}}, {{where}}",
+    "kinds": {
+      "email": {
+        "name": "Correo",
+        "does": "A una o varias direcciones, por tu servidor de correo"
+      },
+      "slack": {
+        "name": "Slack",
+        "does": "A un canal"
+      },
+      "teams": {
+        "name": "Microsoft Teams",
+        "does": "A un canal o a un chat"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "does": "A una persona, un grupo o un canal, desde un bot tuyo"
+      },
+      "webhook": {
+        "name": "Webhook",
+        "does": "A un programa: una herramienta de tickets, una automatización o un script tuyo"
+      }
+    },
+    "table": {
+      "name": "Destino",
+      "where": "Dónde",
+      "told": "Qué se le avisa",
+      "when": "Cuándo",
+      "last": "Último mensaje",
+      "state": "Estado"
+    },
+    "state": {
+      "on": "Activo",
+      "paused": "En pausa",
+      "failing": "No está saliendo"
+    },
+    "now": {
+      "nothing": "Todavía no hubo nada que avisar.",
+      "none": "Todavía no salió ningún mensaje.",
+      "try": "Envía una prueba para ver que llega.",
+      "last": "El último mensaje salió {{when}}.",
+      "waiting_one": "Hay {{value}} cosa por avisar.",
+      "waiting_other": "Hay {{value}} cosas por avisar.",
+      "failing": "No sale nada desde el {{since}}, y nada se pierde: sale cuando esto vuelva a funcionar.",
+      "again": "Se intenta de nuevo a las {{time}}.",
+      "paused": "No se le avisa nada hasta que alguien lo active. Lo que pase mientras tanto no se avisa después."
+    },
+    "test": {
+      "send": "Enviar una prueba",
+      "sent": "La prueba salió. Mira si llegó.",
+      "failed": "La prueba no salió"
+    },
+    "messages": {
+      "title": "Últimos mensajes",
+      "waiting": "Esperando"
+    },
+    "secret": {
+      "title": "La clave de sus firmas",
+      "explain": "Ponla en el programa que recibe los mensajes: con ella ese programa sabe que vienen de Ámbar. No se vuelve a mostrar.",
+      "copy": "Copiar la clave",
+      "done": "Ya la tengo"
+    },
+    "new": {
+      "eyebrow": "Destino nuevo",
+      "where": "¿Dónde debe escribir Ámbar?",
+      "back": "Atrás",
+      "add": "Agregar"
+    },
+    "steps": {
+      "paste": "Pega abajo la dirección que te da.",
+      "slack": {
+        "app": "Crea una app para tu espacio de trabajo en",
+        "hook": "En su página Incoming Webhooks, actívalos y agrega uno para el canal."
+      },
+      "teams": {
+        "open": "Junto al nombre del canal, abre Más opciones y elige Flujos de trabajo.",
+        "template": "Elige la plantilla para enviar alertas de webhook a un canal (Send webhook alerts to a channel) y guárdala."
+      },
+      "telegram": {
+        "bot": "En Telegram, envía /newbot a @BotFather y pega abajo el token que te da.",
+        "join": "Agrega el bot al grupo o al canal. Para un chat contigo solamente, escríbele primero al bot.",
+        "number": "El número del chat está al final de su dirección, con el signo menos. El tuyo es el de Mensajes guardados. Míralo en"
+      },
+      "webhook": "Cada mensaje es un POST con JSON. Va firmado con una clave que ves una vez, al agregar el destino, como dice",
+      "again": "Cómo conseguir otra"
+    },
+    "fields": {
+      "name": "Nombre",
+      "nameHint": "Cómo le dicen a este lugar, por ejemplo Guardia.",
+      "host": "Servidor de correo",
+      "port": "Puerto",
+      "security": "Cifrado",
+      "securities": {
+        "starttls": "STARTTLS",
+        "tls": "TLS"
+      },
+      "username": "Usuario",
+      "usernameHint": "Déjalo vacío si el servidor no lo pide.",
+      "password": "Contraseña",
+      "passwordHint": "Muchos servicios piden una contraseña hecha para la aplicación, no la de la cuenta.",
+      "from": "De",
+      "fromHint": "Una dirección desde la que el servidor deja enviar a ese usuario.",
+      "to": "Para",
+      "toHint": "Una en cada línea.",
+      "url": "Dirección",
+      "urlHint": "Quien la tenga puede escribir ahí, por eso no se vuelve a mostrar.",
+      "token": "Token del bot",
+      "chatId": "Chat",
+      "chatIdHint": "Su número, o el @nombre de un canal público.",
+      "known": "Tiene una guardada, que no se muestra. Escribe otra solo para cambiarla."
+    },
+    "rules": {
+      "what": "Qué se le avisa",
+      "alerts": "Alertas nuevas",
+      "noAlerts": "Ninguna",
+      "cases": "Cuando un caso se abre, se cierra o pasa a alguien, y cuando una acción espera aprobación o no se hizo",
+      "summary": {
+        "label": "Un resumen",
+        "none": "Ninguno",
+        "day": "De las últimas 24 horas, todos los días",
+        "week": "De la semana que pasó, los lunes"
+      },
+      "summaryAt": "A las",
+      "when": "Cuándo",
+      "hours": {
+        "always": "A cualquier hora",
+        "working": "En horario de trabajo"
+      },
+      "days": "Días",
+      "begins": "Desde",
+      "ends": "Hasta",
+      "outside": "El resto del tiempo",
+      "allWait": "Todo espera",
+      "goes": {
+        "critical": "Las alertas críticas no esperan",
+        "high": "Las alertas críticas y altas no esperan",
+        "medium": "Las alertas de nivel medio o mayor no esperan",
+        "low": "Las alertas de nivel bajo o mayor no esperan",
+        "informational": "Ninguna alerta espera"
+      },
+      "waits": "Lo que espera se avisa cuando empieza el horario, salvo que alguien ya lo haya revisado.",
+      "timeZone": "Zona horaria",
+      "how": "Cómo se escribe",
+      "language": "Idioma de los mensajes",
+      "dashboardUrl": "Dirección de este panel",
+      "dashboardUrlHint": "Los enlaces de los mensajes llevan aquí. Déjala vacía para mensajes sin enlaces."
+    },
+    "told": {
+      "alerts": {
+        "critical": "Alertas críticas",
+        "high": "Alertas críticas y altas",
+        "medium": "Alertas de nivel medio o mayor",
+        "low": "Alertas de nivel bajo o mayor",
+        "informational": "Todas las alertas"
+      },
+      "cases": "casos",
+      "summary": "un resumen a las {{time}}",
+      "week": "un resumen de la semana, los lunes a las {{time}}"
+    },
+    "when": {
+      "always": "A cualquier hora",
+      "everyDay": "todos los días",
+      "onceAWeek": "una vez por semana",
+      "range": "{{from}} a {{to}}",
+      "hours": "{{days}}, de {{from}} a {{to}}.",
+      "outside": {
+        "critical": "Las críticas, a cualquier hora.",
+        "high": "Las críticas y altas, a cualquier hora.",
+        "medium": "Las de nivel medio o mayor, a cualquier hora.",
+        "low": "Las de nivel bajo o mayor, a cualquier hora.",
+        "informational": "Las alertas, a cualquier hora."
+      }
+    },
+    "invalid": {
+      "name": "Ponle un nombre.",
+      "host": "Escribe el nombre del servidor de correo, como smtp.example.org.",
+      "port": "El puerto es un número, casi siempre 587 o 465.",
+      "username": "Ese usuario no se puede usar.",
+      "password": "Escribe la contraseña de ese usuario.",
+      "from": "Escribe la dirección de la que salen los mensajes.",
+      "to": "Escribe al menos una dirección, y una en cada línea.",
+      "url": "Esa no es una dirección de este servicio. Pégala entera, como te la dio.",
+      "token": "Ese no es el token de un bot. Tiene un número, dos puntos y muchas letras.",
+      "chatId": "Escribe el número del chat, o el @nombre de un canal público.",
+      "told": "Elige algo que avisar: alertas, casos o el resumen.",
+      "summaryAt": "Escribe la hora del resumen.",
+      "days": "Elige al menos un día.",
+      "hours": "El horario tiene que terminar después de empezar.",
+      "timeZone": "Elige una zona horaria.",
+      "dashboardUrl": "Escribe una dirección como https://ambar.example.org, o déjala vacía."
+    },
+    "conflicts": {
+      "name-taken": "Otro destino tiene ese nombre.",
+      "too-many": "Ya hay tantos destinos como puede haber. Borra uno primero.",
+      "other-kind": "Alguien lo cambió mientras tanto. Carga la página de nuevo."
+    },
+    "errors": {
+      "unreachable": "{{host}} no responde. Revisa cómo está escrito y que este servidor pueda llegar a él.",
+      "certificate": "El certificado de {{host}} no es válido, así que no se envió nada.",
+      "refused": "{{host}} no aceptó el mensaje.",
+      "not_allowed": "{{host}} no deja escribir a Ámbar. Una contraseña, un token o una dirección que cambió allá también tiene que cambiar aquí.",
+      "gone": "{{host}} dice que no hay nadie en esa dirección. Crea otra y escríbela aquí.",
+      "noChat": "Telegram no encuentra ese chat. Revisa su número y que el bot esté en él.",
+      "busy": "{{host}} pide esperar. Se intenta de nuevo solo.",
+      "failing": "Algo está fallando en {{host}}. Se intenta de nuevo solo.",
+      "unreadable": "El SESSION_SECRET de este servidor cambió, y con el nuevo no se puede leer la contraseña, el token o la dirección. Escríbela de nuevo.",
+      "internal": "Algo falló en Ámbar. El registro del servidor dice más.",
+      "answer": "Respondió {{status}}."
+    },
+    "delete": {
+      "ask": "Borrar",
+      "sure": "Ahí ya no se avisa nada, y lo que espera se pierde.",
+      "yes": "Borrarlo",
+      "no": "Dejarlo",
+      "done": "Destino borrado: {{name}}",
+      "failed": "No se pudo borrar. Inténtalo de nuevo."
+    }
+  },
+  "actions": {
+    "add": "Agregar una acción",
+    "loading": "Cargando las acciones…",
+    "empty": "Todavía no hay acciones",
+    "emptyHint": "Una acción es algo que hace un programa tuyo cuando Ámbar se lo pide, como bloquear una dirección. Alguien la pide en un caso, y no se hace nada hasta que una persona la aprueba.",
+    "table": {
+      "name": "Acción",
+      "target": "Se le hace a",
+      "approvers": "Quién la aprueba",
+      "last": "Última vez",
+      "state": "Estado"
+    },
+    "targets": {
+      "host": "Un equipo",
+      "user": "Un usuario",
+      "address": "Una dirección"
+    },
+    "approvers": {
+      "other": "Otra persona",
+      "anyone": "Cualquiera, también quien la pide"
+    },
+    "state": {
+      "on": "Encendida",
+      "off": "Apagada"
+    },
+    "fields": {
+      "name": "Nombre",
+      "nameHint": "Qué hace en pocas palabras, por ejemplo Bloquear una dirección.",
+      "description": "Qué cambia",
+      "descriptionHint": "Para quien la tiene que aprobar: por cuánto tiempo, y cómo se deshace.",
+      "target": "¿A qué se le hace?",
+      "approvers": "¿Quién la puede aprobar?",
+      "approversHint": "Si trabajas solo, elige cualquiera: igual son dos pasos.",
+      "url": "Dirección de tu programa",
+      "urlHint": "https, o http en tu propia red. No se vuelve a mostrar.",
+      "known": "Tiene una guardada, que no se muestra. Escribe otra solo para cambiarla."
+    },
+    "invalid": {
+      "name": "Ponle un nombre.",
+      "url": "Escribe una dirección que empiece con https://, o con http:// en una red privada."
+    },
+    "new": {
+      "eyebrow": "Acción nueva",
+      "title": "¿Qué se va a poder pedir?",
+      "add": "Agregarla"
+    },
+    "secret": {
+      "title": "La clave de sus firmas",
+      "explain": "Ponla en tu programa: con ella sabe que pide Ámbar, y no otra persona. No se vuelve a mostrar.",
+      "copy": "Copiar la clave",
+      "done": "Ya la tengo"
+    },
+    "gets": {
+      "title": "Qué recibe tu programa",
+      "explain": "Un POST firmado por cada aprobación. El mismo puede llegar dos veces si se perdió la primera respuesta: webhook-id dice cuál es. Responde 2xx solo cuando esté hecho, porque eso dirá el caso. Lo que viene en target estaba en un registro, así que tómalo como un valor y nunca como una orden.",
+      "body": "Ejemplo de lo que llega",
+      "example": "Un programa en Python que bloquea una dirección, para empezar"
+    },
+    "test": {
+      "send": "Enviar una prueba",
+      "sent": "Tu programa aceptó la prueba.",
+      "failed": "Tu programa no aceptó la prueba"
+    },
+    "turnOff": "Apagarla",
+    "turnOn": "Encenderla",
+    "off": "Está apagada: nadie puede pedirla ni aprobarla.",
+    "about": "La acción",
+    "changes": "Lo que se pidió antes de cambiarla ya no se puede aprobar.",
+    "save": "Guardar",
+    "saved": "Acción guardada",
+    "delete": {
+      "ask": "Borrar",
+      "sure": "Ya nadie podrá pedirla. Los casos conservan lo que se hizo.",
+      "yes": "Borrarla",
+      "no": "Dejarla",
+      "done": "Acción borrada: {{name}}",
+      "failed": "No se pudo borrar. Inténtalo de nuevo."
+    },
+    "conflicts": {
+      "name-taken": "Ya hay otra acción con ese nombre.",
+      "too-many": "Puede haber 30 acciones como mucho."
+    },
+    "errors": {
+      "unreachable": "{{host}} no respondió.",
+      "certificate": "El certificado de {{host}} no es válido, así que no se envió nada.",
+      "refused": "{{host}} no la aceptó.",
+      "not_allowed": "{{host}} no deja que Ámbar le pida nada.",
+      "gone": "La dirección que alguien aprobó ya no está.",
+      "busy": "{{host}} pidió esperar demasiado.",
+      "failing": "Algo falló en {{host}}.",
+      "unreadable": "El SESSION_SECRET de este servidor cambió, y con el nuevo no se puede leer la dirección. Escríbela de nuevo.",
+      "late": "Ámbar estaba apagado cuando tenía que pedírselo a {{host}}.",
+      "internal": "Algo falló en Ámbar. El registro del servidor dice más.",
+      "answer": "Respondió {{status}}."
+    }
   }
 }

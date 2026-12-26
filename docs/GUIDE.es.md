@@ -1,0 +1,169 @@
+# Cómo se usa Ámbar
+
+[English](GUIDE.md) | **Español**
+
+Para quien mira las alertas de una organización y para quien cuida Ámbar. Empieza donde termina la [instalación](INSTALL.es.md). Cada página explica lo que muestra, así que esta guía va de qué hacer con ellas y en qué orden.
+
+- [Comprueba que funciona](#comprueba-que-funciona)
+- [Cada mañana](#cada-mañana)
+- [Investigar algo](#investigar-algo)
+- [Trabajar un caso](#trabajar-un-caso)
+- [Tener menos alertas](#tener-menos-alertas)
+- [Buscar algo propio](#buscar-algo-propio)
+- [Decir qué importa](#decir-qué-importa)
+- [Avisar a otros](#avisar-a-otros)
+- [Las personas que lo usan](#las-personas-que-lo-usan)
+- [Cuidar Ámbar](#cuidar-ámbar)
+- [Cuando algo no es como esperas](#cuando-algo-no-es-como-esperas)
+
+## Comprueba que funciona
+
+Que una máquina envíe todavía no quiere decir que esté vigilada. Así que provoca una alerta. Desde otro equipo, intenta entrar en una máquina Linux que envíe su log de autenticación, con un usuario que no existe y una contraseña equivocada, tres veces seguidas. Hazlo cuatro veces:
+
+```bash
+ssh nadie-aqui@web-01
+```
+
+En menos de un minuto hay una alerta en **Alertas**, *SSH brute force from a single source*, con la dirección de tu equipo. Si había que avisar a alguien, ya le llegó. Ciérrala como **Verdadero positivo**, con una nota que diga que fuiste tú.
+
+Si no llegó nada, mira en **Hosts** cuándo envió algo cada máquina por última vez. La [última parte](#cuando-algo-no-es-como-esperas) de esta guía sigue desde ahí.
+
+## Cada mañana
+
+![El Resumen](screenshots/guide/overview-es.png)
+
+**Resumen** dice qué hay que mirar, con lo peor primero. Abre una alerta y léela de arriba abajo. Dice:
+
+- **Qué pasó**: quién, dónde, desde qué dirección y cuándo.
+- **Por qué se disparó**: lo que busca la regla, junto a lo que dice el evento.
+- **Guía de respuesta**: pasos para averiguar si importa, y qué hacer si es así. Están escritos con IA a partir de la regla y nadie los ha revisado. Son un comienzo, no una respuesta.
+
+![Una alerta](screenshots/guide/alert-es.png)
+
+Después decide:
+
+| | Cuándo |
+| --- | --- |
+| **Reconocer** | La estás mirando. Los demás ven que alguien la tiene |
+| **Verdadero positivo** | Fue un ataque, o alguien hizo lo que no se debe hacer |
+| **Falso positivo** | No pasó: la regla tomó una cosa por otra |
+| **Benigna** | Pasó, y aquí es normal: un administrador, un escáner propio |
+
+Las tres últimas son cómo terminó: elige una en **Resolución** y pulsa **Cerrar alerta**. Antes, escribe en la nota cómo lo sabes. Dentro de tres meses alguien verá la misma alerta, y puede que seas tú.
+
+Si fue un ataque, no la cierres todavía: [abre un caso](#trabajar-un-caso) con ella. Lo que se cierra ya no cuenta en **Riesgo**, ni como en curso en el **Resumen**, y al cerrar el caso se cierran sus alertas.
+
+Cuando lo mismo sigue pasando no hay una alerta por cada vez: la primera las cuenta, mientras no pasen más de quince minutos entre una y la siguiente. Después de un silencio más largo, o si ya se cerró, hay una nueva.
+
+## Investigar algo
+
+![Eventos](screenshots/guide/events-es.png)
+
+**Eventos** tiene todo lo que llegó, también lo que ninguna regla busca. La caja acepta palabras, y campos con su valor:
+
+| | Encuentra |
+| --- | --- |
+| `failed password` | los eventos que dicen las dos palabras |
+| `"Failed password"` | ese texto, tal cual |
+| `user:root and outcome:failure` | lo que root no pudo hacer |
+| `host:(web-01 or web-02) not user:backup*` | los de dos máquinas, menos los usuarios que empiezan así |
+| `ip:203.0.113.0/24` | lo que vino de una red |
+| `destination.ip:203.0.113.0/24` | lo que fue hacia ella |
+| `process.name:*` | lo que tiene ese campo |
+
+A un lado están los valores que más se repiten. Toca **+** para quedarte con uno y **−** para dejarlo fuera: con dos o tres, lo que queda es lo raro. Una búsqueda se puede guardar, o llevar como archivo para una hoja de cálculo.
+
+**Riesgo** empieza por el otro lado. Suma lo que dicen las alertas abiertas de cada equipo, cada usuario y cada dirección, así que lo que aparece en varias alertas pequeñas queda antes que lo que hizo ruido una vez.
+
+Los eventos más viejos que lo que se guarda están en el archivo, si hay uno. Cuando una búsqueda pide uno de esos días, la página lo dice y ofrece traerlo de vuelta.
+
+## Trabajar un caso
+
+![Un caso](screenshots/guide/case-es.png)
+
+Cuando algo es más que una alerta, abre un caso con ella: **Abrir un caso**, en la alerta, o en la lista con varias elegidas. El caso tiene un responsable, y su página guarda en orden lo que hizo cada uno.
+
+1. **Encárgate.** Un caso sin responsable no es de nadie.
+2. **Trae lo que va con él.** El caso muestra alertas abiertas que pasaron cerca, con el mismo equipo, usuario o dirección.
+3. **Escribe las tareas**, o tómalas de las guías de sus reglas. Cada una dice quién la hizo y cuándo.
+4. **Pide una acción** si otro programa la puede hacer, como bloquear una dirección. No se hace nada hasta que alguien la apruebe, y se puede exigir que no sea la misma persona. Las prepara un administrador en **Acciones**.
+5. **Ciérralo**: cómo terminó, qué pasó y qué se hizo. También cierra sus alertas.
+
+Si quien instaló Ámbar [dijo con cuál](SECURITY.md#summaries-that-an-ai-writes), **Pedir un resumen** hace que una IA escriba en pocas frases lo que pasó, para quien tiene que enterarse y no es especialista. Antes la página muestra todo lo que se va a enviar, con una etiqueta en el lugar de cada nombre. Lee lo que vuelve antes de mandárselo a alguien: una IA puede equivocarse.
+
+Su informe está hecho para imprimirlo, o guardarlo como PDF. **Descargar la evidencia** se lleva en un archivo los eventos de sus alertas, hasta cien de cada una; los demás están en **Eventos**, mientras se guarden. El informe tiene su SHA-256, para que meses después se pueda ver que nadie cambió el archivo.
+
+## Tener menos alertas
+
+Una regla que siempre se equivoca enseña a no mirar. La página **Excepciones** dice qué reglas se repiten más y cuántas de sus alertas no eran nada. Para cada una, de menos a más:
+
+1. **Una excepción** para lo que aquí es normal: este escáner, esta cuenta, este programa. Tiene un motivo y un final, porque lo normal cambia. Antes de guardarla dice cuántas de las últimas alertas habría dejado fuera. Si son casi todas, es demasiado amplia. Una alerta de más de cien eventos no entra en esa cuenta, porque Ámbar guarda cien.
+2. **Otro nivel** para la regla, cuando lo que encuentra es cierto pero aquí no importa tanto.
+3. **Desactivar la regla**, cuando busca algo que esta organización no tiene.
+
+Los eventos se guardan y se cuentan como siempre, se deje fuera lo que se deje.
+
+## Buscar algo propio
+
+**Reglas** tiene las de [SigmaHQ](https://github.com/SigmaHQ/sigma) y las de Ámbar, unas tres mil. La página de **ATT&CK** dice cuáles tienen hoy algo que mirar, y qué hay que conectar para las demás.
+
+Para escribir una, empieza por un evento: ábrelo y elige **Nueva regla con este evento**. El editor dice qué está mal mientras escribes, y prueba la regla con los eventos de los últimos días. Una regla nueva está apagada. Actívala cuando lo que encuentra sea lo que querías.
+
+Una regla también se puede pasar por lo que está guardado, hasta 400 días atrás. Así se sabe si algo que aprendes hoy ya pasó aquí antes.
+
+Las **Listas de amenazas** son direcciones, nombres y archivos que otros vieron en ataques. Ámbar no trae ninguna: tú traes las que te den confianza. Lo nuevo de una lista también se busca en lo que ya estaba guardado.
+
+## Decir qué importa
+
+Una alerta del servidor que lo tiene todo no es como la de una impresora. **Riesgo** tiene el **Inventario**: importa la lista de máquinas y personas que ya tienes en una hoja de cálculo, con cuánto importa cada una y quién responde por ella. Cuenta en los puntos de riesgo, y la alerta dice a quién llamar.
+
+## Avisar a otros
+
+En **Notificaciones** cada destino tiene sus reglas: desde qué nivel, a qué horas y si recibe un resumen cada día o cada semana. Empieza por el nivel *alto* y por un solo destino que alguien lea, y envíale una prueba para ver que llega. Lo que espera porque un servicio no contestó sale después, tarde lo que tarde. Si Ámbar se detiene justo mientras envía un mensaje, ese puede llegar dos veces.
+
+**Informes** tiene el resumen de cada semana, para quien no abre Ámbar: qué pasó, cómo terminó, cuánto tardó y qué está esperando. Está hecho para imprimirlo.
+
+## Las personas que lo usan
+
+| Rol | Qué puede hacer |
+| --- | --- |
+| **Solo lectura** | Ver todo lo que ven los analistas |
+| **Analista** | Decidir sobre alertas, casos, reglas y excepciones, y sacar eventos |
+| **Administrador** | Todo lo demás: cuentas, hosts, conectores, notificaciones y el registro de auditoría |
+
+Dale una cuenta a cada persona: el registro de auditoría dice quién hizo cada cosa, y eso solo sirve si fue esa persona. Dos administradores son mejor que uno. El segundo factor lo activa cada uno en su cuenta, y se le puede exigir a todos con `REQUIRE_SECOND_FACTOR`.
+
+En **Tu cuenta** cada persona agrega también sus llaves de acceso (*passkeys*), para entrar con la huella, la cara o el PIN del dispositivo sin escribir nada. Nadie puede pedir una con una página que solo se parece a Ámbar, así que es la mejor manera de entrar. La misma página dice dónde está abierta la cuenta, y cierra lo que alguien olvidó en otra computadora. Una organización con Google Workspace o Microsoft 365 también puede dejar que su gente entre con esas cuentas: [SECURITY.md](SECURITY.md#signing-in-with-google-or-microsoft), en inglés, dice cómo.
+
+La página **Seguridad** tiene ese registro y dice si alguien lo cambió con acceso a la base de datos. Si algún día lo dice, hay también una alerta crítica, y en [SECURITY.md](SECURITY.md#audit-log) está lo que hay que hacer.
+
+Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. Cada persona crea las de sus programas en **Tu cuenta**: para qué es, si solo lee y por cuántos días. La clave se muestra una vez. Nunca hace más que su dueño, el registro de auditoría la nombra y caduca sola. Un programa que solo envía logs tiene en cambio un token, desde **Hosts**. La [referencia de la API](api/README.md), en inglés, dice cómo usarlos.
+
+## Cuidar Ámbar
+
+**Estado** dice primero si funciona. Si algo necesita a alguien, dice qué es y qué hacer. Casi todo lo que dice ahí también da una alerta, como mucho una hora después, así que no hace falta ir a mirar cada día. Dos cosas no: un conector que no puede leer, que la da solo cuando lleva un día sin traer nada, y las alertas que la base de datos no recibe, que llegan cuando las recibe.
+
+| Cada cuánto | Qué |
+| --- | --- |
+| Cada semana | Mira los hosts que dejaron de enviar y las reglas que más se repiten |
+| Cada mes | Comprueba que las excepciones que vencen siguen haciendo falta, y que las cuentas son de gente que sigue aquí |
+| Cada versión | Lee sus [notas](releases), en inglés, y después `sudo git pull` y `sudo ./deploy/ambar apply`. Saca una copia antes de cambiar la base de datos |
+| Cada año | Trae de vuelta una [copia](INSTALL.es.md#copias) en otra máquina, como si esta se hubiera quemado. Ámbar lo hace cada noche con una parte; tú, con todo y mirando el reloj |
+
+## Cuando algo no es como esperas
+
+**Un host no envía nada.** En **Hosts**, mira cuándo se supo de él por última vez. Si es nunca, el servicio de Fluent Bit de esa máquina dice por qué en su propio log: la dirección, el certificado o el token. Si dejó de enviar, puede estar apagado, o alguien lo detuvo, y eso conviene saberlo.
+
+**Envía, y no hay alertas.** Puede que no haya pasado nada. En **ATT&CK**, mira si las reglas tienen algo que mirar de esa máquina: un Windows sin Sysmon cuenta mucho menos. Después [provoca una](#comprueba-que-funciona).
+
+**Hay demasiadas alertas.** Es lo normal la primera semana. Empieza por **Excepciones**: unas pocas reglas hacen casi todo el ruido.
+
+**Las horas están mal.** Una máquina con otra zona horaria lo dice en su log, o no lo dice. Una alerta avisa cuando llegan eventos que dicen otra hora, y de cuánto es la diferencia.
+
+**Una alerta de Microsoft 365 llega tarde.** Microsoft entrega sus registros un rato después de que pasan: en el laboratorio, un día, hasta ocho horas y media. La alerta dice cuándo pasó cada cosa.
+
+**Una máquina ya no está.** Un host todavía no se puede borrar desde la página. Revoca su token en **Seguridad**, y pon **Alertar tras** en nunca, para que no dé una alerta por no enviar.
+
+**Alguien no puede entrar.** Un administrador le da otra contraseña para la primera vez, en **Cuentas**. Si es el único administrador, `sudo ./deploy/ambar accounts temporary-password <usuario>` lo hace desde la máquina.
+
+**Dice que el disco se va a llenar.** Guarda los eventos menos días (`EVENT_RETENTION_DAYS`) y dale a lo que sale una carpeta en otro disco (`EVENT_ARCHIVE_DIR`): ahí ocupa la décima parte, y puede volver.

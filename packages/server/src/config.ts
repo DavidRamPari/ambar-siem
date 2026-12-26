@@ -7,7 +7,9 @@ import { isAbsolute, resolve } from 'node:path';
 import ipaddr from 'ipaddr.js';
 import { z } from 'zod';
 import { MIN_PRODUCTION_ARGON2, parseArgon2idHash } from './auth/phc.js';
+import { readProvider, type ProviderSettings } from './auth/provider-settings.js';
 import { repoRoot } from './paths.js';
+import { readSummaries, type SummarySettings } from './summary/settings.js';
 
 export const DEV_DATABASE_URL = 'postgres://centinela:centinela@localhost:5432/centinela';
 export const DEV_INGEST_TOKEN = 'dev-ingest-token-change-me';
@@ -70,6 +72,15 @@ const optionalString = z
   .optional()
   .transform((v) => (v === undefined || v.trim() === '' ? undefined : v));
 
+const connectorKeyVar = optionalString.pipe(
+  z
+    .string()
+    .refine((value) => parseConnectorKey(value) !== undefined, {
+      message: 'must be 32 random bytes in base64 (openssl rand -base64 32)',
+    })
+    .optional(),
+);
+
 /** A whole number in `[min, max]`, or undefined when it is not set. */
 const optionalIntVar = (min: number, max: number) =>
   optionalString.pipe(z.coerce.number<string | undefined>().int().min(min).max(max).optional());
@@ -80,7 +91,17 @@ const intVar = (min: number, max: number, fallback: number) =>
     z.coerce.number<string | undefined>().int().min(min).max(max).default(fallback),
   );
 
+/** Whose accounts have to sign in with a code besides the password (S32). */
+export const SECOND_FACTOR_POLICIES = ['nobody', 'administrators', 'everybody'] as const;
+export type SecondFactorPolicy = (typeof SECOND_FACTOR_POLICIES)[number];
+
 const ADMIN_USERNAME_PATTERN = /^[\x21-\x7e]{1,128}$/;
+
+/** Of `SETUP_CODE`, in production: enough for nobody to find it by trying. */
+const MIN_SETUP_CODE_LENGTH = 20;
+
+/** Where `npm run countries:update` leaves the database of countries (S28). */
+const DEFAULT_COUNTRY_DATABASE = './data/countries.mmdb';
 
 /** Bytes of `CONNECTOR_SECRET_KEY` (S17): an AES-256 key. */
 export const CONNECTOR_KEY_BYTES = 32;
@@ -98,6 +119,25 @@ export function parseConnectorKey(text: string): Buffer | undefined {
   const key = Buffer.from(value, 'base64');
   if (key.length !== CONNECTOR_KEY_BYTES) return undefined;
   return key.every((byte) => byte === key[0]) ? undefined : key;
+}
+
+const connectorKey = (text: string | undefined): Buffer | null =>
+  text === undefined ? null : (parseConnectorKey(text) ?? null);
+
+/**
+ * With `SETUP_CODE` and no account in the configuration, whoever has the code creates the first
+ * administrator in the dashboard (S43).
+ */
+function isSetUpInTheDashboard(env: {
+  SETUP_CODE?: string | undefined;
+  ADMIN_USERNAME?: string | undefined;
+  ADMIN_PASSWORD_HASH?: string | undefined;
+}): boolean {
+  return (
+    env.SETUP_CODE !== undefined &&
+    env.ADMIN_USERNAME === undefined &&
+    env.ADMIN_PASSWORD_HASH === undefined
+  );
 }
 
 const envSchema = z
@@ -136,10 +176,21 @@ const envSchema = z
         })
         .optional(),
     ),
+    SETUP_CODE: optionalString,
     SESSION_SECRET: optionalString,
+    SESSION_SECRET_PREVIOUS: optionalString,
+    REQUIRE_SECOND_FACTOR: optionalString.pipe(z.enum(SECOND_FACTOR_POLICIES).default('nobody')),
+    DASHBOARD_URL: optionalString,
+    SIGN_IN_ISSUER: optionalString,
+    SIGN_IN_CLIENT_ID: optionalString,
+    SIGN_IN_CLIENT_SECRET: optionalString,
+    SIGN_IN_NAME: optionalString,
+    SIGN_IN_DOMAIN: optionalString,
+    SIGN_IN_SECOND_FACTOR: optionalString.pipe(z.enum(['ambar', 'provider']).default('ambar')),
     RATE_LIMIT_INGEST_PER_MINUTE: intVar(1, 100_000, 120),
     RATE_LIMIT_UPLOAD_PER_MINUTE: intVar(1, 10_000, 30),
     RATE_LIMIT_AUTH_PER_MINUTE: intVar(1, 10_000, 30),
+    RATE_LIMIT_KEY_PER_MINUTE: intVar(1, 100_000, 300),
     INGEST_MAX_PENDING: intVar(1, 1_000, 16),
     INGEST_MAX_PENDING_PER_TOKEN: intVar(1, 1_000, 4),
     LOGIN_MAX_FAILURES: intVar(1, 100, 5),
@@ -153,17 +204,29 @@ const envSchema = z
     DETECTOR_CHECKPOINT_SECONDS: intVar(1, 3_600, 15),
     EVENT_RETENTION_DAYS: optionalIntVar(1, 3_650),
     EVENT_RETENTION_GB: optionalIntVar(1, 1_000_000),
+    DISK_RESERVE_GB: intVar(0, 1_000, 1),
+    INGEST_TOKEN_GB_PER_DAY: intVar(0, 1_000_000, 5),
     EVENT_ARCHIVE_DIR: optionalString,
-    CONNECTOR_SECRET_KEY: optionalString.pipe(
-      z
-        .string()
-        .refine((value) => parseConnectorKey(value) !== undefined, {
-          message: 'must be 32 random bytes in base64 (openssl rand -base64 32)',
-        })
-        .optional(),
-    ),
+    COUNTRY_DATABASE: optionalString.pipe(z.string().default(DEFAULT_COUNTRY_DATABASE)),
+    METRICS_TOKEN: optionalString,
+    DATABASE_DISK: optionalString,
+    HTTPS_CA_FILE: optionalString,
+    CONNECTOR_SECRET_KEY: connectorKeyVar,
+    CONNECTOR_SECRET_KEY_PREVIOUS: connectorKeyVar,
+    AI_URL: optionalString,
+    AI_MODEL: optionalString,
+    AI_KEY: optionalString,
   })
   .superRefine((env, ctx) => {
+    for (const name of ['SESSION_SECRET', 'CONNECTOR_SECRET_KEY'] as const) {
+      const before = env[`${name}_PREVIOUS`];
+      if (before === undefined || (env[name] !== undefined && env[name] !== before)) continue;
+      ctx.addIssue({
+        code: 'custom',
+        path: [`${name}_PREVIOUS`],
+        message: `is the one that ${name} takes the place of: both are needed, and not the same`,
+      });
+    }
     if (env.SESSION_IDLE_MINUTES > env.SESSION_MAX_HOURS * 60) {
       ctx.addIssue({
         code: 'custom',
@@ -171,20 +234,37 @@ const envSchema = z
         message: 'must not be longer than SESSION_MAX_HOURS',
       });
     }
-    if (env.NODE_ENV !== 'production') return;
-    if (env.ADMIN_USERNAME === undefined) {
+    const isProduction = env.NODE_ENV === 'production';
+    for (const [name, message] of [
+      ...readProvider(env, isProduction).problems,
+      ...readSummaries(env).problems,
+    ]) {
+      ctx.addIssue({ code: 'custom', path: [name], message });
+    }
+    if (!isProduction) return;
+    const setUpInTheDashboard = isSetUpInTheDashboard(env);
+    if (setUpInTheDashboard && (env.SETUP_CODE ?? '').length < MIN_SETUP_CODE_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SETUP_CODE'],
+        message: `must be at least ${MIN_SETUP_CODE_LENGTH} characters in production`,
+      });
+    }
+    if (env.ADMIN_USERNAME === undefined && !setUpInTheDashboard) {
       ctx.addIssue({
         code: 'custom',
         path: ['ADMIN_USERNAME'],
-        message: 'is required in production',
+        message: 'is required in production, or SETUP_CODE in the place of both',
       });
     }
     if (env.ADMIN_PASSWORD_HASH === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['ADMIN_PASSWORD_HASH'],
-        message: 'is required in production (run `npm run hash-password`)',
-      });
+      if (!setUpInTheDashboard) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ADMIN_PASSWORD_HASH'],
+          message: 'is required in production (run `npm run hash-password`)',
+        });
+      }
     } else if (env.ADMIN_PASSWORD_HASH === DEV_ADMIN_PASSWORD_HASH) {
       ctx.addIssue({
         code: 'custom',
@@ -233,6 +313,13 @@ const envSchema = z
         message: `must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters in production`,
       });
     }
+    if (env.METRICS_TOKEN !== undefined && env.METRICS_TOKEN.length < MIN_PRODUCTION_TOKEN_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['METRICS_TOKEN'],
+        message: `must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters in production`,
+      });
+    }
     if (decodeURIComponent(new URL(env.DATABASE_URL).password) === DEV_DATABASE_PASSWORD) {
       ctx.addIssue({
         code: 'custom',
@@ -260,26 +347,50 @@ export interface Config {
   /** Absolute path; relative values are resolved against the repository root. */
   contentDir: string;
   trustProxy: TrustProxy;
+  /**
+   * The account of ADMIN_USERNAME, always an administrator. Null when there is none, and then
+   * the first administrator is created in the dashboard with `setupCode` (S43).
+   */
   admin: {
     username: string;
     /** argon2id PHC string. */
     passwordHash: string;
     /** True when the development password hash is in use (never in production). */
     usingDevPassword: boolean;
-  };
-  /** Keys the session id hashes and CSRF tokens; changing it signs everyone out. */
+  } | null;
+  /** Null when there is an account in the configuration. */
+  setupCode: string | null;
+  /**
+   * Keys the session id hashes and CSRF tokens, and seals the second factors; changing it signs
+   * everyone out and makes the second factors unreadable (S32).
+   */
   sessionSecret: string;
+  /** Whose accounts have to turn on the second factor before anything else (S32). */
+  secondFactor: SecondFactorPolicy;
+  /** With whom people can sign in besides a password; null for nobody (S40). */
+  provider: ProviderSettings | null;
+  /** With which AI the summaries of the cases are written; null for none (S37). */
+  summaries: SummarySettings | null;
   /**
    * One-minute windows. `ingest` is per token (S11); `upload` and `auth` are per client IP,
    * and `auth` also limits requests to `/api/ingest` without a valid token, per client IP.
    */
-  rateLimits: { ingest: RateLimitOptions; upload: RateLimitOptions; auth: RateLimitOptions };
+  rateLimits: {
+    ingest: RateLimitOptions;
+    upload: RateLimitOptions;
+    auth: RateLimitOptions;
+    /** Of each key of a program (S41). */
+    key: RateLimitOptions;
+  };
   /**
    * `/api/ingest` requests in progress at once before the next is answered `503`, and
    * how many of them one token may hold before its next is answered `429` (S11, S11-09).
    */
   ingest: { maxPending: number; maxPendingPerToken: number };
-  /** Temporary lockout: `maxFailures` failed sign-ins from one client lock it for `lockoutMs`. */
+  /**
+   * Temporary lockout: `maxFailures` failed sign-ins from one client as one account lock the two
+   * for `lockoutMs`, and four times as many as any account lock the client (S32).
+   */
   login: { maxFailures: number; lockoutMs: number };
   /** Sessions end after `idleMs` without requests, and at the latest after `maxAgeMs`. */
   session: { idleMs: number; maxAgeMs: number };
@@ -301,16 +412,44 @@ export interface Config {
    */
   retention: { days: number | null; maxBytes: number | null };
   /**
+   * The room of the disk that is never used for events, and what each token can bring in a day
+   * (S41, ARCHITECTURE §7.7). Zero, and null, for no such limit.
+   */
+  room: { reserveBytes: number; tokenBytesPerDay: number | null };
+  /**
    * The folder where events are written before they leave the database (ARCHITECTURE §8.8), an
    * absolute path like `rulesDir`. Null: there is no archive, and what leaves is gone.
    */
   archiveDir: string | null;
+  /**
+   * The database that says in which country an address is (S28), an absolute path. No country
+   * is shown while there is no file there.
+   */
+  countryDatabase: string;
+  /** What Prometheus sends to read `/api/metrics` (S46); null when nothing is there. */
+  metricsToken: string | null;
+  /**
+   * A folder of the disk where the database is, an absolute path, whose room the page of Health
+   * tells (S46). By default the one where the program is, which is that of both in one machine.
+   */
+  databaseDisk: string;
+  /**
+   * The certificate of the authority that signed the one of the dashboard, a PEM file with an
+   * absolute path, when it is one that no machine knows (S43). The configuration of each host
+   * carries it. Null when the authority is one of those that everybody knows.
+   */
+  httpsCaFile: string | null;
   /**
    * Connectors (S17): the key that encrypts their credentials, or null when
    * `CONNECTOR_SECRET_KEY` is unset. Without it no connector runs and none can be added;
    * the server says so when it starts.
    */
   connectors: { secretKey: Buffer | null };
+  /**
+   * The secrets that these ones take the place of (S41): what they sealed is sealed again with
+   * the new ones when the server starts. Null when nothing changes.
+   */
+  previous: { sessionSecret: string | null; connectorKey: Buffer | null };
 }
 
 const MINUTE_MS = 60_000;
@@ -327,6 +466,11 @@ function resolveDir(dir: string): string {
   return isAbsolute(dir) ? dir : resolve(repoRoot, dir);
 }
 
+/** Where `COUNTRY_DATABASE` says that the file is, for the command that brings it. */
+export function countryDatabasePath(env: NodeJS.ProcessEnv = process.env): string {
+  return resolveDir(optionalString.parse(env['COUNTRY_DATABASE']) ?? DEFAULT_COUNTRY_DATABASE);
+}
+
 /** Parse configuration from an environment object (defaults to `process.env`). */
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   const result = envSchema.safeParse(env);
@@ -337,6 +481,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     );
   }
   const parsed = result.data;
+  const setUpInTheDashboard = isSetUpInTheDashboard(parsed);
   return {
     nodeEnv: parsed.NODE_ENV,
     isProduction: parsed.NODE_ENV === 'production',
@@ -347,17 +492,24 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     rulesDir: resolveDir(parsed.RULES_DIR),
     contentDir: resolveDir(parsed.CONTENT_DIR),
     trustProxy: parseTrustProxy(parsed.TRUST_PROXY) ?? false,
-    admin: {
-      username: parsed.ADMIN_USERNAME ?? DEV_ADMIN_USERNAME,
-      passwordHash: parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH,
-      usingDevPassword:
-        (parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH) === DEV_ADMIN_PASSWORD_HASH,
-    },
+    admin: setUpInTheDashboard
+      ? null
+      : {
+          username: parsed.ADMIN_USERNAME ?? DEV_ADMIN_USERNAME,
+          passwordHash: parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH,
+          usingDevPassword:
+            (parsed.ADMIN_PASSWORD_HASH ?? DEV_ADMIN_PASSWORD_HASH) === DEV_ADMIN_PASSWORD_HASH,
+        },
+    setupCode: setUpInTheDashboard ? (parsed.SETUP_CODE ?? null) : null,
     sessionSecret: parsed.SESSION_SECRET ?? DEV_SESSION_SECRET,
+    secondFactor: parsed.REQUIRE_SECOND_FACTOR,
+    provider: readProvider(parsed, parsed.NODE_ENV === 'production').settings,
+    summaries: readSummaries(parsed).settings,
     rateLimits: {
       ingest: perMinute(parsed.RATE_LIMIT_INGEST_PER_MINUTE),
       upload: perMinute(parsed.RATE_LIMIT_UPLOAD_PER_MINUTE),
       auth: perMinute(parsed.RATE_LIMIT_AUTH_PER_MINUTE),
+      key: perMinute(parsed.RATE_LIMIT_KEY_PER_MINUTE),
     },
     ingest: {
       maxPending: parsed.INGEST_MAX_PENDING,
@@ -382,13 +534,21 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       days: parsed.EVENT_RETENTION_DAYS ?? null,
       maxBytes: parsed.EVENT_RETENTION_GB === undefined ? null : parsed.EVENT_RETENTION_GB * 1e9,
     },
+    room: {
+      reserveBytes: parsed.DISK_RESERVE_GB * 1e9,
+      tokenBytesPerDay:
+        parsed.INGEST_TOKEN_GB_PER_DAY === 0 ? null : parsed.INGEST_TOKEN_GB_PER_DAY * 1e9,
+    },
     archiveDir:
       parsed.EVENT_ARCHIVE_DIR === undefined ? null : resolveDir(parsed.EVENT_ARCHIVE_DIR),
-    connectors: {
-      secretKey:
-        parsed.CONNECTOR_SECRET_KEY === undefined
-          ? null
-          : (parseConnectorKey(parsed.CONNECTOR_SECRET_KEY) ?? null),
+    countryDatabase: resolveDir(parsed.COUNTRY_DATABASE),
+    metricsToken: parsed.METRICS_TOKEN ?? null,
+    databaseDisk: resolveDir(parsed.DATABASE_DISK ?? '.'),
+    httpsCaFile: parsed.HTTPS_CA_FILE === undefined ? null : resolveDir(parsed.HTTPS_CA_FILE),
+    connectors: { secretKey: connectorKey(parsed.CONNECTOR_SECRET_KEY) },
+    previous: {
+      sessionSecret: parsed.SESSION_SECRET_PREVIOUS ?? null,
+      connectorKey: connectorKey(parsed.CONNECTOR_SECRET_KEY_PREVIOUS),
     },
   };
 }

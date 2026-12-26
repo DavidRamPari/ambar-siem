@@ -82,20 +82,31 @@ export const alertSchema = z.object({
   id: z.uuid(),
   ruleId: z.string().min(1),
   ruleTitle: z.string().min(1),
+  /** One event, several of them, or something that Centinela says of itself. */
   ruleType: alertRuleTypeSchema,
   level: levelSchema,
   status: alertStatusSchema,
+  /** How it ended; null while it is not closed. */
   resolution: resolutionSchema.nullable(),
+  /** What whoever looked at it wrote. */
   note: z.string().nullable(),
+  /** What makes another match the same alert, while this one is not closed. */
   dedupKey: z.string().min(1),
+  /** What its events have in common, when the rule is about several. */
   groupKey: z.string().nullable(),
+  /** Where it happened, when it was in one machine. */
   host: z.string().nullable(),
+  /** Of ATT&CK, by their ids. */
   techniques: z.array(techniqueIdSchema),
   tactics: z.array(z.string().min(1)),
+  /** The addresses, users and hosts that its events name. */
   entities: entitiesSchema,
+  /** When its first event happened, and the last one. */
   firstSeen: utcTimestampSchema,
   lastSeen: utcTimestampSchema,
+  /** How many times the rule matched. */
   count: z.number().int().min(1),
+  /** Who wrote the rule, where it is and with which licence: whoever shows the alert says it. */
   author: z.string().nullable(),
   ruleUrl: z.url().nullable(),
   license: licenseSchema.nullable(),

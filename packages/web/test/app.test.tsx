@@ -11,6 +11,8 @@ const pages: Array<{ link: string | RegExp; heading: string; path: string }> = [
   { link: 'Overview', heading: 'Overview', path: '/' },
   // Alerts carries the count of new alerts: "Alerts 5 new".
   { link: /^Alerts(, \d+ new)?$/, heading: 'Alerts', path: '/alerts' },
+  { link: 'Cases', heading: 'Cases', path: '/cases' },
+  { link: 'Reports', heading: 'Reports', path: '/reports' },
   { link: 'Events', heading: 'Events', path: '/events' },
   { link: 'ATT&CK', heading: 'ATT&CK', path: '/attack' },
   { link: 'Rules', heading: 'Rules', path: '/rules' },
@@ -51,9 +53,19 @@ describe('app shell', () => {
             .map((l) => l.textContent?.replace(/\d+.*$/, '')),
       ),
     ).toEqual([
-      ['Overview', 'Alerts'],
+      ['Overview', 'Alerts', 'Cases', 'Risk', 'Reports'],
       ['Events', 'ATT&CK', 'Rules', 'Exceptions'],
-      ['Hosts', 'Connectors', 'Ingest', 'Security'],
+      [
+        'Hosts',
+        'Connectors',
+        'Threat lists',
+        'Ingest',
+        'Notifications',
+        'Actions',
+        'Accounts',
+        'Security',
+        'Health',
+      ],
     ]);
     for (const name of ['Watch', 'Investigate', 'Configure']) {
       expect(within(nav).getByRole('heading', { name })).toBeInTheDocument();
@@ -80,8 +92,13 @@ describe('app shell', () => {
       'Exceptions',
       'Hosts',
       'Connectors',
+      'Threat lists',
       'Ingest',
+      'Notifications',
+      'Actions',
+      'Accounts',
       'Security',
+      'Health',
     ]) {
       expect(within(main).getByRole('link', { name })).toBeInTheDocument();
     }
@@ -173,11 +190,6 @@ describe('app shell', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('shows API health from GET /api/health', async () => {
-    renderApp({ language: 'en' });
-    expect(await screen.findByText('API online')).toBeInTheDocument();
-  });
-
   it('shows a degraded database as text, not only color', async () => {
     server.use(
       http.get('/api/health', () =>
@@ -185,6 +197,6 @@ describe('app shell', () => {
       ),
     );
     renderApp({ language: 'en' });
-    expect(await screen.findByText('Database unreachable')).toBeInTheDocument();
+    expect(await screen.findByText('The database does not answer')).toBeInTheDocument();
   });
 });

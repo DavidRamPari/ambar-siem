@@ -1,0 +1,132 @@
+{
+  "rule": {
+    "id": "34659748-f598-4738-9862-0bd73b044dab",
+    "title": "Microsoft 365 sign-in success",
+    "level": "informational",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/m365/m365_signin_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1078.004"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien inició sesión en Microsoft 365. Es un bloque base para saber si alguien entró después de muchos fallos y no genera alertas por sí solo.",
+      "what_it_detects": "Registros con event.action m365_signin y event.outcome success: la operación UserLoggedIn sin un error de inicio de sesión.",
+      "why_it_matters": "Casi todos son legítimos. El que importa es el que llega después de una ráfaga de fallos, porque puede ser de quien acertó la contraseña (MITRE ATT&CK T1078.004).",
+      "triage_steps": [
+        "Compare la source.ip y la hora con los inicios de sesión de siempre de esa cuenta.",
+        "Busque fallos de la misma cuenta en los 30 minutos anteriores.",
+        "Mire la aplicación (ApplicationId) y el navegador (UserAgent), si el registro los trae.",
+        "Busque qué hizo la cuenta después: reglas de buzón, roles o métodos de segundo factor."
+      ],
+      "false_positives": [
+        "Cualquier inicio de sesión normal: solo cuenta dentro de la correlación."
+      ],
+      "response_steps": [
+        "Si el dueño no lo reconoce, cierre todas las sesiones de la cuenta, cambie la contraseña y revise sus métodos de segundo factor.",
+        "Revise las reglas de su buzón y las aplicaciones a las que dio permiso."
+      ],
+      "severity_rationale": "Nivel informativo: es una pieza de una correlación y no dice nada por sí solo."
+    },
+    "en": {
+      "summary": "Somebody signed in to Microsoft 365. It is a building block to know whether somebody got in after many failures and raises no alert on its own.",
+      "what_it_detects": "Records with event.action m365_signin and event.outcome success: the operation UserLoggedIn without a sign-in error.",
+      "why_it_matters": "Almost all are legitimate. The one that matters comes after a burst of failures, because it can be from whoever guessed the password (MITRE ATT&CK T1078.004).",
+      "triage_steps": [
+        "Compare the source.ip and the time with the usual sign-ins of that account.",
+        "Look for failures of the same account in the 30 minutes before.",
+        "Look at the application (ApplicationId) and the browser (UserAgent), when the record has them.",
+        "Look for what the account did afterwards: inbox rules, roles or second-factor methods."
+      ],
+      "false_positives": [
+        "Any ordinary sign-in: it only counts inside the correlation."
+      ],
+      "response_steps": [
+        "If the owner does not recognize it, end all the sessions of the account, change the password and review its second-factor methods.",
+        "Review the rules of their mailbox and the applications that they gave permission to."
+      ],
+      "severity_rationale": "Informational: it is a piece of a correlation and says nothing on its own."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A sign-in from the browser",
+        "event": {
+          "@timestamp": "2026-12-10T13:00:22Z",
+          "event.action": "m365_signin",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "UserLoggedIn",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "192.0.2.10",
+          "UserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "UserLoggedIn by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "A sign-in from a phone, over IPv6",
+        "event": {
+          "@timestamp": "2026-12-10T13:07:58Z",
+          "event.action": "m365_signin",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "UserLoggedIn",
+          "user.name": "diego.huaman@andes-retail.example",
+          "source.ip": "2001:db8::7",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "UserLoggedIn by diego.huaman@andes-retail.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A sign-in that failed",
+        "event": {
+          "@timestamp": "2026-12-10T13:10:00Z",
+          "event.action": "m365_signin",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "UserLoginFailed",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "198.51.100.23",
+          "LogonError": "InvalidUserNameOrPassword",
+          "ErrorNumber": "50126",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failed",
+          "message": "UserLoginFailed by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "Something else that worked: a role that was given",
+        "event": {
+          "@timestamp": "2026-12-10T13:12:00Z",
+          "event.action": "m365_role_member_added",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "Add member to role.",
+          "user.name": "admin@andes-retail.example",
+          "user.target.name": "soporte2@andes-retail.example",
+          "m365.role": "Helpdesk Administrator",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "Add member to role. by admin@andes-retail.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

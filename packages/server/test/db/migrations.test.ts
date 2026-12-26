@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import type { FieldValue, NormalizedEvent } from '@centinela/shared';
 import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
 import { recentSenders } from '../../src/db/arrivals.js';
+import { getCase, openCase } from '../../src/db/cases.js';
 import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
 import { NAMES, storedName } from '../../src/db/event-fields.js';
 import { getEvent, listEvents } from '../../src/db/events-read.js';
@@ -16,6 +18,7 @@ import { ownRules, versionsOf, writeVersion } from '../../src/db/own-rules.js';
 import { loadRuleState, saveRuleState } from '../../src/db/rule-state.js';
 import { withTransaction } from '../../src/db/sql.js';
 import { createStreamRegistry } from '../../src/db/streams.js';
+import { createRecords } from '../../src/records/index.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
@@ -41,26 +44,50 @@ describe('migrations', () => {
       [db.schema],
     );
     expect(rows.map((r) => r.table_name)).toEqual([
-      'admin_sessions',
+      'account_identities',
+      'account_recovery_codes',
+      'accounts',
+      'action_runs',
+      'actions',
       'alert_events',
       'alerts',
+      'api_keys',
       'audit_log',
+      'backups',
+      'case_alerts',
+      'case_entries',
+      'case_tasks',
+      'cases',
       'connector_records',
       'connectors',
+      'destinations',
       'detector_checkpoints',
+      'entities',
       'event_archives',
+      'event_day_addresses',
+      'event_day_counts',
+      'event_day_users',
       'event_restores',
       'events',
       'events_other',
+      'health_samples',
       'hosts',
       'hunts',
+      'indicator_lists',
+      'indicators',
       'ingest_streams',
       'ingest_tokens',
+      'messages',
+      'notices',
       'own_rules',
+      'passkeys',
       'pgmigrations',
+      'record_links',
       'rule_exceptions',
       'rule_state',
       'saved_searches',
+      'sessions',
+      'spent_challenges',
       'tenants',
     ]);
   });
@@ -626,6 +653,13 @@ describe('migration 011 (S19b): each value once', () => {
   });
 });
 
+/** With the store of this version, which takes away counts that only migration 032 brings. */
+async function storeBefore({ pool }: TestDatabase, events: NormalizedEvent[]) {
+  await pool.query('CREATE TABLE event_day_counts (day date)');
+  await createEventStore(pool).insertMany(events);
+  await pool.query('DROP TABLE event_day_counts');
+}
+
 describe('migration 012 (S20): what a search looks things up in', () => {
   let db: TestDatabase;
   beforeAll(async () => {
@@ -647,7 +681,7 @@ describe('migration 012 (S20): what a search looks things up in', () => {
     await downPast(db, '012_search-indexes');
     expect(await indexes()).toContain('events_message_fts');
     expect(await indexes()).not.toContain('events_words');
-    await createEventStore(db.pool).insertMany(events);
+    await storeBefore(db, events);
 
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['012_search-indexes']);
     expect(await indexes()).toContain('events_words');
@@ -823,7 +857,7 @@ describe('migration 015: hunts (S21)', () => {
       const period = { from: new Date(0), to: new Date(1) };
       const steps = { bucket: '1h', utcOffset: 0 } as const;
       await writeNewHunt(client, { ruleId: 'r', ...period, steps, startedBy: 'ana' });
-      await recordAudit(client, { actor: 'ana', action: 'hunt.start', target: 'r' });
+      await recordAudit(client, { actor: 'ana', origin: null, action: 'hunt.start', target: 'r' });
     });
     await downPast(db, '015_hunts');
     expect(await tables()).toEqual({ hunts: null, said: 1 });
@@ -882,7 +916,12 @@ describe('migration 017: exceptions and the level of a rule (S26)', () => {
         createdAt,
         until: new Date('2027-12-23T10:00:00Z'),
       });
-      await recordAudit(client, { actor: 'ana', action: 'exception.create', target: 'r' });
+      await recordAudit(client, {
+        actor: 'ana',
+        origin: null,
+        action: 'exception.create',
+        target: 'r',
+      });
     });
     await saveRuleState(db.pool, 'r', { enabled: false, level: 'critical' });
     expect((await exceptionsInForce(db.pool)).exceptions).toHaveLength(1);
@@ -967,7 +1006,7 @@ describe('migration 019: rules written in the dashboard (S30)', () => {
 
   it('goes down with them, but not with what the audit log says of them', async () => {
     await withTransaction(db.pool, (client) =>
-      recordAudit(client, { actor: 'ana', action: 'rule.create', target: id }),
+      recordAudit(client, { actor: 'ana', origin: null, action: 'rule.create', target: id }),
     );
     await downPast(db, '019_own-rules');
     const { rows } = await db.pool.query(
@@ -977,5 +1016,340 @@ describe('migration 019: rules written in the dashboard (S30)', () => {
     expect(rows).toEqual([{ rules: null, said: 1 }]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['019_own-rules']);
     expect(await versionsOf(db.pool, id)).toEqual([]);
+  });
+});
+
+describe('migration 023: cases (S33)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const at = new Date('2026-12-24T10:00:00.000Z');
+  const newCase = (title: string) =>
+    withTransaction(db.pool, async (client) => {
+      const { id } = await openCase(client, { title, ownerId: null, by: 'ana', now: at });
+      return id;
+    });
+  async function newAlert(): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO alerts (id, rule_id, rule_title, rule_type, level, dedup_key, first_seen, last_seen)
+       VALUES (gen_random_uuid(), 'r', 'A rule', 'sigma', 'low', gen_random_uuid()::text, $1, $1)
+       RETURNING id`,
+      [at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  const put = (alertId: string, caseId: string) =>
+    db.pool.query(
+      `INSERT INTO case_alerts (tenant_id, alert_id, case_id, added_at, added_by)
+       SELECT tenant_id, $1, id, $3, 'ana' FROM cases WHERE id = $2`,
+      [alertId, caseId, at],
+    );
+
+  it('takes an alert in one case, and a case that is open or closed, but not half', async () => {
+    const [one, two] = [await newCase('One'), await newCase('Two')];
+    const alert = await newAlert();
+    await put(alert, one);
+    await expect(put(alert, two)).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      db.pool.query('UPDATE cases SET closed_at = $2 WHERE id = $1', [one, at]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      db.pool.query('UPDATE cases SET number = 1 WHERE id = $1', [two]),
+    ).rejects.toMatchObject({ code: '23505' });
+  });
+
+  it('goes down with them, but not with their alerts nor what the audit log says', async () => {
+    const id = await newCase('Three');
+    const alert = await newAlert();
+    await put(alert, id);
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', origin: null, action: 'case.open', target: id }),
+    );
+    await downPast(db, '023_cases');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('cases') AS cases,
+              (SELECT count(*)::int FROM alerts WHERE id = $1) AS alerts,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'case.open') AS said`,
+      [alert],
+    );
+    expect(rows).toEqual([{ cases: null, alerts: 1, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['023_cases']);
+    const again = await db.pool.query('SELECT number FROM cases WHERE id = $1', [
+      await newCase('Again'),
+    ]);
+    expect(again.rows).toEqual([{ number: 1 }]);
+  });
+});
+
+describe('migration 024: notifications (S34)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const at = new Date('2026-12-24T10:00:00.000Z');
+  async function newDestination(name: string): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO destinations (id, kind, name, settings, credentials, host, language, rules,
+                                 created_at, updated_at)
+       VALUES (gen_random_uuid(), 'slack', $1, '{}', $2, 'hooks.slack.com', 'es', '{}', $3, $3)
+       RETURNING id`,
+      [name, Buffer.alloc(40), at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  const tell = (destination: string, subject: string) =>
+    db.pool.query(
+      `INSERT INTO notices (tenant_id, destination_id, subject_id, subject, created_at)
+       SELECT tenant_id, id, $2, 'alert', $3 FROM destinations WHERE id = $1`,
+      [destination, subject, at],
+    );
+
+  it('tells each thing once to each destination, and forgets it with the destination', async () => {
+    const one = await newDestination('Guardia');
+    await expect(newDestination('GUARDIA')).rejects.toMatchObject({ code: '23505' });
+    const alert = crypto.randomUUID();
+    await tell(one, alert);
+    await expect(tell(one, alert)).rejects.toMatchObject({ code: '23505' });
+    await tell(await newDestination('Canal'), alert);
+    // Since when it fails is there with why, or neither is.
+    await expect(
+      db.pool.query('UPDATE destinations SET failing_since = $2 WHERE id = $1', [one, at]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await db.pool.query('DELETE FROM destinations WHERE id = $1', [one]);
+    const { rows } = await db.pool.query('SELECT count(*)::int AS left FROM notices');
+    expect(rows).toEqual([{ left: 1 }]);
+  });
+
+  it('goes down with them, and not with what the audit log says', async () => {
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, {
+        actor: 'ana',
+        origin: null,
+        action: 'destination.create',
+        target: 'x',
+      }),
+    );
+    await downPast(db, '024_notifications');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('destinations') AS destinations, to_regclass('messages') AS messages,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'destination.create') AS said`,
+    );
+    expect(rows).toEqual([{ destinations: null, messages: null, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['024_notifications']);
+    await newDestination('Again');
+  });
+});
+
+describe('migration 025: tasks and actions (S36)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  const at = new Date('2026-12-24T10:00:00.000Z');
+  const newCase = (title: string) =>
+    withTransaction(db.pool, async (client) => {
+      const { id } = await openCase(client, { title, ownerId: null, by: 'ana', now: at });
+      return id;
+    });
+  async function newAction(name: string): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO actions (id, name, description, target, approvers, credentials, host,
+                            created_at, updated_at)
+       VALUES (gen_random_uuid(), $1, '', 'address', 'other', $2, 'example.org', $3, $3)
+       RETURNING id`,
+      [name, Buffer.alloc(40), at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  async function newRun(caseId: string, actionId: string): Promise<string> {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `INSERT INTO action_runs (tenant_id, id, case_id, action_id, action_version, action,
+                                target_kind, target, reason, asked_at, asked_by, asked_by_id,
+                                expires_at)
+       SELECT tenant_id, gen_random_uuid(), id, $2, 1, '{}', 'address', '203.0.113.7', 'x', $3,
+              'ana', gen_random_uuid(), $3
+         FROM cases WHERE id = $1
+       RETURNING id`,
+      [caseId, actionId, at],
+    );
+    return rows[0]?.id ?? '';
+  }
+  const step = (caseId: string, index: number | null, state = 'open') =>
+    db.pool.query(
+      `INSERT INTO case_tasks (tenant_id, id, case_id, text, guide_rule, guide_title, guide_part,
+                               guide_index, state, added_at, added_by)
+       SELECT tenant_id, gen_random_uuid(), id, 'Look', 'r', 'A rule', 'triage', $2, $3, $4, 'ana'
+         FROM cases WHERE id = $1`,
+      [caseId, index, state, at],
+    );
+
+  it.each(['sending', 'done', 'failed'])(
+    'has nothing %s that nobody approved, whatever the code says',
+    async (state) => {
+      const run = await newRun(await newCase('One'), await newAction(`Block ${state}`));
+      const become = (sets: string, values: unknown[]) =>
+        db.pool.query(`UPDATE action_runs SET state = $2${sets} WHERE id = $1`, [
+          run,
+          state,
+          ...values,
+        ]);
+      await expect(become('', [])).rejects.toMatchObject({ code: '23514' });
+      await expect(become(', decided_at = $3', [at])).rejects.toMatchObject({ code: '23514' });
+      await expect(become(", decided_at = $3, decided_by = 'luis'", [at])).rejects.toMatchObject({
+        code: '23514',
+      });
+      await become(", decided_at = $3, decided_by = 'luis', body = '{}'", [at]);
+    },
+  );
+
+  it('has a step of a guide once in each case, and whole', async () => {
+    const [one, two] = [await newCase('Two'), await newCase('Three')];
+    await step(one, 0);
+    await expect(step(one, 0)).rejects.toMatchObject({ code: '23505' });
+    await step(one, 1);
+    await step(two, 0);
+    await expect(step(two, null)).rejects.toMatchObject({ code: '23514' });
+    // Who did it goes with that it is done.
+    await expect(step(two, 1, 'done')).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('keeps what was asked for when its action is deleted', async () => {
+    const action = await newAction('Block for a while');
+    const run = await newRun(await newCase('Four'), action);
+    await db.pool.query('DELETE FROM actions WHERE id = $1', [action]);
+    const { rows } = await db.pool.query(
+      'SELECT action_id, tenant_id IS NOT NULL AS whose FROM action_runs WHERE id = $1',
+      [run],
+    );
+    expect(rows).toEqual([{ action_id: null, whose: true }]);
+  });
+
+  it('goes down with them, and not with the cases nor what the audit log says', async () => {
+    const id = await newCase('Five');
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', origin: null, action: 'action.approve', target: id }),
+    );
+    await downPast(db, '025_response');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('actions') AS actions, to_regclass('action_runs') AS runs,
+              to_regclass('case_tasks') AS tasks,
+              (SELECT count(*)::int FROM cases WHERE id = $1) AS cases,
+              (SELECT count(*)::int FROM audit_log WHERE action = 'action.approve') AS said`,
+      [id],
+    );
+    expect(rows).toEqual([{ actions: null, runs: null, tasks: null, cases: 1, said: 1 }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['025_response']);
+    await expect(getCase(db.pool, id)).resolves.toMatchObject({ waitingActions: 0 });
+  });
+});
+
+describe('migration 026: how the server itself is (S46)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('has one sample for each moment, and a disk whole or not at all', async () => {
+    const add = (at: string, free: number | null, total: number | null) =>
+      db.pool.query(
+        `INSERT INTO health_samples (at, events, rejected, refused, busy_ms, evaluated, rules_ms,
+                                     waiting, held_alerts, database_bytes, disk_free, disk_total,
+                                     memory_bytes)
+         VALUES ($1, 0, 0, 0, 0, 0, 0, 0, 0, 1, $2, $3, 1)`,
+        [at, free, total],
+      );
+    await add('2026-12-25T10:00:00Z', 1, 2);
+    await add('2026-12-25T10:01:00Z', null, null);
+    await expect(add('2026-12-25T10:01:00Z', 1, 2)).rejects.toMatchObject({ code: '23505' });
+    await expect(add('2026-12-25T10:02:00Z', 1, null)).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('goes down and up again, and takes nothing else with it', async () => {
+    await downPast(db, '026_health');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('health_samples') AS samples, to_regclass('case_tasks')::text AS tasks`,
+    );
+    expect(rows).toEqual([{ samples: null, tasks: 'case_tasks' }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['026_health']);
+  });
+});
+
+describe('migration 027: the copies of the database (S45)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('has one row for each copy, with a name that is a moment and a reason that is known', async () => {
+    const add = (name: string, problem: string | null) =>
+      db.pool.query(
+        `INSERT INTO backups (name, folder, started_at, finished_at, problem, bytes, events, days, tried_days)
+         VALUES ($1, '/copies', now(), now(), $2, 1, 0, 0, 0)`,
+        [name, problem],
+      );
+    await add('20261225T080000Z', null);
+    await add('20261226T080000Z', 'trial');
+    await expect(add('20261225T080000Z', null)).rejects.toMatchObject({ code: '23505' });
+    await expect(add('../elsewhere', null)).rejects.toMatchObject({ code: '23514' });
+    await expect(add('20261227T080000Z', 'who knows')).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('goes down and up again, and takes nothing else with it', async () => {
+    await downPast(db, '027_backups');
+    const { rows } = await db.pool.query(
+      `SELECT to_regclass('backups') AS copies, to_regclass('health_samples')::text AS samples`,
+    );
+    expect(rows).toEqual([{ copies: null, samples: 'health_samples' }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['027_backups']);
+  });
+});
+
+describe('migration 028: the chain of what was done (S41)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('has one link for each row, with a seal of 32 bytes', async () => {
+    const add = (link: number, kind: string, row: string, bytes = 32) =>
+      db.pool.query(
+        `INSERT INTO record_links (link, kind, row_id, linked_at, seal)
+         VALUES ($1, $2, $3, now(), $4)`,
+        [link, kind, row, Buffer.alloc(bytes)],
+      );
+    const [one, two] = [randomUUID(), randomUUID()];
+    await add(1, 'audit', one);
+    await add(2, 'case', one);
+    await expect(add(2, 'audit', two)).rejects.toMatchObject({ code: '23505' });
+    await expect(add(3, 'audit', one)).rejects.toMatchObject({ code: '23505' });
+    await expect(add(0, 'audit', two)).rejects.toMatchObject({ code: '23514' });
+    await expect(add(3, 'other', two)).rejects.toMatchObject({ code: '23514' });
+    await expect(add(3, 'audit', two, 31)).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('goes down and up again, and the rows stay', async () => {
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, { actor: 'ana', origin: null, action: 'auth.login' }),
+    );
+    await downPast(db, '028_record-links');
+    expect((await db.pool.query('SELECT actor FROM audit_log')).rows).toEqual([{ actor: 'ana' }]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['028_record-links']);
+    // Going on from there, it gets its link again.
+    const records = createRecords({
+      pool: db.pool,
+      log: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+    });
+    await records.watchOnce();
+    expect(records.last()).toMatchObject({ entries: 1, total: 0 });
   });
 });

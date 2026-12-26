@@ -5,13 +5,12 @@ import {
   type RuleMeta,
 } from '@centinela/shared';
 import { Router, type Request } from 'express';
-import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { askerOf } from '../auth/guard.js';
+import { allow } from '../auth/roles.js';
 import { readHunt } from '../db/hunts.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { clientIp } from '../security/client-ip.js';
 
 /** `/api/rules/:id/hunt`: a rule over the stored events (ARCHITECTURE §5.7 and §9). */
 export function createHuntsRouter({
@@ -31,11 +30,11 @@ export function createHuntsRouter({
     hunt: await readHunt(pool, rule.id),
   });
 
-  router.get('/rules/:id/hunt', async (req, res) => {
+  router.get('/rules/:id/hunt', allow('viewer'), async (req, res) => {
     res.json(await lastOf(ruleOf(req)));
   });
 
-  router.post('/rules/:id/hunt', async (req, res) => {
+  router.post('/rules/:id/hunt', allow('analyst'), async (req, res) => {
     const rule = ruleOf(req);
     const { from, to, utcOffset } = validate(huntBodySchema, req.body, 'body');
     const result = await hunts.start({
@@ -43,8 +42,7 @@ export function createHuntsRouter({
       from: new Date(from),
       to: new Date(to),
       utcOffset,
-      actor: authOf(res).session.username,
-      ip: clientIp(req),
+      ...askerOf(req, res),
     });
     if (result === 'unknown') throw new HttpError(409, 'The engine cannot run this rule');
     if (result === 'busy') throw new HttpError(409, 'Another hunt is running');
@@ -52,17 +50,9 @@ export function createHuntsRouter({
   });
 
   /** Stops it, and keeps what it found. One that ended meanwhile is left as it is. */
-  router.post('/rules/:id/hunt/stop', async (req, res) => {
+  router.post('/rules/:id/hunt/stop', allow('analyst'), async (req, res) => {
     const rule = ruleOf(req);
-    if (await hunts.stop(rule.id)) {
-      await recordAudit(pool, {
-        actor: authOf(res).session.username,
-        action: 'hunt.stop',
-        target: rule.id,
-        ip: clientIp(req),
-        details: { title: rule.title },
-      });
-    }
+    await hunts.stop(rule.id, askerOf(req, res));
     res.json(await lastOf(rule));
   });
 

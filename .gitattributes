@@ -1,0 +1,2 @@
+# What the upgrade test compares with: written by `npm run upgrade:data`, and never by hand
+packages/server/test/upgrade/*/** linguist-generated

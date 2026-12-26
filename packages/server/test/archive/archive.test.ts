@@ -25,6 +25,7 @@ import { mulberry32 } from '../../../loggen/src/prng.js';
 import { readArchiveFile, writeArchiveFile } from '../../src/archive/files.js';
 import { createEventArchive, type EventArchive } from '../../src/archive/index.js';
 import { listAudit } from '../../src/auth/audit.js';
+import { DEV_SESSION_SECRET } from '../../src/config.js';
 import { readStoredEvents } from '../../src/db/archived-events.js';
 import {
   createEventDay,
@@ -40,6 +41,7 @@ import {
 } from '../../src/db/event-days.js';
 import { eventsForAlert, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
+import { sealRecordsOf } from '../../src/records/links.js';
 import { createRetentionRunner } from '../../src/retention.js';
 import { confusingEvents, corpus } from '../db/event-corpus.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -50,7 +52,7 @@ const MIDNIGHT = Date.parse('2026-12-22T00:00:00Z');
 /** The start of the day `n` days before the 22nd. */
 const daysAgo = (n: number) => MIDNIGHT - n * DAY_MS;
 const nameOf = (n: number) => dayName(daysAgo(n));
-const ASKER = { actor: 'ana', ip: '203.0.113.9' };
+const ASKER = { actor: 'ana', origin: { ip: '203.0.113.9', key: null } };
 /** Of what happens to the days at random; `ARCHIVE_SEEDS=200` tries that many more. */
 const SEEDS = Array.from({ length: Number(process.env.ARCHIVE_SEEDS ?? 3) }, (_, n) => n + 1);
 
@@ -85,6 +87,8 @@ let archive: EventArchive;
 /** The server stops and another one starts: there is never more than one. */
 async function another(pool?: TestDatabase['pool']): Promise<void> {
   await archive.stop();
+  // One that stands in for another writes in the audit log too.
+  if (pool !== undefined) sealRecordsOf(pool, DEV_SESSION_SECRET);
   archive = open(pool === undefined ? {} : { pool });
   await archive.start();
 }
@@ -108,7 +112,7 @@ beforeEach(async () => {
   clock = NOW;
   dir = await mkdtemp(join(tmpdir(), 'archive-'));
   await db.pool.query(
-    'TRUNCATE alert_events, alerts, events, audit_log, event_archives, event_restores',
+    'TRUNCATE case_alerts, alert_events, alerts, events, audit_log, event_archives, event_restores',
   );
   for (const { startMs } of await readEventDays(db.pool)) {
     await db.pool.query(`DROP TABLE ${dayTable(startMs)}`);

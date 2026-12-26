@@ -207,8 +207,11 @@ export const LANGUAGES = ['en', 'es'] as const;
 /** What to begin with: a rule to change, an event to look for, or an example. */
 export const ruleDraftQuerySchema = z
   .object({
+    /** The rule to copy. */
     from: z.guid().optional(),
+    /** The event that the rule has to find. */
     event: z.uuid().optional(),
+    /** Of the comments in the text. */
     language: z.enum(LANGUAGES).default('en'),
   })
   .refine(({ from, event }) => from === undefined || event === undefined, {

@@ -19,6 +19,7 @@ import { ErrorState } from '../../components/ui/States';
 import { useFormat } from '../../lib/format';
 import { OutcomeLabel } from './OutcomeLabel';
 import { displayUser } from '../alerts/entities';
+import { Can } from '../auth/access';
 import { ValueButtons } from './ValueButtons';
 
 /** The search on the page, which the values of the event can narrow. */
@@ -158,12 +159,14 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
         <h3 className={clsx(SECTION_TITLE, 'mb-1')}>{t('events.drawer.fields')}</h3>
         <p className="mb-3 text-muted">
           {t('events.drawer.fieldsHint')}{' '}
-          <Link
-            to={`/rules/new?event=${event.id}`}
-            className="whitespace-nowrap text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
-          >
-            {t('events.drawer.newRule')}
-          </Link>
+          <Can role="analyst">
+            <Link
+              to={`/rules/new?event=${event.id}`}
+              className="whitespace-nowrap text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+            >
+              {t('events.drawer.newRule')}
+            </Link>
+          </Can>
         </p>
         {typeof parentLogged === 'string' ? (
           <p className="mb-3 break-words text-muted">

@@ -118,13 +118,14 @@ describe('rules API', () => {
       expect(new Set(items.map((r) => r.unsupportedReason))).toEqual(new Set(['modifier:expand']));
     });
 
-    it('lists the twenty-seven Centinela rules with their names', async () => {
+    it('lists the thirty-one Centinela rules with their names', async () => {
       const names = (await all('origin=centinela')).map((r) => r.name).sort();
-      // Twenty until S17 added seven for Microsoft 365.
-      expect(names).toHaveLength(27);
+      // Twenty, seven for Microsoft 365 (S17) and four for the lists of threats (S27).
+      expect(names).toHaveLength(31);
       expect(names).toContain('centinela-m365-bruteforce-success');
       expect(names).toContain('centinela-win-bruteforce-success');
       expect(names).toContain('centinela-ssh-bruteforce-success');
+      expect(names).toContain('centinela-threat-indicator-sign-in');
       expect(names).toContain('centinela-win-lolbin-network-connection');
     });
 

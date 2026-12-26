@@ -11,10 +11,11 @@
  *
  * `/api/ingest` checks, in order: the client address's budget for requests without a
  * valid token (429) → credentials (401) → the token's own budget (429) → query (400) →
- * content type and encoding (415) → the token's scope (403) → requests in progress (503)
- * → body (413) → pipeline. Everything before the body parser answers without reading the
- * body. Budgets come from the configuration (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`,
- * `INGEST_MAX_PENDING_PER_TOKEN`).
+ * content type and encoding (415) → the token's scope (403) → room in the disk (503) and what
+ * the token brought today (429) → requests in progress (503) → body (413) → pipeline. Everything
+ * before the body parser answers without reading the body. Budgets come from the configuration
+ * (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`, `INGEST_MAX_PENDING_PER_TOKEN`,
+ * `DISK_RESERVE_GB`, `INGEST_TOKEN_GB_PER_DAY`).
  */
 import { ingestQuerySchema, type IngestQuery } from '@centinela/shared';
 import express, {
@@ -25,15 +26,17 @@ import express, {
   type Response,
 } from 'express';
 import { recordAudit } from '../auth/audit.js';
-import { authOf } from '../auth/guard.js';
+import { withTransaction } from '../db/sql.js';
+import { authOf, originOf } from '../auth/guard.js';
 import type { Auth } from '../auth/index.js';
+import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
+import { ENV_TOKEN } from '../health/room.js';
 import { HttpError, problem, sendProblem } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { parserInputOf } from '../parsers/index.js';
 import { StreamLimitError, type IngestSummary, type StreamKind } from '../pipeline/types.js';
 import { MAX_REJECTION_SAMPLES } from '../pipeline/orchestrator.js';
-import { clientIp } from '../security/client-ip.js';
 import { createRateLimiter, createWindowCounter, sendRateLimited } from '../security/rate-limit.js';
 import { credentialOf, requireBearerToken } from './auth.js';
 import { decodeBody, mergeRejections, type BodyFormat } from './body.js';
@@ -50,8 +53,14 @@ const RATE_LIMITED = 'Too many ingest requests; slow down and retry later';
 const BUSY = 'Centinela is behind; retry after the time in Retry-After';
 const TOKEN_BUSY =
   'This token already has as many requests in progress as it may; retry after the time in Retry-After';
+const DISK_FULL =
+  'There is no room left in the disk for events; retry after the time in Retry-After';
+const TOKEN_SPENT =
+  'This token brought all that it can in a day; retry after the time in Retry-After';
 /** What a busy server asks a shipper to wait; one batch takes about a second or less. */
 export const BUSY_RETRY_AFTER_SECONDS = 5;
+/** Room takes somebody, or the next days that are removed. */
+export const FULL_RETRY_AFTER_SECONDS = 60;
 const ENCODINGS = new Set(['identity', 'gzip']);
 
 interface IngestLocals {
@@ -103,7 +112,7 @@ function placeOf(locals: Record<string, unknown>): InProgressPlace | undefined {
 
 /** The key of a request's budgets: the stored token's id, or one key for `INGEST_TOKEN`. */
 function budgetKey(locals: Record<string, unknown>): string {
-  return credentialOf(locals)?.id ?? 'INGEST_TOKEN';
+  return credentialOf(locals)?.id ?? ENV_TOKEN;
 }
 
 /**
@@ -127,6 +136,7 @@ function budgetKey(locals: Record<string, unknown>): string {
 function limitInProgress(
   max: number,
   perToken: number,
+  toldToWait: () => void,
 ): { take: RequestHandler; giveBack: ErrorRequestHandler } {
   let inProgress = 0;
   const byToken = new Map<string, number>();
@@ -138,6 +148,7 @@ function limitInProgress(
     // A full server is busy for everyone (503); a token past its share while there is room
     // is told that it is the one sending too much (429).
     if (inProgress >= max || held >= perToken) {
+      toldToWait();
       res.set('Retry-After', String(BUSY_RETRY_AFTER_SECONDS));
       sendProblem(res, inProgress >= max ? problem(503, BUSY) : problem(429, TOKEN_BUSY));
       return;
@@ -194,13 +205,14 @@ const textBody = express.text({
   inflate: true,
 });
 
-type AfterIngest = (req: Request, res: Response, summary: IngestSummary) => Promise<void>;
+/** What is done before any of the `lines` is stored. */
+type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void>;
 
 /**
  * `kind` says who delivers (ARCHITECTURE §8.1). Uploads always answer with final counts;
  * a shipper may ask for `ack=stored`.
  */
-function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): RequestHandler {
+function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): RequestHandler {
   return async (req, res) => {
     const { query, format } = res.locals.ingest as IngestLocals;
     const credential = credentialOf(res.locals);
@@ -210,6 +222,9 @@ function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): Requ
       format,
       parserInputOf(query.source),
     );
+    // A line that could not be decoded is an empty one here.
+    const written = decoded.lines.filter((line) => line.trim() !== '').length;
+    await before?.(req, res, written + decoded.rejections.length);
     const work = deps.pipeline.ingest(decoded.lines, {
       source: query.source,
       host: query.host,
@@ -217,6 +232,7 @@ function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): Requ
       receivedAt: new Date(),
       stream: { kind, tokenId: credential?.id ?? null },
       ack: kind === 'upload' ? 'evaluated' : query.ack,
+      undecoded: decoded.rejections,
       // A line that names its own host is held to the token's hosts too (S10-07).
       ...(credential !== undefined && credential.hosts.length > 0
         ? { acceptsHost: (host: string) => allowsHost(credential, host) }
@@ -231,27 +247,48 @@ function runPipeline(deps: AppDeps, kind: StreamKind, after?: AfterIngest): Requ
       if (err instanceof StreamLimitError) throw new HttpError(403, err.message);
       throw err;
     }
-    const merged = mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES);
-    await after?.(req, res, merged);
-    res.json(merged);
+    if (kind === 'token' && typeof body === 'string') {
+      deps.room.add(budgetKey(res.locals), Buffer.byteLength(body));
+    }
+    res.json(mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES));
   };
 }
 
-/** Uploads are analyst actions: who sent what, and how much of it was accepted. */
-function auditUpload(deps: AppDeps): AfterIngest {
-  return async (req, res, summary) => {
-    const { query } = res.locals.ingest as IngestLocals;
-    await recordAudit(deps.pool, {
-      actor: authOf(res).session.username,
-      action: 'ingest.upload',
-      ip: clientIp(req),
-      details: {
-        source: query.source,
-        host: query.host,
-        accepted: summary.accepted,
-        rejected: summary.rejected,
-      },
-    });
+/**
+ * Uploads are analyst actions: who sent what. It is written before the first line is stored,
+ * because they are stored in several transactions and one that ends halfway has to be there too.
+ */
+function auditUpload(deps: AppDeps): BeforeIngest {
+  return async (req, res, lines) => {
+    const { source, host } = (res.locals.ingest as IngestLocals).query;
+    await withTransaction(deps.pool, (client) =>
+      recordAudit(client, {
+        actor: authOf(res).session.account.username,
+        action: 'ingest.upload',
+        origin: originOf(req, res),
+        details: { source, host, lines },
+      }),
+    );
+  };
+}
+
+/**
+ * No event is taken when only the room that is not for them is left in the disk (S41), nor of a
+ * token that brought all it can today. Whoever sends keeps what it has and asks again.
+ */
+function needsRoom({ room }: Pick<AppDeps, 'room'>, kind: StreamKind): RequestHandler {
+  return async (_req, res, next) => {
+    if (await room.isFull()) {
+      res.set('Retry-After', String(FULL_RETRY_AFTER_SECONDS));
+      sendProblem(res, problem(503, DISK_FULL));
+      return;
+    }
+    const wait = kind === 'token' ? room.wait(budgetKey(res.locals)) : 0;
+    if (wait > 0) {
+      sendRateLimited(res, wait, TOKEN_SPENT);
+      return;
+    }
+    next();
   };
 }
 
@@ -267,13 +304,16 @@ export function createIngestRouter(
     const key = budgetKey(res.locals);
     const wait = perToken.wait(key);
     if (wait > 0) {
+      deps.health.toldToWait();
       sendRateLimited(res, wait, RATE_LIMITED);
       return;
     }
     perToken.add(key);
     next();
   };
-  const inProgress = limitInProgress(ingest.maxPending, ingest.maxPendingPerToken);
+  const inProgress = limitInProgress(ingest.maxPending, ingest.maxPendingPerToken, () =>
+    deps.health.toldToWait(),
+  );
   const router = Router();
   router.post(
     '/ingest',
@@ -281,6 +321,7 @@ export function createIngestRouter(
     limitPerToken,
     checkRequest,
     checkScope,
+    needsRoom(deps, 'token'),
     inProgress.take,
     textBody,
     runPipeline(deps, 'token'),
@@ -291,7 +332,9 @@ export function createIngestRouter(
     createRateLimiter(rateLimits.upload, RATE_LIMITED),
     auth.requireSession(),
     auth.requireCsrf,
+    allow('analyst'),
     checkRequest,
+    needsRoom(deps, 'upload'),
     textBody,
     runPipeline(deps, 'upload', auditUpload(deps)),
   );

@@ -1,0 +1,113 @@
+{
+  "rule": {
+    "id": "b06a77af-8470-40ab-b661-1bab468beadf",
+    "title": "PHP Memory Corruption Log - Potential PHP2Shell Indicators",
+    "level": "high",
+    "status": "experimental",
+    "author": "Swachchhanda Shrawan Poudel (Nextron Systems)",
+    "path": "2026/Exploits/php2shell/web_error_php_exploit_php2shell_indicators.yml",
+    "url": "https://github.com/SigmaHQ/sigma/blob/7e5653f48a85fd2e12f79f2ead7451776e49dce0/rules-emerging-threats/2026/Exploits/php2shell/web_error_php_exploit_php2shell_indicators.yml",
+    "license": "DRL-1.1",
+    "techniques": [
+      "T1190"
+    ],
+    "folder": "rules-emerging-threats"
+  },
+  "playbook": {
+    "es": {
+      "summary": "El registro de errores de PHP tiene mensajes que se vieron cuando alguien intentaba explotar PHP2Shell (CVE-2026-109618 y CVE-2026-109619), dos fallos de memoria del propio PHP. También los puede dejar un servidor con poca memoria.",
+      "what_it_detects": "Tres clases de líneas del registro de errores: la memoria se agotó dentro de rfc1867.c, que es el código que recibe archivos; se agotó sin decir en qué archivo («in Unknown on line»); o session_start() no pudo abrir una sesión con «ndary=» en su ruta, que es un trozo de la petición del atacante.",
+      "why_it_matters": "Estos dos fallos dejan ejecutar código en el servidor web desde fuera y sin contraseña, aunque la aplicación esté bien hecha (MITRE ATT&CK T1190). Los mensajes son de los intentos: no dicen si alguno funcionó.",
+      "triage_steps": [
+        "Vea cuál de las tres líneas es. La de «ndary=» en la ruta de una sesión casi no tiene explicación normal; la de «in Unknown on line» es la más corriente.",
+        "Compruebe la versión de PHP (php -v). El arreglo está desde 8.2.35, 8.3.36, 8.4.27 y 8.5.12; el paquete de una distribución puede traerlo con un número anterior, y su registro de cambios nombra los dos CVE.",
+        "Busque en el registro de accesos las peticiones POST con archivos de esos minutos: de qué direcciones venían, a qué página y cuántas.",
+        "Mire si el servidor web o php-fpm se reinició o se cayó a esa hora.",
+        "Busque lo que haría alguien que entró: archivos .php nuevos, procesos que abrió el usuario del servidor web o conexiones hacia fuera."
+      ],
+      "false_positives": [
+        "Personas que suben archivos grandes a un servidor con poca memoria para PHP.",
+        "Una aplicación que procesa imágenes o importa muchos datos y agota la memoria.",
+        "Un memory_limit demasiado bajo para el tráfico que tiene el sitio."
+      ],
+      "response_steps": [
+        "Actualice PHP a una versión con el arreglo y reinicie todos sus procesos (php-fpm o Apache). Poner session.upload_progress.enabled=0 mientras tanto ayuda con el segundo CVE, pero no con el primero.",
+        "Bloquee las direcciones de donde venían las peticiones.",
+        "Si hay señales de que alguien entró, aísle el servidor, guarde sus registros y restáurelo desde una copia anterior.",
+        "Cambie las contraseñas y las llaves que estaban en la configuración del sitio.",
+        "Si era falta de memoria, suba memory_limit o limite el tamaño de lo que se puede subir."
+      ],
+      "severity_rationale": "Nivel alto: si el servidor no tiene el arreglo, un intento que funciona da el control. Un servidor con poca memoria también escribe dos de las tres líneas, así que hay que comprobarlo."
+    },
+    "en": {
+      "summary": "The error log of PHP has messages that were seen when somebody tried to exploit PHP2Shell (CVE-2026-109618 and CVE-2026-109619), two memory flaws of PHP itself. A server with little memory can leave them too.",
+      "what_it_detects": "Three kinds of lines of the error log: memory ran out inside rfc1867.c, which is the code that receives files; it ran out without saying in which file (\"in Unknown on line\"); or session_start() could not open a session with \"ndary=\" in its path, which is a piece of the request of the attacker.",
+      "why_it_matters": "These two flaws let somebody outside run code on the web server without a password, even if the application is well made (MITRE ATT&CK T1190). The messages are of the attempts: they do not say whether any of them worked.",
+      "triage_steps": [
+        "See which of the three lines it is. The one with \"ndary=\" in the path of a session has almost no ordinary explanation; the one with \"in Unknown on line\" is the most common.",
+        "Check the version of PHP (php -v). The fix is in 8.2.35, 8.3.36, 8.4.27 and 8.5.12 and later; the package of a distribution can have it under an earlier number, and its changelog names the two CVEs.",
+        "Look in the access log for the POST requests with files of those minutes: which addresses they came from, to which page and how many.",
+        "See whether the web server or php-fpm restarted or crashed at that time.",
+        "Look for what somebody who got in would do: new .php files, processes opened by the user of the web server or connections to the outside."
+      ],
+      "false_positives": [
+        "People who upload large files to a server with little memory for PHP.",
+        "An application that processes images or imports a lot of data and runs out of memory.",
+        "A memory_limit that is too low for the traffic of the site."
+      ],
+      "response_steps": [
+        "Update PHP to a version with the fix and restart all of its processes (php-fpm or Apache). Setting session.upload_progress.enabled=0 in the meantime helps with the second CVE, but not with the first.",
+        "Block the addresses that the requests came from.",
+        "If there are signs that somebody got in, isolate the server, keep its logs and restore it from an earlier copy.",
+        "Change the passwords and the keys that were in the configuration of the site.",
+        "If it was a lack of memory, raise memory_limit or limit the size of what can be uploaded."
+      ],
+      "severity_rationale": "High: if the server does not have the fix, an attempt that works gives control. A server with little memory also writes two of the three lines, so it has to be checked."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "Memory runs out in the code that receives files",
+        "event": {
+          "@timestamp": "2026-12-24T18:00:10Z",
+          "host": "web-02",
+          "message": "PHP Fatal error:  Allowed memory size of 16777216 bytes exhausted at main/rfc1867.c:632 (tried to allocate 6296371 bytes) in Unknown on line 0"
+        }
+      },
+      {
+        "description": "A piece of the request ends in the path of a session",
+        "event": {
+          "@timestamp": "2026-12-24T18:00:12Z",
+          "host": "web-02",
+          "message": "PHP Warning:  session_start(): open('/var/lib/php/sessions/ndary=abc', O_RDWR) failed: No such file or directory (2) in /var/www/html/index.php on line 3"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Memory runs out in a script of the application, which the line names",
+        "event": {
+          "@timestamp": "2026-12-24T18:10:00Z",
+          "host": "web-02",
+          "message": "PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 4096 bytes) in /var/www/html/informe.php on line 88"
+        }
+      },
+      {
+        "description": "A session that cannot be opened because of its permissions",
+        "event": {
+          "@timestamp": "2026-12-24T18:11:00Z",
+          "host": "web-02",
+          "message": "PHP Warning:  session_start(): open('/var/lib/php/sessions/sess_4f1c', O_RDWR) failed: Permission denied (13) in /var/www/html/index.php on line 3"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:20:53+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

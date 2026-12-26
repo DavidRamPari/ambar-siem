@@ -1,6 +1,6 @@
 import { ingestSummarySchema, problemSchema } from '@centinela/shared';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import { tokensEqual } from '../../src/ingest/auth.js';
 import { createTestApp } from '../helpers/app.js';
@@ -27,8 +27,8 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
   let db: TestDatabase;
   let app: ReturnType<typeof createTestApp>['app'];
 
-  async function countEvents(host: string): Promise<number> {
-    const { rows } = await db.pool.query<{ count: string }>(
+  async function countEvents(host: string, pool = db.pool): Promise<number> {
+    const { rows } = await pool.query<{ count: string }>(
       'SELECT count(*) FROM events WHERE host = $1',
       [host],
     );
@@ -220,9 +220,23 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       expect(rows).toEqual([
         {
           actor: TEST_USERNAME,
-          details: { source: 'linux_auth', host: 'upload-host', accepted: 1, rejected: 0 },
+          details: { source: 'linux_auth', host: 'upload-host', lines: 1 },
         },
       ]);
+    });
+
+    it('says who sends a file also when it ends halfway (S41)', async () => {
+      const { app: failing, deps } = createTestApp({ pool: db.pool });
+      vi.spyOn(deps.pipeline, 'ingest').mockRejectedValue(new Error('the server went away'));
+      await request(failing)
+        .post('/api/ingest/upload?source=linux_auth&host=half-host')
+        .type('text/plain')
+        .send('one\n\ntwo\n')
+        .expect(500);
+      const { rows } = await db.pool.query(
+        `SELECT details FROM audit_log WHERE details->>'host' = 'half-host'`,
+      );
+      expect(rows).toEqual([{ details: { source: 'linux_auth', host: 'half-host', lines: 2 } }]);
     });
 
     it('answers 401 without a session and 403 without the CSRF token', async () => {
@@ -265,8 +279,11 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
     });
 
     it('works in production behind the session, next to the token endpoint', async () => {
+      // A database of its own: another password for the admin ends the sessions of this one.
+      const own = await createTestDatabase();
+      onTestFinished(() => own.cleanup());
       const env = await productionTestEnv();
-      const { app: production } = createTestApp({ pool: db.pool, env, signedIn: false });
+      const { app: production } = createTestApp({ pool: own.pool, env, signedIn: false });
       const line = 'Oct 25 14:03:12 prod-host sshd[1]: x';
       expectProblem(
         await request(production)
@@ -294,7 +311,7 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
         .type('text/plain')
         .send(line)
         .expect(200);
-      expect(await countEvents('prod-host')).toBe(2);
+      expect(await countEvents('prod-host', own.pool)).toBe(2);
     });
   });
 

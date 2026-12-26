@@ -1,6 +1,8 @@
 /** Every page names itself and the product in the browser tab, in the selected language. */
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { mockCaseOf } from '../src/features/cases/mocks';
+import { weekRange } from '../src/features/reports/weeks';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 
@@ -16,12 +18,31 @@ function firstRule() {
   return rule;
 }
 
+function openCase() {
+  const db = mockDb();
+  const found = db.alerts.map(({ id }) => mockCaseOf(db, id)).find((one) => one?.state === 'open');
+  if (!found) throw new Error('fixture missing');
+  return found;
+}
+
 const cases: Array<{ name: string; path: () => string; en: () => string; es: () => string }> = [
   {
     name: 'overview',
     path: () => '/',
     en: () => 'Overview · Ámbar',
     es: () => 'Resumen · Ámbar',
+  },
+  {
+    name: 'risk',
+    path: () => '/risk',
+    en: () => 'Risk · Ámbar',
+    es: () => 'Riesgo · Ámbar',
+  },
+  {
+    name: 'one host',
+    path: () => '/risk/host/db-01',
+    en: () => 'db-01 · Ámbar',
+    es: () => 'db-01 · Ámbar',
   },
   {
     name: 'alerts',
@@ -34,6 +55,30 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     path: () => `/alerts/${firstAlert().id}`,
     en: () => `${firstAlert().ruleTitle} · Ámbar`,
     es: () => `${firstAlert().ruleTitle} · Ámbar`,
+  },
+  {
+    name: 'cases',
+    path: () => '/cases',
+    en: () => 'Cases · Ámbar',
+    es: () => 'Casos · Ámbar',
+  },
+  {
+    name: 'a case',
+    path: () => `/cases/${openCase().id}`,
+    en: () => `Case ${openCase().number}: ${openCase().title} · Ámbar`,
+    es: () => `Caso ${openCase().number}: ${openCase().title} · Ámbar`,
+  },
+  {
+    name: 'the report of a case',
+    path: () => `/cases/${openCase().id}/report`,
+    en: () => `Report of case ${openCase().number} · Ámbar`,
+    es: () => `Informe del caso ${openCase().number} · Ámbar`,
+  },
+  {
+    name: 'the summary of a week',
+    path: () => '/reports?week=2026-12-14',
+    en: () => `Week of ${weekRange('2026-12-14', 'en-US')} · Ámbar`,
+    es: () => `Semana del ${weekRange('2026-12-14', 'es-419')} · Ámbar`,
   },
   {
     name: 'events',
@@ -94,6 +139,30 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     path: () => '/connectors',
     en: () => 'Connectors · Ámbar',
     es: () => 'Conectores · Ámbar',
+  },
+  {
+    name: 'threat lists',
+    path: () => '/threats',
+    en: () => 'Threat lists · Ámbar',
+    es: () => 'Listas de amenazas · Ámbar',
+  },
+  {
+    name: 'notifications',
+    path: () => '/notifications',
+    en: () => 'Notifications · Ámbar',
+    es: () => 'Notificaciones · Ámbar',
+  },
+  {
+    name: 'actions',
+    path: () => '/actions',
+    en: () => 'Actions · Ámbar',
+    es: () => 'Acciones · Ámbar',
+  },
+  {
+    name: 'health',
+    path: () => '/health',
+    en: () => 'Health · Ámbar',
+    es: () => 'Estado · Ámbar',
   },
   {
     name: 'security',

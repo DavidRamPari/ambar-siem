@@ -1,0 +1,154 @@
+{
+  "rule": {
+    "id": "b85495f6-716e-43cd-99d9-20bd36aeea75",
+    "title": "Microsoft 365 mail forwarded outside the organization",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/m365/m365_mail_forwarding_external.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1114.003"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "El correo de un buzón se reenvía a una dirección de fuera de la organización, por una regla de la bandeja de entrada o por un ajuste del buzón. Es lo que suele hacer quien entró en una cuenta para seguir leyendo sus mensajes.",
+      "what_it_detects": "Las operaciones New-InboxRule, Set-InboxRule y Set-Mailbox de Exchange cuando reenvían o redirigen a una dirección (m365.forward_to) de un dominio que no es de la organización. Los dominios de la organización son los que se escribieron en los ajustes del conector.",
+      "why_it_matters": "El reenvío sigue funcionando después de cambiar la contraseña. En el fraude de facturas, el atacante lee la conversación, espera un pago y responde con otra cuenta bancaria; la regla también puede esconder las respuestas (MITRE ATT&CK T1114.003).",
+      "triage_steps": [
+        "Vea a dónde va el correo (m365.forward_to) y pregunte al dueño del buzón, por teléfono, si conoce esa dirección.",
+        "Lea la regla entera en los campos del evento: su nombre (Name), las palabras que busca (SubjectContainsWords, BodyContainsWords) y si borra o mueve los mensajes (DeleteMessage, MoveToFolder).",
+        "Desconfíe de una regla que se llama con un punto o una letra, o que busca palabras como factura, pago o banco.",
+        "Busque los inicios de sesión de user.name en los días anteriores y vea si alguna source.ip es de un país o de una red que no usa.",
+        "Busque la misma dirección de destino en los demás buzones, con el valor de m365.forward_to.",
+        "Compruebe si el buzón mandó mensajes que su dueño no escribió."
+      ],
+      "false_positives": [
+        "Una persona que reenvía su correo de trabajo a uno personal, aunque la política de la organización lo prohíba.",
+        "Un dominio de la organización que falta en los ajustes del conector.",
+        "Un buzón compartido que reenvía a un proveedor con permiso."
+      ],
+      "response_steps": [
+        "Guarde cómo estaba la regla o el ajuste y después quítelo.",
+        "Cambie la contraseña de la cuenta, cierre todas sus sesiones y revise sus métodos de segundo factor.",
+        "Vea qué mensajes salieron por el reenvío y avise a quienes aparecen en ellos, primero a los que esperan un pago.",
+        "Si un pago se desvió, llame al banco enseguida: las primeras horas son las que cuentan.",
+        "Si nadie necesita el reenvío automático hacia fuera, apáguelo para toda la organización en la directiva de correo no deseado saliente."
+      ],
+      "severity_rationale": "Nivel alto: es una señal frecuente de una cuenta tomada y puede costar dinero. No es crítico porque los propios usuarios también lo hacen."
+    },
+    "en": {
+      "summary": "The mail of a mailbox is forwarded to an address outside the organization, by an inbox rule or by a setting of the mailbox. It is what somebody who got into an account often does to go on reading its messages.",
+      "what_it_detects": "The Exchange operations New-InboxRule, Set-InboxRule and Set-Mailbox when they forward or redirect to an address (m365.forward_to) whose domain is not one of the organization's. The domains of the organization are the ones written in the settings of the connector.",
+      "why_it_matters": "Forwarding goes on after the password is changed. In invoice fraud the attacker reads the conversation, waits for a payment and answers with another bank account; the rule can also hide the replies (MITRE ATT&CK T1114.003).",
+      "triage_steps": [
+        "See where the mail goes (m365.forward_to) and ask the owner of the mailbox, by phone, whether they know that address.",
+        "Read the whole rule in the fields of the event: its name (Name), the words that it looks for (SubjectContainsWords, BodyContainsWords) and whether it deletes or moves the messages (DeleteMessage, MoveToFolder).",
+        "Distrust a rule named with a dot or a single letter, or one that looks for words such as invoice, payment or bank.",
+        "Look for the sign-ins of user.name in the days before, and whether any source.ip is from a country or a network that they do not use.",
+        "Look for the same destination in the other mailboxes, with the value of m365.forward_to.",
+        "Check whether the mailbox sent messages that its owner did not write."
+      ],
+      "false_positives": [
+        "Somebody who forwards their work mail to a personal one, even if the policy of the organization forbids it.",
+        "A domain of the organization that is missing from the settings of the connector.",
+        "A shared mailbox that forwards to a supplier with permission."
+      ],
+      "response_steps": [
+        "Keep a record of how the rule or the setting was, and then remove it.",
+        "Change the password of the account, end all its sessions and review its second-factor methods.",
+        "See which messages left through the forwarding and warn the people in them, first those who expect a payment.",
+        "If a payment was diverted, call the bank at once: the first hours are the ones that count.",
+        "If nobody needs automatic forwarding to the outside, turn it off for the whole organization in the outbound spam policy."
+      ],
+      "severity_rationale": "High: it is a frequent sign of an account that was taken over, and it can cost money. It is not critical because users also do it themselves."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "An inbox rule with a dot for a name sends the messages about invoices outside and deletes them",
+        "event": {
+          "@timestamp": "2026-12-10T21:14:09Z",
+          "event.action": "m365_inbox_rule_created",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "New-InboxRule",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "198.51.100.23",
+          "Name": ".",
+          "SubjectContainsWords": "factura;pago",
+          "ForwardTo": "cobros@mail.example",
+          "DeleteMessage": "True",
+          "m365.forward_to": "cobros@mail.example",
+          "m365.forward_external": true,
+          "Workload": "Exchange",
+          "ResultStatus": "True",
+          "message": "New-InboxRule by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "A setting of the mailbox forwards everything to a personal address",
+        "event": {
+          "@timestamp": "2026-12-12T13:05:30Z",
+          "event.action": "m365_mailbox_changed",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "Set-Mailbox",
+          "user.name": "luis.mamani@andes-retail.example",
+          "ForwardingSmtpAddress": "smtp:luis.mamani@correo.example",
+          "m365.forward_to": "luis.mamani@correo.example",
+          "m365.forward_external": true,
+          "Workload": "Exchange",
+          "ResultStatus": "True",
+          "message": "Set-Mailbox by luis.mamani@andes-retail.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A rule that forwards to a colleague of the same organization",
+        "event": {
+          "@timestamp": "2026-12-10T14:00:00Z",
+          "event.action": "m365_inbox_rule_created",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "New-InboxRule",
+          "user.name": "ana.quispe@andes-retail.example",
+          "Name": "Vacaciones",
+          "ForwardTo": "diego.huaman@andes-retail.example",
+          "m365.forward_to": "diego.huaman@andes-retail.example",
+          "m365.forward_external": false,
+          "Workload": "Exchange",
+          "ResultStatus": "True",
+          "message": "New-InboxRule by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "A rule that only moves messages to a folder",
+        "event": {
+          "@timestamp": "2026-12-10T14:10:00Z",
+          "event.action": "m365_inbox_rule_created",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "New-InboxRule",
+          "user.name": "ana.quispe@andes-retail.example",
+          "Name": "Boletines",
+          "MoveToFolder": "Boletines",
+          "Workload": "Exchange",
+          "ResultStatus": "True",
+          "message": "New-InboxRule by ana.quispe@andes-retail.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

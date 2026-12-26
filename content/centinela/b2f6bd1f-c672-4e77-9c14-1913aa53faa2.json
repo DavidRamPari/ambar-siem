@@ -1,0 +1,135 @@
+{
+  "rule": {
+    "id": "b2f6bd1f-c672-4e77-9c14-1913aa53faa2",
+    "title": "Name of a threat list looked up",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/threat/threat_indicator_domain.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1071"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un equipo preguntó por un nombre de internet que está en una lista de amenazas, o visitó una página con ese nombre.",
+      "what_it_detects": "Eventos con un nombre que está en una lista, en una consulta de DNS o en el destino de una conexión o de una visita. Un nombre de la lista vale también para los que están debajo: malo.example cubre www.malo.example. El campo está en threat.enrichments.matched.field y lo que la lista tiene en threat.indicator.value.",
+      "why_it_matters": "Un nombre suele durar más que una dirección y dice más: una página que roba contraseñas, una descarga maliciosa o un programa que busca de dónde recibir órdenes (MITRE ATT&CK T1071).",
+      "triage_steps": [
+        "Lea la nota de la lista en la página de la alerta: a veces dice si el nombre es de phishing, de descargas o de un programa malicioso.",
+        "Vea qué programa preguntó por el nombre (Image, process.name). Un navegador apunta a un enlace que alguien abrió; otro programa suele ser más grave.",
+        "Mire qué pasó en ese equipo en los minutos siguientes: archivos nuevos, procesos y conexiones.",
+        "Pregunte al usuario si abrió un enlace o escribió su contraseña en una página.",
+        "Busque el mismo nombre en los demás equipos: un phishing llega a varias personas."
+      ],
+      "false_positives": [
+        "Un sitio legítimo que un atacante usó y que ya está limpio.",
+        "Programas que revisan los enlaces antes de que alguien los abra, como los que protegen el correo.",
+        "Alguien del equipo de seguridad que mira la página a propósito."
+      ],
+      "response_steps": [
+        "Bloquee el nombre en el DNS o en el filtro web.",
+        "Si alguien escribió su contraseña, cámbiela y cierre sus sesiones.",
+        "Si se descargó un archivo, aísle el equipo y busque el archivo en los demás.",
+        "Si el enlace llegó por correo, borre el mensaje de todos los buzones.",
+        "Si el sitio ya está limpio, quite el nombre de la lista o cree una excepción con su motivo."
+      ],
+      "severity_rationale": "Nivel alto: alguien o algo dentro de la red buscó un sitio peligroso. No es crítico porque preguntar por un nombre no prueba que después pasara algo."
+    },
+    "en": {
+      "summary": "A machine asked for a name of the internet that is in a list of threats, or visited a page with that name.",
+      "what_it_detects": "Events with a name that is in a list, in a DNS query or in the destination of a connection or of a visit. A name of the list also stands for those under it: bad.example covers www.bad.example. The field is in threat.enrichments.matched.field and what the list has in threat.indicator.value.",
+      "why_it_matters": "A name often lasts longer than an address and says more: a page that steals passwords, a malicious download or a program that looks for where to take orders from (MITRE ATT&CK T1071).",
+      "triage_steps": [
+        "Read the note of the list on the page of the alert: sometimes it says whether the name is of phishing, of downloads or of malware.",
+        "See which program asked for the name (Image, process.name). A browser points to a link that somebody opened; another program is usually worse.",
+        "Look at what happened on that machine in the next minutes: new files, processes and connections.",
+        "Ask the user whether they opened a link or typed their password in a page.",
+        "Look for the same name in the other machines: phishing reaches several people."
+      ],
+      "false_positives": [
+        "A legitimate site that an attacker used and that is clean by now.",
+        "Programs that look at links before anybody opens them, such as those that protect the mail.",
+        "Somebody of the security team who looks at the page on purpose."
+      ],
+      "response_steps": [
+        "Block the name in the DNS or in the web filter.",
+        "If somebody typed their password, change it and end their sessions.",
+        "If a file was downloaded, isolate the machine and look for the file in the others.",
+        "If the link came by mail, delete the message from every mailbox.",
+        "If the site is clean by now, take the name out of the list or create an exception with its reason."
+      ],
+      "severity_rationale": "High: somebody or something inside the network looked for a dangerous site. It is not critical because asking for a name does not prove that anything happened next."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A browser asks for a name of a list (Sysmon 22)",
+        "event": {
+          "@timestamp": "2026-12-24T15:01:12Z",
+          "event.action": "dns_query",
+          "host.name": "ws-0187",
+          "Image": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "dns.question.name": "pagos-seguros.example",
+          "threat.indicator.type": "domain",
+          "threat.indicator.value": "pagos-seguros.example",
+          "threat.enrichments.matched.field": "dns.question.name",
+          "threat.feed.name": "Bots",
+          "message": "Dns query: pagos-seguros.example"
+        }
+      },
+      {
+        "description": "A visit to a name under one of the list, in the web filter of a firewall",
+        "event": {
+          "@timestamp": "2026-12-24T15:04:40Z",
+          "event.action": "firewall_traffic",
+          "host.name": "fw-01",
+          "hostname": "www.pagos-seguros.example",
+          "source.ip": "10.20.1.43",
+          "threat.indicator.type": "domain",
+          "threat.indicator.value": "pagos-seguros.example",
+          "threat.enrichments.matched.field": "hostname",
+          "threat.feed.name": "Bots",
+          "message": "webfilter hostname=\"www.pagos-seguros.example\""
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A name that no list has",
+        "event": {
+          "@timestamp": "2026-12-24T15:05:00Z",
+          "event.action": "dns_query",
+          "host.name": "ws-0187",
+          "dns.question.name": "www.example.org",
+          "message": "Dns query: www.example.org"
+        }
+      },
+      {
+        "description": "What was in the list is the address, and another rule says so",
+        "event": {
+          "@timestamp": "2026-12-24T15:06:00Z",
+          "event.action": "dns_query",
+          "host.name": "ws-0187",
+          "dns.question.name": "cdn.example",
+          "QueryResults": "::ffff:203.0.113.9;",
+          "threat.indicator.type": "address",
+          "threat.indicator.value": "203.0.113.9",
+          "threat.enrichments.matched.field": "QueryResults",
+          "threat.feed.name": "Bots",
+          "message": "Dns query: cdn.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S52",
+    "model": "AI assistant",
+    "at": "2026-12-24T21:16:51+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}
