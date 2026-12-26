@@ -293,7 +293,13 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       `    - name: winevtlog`,
       `      tag: ${q('centinela.windows_event')}`,
       `      channels: ${q(channels.join(','))}`,
-      `      interval_sec: 1`,
+      // As it comes, it reads some fifty events of Sysmon in a second, and a burst that is longer is
+      // not left for later: a patch of Windows wrote 830 a second for a minute and 50,250 were
+      // lost (docs/releases/0.2.0.md). Four times a second with the most that it takes at once,
+      // which it only reads in bytes, is some seven hundred (S54).
+      `      interval_sec: 0`,
+      `      interval_nsec: 250000000`,
+      `      read_limit_per_cycle: 1843200`,
       `      db: ${q(`${state}\\winevtlog.sqlite`)}`,
       `      event_data_as_map: on`,
       `      string_inserts: off`,
@@ -326,6 +332,9 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
         `      path: ${q(input.paths.join(','))}`,
         `      key: message`,
         `      db: ${q(`${state}/${input.source}.db`)}`,
+        // Whoever sends a request decides how long its line is, and nginx writes one of 95 KB. A
+        // longer line than the buffer is skipped, and that request would not be there (S54).
+        `      buffer_max_size: 256k`,
         `      skip_long_lines: on`,
         `      storage.type: filesystem`,
       );

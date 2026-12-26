@@ -153,6 +153,9 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
         tag: 'centinela.nginx_access',
         path: '/var/log/nginx/access.log',
         key: 'message',
+        // A line that is longer than the buffer is skipped, and never arrives (S54).
+        buffer_max_size: '256k',
+        skip_long_lines: 'on',
       }),
     ]);
     expect(file.pipeline.outputs.map((output) => [output.match, output.uri])).toEqual([
@@ -283,7 +286,10 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
         name: 'winevtlog',
         tag: 'centinela.windows_event',
         channels: 'Security,Microsoft-Windows-Sysmon/Operational',
-        interval_sec: 1,
+        // Fast enough for a burst: what it does not read in time is lost (S54).
+        interval_sec: 0,
+        interval_nsec: 250_000_000,
+        read_limit_per_cycle: 1_843_200,
         db: 'C:\\ProgramData\\fluent-bit\\centinela\\winevtlog.sqlite',
         event_data_as_map: 'on',
         string_inserts: 'off',

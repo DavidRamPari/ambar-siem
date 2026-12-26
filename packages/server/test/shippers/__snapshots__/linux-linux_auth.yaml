@@ -18,6 +18,7 @@ pipeline:
       path: "/var/log/auth.log,/var/log/secure"
       key: message
       db: "/var/lib/fluent-bit/centinela/linux_auth.db"
+      buffer_max_size: 256k
       skip_long_lines: on
       storage.type: filesystem
   outputs:

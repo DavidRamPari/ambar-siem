@@ -16,7 +16,9 @@ pipeline:
     - name: winevtlog
       tag: "centinela.windows_event"
       channels: "Microsoft-Windows-PowerShell/Operational"
-      interval_sec: 1
+      interval_sec: 0
+      interval_nsec: 250000000
+      read_limit_per_cycle: 1843200
       db: "C:\\ProgramData\\fluent-bit\\centinela\\winevtlog.sqlite"
       event_data_as_map: on
       string_inserts: off

@@ -18,6 +18,7 @@ pipeline:
       path: "/var/log/apache2/access.log,/var/log/httpd/access_log"
       key: message
       db: "/var/lib/fluent-bit/centinela/apache_access.db"
+      buffer_max_size: 256k
       skip_long_lines: on
       storage.type: filesystem
     - name: systemd
@@ -32,6 +33,7 @@ pipeline:
       path: "/var/log/nginx/access.log"
       key: message
       db: "/var/lib/fluent-bit/centinela/nginx_access.db"
+      buffer_max_size: 256k
       skip_long_lines: on
       storage.type: filesystem
   filters:
