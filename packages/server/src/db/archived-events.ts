@@ -12,7 +12,15 @@ import { from as copyFrom } from 'pg-copy-streams';
 import { ArchiveError } from '../archive/files.js';
 import { firstIdOf } from '../pipeline/event-ids.js';
 import { noteRestored, readDayFiles } from './event-archives.js';
-import { changeDays, DAY_MS, dayName, dayTable, hasDay, rebuiltComment } from './event-days.js';
+import {
+  changeDays,
+  DAY_MS,
+  dayName,
+  dayTable,
+  forgetCounts,
+  hasDay,
+  rebuiltComment,
+} from './event-days.js';
 import { copyInto, copyRow } from './events-write.js';
 import { archivedEventFromRow, EVENT_COLUMNS } from './rows.js';
 import { queryUntil, SqlParams, toCount, withClient } from './sql.js';
@@ -251,6 +259,7 @@ export function placeDay(
     );
     await client.query(`ALTER TABLE ${table} DROP CONSTRAINT ${loading}_day`);
     await client.query(`COMMENT ON TABLE ${table} IS '${rebuiltComment(loaded.events)}'`);
+    await forgetCounts(client, [day]);
     return 'placed';
   });
 }
