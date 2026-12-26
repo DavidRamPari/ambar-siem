@@ -24,7 +24,7 @@ cd /opt/ambar
 sudo ./deploy/ambar install
 ```
 
-This installer is new and in no version yet, so what you clone is `main`. It has been tried from nothing to the first alert, but not with the images of Docker Hub nor with a certificate of Let's Encrypt ([S43-13](decisions/S43.md)). If something is not as this page says, [tell us](https://github.com/DavidRamPari/ambar-siem/issues).
+This installer is new: version 0.4 is the first one that has it. It has been tried from nothing to the first alert, but not with the images of Docker Hub nor with a certificate of Let's Encrypt ([S43-13](decisions/S43.md)). If something is not as this page says, [tell us](https://github.com/DavidRamPari/ambar-siem/issues).
 
 It speaks Spanish when the machine is in Spanish. If you want the other language, `AMBAR_LANGUAGE` says which:
 

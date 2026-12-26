@@ -46,6 +46,22 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S27 | Threat indicators | S20, S28, S30 | done (PR #68) |
 | S51 | A demo on the web | S28 | done (PR #69) |
 | S52 | The response guides that were missing | S31 | done (PR #70) |
+| S32 | Accounts, roles and a second factor | S6 | done (PRs #72 and #77) |
+| S33 | Cases | S28, S32 | done (PRs #73 and #77) |
+| S34 | Notifications | S33 | done (PRs #74 and #77) |
+| S35 | Reports | S33 | done (PR #75) |
+| S36 | Tasks and actions | S33, S34 | done (PRs #76 and #77) |
+| S46 | How Ámbar itself is | S14 | done (PR #79) |
+| S43 | An installation in one command | S32 | done (PR #80) |
+| S45 | Copies that somebody tried to bring back | S43 | done (PR #81) |
+| S44 | From one version to the next | S43, S45 | done (PR #82) |
+| S47 | How it is used, by people and by programs | S43 | done (PR #83) |
+| S41 | Hardening | S32 | done (PRs #84, #85 and #86) |
+| S40 | Passkeys, sessions and the provider of the organization | S32 | done (PRs #87 and #88) |
+| S48 | How many hosts, for how long | S46 | done (PR #90) |
+| S37 | A summary that an AI writes | S33, S36 | done (PR #91) |
+| S53 | The numbers of a month | S48 | done (PR #92) |
+| S54 | What the first use found | S33, S34, S35 | done (PR #95) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 

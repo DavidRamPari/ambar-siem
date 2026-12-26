@@ -38,13 +38,13 @@ Each phase ends with a version tag and its release notes.
 | 0.1 | S0 to S9 | Try the demo with generated data |
 | 0.2 | Phase 1 | Connect their machines and see alerts as events arrive |
 | 0.3 | Phase 2 | Keep months of history and search it |
-| 0.4 | Phase 3 | Tune the noise, write their own rules and see their coverage |
-| 0.5 | Phase 4 | Work incidents as a team, with notifications and reports |
+| 0.4 | None: it has what phases 3, 4 and 6 build, and the ways of signing in of 5 | Install it with one command, tune the noise and work incidents as a team |
+| 0.5 | Phases 3 and 4 | Rely on it, after two weeks of it in a real network |
 | 0.8 | Phase 5 | Look after several organizations from one installation |
 | 0.9 | Phase 6 | Install and operate it without help |
 | 1.0 | Phase 6 and a stable pilot | Run it in production with backups, upgrades and a security review |
 
-What a phase builds can come in a version before the one that closes it. Version 0.3 has all of phase 3.
+What a phase builds can come in a version before the one that closes it. Version 0.3 has all of phase 3. Version 0.4 closes none: what is left of the phases that are built is a real network and people from outside, and what it fixes could not wait for them ([R04](decisions/R04.md)).
 
 ## Phase 1 — real ingestion (0.2)
 
@@ -99,11 +99,11 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when**, with the database loaded to the target size, a search over the last 24 hours answers in under two seconds (S18 confirms or adjusts the figure), retention runs on its own and disk use is stable.
 
-**Closed** on 24 December 2026, with ninety days of 35 hosts on a small machine and a home lab whose old days leave by themselves ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)). S23 was not needed. The Overview of thirty days took four seconds there, and since S53, after version 0.3, it adds up days that are counted once ([CAPACITY.md](CAPACITY.md#days-counted-once-s53)).
+**Closed** on 24 December 2026, with ninety days of 35 hosts on a small machine and a home lab whose old days leave by themselves ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)). S23 was not needed. The Overview of thirty days took four seconds there, and since S53, in version 0.4, it adds up days that are counted once ([CAPACITY.md](CAPACITY.md#days-counted-once-s53)).
 
 **Out of this phase.** High availability, replicas, free-text search over years.
 
-## Phase 3 — stronger detection (0.4)
+## Phase 3 — stronger detection (0.5)
 
 **Goal.** More rules that work, less noise, and context on every alert.
 
@@ -139,7 +139,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** an incident, real or a drill, is handled from start to finish inside Centinela.
 
-**Built,** after version 0.3: S32 to S37. What a real model writes in the summary of S37 has not been seen yet ([S37-07](decisions/S37.md)).
+**Built,** in version 0.4: S32 to S37. What a real model writes in the summary of S37 has not been seen yet ([S37-07](decisions/S37.md)).
 
 **Out of this phase.** Isolating hosts or stopping processes remotely, which needs a privileged agent.
 
@@ -157,7 +157,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** two test organizations share an installation, the review of S42 leaves no high finding open, and an outside person has run a penetration test before the first paying customer of a hosted version.
 
-**Built,** after version 0.3: S40 and S41, for one organization. S38, S39 and S42 are not.
+**Built,** in version 0.4: S40 and S41, for one organization. S38, S39 and S42 are not.
 
 **Out of this phase.** Automatic billing and federation between installations.
 
@@ -176,7 +176,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** someone outside the project installs Centinela from the documentation alone, connects two machines and gets their first alert, and the pilot's installation has been upgraded twice without incident.
 
-**Built,** after version 0.3: S43 to S48. The images are not signed nor published yet (S44), the twenty-four hours in a row of S48 wait for a machine that is only for that ([S48-04](decisions/S48.md)), and nobody outside the project has installed it.
+**Built,** in version 0.4: S43 to S48. The images are not signed nor published yet (S44), the twenty-four hours in a row of S48 wait for a machine that is only for that ([S48-04](decisions/S48.md)), and nobody outside the project has installed it.
 
 **Out of this phase.** Kubernetes, multi-node high availability and running a cloud service.
 

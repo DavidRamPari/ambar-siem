@@ -2,7 +2,7 @@
 
 What is done for each version, from the number to the page on GitHub. Whoever installs Ámbar reads only the notes and runs one command ([INSTALL.md](INSTALL.md)), so what can go wrong in an upgrade has to be found here.
 
-A version closes something of the [roadmap](ROADMAP.md): the number says which phase, and the notes say what is missing. Until 1.0, a second number that grows may change the database, the settings or the API, always with a way to go on from the version before. The third one only repairs.
+A version closes a phase of the [roadmap](ROADMAP.md), or brings what has been built when what it fixes cannot wait. The notes say which one, and what is missing. Until 1.0, a second number that grows may change the database, the settings or the API, always with a way to go on from the version before. The third one only repairs.
 
 ## 1. Its number
 
