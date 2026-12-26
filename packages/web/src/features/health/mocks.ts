@@ -55,10 +55,19 @@ export function mockDisk(next: Disk | null): void {
   disk = next;
 }
 
+const PASSING: readonly string[] = ['unreachable', 'busy', 'failing'];
+
 function problemsOfTheOthers(): StatusProblem[] {
   const silent = mockHosts().filter(({ status }) => status === 'silent').length;
   const connectors = mockConnectors().filter(({ status }) => status === 'failing');
-  const untold = mockDestinations().filter((one) => one.enabled && one.failingSince !== null);
+  // The server says at once what does not pass by itself, and the rest after two minutes: here the
+  // destination that is only busy stays in its own page.
+  const untold = mockDestinations().filter(
+    (one) =>
+      one.enabled &&
+      one.failingSince !== null &&
+      !(one.proven && PASSING.includes(one.error?.code ?? '')),
+  );
   return [
     ...(silent > 0 ? [{ code: 'hosts_silent' as const, hosts: silent }] : []),
     ...(connectors.length > 0

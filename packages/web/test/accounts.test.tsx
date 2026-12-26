@@ -142,13 +142,7 @@ describe('what each role can do', () => {
           expect(within(main).queryByRole(as, { name }), `${page.path} as ${role}`).toBeNull();
         }
         expect(refused, `${page.path} as ${role}`).toEqual([]);
-        // What Ámbar says of itself above the alerts, with a link to its page, is no error of this one.
-        const errors = within(main)
-          .queryAllByRole('alert')
-          .filter(
-            (alert) => within(alert).queryByRole('link', { name: 'See what it is' }) === null,
-          );
-        expect(errors, `${page.path} as ${role}`).toEqual([]);
+        expect(within(main).queryByRole('alert'), `${page.path} as ${role}`).toBeNull();
         unmount();
       }
     },

@@ -63,7 +63,7 @@ export function RailNav({ newAlerts }: { newAlerts: number | undefined }) {
   const { t } = useTranslation();
   const groups = useOwnGroups(NAV_GROUPS);
   return (
-    <nav aria-label={t('app.mainNavigation')} className="min-h-0 overflow-y-auto px-2.5">
+    <nav aria-label={t('app.mainNavigation')} className="relative min-h-0 overflow-y-auto px-2.5">
       {groups.map((group) => (
         <NavGroup key={group.key} title={t(`nav.groups.${group.key}`)}>
           {group.items.map((item) => (
