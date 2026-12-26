@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso distinto de lsass.exe o de un navegador o Tomcat conocido inició una conexión saliente al puerto 88 (Kerberos). En Windows ese tráfico lo origina normalmente solo LSASS, así que podría tratarse de una herramienta que habla directamente con el KDC.",
-      "what_it_detects": "Eventos de conexión de red de Sysmon (Event ID 3) con Initiated en true y DestinationPort 88. La regla excluye C:\\Windows\\System32\\lsass.exe, las rutas estándar de Chrome y Firefox y los binarios cuya ruta termina en \\tomcat\\bin\\tomcat8.exe.",
+      "what_it_detects": "Eventos de conexión de red de Sysmon (Event ID 3) con Initiated en true y DestinationPort 88. La regla excluye C:\\Windows\\System32\\lsass.exe, las rutas estándar de Chrome y Firefox, los binarios cuya ruta termina en \\tomcat\\bin\\tomcat8.exe y el túnel de Zscaler (ZSATunnel.exe).",
       "why_it_matters": "Herramientas como Rubeus construyen sus propias solicitudes Kerberos para pedir, falsificar o reutilizar tickets. Se usan en Kerberoasting, AS-REP roasting y abuso de delegación (T1558) y en movimiento lateral con pass-the-ticket (T1550.003).",
       "triage_steps": [
         "Revise Image, su ruta, la firma y el hash. Marque binarios sin firma, ubicados en carpetas escribibles por el usuario (Temp, AppData, ProgramData) o herramientas renombradas.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A process other than lsass.exe or a known browser or Tomcat binary started an outbound connection to TCP/UDP port 88 (Kerberos). On Windows, Kerberos traffic normally comes only from LSASS, so this may mean a tool is talking to the KDC directly.",
-      "what_it_detects": "Sysmon network connection events (Event ID 3) where Initiated is true and DestinationPort is 88. The rule skips C:\\Windows\\System32\\lsass.exe, standard Chrome and Firefox paths, and binaries whose path ends in \\tomcat\\bin\\tomcat8.exe.",
+      "what_it_detects": "Sysmon network connection events (Event ID 3) where Initiated is true and DestinationPort is 88. The rule skips C:\\Windows\\System32\\lsass.exe, standard Chrome and Firefox paths, binaries whose path ends in \\tomcat\\bin\\tomcat8.exe, and the Zscaler tunnel (ZSATunnel.exe).",
       "why_it_matters": "Tools such as Rubeus build their own Kerberos requests to ask for, forge or replay tickets. They are used for Kerberoasting, AS-REP roasting and delegation abuse (T1558) and for pass-the-ticket lateral movement (T1550.003).",
       "triage_steps": [
         "Check Image, its path, signature and hash. Flag unsigned binaries, binaries in user-writable folders such as Temp, AppData or ProgramData, and renamed tools.",

@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó Nmap (o Zenmap) en un endpoint Windows. Puede ser trabajo legítimo de un administrador o el reconocimiento de red de un atacante para descubrir servicios remotos.",
-      "what_it_detects": "Creación de un proceso cuyo Image termina en \\nmap.exe o \\zennmap.exe, o cuyo OriginalFileName es nmap.exe o zennmap.exe. Nota: la regla escribe 'zennmap.exe', pero el binario real de Zenmap suele llamarse zenmap.exe, así que Zenmap podría no detectarse. Las ejecuciones de nmap.exe sí se detectan.",
+      "what_it_detects": "Creación de un proceso cuyo Image termina en \\nmap.exe o \\zenmap.exe, o cuyo OriginalFileName es nmap.exe o zenmap.exe.",
       "why_it_matters": "Nmap descubre hosts, puertos abiertos y versiones de servicios. Un atacante lo usa para encontrar servicios vulnerables o útiles para moverse lateralmente (ATT&CK T1046, Network Service Discovery). Suele ocurrir después del acceso inicial.",
       "triage_steps": [
         "Revise CommandLine: rangos objetivo, puertos (-p), detección de versiones (-sV), scripts NSE (--script) y archivos de salida (-oA, -oX).",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "Nmap (or Zenmap) ran on a Windows endpoint. This may be legitimate admin work, or an attacker scanning the network for remote services.",
-      "what_it_detects": "Process creation where Image ends with \\nmap.exe or \\zennmap.exe, or OriginalFileName is nmap.exe or zennmap.exe. Note: the rule spells it 'zennmap.exe', but the real Zenmap binary is usually zenmap.exe, so Zenmap may be missed. Runs of nmap.exe are reliably caught.",
+      "what_it_detects": "Process creation where Image ends with \\nmap.exe or \\zenmap.exe, or OriginalFileName is nmap.exe or zenmap.exe.",
       "why_it_matters": "Nmap finds live hosts, open ports and service versions. Attackers use it to locate vulnerable services or lateral movement targets (ATT&CK T1046, Network Service Discovery). It usually follows initial access.",
       "triage_steps": [
         "Read CommandLine for target ranges, ports (-p), version detection (-sV), NSE scripts (--script) and output files (-oA, -oX).",

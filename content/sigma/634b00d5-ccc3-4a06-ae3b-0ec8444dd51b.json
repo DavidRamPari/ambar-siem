@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó te.exe, el runner del Test Authoring and Execution Framework (TAEF) de Microsoft, o un proceso hijo suyo. Puede ser una prueba legítima o un uso de te.exe como LOLBin para ejecutar código.",
-      "what_it_detects": "Eventos de creación de procesos en Windows donde Image o ParentImage terminan en \\te.exe, o donde OriginalFileName es '\\te.exe'. La regla no evalúa la línea de comandos: cualquier ejecución de te.exe genera la alerta.",
+      "what_it_detects": "Eventos de creación de procesos en Windows donde Image o ParentImage terminan en \\te.exe, o donde OriginalFileName es 'te.exe'. La regla no evalúa la línea de comandos: cualquier ejecución de te.exe genera la alerta.",
       "why_it_matters": "te.exe es un binario firmado por Microsoft que carga DLL de prueba y archivos Windows Script Components (.wsc) con VBScript o JScript. Un atacante puede usarlo para ejecutar código mediante un proxy de confianza y evadir controles (ATT&CK T1218, System Binary Proxy Execution).",
       "triage_steps": [
         "Revise CommandLine de te.exe: identifique el archivo de prueba cargado (.dll, .wsc, .js) y su ruta. Rutas como %TEMP%, Downloads, C:\\Users\\Public o recursos compartidos de red son sospechosas.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "te.exe, the Microsoft Test Authoring and Execution Framework (TAEF) runner, started or spawned a child process. This may be a legitimate test or te.exe abused as a LOLBin to run code.",
-      "what_it_detects": "Windows process creation events where Image or ParentImage ends with \\te.exe, or OriginalFileName equals '\\te.exe'. The command line is not checked, so any te.exe execution fires the alert.",
+      "what_it_detects": "Windows process creation events where Image or ParentImage ends with \\te.exe, or OriginalFileName equals 'te.exe'. The command line is not checked, so any te.exe execution fires the alert.",
       "why_it_matters": "te.exe is a Microsoft-signed binary that loads test DLLs and Windows Script Components (.wsc) files with VBScript or JScript. Attackers can use it as a trusted proxy to run code and evade controls (ATT&CK T1218, System Binary Proxy Execution).",
       "triage_steps": [
         "Inspect the te.exe CommandLine: find the test file it loads (.dll, .wsc, .js) and its path. %TEMP%, Downloads, C:\\Users\\Public or network shares are suspicious.",

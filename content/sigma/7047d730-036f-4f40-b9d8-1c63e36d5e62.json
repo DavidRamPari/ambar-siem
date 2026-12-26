@@ -14,7 +14,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso de PowerShell (powershell.exe, powershell_ise.exe o pwsh.exe) creó un archivo ejecutable, una biblioteca, un driver o un script fuera de las rutas temporales y de módulos habituales. Puede indicar que una etapa en PowerShell descargó un payload o preparó persistencia.",
-      "what_it_detects": "Eventos de creación de archivos donde Image termina en un binario de PowerShell y TargetFilename termina en .bat, .chm, .cmd, .com, .dll, .exe, .hta, .jar, .js, .ocx, .scr, .sys, .vbe, .vbs o .wsf. Se excluyen los .dll/.exe en carpetas temporales del usuario o de Windows, las DLL de módulos de PowerShell del usuario y la DLL del proveedor NuGet.",
+      "what_it_detects": "Eventos de creación de archivos donde Image termina en un binario de PowerShell y TargetFilename termina en .bat, .chm, .cmd, .com, .dll, .exe, .hta, .jar, .js, .jse, .ocx, .scr, .sys, .vbe, .vbs o .wsf. Se excluyen los .dll/.exe en carpetas temporales del usuario o de Windows, las DLL de módulos de PowerShell del usuario y la DLL del proveedor NuGet.",
       "why_it_matters": "Los droppers, como los adjuntos maliciosos de OneNote o HTA, suelen ejecutar PowerShell para escribir un binario o script de segunda etapa y luego ejecutarlo o dejarlo en un lugar donde persista. Detectarlo a tiempo evita la ejecución antes de que haya persistencia o movimiento lateral.",
       "triage_steps": [
         "Revise TargetFilename: extensión y carpeta (Startup, ProgramData, Public, System32, drivers) y si el nombre imita un archivo legítimo de Windows.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A PowerShell process (powershell.exe, powershell_ise.exe or pwsh.exe) created an executable, library, driver or script file outside the usual temp and module paths. This can mean a PowerShell stage dropped a payload or set up persistence.",
-      "what_it_detects": "File creation events where Image ends with a PowerShell binary and TargetFilename ends with .bat, .chm, .cmd, .com, .dll, .exe, .hta, .jar, .js, .ocx, .scr, .sys, .vbe, .vbs or .wsf. Writes of .dll/.exe to user or Windows temp folders, user PowerShell module DLLs and the NuGet provider DLL are excluded.",
+      "what_it_detects": "File creation events where Image ends with a PowerShell binary and TargetFilename ends with .bat, .chm, .cmd, .com, .dll, .exe, .hta, .jar, .js, .jse, .ocx, .scr, .sys, .vbe, .vbs or .wsf. Writes of .dll/.exe to user or Windows temp folders, user PowerShell module DLLs and the NuGet provider DLL are excluded.",
       "why_it_matters": "Droppers such as malicious OneNote or HTA attachments often run PowerShell to write a second-stage binary or script and then run it, or put it somewhere it will persist. Early detection stops execution before persistence or lateral movement.",
       "triage_steps": [
         "Read TargetFilename: check the extension and folder (Startup, ProgramData, Public, System32, drivers) and whether the name imitates a legitimate Windows file.",
