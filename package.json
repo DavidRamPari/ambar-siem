@@ -39,6 +39,7 @@
     "demo": "tsx --conditions=@centinela/source scripts/demo.ts",
     "demo:online": "tsx --conditions=@centinela/source scripts/online-demo.ts",
     "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts",
+    "soak": "tsx --conditions=@centinela/source scripts/soak.ts",
     "upgrade:data": "tsx --conditions=@centinela/source scripts/upgrade-data.ts",
     "sbom": "npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only",
     "api:reference": "tsx --conditions=@centinela/source scripts/api-reference.ts"

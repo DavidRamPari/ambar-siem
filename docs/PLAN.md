@@ -1213,6 +1213,36 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
 
+## S37 — A summary that an AI writes
+
+**Depends on.** S33 for the cases, S35 for what is told of one, S28 for what is known of who is in it, S7 for what each rule means, and S50 for the design ([decisions/S37.md](decisions/S37.md)).
+
+**Owns.** `case-summary.ts` in `packages/shared/src/`; `summary/` and `routes/case-summary.ts` in `packages/server/`; `features/cases/AskSummary.tsx` in the dashboard; `docs/decisions/S37.md`; and §7.8 of the architecture.
+
+**Goal.** Whoever has to be told of a case understands it in one minute, and no name of the organization is given to anybody for it.
+
+**Build.**
+
+1. What is told of a case, in sentences and without a line of a log.
+2. Labels in the place of the names, and the names back in what is written.
+3. All that is going to be sent, in front of whoever asks for it, and nothing else sent.
+4. Any AI that answers the chat completions of OpenAI, in the own network or not, with the key of the organization.
+5. What it wrote as an entry of the case, which says what it is.
+
+**Acceptance.**
+
+- Without a service in the configuration no AI is told anything, and no page speaks of it.
+- What is sent is what was shown, letter by letter: a case that changed meanwhile sends nothing.
+- No host, account, address or person of the alerts is in what is sent, also when somebody wrote them in another way or with their domain.
+- What people wrote is sent only when whoever asks chose it.
+- The key is in no answer, no log and no error.
+- Everything that can go wrong with the service is provoked, and the case stays as it was.
+- What an AI wrote says so on the page and in the report, and is only ever shown as text.
+- Every text in English and Spanish; it works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S37.** Asking the AI anything else, a summary that is made by itself, and one of a week.
+
 ## S40 — Passkeys, sessions and the provider of the organization
 
 **Depends on.** S32 for the accounts and S41 for the keys, whose rules it shares ([decisions/S40.md](decisions/S40.md)).
@@ -1403,3 +1433,27 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S47.** That a person who does not know Ámbar follows the guide alone, which needs that person, and keys for programs that are not accounts (S41).
+
+## S48 — How many hosts, for how long
+
+**Depends on.** S18 for the measurements of the store, S46 for what the server says of itself, and S14 for the token that each host has ([decisions/S48.md](decisions/S48.md)).
+
+**Owns.** `scripts/soak.ts` and `scripts/soak/`; the sections of S48 in `docs/CAPACITY.md`; `FindInList.tsx` and `find-rows.ts` in `packages/web/src/`; and `docs/decisions/S48.md`.
+
+**Goal.** Whoever is going to install Ámbar knows what machine to ask for, and it has been seen to hold twice what it was made for.
+
+**Build.**
+
+1. A program that sends a server what many hosts write, at the time that each line says, as their shipper does, and counts in the end that nothing is missing.
+2. A table of hosts against processor, memory and disk, with what was measured and what was worked out from it.
+3. What an organization of that size finds in its way in the dashboard: the tokens it can have, and one host among many.
+4. Whether the server has to be several processes.
+
+**Acceptance.**
+
+- With twice the hosts of the target, every line that was sent is stored, and every attack has all of its alerts, although the server stops in the middle.
+- The memory at the end is the one of the beginning, but for what the rules have to remember.
+- An organization of a thousand hosts has a token for each one, and can see and revoke any of them.
+- No gate drops.
+
+**Not in S48.** The twenty-four hours of the roadmap in twenty-four hours, which need a machine that is only for that: a day of logs goes by in two hours here.

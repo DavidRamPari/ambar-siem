@@ -37,6 +37,7 @@ import { caseReportPath } from '../reports/links';
 import { CaseRuns } from '../response/CaseRuns';
 import { CaseTasks } from '../response/CaseTasks';
 import { AlertPicker } from './AlertPicker';
+import { AskSummary } from './AskSummary';
 import { CaseTimeline } from './CaseTimeline';
 import { CaseWork } from './CaseWork';
 import { useAddToCase, useCase, useCaseActions } from './hooks';
@@ -225,7 +226,7 @@ function Body({ detail }: { detail: CaseDetail }) {
             usual={found.state === 'open' ? 'acknowledged' : 'closed'}
             onRemove={working ? takeOut : undefined}
           />
-          {can ? <CommentForm id={found.id} /> : null}
+          {can ? <CommentForm detail={detail} /> : null}
         </Panel>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
@@ -238,9 +239,9 @@ function Body({ detail }: { detail: CaseDetail }) {
   );
 }
 
-function CommentForm({ id }: { id: string }) {
+function CommentForm({ detail }: { detail: CaseDetail }) {
   const { t } = useTranslation();
-  const { comment } = useCaseActions(id);
+  const { comment } = useCaseActions(detail.case.id);
   const flight = useSingleFlight();
   const [text, setText] = useState('');
   function submit(event: FormEvent) {
@@ -264,15 +265,17 @@ function CommentForm({ id }: { id: string }) {
         onChange={(event) => setText(event.target.value)}
       />
       {comment.isError ? <FormError>{caseProblem(t, comment.error)}</FormError> : null}
-      <Button
-        type="submit"
-        icon={MessageSquarePlus}
-        className="w-fit"
-        loading={flight.busy}
-        disabled={text.trim() === ''}
-      >
-        {t('cases.comment.submit')}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="submit"
+          icon={MessageSquarePlus}
+          loading={flight.busy}
+          disabled={text.trim() === ''}
+        >
+          {t('cases.comment.submit')}
+        </Button>
+        <AskSummary detail={detail} />
+      </div>
     </form>
   );
 }
