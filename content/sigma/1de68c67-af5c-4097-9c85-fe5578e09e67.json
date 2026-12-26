@@ -49,7 +49,7 @@
         "Record Computer, SubjectUserName, SubjectLogonId, ProcessName, ProcessId, ObjectName and AccessMask from the event.",
         "Check ProcessName: is it wce.exe, a renamed binary, or a process running from a temp, download or user profile folder?",
         "Pivot on SubjectLogonId to event 4624 to find logon type, source IP and how the session started.",
-        "Review process creation (4688 or Sysmon 1) on the host within +/- 15 minutes for the parent, command line and child processes, including -s or -w hash options.",
+        "Review process creation (4688 or Sysmon 1) on the host within +/- 15 minutes for the parent, command line and child processes, including the -s or -w options.",
         "Hunt for 4624 logons with LogonType 9 (NewCredentials) or network logons from this host to other systems after the alert.",
         "Get the hash of the file at ObjectName and of ProcessName and look them up in EDR and threat intel.",
         "Search earlier alerts for the same user, host and file hashes, plus other hosts showing wceaux.dll access."

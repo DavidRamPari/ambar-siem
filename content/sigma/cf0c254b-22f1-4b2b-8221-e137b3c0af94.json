@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se ejecutó en el endpoint la herramienta Impersonate, que sirve para manipular tokens. La detección se basa en su línea de comandos (list, exec, adduser) o en hashes conocidos del binario. Puede indicar que un atacante intenta suplantar a usuarios con sesión abierta, incluidos administradores de dominio.",
       "what_it_detects": "Eventos de creación de procesos cuyo CommandLine contiene 'impersonate.exe' junto con ' list ', ' exec ' o ' adduser ', o cuyo campo Hashes coincide con el MD5, SHA256 o IMPHASH conocidos de Impersonate, aunque el binario esté renombrado.",
-      "why_it_matters": "Impersonate enumera los tokens de los procesos del equipo y los reutiliza para ejecutar comandos o crear usuarios con la identidad de otra cuenta, sin tocar LSASS. Corresponde a ATT&CK T1134.001 (suplantación o robo de tokens) y T1134.003 (creación de procesos con token).",
+      "why_it_matters": "Impersonate enumera los tokens de los procesos del equipo y los reutiliza para ejecutar comandos o crear usuarios con la identidad de otra cuenta, sin tocar LSASS. Corresponde a ATT&CK T1134.001 (suplantación o robo de tokens) y T1134.003 (creación y suplantación de tokens).",
       "triage_steps": [
         "Revise Image, CommandLine y Hashes. Identifique el subcomando: list (reconocimiento), exec (ejecución con token ajeno) o adduser (creación de cuenta).",
         "Revise ParentImage y el usuario. Si el padre es PSEXESVC.exe, WmiPrvSE.exe o cmd.exe bajo SYSTEM, indica uso remoto mediante PsExec o WmiExec.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "The Impersonate token-manipulation tool ran on the endpoint, detected through its command line (list, exec, adduser) or known binary hashes. This can mean an attacker is trying to impersonate logged-on users, including domain admins.",
       "what_it_detects": "Process creation events where CommandLine contains 'impersonate.exe' plus ' list ', ' exec ' or ' adduser ', or where Hashes matches the known Impersonate MD5, SHA256 or IMPHASH. The hash match also catches renamed binaries.",
-      "why_it_matters": "Impersonate lists the tokens of processes on the host and reuses them to run commands or create users as another account, without touching LSASS. This maps to ATT&CK T1134.001 (token impersonation/theft) and T1134.003 (process creation with a token).",
+      "why_it_matters": "Impersonate lists the tokens of processes on the host and reuses them to run commands or create users as another account, without touching LSASS. This maps to ATT&CK T1134.001 (token impersonation/theft) and T1134.003 (make and impersonate token).",
       "triage_steps": [
         "Review Image, CommandLine and Hashes. Identify the subcommand: list (recon), exec (runs with a stolen token) or adduser (creates an account).",
         "Check ParentImage and the user. A parent of PSEXESVC.exe, WmiPrvSE.exe or cmd.exe running as SYSTEM points to remote use through PsExec or WmiExec.",

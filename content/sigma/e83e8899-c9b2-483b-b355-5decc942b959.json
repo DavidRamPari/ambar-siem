@@ -32,7 +32,7 @@
         "Herramientas de gestión remota o RMM que verifican la disponibilidad de RDP."
       ],
       "response_steps": [
-        "Confirme con el usuario o el responsable del sistema si la consulta fue legítima; si lo fue, documente el caso y considere una exclusión por parent o cuenta.",
+        "Confirme con el usuario o el responsable del sistema si la consulta fue legítima; si lo fue, documente el caso y considere una exclusión por proceso padre o cuenta.",
         "Si hay indicios de volcado de memoria, aísle el endpoint y preserve los archivos .dmp y la telemetría para el análisis forense.",
         "Restablezca las credenciales de las cuentas que iniciaron sesión por RDP en el host y revise su uso en otros sistemas.",
         "Elimine las herramientas de volcado y los mecanismos de persistencia encontrados, y luego reincorpore el host monitoreado."

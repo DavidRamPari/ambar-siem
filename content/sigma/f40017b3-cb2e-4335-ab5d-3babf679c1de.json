@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique si el recurso compartido y la DLL pertenecen a una aplicación interna aprobada y pregunte al usuario qué archivo abrió.",
-        "Si es malicioso, aísle el endpoint y bloquee el host o la IP remota en el perímetro y en las reglas de salida SMB/WebDAV.",
-        "Ponga en cuarentena el archivo que lo provocó (por ejemplo, un tema o un adjunto) y recolecte la DLL y la memoria para su análisis.",
+        "Si es malicioso, recolecte la DLL y la memoria para su análisis; después aísle el endpoint y bloquee el host o la IP remota en el perímetro y en las reglas de salida SMB/WebDAV.",
+        "Ponga en cuarentena el archivo que lo provocó (por ejemplo, un tema o un adjunto).",
         "Elimine la persistencia que encuentre, restablezca las credenciales del usuario si pudieron filtrarse y busque el hash y la ruta en toda la flota.",
         "Restaure el equipo a un estado limpio y restrinja la salida de SMB y WebDAV hacia Internet."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Verify: confirm whether the remote share and DLL belong to an approved internal application, and ask the user what they opened.",
-        "If malicious, isolate the endpoint and block the remote host or IP at the perimeter and in outbound SMB/WebDAV rules.",
-        "Quarantine the triggering file (for example a theme file or attachment) and collect the DLL and memory for analysis.",
+        "If malicious, collect the DLL and memory for analysis, then isolate the endpoint and block the remote host or IP at the perimeter and in outbound SMB/WebDAV rules.",
+        "Quarantine the triggering file (for example a theme file or attachment).",
         "Remove any persistence you find, reset the user's credentials if they may have leaked, and search the fleet for the hash and path.",
         "Recover the host from a clean state, and restrict outbound SMB and WebDAV to the internet."
       ],

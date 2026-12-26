@@ -18,7 +18,7 @@
     "es": {
       "summary": "El proceso System (escrituras SMB entrantes) creó un archivo wbemcomn.dll en el directorio \\wbem\\. Indica probable movimiento lateral para secuestrar la carga de DLL de WmiPrvSE.exe.",
       "what_it_detects": "Eventos de creación de archivos donde Image es System y TargetFilename termina en \\wbem\\wbemcomn.dll, es decir, un archivo escrito por la red (por ejemplo vía ADMIN$ o C$) en la carpeta de WMI.",
-      "why_it_matters": "La wbemcomn.dll legítima vive en System32, no en System32\\wbem. WmiPrvSE.exe busca primero en su propio directorio, por lo que una DLL plantada ahí se ejecuta como SYSTEM al invocar WMI remotamente (T1047, T1021.002).",
+      "why_it_matters": "La wbemcomn.dll legítima vive en System32, no en System32\\wbem. WmiPrvSE.exe busca primero en su propio directorio, por lo que una DLL plantada ahí se ejecuta con la cuenta NETWORK SERVICE al invocar WMI remotamente (T1047, T1021.002).",
       "triage_steps": [
         "Confirme TargetFilename, hora y host; obtenga el hash del archivo y verifique su firma digital comparándolo con C:\\Windows\\System32\\wbemcomn.dll.",
         "Busque eventos 5140/5145 de acceso a recursos compartidos (ADMIN$, C$) en el host +/- 15 minutos para identificar IP de origen y cuenta.",
@@ -37,12 +37,12 @@
         "Preserve el archivo y la evidencia, luego elimine la DLL de \\wbem\\ y termine instancias de WmiPrvSE.exe que la cargaron.",
         "Busque el mismo hash y patrón en otros endpoints y revise persistencia adicional antes de restaurar el servicio."
       ],
-      "severity_rationale": "Es crítica porque no hay usos legítimos esperados y una DLL plantada así otorga ejecución remota como SYSTEM."
+      "severity_rationale": "Es crítica porque no hay usos legítimos esperados y una DLL plantada así otorga ejecución remota de código."
     },
     "en": {
       "summary": "The System process (inbound SMB writes) created a wbemcomn.dll file in the \\wbem\\ directory. This likely indicates lateral movement to hijack DLL loading by WmiPrvSE.exe.",
       "what_it_detects": "File creation events where Image is System and TargetFilename ends with \\wbem\\wbemcomn.dll, meaning a file written over the network (for example via ADMIN$ or C$) into the WMI folder.",
-      "why_it_matters": "The legitimate wbemcomn.dll lives in System32, not System32\\wbem. WmiPrvSE.exe searches its own directory first, so a planted DLL runs as SYSTEM when WMI is invoked remotely (T1047, T1021.002).",
+      "why_it_matters": "The legitimate wbemcomn.dll lives in System32, not System32\\wbem. WmiPrvSE.exe searches its own directory first, so a planted DLL runs as NETWORK SERVICE when WMI is invoked remotely (T1047, T1021.002).",
       "triage_steps": [
         "Confirm TargetFilename, time and host; hash the file and check its signature against C:\\Windows\\System32\\wbemcomn.dll.",
         "Search share access events 5140/5145 (ADMIN$, C$) on the host within +/- 15 minutes to find source IP and account.",
@@ -61,7 +61,7 @@
         "Preserve the file and evidence, then remove the DLL from \\wbem\\ and stop WmiPrvSE.exe instances that loaded it.",
         "Hunt for the same hash and pattern on other endpoints and check for further persistence before restoring service."
       ],
-      "severity_rationale": "Critical because no legitimate use is expected and a DLL planted this way grants remote code execution as SYSTEM."
+      "severity_rationale": "Critical because no legitimate use is expected and a DLL planted this way grants remote code execution."
     }
   },
   "fixtures": {

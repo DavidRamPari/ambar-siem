@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Verifique con el dueño del host o del script si la descarga era esperada; documente la URL y el hash.",
-        "Si no es legítima, aísle el endpoint desde el EDR y bloquee la URL y el dominio en proxy y DNS.",
         "Preserve evidencia (archivo descargado, memoria, logs de PowerShell) antes de eliminar artefactos o matar procesos.",
+        "Si no es legítima, aísle el endpoint desde el EDR y bloquee la URL y el dominio en proxy y DNS.",
         "Busque persistencia (tareas programadas, servicios, claves Run) y rote credenciales del usuario afectado si hubo ejecución.",
         "Restaure el equipo desde una imagen limpia si se confirma compromiso y añada exclusiones solo para scripts validados."
       ],
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Ask the host or script owner whether the download was expected. Record the URL and hash.",
-        "If it was not legitimate, isolate the endpoint through EDR and block the URL and domain at the proxy and DNS.",
         "Preserve evidence (downloaded file, memory, PowerShell logs) before you delete artifacts or kill processes.",
+        "If it was not legitimate, isolate the endpoint through EDR and block the URL and domain at the proxy and DNS.",
         "Hunt for persistence (scheduled tasks, services, Run keys). If anything executed, reset the affected user's credentials.",
         "If compromise is confirmed, reimage the host. Add exclusions only for scripts you have validated."
       ],

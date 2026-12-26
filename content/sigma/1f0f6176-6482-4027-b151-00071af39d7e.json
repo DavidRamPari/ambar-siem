@@ -19,7 +19,7 @@
       "why_it_matters": "ConfigSecurityPolicy.exe está firmado por Microsoft y está documentado en LOLBAS como forma de enviar archivos locales a una URL o de descargar contenido. Un atacante puede usarlo para exfiltrar datos a un servicio web (ATT&CK T1567) sin activar los controles que vigilan herramientas menos confiables.",
       "triage_steps": [
         "Revise el CommandLine completo: identifique la URL, el dominio y cualquier ruta de archivo local que se pase como argumento, porque ese archivo podría ser el que se está subiendo.",
-        "Confirme el Image: la ruta legítima es C:\\Program Files\\Windows Defender\\. Si OriginalFileName coincide pero el nombre o la ruta son distintos, trátelo como un binario renombrado y suba la prioridad.",
+        "Confirme el Image: las rutas legítimas son C:\\Program Files\\Windows Defender\\ y C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\<versión>\\. Si OriginalFileName coincide pero el nombre o la ruta son distintos, trátelo como un binario renombrado y suba la prioridad.",
         "Analice el ParentImage y la cadena de procesos padre. Un padre como cmd.exe, powershell.exe, wscript.exe, mshta.exe o una aplicación de Office es sospechoso.",
         "Determine la reputación del dominio o la IP de la URL y busque conexiones salientes y consultas DNS del host hacia ese destino en un rango de +/- 15 minutos.",
         "Identifique el archivo local referenciado: su tamaño, su sensibilidad y su ubicación. Revise si poco antes hubo actividad de compresión o recolección de archivos.",
@@ -46,7 +46,7 @@
       "why_it_matters": "ConfigSecurityPolicy.exe is signed by Microsoft and documented in LOLBAS as a way to send local files to a URL or to download content. Attackers can use it to exfiltrate data to a web service (ATT&CK T1567) while blending in with trusted binaries.",
       "triage_steps": [
         "Read the full CommandLine: note the URL, the domain and any local file path passed as an argument, since that file may be the one being uploaded.",
-        "Check the Image path. The legitimate location is C:\\Program Files\\Windows Defender\\. A matching OriginalFileName with a different name or path means a renamed binary, so escalate.",
+        "Check the Image path. The legitimate locations are C:\\Program Files\\Windows Defender\\ and C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\<version>\\. A matching OriginalFileName with a different name or path means a renamed binary, so escalate.",
         "Review the ParentImage and the process tree. Parents such as cmd.exe, powershell.exe, wscript.exe, mshta.exe or Office apps are suspicious.",
         "Check the reputation of the URL's domain or IP. Look for outbound connections and DNS queries from the host to it within +/- 15 minutes.",
         "Identify the referenced local file: its size, sensitivity and location. Check for archiving or collection activity shortly before the alert.",

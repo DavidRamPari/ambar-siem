@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Antes de actuar, confirme que la actividad es maliciosa revisando la línea de comandos, el destino y el archivo cargado.",
-        "Si es maliciosa, aísle el endpoint y bloquee el dominio o la IP de destino en el proxy y el firewall.",
-        "Recolecte el scriptlet o la DLL, la memoria y los artefactos de persistencia; luego elimine los archivos maliciosos y las entradas de registro que hayan creado.",
+        "Si es maliciosa, capture la memoria si es posible, aísle el endpoint y bloquee el dominio o la IP de destino en el proxy y el firewall.",
+        "Recolecte el scriptlet o la DLL y los artefactos de persistencia; luego elimine los archivos maliciosos y las entradas de registro que hayan creado.",
         "Si se confirma la ejecución del payload, restablezca las credenciales del usuario afectado y busque los mismos indicadores en otros equipos.",
         "Evalúe reglas ASR o de firewall que bloqueen el tráfico saliente de regsvr32.exe."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm the activity is malicious by checking the command line, the destination and the loaded file before you take action.",
-        "If it is malicious, isolate the endpoint and block the destination domain or IP at the proxy and firewall.",
-        "Collect the scriptlet or DLL, memory and persistence artifacts, then remove the malicious files and any registry entries they created.",
+        "If it is malicious, capture memory if possible, then isolate the endpoint and block the destination domain or IP at the proxy and firewall.",
+        "Collect the scriptlet or DLL and persistence artifacts, then remove the malicious files and any registry entries they created.",
         "Reset credentials for the affected user if payload execution is confirmed, then hunt for the same indicators on other hosts.",
         "Consider ASR rules or firewall rules that block outbound traffic from regsvr32.exe."
       ],

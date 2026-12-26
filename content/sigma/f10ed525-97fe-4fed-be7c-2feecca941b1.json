@@ -15,7 +15,7 @@
     "es": {
       "summary": "Se cambió el valor predeterminado de InprocServer32 del CLSID del control ActiveX de Ayuda HTML {52A2AAAE-085D-4187-97EA-8C30DB990436} a algo distinto de C:\\Windows\\System32\\hhctrl.ocx. Probablemente es un secuestro COM para lograr persistencia.",
       "what_it_detects": "Eventos de escritura en el registro donde TargetObject contiene \\CLSID\\{52A2AAAE-085D-4187-97EA-8C30DB990436}\\InprocServer32\\(Default) y Details no es la ruta legítima C:\\Windows\\System32\\hhctrl.ocx.",
-      "why_it_matters": "Es persistencia mediante secuestro de objetos COM (ATT&CK T1546.015). Cuando la Ayuda HTML (hh.exe) u otro componente carga este control, la DLL del atacante se ejecuta dentro de ese proceso, incluso en cada inicio de sesión.",
+      "why_it_matters": "Es persistencia mediante secuestro de objetos COM (ATT&CK T1546.015). Cuando la Ayuda HTML (hh.exe) u otro componente carga este control, la DLL del atacante se ejecuta dentro de ese proceso, posiblemente en cada inicio de sesión.",
       "triage_steps": [
         "Revise en Details la ruta de la nueva DLL. Confirme si el archivo existe y obtenga su hash, firma, fecha de creación y reputación.",
         "Identifique el Image que hizo el cambio, su proceso padre y su CommandLine. Desconfíe de reg.exe, powershell.exe o binarios desconocidos.",

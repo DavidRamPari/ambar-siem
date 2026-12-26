@@ -34,7 +34,7 @@
       "response_steps": [
         "Si el uso no está autorizado, aísle el endpoint y detenga los procesos del túnel (code.exe tunnel y node.exe) tras preservar evidencia.",
         "Elimine servicios o tareas programadas creados para persistencia del túnel y revoque la sesión de la cuenta de GitHub/Microsoft vinculada.",
-        "Reinicie credenciales del usuario afectado y revise los comandos ejecutados para evaluar el alcance.",
+        "Restablezca las credenciales del usuario afectado y revise los comandos ejecutados para evaluar el alcance.",
         "Considere bloquear los dominios de túneles de VS Code mediante proxy o política, con excepciones para usuarios aprobados."
       ],
       "severity_rationale": "Medium es adecuado porque los túneles tienen uso legítimo frecuente en desarrollo, pero ofrecen un canal remoto completo que requiere validación."

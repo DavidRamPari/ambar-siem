@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó un proceso cuya línea de comandos menciona el valor de registro UserInitMprLogonScript. Puede indicar que se está configurando un script de inicio de sesión para lograr persistencia.",
       "what_it_detects": "Cualquier creación de proceso en Windows cuyo CommandLine contenga 'UserInitMprLogonScript', normalmente reg.exe o PowerShell escribiendo en HKCU\\Environment. Este valor se ejecuta cada vez que el usuario inicia sesión.",
-      "why_it_matters": "Un atacante puede apuntar UserInitMprLogonScript a un script o binario propio para que se ejecute en cada inicio de sesión sin privilegios de administrador (ATT&CK T1037.001, Logon Script: Windows). Esto otorga persistencia y puede ejecutarse antes que algunas defensas del usuario.",
+      "why_it_matters": "Un atacante puede apuntar UserInitMprLogonScript a un script o binario propio para que se ejecute en cada inicio de sesión sin privilegios de administrador (ATT&CK T1037.001, Logon Script: Windows). Esto otorga persistencia y, posiblemente, escalamiento de privilegios.",
       "triage_steps": [
         "Lea el CommandLine completo: identifique la operación (add, query, delete, Set-ItemProperty) y la ruta o comando asignado como dato del valor.",
         "Revise el archivo referenciado: ubicación (Temp, AppData, Public), hash, firma, fecha de creación y reputación.",

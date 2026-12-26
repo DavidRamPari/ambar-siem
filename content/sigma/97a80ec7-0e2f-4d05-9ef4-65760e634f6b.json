@@ -18,7 +18,7 @@
       "what_it_detects": "Creación de un proceso cuyo Image termina en \\whoami.exe o cuyo OriginalFileName es whoami.exe (incluso si el binario fue renombrado), con ' /priv' o ' -priv' en el CommandLine.",
       "why_it_matters": "Los atacantes usan whoami /priv para confirmar si tienen privilegios abusables como SeDebugPrivilege o SeImpersonatePrivilege antes de escalar o moverse lateralmente (ATT&CK T1033, descubrimiento de propietario/usuario del sistema).",
       "triage_steps": [
-        "Revise CommandLine, User e IntegrityLevel: una ejecución como SYSTEM o con integridad alta desde una cuenta de servicio es más sospechosa.",
+        "Revise CommandLine, User e IntegrityLevel: una ejecución como SYSTEM, con integridad alta o desde una cuenta de servicio es más sospechosa.",
         "Analice ParentImage y ParentCommandLine: cmd.exe o powershell.exe lanzados por w3wp.exe, sqlservr.exe, Office o un proceso desconocido indican compromiso.",
         "Si Image no termina en whoami.exe pero OriginalFileName sí, trate el caso como binario renombrado para evasión.",
         "Busque en el mismo host, +/- 15 minutos, otros comandos de reconocimiento (net, nltest, systeminfo, ipconfig) y herramientas de escalamiento.",

@@ -32,7 +32,7 @@
         "Ejercicios de red team o pruebas de detección con Invoke-DOSfuscation."
       ],
       "response_steps": [
-        "Confirme la malicia desofuscando el comando y revisando la cadena de padres; consulte al responsable del activo si se trata de un script conocido.",
+        "Confirme que es malicioso desofuscando el comando y revisando la cadena de padres; consulte al responsable del activo si se trata de un script conocido.",
         "Si es malicioso, aísle el endpoint mediante el EDR y suspenda las sesiones del usuario.",
         "Recolecte el árbol de procesos, el archivo que lo lanzó, hashes y artefactos descargados; bloquee hashes, dominios e IP relacionados.",
         "Elimine la persistencia creada por el payload (tareas programadas, claves Run, servicios) tras preservar la evidencia.",

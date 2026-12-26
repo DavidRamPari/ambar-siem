@@ -33,8 +33,8 @@
         "Un despliegue interno de una solución o personalización de SharePoint hecho a mano con cmd o PowerShell, en lugar de las herramientas estándar."
       ],
       "response_steps": [
-        "Confirme que el archivo es malicioso y luego aísle de la red el servidor SharePoint o bloquee el acceso a él en el perímetro.",
-        "Guarde una copia del archivo, los logs de IIS y, si es posible, la memoria. Luego elimine la webshell y cualquier otro archivo no autorizado en LAYOUTS.",
+        "Confirme que el archivo es malicioso. Guarde una copia del archivo, los logs de IIS y, si es posible, la memoria; luego aísle de la red el servidor SharePoint o bloquee el acceso a él en el perímetro.",
+        "Elimine la webshell y cualquier otro archivo no autorizado en LAYOUTS.",
         "Rote las machine keys de ASP.NET (ValidationKey, DecryptionKey), reinicie IIS y restablezca las credenciales que puedan estar expuestas.",
         "Instale las actualizaciones de seguridad vigentes de SharePoint, active la integración con AMSI y bloquee las IP del atacante.",
         "Antes de volver a poner el servidor en servicio, busque en la granja y en la red los mismos hashes, las mismas IP y señales de movimiento lateral."
@@ -59,8 +59,8 @@
         "Internal deployment of a SharePoint solution or customization done by hand with cmd or PowerShell instead of the standard tools."
       ],
       "response_steps": [
-        "Confirm the file is malicious, then isolate the SharePoint server from the network, or block access to it at the edge.",
-        "Keep a copy of the file, the IIS logs and memory if you can, then remove the webshell and any other unauthorized files in LAYOUTS.",
+        "Confirm the file is malicious. Keep a copy of the file, the IIS logs and memory if you can, then isolate the SharePoint server from the network, or block access to it at the edge.",
+        "Remove the webshell and any other unauthorized files in LAYOUTS.",
         "Rotate the ASP.NET machine keys (ValidationKey, DecryptionKey), restart IIS, and reset any credentials that may be exposed.",
         "Install the current SharePoint security updates, enable AMSI integration, and block the attacker IPs.",
         "Hunt across the farm and the network for the same hashes, IPs and lateral movement before you put the server back into service."

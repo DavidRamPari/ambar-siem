@@ -19,7 +19,7 @@
       "what_it_detects": "Eventos de escritura en el registro donde TargetObject contiene \\Software\\Winternals\\BGInfo\\UserFields\\ y Details empieza con '4', lo que define un campo de BgInfo basado en VBScript. El comentario de la regla dice 'WMI', pero la descripción y la regla relacionada de WMI indican VBScript.",
       "why_it_matters": "BgInfo es una herramienta firmada de Sysinternals que suele iniciarse al hacer logon. Si un campo de usuario apunta a un VBScript, un atacante puede ejecutar código mediante un binario confiable para lograr persistencia o evadir controles. Esto corresponde a la modificación del registro (T1112).",
       "triage_steps": [
-        "Revise Details: identifique la ruta del script o el código inline después del prefijo '4' y el nombre del campo al final de TargetObject.",
+        "Revise Details: identifique la ruta del script después del prefijo '4' y el nombre del campo al final de TargetObject.",
         "Identifique el Image que hizo la escritura y el usuario. ¿Es BgInfo.exe, reg.exe, PowerShell o un proceso inesperado? Revise su proceso padre y su línea de comandos.",
         "Si se referencia un archivo de script, recopílelo, obtenga su hash y revise si contiene descargas, ejecución de shell o payloads codificados.",
         "Verifique cómo se inicia BgInfo en el equipo: claves Run, carpeta Startup, tareas programadas, scripts de logon por GPO y archivos .bgi.",
@@ -43,7 +43,7 @@
       "what_it_detects": "Registry set events where TargetObject contains \\Software\\Winternals\\BGInfo\\UserFields\\ and Details starts with '4', which defines a VBScript-backed BgInfo field. The rule's inline comment says 'WMI', but the description and the related WMI rule indicate VBScript.",
       "why_it_matters": "BgInfo is a signed Sysinternals tool that is often launched at logon. Pointing a user field to a VBScript lets an attacker run code through a trusted binary for persistence or evasion. This is registry modification (T1112).",
       "triage_steps": [
-        "Read Details: identify the script path or inline code after the '4' prefix and the field name at the end of TargetObject.",
+        "Read Details: identify the script path after the '4' prefix and the field name at the end of TargetObject.",
         "Identify the writing Image and user. Is it BgInfo.exe, reg.exe, PowerShell or an unexpected process? Review its parent and command line.",
         "If a script file is referenced, collect it, hash it and review its content for downloads, shell execution or encoded payloads.",
         "Check how BgInfo is launched on the host: Run keys, Startup folder, scheduled tasks, GPO logon scripts and any .bgi files.",

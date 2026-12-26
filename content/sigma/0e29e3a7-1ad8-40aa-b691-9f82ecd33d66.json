@@ -37,7 +37,7 @@
         "Elimine los correos coincidentes de otros buzones y busque el mismo hash en toda la flota.",
         "Si hay robo de credenciales o actividad posterior, restablezca las credenciales del usuario y restaure el equipo a un estado confiable."
       ],
-      "severity_rationale": "Nivel bajo, porque descargar archivos con macros es común en el trabajo diario. La malicia depende del origen y de si el archivo se abre y ejecuta código."
+      "severity_rationale": "Nivel bajo, porque descargar archivos con macros es común en el trabajo diario. Que sea malicioso depende del origen y de si el archivo se abre y ejecuta código."
     },
     "en": {
       "summary": "A browser or email client wrote a macro-enabled Office file (.docm, .dotm, .xlsm, .xltm, .potm, .pptm) or its Zone.Identifier stream to disk. This usually means the file was downloaded or saved from an email attachment.",

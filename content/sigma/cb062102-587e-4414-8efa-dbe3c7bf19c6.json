@@ -32,7 +32,7 @@
         "Pruebas autorizadas de red team o emulación de adversarios que reproducen CosmicDuke; confirme con el equipo responsable antes de descartar."
       ],
       "response_steps": [
-        "Confirme la malicia revisando el binario, su hash y su firma digital; trate el caso como incidente crítico mientras no se descarte.",
+        "Confirme que es malicioso revisando el binario, su hash y su firma digital; trate el caso como incidente crítico mientras no se descarte.",
         "Aísle el host desde el EDR, preservando memoria y disco para el análisis forense.",
         "Deshabilite el servicio y ponga el binario en cuarentena solo después de recolectar la evidencia; revise otros mecanismos de persistencia como tareas programadas y claves Run.",
         "Restablezca las credenciales usadas en el equipo, ya que CosmicDuke roba contraseñas, y revise la actividad de esas cuentas en otros sistemas.",

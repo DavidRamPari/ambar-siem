@@ -24,7 +24,7 @@
         "Busque desde la misma IP, en +/- 15 minutos, peticiones a /pcidss/report, /menu/ss, /menu/neo o /rapi/ que reflejen la secuencia completa de la cadena.",
         "Compruebe la versión del firmware del ADC/Gateway contra el boletín CTX276688 para saber si el equipo era vulnerable.",
         "Revise el cs-user-agent y la reputación de la IP de origen; busque la misma IP en otras alertas o contra otros activos expuestos.",
-        "Examine en el appliance los logs de ns.log y de sesiones de administración por inicios de sesión, cambios de configuración o cuentas nuevas posteriores al evento."
+        "Busque en ns.log y en los logs de sesiones de administración del appliance inicios de sesión, cambios de configuración o cuentas nuevas posteriores al evento."
       ],
       "false_positives": [
         "Escáneres de vulnerabilidades autorizados o pruebas de penetración que verifican estas CVE; confirme con el equipo responsable y la ventana programada.",
@@ -33,7 +33,7 @@
       "response_steps": [
         "Si la respuesta fue exitosa o el equipo no está parcheado, trate el caso como incidente: bloquee la IP de origen y restrinja el acceso a la interfaz de gestión.",
         "Aplique las actualizaciones de Citrix indicadas en CTX276688 tras validar el impacto en el servicio.",
-        "Si hubo lectura de archivos, rote credenciales, claves y certificados almacenados en el appliance y revise la configuración por cambios no autorizados.",
+        "Si hubo lectura de archivos, rote credenciales, claves y certificados almacenados en el appliance y busque cambios no autorizados en la configuración.",
         "Conserve logs web y del appliance como evidencia y monitoree nuevos intentos desde IP relacionadas."
       ],
       "severity_rationale": "El nivel critical es adecuado porque los patrones son muy específicos de explotación y un acierto puede exponer archivos y credenciales de un appliance perimetral."

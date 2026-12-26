@@ -48,7 +48,7 @@
         "Identify SourceImage, SourceProcessId, SourceUser and StartAddress/StartModule/StartFunction; note any unsigned or unexpected source binary.",
         "Check the source binary's path, hash, signer and reputation; user-writable paths like %TEMP%, Downloads or ProgramData are suspicious.",
         "Find the source process creation event: review its CommandLine, ParentImage and parent chain on the same host.",
-        "On the host within +/- 15 minutes, look for new files (CSV/XML exports, DLLs), LoadLibrary-style starts, network connections or archive creation.",
+        "On the host within +/- 15 minutes, look for new files (CSV/XML exports, DLLs), network connections or archive creation.",
         "Confirm whether the KeePass owner was logged on and whether the injecting user matches; check for remote logons to the host.",
         "Search for earlier alerts for the same host, user and source hash, and for the same hash elsewhere in the fleet."
       ],

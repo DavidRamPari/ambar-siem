@@ -23,7 +23,7 @@
         "Revisa en el mismo log los eventos 5001, 5007, 5010 y 5012 en el host durante las 24 horas previas para detectar cambios de configuración o protección deshabilitada.",
         "Ejecuta Get-MpComputerStatus o consulta tu consola EDR para ver AMProductVersion, la antigüedad de las firmas y el estado de RealTimeProtectionEnabled.",
         "Verifica si el host recibe actualizaciones (WSUS, Intune, Windows Update) y si otros equipos del mismo grupo muestran el mismo problema.",
-        "En el mismo host, busca procesos que hayan modificado claves de Defender, servicios o políticas de actualización (sc.exe, reg.exe, Set-MpPreference, gpedit) dentro de ±15 minutos de cualquier cambio.",
+        "En el mismo host, busca procesos que hayan modificado claves de Defender, servicios o políticas de actualización (sc.exe, reg.exe, Set-MpPreference) dentro de ±15 minutos de cualquier cambio.",
         "Revisa alertas anteriores del host y de los usuarios que iniciaron sesión recientemente, en especial actividad de malware o acceso remoto inusual."
       ],
       "false_positives": [

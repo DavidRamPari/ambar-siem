@@ -31,8 +31,8 @@
         "La regla no indica ninguno conocido. La única causa benigna realista es una prueba de penetración o un ejercicio de red team autorizado con KrbRelayUp. Confírmelo con el responsable del ejercicio."
       ],
       "response_steps": [
-        "Trate el equipo como comprometido a nivel SYSTEM mientras no se demuestre lo contrario. Aíslelo con el EDR una vez confirmada la alerta.",
-        "Recolecte el binario del servicio, la memoria y los logs de eventos relevantes antes de eliminar o detener cualquier cosa.",
+        "Trate el equipo como comprometido a nivel SYSTEM mientras no se demuestre lo contrario. Una vez confirmada la alerta, capture la memoria y aíslelo con el EDR.",
+        "Recolecte el binario del servicio y los logs de eventos relevantes antes de eliminar o detener cualquier cosa.",
         "Elimine el servicio KrbSCM, el atributo RBCD y las cuentas de máquina ilegítimas. Restablezca las contraseñas de las cuentas afectadas y de la cuenta de equipo.",
         "Exija la firma LDAP y el channel binding, y fije ms-DS-MachineAccountQuota en 0 para bloquear esta técnica.",
         "Si no se puede garantizar la integridad, reconstruya el equipo y luego vigile si la actividad se repite."
@@ -56,8 +56,8 @@
         "The rule lists none known. An authorized penetration test or red team exercise using KrbRelayUp is the only realistic benign cause. Confirm it with the engagement owner."
       ],
       "response_steps": [
-        "Treat the host as compromised at SYSTEM level until proven otherwise. Isolate it through EDR once the alert is confirmed.",
-        "Collect the service binary, memory and the relevant event logs before you delete or stop anything.",
+        "Treat the host as compromised at SYSTEM level until proven otherwise. Once the alert is confirmed, capture memory and isolate it through EDR.",
+        "Collect the service binary and the relevant event logs before you delete or stop anything.",
         "Remove the KrbSCM service, the RBCD attribute and any rogue machine accounts. Reset the passwords of affected accounts and the computer account.",
         "Enforce LDAP signing and channel binding, and set ms-DS-MachineAccountQuota to 0 to block this technique.",
         "If integrity cannot be guaranteed, rebuild the host, then monitor for recurrence."

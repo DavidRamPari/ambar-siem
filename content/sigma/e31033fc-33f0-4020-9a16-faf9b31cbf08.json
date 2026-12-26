@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el usuario o el propietario del host si la ejecución estaba autorizada antes de actuar.",
-        "Si no está autorizada, aísle el endpoint y bloquee la IP y el puerto remotos en el firewall o proxy.",
-        "Preserve evidencia: volcado del proceso, binario, hash y registros de red; después termine el proceso.",
+        "Si no está autorizada, capture la memoria del proceso si es posible, aísle el endpoint y bloquee la IP y el puerto remotos en el firewall o proxy.",
+        "Preserve evidencia: binario, hash y registros de red; después termine el proceso.",
         "Elimine el binario y cualquier persistencia relacionada; revise credenciales usadas en la sesión y rótelas si hubo exposición.",
         "Busque el mismo hash o la misma línea de comandos en otros hosts y restaure el equipo a un estado confiable."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the user or host owner whether the execution was authorized before acting.",
-        "If unauthorized, isolate the endpoint and block the remote IP and port at the firewall or proxy.",
-        "Preserve evidence: process memory, binary, hash and network logs; then terminate the process.",
+        "If unauthorized, capture the process memory if possible, then isolate the endpoint and block the remote IP and port at the firewall or proxy.",
+        "Preserve evidence: binary, hash and network logs; then terminate the process.",
         "Remove the binary and related persistence; review credentials used in the session and rotate them if exposed.",
         "Hunt for the same hash or command line on other hosts and restore the endpoint to a trusted state."
       ],

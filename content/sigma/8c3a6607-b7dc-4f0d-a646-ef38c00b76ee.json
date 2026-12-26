@@ -60,7 +60,7 @@
         "Confirm with the account owner or the script owner that the activity was expected. Document approved sources so the rule can be tuned.",
         "If you cannot explain it, isolate the host through EDR, keep the PowerShell logs and collect any output files.",
         "Reset or disable the account involved after verification, and review its recent logons and group changes.",
-        "Hunt across the domain for the same script content or ScriptBlockId pattern, and watch privileged group membership for changes."
+        "Hunt across the domain for the same script content, and watch privileged group membership for changes."
       ],
       "severity_rationale": "Low fits because group enumeration is common administrative work and does no harm on its own, though it gains weight when it appears alongside other suspicious activity."
     }

@@ -43,7 +43,7 @@
     "en": {
       "summary": "A process created or changed a registry value under the Windows Accessibility ATs or Configuration keys. Attackers can register a fake assistive technology that atbroker.exe will launch, which gives them persistence or proxy execution.",
       "what_it_detects": "Registry events where TargetObject contains Accessibility\\ATs or Accessibility\\Configuration. Two cases are excluded: atbroker.exe writing an empty value to Configuration, and MSI installer temp processes (C:\\Windows\\Installer\\MSI*) modifying ATs.",
-      "why_it_matters": "Attackers can add an AT entry that points StartExe to their own binary. They then enable it in Configuration or run atbroker.exe /start, so a signed Windows binary launches the payload, possibly at logon or on the secure desktop. This maps to ATT&CK T1218 (system binary proxy execution) and T1547 (boot or logon autostart).",
+      "why_it_matters": "Attackers can add an AT entry that points StartExe to their own binary. They then enable it in Configuration or run atbroker.exe /start, so a signed Windows binary launches the payload, possibly at logon. This maps to ATT&CK T1218 (system binary proxy execution) and T1547 (boot or logon autostart).",
       "triage_steps": [
         "Read TargetObject and Details. Look for a new ATs\\<name> subkey, its StartExe, StartParams or ATExe values, and any AT name added to Configuration.",
         "Check Image. Treat reg.exe, powershell.exe, cmd.exe, scripting hosts or unsigned binaries as suspicious. Then check the process's user and parent process.",

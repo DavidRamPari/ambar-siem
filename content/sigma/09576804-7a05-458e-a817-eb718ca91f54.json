@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "PowerShell ejecutó código con el alias IEX (Invoke-Expression) usando un patrón típico de cargas ofuscadas o descargadas, a menudo un payload en Base64 decodificado en memoria.",
-      "what_it_detects": "Creación de procesos powershell.exe o pwsh.exe cuya CommandLine envía datos a IEX mediante pipe (' | iex;', ' | IEX (new', ');IEX ') y además decodifica Base64 (::FromBase64String, .GetString([System.Convert]::), o bien patrones independientes como ');iex($', ')|iex;$' o ' | IEX | '.",
+      "what_it_detects": "Creación de procesos powershell.exe o pwsh.exe cuya CommandLine envía datos a IEX mediante pipe (' | iex;', ' | IEX (new', ');IEX ') y además decodifica Base64 (::FromBase64String, .GetString([System.Convert]::), o bien, en cualquier proceso, patrones independientes como ');iex($', ')|iex;$' o ' | IEX | '.",
       "why_it_matters": "Invoke-Expression ejecuta texto arbitrario como código, lo que permite correr scripts descargados u ofuscados sin escribirlos en disco (ATT&CK T1059.001, PowerShell). Es una técnica frecuente en accesos iniciales y post-explotación.",
       "triage_steps": [
         "Lea la CommandLine completa; decodifique cualquier cadena Base64 en un entorno aislado (por ejemplo CyberChef) e identifique URLs, IPs o comandos del payload.",
@@ -32,16 +32,16 @@
       ],
       "response_steps": [
         "Verifique con el propietario del sistema o el equipo de TI si la ejecución fue autorizada antes de actuar.",
-        "Si es maliciosa, aísle el endpoint desde el EDR y bloquee las URLs, dominios o IPs identificados en el payload.",
+        "Si es maliciosa, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee las URLs, dominios o IPs identificados en el payload.",
+        "Recolecte evidencia (logs 4104, artefactos) y busque la misma actividad en el resto del entorno.",
         "Termine los procesos relacionados, elimine la persistencia encontrada y restablezca las credenciales del usuario afectado.",
-        "Recolecte evidencia (memoria, logs 4104, artefactos) y busque la misma actividad en el resto del entorno.",
         "Restaure el equipo a un estado confiable y documente exclusiones solo para scripts legítimos verificados."
       ],
       "severity_rationale": "El nivel alto es adecuado porque ejecutar con IEX código decodificado o descargado es una señal fuerte de actividad maliciosa, y su uso legítimo es poco común."
     },
     "en": {
       "summary": "PowerShell ran code through the IEX (Invoke-Expression) alias using a pattern typical of obfuscated or downloaded payloads, often a Base64 blob decoded in memory.",
-      "what_it_detects": "powershell.exe or pwsh.exe process creation where CommandLine pipes data into IEX (' | iex;', ' | IEX (new', ');IEX ') together with Base64 decoding (::FromBase64String, .GetString([System.Convert]::), or standalone patterns such as ');iex($', ')|iex;$' or ' | IEX | '.",
+      "what_it_detects": "powershell.exe or pwsh.exe process creation where CommandLine pipes data into IEX (' | iex;', ' | IEX (new', ');IEX ') together with Base64 decoding (::FromBase64String, .GetString([System.Convert]::), or, in any process, standalone patterns such as ');iex($', ')|iex;$' or ' | IEX | '.",
       "why_it_matters": "Invoke-Expression runs arbitrary text as code, letting attackers execute downloaded or obfuscated scripts without writing them to disk (ATT&CK T1059.001, PowerShell). It is common in initial access and post-exploitation.",
       "triage_steps": [
         "Read the full CommandLine; decode any Base64 string in a sandbox (for example CyberChef) and extract URLs, IPs or commands from the payload.",
@@ -58,9 +58,9 @@
       ],
       "response_steps": [
         "Confirm with the system owner or IT whether the execution was authorized before acting.",
-        "If malicious, isolate the endpoint via EDR and block the URLs, domains or IPs found in the payload.",
+        "If malicious, capture memory if possible, then isolate the endpoint via EDR and block the URLs, domains or IPs found in the payload.",
+        "Collect evidence (4104 logs, artifacts) and hunt for the same activity across the environment.",
         "Kill related processes, remove any persistence found and reset the affected user's credentials.",
-        "Collect evidence (memory, 4104 logs, artifacts) and hunt for the same activity across the environment.",
         "Restore the host to a trusted state and add exclusions only for verified legitimate scripts."
       ],
       "severity_rationale": "High fits because running decoded or downloaded code via IEX is a strong indicator of malicious activity and is rarely needed legitimately."

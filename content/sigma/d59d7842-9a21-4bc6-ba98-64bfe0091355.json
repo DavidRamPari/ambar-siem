@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verifique con el dueño del sistema y el equipo de red team si la ejecución fue autorizada antes de actuar.",
-        "Si no lo fue, aísle el endpoint y bloquee el dominio de -d y el acceso a resolvers DoH no aprobados.",
-        "Preserve evidencia: eventos 4104, memoria, el script y el archivo indicado en -i; calcule hashes.",
+        "Si no lo fue, capture la memoria si es posible, aísle el endpoint y bloquee el dominio de -d y el acceso a resolvers DoH no aprobados.",
+        "Preserve evidencia: eventos 4104, el script y el archivo indicado en -i; calcule hashes.",
         "Restablezca credenciales del usuario implicado y busque el mismo dominio o script en otros hosts.",
         "Notifique al equipo de privacidad o legal si se exfiltraron datos sensibles y documente el alcance."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Verify with the system owner and red team whether the execution was authorized before acting.",
-        "If not, isolate the endpoint and block the -d domain and unapproved DoH resolvers.",
-        "Preserve evidence: 4104 events, memory, the script and the -i file; record hashes.",
+        "If not, capture memory if possible, then isolate the endpoint and block the -d domain and unapproved DoH resolvers.",
+        "Preserve evidence: 4104 events, the script and the -i file; record hashes.",
         "Reset the involved user's credentials and hunt for the same domain or script on other hosts.",
         "Notify privacy or legal teams if sensitive data left the network and document the scope."
       ],

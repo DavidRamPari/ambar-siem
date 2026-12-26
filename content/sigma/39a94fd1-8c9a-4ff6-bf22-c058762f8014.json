@@ -35,7 +35,7 @@
         "Si el usuario, RecoveryServer y el horario son habituales, cierre la alerta como benigna y documente la línea base.",
         "Si la actividad es sospechosa, aísle el host tras confirmarlo con su responsable. Recolecte memoria y el directorio Protect del usuario.",
         "Restablezca las contraseñas de los usuarios afectados. Rote los secretos protegidos con DPAPI, como contraseñas del navegador, credenciales RDP guardadas y certificados.",
-        "Si sospecha la extracción de la clave de respaldo del dominio, escale al equipo de identidad y revise el procedimiento para rotar la clave de respaldo DPAPI del dominio.",
+        "Si sospecha la extracción de la clave de respaldo del dominio, escale al equipo de identidad: Microsoft no ofrece un método soportado para rotar esa clave y recomienda migrar a un dominio nuevo.",
         "Considere ajustar la regla para que alerte por volumen inusual, RecoveryServer desconocido o fallos, en lugar de cada evento."
       ],
       "severity_rationale": "El nivel medio es adecuado: el evento 4692 es frecuente en la operación normal del dominio, pero puede ser una señal temprana de robo de credenciales DPAPI y requiere contexto."
@@ -61,7 +61,7 @@
         "If the user context, RecoveryServer and timing are routine, close the alert as benign and note the baseline.",
         "If activity is suspicious, isolate the host after confirming with its owner, then collect memory and the user's Protect directory.",
         "Reset the passwords of affected users. Rotate any secrets stored with DPAPI, such as browser passwords, saved RDP credentials and certificates.",
-        "If domain backup key extraction is suspected, escalate to the identity team and review the procedure for rotating the domain DPAPI backup key.",
+        "If domain backup key extraction is suspected, escalate to the identity team: Microsoft offers no supported way to rotate that key and recommends migrating to a new domain.",
         "Consider tuning the rule to alert on unusual volume, unknown RecoveryServer values or failures rather than on every event."
       ],
       "severity_rationale": "Medium fits because event 4692 is frequent in normal domain operation, yet it can be an early signal of DPAPI credential theft that needs context."

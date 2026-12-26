@@ -31,8 +31,8 @@
         "Un desarrollador que ejecuta mftrace desde una copia o ubicación personalizada del SDK, o una mfdetours.dll recompilada localmente para depurar Media Foundation."
       ],
       "response_steps": [
-        "Verifique el origen y la firma de la DLL. Si no está firmada o es desconocida, trate el evento como malicioso y aísle el host.",
-        "Antes de limpiar, recolecte la DLL, mftrace.exe y la memoria del proceso afectado. Después, termine los procesos involucrados.",
+        "Verifique el origen y la firma de la DLL. Si no está firmada o es desconocida, trate el evento como malicioso: capture la memoria del proceso afectado si es posible y aísle el host.",
+        "Antes de limpiar, recolecte la DLL y mftrace.exe. Después, termine los procesos involucrados.",
         "Elimine los archivos dejados en el disco y cualquier persistencia que hayan creado. Restablezca las credenciales del usuario afectado si el proceso anfitrión se ejecutaba con privilegios elevados.",
         "Busque el hash y la ruta en otros endpoints. Donde no se necesite el SDK de Windows, bloquee o restrinja mftrace.exe."
       ],
@@ -55,8 +55,8 @@
         "A developer running mftrace from a copied or custom SDK location, or a locally rebuilt mfdetours.dll used to debug Media Foundation."
       ],
       "response_steps": [
-        "Verify the DLL's origin and signature. If it is unsigned or unknown, treat the event as malicious and isolate the host.",
-        "Collect the DLL, mftrace.exe and memory from the affected process before cleanup. Then terminate the processes involved.",
+        "Verify the DLL's origin and signature. If it is unsigned or unknown, treat the event as malicious: capture memory from the affected process if possible, then isolate the host.",
+        "Collect the DLL and mftrace.exe before cleanup. Then terminate the processes involved.",
         "Remove the dropped files and any persistence they created. Reset credentials for the affected user if the host process ran with elevated privileges.",
         "Scan other endpoints for the hash and path. Where the Windows SDK is not needed, block or restrict mftrace.exe."
       ],

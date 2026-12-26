@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un usuario escribió o pegó en la barra de direcciones del Explorador de archivos un texto con un intérprete o un descargador, una URL, un comentario '#' y una palabra señuelo como 'captcha' o 'verification'. Esto coincide con la técnica de ingeniería social FileFix.",
-      "what_it_detects": "Escrituras en el registro sobre HKU\\...\\Explorer\\TypedPaths\\url1, la entrada más reciente de la barra del Explorador, donde Details contiene '#' y 'http', una palabra señuelo (captcha, verify, robot, account...) y un binario o shell (powershell, cmd, mshta, curl, finger, certutil...).",
+      "summary": "Un usuario escribió o pegó en la barra de direcciones del Explorador de archivos un texto con una URL, un comentario '#' y un intérprete o descargador, o bien una palabra señuelo como 'captcha' o 'verification'. Esto coincide con la técnica de ingeniería social FileFix.",
+      "what_it_detects": "Escrituras en el registro sobre HKU\\...\\Explorer\\TypedPaths\\url1, la entrada más reciente de la barra del Explorador, donde Details contiene '#' y 'http' junto con una palabra señuelo (captcha, verify, robot, account...) o un binario o shell (powershell, cmd, mshta, curl, finger, certutil...).",
       "why_it_matters": "En FileFix, una página maliciosa le pide al usuario pegar una supuesta 'ruta de archivo' en el Explorador. En realidad es un comando, y lo que sigue al '#' lo oculta tras una ruta falsa. Al ejecutarlo, el malware se ejecuta por interacción del usuario (T1204.004, copiar y pegar malicioso).",
       "triage_steps": [
         "Lea el valor completo de Details: identifique el binario, la URL o IP después de 'http' y el texto señuelo después de '#'.",
@@ -39,8 +39,8 @@
       "severity_rationale": "El nivel alto es adecuado porque esta combinación de cadenas en la barra del Explorador casi nunca tiene una causa legítima y suele indicar que se manipuló al usuario para ejecutar un comando."
     },
     "en": {
-      "summary": "A user typed or pasted text into the File Explorer address bar that contains a command interpreter or downloader, a URL, a '#' comment and a lure word such as 'captcha' or 'verification'. This matches the FileFix social-engineering technique.",
-      "what_it_detects": "Registry writes to HKU\\...\\Explorer\\TypedPaths\\url1, the most recent Explorer address-bar entry, where Details contains '#' and 'http', a lure keyword (captcha, verify, robot, account...) and a LOLBin or shell keyword (powershell, cmd, mshta, curl, finger, certutil...).",
+      "summary": "A user typed or pasted text into the File Explorer address bar that contains a URL, a '#' comment and either a command interpreter or downloader or a lure word such as 'captcha' or 'verification'. This matches the FileFix social-engineering technique.",
+      "what_it_detects": "Registry writes to HKU\\...\\Explorer\\TypedPaths\\url1, the most recent Explorer address-bar entry, where Details contains '#' and 'http' plus either a lure keyword (captcha, verify, robot, account...) or a LOLBin or shell keyword (powershell, cmd, mshta, curl, finger, certutil...).",
       "why_it_matters": "In FileFix, a malicious web page tells the user to paste a 'file path' into Explorer. The text is really a command, and the part after '#' hides it behind a fake path. Running it starts malware execution through user interaction (T1204.004, malicious copy and paste).",
       "triage_steps": [
         "Read the full Details value: find the binary, the URL or IP after 'http', and the decoy text after '#'.",

@@ -56,7 +56,7 @@
       "false_positives": [
         "Custom or in-house applications that bundle a renamed copy of 7-Zip, cmd or another listed tool. The name is usually only slightly different, for example 7z64.exe.",
         "Installers and updaters (Inno Setup, NSIS, game launchers) that extract helper utilities with their own names.",
-        "Portable software or packaging tools that rename archivers, such as 7zG-style or vendor-branded builds."
+        "Portable software or packaging tools that rename archivers with the vendor's brand."
       ],
       "response_steps": [
         "Confirm the binary's location, hash, signer and creator. If it is a known vendor tool, document it and add a narrow allowlist entry by path and hash.",

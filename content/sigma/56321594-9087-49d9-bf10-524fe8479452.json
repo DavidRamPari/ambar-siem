@@ -29,7 +29,7 @@
       "false_positives": [
         "Instaladores legítimos de VPN, agentes de red o software de seguridad que registran su propio helper de netsh. Valide al proveedor, la firma y el ticket de cambio.",
         "Ejercicios de red team o pruebas con Atomic Red Team (T1546.007) autorizados.",
-        "Administradores que eliminan o consultan helpers con comandos que también contienen \"add\" y \"helper\" en la ruta o en los argumentos."
+        "Comandos de administración que también contienen \"add\" y \"helper\" en una ruta o en un argumento."
       ],
       "response_steps": [
         "Verifique con el dueño del equipo o con el área de TI si el cambio estaba autorizado antes de actuar.",

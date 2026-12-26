@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme si el script y la URL son conocidos y están aprobados. Si son benignos, documéntelos y ajuste la regla por ruta o firma del script, no por cadenas genéricas.",
-        "Si la actividad es maliciosa o no está clara, aísle el endpoint y bloquee la URL o el dominio en el proxy y el firewall.",
-        "Recolecte los bloques de script, el contenido descargado si está disponible y artefactos de memoria o de triage. Busque los mismos indicadores en otros endpoints.",
+        "Si la actividad es maliciosa o no está clara, capture la memoria si es posible, aísle el endpoint y bloquee la URL o el dominio en el proxy y el firewall.",
+        "Recolecte los bloques de script, el contenido descargado si está disponible y artefactos de triage. Busque los mismos indicadores en otros endpoints.",
         "Elimine la persistencia y los archivos creados, restablezca las credenciales del usuario afectado si hace falta y restaure el equipo tras verificar que está limpio."
       ],
       "severity_rationale": "El nivel medio es adecuado porque esta técnica es común en los download cradles de malware, aunque algunos scripts legítimos todavía usan objetos HTTP de MSXML, por lo que hay que revisar el contexto."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm whether the script and URL are known and approved. If they are benign, document them and tune by script path or signer, not by broad strings.",
-        "If the activity is malicious or unclear, isolate the endpoint and block the URL or domain at the proxy and firewall.",
-        "Collect the script blocks, the downloaded content if it is available, and memory or triage artifacts. Hunt for the same indicators across other endpoints.",
+        "If the activity is malicious or unclear, capture memory if possible, then isolate the endpoint and block the URL or domain at the proxy and firewall.",
+        "Collect the script blocks, the downloaded content if it is available, and triage artifacts. Hunt for the same indicators across other endpoints.",
         "Remove persistence and dropped files, reset the affected user's credentials if needed, and restore the host after it has been verified clean."
       ],
       "severity_rationale": "Medium fits because this technique is common in malware download cradles, but some legitimate scripts still use MSXML HTTP objects, so analysts must check the context."

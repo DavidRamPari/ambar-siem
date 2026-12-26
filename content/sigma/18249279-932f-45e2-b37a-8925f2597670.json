@@ -34,8 +34,8 @@
         "Herramientas aprobadas de soporte remoto, IoT o laboratorio que dependen de túneles de ngrok."
       ],
       "response_steps": [
-        "Si el uso no está aprobado o el proceso es sospechoso, aísle el endpoint mediante el EDR y bloquee el hostname específico de ngrok en el proxy y en el DNS.",
-        "Antes de terminar el proceso, adquiera el binario y su hash, los artefactos de persistencia y, si es posible, la memoria.",
+        "Si el uso no está aprobado o el proceso es sospechoso, capture la memoria si es posible, aísle el endpoint mediante el EDR y bloquee el hostname específico de ngrok en el proxy y en el DNS.",
+        "Antes de terminar el proceso, adquiera el binario y su hash y los artefactos de persistencia.",
         "Elimine los payloads maliciosos, los binarios de ngrok no autorizados con sus configuraciones (ngrok.yml y authtokens) y la persistencia. Restablezca las credenciales de los usuarios afectados.",
         "Si el host está comprometido, restáurelo a un estado confiable. Evalúe una política corporativa para bloquear los dominios de ngrok o permitirlos solo por lista blanca."
       ],
@@ -59,8 +59,8 @@
         "Approved remote support or IoT/lab tooling that relies on ngrok tunnels."
       ],
       "response_steps": [
-        "If the use is not approved or the process is suspicious, isolate the endpoint through EDR and block the specific ngrok hostname at the proxy and DNS.",
-        "Acquire the binary and its hash, the persistence artifacts, and memory if possible before terminating the process.",
+        "If the use is not approved or the process is suspicious, capture memory if possible, then isolate the endpoint through EDR and block the specific ngrok hostname at the proxy and DNS.",
+        "Acquire the binary and its hash and the persistence artifacts before terminating the process.",
         "Remove the malicious payloads, any unauthorized ngrok binaries and their config files (ngrok.yml and authtokens), and the persistence mechanisms. Reset credentials of affected users.",
         "Restore the host from a known-good state if it is compromised, and consider an organization-wide policy that blocks or allowlists ngrok domains."
       ],

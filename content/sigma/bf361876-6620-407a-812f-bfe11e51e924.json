@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se ejecutó tar.exe (bsdtar, incluido en Windows) con una opción de extracción (-x). Por sí solo suele ser legítimo; importa el contexto: quién lo lanzó, qué archivo extrajo y adónde.",
       "what_it_detects": "Procesos cuyo Image termina en \\tar.exe o cuyo OriginalFileName es bsdtar, y cuya CommandLine contiene '-x' (por ejemplo -xf, -xvf o -xzf). Con OriginalFileName también se detecta un tar.exe renombrado.",
-      "why_it_matters": "Los atacantes usan utilidades nativas de archivado para desempaquetar herramientas o payloads entregados como .tar, .tgz o .zip sin instalar software adicional. La regla está etiquetada como T1560.001 (archivado mediante utilidad), un técnica que también se usa para preparar datos para exfiltrarlos.",
+      "why_it_matters": "Los atacantes usan utilidades nativas de archivado para desempaquetar herramientas o payloads entregados como .tar, .tgz o .zip sin instalar software adicional. La regla está etiquetada como T1560.001 (archivado mediante utilidad), una técnica que también se usa para preparar datos para exfiltrarlos.",
       "triage_steps": [
         "Revise la CommandLine: identifique el archivo de origen (-f) y el directorio de destino (-C). Las rutas en Temp, AppData, ProgramData, Public o Downloads merecen más atención.",
         "Compare Image con OriginalFileName: si OriginalFileName es bsdtar pero Image no es C:\\Windows\\System32\\tar.exe, el binario fue renombrado o copiado. Considérelo sospechoso.",

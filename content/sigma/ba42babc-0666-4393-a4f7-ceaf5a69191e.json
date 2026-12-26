@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Valide con el usuario y el equipo de TI si la actividad era esperada antes de actuar.",
-        "Si se confirma actividad maliciosa, aísle el endpoint y finalice el árbol de procesos sospechoso.",
-        "Recolecte el binario hijo, DLL sospechosas y la memoria de SndVol.exe para análisis; obtenga sus hashes y búsquelos en la flota.",
+        "Si se confirma actividad maliciosa, capture la memoria de SndVol.exe si es posible, aísle el endpoint y finalice el árbol de procesos sospechoso.",
+        "Recolecte el binario hijo y las DLL sospechosas para análisis; obtenga sus hashes y búsquelos en la flota.",
         "Elimine los artefactos y la persistencia identificados, restablezca credenciales si hay indicios de robo y monitoree el host tras restaurarlo."
       ],
       "severity_rationale": "Media: un hijo inusual de SndVol.exe es una anomalía fuerte, pero la regla no confirma por sí sola intención maliciosa y requiere contexto."
@@ -55,8 +55,8 @@
       ],
       "response_steps": [
         "Confirm with the user and IT whether the activity was expected before acting.",
-        "If malicious, isolate the endpoint and terminate the suspicious process tree.",
-        "Collect the child binary, suspicious DLLs and SndVol.exe memory for analysis; hash them and hunt across the fleet.",
+        "If malicious, capture SndVol.exe memory if possible, then isolate the endpoint and terminate the suspicious process tree.",
+        "Collect the child binary and suspicious DLLs for analysis; hash them and hunt across the fleet.",
         "Remove identified artifacts and persistence, reset credentials if theft is suspected, and monitor the host after recovery."
       ],
       "severity_rationale": "Medium: an unusual SndVol.exe child is a strong anomaly, but the rule alone does not prove malicious intent and needs context."

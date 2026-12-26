@@ -31,7 +31,7 @@
         "Pruebas autorizadas de red team o simulaciones de adversario."
       ],
       "response_steps": [
-        "Confirme la maliciosidad decodificando el payload y validando con el dueño del equipo que la tarea no es legítima.",
+        "Confirme que es malicioso decodificando el payload y validando con el dueño del equipo que la tarea no es legítima.",
         "Aísle el endpoint de la red si el payload es malicioso y preserve evidencia: exporte la tarea y la clave del Registro.",
         "Deshabilite y luego elimine la tarea programada y el valor del Registro tras documentarlos.",
         "Restablezca las credenciales del usuario afectado y busque movimiento lateral, ya que este patrón suele preceder al robo de credenciales.",

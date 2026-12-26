@@ -31,8 +31,8 @@
         "Una instalación de Defender en una ruta no estándar o un paquete portable de un proveedor podría activarla. Confirme que la DLL tiene firma de Microsoft y que existe un registro de cambio."
       ],
       "response_steps": [
-        "Verifique que la DLL no tiene firma o es maliciosa. Luego aísle el endpoint y suspenda el proceso.",
-        "Recolecte el ejecutable, la DLL y la memoria para análisis, y bloquee el hash de la DLL en todos los endpoints.",
+        "Verifique que la DLL no tiene firma o es maliciosa. Luego suspenda el proceso, capture la memoria si es posible y aísle el endpoint.",
+        "Recolecte el ejecutable y la DLL para análisis, y bloquee el hash de la DLL en todos los endpoints.",
         "Una vez preservada la evidencia, elimine el binario copiado y la DLL. Busque mecanismos de persistencia y movimiento lateral desde el mismo usuario.",
         "Restablezca las credenciales de las cuentas afectadas, confirme que Defender funciona y está actualizado, y devuelva el host a producción."
       ],
@@ -55,8 +55,8 @@
         "A Defender install from a nonstandard path or a portable vendor package could trigger it. Confirm that the DLL is Microsoft-signed and that a change record exists."
       ],
       "response_steps": [
-        "Verify that the DLL is unsigned or malicious. Then isolate the endpoint and suspend the process.",
-        "Collect the executable, the DLL and memory for analysis, and block the DLL hash across endpoints.",
+        "Verify that the DLL is unsigned or malicious. Then suspend the process, capture memory if possible and isolate the endpoint.",
+        "Collect the executable and the DLL for analysis, and block the DLL hash across endpoints.",
         "Remove the copied binary and DLL once evidence is preserved. Hunt for persistence and lateral movement from the same user.",
         "Reset credentials of affected accounts, confirm Defender is healthy and up to date, and return the host to service."
       ],

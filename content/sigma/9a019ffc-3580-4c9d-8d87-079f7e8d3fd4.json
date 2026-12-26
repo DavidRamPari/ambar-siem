@@ -36,8 +36,8 @@
       ],
       "response_steps": [
         "Verifica la autorización con el dueño del sistema antes de actuar; si es legítimo, documenta el túnel y considera una exclusión acotada por host e Image.",
-        "Si no está autorizado, aísla el endpoint y bloquea la ejecución del binario y el tráfico a dominios de túnel de Cloudflare no aprobados.",
-        "Preserva evidencia: binario, configuración, credenciales del túnel y memoria del proceso antes de detenerlo.",
+        "Si no está autorizado, captura la memoria del proceso si es posible, aísla el endpoint y bloquea la ejecución del binario y el tráfico a dominios de túnel de Cloudflare no aprobados.",
+        "Preserva evidencia: binario, configuración y credenciales del túnel antes de detener el proceso.",
         "Elimina servicios, tareas programadas o claves de inicio asociadas y revoca credenciales de cuentas usadas desde el host.",
         "Busca la misma línea de comandos o el mismo hash en otros equipos y continúa la investigación de intrusión."
       ],
@@ -64,8 +64,8 @@
       ],
       "response_steps": [
         "Verify authorization with the system owner first; if legitimate, document the tunnel and consider a narrow exclusion by host and Image.",
-        "If unauthorized, isolate the endpoint and block the binary and traffic to unapproved Cloudflare tunnel endpoints.",
-        "Preserve evidence: binary, config, tunnel credentials and process memory before terminating it.",
+        "If unauthorized, capture process memory if possible, then isolate the endpoint and block the binary and traffic to unapproved Cloudflare tunnel endpoints.",
+        "Preserve evidence: binary, config and tunnel credentials before terminating the process.",
         "Remove related services, scheduled tasks or run keys and reset credentials of accounts used on the host.",
         "Hunt for the same command line or hash on other hosts and continue the intrusion investigation."
       ],

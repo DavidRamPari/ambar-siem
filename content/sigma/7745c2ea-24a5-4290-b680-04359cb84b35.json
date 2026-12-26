@@ -32,7 +32,7 @@
         "Aplicaciones legítimas que pasan rutas relativas en parámetros, poco común con esta profundidad hacia /etc/ o /windows/."
       ],
       "response_steps": [
-        "Si la respuesta fue rechazada, documente la alerta, bloquee la IP en el WAF si persiste y ajuste exclusiones solo para escáneres autorizados.",
+        "Si la solicitud fue rechazada, documente la alerta, bloquee la IP en el WAF si persiste y ajuste exclusiones solo para escáneres autorizados.",
         "Si hubo respuesta 200 con contenido del archivo, escale como incidente y preserve los logs web y del sistema afectado.",
         "Contenga bloqueando la IP y aplicando una regla de WAF para el parámetro vulnerable mientras se corrige la aplicación.",
         "Rote las credenciales, llaves o secretos presentes en los archivos que pudieron leerse.",

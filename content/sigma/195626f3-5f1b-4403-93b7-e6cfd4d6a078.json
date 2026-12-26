@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verificar con el dueño del host o del script si la actividad está autorizada; documentar el destino y el contenido del script.",
-        "Si es maliciosa, aislar el endpoint con EDR y bloquear la IP o el dominio de destino en el perímetro.",
-        "Terminar el proceso de PowerShell malicioso tras preservar la memoria y los registros relevantes; eliminar la persistencia relacionada.",
+        "Si es maliciosa, capturar la memoria del proceso si es posible, aislar el endpoint con EDR y bloquear la IP o el dominio de destino en el perímetro.",
+        "Terminar el proceso de PowerShell malicioso tras preservar los registros relevantes; eliminar la persistencia relacionada.",
         "Restablecer las credenciales del usuario afectado y buscar movimiento lateral desde el host.",
         "Restaurar el equipo y ajustar la regla con exclusiones por ruta o hash de scripts legítimos verificados."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm with the host or script owner whether the activity is authorized; record the destination and the script content.",
-        "If malicious, isolate the endpoint through EDR and block the destination IP or domain at the perimeter.",
-        "Kill the malicious PowerShell process after preserving memory and relevant logs; remove any related persistence.",
+        "If malicious, capture process memory if possible, then isolate the endpoint through EDR and block the destination IP or domain at the perimeter.",
+        "Kill the malicious PowerShell process after preserving relevant logs; remove any related persistence.",
         "Reset the affected user's credentials and hunt for lateral movement from the host.",
         "Restore the host and tune the rule with path or hash exclusions for verified legitimate scripts."
       ],

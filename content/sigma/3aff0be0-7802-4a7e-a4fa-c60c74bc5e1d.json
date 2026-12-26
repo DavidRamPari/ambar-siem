@@ -22,7 +22,7 @@
         "Revise la URL configurada en Details. Verifique si el dominio pertenece a Microsoft y consulte su reputación y su antigüedad de registro.",
         "Identifique el proceso escritor en Image y su proceso padre. reg.exe, powershell.exe o un intérprete de scripts son mucho más sospechosos que el propio OneDrive.exe.",
         "Use TargetObject para identificar la hive del usuario (SID) y confirme qué cuenta y qué sesión hicieron el cambio.",
-        "En el mismo host, dentro de +/- 15 minutos, busque escrituras en UpdateOfficeConfigTimestamp o UpdateXMLTimestamp y ejecuciones de OneDriveStandaloneUpdater.exe.",
+        "En el mismo host, dentro de +/- 15 minutos, busque escrituras en UpdateOfficeConfigTimestamp o UpdateXMLUrlFromOC y ejecuciones de OneDriveStandaloneUpdater.exe.",
         "Revise los logs de red y DNS en busca de conexiones de OneDriveStandaloneUpdater.exe hacia la URL indicada en Details.",
         "Recolecte StandaloneUpdater\\PreSignInSettingsConfig.json, calcule su hash e inspeccione su contenido. Busque procesos que luego lo lean, renombren o ejecuten.",
         "Busque alertas previas del mismo host y usuario, y verifique si otros endpoints tienen la misma URL."
@@ -47,7 +47,7 @@
         "Read Details for the configured URL. Check whether the domain belongs to Microsoft and look up its reputation and registration age.",
         "Find the writing process in Image and its parent. reg.exe, powershell.exe or a script host is far more suspicious than OneDrive.exe itself.",
         "Use TargetObject to identify the user hive (SID) and confirm which account and logon session made the change.",
-        "On the same host within +/- 15 minutes, look for writes to UpdateOfficeConfigTimestamp or UpdateXMLTimestamp and for OneDriveStandaloneUpdater.exe running.",
+        "On the same host within +/- 15 minutes, look for writes to UpdateOfficeConfigTimestamp or UpdateXMLUrlFromOC and for OneDriveStandaloneUpdater.exe running.",
         "Check network and DNS logs for connections from OneDriveStandaloneUpdater.exe to the URL in Details.",
         "Collect StandaloneUpdater\\PreSignInSettingsConfig.json, hash it and inspect its contents. Look for any process that later reads, renames or runs it.",
         "Look for earlier alerts on the same host and user, and check whether other endpoints have the same URL."

@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa decodificando el comando y descartando pruebas autorizadas.",
-        "Aísle el host afectado y deshabilite o restablezca las credenciales usadas para instalar el servicio.",
-        "Detenga y elimine el servicio malicioso después de preservar el ImagePath, la memoria y los logs relevantes como evidencia.",
+        "Capture la memoria si es posible, aísle el host afectado y deshabilite o restablezca las credenciales usadas para instalar el servicio.",
+        "Detenga y elimine el servicio malicioso después de preservar el ImagePath y los logs relevantes como evidencia.",
         "Bloquee URLs, dominios e IPs recuperados y busque el mismo patrón de servicio en todo el entorno.",
         "Elimine los payloads descargados y, si se confirma el compromiso, restaure el host desde un estado confiable."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness by decoding the command and checking for authorized testing.",
-        "Isolate the affected host and disable or reset the credentials used to install the service.",
-        "Stop and delete the malicious service after collecting the ImagePath, memory and relevant logs as evidence.",
+        "Capture memory if possible, then isolate the affected host and disable or reset the credentials used to install the service.",
+        "Stop and delete the malicious service after collecting the ImagePath and relevant logs as evidence.",
         "Block recovered URLs, domains and IPs; hunt for the same service pattern across the environment.",
         "Remove dropped payloads, then restore the host from a known-good state if compromise is confirmed."
       ],

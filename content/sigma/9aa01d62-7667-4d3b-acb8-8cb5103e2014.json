@@ -20,7 +20,7 @@
       "why_it_matters": "Normalmente svchost.exe lo inicia services.exe. Cuando lo lanza un binario firmado y abusado (sllauncher.exe, de Silverlight) o un ejecutable en el perfil del usuario, suele indicar DLL side-loading (T1574.001), que da ejecución, persistencia y evasión de defensas.",
       "triage_steps": [
         "Revise ParentImage: confirme la ruta completa, la firma y el hash de sllauncher.exe o del ejecutable en AppData\\Roaming. Si sllauncher.exe está fuera de Program Files\\Microsoft Silverlight, es sospechoso.",
-        "Liste las DLL en la carpeta del padre y busque una DLL sin firma o reciente junto al binario legítimo, por ejemplo sllauncher.dll.",
+        "Liste las DLL en la carpeta del padre y busque una DLL sin firma o reciente junto al binario legítimo.",
         "Analice el CommandLine de svchost.exe: el grupo después de -k, la ruta de la imagen y si el proceso corre como el usuario en lugar de SYSTEM.",
         "Revise el árbol de procesos: quién lanzó el padre (explorer, tarea programada, clave Run) y qué procesos hijos creó svchost.",
         "En el mismo host, dentro de +/- 15 minutos, busque conexiones de red de svchost hacia IP o dominios externos poco comunes y escrituras de archivos en AppData.",
@@ -47,7 +47,7 @@
       "why_it_matters": "svchost.exe is normally started by services.exe. When a signed, abused binary (Silverlight's sllauncher.exe) or a user-profile executable launches it, that usually means DLL side-loading (T1574.001), which gives execution, persistence and defense evasion.",
       "triage_steps": [
         "Inspect ParentImage: full path, signature and hash of sllauncher.exe or the AppData\\Roaming executable. sllauncher.exe outside Program Files\\Microsoft Silverlight is suspicious.",
-        "List DLLs in the parent's folder; look for an unsigned or recently written DLL next to the legitimate binary, such as sllauncher.dll.",
+        "List DLLs in the parent's folder; look for an unsigned or recently written DLL next to the legitimate binary.",
         "Review the svchost.exe CommandLine: the group after -k, the image path, and whether it runs as the user instead of SYSTEM.",
         "Walk the process tree: what launched the parent (explorer, scheduled task, Run key) and what children svchost spawned.",
         "On the same host within +/- 15 minutes, check svchost network connections to rare external IPs or domains and file writes in AppData.",

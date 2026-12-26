@@ -33,7 +33,7 @@
       "response_steps": [
         "Verifique con el dueño del sistema y con el equipo de seguridad ofensiva si la ejecución estaba autorizada antes de escalar.",
         "Si no lo estaba, aísle el endpoint desde el EDR, preserve memoria y el archivo de salida como evidencia, y deshabilite la cuenta involucrada.",
-        "Asuma que las credenciales fueron comprometidas: rote contraseñas de cuentas locales y en caché, y si hubo NTDS.dit, planifique doble reinicio de krbtgt y rotación de cuentas privilegiadas.",
+        "Asuma que las credenciales fueron comprometidas: rote contraseñas de cuentas locales y en caché, y si hubo NTDS.dit, planifique doble restablecimiento de krbtgt y rotación de cuentas privilegiadas.",
         "Elimine el binario y las herramientas asociadas tras recolectarlas, busque persistencia y revise el movimiento lateral antes de devolver el host a producción."
       ],
       "severity_rationale": "El nivel high es adecuado porque la herramienta no tiene uso administrativo legítimo y su ejecución indica robo activo de credenciales."

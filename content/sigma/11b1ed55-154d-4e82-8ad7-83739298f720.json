@@ -28,7 +28,7 @@
         "Revise las alertas anteriores del host y del usuario, sobre todo las de acceso a credenciales o movimiento lateral."
       ],
       "false_positives": [
-        "Un administrador que ejecuta ntdsutil IFM o respaldos de AD con scripts desde PowerShell o cmd. La regla no indica falsos positivos conocidos, así que verifique cada caso.",
+        "Un administrador que copia con PowerShell o cmd el ntds.dit de un medio IFM o de un respaldo de AD. La regla no indica falsos positivos conocidos, así que verifique cada caso.",
         "Herramientas de respaldo o migración que usan scripts o se ejecutan desde Temp o AppData y generan una copia de ntds.dit."
       ],
       "response_steps": [
@@ -52,7 +52,7 @@
         "Review earlier alerts for this host and user, especially credential-access or lateral-movement alerts."
       ],
       "false_positives": [
-        "An administrator running scripted ntdsutil IFM or AD backup jobs from PowerShell or cmd. The rule lists none, so verify each case.",
+        "An administrator copying the ntds.dit from IFM media or an AD backup with PowerShell or cmd. The rule lists none, so verify each case.",
         "Backup or migration tools that use scripts or run from Temp or AppData and write an ntds.dit copy."
       ],
       "response_steps": [

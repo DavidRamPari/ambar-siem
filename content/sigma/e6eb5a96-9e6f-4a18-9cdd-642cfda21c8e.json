@@ -17,7 +17,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se detectó un patrón de procesos asociado al troyano bancario Dridex: un svchost.exe ejecutado desde el Escritorio de un usuario, Excel lanzando regsvr32 sin un archivo .dll, o svchost.exe ejecutando whoami /all o net view.",
+      "summary": "Se detectó un patrón de procesos asociado al troyano bancario Dridex: un svchost.exe cuya línea de comandos apunta al Escritorio de un usuario, Excel lanzando regsvr32 sin un archivo .dll, o svchost.exe ejecutando whoami /all o net view.",
       "what_it_detects": "Tres patrones de process_creation: (1) Image que termina en svchost.exe con CommandLine que contiene C:\\Users\\ y \\Desktop\\, cuyo ParentImage no está en C:\\Windows\\System32\\; (2) excel.exe como ParentImage de regsvr32.exe con ' -s ' o \\AppData\\Local\\Temp\\ en CommandLine y sin '.dll'; (3) svchost.exe como padre de whoami.exe /all o net.exe/net1.exe view.",
       "why_it_matters": "Dridex se distribuye con documentos de Office maliciosos y carga su payload mediante regsvr32 o procesos que se hacen pasar por svchost. Esto cubre inyección de procesos (T1055), descubrimiento de recursos compartidos de red (T1135) y descubrimiento del usuario (T1033), fases previas al robo de credenciales y al movimiento lateral.",
       "triage_steps": [
@@ -44,7 +44,7 @@
       "severity_rationale": "El nivel critical es adecuado porque estos patrones casi no se ven en actividad legítima y señalan la ejecución activa de un troyano bancario con capacidad de robar credenciales."
     },
     "en": {
-      "summary": "A process pattern linked to the Dridex banking trojan was seen: svchost.exe running from a user's Desktop, Excel launching regsvr32 without a .dll, or svchost.exe running whoami /all or net view.",
+      "summary": "A process pattern linked to the Dridex banking trojan was seen: svchost.exe whose command line points to a user's Desktop, Excel launching regsvr32 without a .dll, or svchost.exe running whoami /all or net view.",
       "what_it_detects": "Three process_creation patterns: (1) Image ending in svchost.exe with CommandLine containing C:\\Users\\ and \\Desktop\\, where ParentImage is not under C:\\Windows\\System32\\; (2) excel.exe as ParentImage of regsvr32.exe with ' -s ' or \\AppData\\Local\\Temp\\ in CommandLine and no '.dll'; (3) svchost.exe parenting whoami.exe /all or net.exe/net1.exe view.",
       "why_it_matters": "Dridex arrives through malicious Office documents and loads its payload via regsvr32 or processes posing as svchost. The rule covers process injection (T1055), network share discovery (T1135) and user discovery (T1033), which come before credential theft and lateral movement.",
       "triage_steps": [

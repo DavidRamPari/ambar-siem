@@ -36,9 +36,9 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa decodificando el payload y verificando hash y firma del binario; escale a respuesta a incidentes.",
+        "Recolecte memoria y el binario del servicio; detenga y elimine el servicio malicioso solo después de preservar la evidencia.",
         "Aísle el equipo destino y el equipo de origen identificado mediante contención de red del EDR.",
         "Deshabilite o restablezca las credenciales de SubjectUserName y de otras cuentas usadas desde el origen.",
-        "Recolecte memoria y el binario del servicio; detenga y elimine el servicio malicioso solo después de preservar la evidencia.",
         "Busque el mismo patrón de servicio e indicadores de C2 en todos los equipos y restaure los sistemas afectados a un estado confiable."
       ],
       "severity_rationale": "El nivel alto corresponde porque estos patrones son específicos de la ejecución de servicios de Cobalt Strike e indican ejecución como SYSTEM con credenciales administrativas robadas."
@@ -63,9 +63,9 @@
       ],
       "response_steps": [
         "Confirm maliciousness by decoding the payload and checking the binary hash and signature; escalate to incident response.",
+        "Collect memory and the service binary, then stop and delete the malicious service only after evidence is preserved.",
         "Isolate the target host and the identified source host through EDR network containment.",
         "Disable or reset the credentials of SubjectUserName and any other accounts used from the source.",
-        "Collect memory and the service binary, then stop and delete the malicious service only after evidence is preserved.",
         "Hunt for the same service pattern and C2 indicators on all hosts, then restore affected systems from trusted state."
       ],
       "severity_rationale": "High fits because these patterns are specific to Cobalt Strike service execution and indicate SYSTEM-level code execution with stolen admin credentials."

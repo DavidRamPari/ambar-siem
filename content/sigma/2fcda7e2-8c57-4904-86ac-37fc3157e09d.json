@@ -33,8 +33,8 @@
         "Algún script de respaldo o forense mal diseñado que use Print.exe para copiar hives; verifique la autorización y el responsable."
       ],
       "response_steps": [
-        "Confirme la actividad con el dueño del host o de la cuenta; si no está autorizada, aísle el endpoint y la sesión del usuario.",
-        "Preserve la evidencia: obtenga el hash del archivo copiado y su ubicación, y recolecte la memoria y los logs antes de eliminar las copias o las shadow copies del atacante.",
+        "Confirme la actividad con el dueño del host o de la cuenta; si no está autorizada, capture la memoria si es posible, aísle el endpoint y cierre las sesiones del usuario.",
+        "Preserve la evidencia: obtenga el hash del archivo copiado y su ubicación, y recolecte los logs antes de eliminar las copias o las shadow copies del atacante.",
         "Restablezca las credenciales afectadas: administradores locales (SAM) y, si se tomó ntds.dit, las cuentas privilegiadas y krbtgt dos veces de forma controlada.",
         "Identifique el acceso inicial, elimine la persistencia y vigile el uso de los hashes robados (pass-the-hash, logons anómalos)."
       ],
@@ -58,8 +58,8 @@
         "A badly designed backup or forensic script that copies hives with Print.exe; verify that it is authorized and who owns it."
       ],
       "response_steps": [
-        "Confirm the activity with the host or account owner. If it is not authorized, isolate the endpoint and terminate the user's sessions.",
-        "Preserve evidence: hash the copied file and record where it is, and collect memory and logs before you remove attacker copies or shadow copies.",
+        "Confirm the activity with the host or account owner. If it is not authorized, capture memory if possible, then isolate the endpoint and terminate the user's sessions.",
+        "Preserve evidence: hash the copied file and record where it is, and collect logs before you remove attacker copies or shadow copies.",
         "Reset affected credentials: local admins (SAM). If ntds.dit was taken, also reset privileged accounts and krbtgt twice, in a controlled way.",
         "Find the initial access, remove persistence and monitor for use of the stolen hashes (pass-the-hash, anomalous logons)."
       ],

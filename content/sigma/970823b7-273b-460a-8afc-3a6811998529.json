@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó schtasks.exe para crear una tarea programada de una sola ejecución (ONCE) a las 00:00 cuya acción invoca un intérprete de scripts, WMIC, regsvr32 o un archivo en \\AppData\\. Este patrón aparece en intrusiones de ransomware que preparan ejecución diferida o persistencia.",
       "what_it_detects": "Procesos schtasks.exe (por Image u OriginalFileName) cuyo CommandLine contiene 'once' y '00:00' junto con wscript, cscript, vbscript, wmic, regsvr32.exe, powershell o una ruta \\AppData\\.",
-      "why_it_matters": "Las tareas programadas (ATT&CK T1053.005) permiten ejecutar código más tarde, con privilegios de SYSTEM y fuera del horario laboral. Una tarea única a medianoche que lanza scripts suele servir para desplegar payloads o cifrado mientras nadie supervisa.",
+      "why_it_matters": "Las tareas programadas (ATT&CK T1053.005) permiten ejecutar código más tarde, a menudo con privilegios de SYSTEM y fuera del horario laboral. Una tarea única a medianoche que lanza scripts suele servir para desplegar payloads o cifrado mientras nadie supervisa.",
       "triage_steps": [
         "Revise el CommandLine completo: nombre de la tarea (/tn), acción (/tr), cuenta (/ru) y si usa /f para sobrescribir una tarea existente.",
         "Identifique ParentImage y el árbol de procesos: cmd.exe, powershell.exe, wmiprvse.exe o un instalador firmado cambian mucho la evaluación.",
@@ -32,8 +32,8 @@
         "Scripts de administración o despliegue de TI que agendan mantenimiento a medianoche; valide con el equipo responsable y el ticket de cambio."
       ],
       "response_steps": [
-        "Si la acción es maliciosa o no se justifica, aísle el endpoint antes de las 00:00 para evitar la ejecución.",
-        "Deshabilite la tarea y conserve su XML y el payload referenciado como evidencia antes de eliminarlos.",
+        "Si la acción es maliciosa o no se justifica, deshabilite la tarea antes de las 00:00 para evitar la ejecución y aísle el endpoint.",
+        "Conserve el XML de la tarea y el payload referenciado como evidencia antes de eliminarlos.",
         "Restablezca las credenciales de la cuenta usada y revise su uso en otros sistemas.",
         "Busque la misma tarea en toda la flota y elimine la persistencia confirmada; restaure desde respaldo si hubo cifrado o daño."
       ],
@@ -58,8 +58,8 @@
         "IT administration or deployment scripts scheduling midnight maintenance; confirm with the owning team and change ticket."
       ],
       "response_steps": [
-        "If the action is malicious or unexplained, isolate the endpoint before 00:00 to prevent execution.",
-        "Disable the task and preserve its XML and referenced payload as evidence before deleting them.",
+        "If the action is malicious or unexplained, disable the task before 00:00 to prevent execution and isolate the endpoint.",
+        "Preserve the task's XML and referenced payload as evidence before deleting them.",
         "Reset credentials of the account used and review its use on other systems.",
         "Hunt for the same task fleet-wide, remove confirmed persistence, and restore from backup if encryption or damage occurred."
       ],

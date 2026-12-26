@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se modificó el valor \"File\" de una clave del servicio EventLog para que apunte a una ruta fuera de \\System32\\Winevt\\Logs\\. Esto puede redirigir un registro de eventos a una ubicación no supervisada y afectar la recolección y las alertas.",
       "what_it_detects": "Escrituras en el registro (registry_set) cuyo TargetObject contiene \\SYSTEM\\CurrentControlSet\\Services\\EventLog\\ y termina en \\File, cuando Details no contiene la ruta predeterminada \\System32\\Winevt\\Logs\\.",
-      "why_it_matters": "Si un registro como Security o System se escribe en otra ruta, los agentes de recolección pueden dejar de leerlo y el atacante puede ocultar o borrar evidencia. Corresponde a la evasión de defensas mediante la manipulación del registro de eventos (ATT&CK T1685.001).",
+      "why_it_matters": "Si un registro como Security o System se escribe en otra ruta, los agentes de recolección pueden dejar de leerlo y el atacante puede ocultar o borrar evidencia. Corresponde al debilitamiento de defensas mediante la manipulación del registro de eventos (ATT&CK T1685.001).",
       "triage_steps": [
         "Identifique en TargetObject qué registro cambió (Security, System, Application u otro) y revise la nueva ruta en Details: ¿es local, temporal, oculta o un recurso compartido?",
         "Revise Image y el usuario del evento: reg.exe, powershell.exe o un binario desconocido son más sospechosos que una herramienta de gestión o el agente de GPO.",

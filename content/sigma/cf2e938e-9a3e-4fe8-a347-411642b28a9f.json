@@ -14,7 +14,7 @@
     "es": {
       "summary": "Un proceso se ejecutó con una línea de comandos que hace referencia a la clave de registro de la política de ejecución de PowerShell junto con un valor permisivo (Bypass, RemoteSigned o Unrestricted). Puede indicar que alguien intenta ejecutar scripts sin firmar.",
       "what_it_detects": "Eventos de creación de procesos cuyo CommandLine contiene la ruta \\ShellIds\\Microsoft.PowerShell\\ExecutionPolicy o \\Policies\\Microsoft\\Windows\\PowerShell\\ExecutionPolicy y además una de las cadenas Bypass, RemoteSigned o Unrestricted, por ejemplo con reg.exe o Set-ItemProperty.",
-      "why_it_matters": "Si se cambia la política de ejecución directamente en el registro, se quitan las restricciones de firma y se pueden ejecutar scripts maliciosos en sesiones posteriores. Corresponde a debilitamiento de defensas (ATT&CK Impair Defenses) y suele ocurrir antes de ejecutar un payload o establecer persistencia.",
+      "why_it_matters": "Si se cambia la política de ejecución directamente en el registro, se quitan las restricciones de firma y se pueden ejecutar scripts maliciosos en sesiones posteriores. Corresponde a debilitamiento de defensas (táctica Defense Impairment de ATT&CK) y suele ocurrir antes de ejecutar un payload o establecer persistencia.",
       "triage_steps": [
         "Revise el CommandLine completo: qué ruta (ShellIds o Policies), qué valor y qué hive (HKLM afecta a todo el equipo, HKCU solo al usuario).",
         "Identifique Image y ParentImage. Un reg.exe o powershell.exe lanzado por Office, un navegador, wscript o mshta es muy sospechoso.",
@@ -39,7 +39,7 @@
     "en": {
       "summary": "A process ran with a command line that references the PowerShell execution policy registry key together with a permissive value (Bypass, RemoteSigned or Unrestricted). This may be an attempt to run unsigned scripts.",
       "what_it_detects": "Process creation events whose CommandLine contains \\ShellIds\\Microsoft.PowerShell\\ExecutionPolicy or \\Policies\\Microsoft\\Windows\\PowerShell\\ExecutionPolicy and also one of Bypass, RemoteSigned or Unrestricted, for example through reg.exe or Set-ItemProperty.",
-      "why_it_matters": "Changing the execution policy directly in the registry removes script signing restrictions for later sessions, so malicious scripts can run. This is defense impairment (ATT&CK Impair Defenses) and often comes right before a payload runs or persistence is set up.",
+      "why_it_matters": "Changing the execution policy directly in the registry removes script signing restrictions for later sessions, so malicious scripts can run. This is defense impairment (the ATT&CK Defense Impairment tactic) and often comes right before a payload runs or persistence is set up.",
       "triage_steps": [
         "Read the full CommandLine: which path (ShellIds or Policies), which value, and which hive (HKLM affects the whole machine, HKCU only the user).",
         "Identify Image and ParentImage. A reg.exe or powershell.exe started by Office, a browser, wscript or mshta is highly suspicious.",

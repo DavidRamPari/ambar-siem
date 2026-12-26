@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Valide con el dueño del sistema o el equipo de TI si el registro fue autorizado; si no hay justificación, trate el caso como incidente.",
-        "Aísle el endpoint de la red si la DLL no está firmada, está en una ruta inusual o hubo actividad de red sospechosa.",
-        "Preserve la DLL y la memoria del proceso para análisis antes de eliminar artefactos; luego quite el proveedor registrado y la DLL maliciosa.",
+        "Si la DLL no está firmada, está en una ruta inusual o hubo actividad de red sospechosa, capture la memoria del proceso si es posible y aísle el endpoint de la red.",
+        "Preserve la DLL para análisis antes de eliminar artefactos; luego quite el proveedor registrado y la DLL maliciosa.",
         "Restablezca las credenciales del usuario involucrado, bloquee el hash en el EDR y busque persistencia adicional antes de reincorporar el equipo."
       ],
       "severity_rationale": "El nivel medio es adecuado porque el uso legítimo existe pero es raro, y la carga de una DLL arbitraria por un binario firmado es una técnica de ejecución conocida que requiere revisión."
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner or IT whether the registration was authorized; without a justification, handle it as an incident.",
-        "Isolate the endpoint if the DLL is unsigned, sits in an unusual path or suspicious network activity followed.",
-        "Preserve the DLL and process memory for analysis first, then unregister the provider and remove the malicious DLL.",
+        "If the DLL is unsigned, sits in an unusual path or suspicious network activity followed, capture process memory if possible, then isolate the endpoint.",
+        "Preserve the DLL for analysis first, then unregister the provider and remove the malicious DLL.",
         "Reset the involved user's credentials, block the hash in EDR and hunt for further persistence before returning the host to service."
       ],
       "severity_rationale": "Medium fits because legitimate use exists but is rare, and a signed binary loading an arbitrary DLL is a known execution technique that warrants review."

@@ -48,7 +48,7 @@
         "Read ServiceFileName, ServiceName, ServiceAccount and ServiceStartType; random short names, echo-to-pipe commands or rundll32 with ',a /p:' strongly indicate getsystem.",
         "Identify SubjectUserName and SubjectLogonId: which account installed the service and from which logon session (match with 4624 logon type and source IP).",
         "Check System log EID 7045/7036 on the same host within +/- 15 minutes for the same service, and whether it was deleted right after.",
-        "Pivot to process telemetry: find the parent of services.exe children, cmd.exe or rundll32.exe, and the process that created the named pipe (often an injected or unsigned process).",
+        "Pivot to process telemetry: look at services.exe children, cmd.exe or rundll32.exe, and the process that created the named pipe (often an injected or unsigned process).",
         "For the rundll32 variant, collect the referenced DLL path and hash; for the ADMIN$ variant, collect the dropped binary and check for lateral movement.",
         "Search earlier alerts for the same host, user and source IP: credential dumping, PsExec-like services, beaconing to external IPs."
       ],

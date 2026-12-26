@@ -22,7 +22,7 @@
         "Compare el ImagePath nuevo con el valor anterior o con un equipo de referencia y confirme a qué producto pertenece el servicio.",
         "Revise ParentImage y el usuario. Si reg.exe viene de un script o de Office, o lo lanza un usuario sin rol administrativo, aumente la prioridad.",
         "Obtenga el hash del binario de destino, revise su firma y su fecha de creación, y búsquelo en su inventario de software y en su fuente de inteligencia.",
-        "En el mismo host, en una ventana de +/- 15 minutos, busque sc.exe start/stop/config, reinicios del servicio (eventos 7036/7045) y creación de archivos en la ruta indicada.",
+        "En el mismo host, en una ventana de +/- 15 minutos, busque sc.exe start/stop/config, reinicios del servicio (evento 7036) y creación de archivos en la ruta indicada.",
         "Busque alertas previas del mismo host y del mismo usuario, y el mismo CommandLine en otros endpoints."
       ],
       "false_positives": [
@@ -47,7 +47,7 @@
         "Compare the new ImagePath with the previous value or a baseline host, and confirm which product owns the service.",
         "Check ParentImage and the user. Raise priority if reg.exe came from a script or Office app, or from a user who is not an administrator.",
         "Hash the target binary, check its signature and creation time, and look it up in your software inventory and threat intel.",
-        "On the same host within +/- 15 minutes, look for sc.exe start/stop/config, service restarts (events 7036/7045) and file creation at the target path.",
+        "On the same host within +/- 15 minutes, look for sc.exe start/stop/config, service restarts (event 7036) and file creation at the target path.",
         "Look for earlier alerts on the same host and user, and for the same CommandLine on other endpoints."
       ],
       "false_positives": [

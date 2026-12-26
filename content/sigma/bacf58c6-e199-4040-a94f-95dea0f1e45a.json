@@ -17,7 +17,7 @@
     "es": {
       "summary": "Windows Filtering Platform bloqueó una conexión de red de un binario conocido de EDR o agente de seguridad. Alguien podría haber agregado filtros WFP para impedir que el agente envíe telemetría a su consola.",
       "what_it_detects": "Evento de seguridad 5157 (WFP bloqueó una conexión) cuyo campo Application termina en un ejecutable de EDR o agente listado, como MsSense.exe, CSFalconService.exe, SentinelAgent.exe, elastic-endpoint.exe o TaniumClient.exe.",
-      "why_it_matters": "Herramientas como EDRSilencer y EDRNoiseMaker crean filtros WFP de bloqueo para procesos de EDR; el agente sigue activo pero no reporta. Es deterioro de defensas (T1685): la actividad posterior puede pasar inadvertida.",
+      "why_it_matters": "Herramientas como EDRSilencer crean filtros WFP de bloqueo para procesos de EDR; el agente sigue activo pero no reporta. Es deterioro de defensas (T1685): la actividad posterior puede pasar inadvertida.",
       "triage_steps": [
         "Revise el evento 5157: Application, ProcessID, Direction, DestAddress, DestPort y FilterRTID. Verifique si el destino es la nube o consola del fabricante.",
         "Cuente los eventos 5157 del mismo host y agente. Bloqueos continuos sobre varios binarios del agente indican silenciamiento deliberado.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "Windows Filtering Platform blocked a network connection made by a known EDR or security agent binary. Someone may have added WFP filters to stop the agent from sending telemetry to its cloud console.",
       "what_it_detects": "Security event 5157 (WFP blocked a connection) where the Application field ends with a listed EDR or agent executable, such as MsSense.exe, CSFalconService.exe, SentinelAgent.exe, elastic-endpoint.exe or TaniumClient.exe.",
-      "why_it_matters": "Tools like EDRSilencer and EDRNoiseMaker add WFP block filters for EDR processes, so the agent stays running but can no longer report. This is defense impairment (T1685): later activity on the host may go unseen.",
+      "why_it_matters": "Tools like EDRSilencer add WFP block filters for EDR processes, so the agent stays running but can no longer report. This is defense impairment (T1685): later activity on the host may go unseen.",
       "triage_steps": [
         "Read the 5157 event: Application, ProcessID, Direction, DestAddress, DestPort and FilterRTID. Check whether the destination is the vendor's cloud or console endpoint.",
         "Count 5157 events for this host and agent. A steady stream of blocks across several agent binaries points to deliberate silencing, not one stray block.",

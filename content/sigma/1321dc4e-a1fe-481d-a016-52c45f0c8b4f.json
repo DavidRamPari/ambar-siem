@@ -17,7 +17,7 @@
     "es": {
       "summary": "Microsoft Defender registró un cambio de configuración (Event ID 5007) que agregó o modificó una exclusión en la clave de registro Windows Defender\\Exclusions. Los archivos, carpetas, extensiones o procesos excluidos podrían dejar de analizarse.",
       "what_it_detects": "Eventos del log Operational de Defender con EventID 5007 cuyo NewValue contiene '\\Microsoft\\Windows Defender\\Exclusions'. Incluye exclusiones nuevas de rutas, extensiones, procesos o direcciones IP, ya sea por Add-MpPreference, registro, GPO o Intune.",
-      "why_it_matters": "Los atacantes agregan exclusiones en Defender para dejar y ejecutar malware sin detección. Esto debilita la protección del endpoint (ATT&CK, evasión de defensas, T1685) y suele preceder a la descarga de un payload.",
+      "why_it_matters": "Los atacantes agregan exclusiones en Defender para dejar y ejecutar malware sin detección. Esto debilita la protección del endpoint (ATT&CK, deterioro de defensas, T1685) y suele preceder a la descarga de un payload.",
       "triage_steps": [
         "Revisar NewValue y OldValue: identificar el tipo de exclusión (Paths, Extensions, Processes, IpAddresses) y el valor exacto agregado.",
         "Evaluar el valor excluido: carpetas escribibles por usuarios (Temp, AppData, Public, Downloads), unidades completas o extensiones como .exe, .ps1 o .dll son muy sospechosas.",

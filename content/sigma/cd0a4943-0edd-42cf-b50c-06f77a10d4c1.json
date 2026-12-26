@@ -23,7 +23,7 @@
         "Revise el campo ui: identifique la interfaz (GUI, CLI, API o SSO) y la IP de origen; compárelas con las redes de administración habituales.",
         "Confirme con el equipo de redes si existe un ticket o cambio aprobado para esta cuenta.",
         "Busque en el mismo dispositivo, ±15 minutos, inicios de sesión de administrador, fallas de autenticación, accesos SSO y otros cambios de configuración.",
-        "Verifique si el usuario que hizo el cambio inició sesión desde una IP, país o horario inusual, o mediante una cuenta SSO externa.",
+        "Verifique si el usuario que hizo el cambio inició sesión desde una IP, país u horario inusual, o mediante una cuenta SSO externa.",
         "Busque en otros FortiGate de la organización altas de cuentas con el mismo nombre o desde la misma IP de origen.",
         "Revise si después se modificaron políticas de firewall, VPN, trusthost o se descargó la configuración (backup)."
       ],
@@ -33,7 +33,7 @@
         "Restauración de configuración o despliegue de un equipo nuevo que recrea las cuentas existentes."
       ],
       "response_steps": [
-        "Verifique la autorización con el responsable del equipo antes de actuar; documente el evento y los logs relacionados.",
+        "Verifique la autorización con el responsable del equipo antes de actuar; conserve el evento y los logs relacionados.",
         "Si no está autorizada, deshabilite o elimine la cuenta nueva y restrinja la administración a trusthosts conocidos.",
         "Rote las credenciales de todos los administradores y revise el acceso SSO y la exposición de la interfaz de administración a Internet.",
         "Compare la configuración actual con un respaldo confiable para encontrar otros cambios maliciosos y revertirlos.",

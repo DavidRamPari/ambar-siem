@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa validando el binario padre, el servicio creado y la conexión de red de rundll32 antes de actuar.",
-        "Si se confirma, aísle el endpoint y deshabilite o restablezca la credencial usada para el movimiento lateral.",
-        "Detenga y elimine el servicio malicioso y el binario en ADMIN$, después de preservar la memoria del proceso y los artefactos para el análisis forense.",
+        "Si se confirma, capture la memoria del proceso si es posible, aísle el endpoint y deshabilite o restablezca la credencial usada para el movimiento lateral.",
+        "Detenga y elimine el servicio malicioso y el binario en ADMIN$, después de preservar los artefactos para el análisis forense.",
         "Bloquee la IP de origen o investigue ese host como posiblemente comprometido, y revise otros destinos alcanzados.",
         "Restaure el sistema y refuerce el acceso a Admin Shares: restrinja administradores locales y aplique LAPS."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Before acting, verify by validating the parent binary, the created service and the rundll32 network activity.",
-        "If confirmed, isolate the endpoint and disable or reset the credential used for lateral movement.",
-        "Preserve process memory and artifacts for forensics, then stop and remove the malicious service and the binary in ADMIN$.",
+        "If confirmed, capture process memory if possible, then isolate the endpoint and disable or reset the credential used for lateral movement.",
+        "Preserve artifacts for forensics, then stop and remove the malicious service and the binary in ADMIN$.",
         "Block the source IP or investigate that host as likely compromised, and review other targets it reached.",
         "Restore the system and harden Admin Share access: restrict local admins and apply LAPS."
       ],

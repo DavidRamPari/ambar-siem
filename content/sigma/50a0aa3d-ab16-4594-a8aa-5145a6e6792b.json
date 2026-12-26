@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la intención con el usuario o el dueño del sistema y documente el payload decodificado.",
-        "Si el payload es malicioso, aísle el endpoint desde el EDR y bloquee los dominios o IP de destino identificados.",
-        "Termine el proceso, elimine archivos y mecanismos de persistencia asociados tras preservar evidencia (hash, copia del archivo, volcado si aplica).",
+        "Si el payload es malicioso, capture la memoria del proceso si es posible, aísle el endpoint desde el EDR y bloquee los dominios o IP de destino identificados.",
+        "Termine el proceso, elimine archivos y mecanismos de persistencia asociados tras preservar evidencia (hash y copia del archivo).",
         "Restablezca credenciales del usuario si el payload pudo acceder a navegadores, tokens o contraseñas.",
         "Busque el mismo CommandLine o hash en otros hosts y, si es legítimo, cree una exclusión acotada por ruta, padre y usuario."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm intent with the user or system owner and document the decoded payload.",
-        "If malicious, isolate the endpoint via EDR and block the identified destination domains or IPs.",
-        "Kill the process and remove related files and persistence after preserving evidence (hash, file copy, memory dump if relevant).",
+        "If malicious, capture the process memory if possible, then isolate the endpoint via EDR and block the identified destination domains or IPs.",
+        "Kill the process and remove related files and persistence after preserving evidence (hash and file copy).",
         "Reset the user's credentials if the payload could reach browser data, tokens or passwords.",
         "Hunt for the same CommandLine or hash on other hosts; if legitimate, add a narrow exclusion by path, parent and user."
       ],

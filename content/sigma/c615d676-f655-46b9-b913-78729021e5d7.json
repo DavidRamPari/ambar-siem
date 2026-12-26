@@ -20,7 +20,7 @@
       "triage_steps": [
         "Lea CommandLine: tabla o consulta, archivo de destino, servidor (-S), autenticación (-T o -U/-P) y formato (-c, -n, -f). Un destino .exe, .dll, .ps1 o .bat es muy sospechoso.",
         "Revise ParentImage: si el padre es sqlservr.exe, cmd.exe lanzado por sqlservr.exe o una shell web, apunta a xp_cmdshell o a un MSSQL comprometido.",
-        "Compare Image con OriginalFileName. Si BCP.exe se ejecuta desde una ruta fuera de las carpetas de SQL Server (por ejemplo, C:\\ProgramData o Public), trate el alerta como prioritaria.",
+        "Compare Image con OriginalFileName. Si BCP.exe se ejecuta renombrado o desde una ruta fuera de las carpetas de SQL Server (por ejemplo, C:\\ProgramData o Public), trate la alerta como prioritaria.",
         "Busque el archivo de salida en el endpoint. Obtenga su hash, tamaño y firma, y revise si se ejecutó después.",
         "Pivote en el mismo host +/- 15 minutos: procesos hijos, conexiones de red salientes, creación de archivos y otras alertas.",
         "Valide si el usuario y la cuenta del servicio SQL suelen hacer exportaciones; revise los logins fallidos o nuevos en los logs de SQL Server.",

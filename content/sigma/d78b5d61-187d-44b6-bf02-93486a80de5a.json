@@ -31,8 +31,8 @@
         "Otro software cuyos argumentos incluyan por casualidad ' /am51' y ' /password'. Es muy improbable, así que verifique el hash y el firmante del binario."
       ],
       "response_steps": [
-        "Confirme que no se trata de una prueba aprobada y, luego, aísle el endpoint desde el EDR.",
-        "Capture la memoria del proceso de PowerShell y del proceso objetivo antes de finalizar cualquier proceso.",
+        "Confirme que no se trata de una prueba aprobada y capture la memoria del proceso de PowerShell y del proceso objetivo antes de aislar el equipo o finalizar cualquier proceso.",
+        "Aísle el endpoint desde el EDR.",
         "Bloquee en el proxy y el firewall las URL, dominios e IP desde donde se descargan el shellcode y la DLL.",
         "Restablezca las credenciales del usuario afectado y busque los mismos indicadores en todo el entorno.",
         "Reconstruya el equipo o remédielo por completo y siga monitoreando posibles beacons de C2 antes de devolverlo a producción."
@@ -56,8 +56,8 @@
         "Other software whose command-line arguments happen to include both ' /am51' and ' /password'. This is very unlikely, so check the binary's hash and signer."
       ],
       "response_steps": [
-        "Confirm the activity is not an approved test, then isolate the endpoint through EDR.",
-        "Capture a memory image of the PowerShell process and the target process before killing anything.",
+        "Confirm the activity is not an approved test, then capture a memory image of the PowerShell process and the target process before you isolate the host or kill anything.",
+        "Isolate the endpoint through EDR.",
         "Block the shellcode and DLL URLs, domains and IPs at the proxy and firewall.",
         "Reset the credentials of the affected user and hunt for the same indicators across the environment.",
         "Rebuild the host or remediate it fully, then keep monitoring for C2 beacons before returning it to service."

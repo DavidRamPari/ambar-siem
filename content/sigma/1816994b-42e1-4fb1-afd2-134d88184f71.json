@@ -22,7 +22,7 @@
         "Decodifique el base64 del CommandLine (pruebe UTF-16LE y ASCII) e identifique qué clase WMI se usa y con qué método (Get, Delete, Create).",
         "Revise ParentImage y la cadena de procesos: Office, wscript, mshta, w3wp o un servicio como padre aumentan mucho la sospecha.",
         "Valide el usuario y el host: ¿es una cuenta de servicio, un administrador o un usuario estándar? ¿El horario es habitual?",
-        "Si es Win32_ShadowCopy, busque en el mismo host, +/- 15 minutos, vssadmin, wbadmin, bcdedit o el evento 524 de VSS y señales de cifrado masivo.",
+        "Si es Win32_ShadowCopy, busque en el mismo host, +/- 15 minutos, vssadmin, wbadmin, bcdedit o el evento 524 de Windows Backup (catálogo eliminado) y señales de cifrado masivo.",
         "Si es Win32_Process o Win32_ScheduledJob, busque procesos hijos de WmiPrvSE.exe y tareas o jobs nuevos en el host.",
         "Consulte los ScriptBlock logs de PowerShell (4104) y las conexiones de red del proceso para recuperar el payload completo.",
         "Busque el mismo CommandLine o hash en otros endpoints y alertas previas del mismo usuario o host."
@@ -49,7 +49,7 @@
         "Decode the base64 in CommandLine (try UTF-16LE and ASCII) and identify the WMI class and method used (Get, Delete, Create).",
         "Review ParentImage and the process tree; Office, wscript, mshta, w3wp or a service as parent strongly raises suspicion.",
         "Validate the user and host: service account, admin or standard user? Is the timing normal?",
-        "For Win32_ShadowCopy, search the same host +/- 15 minutes for vssadmin, wbadmin, bcdedit, VSS event 524 and mass file encryption.",
+        "For Win32_ShadowCopy, search the same host +/- 15 minutes for vssadmin, wbadmin, bcdedit, Windows Backup event 524 (catalog deleted) and mass file encryption.",
         "For Win32_Process or Win32_ScheduledJob, look for WmiPrvSE.exe child processes and new tasks or jobs on the host.",
         "Pull PowerShell ScriptBlock logs (4104) and the process's network connections to recover the full payload.",
         "Hunt for the same CommandLine or hash on other endpoints and earlier alerts for the same user or host."

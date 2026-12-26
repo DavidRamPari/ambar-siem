@@ -14,7 +14,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Rundll32 llamó a la función ShellExec_RunDLL de SHELL32.DLL mediante su número ordinal (#568, #570, #572 o #576) para lanzar otro comando, con un proceso hijo o una línea de comandos sospechosa. Es una técnica de evasión conocida, documentada en campañas de Raspberry Robin.",
+      "summary": "Rundll32 llamó a la función ShellExec_RunDLL de SHELL32.DLL mediante su número ordinal (#568, #570, #572 o #576) para lanzar otro comando, con un proceso hijo o una línea de comandos sospechosa. Es una variante de la técnica documentada en campañas de Raspberry Robin, que llamaban a la función por su nombre.",
       "what_it_detects": "Procesos cuya ParentCommandLine contiene SHELL32.DLL y uno de los ordinales asociados a ShellExec_RunDLL. Además, el padre incluye términos como comspec, iex, Invoke-, msiexec, odbcconf o regsvr32, o rutas como \\Temp\\, \\ProgramData\\, \\Desktop\\ o \\Users\\Public\\. También alerta si el Image hijo es un intérprete o LOLBin, como cmd, powershell, mshta, msiexec o schtasks.",
       "why_it_matters": "Llamar a la exportación por ordinal oculta el nombre ShellExec_RunDLL y evade reglas basadas en ese texto. Así se ejecuta código a través de un binario firmado de Windows (T1218.011, Rundll32). Esto sirve para descargar payloads, conseguir persistencia y preparar actividad previa a ransomware.",
       "triage_steps": [
@@ -32,15 +32,15 @@
       ],
       "response_steps": [
         "Verifique la actividad con el usuario y el árbol de procesos; si no hay justificación, trátela como compromiso confirmado.",
-        "Aísle el endpoint desde el EDR y bloquee dominios, IPs y hashes identificados.",
-        "Termine los procesos maliciosos tras recopilar evidencia (volcado de memoria, archivos, prefetch) y elimine la persistencia encontrada.",
+        "Capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee dominios, IPs y hashes identificados.",
+        "Termine los procesos maliciosos tras recopilar evidencia (archivos, prefetch) y elimine la persistencia encontrada.",
         "Revise medios USB y archivos .lnk asociados; busque el mismo patrón en toda la flota.",
         "Restablezca credenciales del usuario si hubo ejecución de payload, y restaure el equipo desde una imagen limpia si la integridad es dudosa."
       ],
       "severity_rationale": "El nivel high es adecuado: el uso de ordinales de ShellExec_RunDLL, sumado a hijos o rutas sospechosas, indica evasión intencional y casi nunca aparece en actividad legítima."
     },
     "en": {
-      "summary": "Rundll32 invoked SHELL32.DLL's ShellExec_RunDLL export by ordinal (#568, #570, #572 or #576) to launch another command, with a suspicious child process or command line. This evasion technique has been documented in Raspberry Robin campaigns.",
+      "summary": "Rundll32 invoked SHELL32.DLL's ShellExec_RunDLL export by ordinal (#568, #570, #572 or #576) to launch another command, with a suspicious child process or command line. It is a variant of the technique documented in Raspberry Robin campaigns, which called the function by name.",
       "what_it_detects": "Processes whose ParentCommandLine contains SHELL32.DLL and one of the ShellExec_RunDLL ordinals. The parent must also include terms like comspec, iex, Invoke-, msiexec, odbcconf or regsvr32, or paths such as \\Temp\\, \\ProgramData\\, \\Desktop\\ or \\Users\\Public\\. A child Image that is an interpreter or LOLBin, such as cmd, powershell, mshta, msiexec or schtasks, also triggers it.",
       "why_it_matters": "Calling the export by ordinal hides the ShellExec_RunDLL name and slips past rules that look for it. Code then runs through a signed Windows binary (T1218.011, Rundll32). This is used for payload download, persistence and pre-ransomware staging.",
       "triage_steps": [
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Check the activity with the user and against the process tree. If there is no justification, treat it as a confirmed compromise.",
-        "Isolate the endpoint through EDR. Block the identified domains, IPs and hashes.",
-        "Collect evidence first (memory, files, prefetch), then kill the malicious processes and remove any persistence you found.",
+        "Capture memory if possible, then isolate the endpoint through EDR. Block the identified domains, IPs and hashes.",
+        "Collect evidence first (files, prefetch), then kill the malicious processes and remove any persistence you found.",
         "Check the USB media and .lnk files involved. Hunt for the same pattern across the fleet.",
         "Reset the user's credentials if a payload ran. Reimage the host if its integrity is in doubt."
       ],

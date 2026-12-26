@@ -16,11 +16,11 @@
   "playbook": {
     "es": {
       "summary": "svchost.exe creó un archivo .tmp con un nombre aleatorio de 8 caracteres directamente en C:\\Windows\\System32. Es el patrón por defecto que dejan CrackMapExec o Impacket secretsdump al guardar en forma remota las colmenas del registro, por lo que alguien podría estar extrayendo credenciales locales de este equipo por la red.",
-      "what_it_detects": "Eventos de creación de archivos en los que Image termina en \\svchost.exe y TargetFilename coincide con \\Windows\\System32\\ seguido de exactamente 8 caracteres alfanuméricos y .tmp. secretsdump le pide al servicio Remote Registry que guarde las colmenas SAM, SYSTEM y SECURITY en esos archivos y luego los lee vía ADMIN$.",
+      "what_it_detects": "Eventos de creación de archivos en los que Image termina en \\svchost.exe y TargetFilename coincide con \\Windows\\System32\\ seguido de exactamente 8 caracteres alfanuméricos y .tmp. secretsdump le pide al servicio Remote Registry que guarde las colmenas SAM y SECURITY en esos archivos y luego los lee vía ADMIN$.",
       "why_it_matters": "Las colmenas guardadas contienen los hashes NTLM de las cuentas locales, los secretos LSA y las credenciales de dominio en caché. Los atacantes las usan para pass-the-hash y movimiento lateral (ATT&CK T1003, OS Credential Dumping). El atacante necesita permisos de administrador en el equipo, así que la cuenta de origen probablemente ya está comprometida.",
       "triage_steps": [
         "Registre el host, la hora, el TargetFilename y el PID de svchost.exe. Confirme que ese proceso aloja el servicio RemoteRegistry.",
-        "En una ventana de +/- 15 minutos, busque otros .tmp similares (normalmente tres, uno por colmena) y verifique si se borraron poco después de crearse.",
+        "En una ventana de +/- 15 minutos, busque otros .tmp similares (normalmente dos, uno por colmena guardada) y verifique si se borraron poco después de crearse.",
         "Identifique el origen remoto: inicios de sesión de red (4624 tipo 3) con privilegios de administrador (4672) y accesos a ADMIN$ sobre los .tmp (5145). Anote la IP de origen y la cuenta.",
         "Verifique si RemoteRegistry se inició bajo demanda (eventos 7036 del registro System) o si se cambió desde Disabled.",
         "Pivotee por la IP de origen y la cuenta. Busque el mismo patrón en otros hosts, actividad SMB, creación de servicios (7045) y alertas previas.",
@@ -40,11 +40,11 @@
     },
     "en": {
       "summary": "svchost.exe created a randomly named 8-character .tmp file directly in C:\\Windows\\System32, the default pattern left when CrackMapExec or Impacket secretsdump remotely saves registry hives. This may mean someone is dumping local credentials from this host over the network.",
-      "what_it_detects": "File creation events where Image ends with \\svchost.exe and TargetFilename matches \\Windows\\System32\\ followed by exactly 8 alphanumeric characters and .tmp. secretsdump asks the Remote Registry service to save the SAM, SYSTEM and SECURITY hives to such files, then reads them over ADMIN$.",
+      "what_it_detects": "File creation events where Image ends with \\svchost.exe and TargetFilename matches \\Windows\\System32\\ followed by exactly 8 alphanumeric characters and .tmp. secretsdump asks the Remote Registry service to save the SAM and SECURITY hives to such files, then reads them over ADMIN$.",
       "why_it_matters": "The saved hives contain local account NTLM hashes, LSA secrets and cached domain credentials. Attackers use these for pass-the-hash and lateral movement (ATT&CK T1003, OS Credential Dumping). The attacker needs admin rights on the target, so the source account is probably already compromised.",
       "triage_steps": [
         "Note the host, timestamp, TargetFilename and the svchost.exe process ID. Confirm that the process hosts the RemoteRegistry service.",
-        "Within +/- 15 minutes, look for several similar .tmp files (usually three, one per hive) and check whether they were deleted soon after creation.",
+        "Within +/- 15 minutes, look for several similar .tmp files (usually two, one per saved hive) and check whether they were deleted soon after creation.",
         "Find the remote source: network logons (4624 type 3) with admin privileges (4672), and ADMIN$ access to the .tmp files (5145). Record the source IP and the account.",
         "Check whether RemoteRegistry was started on demand (System 7036 events) or changed from Disabled.",
         "Pivot to the source IP and account. Look for the same pattern on other hosts, SMB activity, service creation (7045) and earlier alerts.",

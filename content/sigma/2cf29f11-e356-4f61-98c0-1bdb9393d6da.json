@@ -16,10 +16,10 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó la función tunnel de la CLI de Visual Studio Code desde un binario cuyo nombre no es code.exe ni code-tunnel.exe, o lo lanzó un proceso padre renombrado. Esto puede indicar un canal C2 encubierto a través de los túneles de Microsoft.",
-      "what_it_detects": "Eventos de creación de procesos donde CommandLine contiene '.exe tunnel', '--accept-server-license-terms' o el modo de servicio interno ('internal-run', 'tunnel-service.log'), o un cmd.exe que lanza code-server.cmd desde '\\servers\\Stable-' con un padre cuyo ParentCommandLine termina en ' tunnel', y en todos los casos sin que Image o ParentImage sean code.exe o code-tunnel.exe.",
+      "what_it_detects": "Eventos de creación de procesos donde CommandLine termina en '.exe tunnel' sin OriginalFileName, contiene '.exe tunnel' junto con '--accept-server-license-terms' o usa el modo de servicio interno ('internal-run', 'tunnel-service.log'), o un cmd.exe que lanza code-server.cmd desde '\\servers\\Stable-' con un padre cuyo ParentCommandLine termina en ' tunnel', y en todos los casos sin que Image o ParentImage sean code.exe o code-tunnel.exe.",
       "why_it_matters": "VS Code Tunnels da acceso remoto interactivo (terminal, archivos) a través de infraestructura legítima de Microsoft sobre HTTPS. Un atacante puede renombrar el binario firmado para evadir controles y usarlo como software de acceso remoto y canal C2 (T1219, T1071.001).",
       "triage_steps": [
-        "Revise Image, OriginalFileName, el hash y la firma: un binario firmado por Microsoft con OriginalFileName code o code-tunnel en una ruta como Temp o ProgramData es muy sospechoso.",
+        "Revise Image, OriginalFileName, el hash y la firma: un binario firmado por Microsoft con otro nombre en una ruta como Temp o ProgramData es muy sospechoso.",
         "Analice CommandLine completo: el nombre del túnel (--name), '--accept-server-license-terms' y si se instaló como servicio ('tunnel service install' o 'internal-run').",
         "Identifique ParentImage y ParentCommandLine, y reconstruya el árbol de procesos: ¿quién descargó o lanzó el binario? Busque PowerShell, scripts u Office como origen.",
         "Valide con el usuario y su responsable si usa VS Code Remote Tunnels legítimamente y por qué el binario está renombrado.",
@@ -42,10 +42,10 @@
     },
     "en": {
       "summary": "The Visual Studio Code CLI tunnel feature ran from a binary not named code.exe or code-tunnel.exe, or was spawned by a renamed parent. This may be a covert C2 channel over Microsoft tunnel infrastructure.",
-      "what_it_detects": "Process creation where CommandLine contains '.exe tunnel', '--accept-server-license-terms' or the internal service mode ('internal-run', 'tunnel-service.log'), or cmd.exe launching code-server.cmd from '\\servers\\Stable-' under a parent whose ParentCommandLine ends with ' tunnel', with Image or ParentImage not being code.exe or code-tunnel.exe.",
+      "what_it_detects": "Process creation where CommandLine ends with '.exe tunnel' and OriginalFileName is empty, contains '.exe tunnel' together with '--accept-server-license-terms', or uses the internal service mode ('internal-run', 'tunnel-service.log'), or cmd.exe launching code-server.cmd from '\\servers\\Stable-' under a parent whose ParentCommandLine ends with ' tunnel', with Image or ParentImage not being code.exe or code-tunnel.exe.",
       "why_it_matters": "VS Code Tunnels gives interactive remote access (terminal, files) through legitimate Microsoft infrastructure over HTTPS. Attackers can rename the signed binary to evade controls and use it as remote access software and C2 (T1219, T1071.001).",
       "triage_steps": [
-        "Check Image, OriginalFileName, hash and signature: a Microsoft-signed binary with OriginalFileName code or code-tunnel in Temp or ProgramData is highly suspicious.",
+        "Check Image, OriginalFileName, hash and signature: a Microsoft-signed binary under another name in Temp or ProgramData is highly suspicious.",
         "Read the full CommandLine: tunnel name (--name), '--accept-server-license-terms', and whether it was installed as a service ('tunnel service install' or 'internal-run').",
         "Identify ParentImage and ParentCommandLine and rebuild the process tree: what dropped or launched the binary? Look for PowerShell, scripts or Office as origin.",
         "Ask the user and their manager whether they legitimately use VS Code Remote Tunnels and why the binary is renamed.",

@@ -15,7 +15,7 @@
     "es": {
       "summary": "Un proceso modificó una política del Attachment Manager que debilita el tratamiento de archivos descargados en Windows. Puede que ya no se guarde la información de zona (Mark of the Web), que se oculte al usuario o que se desactive el escaneo antivirus de adjuntos.",
       "what_it_detects": "Escrituras en el registro bajo \\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Attachments\\ que establecen HideZoneInfoOnProperties=1, SaveZoneInformation=2 (no guardar zona) o ScanWithAntiVirus=1 (escaneo desactivado).",
-      "why_it_matters": "Mark of the Web activa SmartScreen, la Vista protegida de Office y las advertencias de seguridad. Desactivarlo u ocultarlo permite ejecutar payloads descargados con menos alertas. Es una evasión de defensas que suele preceder a la ejecución de malware.",
+      "why_it_matters": "Mark of the Web activa SmartScreen, la Vista protegida de Office y las advertencias de seguridad. Desactivarlo u ocultarlo permite ejecutar payloads descargados con menos alertas. Es un debilitamiento de defensas que suele preceder a la ejecución de malware.",
       "triage_steps": [
         "Revise TargetObject y Details para identificar el valor cambiado y si está en HKLM (todo el equipo) o HKU/HKCU (un usuario; identifique el SID).",
         "Verifique Image y el usuario: ¿lo escribió reg.exe, powershell.exe, un script, un binario desconocido o un agente legítimo de GPO o gestión?",

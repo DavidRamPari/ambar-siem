@@ -16,12 +16,12 @@
     "es": {
       "summary": "Se ejecutó VisualUiaVerifyNative.exe, una herramienta del Windows SDK para pruebas de UI Automation. La coincidencia se da por la ruta de la imagen o por el OriginalFileName del PE. Microsoft incluye este binario en sus reglas de bloqueo recomendadas porque puede evadir el control de aplicaciones.",
       "what_it_detects": "Eventos de creación de procesos donde Image termina en \\VisualUiaVerifyNative.exe u OriginalFileName es VisualUiaVerifyNative.exe. La coincidencia por OriginalFileName también detecta copias renombradas.",
-      "why_it_matters": "Los atacantes usan binarios firmados por Microsoft para ejecutar código sin que lo bloqueen controles de lista blanca como WDAC (ATT&CK T1218, ejecución mediante binarios del sistema como proxy). LOLBAS documenta un abuso mediante un archivo uiverify.config manipulado en la carpeta %APPDATA%\\VisualUiaVerify del usuario, que la herramienta deserializa al iniciar.",
+      "why_it_matters": "Los atacantes usan binarios firmados por Microsoft para ejecutar código sin que lo bloqueen controles de lista blanca como WDAC (ATT&CK T1218, ejecución mediante binarios del sistema como proxy). LOLBAS documenta un abuso mediante un archivo de configuración manipulado, Roaminguiverify.config, en la carpeta AppData del usuario, que la herramienta deserializa al iniciar.",
       "triage_steps": [
         "Revise Image: una instalación legítima está en C:\\Program Files (x86)\\Windows Kits\\...\\UIAVerify\\. Es sospechosa una copia en carpetas con permiso de escritura del usuario, o un archivo renombrado que coincidió solo por OriginalFileName.",
         "Revise ParentImage y CommandLine. Un inicio desde cmd, PowerShell, wscript, Office o una herramienta de administración remota es más sospechoso que desde Explorer o Visual Studio en un equipo de desarrollo.",
         "Confirme si el host y el usuario pertenecen a un equipo de desarrollo o QA que usa legítimamente el Windows SDK.",
-        "Busque %APPDATA%\\VisualUiaVerify\\uiverify.config. Verifique cuándo se creó o modificó y qué contiene, y compárelo con la hora de inicio del proceso.",
+        "Busque C:\\Users\\<usuario>\\AppData\\Roaminguiverify.config (el nombre no lleva barra tras «Roaming»). Verifique cuándo se creó o modificó y qué contiene, y compárelo con la hora de inicio del proceso.",
         "Revise los procesos hijos, las conexiones de red, las DLL cargadas y los archivos escritos por el proceso en un rango de +/- 15 minutos.",
         "Busque alertas previas del mismo host y usuario, y el mismo hash del binario en otros endpoints."
       ],
@@ -30,7 +30,7 @@
         "Pruebas de accesibilidad en equipos de compilación o de pruebas que tienen instalados los Windows Kits."
       ],
       "response_steps": [
-        "Si el uso no es claramente legítimo, preserve el binario, el uiverify.config y la memoria del proceso, y luego aísle el endpoint.",
+        "Si el uso no es claramente legítimo, preserve el binario, ese archivo de configuración y la memoria del proceso, y luego aísle el endpoint.",
         "Termine el proceso y los hijos sospechosos después de recolectar evidencia. Elimine el archivo de configuración o el binario copiado solo después del análisis.",
         "Restablezca las credenciales del usuario si encuentra actividad posterior, y busque los mismos artefactos en toda la flota.",
         "Aplique las reglas de bloqueo recomendadas por Microsoft (WDAC/AppLocker) para VisualUiaVerifyNative.exe en los equipos que no necesitan el SDK."
@@ -40,12 +40,12 @@
     "en": {
       "summary": "VisualUiaVerifyNative.exe, a Windows SDK UI Automation testing tool, was executed. The match is on the image path or the PE OriginalFileName. Microsoft lists this binary in its recommended block rules because it can bypass application control.",
       "what_it_detects": "Process creation events where Image ends with \\VisualUiaVerifyNative.exe or OriginalFileName equals VisualUiaVerifyNative.exe. The OriginalFileName match also catches renamed copies.",
-      "why_it_matters": "Attackers use signed Microsoft binaries to run code under allowlisting controls such as WDAC (ATT&CK T1218, System Binary Proxy Execution). LOLBAS documents abuse through a crafted uiverify.config file in the user's %APPDATA%\\VisualUiaVerify folder, which the tool deserializes when it starts.",
+      "why_it_matters": "Attackers use signed Microsoft binaries to run code under allowlisting controls such as WDAC (ATT&CK T1218, System Binary Proxy Execution). LOLBAS documents abuse through a crafted config file, Roaminguiverify.config, in the user's AppData folder, which the tool deserializes when it starts.",
       "triage_steps": [
         "Check Image: a legitimate install sits under C:\\Program Files (x86)\\Windows Kits\\...\\UIAVerify\\. A copy in user-writable folders, or a renamed file that matched only on OriginalFileName, is suspicious.",
         "Check ParentImage and CommandLine. Launches from cmd, PowerShell, wscript, Office or a remote-management tool are more suspicious than from Explorer or Visual Studio on a developer machine.",
         "Confirm whether the host and user belong to a developer or QA team that legitimately uses the Windows SDK.",
-        "Look for %APPDATA%\\VisualUiaVerify\\uiverify.config. Check when it was created or modified and its contents, and compare that against the process start time.",
+        "Look for C:\\Users\\<user>\\AppData\\Roaminguiverify.config (there is no backslash after \"Roaming\"). Check when it was created or modified and its contents, and compare that against the process start time.",
         "Review child processes, network connections, DLL loads and file writes from the process within +/- 15 minutes.",
         "Search for earlier alerts on the same host and user, and for the same binary hash on other endpoints."
       ],
@@ -54,7 +54,7 @@
         "Accessibility testing on build or test machines where the Windows Kits are installed."
       ],
       "response_steps": [
-        "If the use is not clearly legitimate, preserve the binary, uiverify.config and process memory, then isolate the endpoint.",
+        "If the use is not clearly legitimate, preserve the binary, that config file and process memory, then isolate the endpoint.",
         "Terminate the process and any suspicious children after evidence is collected. Remove a planted config file or copied binary only after analysis.",
         "Reset the user's credentials if you find follow-on activity, and hunt for the same artifacts across the fleet.",
         "Enforce Microsoft's recommended block rules (WDAC/AppLocker) for VisualUiaVerifyNative.exe on hosts that do not need the SDK."
