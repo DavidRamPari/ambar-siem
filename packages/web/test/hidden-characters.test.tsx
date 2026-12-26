@@ -49,6 +49,31 @@ describe('what is not seen', () => {
     expect(readShown('{"path":"C:\\\\bin","n":1}')).toEqual({ path: 'C:\\bin', n: 1 });
   });
 
+  it('is told apart from a text that looks like it', () => {
+    const literal = 'admin‹U+200B›';
+    expect(showHidden(literal)).toBe('admin‹U+2039›U+200B›');
+    expect(hideAgain(showHidden(literal))).toBe(literal);
+    // Nor does what is written out twice become the character.
+    expect(hideAgain(showHidden(showHidden(literal)))).toBe(showHidden(literal));
+    expect(readShown(JSON.stringify({ literal }))).toEqual({ literal: 'admin‹U+2039›U+200B›' });
+    // Marks that are nothing of this are left as they are.
+    for (const text of ['‹nom›', '‹U+0041›', '‹U+', '‹U+200B']) expect(showHidden(text)).toBe(text);
+  });
+
+  it('comes back whole, whatever a text has', () => {
+    const pieces = [
+      ...['a', '‹', '›', 'U+', '200B', '202E', '2039', '‹U+200B›', '‹U+2039›', ' ', '\\'],
+      ...[OVERRIDE, ZERO_WIDTH, '\u200d', '\ufe0f', '👩', 'ی', '\u0000', '\u{e0061}', '\ud83d'],
+    ];
+    let seed = 7;
+    const next = (below: number) => (seed = (seed * 48_271) % 2_147_483_647) % below;
+    for (let i = 0; i < 20_000; i += 1) {
+      const text = Array.from({ length: 1 + next(7) }, () => pieces[next(pieces.length)]).join('');
+      const shown = showHidden(text);
+      if (hideAgain(shown) !== text) throw new Error(`${JSON.stringify(text)} → ${shown}`);
+    }
+  });
+
   it('is only put back when it is one of them', () => {
     expect(hideAgain('‹U+0041› ‹U+202› ‹U+110000›')).toBe('‹U+0041› ‹U+202› ‹U+110000›');
     const path = `/entities/host/${encodeURIComponent('‹U+202E›tsoh')}`;

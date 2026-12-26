@@ -6,7 +6,9 @@
  *
  * It is done once, where what the server says comes in (`api/client.ts`), so every page has it and
  * none can forget it. What goes back to the server has the characters again: a link, a filter or an
- * exception for one of those names is about that name.
+ * exception for one of those names is about that name. Somebody can also write `‹U+202E›` as such in
+ * a log. Its first mark is written out then (`‹U+2039›U+202E›`), so that it is not taken for the
+ * character and what goes back is what there was.
  */
 
 /** Some take no room, and some move what is around them. A tab and a line break are neither. */
@@ -17,8 +19,10 @@ const ONE = `[${CODES.split(' ')
   .map((range) => range.replace(/[0-9a-f]+/g, (code) => `\\u{${code}}`))
   .join('')}]`;
 const UNSEEN = new RegExp(ONE, 'gu');
+const MARK = '‹';
+const TO_WRITE = new RegExp(`${ONE}|${MARK}(?=U\\+)`, 'gu');
 /** The same in the JSON of an answer, where the control characters are escaped. */
-const UNSEEN_IN_JSON = new RegExp(`${ONE}|\\\\[bf]|\\\\u00[0189]`, 'u');
+const IN_JSON = new RegExp(`${ONE}|${MARK}U|\\\\[bf]|\\\\u00[0189]`, 'u');
 
 const JOINERS = '\u200c\u200d';
 /** Scripts whose letters change with a joiner between them, and the parts of an emoji. */
@@ -43,19 +47,22 @@ function belongs(character: string, at: number, text: string): boolean {
 const written = (character: string): string =>
   `‹U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}›`;
 
-/** The text with every character that is not seen written out. */
-export const showHidden = (text: string): string =>
-  text.replace(UNSEEN, (character, at: number) =>
-    belongs(character, at, text) ? character : written(character),
-  );
-
 const WRITTEN = /‹U\+([0-9A-F]{4,5})›/g;
+const LONGEST_WRITTEN = '‹U+E0061›'.length;
 
 /** The text as it was before `showHidden`. */
 export const hideAgain = (text: string): string =>
   text.replace(WRITTEN, (all, code: string) => {
     const character = String.fromCodePoint(Number.parseInt(code, 16));
-    return character.search(UNSEEN) === 0 ? character : all;
+    return character === MARK || character.search(UNSEEN) === 0 ? character : all;
+  });
+
+/** The text with every character that is not seen written out. */
+export const showHidden = (text: string): string =>
+  text.replace(TO_WRITE, (character, at: number) => {
+    if (character !== MARK) return belongs(character, at, text) ? character : written(character);
+    const looks = text.slice(at, at + LONGEST_WRITTEN);
+    return hideAgain(looks) === looks ? character : written(character);
   });
 
 /** The same for the path of a request, whose names are encoded already. */
@@ -77,7 +84,7 @@ function eachText(value: unknown, change: (text: string) => string): unknown {
 /** Reads JSON that the server wrote. Nearly none of it has anything to write out. */
 export function readShown(json: string): unknown {
   const value = JSON.parse(json) as unknown;
-  return UNSEEN_IN_JSON.test(json) ? eachText(value, showHidden) : value;
+  return IN_JSON.test(json) ? eachText(value, showHidden) : value;
 }
 
 /** A value for the server, with the characters that the page wrote out. */
