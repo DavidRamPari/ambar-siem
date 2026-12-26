@@ -455,8 +455,9 @@ esac
       });
       expect(out).toContain('a copy each day at 02:30 (EST)');
       expect(code).toBe(0);
-      // Until 01:30 of the 14th, which is thirteen hours and a half after that noon.
-      expect((await readFile(slept, 'utf8')).trim()).toBe(String(13.5 * 3600));
+      // The `date` of the container has no such hour, so the copy is at 01:30, thirteen hours and
+      // a half after that noon. The one of other systems, as where the CI runs, says 03:30.
+      expect([13.5 * 3600, 14.5 * 3600]).toContain(Number(await readFile(slept, 'utf8')));
     } finally {
       await pool.query('DELETE FROM backups WHERE name = $1', [today]);
     }
