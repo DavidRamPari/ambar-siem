@@ -85,4 +85,4 @@ Suspected, read in the code and not shown with a test:
 
 ## After the review: `main` merged in (2026-12-25)
 
-`main` was merged twice, never rebased: `a530674` (S48, `#90`) in `4b615d3`, and `7e5bd51` (S37, `#91`) in `28910ac`. Neither had a conflict. Both change ARCHITECTURE.md, and S37 adds rows to THREAT_MODEL.md, away from the paragraphs and the two rows that this review changed. Neither changes anything under `packages/server/src/detection/`, and `package-lock.json` did not change in either.
+`main` was merged three times, never rebased: `a530674` (S48, `#90`) in `4b615d3`, `7e5bd51` (S37, `#91`) in `28910ac` and `bd8b9e0` (S53, `#92`) in `7328ff5`. None had a conflict. The three change ARCHITECTURE.md, and S37 adds rows to THREAT_MODEL.md, away from the paragraphs and the two rows that this review changed. None changes anything under `packages/server/src/detection/`, and `package-lock.json` did not change in any of them.
