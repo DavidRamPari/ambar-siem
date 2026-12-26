@@ -1,6 +1,6 @@
 # Review of the documents
 
-A session that had written none of it read the documents for people on 25 December, as whoever is about to install this or to hire who made it: both READMEs, the guide and the installation in their two languages, DETECTION, SECURITY, CAPACITY, ROADMAP and the reference of the API. Each thing that can be checked was compared with the code, with a command that was run or with a measurement. It was done on the branch `review/docs`, from `b54f260`, and S48 (`a530674`) and S37 (`7e5bd51`) came into `main` before it ended, so what they say was looked at too.
+A session that had written none of it read the documents for people on 25 December, as whoever is about to install this or to hire who made it: both READMEs, the guide and the installation in their two languages, DETECTION, SECURITY, CAPACITY, ROADMAP and the reference of the API. Each thing that can be checked was compared with the code, with a command that was run or with a measurement. It was done on the branch `review/docs`, from `b54f260`, and S48 (`a530674`), S37 (`7e5bd51`) and S53 (`bd8b9e0`) came into `main` before it ended, so what they say was looked at too.
 
 Only documents change here. What is wrong in the code is in [Left open](#left-open), and was not touched. A document has no test, so each finding says what it was compared with. Two files that are not documents have the prose of one: the way in of the API reference is in `scripts/api-reference/pages.ts`, and what each endpoint says of itself in `packages/shared/src/endpoints.ts`. One sentence, two rows of a table and a full stop changed there, and `npm run api:reference` wrote the pages again. In `.env.example` a comment changed.
 
@@ -97,6 +97,7 @@ Severity: low. The README said it, and DETECTION said that Centinela implements 
 - **The speed.** Three runs of the benchmark gave a median of 141,963 and 22,694 events a second, with the same candidates that DETECTION publishes. Six days of seven hosts were 69,036 events a day and 1.06 GB per million before their days end, as CAPACITY says.
 - **The demo.** 205,084 events, none rejected, 71 alerts by the same levels and 24 of 24 scenarios, in 26 seconds. The live alert of the README gives its two alerts, and the exercise of the guide gives its one.
 - **The hosts of S48.** The table of machines comes out of its measurements again, and `npm run soak`, run as CAPACITY writes it with 70 hosts for four minutes, sent 2,311 events and found the same stored, with a median of 7.0 ms a request. The only thing changed there is that the lab is two machines and not a handful.
+- **The days counted once of S53.** With eight days of seven hosts the Overview of seven days took 39 ms, and CAPACITY says 40.
 - **The summary of S37.** With a service made for this, on the demo's worst case: without `AI_URL` there is none; what arrives is what was shown, letter by letter, with only the model and the messages; no name is in it; another SHA-256 is refused and sends nothing; a key reads the draft and cannot ask; the twenty-first of an hour waits; and the audit log has each one.
 - **What production refuses, the ways of the command line and the requests of the API reference**, each run as it is written.
 - **More than a thousand links between documents and to their sections:** none is broken. Every file, script, variable and button that the documents name exists.
@@ -121,4 +122,4 @@ In the documents, for whoever decides:
 
 - **What Ámbar is.** The README calls it a learning project, and the roadmap aims at being the best choice for small organizations. Both can be true at different moments, and a stranger reads them on the same day.
 - **What the installation clones.** `main` is what nobody has released. When a version has the installer, the guide should clone its tag.
-- **The table of PLAN and D-007** are David's: the table ends in S52 without S32 to S48, and D-007 says that the expressions run on `re2-wasm`.
+- **The table of PLAN and D-007** are David's: the table ends in S52 without S32 to S48 nor S53, and D-007 says that the expressions run on `re2-wasm`.
