@@ -73,3 +73,12 @@ export function titleIn(
   // The id is a text of an event of somebody: `constructor` has no title here.
   return language === 'es' && Object.hasOwn(IN_SPANISH, key) ? (IN_SPANISH[key] ?? title) : title;
 }
+
+/** Small letters without their accents: whoever looks for something does not always write them. */
+const folded = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Whether the title that a rule has in Spanish has a text in it, for whoever looks for it. */
+export function hasInSpanishTitle(ruleId: string, text: string): boolean {
+  const title = titleIn('es', { ruleId, title: '' });
+  return title !== '' && folded(title).includes(folded(text));
+}

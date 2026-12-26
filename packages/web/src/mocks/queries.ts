@@ -7,6 +7,7 @@ import { levelWeight } from '../lib/levels';
 import {
   ALERT_STATUSES,
   LEVELS,
+  hasInSpanishTitle,
   parseSearch,
   type Alert,
   type AlertConditions,
@@ -203,7 +204,8 @@ export function listRules(db: MockDb, query: RulesQuery): Page<RuleListItem> {
         (!q ||
           [rule.title, rule.name ?? '', rule.description ?? '', rule.id, rule.path].some((text) =>
             lower(text).includes(q),
-          )) &&
+          ) ||
+          hasInSpanishTitle(rule.id, q)) &&
         (!query.level || query.level.includes(rule.level)) &&
         (!query.technique || rule.techniques.includes(query.technique)) &&
         (!query.origin || rule.origin === query.origin) &&
