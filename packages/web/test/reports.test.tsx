@@ -395,7 +395,7 @@ describe('the summary of a week', () => {
     const days = within(within(alerts).getByRole('list', { name: 'Alerts of each day' }));
     expect(days.getAllByRole('listitem')).toHaveLength(7);
     expect(days.getByText(/16 Wednesday: 1,003 alerts, 3 of level high or critical/)).toBeVisible();
-    expect(alerts).toHaveTextContent('Still open2');
+    expect(alerts).toHaveTextContent('Nobody has said yet2');
     expect(alerts).toHaveTextContent('false alarm990');
 
     const found = await section('What was found');

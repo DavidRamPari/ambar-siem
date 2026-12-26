@@ -171,11 +171,9 @@ describe('cases API', () => {
     });
     await alert({ host: 'db-02', users: ['root'], ips: [] });
     await alert({ host: 'web-01', users: [], ips: [], when: 40 * HOUR });
-    const closed = await alert({ host: 'web-01', users: [], ips: [] });
-    await request(app)
-      .patch(`/api/alerts/${closed}`)
-      .send({ status: 'closed', resolution: 'benign' })
-      .expect(200);
+    const close = async (id: string, resolution: string) =>
+      request(app).patch(`/api/alerts/${id}`).send({ status: 'closed', resolution }).expect(200);
+    await close(await alert({ host: 'web-01', users: [], ips: [] }), 'benign');
 
     const near = async (id: string) =>
       caseNearSchema.parse(
@@ -185,6 +183,10 @@ describe('cases API', () => {
     // The highest first.
     expect(before.alerts.map(({ id }) => id)).toEqual([sameAddress, sameHost]);
     expect(before.cases).toEqual([]);
+
+    // One that somebody closed as an attack goes with the case of the attack (S54).
+    await close(sameHost, 'true_positive');
+    expect((await near(start)).alerts.map(({ id }) => id)).toEqual([sameAddress, sameHost]);
 
     const detail = await open({ alertIds: [start] });
     expect(detail.near.map(({ id }) => id)).toEqual([sameAddress, sameHost]);

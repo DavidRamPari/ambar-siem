@@ -166,6 +166,9 @@ function AlertView({
   const system = alert.ruleType === 'system';
   const triage = useTriage(alert);
   const can = useCan('analyst');
+  // Who says that it is an attack is offered what an attack needs, and not a way to stop
+  // hearing of it (S54-02).
+  const real = triage.resolution === 'true_positive';
 
   return (
     <section>
@@ -213,8 +216,8 @@ function AlertView({
         <div className={BESIDE}>
           <div className="flex flex-col gap-4 xl:sticky xl:top-6">
             <TriagePanel triage={triage} />
-            <AlertCase alert={alert} inCase={inCase} />
-            {rule && can ? <AlertException alert={alert} /> : null}
+            <AlertCase alert={alert} inCase={inCase} real={real} />
+            {rule && can && !real ? <AlertException alert={alert} /> : null}
             {alert.host && !system ? (
               <OnThisHost
                 alert={alert}

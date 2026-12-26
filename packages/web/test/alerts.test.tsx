@@ -236,7 +236,7 @@ describe('alert detail', () => {
     expect(triage.getByText('New')).toHaveAttribute('aria-current', 'step');
     await user.click(triage.getByRole('button', { name: 'Acknowledge' }));
     await waitFor(() => expect(alert.status).toBe('acknowledged'));
-    expect(await screen.findByText('Alert updated')).toBeInTheDocument();
+    expect(await screen.findByText(/^Acknowledged\. It is in/)).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Acknowledge' })).not.toBeInTheDocument(),
     );
@@ -244,7 +244,7 @@ describe('alert detail', () => {
     triage = await triagePanel();
     const close = triage.getByRole('button', { name: 'Close alert' });
     expect(close).toBeDisabled();
-    await user.selectOptions(triage.getByLabelText('Resolution'), 'false_positive');
+    await user.selectOptions(triage.getByLabelText('What it is'), 'false_positive');
     await user.type(triage.getByLabelText('Note'), 'QA team test');
     await user.click(close);
     await waitFor(() => expect(alert.status).toBe('closed'));
@@ -254,6 +254,51 @@ describe('alert detail', () => {
     await user.click(await screen.findByRole('button', { name: 'Reopen alert' }));
     await waitFor(() => expect(alert.status).toBe('new'));
     expect(alert.resolution).toBeNull();
+  });
+
+  it('saves what the alert is and the note when it is acknowledged, and later with a button (S54)', async () => {
+    const user = userEvent.setup();
+    const alert = alertByTitle('Cross Site Scripting Strings');
+    renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+    const panel = async () =>
+      within(
+        (await screen.findByRole('heading', { name: 'What to do next' })).closest(
+          'section',
+        ) as HTMLElement,
+      );
+    let triage = await panel();
+    // Each answer says what it means.
+    expect(
+      triage.getByRole('option', { name: 'True positive: a real incident' }),
+    ).toBeInTheDocument();
+    await user.selectOptions(triage.getByLabelText('What it is'), 'true_positive');
+    // An attack needs a case, and not a way to stop hearing of it.
+    expect(screen.getByText('A real incident needs a case')).toBeInTheDocument();
+    expect(screen.queryByText('Is this normal here?')).not.toBeInTheDocument();
+    await user.click(triage.getByRole('button', { name: 'Acknowledge' }));
+    await waitFor(() => expect(alert.status).toBe('acknowledged'));
+    expect(alert.resolution).toBe('true_positive');
+
+    triage = await panel();
+    const save = triage.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    await user.type(triage.getByLabelText('Note'), 'The server is isolated');
+    expect(triage.getByText('Not saved yet.')).toBeInTheDocument();
+    await user.click(save);
+    await waitFor(() => expect(alert.note).toBe('The server is isolated'));
+    expect(alert).toMatchObject({ status: 'acknowledged', resolution: 'true_positive' });
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+
+    // Closed as an attack, its case is still offered, and its note can be changed.
+    triage = await panel();
+    await user.click(triage.getByRole('button', { name: 'Close alert' }));
+    await waitFor(() => expect(alert.status).toBe('closed'));
+    expect(screen.getByText('A real incident needs a case')).toBeInTheDocument();
+    triage = await panel();
+    await user.type(triage.getByLabelText('Note'), '. Rebuilt on Monday');
+    await user.click(triage.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(alert.note).toBe('The server is isolated. Rebuilt on Monday'));
+    expect(alert).toMatchObject({ status: 'closed', resolution: 'true_positive' });
   });
 
   it('shows the DRL 1.1 attribution of a SigmaHQ rule: author, rule link and license', async () => {

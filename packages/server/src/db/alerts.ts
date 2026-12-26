@@ -70,8 +70,8 @@ export async function getAlert(pool: Pool, id: string): Promise<Alert | undefine
 /**
  * Statuses an alert may move from, per target status (ARCHITECTURE §7, S3-09):
  * `new → acknowledged → closed`, closing straight from `new`, and reopening
- * (`closed → new`). Setting the current status again is allowed (it updates the note,
- * or the resolution of a closed alert).
+ * (`closed → new`). Setting the current status again is allowed: it updates the note and the
+ * resolution.
  */
 export const ALLOWED_FROM: Readonly<Record<AlertStatus, readonly AlertStatus[]>> = {
   new: ['new', 'closed'],
@@ -81,7 +81,10 @@ export const ALLOWED_FROM: Readonly<Record<AlertStatus, readonly AlertStatus[]>>
 
 export interface TriageChange {
   status: AlertStatus;
-  /** Required when closing (the request schema enforces it); cleared otherwise. */
+  /**
+   * Required when closing (the request schema enforces it). In an alert that somebody works on
+   * `undefined` keeps the one it has. A new one has none.
+   */
   resolution?: Resolution | null | undefined;
   /** `undefined` keeps the note, `null` clears it. */
   note?: string | null | undefined;
@@ -98,7 +101,10 @@ export type TriageResult =
 
 /** `UPDATE` for a triage change; `idCondition` selects the alerts (its values are in `params`). */
 function triageUpdate(params: SqlParams, idCondition: string, change: TriageChange, now: Date) {
-  const resolution = change.status === 'closed' ? (change.resolution ?? null) : null;
+  const resolution =
+    change.status === 'acknowledged' && change.resolution === undefined
+      ? 'a.resolution'
+      : params.add(change.status === 'new' ? null : (change.resolution ?? null));
   const from = change.from ?? ALLOWED_FROM[change.status];
   const noteSet =
     change.note !== undefined
@@ -109,7 +115,7 @@ function triageUpdate(params: SqlParams, idCondition: string, change: TriageChan
   return {
     text: `UPDATE alerts a
               SET status = ${params.add(change.status)},
-                  resolution = ${params.add(resolution)}${noteSet},
+                  resolution = ${resolution}${noteSet},
                   updated_at = ${params.add(now)}
             WHERE ${idCondition} AND a.status = ANY(${params.add(from)}::text[])
         RETURNING ${ALERT_COLUMNS}`,

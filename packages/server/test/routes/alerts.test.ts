@@ -300,6 +300,25 @@ describe('alerts API', () => {
       expect(publish).toHaveBeenLastCalledWith({ type: 'alert.updated', alert: cleared });
     });
 
+    it('keeps what somebody says that it is while they work on it (S54)', async () => {
+      const acknowledged = { status: 'acknowledged' };
+      const ack = await patch('sudo', { ...acknowledged, resolution: 'true_positive' }).expect(200);
+      expect(ack.body).toMatchObject({ ...acknowledged, resolution: 'true_positive' });
+      // Who does not speak of it does not take it away, one by one or together.
+      const noted = await patch('sudo', { ...acknowledged, note: 'Asked the owner' }).expect(200);
+      expect(noted.body).toMatchObject({ resolution: 'true_positive', note: 'Asked the owner' });
+      const ids = [id('sudo')];
+      const bulk = await request(app).post('/api/alerts/bulk').send({ ids, ...acknowledged });
+      expect(bulk.body).toEqual({ updated: 1 });
+      const read = await request(app).get(`/api/alerts/${id('sudo')}`).expect(200);
+      expect(read.body.alert.resolution).toBe('true_positive');
+      // They can change their mind, also without another answer yet.
+      const undecided = await patch('sudo', { ...acknowledged, resolution: null }).expect(200);
+      expect(undecided.body.resolution).toBeNull();
+      await patch('sudo', { status: 'closed', resolution: 'benign' }).expect(200);
+      await patch('sudo', { status: 'new', note: null }).expect(200);
+    });
+
     it('closes straight from new', async () => {
       const res = await patch('old', { status: 'closed', resolution: 'benign' }).expect(200);
       expect(res.body).toMatchObject({ status: 'closed', resolution: 'benign' });
@@ -325,7 +344,7 @@ describe('alerts API', () => {
 
     it.each([
       ['closing without a resolution', { status: 'closed' }],
-      ['a resolution when not closing', { status: 'acknowledged', resolution: 'benign' }],
+      ['what a new alert is, when nobody looks at it', { status: 'new', resolution: 'benign' }],
       ['an unknown status', { status: 'resolved' }],
       ['an unknown key', { status: 'new', assignee: 'me' }],
       ['a note over 4,000 characters', { status: 'new', note: 'x'.repeat(4001) }],

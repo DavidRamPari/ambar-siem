@@ -142,8 +142,8 @@ function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
           setResolution(RESOLUTIONS.find((value) => value === event.target.value) ?? '')
         }
         options={[
-          { value: '', label: t('triage.chooseResolution') },
-          ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutions.${value}`) })),
+          { value: '', label: t('cases.work.choose') },
+          ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutionsExplained.${value}`) })),
         ]}
       />
       <TextArea

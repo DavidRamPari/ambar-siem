@@ -44,6 +44,7 @@ import { createReportsHandlers } from '../features/reports/mocks';
 import { createResponseHandlers, resetActionsMock } from '../features/response/mocks';
 import { createThreatsHandlers, resetThreatsMock } from '../features/threats/mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
+import { withStatus } from '../api/optimistic';
 import { createMockDb, type MockDb } from './fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from './respond';
 import { alertDetail, attackMatrix, listAlerts, listRules, overviewStats } from './queries';
@@ -135,9 +136,7 @@ export function createHandlers(getDb: () => MockDb) {
       let updated = 0;
       for (const alert of getDb().alerts) {
         if (!body.data.ids.includes(alert.id)) continue;
-        alert.status = body.data.status;
-        alert.resolution = body.data.resolution ?? null;
-        alert.updatedAt = now;
+        Object.assign(alert, withStatus(alert, body.data), { updatedAt: now });
         updated += 1;
       }
       return HttpResponse.json({ updated });
@@ -157,10 +156,8 @@ export function createHandlers(getDb: () => MockDb) {
       if (!body.success) return validationProblem(body.error);
       const alert = getDb().alerts.find((a) => a.id === parsed.data.id);
       if (!alert) return problem(404, 'Not Found', 'No such alert.');
-      alert.status = body.data.status;
-      alert.resolution = body.data.resolution ?? null;
+      Object.assign(alert, withStatus(alert, body.data), { updatedAt: new Date().toISOString() });
       if (body.data.note !== undefined) alert.note = body.data.note;
-      alert.updatedAt = new Date().toISOString();
       return HttpResponse.json(alert);
     }),
 

@@ -406,7 +406,10 @@ interface TriageFields {
   status: z.infer<typeof alertStatusSchema>;
   resolution?: z.infer<typeof resolutionSchema> | null | undefined;
 }
-/** Closing requires a resolution; other statuses must not carry one (ARCHITECTURE §7). */
+/**
+ * Closing requires a resolution. While somebody works on an alert it can have one too, which is
+ * what they think that it is (S54). A new one has none: nobody has looked at it (ARCHITECTURE §7).
+ */
 function resolutionMatchesStatus(value: TriageFields, ctx: z.RefinementCtx): void {
   const hasResolution = value.resolution !== undefined && value.resolution !== null;
   if (value.status === 'closed' && !hasResolution) {
@@ -416,10 +419,10 @@ function resolutionMatchesStatus(value: TriageFields, ctx: z.RefinementCtx): voi
       path: ['resolution'],
     });
   }
-  if (value.status !== 'closed' && hasResolution) {
+  if (value.status === 'new' && hasResolution) {
     ctx.addIssue({
       code: 'custom',
-      message: 'a resolution is only allowed when closing',
+      message: 'an alert that nobody has looked at has no resolution',
       path: ['resolution'],
     });
   }

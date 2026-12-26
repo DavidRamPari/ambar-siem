@@ -888,6 +888,11 @@
     "false_positive": "Falso positivo",
     "benign": "Benigna"
   },
+  "resolutionsExplained": {
+    "true_positive": "Verdadero positivo: es un incidente real",
+    "false_positive": "Falso positivo: la regla se equivocó",
+    "benign": "Benigna: pasó, y está permitido"
+  },
   "sources": {
     "linux_auth": "auth.log de Linux",
     "nginx_access": "Log de acceso de nginx",
@@ -1429,10 +1434,11 @@
     },
     "ofAlert": {
       "title": "¿Necesita más que un vistazo?",
+      "realTitle": "Un incidente real necesita un caso",
       "in": "En el caso {{number}}",
       "none": "Un caso tiene a alguien a cargo y guarda lo que se hizo.",
-      "near_one": "Hay {{count}} alerta abierta más sobre lo mismo. Un caso las junta.",
-      "near_other": "Hay {{count}} alertas abiertas más sobre lo mismo. Un caso las junta.",
+      "near_one": "Hay {{count}} alerta más sobre lo mismo. Un caso las junta.",
+      "near_other": "Hay {{count}} alertas más sobre lo mismo. Un caso las junta.",
       "cases": "Casos abiertos sobre lo mismo",
       "add": "Agregarla",
       "addTo": "Agregarla al caso {{number}}",
@@ -1608,6 +1614,7 @@
       "title": "Qué hacer ahora",
       "take": "Me encargo yo",
       "resolution": "¿Cómo terminó?",
+      "choose": "Elige cómo terminó",
       "summary": "Qué pasó y qué se hizo",
       "summaryHint": "Para quien lo lea dentro de un mes.",
       "missing": "Di cómo terminó y qué pasó.",
@@ -1758,7 +1765,7 @@
       "severe": "Alto o crítico",
       "rest": "Los demás niveles",
       "today": "Cómo están hoy",
-      "open": "Sin cerrar",
+      "open": "Todavía sin decir",
       "cases": "Casos",
       "noCases": "No hubo ningún caso abierto.",
       "ownedBy": "a cargo de {{name}}",
@@ -1817,19 +1824,31 @@
   "triage": {
     "note": "Nota",
     "acknowledge": "Reconocer",
-    "resolution": "Resolución",
-    "chooseResolution": "Elige una resolución",
+    "resolution": "Qué es",
+    "chooseResolution": "Todavía no se sabe",
     "close": "Cerrar alerta",
+    "save": "Guardar",
     "reopen": "Reabrir alerta",
     "updated": "Alerta actualizada",
+    "done": {
+      "acknowledged": "Reconocida. Ahora está en «Reconocidas», con las que están en curso.",
+      "closed": "Alerta cerrada",
+      "reopened": "Alerta abierta otra vez",
+      "saved": "Guardado"
+    },
     "failed": "No se pudo actualizar la alerta.",
     "guidance": {
-      "new": "Nadie ha revisado esta alerta todavía. Reconócela cuando empieces a trabajar en ella y ciérrala con una resolución cuando termines.",
-      "acknowledged": "Alguien está trabajando en esta alerta. Ciérrala con una resolución cuando termines.",
+      "new": "Nadie ha revisado esta alerta todavía. Reconócela cuando empieces a trabajar en ella. Si ya sabes qué es, elígelo: se guarda con ella.",
+      "acknowledged": "Alguien está trabajando en esta alerta. Di qué es en cuanto lo sepas, y ciérrala cuando no quede nada por hacer.",
       "closed": "Cerrada como {{resolution}}. Reábrela si necesita otra revisión."
     },
-    "noteHint": "Opcional. Se guarda con tu siguiente acción.",
+    "noteHint": {
+      "new": "Opcional. Se guarda al reconocer la alerta o al cerrarla.",
+      "acknowledged": "Opcional. Se guarda con cualquiera de los dos botones.",
+      "closed": "Opcional. También se puede cambiar después de cerrarla."
+    },
     "saving": "Guardando…",
+    "unsaved": "Todavía sin guardar.",
     "rolledBack": "El cambio no se guardó: la alerta vuelve a su estado anterior ({{status}}). {{action}}",
     "steps": "En qué punto está la alerta"
   },

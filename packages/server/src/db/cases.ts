@@ -241,13 +241,17 @@ function nearTo(alerts: readonly Alert[], params: SqlParams): string {
            OR ${named('users', users)} OR ${named('ips', addresses)})`;
 }
 
-/** Open alerts of no case that are near some; the highest go first. */
+/**
+ * Alerts of no case that are near some and are open, or were closed as an attack that was real:
+ * whoever said so has not opened its case yet (S54). The highest go first.
+ */
 export async function alertsNear(db: Queryable, alerts: readonly Alert[]): Promise<Alert[]> {
   if (alerts.length === 0) return [];
   const params = new SqlParams();
   const { rows } = await db.query<AlertRow>(
     `SELECT ${ALERT_COLUMNS} FROM alerts a
-      WHERE a.tenant_id = ${params.add(DEFAULT_TENANT_ID)} AND a.status <> 'closed'
+      WHERE a.tenant_id = ${params.add(DEFAULT_TENANT_ID)}
+        AND (a.status <> 'closed' OR a.resolution = 'true_positive')
         AND a.id <> ALL(${params.add(alerts.map(({ id }) => id))}::uuid[])
         AND ${nearTo(alerts, params)}
         AND NOT EXISTS (SELECT 1 FROM case_alerts ca

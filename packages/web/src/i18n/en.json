@@ -888,6 +888,11 @@
     "false_positive": "False positive",
     "benign": "Benign"
   },
+  "resolutionsExplained": {
+    "true_positive": "True positive: a real incident",
+    "false_positive": "False positive: the rule was wrong",
+    "benign": "Benign: it happened, and it is allowed"
+  },
   "sources": {
     "linux_auth": "Linux auth.log",
     "nginx_access": "nginx access log",
@@ -1429,10 +1434,11 @@
     },
     "ofAlert": {
       "title": "Does it need more than a look?",
+      "realTitle": "A real incident needs a case",
       "in": "In case {{number}}",
       "none": "A case has somebody who works on it, and keeps what was done.",
-      "near_one": "There is {{count}} more open alert about the same. A case holds them together.",
-      "near_other": "There are {{count}} more open alerts about the same. A case holds them together.",
+      "near_one": "There is {{count}} more alert about the same thing. A case keeps them together.",
+      "near_other": "There are {{count}} more alerts about the same thing. A case keeps them together.",
       "cases": "Open cases about the same",
       "add": "Add it",
       "addTo": "Add it to case {{number}}",
@@ -1608,6 +1614,7 @@
       "title": "What to do now",
       "take": "I take it",
       "resolution": "How did it end?",
+      "choose": "Choose how it ended",
       "summary": "What happened, and what was done",
       "summaryHint": "For whoever reads it in a month.",
       "missing": "Say how it ended, and what happened.",
@@ -1758,7 +1765,7 @@
       "severe": "High or critical",
       "rest": "The other levels",
       "today": "How they are today",
-      "open": "Still open",
+      "open": "Nobody has said yet",
       "cases": "Cases",
       "noCases": "No case was open.",
       "ownedBy": "{{name}} in charge",
@@ -1817,19 +1824,31 @@
   "triage": {
     "note": "Note",
     "acknowledge": "Acknowledge",
-    "resolution": "Resolution",
-    "chooseResolution": "Choose a resolution",
+    "resolution": "What it is",
+    "chooseResolution": "Not known yet",
     "close": "Close alert",
+    "save": "Save",
     "reopen": "Reopen alert",
     "updated": "Alert updated",
+    "done": {
+      "acknowledged": "Acknowledged. It is in \"Acknowledged\" now, with the ones in progress.",
+      "closed": "Alert closed",
+      "reopened": "Alert open again",
+      "saved": "Saved"
+    },
     "failed": "The alert could not be updated.",
     "guidance": {
-      "new": "Nobody has looked at this alert yet. Acknowledge it when you start working on it, and close it with a resolution when you are done.",
-      "acknowledged": "Someone is working on this alert. Close it with a resolution when you are done.",
+      "new": "Nobody has looked at this alert yet. Acknowledge it when you start working on it. If you know what it is already, choose it: it is saved with it.",
+      "acknowledged": "Someone is working on this alert. Say what it is as soon as you know, and close it when there is nothing left to do.",
       "closed": "Closed as {{resolution}}. Reopen it if it needs another look."
     },
-    "noteHint": "Optional. Saved with your next action.",
+    "noteHint": {
+      "new": "Optional. Saved when you acknowledge the alert or close it.",
+      "acknowledged": "Optional. Saved with any of the two buttons.",
+      "closed": "Optional. It can be changed after closing too."
+    },
     "saving": "Saving…",
+    "unsaved": "Not saved yet.",
     "rolledBack": "The change was not saved: the alert is back to its previous status ({{status}}). {{action}}",
     "steps": "Where the alert stands"
   },
