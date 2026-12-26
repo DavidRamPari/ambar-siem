@@ -12,7 +12,8 @@ import { groupTimeline, type TimelineGroup } from './group';
 
 /**
  * The events behind an alert, oldest first, with identical consecutive events folded into
- * one line that expands (docs/decisions/S7b.md). Raw lines are text, never markup.
+ * one line that expands (docs/decisions/S7b.md). Raw lines are text, never markup. One opens over
+ * the alert, which is still there when it closes (S54).
  */
 export function Timeline({ events }: { events: readonly NormalizedEvent[] }) {
   const { t } = useTranslation();
@@ -57,7 +58,7 @@ function SingleEvent({ event }: { event: NormalizedEvent }) {
           <OutcomeIcon outcome={event.outcome} className="mt-0.5" />
           {describe([event])}
         </span>
-        <Link to={`/events?event=${event.id}`} className={eventLink}>
+        <Link to={`?event=${event.id}`} preventScrollReset className={eventLink}>
           {t('alertDetail.timeline.open')}
         </Link>
       </p>
@@ -120,7 +121,11 @@ function GroupedEvents({ group }: { group: TimelineGroup }) {
                 <time dateTime={event.ts} className="text-small text-muted">
                   {format.timeWithSeconds(event.ts)}
                 </time>
-                <Link to={`/events?event=${event.id}`} className={clsx(eventLink, 'text-small')}>
+                <Link
+                  to={`?event=${event.id}`}
+                  preventScrollReset
+                  className={clsx(eventLink, 'text-small')}
+                >
                   {t('alertDetail.timeline.open')}
                 </Link>
               </span>

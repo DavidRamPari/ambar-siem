@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { levelWeight } from '../src/lib/levels';
 import { mockDb } from '../src/mocks/handlers';
+import { violations } from './axe';
 import { currentSearch, renderApp } from './render';
 import { phoneWindow, wideWindow } from './viewport';
 
@@ -493,6 +494,35 @@ describe('alert detail', () => {
       mockDb().alertEvents.get(alert.id)?.length ?? -1,
     );
     expect(screen.getByRole('heading', { name: 'Playbook' })).toBeInTheDocument();
+  });
+
+  it('opens an event over the alert, which is there when it closes (S54)', async () => {
+    const user = userEvent.setup();
+    const alert = alertByTitle('SQL Injection Strings In URI');
+    const { router } = renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
+    const timeline = (
+      await screen.findByRole('heading', { name: 'Eventos que la dispararon' })
+    ).closest('section') as HTMLElement;
+    const [link] = within(timeline).getAllByRole('link', { name: 'Abrir evento' });
+    await user.click(link as HTMLElement);
+    const dialog = await screen.findByRole('dialog', { name: 'Detalle del evento' });
+    const id = new URLSearchParams(router.state.location.search).get('event');
+    const event = mockDb().events.find((one) => one.id === id);
+    // It begins with the line that the page cut, and there is no search to narrow.
+    const [says] = await within(dialog).findAllByLabelText('Qué dice');
+    expect(says).toHaveTextContent(String(event?.fields['url.original']).slice(0, 40));
+    expect(within(dialog).queryByRole('button', { name: /^Quedarte con/ })).toBeNull();
+    expect(
+      within(dialog).getByRole('link', {
+        name: 'Verlo en Eventos, donde se busca por cualquiera de sus valores',
+      }),
+    ).toHaveAttribute('href', `/events?event=${id}`);
+    expect(await violations()).toEqual([]);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(router.state.location.pathname).toBe(`/alerts/${alert.id}`);
+    expect(router.state.location.search).toBe('');
   });
 
   it('puts "Acknowledge" at the top right too, as the same action with the typed note', async () => {

@@ -121,12 +121,15 @@ export function eventExcerpt(event: GistEvent): string {
   return isDocument(event.message) ? eventGist(event) : event.message;
 }
 
+/** The gist whole, for the detail of the event: there it begins with what the lists cut (S54). */
+export const wholeGist = (event: GistEvent): string =>
+  request(event) ??
+  (isDocument(event.message)
+    ? (processActivity(event) ?? eventData(event))
+    : afterProgram(event)) ??
+  event.message.trim();
+
 export function eventGist(event: GistEvent): string {
-  const gist =
-    request(event) ??
-    (isDocument(event.message)
-      ? (processActivity(event) ?? eventData(event))
-      : afterProgram(event)) ??
-    event.message.trim();
+  const gist = wholeGist(event);
   return gist.length > MAX_GIST_LENGTH ? `${gist.slice(0, MAX_GIST_LENGTH)}…` : gist;
 }

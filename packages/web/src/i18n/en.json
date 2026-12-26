@@ -2046,6 +2046,8 @@
     },
     "drawer": {
       "title": "Event detail",
+      "says": "What it says",
+      "inEvents": "See it in Events, where any of its values can be searched for",
       "normalized": "Normalized fields",
       "ingestedAt": "Ingested at",
       "category": "Category",

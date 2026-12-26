@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { ApiError } from '../api/client';
 import { useAlert } from '../api/hooks';
@@ -43,6 +43,7 @@ import { NamesOf } from '../features/entities/NamesOf';
 import { CountryCredit } from '../features/entities/parts';
 import { AlertCase } from '../features/cases/AlertCase';
 import { AlertException } from '../features/exceptions/AlertException';
+import { EventDrawer } from '../features/events/EventDrawer';
 import { KnownThreats } from '../features/threats/KnownThreats';
 import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
 import { WhyPanel } from '../features/alerts/WhyPanel';
@@ -53,6 +54,7 @@ import { isLanguage } from '../i18n';
 import { useFormat } from '../lib/format';
 import { usePhone } from '../lib/media';
 import { useDocumentTitle } from '../lib/document-title';
+import { useParamUpdater } from '../lib/search-params';
 import { useTitles } from '../features/rules/titles';
 
 const idSchema = z.uuid();
@@ -254,8 +256,18 @@ function AlertView({
         )}
         <TechnicalDetails alert={alert} />
       </div>
+      <OpenEvent />
     </section>
   );
+}
+
+/** The event that was opened from the evidence, over the alert (S54). */
+function OpenEvent() {
+  const [params] = useSearchParams();
+  const update = useParamUpdater();
+  const id = idSchema.safeParse(params.get('event'));
+  if (!id.success) return null;
+  return <EventDrawer id={id.data} onClose={() => update({ event: undefined })} />;
 }
 
 /** Level, status, origin and "N times in X" under the title. */

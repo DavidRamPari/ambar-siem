@@ -123,8 +123,7 @@ export default function EventsPage() {
         <EventDrawer
           id={openId.data}
           onClose={() => update({ event: undefined })}
-          editor={editSearch(search.q)}
-          onSearch={onSearch}
+          narrow={{ editor: editSearch(search.q), onSearch }}
         />
       ) : null}
     </section>
