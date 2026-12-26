@@ -266,6 +266,10 @@ describe('the user of a request, which is whatever its client wrote', () => {
       '198.18.4.20 [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
       '198.18.4.20 - a b "GET / HTTP/1.1" 200 3 "-" "-"',
       'a b c d e f g',
+      // Another format of Apache (`vhost_combined`), with the name of the site first: its
+      // address is where the identity would be, and it is not read as a user of two words.
+      'www.example.com:80 198.18.4.20 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
+      'www.example.com:443 2001:db8::7 - maria [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
     ]) {
       expect(nginxAccessParser.parse(text, ctx), text).toMatchObject({ ok: false });
     }
