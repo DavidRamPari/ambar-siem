@@ -31,15 +31,24 @@ type Counted = Extract<Content, { kind: 'summary' }>;
 type Week = Extract<Content, { kind: 'week' }>;
 type Change = Extract<Content, { kind: 'cases' }>['changes'][number];
 
+/** On each side of a name that others wrote, until the text is given to its destination. */
+const OPEN = '\ue000';
+const CLOSE = '\ue001';
 /** What breaks a line, or is not seen: controls, marks of format and of direction, separators. */
-const NOT_SEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu;
+const NOT_SEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\ue000\ue001]+/gu;
 
 /**
  * A name that others wrote, as one line of what can be seen. A host is called what whoever sends
  * its logs wants: with a line break in it the message has a line that looks like one of Ámbar,
  * such as the one that leads to the alert, and a mark of direction turns around what comes after.
  */
-export const oneLine = (name: string): string => name.replace(NOT_SEEN, ' ').trim();
+const oneLine = (name: string): string => name.replace(NOT_SEEN, ' ').trim();
+
+/** The same with its marks. A name that is only what nobody sees is no name. */
+function named(name: string): string {
+  const line = oneLine(name);
+  return line === '' ? '' : `${OPEN}${line}${CLOSE}`;
+}
 
 interface Words {
   locale: string;
@@ -280,15 +289,18 @@ function summaryLines(content: Counted, words: Words): string[] {
       ? [
           `${words.lookFirst}: ${listOf(
             words,
-            hosts.map(({ name, points }) => `${oneLine(name)} (${words.points(points)})`),
+            hosts.map(({ name, points }) => `${named(name)} (${words.points(points)})`),
           )}`,
         ]
       : []),
   ];
 }
 
-/** What a message says to whoever reads it. */
-export function textOf(content: Content, { language, timeZone, dashboardUrl }: Reader): Text {
+/**
+ * What a message says to whoever reads it, with a mark on each side of the names that others wrote
+ * (`splitNames`), for a program that makes links and mentions of what it finds in a text.
+ */
+export function markedText(content: Content, { language, timeZone, dashboardUrl }: Reader): Text {
   const words = WORDS[language];
   const time = new Intl.DateTimeFormat(words.locale, {
     timeZone,
@@ -305,10 +317,9 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
     case 'alerts': {
       const { total, alerts, levels } = content;
       const titleOf = (alert: (typeof alerts)[number]) =>
-        monitorMeta(alert.ruleId)?.title[language] ?? oneLine(titleIn(language, alert));
-      // A name that is only what nobody sees is no name.
+        monitorMeta(alert.ruleId)?.title[language] ?? named(titleIn(language, alert));
       const hostOf = ({ host }: (typeof alerts)[number]) =>
-        host === null ? null : oneLine(host) || null;
+        host === null ? null : named(host) || null;
       const when = (alert: (typeof alerts)[number]) => time.format(new Date(alert.at));
       const [first] = alerts;
       if (total === 1 && first !== undefined) {
@@ -336,10 +347,10 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
       const { total } = content;
       const changes = content.changes.map((change): Change => ({
         ...change,
-        title: oneLine(change.title),
-        by: oneLine(change.by),
-        to: change.to === null ? null : oneLine(change.to),
-        action: change.action === null ? null : oneLine(change.action),
+        title: named(change.title),
+        by: named(change.by),
+        to: change.to === null ? null : named(change.to),
+        action: change.action === null ? null : named(change.action),
       }));
       const [first] = changes;
       if (total === 1 && first !== undefined) {
@@ -386,6 +397,28 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
         link: link(words.open.dashboard, '/'),
       };
   }
+}
+
+/** A text without its marks, and where each name is in it. */
+export function splitNames(marked: string): {
+  text: string;
+  names: { offset: number; length: number }[];
+} {
+  const names: { offset: number; length: number }[] = [];
+  let text = '';
+  for (const piece of marked.split(OPEN)) {
+    const [name = '', rest] = piece.split(CLOSE);
+    if (rest !== undefined) names.push({ offset: text.length, length: name.length });
+    text += name + (rest ?? '');
+  }
+  return { text, names };
+}
+
+/** What a message says to whoever reads it. */
+export function textOf(content: Content, reader: Reader): Text {
+  const { title, lines, link } = markedText(content, reader);
+  const without = (marked: string) => splitNames(marked).text;
+  return { title: without(title), lines: lines.map(without), link };
 }
 
 /**

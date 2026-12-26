@@ -8,6 +8,7 @@ import {
   slackCredentialsSchema,
   teamsCredentialsSchema,
   telegramCredentialsSchema,
+  webhookBodySchema,
   type DestinationKind,
   type EmailSettings,
   type TelegramSettings,
@@ -15,11 +16,11 @@ import {
 } from '@centinela/shared';
 import { z } from 'zod';
 import type { Fetch } from '../connectors/http.js';
-import type { Content } from './content.js';
+import { withoutNames, type Content } from './content.js';
 import { DeliveryFailure } from './failure.js';
 import { failureOf, postMessage, postOrFail } from './http.js';
 import { sendMail, type SmtpOptions } from './smtp.js';
-import { shortText, textOf, type Reader, type Text } from './text.js';
+import { markedText, shortText, splitNames, textOf, type Reader, type Text } from './text.js';
 import { postSigned, storedWebhookSchema } from './webhook.js';
 
 /** What is only written: it is sealed in the database and never shown. */
@@ -145,13 +146,21 @@ async function toTelegram(
   text: Text,
   options: DeliverOptions,
 ): Promise<void> {
+  const { text: whole, names } = splitNames(plain(text));
+  const sent = cut(whole, TELEGRAM_MAX_CHARS);
   const answer = await postMessage({
     ...options,
     url: `https://api.telegram.org/bot${credentials.token}/sendMessage`,
-    // Without `parse_mode` it is text, whatever it has.
+    // Without `parse_mode` it is text, whatever it has. Telegram still makes a link of what looks
+    // like an address and a mention of `@name`, but not in what is said to be code.
     body: JSON.stringify({
       chat_id: settings.chatId,
-      text: cut(plain(text), TELEGRAM_MAX_CHARS),
+      text: sent,
+      entities: names
+        .filter(({ offset }) => offset < sent.length)
+        .map(({ offset, length }) => {
+          return { type: 'code', offset, length: Math.min(length, sent.length - offset) };
+        }),
       link_preview_options: { is_disabled: true },
     }),
   });
@@ -181,14 +190,18 @@ const WEBHOOK_TYPES = {
 
 /** The body of a webhook: what the message says, without words of any language. */
 function webhookBody(
-  { content, createdAt }: OutgoingMessage,
+  { content, createdAt, short }: OutgoingMessage,
   { dashboardUrl }: Reader,
 ): WebhookBody {
-  const { kind, ...data } = content;
+  const { kind: _kind, ...data } = short ? withoutNames(content) : content;
   return {
-    type: WEBHOOK_TYPES[kind],
+    type: WEBHOOK_TYPES[content.kind],
     timestamp: createdAt.toISOString(),
-    data: { ...data, dashboardUrl },
+    data: webhookBodySchema.shape.data.parse({
+      ...data,
+      ...(short && { namesLeftOut: true }),
+      dashboardUrl,
+    }),
   };
 }
 
@@ -217,7 +230,7 @@ export async function deliver(options: DeliverOptions): Promise<void> {
         body: JSON.stringify(teamsBody(text)),
       });
     case 'telegram':
-      return toTelegram(to, text, options);
+      return toTelegram(to, message.short ? text : markedText(message.content, reader), options);
     case 'webhook':
       return postSigned(to.credentials, `msg_${message.id}`, {
         ...options,

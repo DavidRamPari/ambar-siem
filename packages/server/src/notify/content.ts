@@ -107,6 +107,32 @@ export const contentSchema = z.discriminatedUnion('kind', [
 ]);
 export type Content = z.infer<typeof contentSchema>;
 
+/**
+ * The same facts without a word that somebody else wrote, for a program that refused them as they
+ * were: what it does not take may be in the name of a host (S56-04).
+ */
+export function withoutNames(content: Content): Record<string, unknown> {
+  switch (content.kind) {
+    case 'alerts': {
+      const alerts = content.alerts.map(({ id, ruleId, level, at }) => ({ id, ruleId, level, at }));
+      return { ...content, alerts };
+    }
+    case 'cases': {
+      const changes = content.changes.map(({ id, number, what, resolution }) => {
+        return { id, number, what, resolution };
+      });
+      return { ...content, changes };
+    }
+    case 'summary': {
+      const { hosts: _hosts, ...rest } = content;
+      return rest;
+    }
+    case 'week':
+    case 'test':
+      return content;
+  }
+}
+
 const weight = (column: string) =>
   `CASE ${column} ${LEVELS.map((name, i) => `WHEN '${name}' THEN ${i}`).join(' ')} END`;
 
