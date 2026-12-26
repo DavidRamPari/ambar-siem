@@ -456,6 +456,7 @@
       "loading": "Cargando tokens…",
       "createTitle": "Crear un token de ingesta",
       "lastUsedOn": "Último uso:",
+      "find": "Buscar un token",
       "revoked": "Revocado"
     },
     "audit": {
@@ -788,6 +789,9 @@
     "loadMore": "Cargar más",
     "shown": "Mostrando {{value}}",
     "endOfList": "Fin de la lista",
+    "found_one": "{{count}} encontrado",
+    "found_other": "{{count}} encontrados",
+    "nothingFound": "Nada de aquí tiene «{{text}}»",
     "newTab": "(se abre en una pestaña nueva)",
     "none": "Ninguno",
     "noneFeminine": "Ninguna",
@@ -2841,6 +2845,7 @@
       "downloadAuthority": "Descargar {{file}}"
     },
     "eventsInDay": "{{value}} en 24 h",
+    "find": "Buscar un host",
     "counts": {
       "label": "Hosts por estado",
       "ok": "Enviando",

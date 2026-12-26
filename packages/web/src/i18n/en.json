@@ -456,6 +456,7 @@
       "loading": "Loading tokens…",
       "createTitle": "Create an ingest token",
       "lastUsedOn": "Last used:",
+      "find": "Find a token",
       "revoked": "Revoked"
     },
     "audit": {
@@ -788,6 +789,9 @@
     "loadMore": "Load more",
     "shown": "Showing {{value}}",
     "endOfList": "End of the list",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "nothingFound": "Nothing here has \"{{text}}\"",
     "newTab": "(opens in a new tab)",
     "none": "None",
     "noneFeminine": "None",
@@ -2841,6 +2845,7 @@
       "downloadAuthority": "Download {{file}}"
     },
     "eventsInDay": "{{value}} in 24 h",
+    "find": "Find a host",
     "counts": {
       "label": "Hosts by state",
       "ok": "Sending",
