@@ -2,7 +2,7 @@
 
 Somebody who did not write them read S43 to S46 on 25 December: the installer, going from one version to another, the copies and the health page, with the containers and the measures of `docs/CAPACITY.md`. It was read as the only person of systems of a company would meet it on a Friday at six, when something goes wrong. It was done on the branch `review/operations`, from `main` at `b54f260`. Each suspicion became a test that failed, or a measurement, before any code changed. Nothing was added that the product did not do.
 
-S48 (how many hosts it holds) came to `main` when the rest was done. It is merged here, and its long run was repeated. Before that, what `docs/CAPACITY.md` measures was measured again, and the server was fed through its own API to see what its memory does. S53 (the days that are counted once) came last and is merged too: nobody read it here, and every number of this review is from before it.
+S48 (how many hosts it holds) came to `main` when the rest was done. It is merged here, and its long run was repeated. Before that, what `docs/CAPACITY.md` measures was measured again, and the server was fed through its own API to see what its memory does. S53 (the days that are counted once) and what the other reviews of these days fixed came last and are merged too: nobody read them here, and every number of this review is from before them.
 
 The copies were tried against a PostgreSQL 16 of their own, on small ext4 disks made for it: one that fills, and one read as it was at the moment that a copy was said to be good, which is what a power cut leaves. The installer was tried with the Docker that the tests put in its place. Docker itself ran on the machine, with images made from nothing: the official ones could not be reached, so nothing here was seen with the real PostgreSQL, Caddy and nginx of an installation.
 
@@ -50,7 +50,7 @@ Severity: medium. The container that brings a copy back compares its files with 
 
 ## OPS-R08 — Going back found only the copies of the newer version (2026-12-25, review)
 
-Severity: low. The guide says `restore --replace` after the checkout of the version of before. With a night in between, the last copy is one that the newer version took, and `restore` answered `That copy is of a newer version of Ámbar. Bring that one first: git pull`, which is the version that somebody is leaving. It did not say which copy could be read. Now `restore` takes the last copy that this version can read, says that there are newer ones, and names it when another is asked for with `--copy`. Test: `test/deploy/ambar.test.ts`, "goes back to the last copy that this version can read, and says that there are newer ones".
+Severity: low. The guide said `restore --replace` after the checkout of the version of before, and since the review of the documents it says to name the copy with `--copy`. With a night in between, the last copy is one that the newer version took, and without a name `restore` answered `That copy is of a newer version of Ámbar. Bring that one first: git pull`, which is the version that somebody is leaving. It did not say which copy could be read. Now `restore` takes the last copy that this version can read, says that there are newer ones, and names it when another is asked for with `--copy`. Test: `test/deploy/ambar.test.ts`, "goes back to the last copy that this version can read, and says that there are newer ones".
 
 ## OPS-R09 — A disk of the copies with no room was a database that could not be read (2026-12-25, review)
 
