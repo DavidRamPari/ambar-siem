@@ -2663,6 +2663,132 @@
     }
    }
   },
+  "/cases/{id}/summary": {
+   "get": {
+    "operationId": "getCasesIdSummary",
+    "tags": [
+     "Cases"
+    ],
+    "summary": "What an AI would be told of it, to write a summary",
+    "x-who": "analyst",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "description": "In which language it is written.",
+      "schema": {
+       "default": "en",
+       "$ref": "#/components/schemas/PlaybookLanguage"
+      }
+     },
+     {
+      "name": "written",
+      "in": "query",
+      "required": false,
+      "description": "Also what people wrote in the case: its title, the comments, the notes and the reasons.",
+      "schema": {
+       "$ref": "#/components/schemas/QueryBoolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseSummaryDraft"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "postCasesIdSummary",
+    "tags": [
+     "Cases"
+    ],
+    "summary": "Have an AI write a summary of it, which stays in the case",
+    "x-who": "analyst",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaseSummaryBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseDetail"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/cases/{id}/guides": {
    "get": {
     "operationId": "getCasesIdGuides",
@@ -7355,7 +7481,7 @@
       "name": "action",
       "in": "query",
       "required": false,
-      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
+      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.summary`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
       "schema": {
        "anyOf": [
         {
@@ -9834,6 +9960,40 @@
       ],
       "additionalProperties": false,
       "description": "What came of it, which Ámbar writes down."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "const": "summary"
+       },
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "lang": {
+        "$ref": "#/components/schemas/PlaybookLanguage"
+       },
+       "host": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`."
+       },
+       "model": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "required": [
+       "kind",
+       "text",
+       "lang",
+       "host",
+       "model"
+      ],
+      "additionalProperties": false,
+      "description": "An AI wrote it because somebody asked for it."
      }
     ]
    },
@@ -9974,6 +10134,17 @@
        "description": "The actions that somebody asked for, the last one first."
       },
       "description": "The actions that somebody asked for, the last one first."
+     },
+     "writer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SummaryWriter"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With whom a summary of it can be written; null where nobody said with whom."
      }
     },
     "required": [
@@ -9982,7 +10153,8 @@
      "entries",
      "near",
      "tasks",
-     "runs"
+     "runs",
+     "writer"
     ],
     "additionalProperties": false
    },
@@ -10341,6 +10513,69 @@
      "open",
      "closed"
     ]
+   },
+   "CaseSummaryBody": {
+    "description": "`POST /api/cases/:id/summary`: asks for it, and leaves it in the case.",
+    "type": "object",
+    "properties": {
+     "lang": {
+      "default": "en",
+      "$ref": "#/components/schemas/PlaybookLanguage",
+      "description": "In which language it is written."
+     },
+     "written": {
+      "default": false,
+      "type": "boolean",
+      "description": "As in the query."
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Of what the person saw. If the case is another one since then, nothing is sent."
+     }
+    },
+    "required": [
+     "sha256"
+    ],
+    "additionalProperties": false
+   },
+   "CaseSummaryDraft": {
+    "type": "object",
+    "properties": {
+     "writer": {
+      "$ref": "#/components/schemas/SummaryWriter",
+      "description": "With whom a summary is written, as the configuration of the server says."
+     },
+     "instructions": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the AI is told to do, the same for every case."
+     },
+     "facts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it is told of the case, with a label in the place of each name."
+     },
+     "labels": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "How many names have a label."
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Of the instructions and the facts: by it, what is sent is what somebody saw."
+     }
+    },
+    "required": [
+     "writer",
+     "instructions",
+     "facts",
+     "labels",
+     "sha256"
+    ],
+    "additionalProperties": false
    },
    "CaseTask": {
     "type": "object",
@@ -19295,6 +19530,31 @@
     "type": "string",
     "minLength": 1,
     "maxLength": 100
+   },
+   "SummaryWriter": {
+    "description": "With whom a summary is written, as the configuration of the server says.",
+    "type": "object",
+    "properties": {
+     "host": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`."
+     },
+     "model": {
+      "type": "string",
+      "minLength": 1
+     },
+     "inside": {
+      "type": "boolean",
+      "description": "The service is in the own network, so what it is sent does not leave it."
+     }
+    },
+    "required": [
+     "host",
+     "model",
+     "inside"
+    ],
+    "additionalProperties": false
    },
    "TaskState": {
     "type": "string",

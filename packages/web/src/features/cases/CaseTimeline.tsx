@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Pencil,
   RotateCcw,
+  Sparkles,
   ThumbsUp,
   X,
   Zap,
@@ -227,6 +228,14 @@ function EntryStep({ entry }: { entry: CaseEntry }) {
             CircleX,
             action.error === null ? null : <p className="text-muted">{t('cases.runs.byHand')}</p>,
           );
+    case 'summary':
+      return line(
+        Sparkles,
+        <>
+          {said(action.text)}
+          <p className="mt-1.5 text-small text-muted">{t('cases.summary.check')}</p>
+        </>,
+      );
     case 'title':
     case undefined:
       return line(Pencil);

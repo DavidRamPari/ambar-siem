@@ -61,6 +61,8 @@ export const MOCK_ROLE_OF: Readonly<Record<Exclude<Role, 'viewer'>, readonly str
     'POST /api/cases/:id/comments',
     'POST /api/cases/:id/close',
     'POST /api/cases/:id/reopen',
+    'GET /api/cases/:id/summary',
+    'POST /api/cases/:id/summary',
     'GET /api/cases/:id/evidence',
     'POST /api/cases/:id/tasks',
     'PATCH /api/cases/:id/tasks/:taskId',

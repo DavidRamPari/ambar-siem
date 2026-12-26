@@ -7,8 +7,10 @@ import { actionRunSchema, actionTargetSchema, runErrorSchema } from './actions.j
 import { alertSchema, levelSchema, resolutionSchema } from './alerts.js';
 import { csvEnumSchema, cursorSchema, limitSchema, pageSchema } from './api.js';
 import { CASE_STATES, caseLinkSchema } from './case-link.js';
+import { summaryWriterSchema } from './case-summary.js';
 import { caseTaskSchema, taskStateSchema } from './case-tasks.js';
 import { utcTimestampSchema } from './events.js';
+import { playbookLanguageSchema } from './playbook.js';
 import { isStorable } from './search.js';
 
 export const MAX_CASE_TITLE_LENGTH = 200;
@@ -103,6 +105,13 @@ export const caseActionSchema = z.discriminatedUnion('kind', [
     ...runEntry,
     state: z.enum(['done', 'failed', 'expired']),
     error: runErrorSchema.pick({ code: true, status: true }).nullable(),
+  }),
+  /** An AI wrote it because somebody asked for it (S37). */
+  z.object({
+    kind: z.literal('summary'),
+    text: z.string().min(1),
+    lang: playbookLanguageSchema,
+    ...summaryWriterSchema.pick({ host: true, model: true }).shape,
   }),
 ]);
 export type CaseAction = z.infer<typeof caseActionSchema>;
@@ -212,6 +221,8 @@ export const CASE_CONFLICTS = [
   'not-waiting',
   /** Somebody else has to approve what one asks for. */
   'own-request',
+  /** What would be sent for a summary is not what the person saw (S37). */
+  'other-facts',
 ] as const;
 export type CaseConflict = (typeof CASE_CONFLICTS)[number];
 
@@ -230,6 +241,8 @@ export const caseDetailSchema = z.object({
   tasks: z.array(caseTaskSchema),
   /** The actions that somebody asked for, the last one first (S36). */
   runs: z.array(actionRunSchema),
+  /** With whom a summary of it can be written; null where nobody said with whom (S37). */
+  writer: summaryWriterSchema.nullable(),
 });
 export type CaseDetail = z.infer<typeof caseDetailSchema>;
 

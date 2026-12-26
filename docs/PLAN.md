@@ -1213,6 +1213,36 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
 
+## S37 — A summary that an AI writes
+
+**Depends on.** S33 for the cases, S35 for what is told of one, S28 for what is known of who is in it, S7 for what each rule means, and S50 for the design ([decisions/S37.md](decisions/S37.md)).
+
+**Owns.** `case-summary.ts` in `packages/shared/src/`; `summary/` and `routes/case-summary.ts` in `packages/server/`; `features/cases/AskSummary.tsx` in the dashboard; `docs/decisions/S37.md`; and §7.8 of the architecture.
+
+**Goal.** Whoever has to be told of a case understands it in one minute, and no name of the organization is given to anybody for it.
+
+**Build.**
+
+1. What is told of a case, in sentences and without a line of a log.
+2. Labels in the place of the names, and the names back in what is written.
+3. All that is going to be sent, in front of whoever asks for it, and nothing else sent.
+4. Any AI that answers the chat completions of OpenAI, in the own network or not, with the key of the organization.
+5. What it wrote as an entry of the case, which says what it is.
+
+**Acceptance.**
+
+- Without a service in the configuration no AI is told anything, and no page speaks of it.
+- What is sent is what was shown, letter by letter: a case that changed meanwhile sends nothing.
+- No host, account, address or person of the alerts is in what is sent, also when somebody wrote them in another way or with their domain.
+- What people wrote is sent only when whoever asks chose it.
+- The key is in no answer, no log and no error.
+- Everything that can go wrong with the service is provoked, and the case stays as it was.
+- What an AI wrote says so on the page and in the report, and is only ever shown as text.
+- Every text in English and Spanish; it works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S37.** Asking the AI anything else, a summary that is made by itself, and one of a week.
+
 ## S40 — Passkeys, sessions and the provider of the organization
 
 **Depends on.** S32 for the accounts and S41 for the keys, whose rules it shares ([decisions/S40.md](decisions/S40.md)).
