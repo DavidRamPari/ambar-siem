@@ -15,6 +15,7 @@ import { LevelPips } from '../../components/ui/Badges';
 import { Panel } from '../../components/ui/Panel';
 import { SkeletonText } from '../../components/ui/Skeleton';
 import { useHosts } from '../hosts/hooks';
+import { useTitles } from '../rules/titles';
 import { BarList } from './BarList';
 import { chartYWidth } from './axis';
 import { TimeSeriesChart } from './TimeSeriesChart';
@@ -345,6 +346,7 @@ export function TopPanels({
   withRange: (path: string, extra: Record<string, string>) => string;
 }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Panel title={t('overview.topIps')}>
@@ -376,9 +378,11 @@ export function TopPanels({
       <Panel title={t('overview.topRules')}>
         <BarList
           empty={t('overview.none')}
-          items={topRules
-            .slice(0, TOP_SHOWN)
-            .map((row) => ({ key: row.ruleId, label: row.title, count: row.count }))}
+          items={topRules.slice(0, TOP_SHOWN).map((row) => ({
+            key: row.ruleId,
+            label: titles.ofRule({ id: row.ruleId, title: row.title }),
+            count: row.count,
+          }))}
           renderLabel={(item) => (
             <Link
               // A monitor's alerts (S14) have no rule page: list them instead.

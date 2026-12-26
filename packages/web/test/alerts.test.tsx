@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { titlesIn } from '../src/features/rules/titles';
 import { levelWeight } from '../src/lib/levels';
 import { mockDb } from '../src/mocks/handlers';
 import { violations } from './axe';
@@ -275,6 +276,21 @@ describe('what to look at first (S54)', () => {
     const says = 'The rule "SQL Injection Strings In URI" matched.';
     expect(await screen.findAllByText(says)).toHaveLength(1);
     expect(within(rows[0] as HTMLElement).getByText(says)).toBeInTheDocument();
+  });
+
+  it('names them so where the Overview says which rules raise the most (S54)', async () => {
+    renderApp({ path: '/?range=30d', language: 'es' });
+    const panel = within(await screen.findByRole('region', { name: 'Reglas principales' }));
+    const links = await panel.findAllByRole('link');
+    const { rules } = mockDb();
+    const shown = links.map((link) => {
+      const rule = rules.find(({ id }) => link.getAttribute('href') === `/rules/${id}`);
+      return { said: link.textContent, rule };
+    });
+    for (const { said, rule } of shown) {
+      if (rule) expect(said).toBe(titlesIn('es').ofRule(rule));
+    }
+    expect(shown.some(({ said, rule }) => rule && said !== rule.title)).toBe(true);
   });
 
   it('names the rules of Ámbar in Spanish, and those of SigmaHQ as their author did', async () => {

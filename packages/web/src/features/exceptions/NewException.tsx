@@ -29,6 +29,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useToasts } from '../../components/ui/toast-context';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { useTitles } from '../rules/titles';
 import {
   choicesOf,
   conditionOf,
@@ -57,13 +58,14 @@ interface NewExceptionProps {
 export function NewExceptionDrawer({ rule, alertId, often = [], onClose }: NewExceptionProps) {
   const { t } = useTranslation();
   const example = useExample(rule.id, alertId);
+  const titles = useTitles();
   const correlation = example.data?.alert.ruleType === 'correlation';
   return (
     <Drawer
       narrow
       eyebrow={t('exceptions.new.eyebrow')}
       title={t('exceptions.new.title')}
-      head={<p className="mt-1 text-small text-muted">{rule.title}</p>}
+      head={<p className="mt-1 text-small text-muted">{titles.ofRule(rule)}</p>}
       onClose={onClose}
     >
       {example.data !== undefined || example.none ? (
