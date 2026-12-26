@@ -417,6 +417,51 @@ PATH=\${PATH#*:} exec date "$@"
     expect(await taken()).toEqual([{ problem: null }]);
   });
 
+  it('goes on through the night in which the clocks go forward and its hour is not there', async () => {
+    // New York, at noon of 13 March 2027. That night 02:00 is followed by 03:00, and `date` has no
+    // 02:30 of the 14th: the script ended there, and its container started again for two days.
+    const programs = join(folder, 'forward');
+    const slept = join(folder, 'slept');
+    await mkdir(programs);
+    await writeFile(
+      join(programs, 'date'),
+      `#!/bin/bash
+real() { PATH=\${PATH#*:} date "$@"; }
+case "$1" in
+  -d) day=\${2/today/2027-03-13}; real -d "\${day/tomorrow/2027-03-14}" "\${@:3}" ;;
+  *) real -d '2027-03-13 12:00' "$@" ;;
+esac
+`,
+      { mode: 0o755 },
+    );
+    await writeFile(
+      join(programs, 'sleep'),
+      '#!/bin/sh\n# The wait until the next copy is written down, and never begins.\necho "$1" >"$SLEPT"\nkill -TERM "$PPID"\n',
+      { mode: 0o755 },
+    );
+    // There is a copy of today, so it only has to wait for the next one.
+    const today = '20200101T000000Z';
+    await pool.query(
+      `INSERT INTO backups (name, folder, started_at, finished_at, bytes, events, days, tried_days)
+       VALUES ($1, '/mnt/elsewhere', now(), now(), 0, 0, 0, 0)`,
+      [today],
+    );
+    try {
+      const { code, out } = await run(['daily'], {
+        PATH: `${programs}:${BIN ?? ''}:/usr/bin:/bin`,
+        TZ: 'America/New_York',
+        BACKUP_TIME: '02:30',
+        SLEPT: slept,
+      });
+      expect(out).toContain('a copy each day at 02:30 (EST)');
+      expect(code).toBe(0);
+      // Until 01:30 of the 14th, which is thirteen hours and a half after that noon.
+      expect((await readFile(slept, 'utf8')).trim()).toBe(String(13.5 * 3600));
+    } finally {
+      await pool.query('DELETE FROM backups WHERE name = $1', [today]);
+    }
+  });
+
   it('has all of a copy on the disk before its name, and its name before the database knows', async () => {
     // What a power cut leaves is what the disk was asked to keep. `sync` with a folder keeps the
     // names that are in it and nothing of what they have: of a copy that was said to be good, only

@@ -442,8 +442,8 @@ daily() {
     wait "$child" || true
   fi
   while :; do
-    at=$(date -d "today $TIME" +%s)
-    [ "$at" -gt "$(date +%s)" ] || at=$(date -d "tomorrow $TIME" +%s)
+    at=$(time_of today)
+    [ "$at" -gt "$(date +%s)" ] || at=$(time_of tomorrow)
     sleep "$((at - $(date +%s)))" &
     child=$!
     wait "$child" || true
@@ -451,6 +451,15 @@ daily() {
     child=$!
     wait "$child" || true
   done
+}
+
+# time_of today|tomorrow: the moment of the copy of that day. On the night that the clocks go
+# forward its hour may not be there, and `date` ends with an error: this script ended with it, and
+# its container started again and again until that day was over. Counted from noon, which every
+# day has, the copy of that night is an hour away from its time.
+time_of() {
+  date -d "$1 $TIME" +%s 2>/dev/null && return
+  echo "$(($(date -d "$1 12:00" +%s) + (10#${TIME%:*} - 12) * 3600 + 10#${TIME#*:} * 60))"
 }
 
 # For whoever finds the folder some day.
