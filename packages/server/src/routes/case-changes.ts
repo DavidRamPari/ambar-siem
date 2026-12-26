@@ -16,7 +16,7 @@ import {
 } from '@centinela/shared';
 import type { Request, Response } from 'express';
 import type { PoolClient } from 'pg';
-import { recordAudit, type JsonValue } from '../auth/audit.js';
+import { recordAudit, signInsFrom, type JsonValue } from '../auth/audit.js';
 import { authOf, originOf } from '../auth/guard.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
@@ -57,6 +57,9 @@ export interface Doing {
   now: Date;
 }
 
+/** For how long an address is one of the team, after somebody signed in from it. */
+const SIGN_INS_MS = 30 * 24 * 60 * 60_000;
+
 type CaseAudit = Extract<AuditAction, `case.${string}` | `action.${string}`>;
 
 /** Whether some of these alerts names it. Upper and lower case are the same name. */
@@ -83,6 +86,12 @@ export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES, summari
       runs.map(({ target }) => target),
       (address) => addressFacts(address, countries),
     );
+    const addresses = runs.flatMap(({ target }) => (target.kind === 'address' ? target.name : []));
+    const signIns = await signInsFrom(
+      pool,
+      [...new Set(addresses)],
+      new Date(Date.now() - SIGN_INS_MS),
+    );
     const keyOf = ({ kind, name }: ActionTarget) => `${kind} ${name.toLowerCase()}`;
     const known = new Map(about.map((entity) => [keyOf(entity), entity]));
     return runs.map((run): ActionRun => {
@@ -95,6 +104,7 @@ export function createCaseChanges({ pool, hub, countries = NO_COUNTRIES, summari
         about: entity
           ? { importance: entity.importance, owner: entity.owner, address: entity.address }
           : null,
+        signedIn: (run.target.kind === 'address' && signIns.get(run.target.name)) || null,
         reason: run.reason,
         state: run.state,
         askedAt: run.askedAt,

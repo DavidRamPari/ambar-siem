@@ -10,7 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { MOCK_ACCOUNT_OF, MOCK_USERNAME } from '../src/features/auth/account-mocks';
-import { mockCaseOf } from '../src/features/cases/mocks';
+import { MOCK_OFFICE, mockCaseOf } from '../src/features/cases/mocks';
 import { groupsOf, inTurn, namesIn, progressOf } from '../src/features/response/groups';
 import { firstActions } from '../src/features/response/mock-actions';
 import { setMockActionTest, setMockActions } from '../src/features/response/mocks';
@@ -301,6 +301,26 @@ describe('the actions of a case', () => {
     const actions = await actionsOf();
     await waitFor(() => expect(actions).toHaveTextContent('198.51.100.7'));
     expect(actions).toHaveTextContent('not in the alerts of this case');
+  });
+
+  it('say when it would leave out the ones who look after this', async () => {
+    const id = openCase();
+    const user = userEvent.setup();
+    renderApp({ path: `/cases/${id}`, language: 'es' });
+    await user.click(await screen.findByRole('button', { name: 'Pedir una acción' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Pedir una acción' });
+    await user.selectOptions(within(drawer).getByLabelText('A qué dirección'), 'Otro…');
+    await user.type(within(drawer).getByLabelText('Por qué'), 'Hace muchas peticiones.');
+    await user.type(within(drawer).getByLabelText('Cuál'), MOCK_OFFICE);
+    await user.click(within(drawer).getByRole('button', { name: 'Pedirla' }));
+    const warning = await screen.findByText(
+      /^2 personas de tu equipo entran a Ámbar desde esta dirección, la última vez .+\. Si la bloqueas/,
+    );
+    const item = warning.closest('li')!;
+    expect(item).toHaveTextContent(MOCK_OFFICE);
+    // Once it is decided there is nothing to warn of.
+    await user.click(within(item).getAllByRole('button').at(-1)!);
+    await waitFor(() => expect(screen.queryByText(/entran a Ámbar desde/)).toBeNull());
   });
 
   it('are approved by whoever asks where the action says so', async () => {

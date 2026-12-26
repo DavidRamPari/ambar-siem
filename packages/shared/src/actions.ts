@@ -135,6 +135,11 @@ export const actionRunSchema = z.object({
   named: z.boolean(),
   /** What Ámbar knows of it now. */
   about: entitySchema.pick({ importance: true, owner: true, address: true }).nullable(),
+  /**
+   * The people who signed in to Ámbar from the target, when it is an address, in the last thirty
+   * days. Null when nobody did.
+   */
+  signedIn: z.object({ people: z.int().positive(), lastAt: utcTimestampSchema }).nullable(),
   reason: z.string().min(1),
   state: runStateSchema,
   askedAt: utcTimestampSchema,
