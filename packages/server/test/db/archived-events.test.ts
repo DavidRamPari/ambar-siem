@@ -1,7 +1,7 @@
 /** Events on their way to a file of the archive and back (S22, `src/db/archived-events.ts`). */
 import type { ArchivedEvent } from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   dropLoading,
   loadDay,
@@ -116,13 +116,16 @@ describe('a day that is loaded', () => {
         }
         await expect(loadDay(db.pool, START, events(), stopping.signal)).rejects.toThrow();
         expect(performance.now() - asked.at).toBeLessThan(2000);
-        const { rows } = await reader.query<{ n: number }>(
-          `SELECT count(*)::int AS n FROM pg_stat_activity
-            WHERE application_name = $1 AND state = 'active' AND query LIKE '%loading_%'
-              AND pid <> pg_backend_pid()`,
-          [db.schema],
-        );
-        expect(rows).toEqual([{ n: 0 }]);
+        // PostgreSQL says that it stopped before it writes down that it does nothing more.
+        await vi.waitFor(async () => {
+          const { rows } = await reader.query<{ n: number }>(
+            `SELECT count(*)::int AS n FROM pg_stat_activity
+              WHERE application_name = $1 AND state = 'active' AND query LIKE '%loading_%'
+                AND pid <> pg_backend_pid()`,
+            [db.schema],
+          );
+          expect(rows).toEqual([{ n: 0 }]);
+        }, 5_000);
       } finally {
         await reader.query('ROLLBACK');
         reader.release();

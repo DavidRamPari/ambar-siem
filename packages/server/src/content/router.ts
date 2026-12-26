@@ -8,6 +8,7 @@
  * lists.
  */
 import {
+  firstSentence,
   inShortQuerySchema,
   playbookQuerySchema,
   ruleIdParamsSchema,
@@ -19,7 +20,6 @@ import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { firstSentence } from './in-short.js';
 import { loadContentPack } from './pack.js';
 
 /** The day a rule says it was modified, if the playbook is from an earlier one. */

@@ -6,9 +6,10 @@
 import {
   LEVELS,
   addDays,
+  titleIn,
+  type CaseResolution,
   type Level,
   type MessageLanguage,
-  type CaseResolution,
 } from '@centinela/shared';
 import { monitorMeta } from '../monitors/index.js';
 import { MAX_NAMED, type Content, type LevelCounts } from './content.js';
@@ -294,7 +295,7 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
     case 'alerts': {
       const { total, alerts, levels } = content;
       const titleOf = (alert: (typeof alerts)[number]) =>
-        monitorMeta(alert.ruleId)?.title[language] ?? alert.title;
+        monitorMeta(alert.ruleId)?.title[language] ?? titleIn(language, alert);
       const when = (alert: (typeof alerts)[number]) => time.format(new Date(alert.at));
       const [first] = alerts;
       if (total === 1 && first !== undefined) {

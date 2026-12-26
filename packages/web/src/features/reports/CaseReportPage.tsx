@@ -33,8 +33,10 @@ import { casePath, personName } from '../cases/links';
 import { useCountryName } from '../entities/country-name';
 import { CountryCredit } from '../entities/parts';
 import { eventExcerpt } from '../events/gist';
+import { useTitles } from '../rules/titles';
 import { evidenceUrl, useCaseReport } from './hooks';
-import { PrintButton, RuleBy, Sheet, SheetHeading, SheetSection } from './Sheet';
+import { saysOfCase } from './says';
+import { OwnWords, PrintButton, RulesBy, Sheet, SheetHeading, SheetSection } from './Sheet';
 import { reportSteps, type ReportStep } from './steps';
 
 const idSchema = z.uuid();
@@ -127,6 +129,8 @@ function Crumb({ after = false, children }: { after?: boolean; children: ReactNo
 
 function CaseSheet({ report }: { report: CaseReport }) {
   const { t } = useTranslation();
+  const format = useFormat();
+  const titles = useTitles();
   const { case: found, detections, involved, evidence } = report;
   const outcome = (resolution: NonNullable<Case['resolution']>) =>
     t(`reports.outcomes.${resolution}`);
@@ -151,7 +155,15 @@ function CaseSheet({ report }: { report: CaseReport }) {
     >
       <SheetSection title={t('reports.case.what')}>
         {found.summary === null ? (
-          <p className="text-fg">{t('reports.case.still')}</p>
+          <>
+            <OwnWords hint={t('reports.case.ownHint')} />
+            {saysOfCase(report, t, format).map((sentence) => (
+              <p key={sentence} className="mb-1.5 max-w-[70ch] break-words text-fg">
+                {sentence}
+              </p>
+            ))}
+            <p className="text-muted">{t('reports.case.still')}</p>
+          </>
         ) : (
           <p className={AS_WRITTEN}>{found.summary}</p>
         )}
@@ -159,7 +171,7 @@ function CaseSheet({ report }: { report: CaseReport }) {
       </SheetSection>
       <SheetSection title={t('reports.case.timeline')}>
         <ol className="flex flex-col">
-          {reportSteps(report.alerts, report.entries).map((step, i, steps) => (
+          {reportSteps(report.alerts, report.entries, titles.ofAlert).map((step, i, steps) => (
             <Step
               key={step.kind === 'entry' ? step.entry.id : `${step.ruleId} ${step.at}`}
               step={step}
@@ -194,6 +206,7 @@ function CaseSheet({ report }: { report: CaseReport }) {
       <SheetSection title={t('reports.case.evidence')}>
         <EvidenceFile evidence={evidence} number={found.number} />
       </SheetSection>
+      <RulesBy rules={detections} />
     </Sheet>
   );
 }
@@ -375,9 +388,6 @@ function Found({ detection }: { detection: Detection }) {
           ))}
         </ol>
       )}
-      <div className="mt-3">
-        <RuleBy author={detection.author} url={detection.url} license={detection.license} />
-      </div>
     </li>
   );
 }

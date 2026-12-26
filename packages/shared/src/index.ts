@@ -15,6 +15,7 @@ export * from './archive.js';
 export * from './coverage.js';
 export * from './own-rules.js';
 export * from './own-titles.js';
+export * from './in-short.js';
 export * from './entities.js';
 export * from './indicators.js';
 export * from './case-link.js';

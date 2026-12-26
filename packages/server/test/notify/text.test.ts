@@ -41,6 +41,16 @@ describe('new alerts', () => {
         link: { label: 'Ver la alerta', url: `${URL}/alerts/${id(1)}` },
       },
     ]);
+    // A rule of Ámbar has its title in both; the ones of SigmaHQ, as their authors wrote it (S54).
+    const own = '1751f556-a4e2-493f-a475-ead6e0163909';
+    const named = both({
+      ...content,
+      alerts: [alert(1, { ruleId: own, title: 'Successful SSH login after a brute force' })],
+    });
+    expect(named.map(({ lines }) => lines[0])).toEqual([
+      'Successful SSH login after a brute force',
+      'Entrada por SSH después de una fuerza bruta',
+    ]);
     // Without an address of the dashboard there is nothing to open.
     expect(say(content, 'en', null).link).toBeNull();
   });

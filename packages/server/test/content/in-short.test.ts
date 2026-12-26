@@ -1,5 +1,6 @@
 /** What a rule alerts of, in a sentence (S54): `GET /api/playbooks/in-short` and its titles. */
 import {
+  firstSentence,
   inShortResponseSchema,
   MAX_IN_SHORT_LENGTH,
   TITLED_IN_SPANISH,
@@ -9,7 +10,6 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { firstSentence } from '../../src/content/in-short.js';
 import { readContentPack } from '../../src/content/pack.js';
 import { loadRuleSet } from '../../src/detection/index.js';
 import { MONITORS } from '../../src/monitors/index.js';

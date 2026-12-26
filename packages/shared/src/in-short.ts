@@ -3,7 +3,7 @@
  * titles of the rules are in English and written for whoever knows them, so the lists say this
  * under each one, in the language of the reader.
  */
-import { MAX_IN_SHORT_LENGTH } from '@centinela/shared';
+import { MAX_IN_SHORT_LENGTH } from './playbook.js';
 
 /** What can come before a full stop that does not end a sentence. */
 const SHORTENED = /(?:^|[\s(])(?:p\.\s?ej|e\.g|i\.e|etc|vs|ej|n\.\s?º|no|art|cf)$/i;

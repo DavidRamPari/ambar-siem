@@ -1713,7 +1713,6 @@
     "made": "Made with Ámbar on {{date}}, by {{by}}.",
     "zone": "Times are those of {{zone}}.",
     "ai": "What each rule means is written with AI, from the rule.",
-    "ruleBy": "Rule by {{author}}.",
     "license": "License:",
     "outcomes": {
       "true_positive": "real incident",
@@ -1767,7 +1766,17 @@
       "missing_one": "{{value}} event of its alerts is not in the server any more.",
       "missing_other": "{{value}} events of its alerts are not in the server any more.",
       "matches_one": "matched {{value}} time",
-      "matches_other": "matched {{value}} times"
+      "matches_other": "matched {{value}} times",
+      "ownHint": "What you think that happened and what you are doing. It goes at the top when it is printed, and it is not stored in Ámbar; to keep it, write it in the case.",
+      "says": {
+        "where_one": "{{value}} alert on {{hosts}}, on {{from}}.",
+        "where_other": "{{value}} alerts on {{hosts}}, from {{from}} until {{to}}.",
+        "when_one": "{{value}} alert, on {{from}}.",
+        "when_other": "{{value}} alerts, from {{from}} until {{to}}.",
+        "more_one": "{{count}} more",
+        "more_other": "{{count}} more",
+        "worst": "The most severe, of level {{level}}: {{title}}."
+      }
     },
     "week": {
       "kind": "Weekly summary",
@@ -1798,7 +1807,7 @@
         "opened_one": "{{value}} case was opened.",
         "opened_other": "{{value}} cases were opened.",
         "openedAfter_one": "{{value}} case was opened, {{span}} after its first alert.",
-        "openedAfter_other": "{{value}} cases were opened, half of them within {{span}} of their first alert.",
+        "openedAfter_other": "{{value}} cases were opened. In half of them, somebody had it within {{span}} of the first alert.",
         "closed_one": "{{value}} case was closed.",
         "closed_other": "{{value}} cases were closed.",
         "nothingLeft": "Nothing is left to do today.",
@@ -1811,8 +1820,6 @@
       },
       "alerts": "Alerts",
       "level": "Level",
-      "this": "This week",
-      "before": "The one before",
       "total": "Total",
       "byDay": "Alerts of each day",
       "day_one": "{{day}}: {{value}} alert",
@@ -1836,7 +1843,7 @@
       "moreRules_one": "{{count}} more rule raised alerts, of the same level or lower.",
       "moreRules_other": "{{count}} more rules raised alerts, of the same level or lower.",
       "pending": "What is left to do",
-      "asOf": "As of {{date}}",
+      "asOf": "Of every week, as of {{date}}",
       "unseen_one": "{{value}} alert that nobody has looked at",
       "unseen_other": "{{value}} alerts that nobody has looked at",
       "openCases_one": "{{value}} open case",
@@ -1875,8 +1882,13 @@
         "by": "Added by {{by}}, until {{date}}.",
         "more_one": "There is {{count}} more.",
         "more_other": "There are {{count}} more."
-      }
-    }
+      },
+      "ownHint": "Two lines are enough. It goes at the top when it is printed, and it is not stored in Ámbar.",
+      "current": "See this week"
+    },
+    "rulesBy": "Who wrote the rules",
+    "writtenBy": "by {{author}}",
+    "own": "Something of yours for whoever reads it (optional)"
   },
   "triage": {
     "note": "Note",

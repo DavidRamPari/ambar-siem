@@ -1713,7 +1713,6 @@
     "made": "Hecho con Ámbar el {{date}}, por {{by}}.",
     "zone": "Las horas son las de {{zone}}.",
     "ai": "Las explicaciones de las reglas están escritas con IA, a partir de cada regla.",
-    "ruleBy": "Regla de {{author}}.",
     "license": "Licencia:",
     "outcomes": {
       "true_positive": "incidente real",
@@ -1767,7 +1766,17 @@
       "missing_one": "{{value}} evento de sus alertas ya no está en el servidor.",
       "missing_other": "{{value}} eventos de sus alertas ya no están en el servidor.",
       "matches_one": "coincidió {{value}} vez",
-      "matches_other": "coincidió {{value}} veces"
+      "matches_other": "coincidió {{value}} veces",
+      "ownHint": "Qué crees que pasó y qué estás haciendo. Sale arriba al imprimir y no se guarda en Ámbar; para que quede, escríbelo en el caso.",
+      "says": {
+        "where_one": "{{value}} alerta sobre {{hosts}}, el {{from}}.",
+        "where_other": "{{value}} alertas sobre {{hosts}}, desde el {{from}} hasta el {{to}}.",
+        "when_one": "{{value}} alerta, el {{from}}.",
+        "when_other": "{{value}} alertas, desde el {{from}} hasta el {{to}}.",
+        "more_one": "{{count}} más",
+        "more_other": "{{count}} más",
+        "worst": "Lo más grave, de nivel {{level}}: {{title}}."
+      }
     },
     "week": {
       "kind": "Resumen semanal",
@@ -1798,7 +1807,7 @@
         "opened_one": "Se abrió {{value}} caso.",
         "opened_other": "Se abrieron {{value}} casos.",
         "openedAfter_one": "Se abrió {{value}} caso, {{span}} después de su primera alerta.",
-        "openedAfter_other": "Se abrieron {{value}} casos, la mitad en {{span}} o menos desde su primera alerta.",
+        "openedAfter_other": "Se abrieron {{value}} casos. En la mitad, alguien se hizo cargo en {{span}} o menos desde la primera alerta.",
         "closed_one": "Se cerró {{value}} caso.",
         "closed_other": "Se cerraron {{value}} casos.",
         "nothingLeft": "Hoy no queda nada pendiente.",
@@ -1811,8 +1820,6 @@
       },
       "alerts": "Alertas",
       "level": "Nivel",
-      "this": "Esta semana",
-      "before": "La anterior",
       "total": "Total",
       "byDay": "Alertas de cada día",
       "day_one": "{{day}}: {{value}} alerta",
@@ -1836,7 +1843,7 @@
       "moreRules_one": "Hay {{count}} regla más que avisó, de nivel igual o menor.",
       "moreRules_other": "Hay {{count}} reglas más que avisaron, de nivel igual o menor.",
       "pending": "Qué queda por hacer",
-      "asOf": "Al {{date}}",
+      "asOf": "De todas las semanas, al {{date}}",
       "unseen_one": "{{value}} alerta que nadie ha revisado",
       "unseen_other": "{{value}} alertas que nadie ha revisado",
       "openCases_one": "{{value}} caso abierto",
@@ -1875,8 +1882,13 @@
         "by": "La agregó {{by}}, hasta el {{date}}.",
         "more_one": "Hay {{count}} más.",
         "more_other": "Hay {{count}} más."
-      }
-    }
+      },
+      "ownHint": "Dos líneas bastan. Sale arriba al imprimir y no se guarda en Ámbar.",
+      "current": "Ver esta semana"
+    },
+    "rulesBy": "Quién escribió las reglas",
+    "writtenBy": "de {{author}}",
+    "own": "Algo tuyo para quien lo lea (opcional)"
   },
   "triage": {
     "note": "Nota",
