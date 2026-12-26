@@ -114,6 +114,7 @@ Qué hacer con Ámbar desde entonces, cada mañana y cuando pasa algo, está en 
 | `EVENT_ARCHIVE_DIR` | una carpeta de esta máquina para los días que salen, como archivos comprimidos que pueden volver. El usuario 1000 tiene que poder escribir en ella |
 | `REQUIRE_SECOND_FACTOR` | `administrators` o `everybody`: qué cuentas tienen que tener uno |
 | `METRICS_TOKEN` | deja que Prometheus lea cómo está Ámbar ([SECURITY.md](SECURITY.md#whether-it-works), en inglés) |
+| `AI_URL`, `AI_MODEL`, `AI_KEY` | con qué IA se escribe el resumen de un caso, cuando alguien lo pide. Sin ellas no hay ninguna ([SECURITY.md](SECURITY.md#summaries-that-an-ai-writes), en inglés) |
 | `AMBAR_HOST` | otro nombre. Las máquinas que envían logs siguen con el anterior hasta que las agregues otra vez |
 
 **Una versión nueva.** Primero se construye, y lo que estaba en marcha se detiene solo unos segundos. Quienes envían logs los guardan mientras tanto. Cuando cambia la base de datos toma antes una copia, y sin una buena no sigue:
@@ -199,6 +200,7 @@ Quien puede ejecutar Docker en la máquina puede leerlo todo, igual que quien ti
 | `login.microsoftonline.com` y `manage.office.com` | solo con un conector de Microsoft 365 |
 | `hooks.slack.com`, `powerplatform.com` o `logic.azure.com` para Teams, `api.telegram.org`, tu servidor de correo o la dirección de tu webhook | solo con ese tipo de destino en **Notificaciones** |
 | la dirección de un programa tuyo | solo cuando una persona aprueba una acción |
+| el servicio de `AI_URL` | solo si lo configuras, y solo cuando alguien pide el [resumen de un caso](SECURITY.md#summaries-that-an-ai-writes) |
 | `accounts.google.com` y `googleapis.com`, `login.microsoftonline.com`, o el proveedor que tengas | solo si la gente entra con él |
 | `download.db-ip.com` | solo cuando ejecutas `countries:update` |
 

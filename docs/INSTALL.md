@@ -114,6 +114,7 @@ What to do with Ámbar from then on, each morning and when something happens, is
 | `EVENT_ARCHIVE_DIR` | a folder of this machine for the days that leave, as compressed files that can come back. The user 1000 has to be able to write in it |
 | `REQUIRE_SECOND_FACTOR` | `administrators` or `everybody`: whose accounts have to have one |
 | `METRICS_TOKEN` | lets Prometheus read how Ámbar is ([SECURITY.md](SECURITY.md#whether-it-works)) |
+| `AI_URL`, `AI_MODEL`, `AI_KEY` | with which AI the summary of a case is written, when somebody asks for it. Without them there is none ([SECURITY.md](SECURITY.md#summaries-that-an-ai-writes)) |
 | `AMBAR_HOST` | another name for it. The machines that send logs keep the old one until you add them again |
 
 **A new version.** It is built first, and what was running stops only for some seconds. Those who send logs keep them meanwhile. When it changes the database it takes a copy before, and without a good one it does not go on:
@@ -199,6 +200,7 @@ Whoever can run Docker in the machine can read everything, as whoever has the pa
 | `login.microsoftonline.com` and `manage.office.com` | only with a connector of Microsoft 365 |
 | `hooks.slack.com`, `powerplatform.com` or `logic.azure.com` for Teams, `api.telegram.org`, your mail server or the address of your webhook | only with that kind of destination in **Notifications** |
 | the address of a program of yours | only when a person approves an action |
+| the service of `AI_URL` | only if you set it, and only when somebody asks for the [summary of a case](SECURITY.md#summaries-that-an-ai-writes) |
 | `accounts.google.com` and `googleapis.com`, `login.microsoftonline.com`, or the provider that you have | only when people sign in with it |
 | `download.db-ip.com` | only when you run `countries:update` |
 

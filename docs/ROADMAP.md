@@ -139,7 +139,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** an incident, real or a drill, is handled from start to finish inside Centinela.
 
-**Built,** after version 0.3: S32 to S36. S37 was being built on 25 December 2026.
+**Built,** after version 0.3: S32 to S37. What a real model writes in the summary of S37 has not been seen yet ([S37-07](decisions/S37.md)).
 
 **Out of this phase.** Isolating hosts or stopping processes remotely, which needs a privileged agent.
 

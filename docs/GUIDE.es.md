@@ -89,7 +89,7 @@ Cuando algo es más que una alerta, abre un caso con ella: **Abrir un caso**, en
 4. **Pide una acción** si otro programa la puede hacer, como bloquear una dirección. No se hace nada hasta que alguien la apruebe, y se puede exigir que no sea la misma persona. Las prepara un administrador en **Acciones**.
 5. **Ciérralo**: cómo terminó, qué pasó y qué se hizo. También cierra sus alertas.
 
-Si quien instaló Ámbar dijo con cuál, **Pedir un resumen** hace que una IA escriba en pocas frases lo que pasó, para quien tiene que enterarse y no es especialista. Antes la página muestra todo lo que se va a enviar, con una etiqueta en el lugar de cada nombre. Lee lo que vuelve antes de mandárselo a alguien: una IA puede equivocarse.
+Si quien instaló Ámbar [dijo con cuál](SECURITY.md#summaries-that-an-ai-writes), **Pedir un resumen** hace que una IA escriba en pocas frases lo que pasó, para quien tiene que enterarse y no es especialista. Antes la página muestra todo lo que se va a enviar, con una etiqueta en el lugar de cada nombre. Lee lo que vuelve antes de mandárselo a alguien: una IA puede equivocarse.
 
 Su informe está hecho para imprimirlo, o guardarlo como PDF. **Descargar la evidencia** se lleva en un archivo los eventos de sus alertas, hasta cien de cada una; los demás están en **Eventos**, mientras se guarden. El informe tiene su SHA-256, para que meses después se pueda ver que nadie cambió el archivo.
 
