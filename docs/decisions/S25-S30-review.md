@@ -1,6 +1,6 @@
 # Sessions S25, S29, S30, S30b and S30c review
 
-A session that wrote none of this code reviewed the engine of regular expressions (S30c), the rules written in the dashboard (S30), the modifiers of Sigma 2.1 (S30b), the names of the fields (S25) and what the connected sources can see (S29). It worked on the branch `review/s25-s30`, from `main` at `b54f260`. Each file of `docs/decisions/` was read as a list of claims and none as proof. Every suspicion became a failing test or a measurement before any code changed; what could not be shown is at the end, apart. Nothing was added that the product did not do, but for two limits, which are decisions of this review (R03).
+A session that wrote none of this code reviewed the engine of regular expressions (S30c), the rules written in the dashboard (S30), the modifiers of Sigma 2.1 (S30b), the names of the fields (S25) and what the connected sources can see (S29). It worked on the branch `review/s25-s30`, from `main` at `b54f260`. Each file of `docs/decisions/` was read as a list of claims and none as proof. Every suspicion became a failing test or a measurement before any code changed; what could not be shown is at the end, apart. Nothing was added that the product did not do, but for three limits, which are decisions of this review (R03, R08).
 
 It was asked to think as whoever has an analyst's session, whoever gets the analyst to open a page of theirs, and whoever writes the logs that a rule will look at. The first could hold the server for seconds with one request (R02, R08), fill its memory (R03, R08) and take the place of a rule in a correlation without touching either (R01). The third could make a rule with `?` in its patterns take seconds for an event (R04). The second gets nothing from it: the routes of the rules are behind the session, the role and the CSRF token like the others, which their tests walk.
 
@@ -85,4 +85,4 @@ Suspected, read in the code and not shown with a test:
 
 ## After the review: `main` merged in (2026-12-25)
 
-`main` was merged once, never rebased: `a530674` (S48, `#90`), in `4b615d3`. It had no conflicts. S48 changes one row of the table of the API in ARCHITECTURE.md, far from the paragraphs that this review changed, and nothing under `packages/server/src/detection/`. `package-lock.json` did not change.
+`main` was merged twice, never rebased: `a530674` (S48, `#90`) in `4b615d3`, and `7e5bd51` (S37, `#91`) in `28910ac`. Neither had a conflict. Both change ARCHITECTURE.md, and S37 adds rows to THREAT_MODEL.md, away from the paragraphs and the two rows that this review changed. Neither changes anything under `packages/server/src/detection/`, and `package-lock.json` did not change in either.
