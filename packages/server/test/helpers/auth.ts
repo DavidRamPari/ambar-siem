@@ -57,11 +57,11 @@ export function testCookieMode(config: Config): CookieMode {
 /** An account of the dashboard that has chosen its password, `TEST_PASSWORD`. */
 export async function createTestAccount(
   pool: Pool,
-  { username, role }: { username: string; role: Role },
+  { username, role, name = '' }: { username: string; role: Role; name?: string },
 ): Promise<string> {
   const created = await createAccount(pool, {
     username,
-    name: '',
+    name,
     role,
     passwordHash: TEST_PASSWORD_HASH,
     createdBy: TEST_USERNAME,
