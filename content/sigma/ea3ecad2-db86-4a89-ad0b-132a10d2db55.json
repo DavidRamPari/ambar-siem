@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso bash interactivo lanzado exactamente como 'bash -i' creó un proceso hijo poco común: whoami, iptables, netcat/ncat, o una línea de comandos con base64, pty.spawn o '-c import '. Este patrón suele aparecer cuando alguien usa una reverse shell o mejora una shell obtenida.",
       "what_it_detects": "Eventos de creación de procesos en Linux donde ParentCommandLine es exactamente 'bash -i' y, además, el Image termina en whoami, iptables, /nc, /ncat o /netcat, o el CommandLine contiene '-c import ', 'base64' o 'pty.spawn'.",
-      "why_it_matters": "'bash -i' es la forma habitual de abrir una shell interactiva en reverse shells. Los hijos detectados indican reconocimiento, cambios al firewall, conexiones con netcat o la mejora de la TTY con Python pty.spawn, actividad propia de T1059.004 (Unix Shell) y T1036 (Masquerading).",
+      "why_it_matters": "'bash -i' es la forma habitual de abrir una shell interactiva en reverse shells. Los hijos detectados indican reconocimiento, cambios al firewall, conexiones con netcat o la mejora de la TTY con Python pty.spawn, actividad propia de T1059.004 (Unix Shell); la regla también lleva la etiqueta T1036 (Masquerading).",
       "triage_steps": [
         "Revise Image, CommandLine, User y ParentCommandLine del evento para identificar qué patrón coincidió y bajo qué cuenta se ejecutó.",
         "Identifique el proceso abuelo de 'bash -i': un servidor web, un servicio o un intérprete (sh -c, python, perl) como ancestro es una señal fuerte de reverse shell.",
@@ -44,7 +44,7 @@
     "en": {
       "summary": "An interactive bash process launched exactly as 'bash -i' spawned an uncommon child: whoami, iptables, netcat/ncat, or a command line containing base64, pty.spawn or '-c import '. This pattern often shows up when someone is using a reverse shell or upgrading a shell they obtained.",
       "what_it_detects": "Linux process creation events where ParentCommandLine is exactly 'bash -i' and either Image ends with whoami, iptables, /nc, /ncat or /netcat, or CommandLine contains '-c import ', 'base64' or 'pty.spawn'.",
-      "why_it_matters": "'bash -i' is the usual way reverse shells open an interactive shell. These children point to reconnaissance, firewall tampering, netcat connections or a TTY upgrade with Python pty.spawn, which maps to T1059.004 (Unix Shell) and T1036 (Masquerading).",
+      "why_it_matters": "'bash -i' is the usual way reverse shells open an interactive shell. These children point to reconnaissance, firewall tampering, netcat connections or a TTY upgrade with Python pty.spawn, which maps to T1059.004 (Unix Shell); the rule is also tagged T1036 (Masquerading).",
       "triage_steps": [
         "Review Image, CommandLine, User and ParentCommandLine to see which pattern matched and which account ran it.",
         "Find the grandparent of 'bash -i'. A web server, a service or an interpreter (sh -c, python, perl) as ancestor strongly suggests a reverse shell.",

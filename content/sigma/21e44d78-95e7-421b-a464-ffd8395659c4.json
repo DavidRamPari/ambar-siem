@@ -27,7 +27,7 @@
         "Revise alertas anteriores del mismo host, usuario y destino para dar contexto."
       ],
       "false_positives": [
-        "Scripts administrativos o tareas programadas que usan WebClient o curl sin definir un user agent.",
+        "Scripts administrativos o tareas programadas que usan WebClient sin definir un user agent.",
         "Agentes de actualización, monitoreo o inventario de terceros que no envían el encabezado.",
         "Dispositivos IoT, impresoras o appliances con clientes HTTP mínimos.",
         "Health checks o herramientas internas de desarrollo y pruebas."
@@ -55,7 +55,7 @@
         "Check earlier alerts for the same host, user and destination."
       ],
       "false_positives": [
-        "Admin scripts or scheduled tasks using WebClient or curl without setting a user agent.",
+        "Admin scripts or scheduled tasks using WebClient without setting a user agent.",
         "Third-party update, monitoring or inventory agents that omit the header.",
         "IoT devices, printers or appliances with minimal HTTP clients.",
         "Health checks or internal development and testing tools."

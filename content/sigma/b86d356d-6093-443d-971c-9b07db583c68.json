@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso curl se ejecutó en un host Linux con la opción -A o --user-agent, que cambia el user agent de la solicitud HTTP. Puede ser una prueba legítima o un intento de ocultar tráfico de C2 o de descarga simulando un navegador.",
-      "what_it_detects": "Creación de procesos cuyo Image termina en /curl y cuyo CommandLine contiene ' -A ' o ' --user-agent '. No detecta la forma --user-agent=valor ni otras herramientas como wget.",
+      "what_it_detects": "Creación de procesos cuyo Image termina en /curl y cuyo CommandLine contiene ' -A ' o ' --user-agent '. No detecta la opción corta con el valor pegado (-A'valor'), que curl también acepta, ni otras herramientas como wget.",
       "why_it_matters": "Los atacantes falsifican el user agent para que sus descargas o su canal de comando y control se confundan con tráfico web normal y evadan filtros de proxy (ATT&CK T1071.001, protocolos web de capa de aplicación).",
       "triage_steps": [
         "Revise el CommandLine completo: user agent elegido, URL o IP de destino, opciones de salida (-o, -O) y si el resultado se canaliza a sh o bash.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A curl process ran on a Linux host with -A or --user-agent, overriding the HTTP user agent. This may be legitimate testing or an attempt to disguise C2 or download traffic as a browser.",
-      "what_it_detects": "Process creation where Image ends with /curl and CommandLine contains ' -A ' or ' --user-agent '. It does not catch the --user-agent=value form or other tools such as wget.",
+      "what_it_detects": "Process creation where Image ends with /curl and CommandLine contains ' -A ' or ' --user-agent '. It does not catch the short option with the value attached (-A'value'), which curl also accepts, or other tools such as wget.",
       "why_it_matters": "Attackers spoof user agents so payload downloads or command-and-control traffic blend with normal web browsing and slip past proxy filters (ATT&CK T1071.001, application layer protocol: web protocols).",
       "triage_steps": [
         "Read the full CommandLine: chosen user agent, destination URL or IP, output options (-o, -O) and whether output is piped to sh or bash.",
