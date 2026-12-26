@@ -145,6 +145,7 @@ npm run dev                            # API on :3000 (watch mode), dashboard on
 | `npm run rules:update` | bring the SigmaHQ rules up to date and say what changed ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
 | `npm run countries:update` | bring the free database of DB-IP that says in which country an address is |
 | `npm run capacity` | generate months of events, load them and measure ingest, disk and searches ([docs/CAPACITY.md](docs/CAPACITY.md)) |
+| `npm run soak -- --url <dashboard>` | send a server that is only for this what many hosts write, at their pace, and count that nothing is missing ([docs/CAPACITY.md](docs/CAPACITY.md#many-hosts-at-once-s48)) |
 | `npm run demo:online -- --base /path/` | build the dashboard as a page with invented data that needs no server, as the demo on the web |
 | `npm run hash-password` · `npm run audit` | argon2id hash for the admin password · `npm audit --audit-level=high` |
 | `npm run accounts -- <command>` | the accounts, from the server, for when nobody can enter ([docs/SECURITY.md](docs/SECURITY.md#second-factor)) |

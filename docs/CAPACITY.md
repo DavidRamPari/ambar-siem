@@ -586,7 +586,7 @@ A request costs 2.9 ms of processor, 1.65 in the server and 1.25 in PostgreSQL, 
 | 350 | 3.4 million | 13 | 21 % | 300 GB |
 | 1,000 | 9.8 million | 36 | 60 % | 840 GB |
 
-The disk of 35 hosts was [measured](#ninety-days-of-35-hosts-s18), and the rest is worked out from the numbers above. Two of every seven hosts are busy web servers here. With others the number to look at is the one of events a day: the home lab, which is a handful of machines, wrote 38,000 on two days and 323,000 on another ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)).
+The disk of 35 hosts was [measured](#ninety-days-of-35-hosts-s18), and the rest is worked out from the numbers above. Two of every seven hosts are busy web servers here. With others the number to look at is the one of events a day: the home lab, which is two machines, wrote 38,000 on two days and 323,000 on another ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)).
 
 - **Up to a hundred hosts, 2 cores, 4 GB of memory and an SSD.** Ninety days of 35 hosts were searched with less than that.
 - **For more, 4 cores and 8 GB, and 16 GB for a thousand.** It is not for those who send, who fit in one core. It is for whoever searches: what they ask about most is the last day, which with a thousand hosts is 9 GB, and what is in memory answers at once.
@@ -616,6 +616,8 @@ docker compose exec postgres createdb -U centinela capacity
 npm run capacity -- --database-url postgres://centinela:centinela@localhost:5432/capacity --days 30
 ```
 
+Thirty days of one site take about six minutes to load and need 5 GB free. A database from before migration 010 can be measured with `--reuse` after it migrates. `--sites 5` gives the 35 hosts. `--reuse` measures the same events again without loading any, for example after changing an index. The database is only for this: drop it afterwards.
+
 Many hosts at once are sent to a server that is running and is only for this, since its events stay:
 
 ```bash
@@ -623,5 +625,3 @@ AMBAR_USER=admin AMBAR_PASSWORD=… npm run soak -- --url http://localhost:3000 
 ```
 
 `--sites 142` are 994 hosts, and `--speed 12` twelve hours of logs in one. At the end it says whether every line is stored and whether every attack has its alerts.
-
-Thirty days of one site take about six minutes to load and need 5 GB free. A database from before migration 010 can be measured with `--reuse` after it migrates. `--sites 5` gives the 35 hosts. `--reuse` measures the same events again without loading any, for example after changing an index. The database is only for this: drop it afterwards.

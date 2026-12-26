@@ -145,6 +145,7 @@ npm run dev                            # API en :3000 (modo watch), panel en htt
 | `npm run rules:update` | trae la última versión de las reglas de SigmaHQ y dice qué cambió ([docs/DETECTION.md](docs/DETECTION.md#updating-the-sigmahq-rules)) |
 | `npm run countries:update` | trae la base de datos gratuita de DB-IP, que dice en qué país está una dirección |
 | `npm run capacity` | genera meses de eventos, los carga y mide la ingesta, el disco y las búsquedas ([docs/CAPACITY.md](docs/CAPACITY.md)) |
+| `npm run soak -- --url <panel>` | le envía a un servidor que sea solo para esto lo que escriben muchos hosts, a su ritmo, y cuenta que no falte nada ([docs/CAPACITY.md](docs/CAPACITY.md#many-hosts-at-once-s48)) |
 | `npm run demo:online -- --base /ruta/` | construye el panel como una página con datos inventados que no necesita servidor, como la demo en línea |
 | `npm run hash-password` · `npm run audit` | hash argon2id de la contraseña de administrador · `npm audit --audit-level=high` |
 | `npm run accounts -- <orden>` | las cuentas, desde el servidor, para cuando nadie puede entrar ([docs/SECURITY.md](docs/SECURITY.md#second-factor)) |

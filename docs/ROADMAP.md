@@ -176,7 +176,7 @@ Centinela does not ship its own agent. An agent is a privileged program on every
 
 **Closes when** someone outside the project installs Centinela from the documentation alone, connects two machines and gets their first alert, and the pilot's installation has been upgraded twice without incident.
 
-**Built,** after version 0.3: S43 to S47. S48 was being built on 25 December 2026. The images are not signed nor published yet (S44), and nobody outside the project has installed it.
+**Built,** after version 0.3: S43 to S48. The images are not signed nor published yet (S44), the twenty-four hours in a row of S48 wait for a machine that is only for that ([S48-04](decisions/S48.md)), and nobody outside the project has installed it.
 
 **Out of this phase.** Kubernetes, multi-node high availability and running a cloud service.
 
