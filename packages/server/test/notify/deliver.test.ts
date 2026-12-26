@@ -6,6 +6,7 @@ import type { Fetch } from '../../src/connectors/http.js';
 import type { Content } from '../../src/notify/content.js';
 import { deliver, type Credentials } from '../../src/notify/deliver.js';
 import { DeliveryFailure } from '../../src/notify/failure.js';
+import { post } from '../../src/notify/http.js';
 import { failureFrom } from './failures.js';
 
 const NOW = new Date('2026-12-24T13:40:00.500Z');
@@ -295,19 +296,33 @@ describe('what an answer means', () => {
     expect(failure.cause).toBeUndefined();
   });
 
-  it('is a yes from its status on, whatever comes after it and however long that takes', async () => {
-    let left = false;
-    const endless = new ReadableStream<Uint8Array>({
-      start: (controller) => controller.enqueue(new Uint8Array(2).fill(97)),
-      cancel() {
-        left = true;
-      },
+  it.each(Object.entries(DESTINATIONS))(
+    'of %s is a yes from its status on, whatever comes after it and however long that takes',
+    async (_kind, to) => {
+      let left = false;
+      const endless = new ReadableStream<Uint8Array>({
+        start: (controller) => controller.enqueue(new Uint8Array(2).fill(97)),
+        cancel() {
+          left = true;
+        },
+      });
+      const sending = send(to, () => new Response(endless, { status: 200 }));
+      const late = new Promise<'waiting'>((resolve) => setTimeout(resolve, 2_000, 'waiting'));
+      // The other side did what it was told: nobody waits for it to end what it writes.
+      expect(await Promise.race([sending.then(() => 'sent' as const), late])).toBe('sent');
+      expect(left).toBe(true);
+    },
+  );
+
+  it('is read when it is a yes too, by who asks what was answered', async () => {
+    // Not a message: whoever asks a question with `post` gets what a yes says.
+    const answer = await post({
+      fetch: () => Promise.resolve(new Response('{"said":"this"}', { status: 200 })),
+      url: 'https://api.example.org/ask',
+      body: '{}',
+      now: NOW,
     });
-    const sending = send(DESTINATIONS.webhook, () => new Response(endless, { status: 200 }));
-    const late = new Promise<'waiting'>((resolve) => setTimeout(resolve, 2_000, 'waiting'));
-    // The other side did what it was told: nobody waits for it to end what it writes.
-    expect(await Promise.race([sending.then(() => 'sent' as const), late])).toBe('sent');
-    expect(left).toBe(true);
+    expect(answer).toMatchObject({ ok: true, status: 200, text: '{"said":"this"}' });
   });
 
   it('is not read past its first letters', async () => {

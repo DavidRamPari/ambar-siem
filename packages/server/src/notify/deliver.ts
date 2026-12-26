@@ -17,7 +17,7 @@ import { z } from 'zod';
 import type { Fetch } from '../connectors/http.js';
 import type { Content } from './content.js';
 import { DeliveryFailure } from './failure.js';
-import { failureOf, post, postOrFail } from './http.js';
+import { failureOf, postMessage, postOrFail } from './http.js';
 import { sendMail, type SmtpOptions } from './smtp.js';
 import { shortText, textOf, type Reader, type Text } from './text.js';
 import { postSigned, storedWebhookSchema } from './webhook.js';
@@ -145,7 +145,7 @@ async function toTelegram(
   text: Text,
   options: DeliverOptions,
 ): Promise<void> {
-  const answer = await post({
+  const answer = await postMessage({
     ...options,
     url: `https://api.telegram.org/bot${credentials.token}/sendMessage`,
     // Without `parse_mode` it is text, whatever it has.
