@@ -248,7 +248,7 @@ describe('one case', () => {
     const close = screen.getByRole('button', { name: 'Close the case' });
     await user.click(close);
     expect(await screen.findByRole('alert')).toHaveTextContent('Say how it ended');
-    await user.selectOptions(screen.getByLabelText('How did it end?'), 'True positive');
+    await user.selectOptions(screen.getByLabelText('How did it end?'), 'true_positive');
     await user.click(close);
     expect(screen.getByRole('alert')).toHaveTextContent('Say how it ended');
     await user.type(

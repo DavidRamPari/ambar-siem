@@ -16,6 +16,7 @@ import type {
   CorrelationFiring,
   CorrelationMatch,
   CorrelationWindows,
+  EventRef,
 } from './correlation/state.js';
 import { EventView, MEMO_UNKNOWN } from './event-view.js';
 import { Exceptions, type ExceptionInForce } from './exceptions.js';
@@ -250,16 +251,19 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
       advance(time, out);
       memo?.fill(MEMO_UNKNOWN);
       const view = new EventView(event, memo ?? 0);
-      const ref = eventRef(event, time, time === own ? event.ts : new Date(time).toISOString());
+      // Most events match nothing, and what an alert says of one is not looked for in them.
+      let made: EventRef | undefined;
+      const ref = (): EventRef =>
+        (made ??= eventRef(event, time, time === own ? event.ts : new Date(time).toISOString()));
       for (const rule of rulesFor(view, ruleSet.router.route(event.logsources))) {
         if (!isEnabled(rule.meta) || !rule.detection.matches(view)) continue;
         if (!silent.has(rule) && !exceptions.leavesOut(rule.meta.id, time, () => view)) {
-          out.push(atLevel(sigmaCandidate(rule, event, view, ref)));
+          out.push(atLevel(sigmaCandidate(rule, event, view, ref())));
         }
         if (rule.consumers.length > 0) {
           deliver(
             rule.consumers,
-            { ruleId: rule.meta.id, time, value: (field) => view.text(field), events: [ref] },
+            { ruleId: rule.meta.id, time, value: (field) => view.text(field), events: [ref()] },
             watermark ?? time,
             out,
           );

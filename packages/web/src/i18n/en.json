@@ -1183,7 +1183,9 @@
     },
     "empty": {
       "title": "No alerts",
-      "description": "No alert matches these filters in this time range."
+      "description": "No alert matches these filters in this time range.",
+      "inEvents": "Look for {{ip}} in the events",
+      "address": "No alert names it in this period. It can be in the events, even when no rule alerted."
     },
     "loading": "Loading alerts…",
     "byHour": {
@@ -1203,6 +1205,7 @@
       "noDescription": "The rule has no description.",
       "host": "Host",
       "user": "User",
+      "address": "Address",
       "when": "When",
       "count": "Times",
       "attack": "ATT&CK",
@@ -1233,7 +1236,12 @@
     "entities": {
       "ips": "IP addresses",
       "users": "Users",
-      "searchEvents": "Search events for this value"
+      "searchEvents": "Search events for this value",
+      "roles": {
+        "destination": "the host connected to it, port {{port}}",
+        "destinationAnywhere": "the host connected to it",
+        "command": "it is in a command"
+      }
     },
     "attack": "MITRE ATT&CK",
     "noTechniques": "The rule is not mapped to any technique.",
@@ -1861,9 +1869,9 @@
     "sections": {
       "whatItDetects": "What it detects",
       "whyItMatters": "Why it matters",
-      "triageSteps": "Triage steps",
+      "triageSteps": "To find out what happened",
       "falsePositives": "False positives",
-      "responseSteps": "Response steps",
+      "responseSteps": "To put an end to it",
       "severityRationale": "Why this level"
     },
     "attribution": {
@@ -1978,6 +1986,8 @@
       "ingestedAt": "Ingested at",
       "category": "Category",
       "srcPort": "Source port",
+      "dstIp": "Destination IP",
+      "dstPort": "Destination port",
       "logsources": "Log sources",
       "id": "Event id",
       "raw": "Raw message",
@@ -3103,11 +3113,63 @@
       "networkConnection_other": "{{count}} network connections",
       "fileCreate_one": "File created",
       "fileCreate_other": "{{count}} files created",
+      "otherAccount_one": "Password of another account used",
+      "otherAccount_other": "{{count}} uses of the password of another account",
+      "userDeleted_one": "Account deleted",
+      "userDeleted_other": "{{count}} accounts deleted",
+      "userDisabled_one": "Account disabled",
+      "userDisabled_other": "{{count}} accounts disabled",
+      "userLocked_one": "Account locked after wrong passwords",
+      "userLocked_other": "{{count}} accounts locked after wrong passwords",
+      "removedFromGroup_one": "Account removed from a group",
+      "removedFromGroup_other": "{{count}} accounts removed from groups",
+      "roleAdded_one": "Administrator role given to an account",
+      "roleAdded_other": "{{count}} administrator roles given",
+      "mfaRemoved_one": "Second factor removed from an account",
+      "mfaRemoved_other": "{{count}} times a second factor was removed",
+      "inboxRule_one": "Inbox rule created or changed",
+      "inboxRule_other": "{{count}} inbox rules created or changed",
+      "mailboxChanged_one": "Mailbox changed",
+      "mailboxChanged_other": "{{count}} mailbox changes",
+      "processAccess_one": "A program opened the memory of another",
+      "processAccess_other": "{{count}} times a program opened the memory of another",
+      "remoteThread_one": "A program put code into another",
+      "remoteThread_other": "{{count}} times a program put code into another",
+      "imageLoad_one": "A program loaded a library",
+      "imageLoad_other": "{{count}} libraries loaded by programs",
+      "driverLoad_one": "Driver loaded",
+      "driverLoad_other": "{{count}} drivers loaded",
+      "scriptBlock_one": "PowerShell ran code",
+      "scriptBlock_other": "{{count}} blocks of code run by PowerShell",
+      "firewallTraffic_one": "Connection seen by the firewall",
+      "firewallTraffic_other": "{{count}} connections seen by the firewall",
+      "dnsQuery_one": "Lookup of an Internet name",
+      "dnsQuery_other": "{{count}} lookups of Internet names",
+      "fileDelete_one": "File deleted",
+      "fileDelete_other": "{{count}} files deleted",
+      "registryChange_one": "Windows registry changed",
+      "registryChange_other": "{{count}} changes in the Windows registry",
+      "serviceInstalled_one": "Service installed",
+      "serviceInstalled_other": "{{count}} services installed",
+      "taskCreated_one": "Scheduled task created or changed",
+      "taskCreated_other": "{{count}} scheduled tasks created or changed",
+      "logCleared_one": "Security log cleared",
+      "logCleared_other": "{{count}} times the security log was cleared",
+      "auditPolicy_one": "What Windows logs was changed",
+      "auditPolicy_other": "{{count}} changes in what Windows logs",
       "other_one": "Event ({{action}})",
       "other_other": "{{count}} events ({{action}})"
     },
     "forUsers_one": "for {{count}} user",
-    "forUsers_other": "for {{count}} users"
+    "forUsers_other": "for {{count}} users",
+    "said": {
+      "started": "{{by}} started {{program}}",
+      "startedAlone": "{{program}} started",
+      "connected": "{{by}} connected to {{address}}, port {{port}}",
+      "connectedAnywhere": "{{by}} connected to {{address}}",
+      "created": "{{by}} created the file {{file}}",
+      "asked": "{{by}} looked up {{name}}"
+    }
   },
   "tabTitles": {
     "alert": "Alert",

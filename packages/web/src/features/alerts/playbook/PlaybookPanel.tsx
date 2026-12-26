@@ -14,7 +14,7 @@ import { PlaybookText } from './PlaybookText';
 import { usePlaybook } from './use-playbook';
 
 /** The parts a page can show somewhere else, so the panel does not repeat them. */
-export type PlaybookPart = 'summary' | 'whatItDetects';
+export type PlaybookPart = 'summary' | 'whatItDetects' | 'whyItMatters';
 
 /**
  * Playbook for a rule, from the content pack (session S7), in the UI language: the triage
@@ -183,7 +183,7 @@ function PlaybookContent({
   const pair = 'grid grid-cols-1 gap-x-8 gap-y-5 @3xl:grid-cols-2';
   const detects = !omit.includes('whatItDetects');
   /** On the side that keeps the two columns of a similar height. */
-  const matters = (
+  const matters = omit.includes('whyItMatters') ? null : (
     <Part heading={partHeading} title={t('playbook.sections.whyItMatters')}>
       <p>
         <PlaybookText text={playbook.whyItMatters} />

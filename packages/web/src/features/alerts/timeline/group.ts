@@ -57,88 +57,91 @@ export function groupTimeline(
   );
 }
 
+/** What each action of the parsers is called in the page, under `timeline.what.`. */
+const WHAT = {
+  ssh_login: 'signIn',
+  windows_logon: 'signIn',
+  m365_signin: 'signIn',
+  vpn_login: 'signIn',
+  admin_login: 'signIn',
+  explicit_credentials_logon: 'otherAccount',
+  ssh_invalid_user: 'invalidUser',
+  ssh_max_auth_exceeded: 'maxAuth',
+  ssh_pam_auth_failure: 'pamFailure',
+  ssh_preauth_close: 'disconnect',
+  ssh_disconnect: 'disconnect',
+  session_opened: 'sessionOpened',
+  logind_session_new: 'sessionOpened',
+  session_closed: 'sessionClosed',
+  logind_session_removed: 'sessionClosed',
+  windows_logoff: 'sessionClosed',
+  sudo_command: 'sudoCommand',
+  sudo_auth_failure: 'sudoFailure',
+  sudo_not_in_sudoers: 'sudoNotAllowed',
+  sudo_command_denied: 'sudoDenied',
+  user_created: 'userCreated',
+  m365_user_created: 'userCreated',
+  user_deleted: 'userDeleted',
+  user_disabled: 'userDisabled',
+  user_locked_out: 'userLocked',
+  group_created: 'groupCreated',
+  user_added_to_group: 'addedToGroup',
+  user_removed_from_group: 'removedFromGroup',
+  group_members_set: 'groupMembersSet',
+  m365_role_member_added: 'roleAdded',
+  password_changed: 'passwordChanged',
+  password_reset: 'passwordChanged',
+  m365_password_reset: 'passwordChanged',
+  m365_mfa_disabled: 'mfaRemoved',
+  m365_mfa_method_removed: 'mfaRemoved',
+  m365_inbox_rule_created: 'inboxRule',
+  m365_inbox_rule_changed: 'inboxRule',
+  m365_inbox_rules_updated: 'inboxRule',
+  m365_mailbox_changed: 'mailboxChanged',
+  su_session: 'suSuccess',
+  su_failure: 'suFailure',
+  http_request: 'web',
+  http_malformed: 'webMalformed',
+  process_start: 'processStart',
+  process_access: 'processAccess',
+  remote_thread_create: 'remoteThread',
+  image_load: 'imageLoad',
+  driver_load: 'driverLoad',
+  powershell_script_block: 'scriptBlock',
+  network_connection: 'networkConnection',
+  firewall_traffic: 'firewallTraffic',
+  dns_query: 'dnsQuery',
+  file_create: 'fileCreate',
+  file_delete: 'fileDelete',
+  file_delete_detected: 'fileDelete',
+  registry_change: 'registryChange',
+  registry_value_set: 'registryChange',
+  registry_key_create: 'registryChange',
+  registry_key_delete: 'registryChange',
+  registry_value_delete: 'registryChange',
+  registry_key_rename: 'registryChange',
+  service_installed: 'serviceInstalled',
+  scheduled_task_created: 'taskCreated',
+  scheduled_task_updated: 'taskCreated',
+  audit_log_cleared: 'logCleared',
+  audit_policy_changed: 'auditPolicy',
+} as const;
+
+type What = (typeof WHAT)[keyof typeof WHAT];
 export type WhatKey =
+  | Exclude<What, 'signIn' | 'web'>
   | 'signInSuccess'
   | 'signInFailure'
-  | 'invalidUser'
-  | 'maxAuth'
-  | 'pamFailure'
-  | 'disconnect'
-  | 'sessionOpened'
-  | 'sessionClosed'
-  | 'sudoCommand'
-  | 'sudoFailure'
-  | 'sudoNotAllowed'
-  | 'sudoDenied'
-  | 'userCreated'
-  | 'groupCreated'
-  | 'addedToGroup'
-  | 'groupMembersSet'
-  | 'passwordChanged'
-  | 'suSuccess'
-  | 'suFailure'
   | 'webRequest'
   | 'webError'
-  | 'webMalformed'
-  | 'processStart'
-  | 'networkConnection'
-  | 'fileCreate'
   | 'other';
 
+const isKnown = (action: string): action is keyof typeof WHAT => Object.hasOwn(WHAT, action);
+
 /** Translation key (under `timeline.what.`) of what an event did. */
-export function whatKey(event: Pick<NormalizedEvent, 'action' | 'outcome'>): WhatKey {
-  const { action, outcome } = event;
-  switch (action) {
-    case 'ssh_login':
-      return outcome === 'success' ? 'signInSuccess' : 'signInFailure';
-    case 'ssh_invalid_user':
-      return 'invalidUser';
-    case 'ssh_max_auth_exceeded':
-      return 'maxAuth';
-    case 'ssh_pam_auth_failure':
-      return 'pamFailure';
-    case 'ssh_preauth_close':
-    case 'ssh_disconnect':
-      return 'disconnect';
-    case 'session_opened':
-    case 'logind_session_new':
-      return 'sessionOpened';
-    case 'session_closed':
-    case 'logind_session_removed':
-      return 'sessionClosed';
-    case 'sudo_command':
-      return 'sudoCommand';
-    case 'sudo_auth_failure':
-      return 'sudoFailure';
-    case 'sudo_not_in_sudoers':
-      return 'sudoNotAllowed';
-    case 'sudo_command_denied':
-      return 'sudoDenied';
-    case 'user_created':
-      return 'userCreated';
-    case 'group_created':
-      return 'groupCreated';
-    case 'user_added_to_group':
-      return 'addedToGroup';
-    case 'group_members_set':
-      return 'groupMembersSet';
-    case 'password_changed':
-      return 'passwordChanged';
-    case 'su_session':
-      return 'suSuccess';
-    case 'su_failure':
-      return 'suFailure';
-    case 'http_request':
-      return outcome === 'failure' ? 'webError' : 'webRequest';
-    case 'http_malformed':
-      return 'webMalformed';
-    case 'process_start':
-      return 'processStart';
-    case 'network_connection':
-      return 'networkConnection';
-    case 'file_create':
-      return 'fileCreate';
-    default:
-      return 'other';
-  }
+export function whatKey({ action, outcome }: Pick<NormalizedEvent, 'action' | 'outcome'>): WhatKey {
+  const what = isKnown(action) ? WHAT[action] : 'other';
+  if (what === 'signIn') return outcome === 'success' ? 'signInSuccess' : 'signInFailure';
+  if (what === 'web') return outcome === 'failure' ? 'webError' : 'webRequest';
+  return what;
 }

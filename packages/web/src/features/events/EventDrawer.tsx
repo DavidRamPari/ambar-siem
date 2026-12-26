@@ -59,6 +59,9 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
   const format = useFormat();
   const fields = Object.entries(event.fields).sort(([a], [b]) => a.localeCompare(b));
   const parentLogged = event.fields[PARENT_COMMAND_LINE_LOGGED];
+  const { 'destination.ip': address, 'destination.port': port } = event.fields;
+  const to = typeof address === 'string' ? address : undefined;
+  const toPort = typeof port === 'number' ? port : undefined;
   return (
     <div className="flex flex-col gap-7">
       <section>
@@ -128,6 +131,26 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
                   </WithButtons>
                 ),
             },
+            ...(to === undefined
+              ? []
+              : [
+                  {
+                    term: t('events.drawer.dstIp'),
+                    value: <Copyable value={to} buttons={buttons('destination.ip', to)} />,
+                  },
+                ]),
+            ...(toPort === undefined
+              ? []
+              : [
+                  {
+                    term: t('events.drawer.dstPort'),
+                    value: (
+                      <WithButtons buttons={buttons('destination.port', toPort)}>
+                        {toPort}
+                      </WithButtons>
+                    ),
+                  },
+                ]),
             {
               term: t('events.drawer.logsources'),
               value: (

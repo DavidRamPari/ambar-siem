@@ -25,6 +25,7 @@ import {
   readAlertFilters,
 } from '../features/alerts/alert-filters';
 import { EntitySummary } from '../features/alerts/EntityList';
+import { eventsNaming } from '../features/entities/links';
 import { useFreshAlerts } from '../features/live/live-context';
 import { LivePill } from '../features/live/LiveIndicator';
 import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
@@ -41,6 +42,7 @@ import { useDocumentTitle } from '../lib/document-title';
 
 /** The URL parameter that holds the alert shown in the side panel. */
 const PANEL_PARAM = 'alert';
+const LINK = 'text-link underline decoration-transparent underline-offset-3 hover:decoration-link';
 
 /**
  * Alerts (direction D): the filters in one toolbar, alerts by hour and the table; choosing
@@ -299,7 +301,16 @@ export default function AlertsPage() {
             {alerts.length === 0 ? (
               <EmptyState
                 title={t('alerts.empty.title')}
-                description={t('alerts.empty.description')}
+                description={t(
+                  filters.text.ip ? 'alerts.empty.address' : 'alerts.empty.description',
+                )}
+                action={
+                  filters.text.ip ? (
+                    <Link to={eventsNaming(filters.text.ip)} className={LINK}>
+                      {t('alerts.empty.inEvents', { ip: filters.text.ip })}
+                    </Link>
+                  ) : undefined
+                }
               />
             ) : (
               <>

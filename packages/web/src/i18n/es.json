@@ -1183,7 +1183,9 @@
     },
     "empty": {
       "title": "Sin alertas",
-      "description": "Ninguna alerta coincide con estos filtros en este periodo."
+      "description": "Ninguna alerta coincide con estos filtros en este periodo.",
+      "inEvents": "Buscar {{ip}} en los eventos",
+      "address": "Ninguna alerta la nombra en este periodo. Puede estar en los eventos aunque ninguna regla haya avisado."
     },
     "loading": "Cargando alertas…",
     "byHour": {
@@ -1203,6 +1205,7 @@
       "noDescription": "La regla no tiene descripción.",
       "host": "Host",
       "user": "Usuario",
+      "address": "Dirección",
       "when": "Cuándo",
       "count": "Veces",
       "attack": "ATT&CK",
@@ -1233,7 +1236,12 @@
     "entities": {
       "ips": "Direcciones IP",
       "users": "Usuarios",
-      "searchEvents": "Buscar eventos con este valor"
+      "searchEvents": "Buscar eventos con este valor",
+      "roles": {
+        "destination": "el equipo se conectó a ella, puerto {{port}}",
+        "destinationAnywhere": "el equipo se conectó a ella",
+        "command": "está en un comando"
+      }
     },
     "attack": "MITRE ATT&CK",
     "noTechniques": "La regla no está mapeada a ninguna técnica.",
@@ -1861,9 +1869,9 @@
     "sections": {
       "whatItDetects": "Qué detecta",
       "whyItMatters": "Por qué importa",
-      "triageSteps": "Pasos de clasificación",
+      "triageSteps": "Para averiguar qué pasó",
       "falsePositives": "Falsos positivos",
-      "responseSteps": "Pasos de respuesta",
+      "responseSteps": "Para ponerle fin",
       "severityRationale": "Por qué este nivel"
     },
     "attribution": {
@@ -1978,6 +1986,8 @@
       "ingestedAt": "Ingerido el",
       "category": "Categoría",
       "srcPort": "Puerto de origen",
+      "dstIp": "IP de destino",
+      "dstPort": "Puerto de destino",
       "logsources": "Fuentes de log",
       "id": "Id del evento",
       "raw": "Mensaje original",
@@ -3103,11 +3113,63 @@
       "networkConnection_other": "{{count}} conexiones de red",
       "fileCreate_one": "Archivo creado",
       "fileCreate_other": "{{count}} archivos creados",
+      "otherAccount_one": "Uso de la contraseña de otra cuenta",
+      "otherAccount_other": "{{count}} usos de la contraseña de otra cuenta",
+      "userDeleted_one": "Cuenta borrada",
+      "userDeleted_other": "{{count}} cuentas borradas",
+      "userDisabled_one": "Cuenta desactivada",
+      "userDisabled_other": "{{count}} cuentas desactivadas",
+      "userLocked_one": "Cuenta bloqueada por fallar la contraseña",
+      "userLocked_other": "{{count}} cuentas bloqueadas por fallar la contraseña",
+      "removedFromGroup_one": "Cuenta quitada de un grupo",
+      "removedFromGroup_other": "{{count}} cuentas quitadas de grupos",
+      "roleAdded_one": "Rol de administrador dado a una cuenta",
+      "roleAdded_other": "{{count}} roles de administrador dados",
+      "mfaRemoved_one": "Segundo factor quitado a una cuenta",
+      "mfaRemoved_other": "{{count}} veces se quitó el segundo factor a una cuenta",
+      "inboxRule_one": "Regla de bandeja de entrada creada o cambiada",
+      "inboxRule_other": "{{count}} reglas de bandeja de entrada creadas o cambiadas",
+      "mailboxChanged_one": "Buzón cambiado",
+      "mailboxChanged_other": "{{count}} cambios en buzones",
+      "processAccess_one": "Un programa abrió la memoria de otro",
+      "processAccess_other": "{{count}} veces un programa abrió la memoria de otro",
+      "remoteThread_one": "Un programa metió código en otro",
+      "remoteThread_other": "{{count}} veces un programa metió código en otro",
+      "imageLoad_one": "Un programa cargó una biblioteca",
+      "imageLoad_other": "{{count}} bibliotecas cargadas por programas",
+      "driverLoad_one": "Controlador cargado",
+      "driverLoad_other": "{{count}} controladores cargados",
+      "scriptBlock_one": "PowerShell ejecutó código",
+      "scriptBlock_other": "{{count}} bloques de código ejecutados por PowerShell",
+      "firewallTraffic_one": "Conexión vista por el firewall",
+      "firewallTraffic_other": "{{count}} conexiones vistas por el firewall",
+      "dnsQuery_one": "Consulta de un nombre de Internet",
+      "dnsQuery_other": "{{count}} consultas de nombres de Internet",
+      "fileDelete_one": "Archivo borrado",
+      "fileDelete_other": "{{count}} archivos borrados",
+      "registryChange_one": "Registro de Windows cambiado",
+      "registryChange_other": "{{count}} cambios en el registro de Windows",
+      "serviceInstalled_one": "Servicio instalado",
+      "serviceInstalled_other": "{{count}} servicios instalados",
+      "taskCreated_one": "Tarea programada creada o cambiada",
+      "taskCreated_other": "{{count}} tareas programadas creadas o cambiadas",
+      "logCleared_one": "Registro de seguridad borrado",
+      "logCleared_other": "{{count}} veces se borró el registro de seguridad",
+      "auditPolicy_one": "Cambio en lo que Windows registra",
+      "auditPolicy_other": "{{count}} cambios en lo que Windows registra",
       "other_one": "Evento ({{action}})",
       "other_other": "{{count}} eventos ({{action}})"
     },
     "forUsers_one": "para {{count}} usuario",
-    "forUsers_other": "para {{count}} usuarios"
+    "forUsers_other": "para {{count}} usuarios",
+    "said": {
+      "started": "{{by}} inició {{program}}",
+      "startedAlone": "Se inició {{program}}",
+      "connected": "{{by}} se conectó a {{address}}, puerto {{port}}",
+      "connectedAnywhere": "{{by}} se conectó a {{address}}",
+      "created": "{{by}} creó el archivo {{file}}",
+      "asked": "{{by}} preguntó por {{name}}"
+    }
   },
   "tabTitles": {
     "alert": "Alerta",

@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Globe,
   Monitor,
   User,
   Activity,
@@ -32,6 +33,7 @@ import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { isLanguage } from '../../i18n';
 import { useCan } from '../auth/hooks';
+import { entityPath } from '../entities/links';
 import { eventExcerpt } from '../events/gist';
 import { AlertSummary } from './AlertSummary';
 import { OnThisHost } from './OnThisHost';
@@ -94,6 +96,8 @@ export function AlertSidePanel({
   const lastEvent = detail.data?.events.at(-1);
   const why = detail.data?.why;
   const user = alert.entities.users[0];
+  // Those of others go first (ARCHITECTURE §7).
+  const address = alert.entities.ips[0];
   const technique = alert.techniques[0];
   const techniqueName = technique ? index.data?.technique(technique)?.name : undefined;
   const tactics = alert.tactics.map((tactic) => index.data?.tactic(tactic)?.name ?? tactic);
@@ -146,13 +150,18 @@ export function AlertSidePanel({
           {detail.data === undefined && detail.isPending ? (
             <SkeletonLines lines={2} className="mt-1.5" />
           ) : (
-            <AlertSummary alert={alert} description={description} className="mt-1" />
+            <AlertSummary
+              alert={alert}
+              events={detail.data?.events ?? []}
+              description={description}
+              className="mt-1"
+            />
           )}
           <dl className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
             <Fact icon={Monitor} term={t('alerts.panel.host')}>
               {alert.host ? (
                 <Link
-                  to={`/hosts`}
+                  to={entityPath('host', alert.host)}
                   className="font-mono text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
                 >
                   {alert.host}
@@ -163,6 +172,18 @@ export function AlertSidePanel({
             </Fact>
             <Fact icon={User} term={t('alerts.panel.user')}>
               {user ? <span className="font-mono">{user}</span> : <None />}
+            </Fact>
+            <Fact icon={Globe} term={t('alerts.panel.address')}>
+              {address ? (
+                <Link
+                  to={entityPath('address', address)}
+                  className="font-mono [overflow-wrap:anywhere] text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+                >
+                  {address}
+                </Link>
+              ) : (
+                <None feminine />
+              )}
             </Fact>
             <Fact icon={Clock} term={t('alerts.panel.when')}>
               <time dateTime={alert.lastSeen} className="font-mono">

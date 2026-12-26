@@ -33,7 +33,7 @@ import { Panel } from '../components/ui/Panel';
 import { LoadingRegion, Skeleton, SkeletonLines, SkeletonText } from '../components/ui/Skeleton';
 import { EmptyState, ErrorState, RefreshFailed } from '../components/ui/States';
 import { AlertSummary } from '../features/alerts/AlertSummary';
-import { userDomains } from '../features/alerts/entities';
+import { addressRole, userDomains } from '../features/alerts/entities';
 import { MonitorNext, MonitorPanel } from '../features/alerts/MonitorPanel';
 import { OnThisHost } from '../features/alerts/OnThisHost';
 import { RulePanel } from '../features/alerts/RulePanel';
@@ -324,6 +324,13 @@ function WhatHappened({
   const format = useFormat();
   const titleId = useId();
   const domains = userDomains(events);
+  const roleOf = (address: string) => {
+    const role = addressRole(address, events);
+    if (role?.kind !== 'destination') return role && t('alertDetail.entities.roles.command');
+    return role.port === null
+      ? t('alertDetail.entities.roles.destinationAnywhere')
+      : t('alertDetail.entities.roles.destination', { port: role.port });
+  };
   const hosts = [...new Set([alert.host, ...alert.entities.hosts].filter((h) => h !== null))];
   const span = Date.parse(alert.lastSeen) - Date.parse(alert.firstSeen);
   return (
@@ -333,7 +340,9 @@ function WhatHappened({
       </h2>
       <AlertSummary
         alert={alert}
+        events={events}
         description={description}
+        matters
         className="mt-1 max-w-prose text-lead"
       />
       <dl className={FACTS}>
@@ -341,7 +350,7 @@ function WhatHappened({
           <NamesOf kind="host" names={hosts} about={about} />
         </Fact>
         <Fact icon={Globe} term={t('alertDetail.entities.ips')}>
-          <NamesOf kind="address" names={alert.entities.ips} about={about} />
+          <NamesOf kind="address" names={alert.entities.ips} about={about} says={roleOf} />
           <CountryCredit source={countries} className="mt-1" />
         </Fact>
         <Fact icon={User} term={t('alertDetail.entities.users')}>
@@ -454,7 +463,7 @@ const COLUMNS =
 const FIVE_ROWS = 'xl:grid-rows-[repeat(4,auto)_1fr]';
 const SIX_ROWS = 'xl:grid-rows-[repeat(5,auto)_1fr]';
 const BESIDE = 'xl:col-start-2! xl:row-start-1 xl:row-end-[-1]';
-const ALREADY_SAID = ['summary'] as const;
+const ALREADY_SAID = ['summary', 'whyItMatters'] as const;
 const PANEL = 'rounded-panel border border-line bg-raised px-4 py-4';
 const FRAME = 'answer-frame px-4 py-4 sm:px-5 sm:py-5';
 
