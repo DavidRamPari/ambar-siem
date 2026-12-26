@@ -9,6 +9,7 @@ What a month of events costs in disk, how fast Ámbar takes them in and how long
 | [Each value once](#each-value-once-s19b) (S19b) | 1.19 GB | 37 GB | 0.51 s |
 | [Searching events](#searching-events-s20) (S20) | 1.23 GB | 38 GB | 0.46 s |
 | [Smaller events](#smaller-events-s20b) (S20b) | 0.95 GB | 29 GB | 0.44 s |
+| [Days counted once](#days-counted-once-s53) (S53) | 0.95 GB | 29 GB | 0.08 s |
 
 The second column is worked out from the first. The rows are loads of the same thirty days on the same day, so the first differs a little from the tables of S18 below.
 
@@ -18,7 +19,7 @@ The second column is worked out from the first. The rows are loads of the same t
 
 - **Disk.** A million events take 0.95 GB once their day has ended, three quarters of it rows and one quarter indexes. The day in course takes a tenth more.
 - **Ingest.** Between 8,000 and 8,600 events per second with everything included, as fast with two million events stored as with none. Seven tenths of that time go to storing them, and most of it to writing down their words.
-- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs, and under a tenth of a second in [ninety days of 35 hosts](#ninety-days-of-35-hosts-s18) that do not fit in memory. A part of a word, which no index helps, takes half a second for each day. The Overview and Hosts take longer because they count every event of their range: 0.44 s for 30 days of seven hosts.
+- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs, and under a tenth of a second in [ninety days of 35 hosts](#ninety-days-of-35-hosts-s18) that do not fit in memory. A part of a word, which no index helps, takes half a second for each day. The Overview of 30 days of seven hosts takes 0.08 s, because the days that ended are counted once.
 - **Archive.** With one, the days that leave the database take a tenth of that in files. A day of 35 hosts comes back in 40 seconds.
 - **The disk runs out long before the speed.** An organization of 35 hosts like the demo's writes about 345,000 events a day, four a second, and the server takes that whole day in under a minute.
 
@@ -590,14 +591,26 @@ The disk of 35 hosts was [measured](#ninety-days-of-35-hosts-s18), and the rest 
 
 - **Up to a hundred hosts, 2 cores, 4 GB of memory and an SSD.** Ninety days of 35 hosts were searched with less than that.
 - **For more, 4 cores and 8 GB, and 16 GB for a thousand.** It is not for those who send, who fit in one core. It is for whoever searches: what they ask about most is the last day, which with a thousand hosts is 9 GB, and what is in memory answers at once.
-- **What takes long is to count a month.** The Overview of the last thirty days goes over each of their events. It takes 4 seconds with 35 hosts, so some 11 with a hundred. The other pages, and a search for anything that an index knows, take the same with many hosts as with few.
+- **What takes long is to count what a search finds in a month.** The chart over `outcome:success` for thirty days, which nearly every event says, took 12 seconds with 35 hosts. The Overview adds up [days that are counted already](#days-counted-once-s53). The other pages, and a search for anything that an index knows, take the same with many hosts as with few.
 - **One server is enough**, and one process of it.
+
+## Days counted once (S53)
+
+A day that ended does not change, so what the Overview says of it is counted once, two hours after it ends ([ARCHITECTURE.md](ARCHITECTURE.md#823-what-the-events-of-a-day-add-up-to-s53-migration-032) §8.23). It reads only the events of today and of the part of the first day that is in its range. The same thirty days of seven hosts, 2,074,697 events, with the counts and without them, the median of seven times:
+
+| Overview | Reading the events | With the days counted |
+| --- | ---: | ---: |
+| Last 24 hours | 29 ms | 30 ms |
+| Last 7 days | 131 ms | 40 ms |
+| Last 30 days | 450 ms | 83 ms |
+
+Counting a day of 69,000 events takes 44 ms. The counts of the thirty take 7 MB, a three-hundredth of the events, and nearly all of it is the list of their 85,000 addresses. With 35 hosts there are five times as many, so the four seconds of the [laptop](#ninety-days-of-35-hosts-s18) should be less than one. That was not measured again there.
 
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
 - **Disk.** Under 1 GB per million events, indexes included. It was 1.66 GB when this was written and is 0.95 since S20b.
-- **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. On a laptop with 3 GB of memory for them, every page of events and everything about the last 24 hours and the last 7 days is, but for a part of a word (2.5 s). What counts thirty days is not: 1.3 s for the chart, 4 for the Overview and 12.5 for the chart of what nearly every event says. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is met for all that an index knows.
+- **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. On a laptop with 3 GB of memory for them, every page of events and everything about the last 24 hours and the last 7 days is, but for a part of a word (2.5 s). What counts thirty days was not: 1.3 s for the chart of the events, 4 for the Overview, which [adds up counted days](#days-counted-once-s53) since S53, and 12.5 for the chart of what nearly every event says. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is met for all that an index knows.
 - **Retention.** A day removed in under a second while events keep arriving, and its disk given back. Met by S19.
 - **Ingest.** It was to be no slower than in S18, and it is not: side by side, the server takes in an eighth fewer events a second than before the search language. It is two thousand times what 35 hosts write, so an event found by anything it says is worth more (S20b-05).
 
