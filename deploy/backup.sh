@@ -139,18 +139,28 @@ take() {
 
   sums "$partial" >"$partial/files.sha256" || die folder "cannot read what was written"
   share_again "$partial"
-  sync "$FOLDER" 2>/dev/null || sync
+  # All that it has, and then its name: after a power cut there is a whole copy or none.
+  on_disk
   mv "$partial" "$FOLDER/copies/$1" || die folder "cannot write in the folder of the copies"
+  on_disk
 }
+
+# What was written in the folder is on its disk, and not only in the memory of the machine. With
+# the name of a folder alone, `sync` keeps the names that are in it and nothing of what they have.
+on_disk() { sync --file-system "$FOLDER" 2>/dev/null || sync; }
 
 # What pg_dump could not do may be to write.
 not_dumped() {
-  dd if=/dev/zero of="$FOLDER/.room" bs=1M count=1 2>/dev/null || {
-    rm -f "$FOLDER/.room"
-    die folder "there is no room in the folder of the copies"
-  }
-  rm -f "$FOLDER/.room"
+  has_room || die folder "there is no room in the folder of the copies"
   die dump "$1"
+}
+
+# Whether a megabyte still fits in the folder of the copies.
+has_room() {
+  local fits=0
+  dd if=/dev/zero of="$FOLDER/.room" bs=1M count=1 2>/dev/null || fits=1
+  rm -f "$FOLDER/.room"
+  return "$fits"
 }
 
 # A day whose file was damaged was written again, and has the same for the copies that had it. A
@@ -212,7 +222,7 @@ as_postgres() { if [ "$(id -u)" = 0 ]; then setpriv --reuid=postgres --regid=pos
 # for that and goes away. With it come the days of events that this copy wrote, and one of the
 # others, another each night. The same steps bring back a copy when it is needed.
 try() {
-  local copy=$FOLDER/copies/$1 others count status=0
+  local copy=$FOLDER/copies/$1 others status=0
   whole "$copy" || {
     # The next copy writes that day again, if the database still has it.
     while read -r others; do mv "$FOLDER/$others" "$FOLDER/$others.damaged" 2>/dev/null || true; done \
@@ -225,10 +235,7 @@ try() {
   { mkdir -p "$TRIAL" && chmod 711 "$TRIAL" && mkdir "$TRIAL/work"; } || die trial "cannot write in $TRIAL"
   cat "$copy/.new" 2>/dev/null >"$TRIAL/work/days" || true
   others=$(grep -vxF -f "$TRIAL/work/days" "$copy/events" || true)
-  if [ -n "$others" ]; then
-    count=$(wc -l <<<"$others")
-    sed -n "$(($(date +%s) / 86400 % count + 1))p" <<<"$others" >>"$TRIAL/work/days"
-  fi
+  [ -z "$others" ] || other <<<"$others" >>"$TRIAL/work/days"
   # From here on, the database of Ámbar is another one.
   export PGHOST=$TRIAL/work/socket PGPORT=5432 PGUSER=trial
   unset PGPASSWORD
@@ -246,6 +253,15 @@ try() {
   [ "$status" = 0 ] || die trial "the copy could not be brought back"
 }
 whole() { (cd "$1" && sha256sum --check --quiet files.sha256) >&2; }
+# other: of the days that a copy did not write, one in each line and the oldest first, the one in
+# the middle. Each night the oldest leaves and another one comes in, so each day is there once
+# while it is kept. Chosen by the number of the night, which moves as the days do, half of them
+# never came back when there was an even number of them.
+other() {
+  local days
+  days=$(cat)
+  sed -n "$(($(wc -l <<<"$days") / 2 + 1))p" <<<"$days"
+}
 stop_trial() {
   if [ -f "$TRIAL/work/data/postmaster.pid" ]; then
     as_postgres pg_ctl --pgdata="$TRIAL/work/data" --mode=immediate --wait --silent stop >/dev/null 2>&1 || true
@@ -260,8 +276,15 @@ stop_trial() {
 is_the_folder() {
   local last
   last=$(tell "SELECT name FROM backups WHERE problem IS NULL AND folder = :'folder' ORDER BY started_at DESC LIMIT 1" || true)
-  [ -z "$last" ] || [ -d "$FOLDER/copies/$last" ] ||
-    die moved "the last copy is not in the folder: is its disk mounted?"
+  [ -n "$last" ] && [ ! -d "$FOLDER/copies/$last" ] || return 0
+  # With others of its copies there, it is the folder, and that one left it some other way: a
+  # database that came from another machine speaks of the copies of that one, and somebody can have
+  # deleted it. To stop here would be to stop for ever, with no copy at all.
+  if [ -n "$(find "$FOLDER/copies" -mindepth 1 -maxdepth 1 -type d -name '2*Z' 2>/dev/null | head -n 1)" ]; then
+    log "the last copy that the database knows is $last, which is not in the folder; others are, so it goes on"
+    return 0
+  fi
+  die moved "the last copy is not in the folder: is its disk mounted?"
 }
 
 # tell "query" [psql options]: to the table where the page Health reads, which the version of
@@ -295,6 +318,12 @@ now() {
   bash "$0" take "$name" || {
     status=$?
     problem=$(problem_of "$status" dump)
+    # A step that ended without saying why may have had nowhere to write: with some kilobytes left
+    # what does not fit is a line of text, and not what pg_dump writes.
+    if [ "$status" -lt 10 ] && ! has_room; then
+      log "there is no room in the folder of the copies"
+      problem=folder
+    fi
   }
   if [ "$status" = 0 ]; then
     log "bringing it back to see that it is good"
@@ -316,6 +345,8 @@ now() {
     # It stays for whoever wants to look at it, with a name that nobody brings back by mistake.
     [ ! -d "$copy" ] || mv "$copy" "$copy-$problem"
     rm -rf "$FOLDER/copies/.partial" "$FOLDER/events/.partial" 2>/dev/null || true
+    # Its good name does not come back with a power cut either.
+    on_disk
   fi
   tell "INSERT INTO backups (name, folder, started_at, finished_at, problem, bytes, events, days, tried_days)
       VALUES (:'name', :'folder', :'started', now(), nullif(:'problem', ''), :'bytes', :'events', :'days', :'tried')" \
@@ -372,7 +403,27 @@ restore() {
   cp "$copy/events" "${TMPDIR:-/tmp}/ambar-days"
   bring "$copy" "${TMPDIR:-/tmp}/ambar-days"
   sql "ANALYZE"
+  came_from "$1" || log "the database was not told which copy it came from"
   log "every table has what it had"
+}
+
+# A database does not know of the copy that it comes from, whose row was written after it was read.
+# The last one that it knows is the one before, which may have left the folder since: that is what
+# a disk that is not mounted looks like, and no other copy would be taken (is_the_folder).
+#
+# came_from <copy>
+came_from() {
+  local copy=$FOLDER/copies/$1 started
+  # One that was not good has another name, and whoever brings it back knows that.
+  [[ $1 =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || return 0
+  started="${1:0:4}-${1:4:2}-${1:6:2}T${1:9:2}:${1:11:2}:${1:13:2}Z"
+  tell "INSERT INTO backups (name, folder, started_at, finished_at, problem, bytes, events, days, tried_days)
+      VALUES (:'name', :'folder', :'started', :'started', NULL, :'bytes', :'events', :'days', :'days')
+      ON CONFLICT (name) DO NOTHING" \
+    --set=name="$1" --set=started="$started" \
+    --set=bytes="$(du -sk "$FOLDER" 2>/dev/null | awk '{ print $1 * 1024 }' || echo 0)" \
+    --set=events="$(awk -F'\t' '$1 ~ /^events_([0-9]+|other)$/ { n += $2 } END { print n + 0 }' "$copy/counts.tsv")" \
+    --set=days="$(wc -l <"$copy/events")"
 }
 
 daily() {
@@ -391,8 +442,8 @@ daily() {
     wait "$child" || true
   fi
   while :; do
-    at=$(date -d "today $TIME" +%s)
-    [ "$at" -gt "$(date +%s)" ] || at=$(date -d "tomorrow $TIME" +%s)
+    at=$(time_of today)
+    [ "$at" -gt "$(date +%s)" ] || at=$(time_of tomorrow)
     sleep "$((at - $(date +%s)))" &
     child=$!
     wait "$child" || true
@@ -402,13 +453,23 @@ daily() {
   done
 }
 
+# time_of today|tomorrow: the moment of the copy of that day. On the night that the clocks go
+# forward its hour may not be there, and `date` ends with an error: this script ended with it, and
+# its container started again and again until that day was over. Counted from noon, which every
+# day has, the copy of that night is an hour away from its time.
+time_of() {
+  date -d "$1 $TIME" +%s 2>/dev/null && return
+  echo "$(($(date -d "$1 12:00" +%s) + (10#${TIME%:*} - 12) * 3600 + 10#${TIME#*:} * 60))"
+}
+
 # For whoever finds the folder some day.
 explain() {
   cat >"$FOLDER/README.txt" <<'TEXT'
 Copies of Ámbar (https://github.com/DavidRamPari/ambar-siem).
 
-They have every event, every account and every secret of the installation. Whoever can read
-this folder can read all of it.
+They have all that the database had: its events, every account and every secret of the
+installation. Whoever can read this folder can read all of it. The days of events that had left
+the database for the archive (EVENT_ARCHIVE_DIR) are in that other folder, and not here.
 
 To bring the last one back, in a machine with Docker and the same version of Ámbar or a newer one:
 
@@ -419,9 +480,11 @@ pg_restore of PostgreSQL 16.
 
 ----
 
-Copias de Ámbar. Tienen todos los eventos, las cuentas y los secretos de la instalación: quien
-puede leer esta carpeta puede leerlo todo. Para traer la última, en una máquina con Docker y la
-misma versión de Ámbar o una más nueva:
+Copias de Ámbar. Tienen todo lo que tenía la base de datos: sus eventos, las cuentas y los
+secretos de la instalación. Quien puede leer esta carpeta puede leerlo todo. Los días de eventos
+que habían salido de la base de datos hacia el archivo (EVENT_ARCHIVE_DIR) están en esa otra
+carpeta, y no aquí. Para traer la última, en una máquina con Docker y la misma versión de Ámbar o
+una más nueva:
 
   sudo ./deploy/ambar restore <esta carpeta>
 TEXT
@@ -437,6 +500,7 @@ case ${1:-} in
   try) try "$2" ;;
   bring) bring "$2" "$3" ;;
   forget) forget "$2" ;;
+  other) other ;;
   *)
     sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2

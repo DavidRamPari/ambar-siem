@@ -7,6 +7,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import {
   chmod,
+  chown,
   cp,
   mkdir,
   mkdtemp,
@@ -31,7 +32,7 @@ import { TEST_AUTHORITY, TEST_AUTHORITY_FINGERPRINT } from '../helpers/certifica
 const FAKE_DOCKER = `#!/bin/bash
 printf '%s\\n' "$*" >> "$FAKE/calls"
 case "$*" in
-  *' up --detach '*) echo "$PROXY_CONFIGURATION" >> "$FAKE/proxies" ;;
+  *' up --detach '*) echo "$PROXY_CONFIGURATION" >> "$FAKE/proxies"; : > "$FAKE/database"; rm -f "$FAKE/stopped" ;;
   'info --format'*) echo "$FAKE" ;;
   'volume inspect ambar_database') [ -e "$FAKE/database" ] ;;
   *' exec -T proxy cat '*) cat "$FAKE/root.crt" ;;
@@ -42,7 +43,7 @@ case "$*" in
   *' run --rm --no-deps -T backup now') [ ! -e "$FAKE/bad-copy" ] ;;
   *' run --rm --no-deps -T backup restore '*) echo "$BACKUP_DIR" > "$FAKE/restored-from"; [ ! -e "$FAKE/bad-copy" ] ;;
   *' exec -T backup bash /ambar/backup.sh last') cat "$FAKE/last" ;;
-  *' exec -T postgres psql '*) cat "$FAKE/migration" ;;
+  *' exec -T postgres psql '*) [ ! -e "$FAKE/stopped" ] && cat "$FAKE/migration" ;;
   *' run --rm --no-deps -T proxy tar '*) cat > "$FAKE/given" ;;
 esac
 `;
@@ -50,6 +51,14 @@ const FAKE_CURL = `#!/bin/bash
 printf 'curl %s\\n' "$*" >> "$FAKE/calls"
 cat "$FAKE/answer"
 exit "$(cat "$FAKE/status" 2>/dev/null || echo 0)"
+`;
+/** Who runs it: root unless the test says another one. */
+const FAKE_ID = `#!/bin/bash
+if [ "$*" = -u ]; then cat "$FAKE/uid" 2>/dev/null || echo 0; else PATH=\${PATH#*:} exec id "$@"; fi
+`;
+/** Only root gives a file to somebody else, and a test is not root everywhere. */
+const FAKE_CHOWN = `#!/bin/bash
+printf 'chown %s\\n' "$*" >> "$FAKE/calls"
 `;
 const KEY = '-----BEGIN PRIVATE KEY-----\nbm90IGEga2V5\n-----END PRIVATE KEY-----\n';
 
@@ -59,6 +68,8 @@ const composeSchema = z.object({
     z.object({
       ports: z.array(z.string()).optional(),
       environment: z.record(z.string(), z.string()).optional(),
+      cap_drop: z.array(z.string()).optional(),
+      cap_add: z.array(z.string()).optional(),
     }),
   ),
   networks: z.record(z.string(), z.object({ internal: z.boolean().optional() }).nullable()),
@@ -104,6 +115,8 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     await cp(join(folder, 'deploy', 'caddy'), fake, { recursive: true });
     await write('docker', FAKE_DOCKER, 0o755);
     await write('curl', FAKE_CURL, 0o755);
+    await write('id', FAKE_ID, 0o755);
+    await write('chown', FAKE_CHOWN, 0o755);
     await write('calls', '');
     await write('nobody', '');
     await write('root.crt', TEST_AUTHORITY);
@@ -136,6 +149,11 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   }
   const install = (...args: string[]) =>
     ambar(['install', '--host', 'siem.lan', '--port', port, '--copies', copies(), ...args]);
+  /** As `compose down --volumes` and deleting its settings: nothing of it is left. */
+  const uninstall = async () => {
+    await rm(join(folder, 'deploy', '.env'));
+    await rm(join(fake, 'database'));
+  };
   const copies = () => join(folder, 'copies of ambar');
   const calls = async () => (await readFile(join(fake, 'calls'), 'utf8')).trim().split('\n');
   async function settings(): Promise<Record<string, string>> {
@@ -235,7 +253,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   it('makes other secrets each time', async () => {
     await install();
     const first = await settings();
-    await rm(join(folder, 'deploy', '.env'));
+    await uninstall();
     await install();
     const second = await settings();
     for (const name of [
@@ -324,9 +342,73 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     // It was given, and not taken from the proxy.
     expect((await calls()).some((call) => call.includes('proxy cat'))).toBe(false);
 
-    await rm(join(folder, 'deploy', '.env'));
+    await uninstall();
     await install(...files);
     expect((await settings())['HTTPS_CA_FILE']).toBe('');
+  });
+
+  it('gives the proxy, which is what the network reaches, no way to read the files of others', async () => {
+    // With DAC_READ_SEARCH Docker lets a container open a file by its number in the disk, whatever
+    // folder of it the container was given: with the folder of the certificate alone, a program
+    // with the capabilities of the proxy read deploy/.env and /etc/shadow of the machine.
+    const { services } = composeSchema.parse(
+      parseYaml(await readFile(join(repoRoot, 'deploy', 'compose.yml'), 'utf8'), { merge: true }),
+    );
+    expect(services['proxy']).toMatchObject({ cap_drop: ['ALL'], cap_add: ['NET_BIND_SERVICE'] });
+    for (const [name, { cap_add: added = [] }] of Object.entries(services)) {
+      expect(added, name).not.toContain('DAC_READ_SEARCH');
+      expect(added, name).not.toContain('SYS_ADMIN');
+    }
+  });
+
+  describe('the key of a certificate of the organization', () => {
+    const files = async () => [
+      '--certificate-file',
+      await write('its.crt', TEST_AUTHORITY),
+      '--key-file',
+      await write('its.key', KEY),
+    ];
+    /** As when somebody who is not root installed it: the files are theirs. */
+    const notOfRoot = async () => {
+      if (process.getuid?.() !== 0) return;
+      for (const path of ['certificate', 'certificate/key.pem', 'certificate/certificate.pem']) {
+        await chown(join(folder, 'deploy', path), 1000, 1000);
+      }
+    };
+    const given = async () => (await calls()).filter((call) => call.startsWith('chown '));
+
+    it('is left to root, who reads it in the proxy without a capability for it', async () => {
+      expect((await install(...(await files()))).code).toBe(0);
+      await notOfRoot();
+      await write('calls', '');
+      expect((await ambar(['apply'])).code).toBe(0);
+      expect(await given()).toEqual([`chown -R 0:0 ${join(folder, 'deploy', 'certificate')}`]);
+      const done = await calls();
+      expect(done.findIndex((call) => call.startsWith('chown '))).toBeLessThan(
+        done.findIndex((call) => call.includes(' up --detach ')),
+      );
+    });
+
+    it('is not put in its place by somebody who is not root, who could not leave it to root', async () => {
+      await write('uid', '1000\n');
+      const { code, out } = await install(...(await files()));
+      expect(code).toBe(1);
+      expect(out).toContain('run it with sudo');
+      expect(await exists('.env')).toBe(false);
+      expect(await exists('certificate/key.pem')).toBe(false);
+
+      // One that was installed so before, when the proxy could read what was not its own.
+      await write('uid', '0\n');
+      await install(...(await files()));
+      await notOfRoot();
+      await write('uid', '1000\n');
+      await write('calls', '');
+      const applied = await ambar(['apply']);
+      expect(applied.code).toBe(1);
+      expect(applied.out).toContain('sudo ./deploy/ambar apply');
+      expect((await calls()).filter((call) => / (build|up) /.test(call))).toEqual([]);
+      expect(await given()).toEqual([]);
+    });
   });
 
   it.each([
@@ -438,7 +520,11 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
 
   describe('the copies', () => {
     /** A folder with a copy of an installation, which had other secrets. */
-    async function copied(name = '20261224T080000Z', migration = lastMigration): Promise<string> {
+    async function copied(
+      name = '20261224T080000Z',
+      migration = lastMigration,
+      more = '',
+    ): Promise<string> {
       const from = join(folder, 'usb');
       const copy = join(from, 'copies', name);
       const was = join(folder, 'was');
@@ -446,7 +532,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       await mkdir(join(was, 'certificate'), { recursive: true });
       await mkdir(join(was, 'caddy'), { recursive: true });
       await mkdir(copy, { recursive: true });
-      const text = `AMBAR_HOST=old.lan\nHTTPS_PORT=${port}\nCERTIFICATE=own-authority\nBACKUP_DIR=/of/before\nDATABASE_PASSWORD=of-before\nSESSION_SECRET=of-the-copy\n`;
+      const text = `AMBAR_HOST=old.lan\nHTTPS_PORT=${port}\nCERTIFICATE=own-authority\nBACKUP_DIR=/of/before\nDATABASE_PASSWORD=of-before\nSESSION_SECRET=of-the-copy\n${more}`;
       await writeFile(join(was, '.env'), text);
       await writeFile(join(was, 'authority', 'ca.crt'), TEST_AUTHORITY);
       await writeFile(join(was, 'caddy', 'root.key'), 'its key');
@@ -454,10 +540,19 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
         execFileSync('tar', ['-cf', join(copy, file), '-C', was, ...what]);
       tar('settings.tar', '.env', 'authority/ca.crt');
       tar('certificates.tar', 'caddy');
-      await writeFile(join(copy, 'files.sha256'), '');
       await writeFile(join(copy, 'migration'), `${migration}\n`);
+      summed(copy);
       return from;
     }
+    /** Writes down what the files of a copy are, as whoever takes it does, or whoever changes it. */
+    const summed = (copy: string) =>
+      execFileSync(
+        'sh',
+        ['-c', 'sha256sum settings.tar certificates.tar migration >files.sha256'],
+        {
+          cwd: copy,
+        },
+      );
     /** What was done with the containers, in its order. */
     const steps = async () =>
       (await calls()).flatMap((call) => {
@@ -503,6 +598,38 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect((await steps()).at(-1)).toMatch(/^up /);
     });
 
+    it('takes one before the change also when Ámbar was stopped to put the new version', async () => {
+      await install();
+      // "Stop it, bring the new version, start it." A database that is stopped does not say which
+      // changes it has, and that was taken for a new installation: no copy, and not a word.
+      await ambar(['compose', 'stop']);
+      await write('stopped', '');
+      await write('migration', '010_events-by-day\n');
+      const { out, code } = await ambar(['apply']);
+      expect(out).toContain('This version changes the database, so a copy goes first.');
+      expect(code).toBe(0);
+      expect((await steps()).slice(-4)).toEqual([
+        'up postgres',
+        'build',
+        'run backup now',
+        'up --wait-timeout 3600 --remove-orphans',
+      ]);
+    });
+
+    it('does not start a version of before on a database that a newer one changed', async () => {
+      await install();
+      const before = (await steps()).length;
+      // After `git checkout` of an older version, `apply` and not `restore`.
+      await write('migration', '999_of-the-future\n');
+      const { out, code } = await ambar(['apply']);
+      expect(code).toBe(1);
+      expect(out).toContain('was changed by a newer version of Ámbar');
+      expect(out).toContain('999_of-the-future');
+      expect(out).toContain('./deploy/ambar restore');
+      // What runs, which is the newer one, is left as it is.
+      expect((await steps()).slice(before)).toEqual([]);
+    });
+
     it('does not mix those of two installations', async () => {
       const from = await copied();
       const { code, out } = await install('--copies', from);
@@ -537,6 +664,20 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       ]);
     });
 
+    it('says that the archive of events is not in the copies, when there was one', async () => {
+      // The copies have what the database had. In another machine the days that had left it are
+      // not there, and until their folder is no other day leaves: the database grows.
+      const archive = 'EVENT_ARCHIVE_DIR=/mnt/archive\n';
+      const { code, out } = await ambar(['restore', await copied(undefined, undefined, archive)]);
+      expect(code).toBe(0);
+      expect(out).toContain('The archive of events is not in the copies.');
+      expect(out).toContain('/mnt/archive, which has to be in this machine too');
+      await uninstall();
+      const without = await ambar(['restore', await copied()]);
+      expect(without.code).toBe(0);
+      expect(without.out).not.toContain('The archive of events');
+    });
+
     it('puts one in the place of what there is only when somebody says so', async () => {
       await install();
       const before = await settings();
@@ -562,6 +703,25 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect(done.indexOf('stop proxy web server backup')).toBeGreaterThan(0);
     });
 
+    it('looks at the files of a copy before it changes anything of this machine', async () => {
+      await install();
+      const before = await settings();
+      const from = await copied();
+      const done = (await steps()).length;
+      // A disk changed one of them. The settings and the certificates of the copy were put here
+      // first, and only then did the container of the copies say that it was not whole.
+      await writeFile(join(from, 'copies', '20261224T080000Z', 'certificates.tar'), 'another');
+      const { code, out } = await ambar(['restore', from, '--replace']);
+      expect(code).toBe(1);
+      expect(out).toContain('certificates.tar: FAILED');
+      expect(out).toContain('is not as it was written, and nothing was changed here');
+      expect(await settings()).toEqual(before);
+      expect(await exists('.env.before-restore')).toBe(false);
+      // Nothing was stopped, and the proxy was given nothing.
+      expect((await steps()).slice(done)).toEqual([]);
+      expect(await exists(join('..', 'fake', 'given'))).toBe(false);
+    });
+
     it('does not start with a database that could not be brought back', async () => {
       const from = await copied();
       await write('bad-copy', '');
@@ -569,6 +729,23 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect(code).toBe(1);
       expect(out).toContain('The database is not whole');
       expect((await steps()).at(-1)).toBe('run backup restore 20261224T080000Z');
+    });
+
+    it('goes back to the last copy that this version can read, and says that there are newer ones', async () => {
+      // To go back to the version of before, the guide says `restore` after the checkout. With a
+      // night in between, the last copy is one that the newer version took.
+      const from = await copied('20261223T080000Z');
+      await copied('20261224T080000Z', '999_of-the-future');
+      const { code, out } = await ambar(['restore', from]);
+      expect(out).toContain('There are newer copies, which a newer version of Ámbar took');
+      expect(out).toContain('Everything is as it was on 2026-12-23 08:00 UTC.');
+      expect(code).toBe(0);
+      expect(await steps()).toContain('run backup restore 20261223T080000Z');
+      // Asked for by its name, the other one is refused, and it says which one can be read.
+      const asked = await ambar(['restore', from, '--copy', '20261224T080000Z']);
+      expect(asked.code).toBe(1);
+      expect(asked.out).toContain('is of a newer version of Ámbar');
+      expect(asked.out).toContain('./deploy/ambar restore --copy 20261223T080000Z');
     });
 
     it.each([['a copy of a newer version', '999_of-the-future', 'is of a newer version of Ámbar']])(
@@ -597,6 +774,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       await symlink('/etc/passwd', join(evil, 'certificate', 'key.pem'));
       const settingsOfCopy = join(from, 'copies', '20261224T080000Z', 'settings.tar');
       execFileSync('tar', ['-P', '-cf', settingsOfCopy, '-C', evil, '.env', odd]);
+      summed(join(from, 'copies', '20261224T080000Z'));
       const { code, out } = await ambar(['restore', from]);
       expect(out).toContain('has something that Ámbar did not put there');
       expect(code).toBe(1);
@@ -613,6 +791,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       const withSettings = async (text: string) => {
         await writeFile(join(was, '.env'), text);
         execFileSync('tar', ['-cf', settingsOfCopy, '-C', was, '.env']);
+        summed(join(from, 'copies', '20261224T080000Z'));
         const { out } = await ambar(['restore', from, '--replace'], 'es_PE.UTF-8');
         return { out, text: await readFile(join(folder, 'deploy', '.env'), 'utf8') };
       };
