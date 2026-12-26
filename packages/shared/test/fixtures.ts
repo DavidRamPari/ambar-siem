@@ -49,6 +49,7 @@ export const validAlert: Alert = {
   entities: { ips: ['203.0.113.45'], users: ['root', 'admin'], hosts: ['bastion-01'] },
   firstSeen: '2026-10-21T03:12:00Z',
   lastSeen: '2026-10-21T03:16:00Z',
+  matchedAt: '2026-10-21T03:16:00Z',
   count: 1,
   author: 'DavidRamPari',
   ruleUrl: null,

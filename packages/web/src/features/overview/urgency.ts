@@ -6,6 +6,6 @@ export function byUrgency(alerts: readonly Alert[]): Alert[] {
   return [...alerts].sort(
     (a, b) =>
       levelWeight(b.level) - levelWeight(a.level) ||
-      Date.parse(b.lastSeen) - Date.parse(a.lastSeen),
+      Date.parse(b.matchedAt) - Date.parse(a.matchedAt),
   );
 }

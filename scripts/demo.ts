@@ -21,6 +21,7 @@ import {
   loadConfig,
   type Config,
 } from '../packages/server/src/config.js';
+import { createPgAlertSink } from '../packages/server/src/db/alert-sink.js';
 import { clearDemo, nameDemoHosts } from '../packages/server/src/db/demo.js';
 import { checkScenarios } from '../packages/server/src/db/ground-truth.js';
 import { runMigrations } from '../packages/server/src/db/migrate.js';
@@ -115,7 +116,8 @@ async function main(argv: string[]): Promise<number> {
 
     const engine = createDetector({ rulesDir: join(repoRoot, 'rules') });
     const rules = createRuleCatalog({ engine, pool });
-    const pipeline = createPipeline({ pool, detector: engine, rules });
+    const alertSink = createPgAlertSink(pool, { asItHappened: true });
+    const pipeline = createPipeline({ pool, detector: engine, rules, alertSink });
     started = performance.now();
     const result = await replayFiles(
       pipeline,

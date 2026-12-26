@@ -39,9 +39,14 @@ export const ALERT_SINK_LOCK_KEY = 0x63656e74696e656cn; // "centinel" in ASCII
 export const MAX_ENTITY_VALUES = 100;
 
 export interface PgAlertSinkOptions {
-  /** Wall clock for `createdAt`/`updatedAt` (record keeping only, never detection). */
+  /** Wall clock for `createdAt`, `updatedAt` and `matchedAt` (never detection). */
   now?: () => Date;
   newId?: () => string;
+  /**
+   * The events are of days in which Ámbar is told to have been there, as the ones of the demo:
+   * their alerts are matched when their last event says.
+   */
+  asItHappened?: boolean;
 }
 
 /** An alert being changed by the current `upsert` call. */
@@ -119,28 +124,28 @@ async function loadOpenAlerts(
 const INSERT_ALERTS = `
 INSERT INTO alerts (
   id, rule_id, rule_title, rule_type, level, status, resolution, note, dedup_key, group_key,
-  host, techniques, tactics, entities, first_seen, last_seen, count, author, rule_url,
-  license, created_at, updated_at
+  host, techniques, tactics, entities, first_seen, last_seen, matched_at, count, author,
+  rule_url, license, created_at, updated_at
 )
 SELECT
   id, rule_id, rule_title, rule_type, level, status, resolution, note, dedup_key, group_key,
-  host, techniques, tactics, entities, first_seen, last_seen, count, author, rule_url,
-  license, created_at, updated_at
+  host, techniques, tactics, entities, first_seen, last_seen, matched_at, count, author,
+  rule_url, license, created_at, updated_at
 FROM jsonb_to_recordset($1::jsonb) AS r(
   id uuid, rule_id text, rule_title text, rule_type text, level text, status text,
   resolution text, note text, dedup_key text, group_key text, host text, techniques text[],
   tactics text[], entities jsonb, first_seen timestamptz, last_seen timestamptz,
-  count integer, author text, rule_url text, license text, created_at timestamptz,
-  updated_at timestamptz
+  matched_at timestamptz, count integer, author text, rule_url text, license text,
+  created_at timestamptz, updated_at timestamptz
 )`;
 
 const UPDATE_ALERTS = `
 UPDATE alerts AS a
    SET count = r.count, first_seen = r.first_seen, last_seen = r.last_seen,
-       entities = r.entities, updated_at = r.updated_at
+       matched_at = r.matched_at, entities = r.entities, updated_at = r.updated_at
   FROM jsonb_to_recordset($1::jsonb) AS r(
-    id uuid, count integer, first_seen timestamptz, last_seen timestamptz, entities jsonb,
-    updated_at timestamptz
+    id uuid, count integer, first_seen timestamptz, last_seen timestamptz,
+    matched_at timestamptz, entities jsonb, updated_at timestamptz
   )
  WHERE a.id = r.id`;
 
@@ -152,6 +157,7 @@ ON CONFLICT DO NOTHING`;
 export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}): AlertSink {
   const now = options.now ?? (() => new Date());
   const newId = options.newId ?? (() => uuidv7());
+  const matchedAt = (lastSeen: string, clock: string) => (options.asItHappened ? lastSeen : clock);
 
   function create(candidate: AlertCandidate, timestamp: string): Working {
     const { rule } = candidate;
@@ -173,6 +179,7 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
         entities: mergeEntities({ ips: [], users: [], hosts: [] }, candidate.entities),
         firstSeen: iso(candidate.firstSeen),
         lastSeen: iso(candidate.lastSeen),
+        matchedAt: matchedAt(iso(candidate.lastSeen), timestamp),
         count: 1,
         author: rule.author,
         ruleUrl: rule.url,
@@ -190,11 +197,13 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
 
   function fold(working: Working, candidate: AlertCandidate, timestamp: string): void {
     const { alert } = working;
+    const lastSeen = latest(alert.lastSeen, iso(candidate.lastSeen));
     working.alert = {
       ...alert,
       count: alert.count + 1,
       firstSeen: earliest(alert.firstSeen, iso(candidate.firstSeen)),
-      lastSeen: latest(alert.lastSeen, iso(candidate.lastSeen)),
+      lastSeen,
+      matchedAt: matchedAt(lastSeen, timestamp),
       entities: mergeEntities(alert.entities, candidate.entities),
       updatedAt: timestamp,
     };
@@ -216,6 +225,7 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
         count: alert.count,
         first_seen: alert.firstSeen,
         last_seen: alert.lastSeen,
+        matched_at: alert.matchedAt,
         entities: alert.entities,
         updated_at: alert.updatedAt,
       }));

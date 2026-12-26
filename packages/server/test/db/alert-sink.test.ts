@@ -1,4 +1,4 @@
-import { alertSchema, type Alert } from '@centinela/shared';
+import { alertSchema, foundApart, type Alert } from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPgAlertSink, MAX_ENTITY_VALUES } from '../../src/db/alert-sink.js';
@@ -87,6 +87,43 @@ describe('PostgreSQL alert sink', () => {
     });
     expect(await getAlert(db.pool, created[0]?.id ?? '')).toEqual(updated[0]);
     expect(await linkedEvents(created[0]?.id ?? '')).toBe(2);
+  });
+
+  it('writes down when its rule matched last, by the clock of the server (S55)', async () => {
+    let clock = NOW;
+    const sink = createPgAlertSink(db.pool, { now: () => clock });
+    const dedupKey = uniqueKey();
+    const { created } = await sink.upsert([
+      testCandidate({ dedupKey, firstSeen: '2026-09-10T03:00:00Z' }),
+    ]);
+    expect(created[0]).toMatchObject({
+      lastSeen: '2026-09-10T03:00:00.000Z',
+      matchedAt: NOW.toISOString(),
+    });
+    expect(foundApart(alertSchema.parse(created[0]))).toBe(NOW.toISOString());
+
+    // Something of the same moment comes a day later: the alert is news again.
+    clock = new Date('2026-10-26T12:00:00Z');
+    const { updated } = await sink.upsert([
+      testCandidate({ dedupKey, firstSeen: '2026-09-10T03:01:00Z' }),
+    ]);
+    expect(updated[0]).toMatchObject({ count: 2, matchedAt: clock.toISOString() });
+    expect(await getAlert(db.pool, created[0]?.id ?? '')).toEqual(updated[0]);
+  });
+
+  it('says of an alert found as it happened that it was, and of the demo too (S55)', async () => {
+    const live = await createPgAlertSink(db.pool, { now }).upsert([
+      testCandidate({ dedupKey: uniqueKey(), firstSeen: '2026-10-25T11:46:00Z' }),
+    ]);
+    expect(foundApart(alertSchema.parse(live.created[0]))).toBeNull();
+    const ahead = await createPgAlertSink(db.pool, { now }).upsert([
+      testCandidate({ dedupKey: uniqueKey(), firstSeen: '2027-01-01T00:00:00Z' }),
+    ]);
+    expect(foundApart(alertSchema.parse(ahead.created[0]))).toBe(NOW.toISOString());
+    const told = await createPgAlertSink(db.pool, { now, asItHappened: true }).upsert([
+      testCandidate({ dedupKey: uniqueKey(), firstSeen: '2026-10-21T03:00:00Z' }),
+    ]);
+    expect(told.created[0]).toMatchObject({ matchedAt: '2026-10-21T03:00:00.000Z' });
   });
 
   it('creates a new alert after the suppression window', async () => {

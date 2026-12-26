@@ -20,6 +20,9 @@ export const LEVEL_WEIGHT: Readonly<Record<Level, number>> = {
  */
 export const ALERT_SUPPRESSION_WINDOW_MS = 15 * 60 * 1000;
 
+/** An alert that is matched this long after its last event, or before, was found as it happened. */
+export const AS_IT_HAPPENED_MS = 15 * 60 * 1000;
+
 /** At most this many contributing events are linked to one alert (ARCHITECTURE §2.3, §7). */
 export const MAX_ALERT_EVENTS = 100;
 
@@ -104,6 +107,12 @@ export const alertSchema = z.object({
   /** When its first event happened, and the last one. */
   firstSeen: utcTimestampSchema,
   lastSeen: utcTimestampSchema,
+  /**
+   * When its rule matched for the last time, by the clock of the server. It is long after
+   * `lastSeen` when its events arrived late or when what was stored was compared with a new list
+   * of threats, and before it when a clock is wrong. The lists go by it.
+   */
+  matchedAt: utcTimestampSchema,
   /** How many times the rule matched. */
   count: z.number().int().min(1),
   /** Who wrote the rule, where it is and with which licence: whoever shows the alert says it. */
@@ -114,3 +123,9 @@ export const alertSchema = z.object({
   updatedAt: utcTimestampSchema,
 });
 export type Alert = z.infer<typeof alertSchema>;
+
+/** When an alert was found, if it is not when its events say that it happened; null if it is. */
+export function foundApart({ lastSeen, matchedAt }: Alert): string | null {
+  const apart = Math.abs(Date.parse(matchedAt) - Date.parse(lastSeen));
+  return apart > AS_IT_HAPPENED_MS ? matchedAt : null;
+}

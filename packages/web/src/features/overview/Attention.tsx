@@ -3,7 +3,7 @@
  * Corridor numerals inside the page's one framed area, then the new alerts to start with,
  * most severe first (docs/decisions/S7b.md).
  */
-import type { Alert } from '@centinela/shared';
+import { foundApart, type Alert } from '@centinela/shared';
 import { clsx } from 'clsx';
 import { ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -232,6 +232,8 @@ function AttentionRow({
   const titles = useTitles();
   const format = useFormat();
   const technique = alert.techniques[0];
+  const found = foundApart(alert);
+  const at = found ?? alert.lastSeen;
   return (
     <li className="border-b border-line last:border-b-0">
       <Link
@@ -262,11 +264,11 @@ function AttentionRow({
           ) : null}
         </span>
         <time
-          dateTime={alert.lastSeen}
-          title={format.dateTime(alert.lastSeen)}
+          dateTime={at}
+          title={format.dateTime(at)}
           className="text-right text-small whitespace-nowrap text-muted [grid-area:time] @3xl:text-body"
         >
-          {format.relative(alert.lastSeen)}
+          {found ? t('alerts.found', { time: format.relative(found) }) : format.relative(at)}
         </time>
       </Link>
     </li>

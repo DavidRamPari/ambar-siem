@@ -31,6 +31,7 @@ export function createMockLiveSource(
         count: 1,
         firstSeen: iso,
         lastSeen: iso,
+        matchedAt: iso,
         createdAt: iso,
         updatedAt: iso,
       };

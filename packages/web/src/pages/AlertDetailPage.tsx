@@ -1,10 +1,11 @@
-import type {
-  Alert,
-  AlertDetailResponse,
-  CountrySource,
-  Entity,
-  KnownThreat,
-  NormalizedEvent,
+import {
+  foundApart,
+  type Alert,
+  type AlertDetailResponse,
+  type CountrySource,
+  type Entity,
+  type KnownThreat,
+  type NormalizedEvent,
 } from '@centinela/shared';
 import { clsx } from 'clsx';
 import {
@@ -347,6 +348,7 @@ function WhatHappened({
       : t('alertDetail.entities.roles.destination', { port: role.port });
   };
   const hosts = [...new Set([alert.host, ...alert.entities.hosts].filter((h) => h !== null))];
+  const found = foundApart(alert);
   const span = Date.parse(alert.lastSeen) - Date.parse(alert.firstSeen);
   return (
     <section aria-labelledby={titleId} className={FRAME}>
@@ -392,6 +394,11 @@ function WhatHappened({
               {format.dateTime(alert.firstSeen)}
             </time>
           )}
+          {found ? (
+            <p className="mt-1 max-w-prose text-muted">
+              {t('alertDetail.foundApart', { time: format.dateTime(found) })}
+            </p>
+          ) : null}
         </Fact>
         {threats.length > 0 ? (
           <Fact icon={ShieldAlert} term={t('threats.known.title')}>

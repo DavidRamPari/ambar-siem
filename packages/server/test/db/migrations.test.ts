@@ -5,6 +5,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
+import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import { recentSenders } from '../../src/db/arrivals.js';
 import { getCase, openCase } from '../../src/db/cases.js';
 import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
@@ -20,7 +21,7 @@ import { withTransaction } from '../../src/db/sql.js';
 import { createStreamRegistry } from '../../src/db/streams.js';
 import { createRecords } from '../../src/records/index.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
-import { testEvent } from '../helpers/seed.js';
+import { testCandidate, testEvent } from '../helpers/seed.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
 describe('migrations', () => {
@@ -131,6 +132,7 @@ describe('migrations', () => {
         'entities',
         'first_seen',
         'last_seen',
+        'matched_at',
         'count',
         'author',
         'rule_url',
@@ -1430,5 +1432,27 @@ describe('migration 034: the streams of the demo', () => {
     ]);
     await expect(add(randomUUID(), 'demo', 'web-01')).rejects.toMatchObject({ code: '23514' });
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['034_demo-streams']);
+  });
+});
+
+describe('migration 035: when an alert was matched (S55)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('leaves the alerts that there are where they were', async () => {
+    const at = async () => {
+      const { rows } = await db.pool.query<{ last_seen: Date; matched_at: Date }>(
+        'SELECT last_seen, matched_at FROM alerts',
+      );
+      return rows.map((row) => [row.last_seen.toISOString(), row.matched_at.toISOString()]);
+    };
+    await createPgAlertSink(db.pool).upsert([testCandidate({ firstSeen: '2026-10-21T03:00:00Z' })]);
+    expect(await at()).not.toEqual([['2026-10-21T03:00:00.000Z', '2026-10-21T03:00:00.000Z']]);
+    await downPast(db, '035_matched-at');
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['035_matched-at']);
+    expect(await at()).toEqual([['2026-10-21T03:00:00.000Z', '2026-10-21T03:00:00.000Z']]);
   });
 });

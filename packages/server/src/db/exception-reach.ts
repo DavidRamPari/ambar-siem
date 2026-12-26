@@ -109,8 +109,8 @@ export async function exceptionReach(
   const inScope = [...params.values];
   const { rows: alerts } = await pool.query<AlertRow & { total: string }>(
     `SELECT ${COLUMNS}, count(*) OVER () AS total
-       FROM alerts ${whereClause([...scope, `last_seen >= ${params.add(since)}`])}
-      ORDER BY last_seen DESC, id DESC LIMIT ${params.add(MAX_REACH_ALERTS)}`,
+       FROM alerts ${whereClause([...scope, `matched_at >= ${params.add(since)}`])}
+      ORDER BY matched_at DESC, id DESC LIMIT ${params.add(MAX_REACH_ALERTS)}`,
     params.values,
   );
 

@@ -33,7 +33,9 @@ const rule = (n: number, level: AlertRuleInfo['level']): AlertRuleInfo => ({
   level,
 });
 
-const raise = (...candidates: AlertCandidate[]) => createPgAlertSink(db.pool).upsert(candidates);
+/** As if each one had been raised when its events happened. */
+const raise = (...candidates: AlertCandidate[]) =>
+  createPgAlertSink(db.pool, { asItHappened: true }).upsert(candidates);
 /** An alert of web-01 with nobody else in it. */
 const alert = (options: Partial<CandidateOptions> & { rule: AlertRuleInfo }) =>
   testCandidate({ host: 'web-01', ips: [], users: [], firstSeen: before(HOUR), ...options });
@@ -106,6 +108,21 @@ describe('the points of a host', () => {
       'host-4 20 medium',
       'host-5 20 medium',
     ]);
+  });
+
+  it('are whole for what was found today, whatever date its events say (S55)', async () => {
+    const today = createPgAlertSink(db.pool, { now: () => new Date(NOW.getTime() - HOUR) });
+    await today.upsert([
+      alert({ rule: rule(1, 'high'), host: 'late', firstSeen: before(45 * DAY) }),
+      alert({ rule: rule(2, 'high'), host: 'ahead', firstSeen: before(-400 * DAY) }),
+    ]);
+    expect(await points()).toEqual(['ahead 40 high', 'late 40 high']);
+    const [entity] = (await list({ q: 'late' })).items;
+    expect(entity).toMatchObject({ openAlerts: 1, lastAlertAt: before(HOUR) });
+    // The one of the future ages as the others, and not when its date comes.
+    const later = new Date(NOW.getTime() + 31 * DAY);
+    const all = { kind: 'host', show: 'risk', offset: 0, limit: 50, q: undefined } as const;
+    expect((await listEntities(db.pool, later, all, address)).items).toEqual([]);
   });
 
   it('count a rule with the alert that adds most, and not with the last one', async () => {

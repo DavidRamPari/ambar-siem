@@ -1194,6 +1194,7 @@
       "lastSeen": "Última vez",
       "technique": "Técnica"
     },
+    "found": "Encontrada: {{time}}",
     "bulk": {
       "acknowledge": "Reconocer seleccionadas",
       "selected": "Seleccionadas: {{value}}",
@@ -1362,6 +1363,7 @@
     "ruleId": "Id de la regla",
     "createdAt": "Creada",
     "whenRange": "{{from}} a {{to}}",
+    "foundApart": "Ámbar la encontró el {{time}}. Sus eventos dicen otra hora porque llegaron tarde, porque se buscó una lista de amenazas nueva en lo guardado o porque un reloj está mal.",
     "loading": "Cargando la alerta…",
     "monitor": {
       "title": "Monitor",

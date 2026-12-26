@@ -1194,6 +1194,7 @@
       "lastSeen": "Last seen",
       "technique": "Technique"
     },
+    "found": "Found {{time}}",
     "bulk": {
       "acknowledge": "Acknowledge selected",
       "selected": "Selected: {{value}}",
@@ -1362,6 +1363,7 @@
     "ruleId": "Rule id",
     "createdAt": "Created",
     "whenRange": "{{from}} to {{to}}",
+    "foundApart": "Ámbar found it on {{time}}. Its events say another time because they arrived late, because a new threat list was looked for in what was stored, or because a clock is wrong.",
     "loading": "Loading the alert…",
     "monitor": {
       "title": "Monitor",

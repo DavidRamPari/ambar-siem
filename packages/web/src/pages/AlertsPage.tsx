@@ -19,6 +19,7 @@ import { EmptyState, ErrorState, RefreshFailed, Updating } from '../components/u
 import { useToasts } from '../components/ui/toast-context';
 import { AlertFilterBar } from '../features/alerts/AlertFilterBar';
 import { AlertSidePanel } from '../features/alerts/AlertSidePanel';
+import { AlertWhen } from '../features/alerts/AlertWhen';
 import {
   ALERT_TEXT_FILTERS,
   alertConditions,
@@ -229,9 +230,9 @@ export default function AlertsPage() {
             <span className="@4xl:hidden">
               <StatusBadge status={alert.status} />
             </span>
-            <time dateTime={alert.lastSeen} className="text-small text-muted">
-              {format.relative(alert.lastSeen)}
-            </time>
+            <span className="text-small text-muted">
+              <AlertWhen alert={alert} relative />
+            </span>
           </span>
         </span>
       ),
@@ -285,13 +286,9 @@ export default function AlertsPage() {
       id: 'lastSeen',
       header: t('alerts.table.lastSeen'),
       cell: (alert) => (
-        <time
-          dateTime={alert.lastSeen}
-          title={format.dateTime(alert.lastSeen)}
-          className="whitespace-nowrap text-muted"
-        >
-          {format.shortDateTime(alert.lastSeen)}
-        </time>
+        <span className="text-muted">
+          <AlertWhen alert={alert} />
+        </span>
       ),
       className: 'hidden @3xl:table-cell w-36 text-right',
     },
@@ -502,9 +499,9 @@ function AlertCard({ alert, says }: { alert: Alert; says: string | undefined }) 
           <LevelPips level={alert.level} />
           {t(`levels.${alert.level}`)}
         </span>
-        <time dateTime={alert.lastSeen} className="font-mono text-small text-muted">
-          {format.shortDateTime(alert.lastSeen)}
-        </time>
+        <span className="text-right font-mono text-small text-muted">
+          <AlertWhen alert={alert} />
+        </span>
       </span>
       <span className="font-bold text-fg">{titles.ofAlert(alert)}</span>
       {says ? <span className="line-clamp-3 text-small text-muted">{says}</span> : null}

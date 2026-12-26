@@ -48,6 +48,7 @@ const alert = (more: Partial<Alert> = {}): Alert => ({
   host: 'srv-01',
   firstSeen: AT,
   lastSeen: '2026-12-25T00:03:00.000Z',
+  matchedAt: '2026-12-25T00:03:00.000Z',
   createdAt: AT,
   updatedAt: AT,
   techniques: ['T1110', 'T9999'],
