@@ -15,6 +15,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ALERT_DEPENDENT_KEYS } from '../../api/hooks';
 import { useToasts } from '../../components/ui/toast-context';
+import { readShown } from '../../lib/hidden-characters';
 import { useTitles } from '../rules/titles';
 import {
   FRESH_ALERT_MS,
@@ -108,7 +109,7 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
           }
           let parsed: unknown;
           try {
-            parsed = JSON.parse(data);
+            parsed = readShown(data);
           } catch {
             return;
           }

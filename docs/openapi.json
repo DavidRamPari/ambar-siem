@@ -8914,6 +8914,10 @@
      "lastSeen": {
       "$ref": "#/components/schemas/UtcTimestamp"
      },
+     "matchedAt": {
+      "$ref": "#/components/schemas/UtcTimestamp",
+      "description": "When its rule matched for the last time, by the clock of the server. It is long after `lastSeen` when its events arrived late or when what was stored was compared with a new list of threats, and before it when a clock is wrong. The lists go by it."
+     },
      "count": {
       "type": "integer",
       "minimum": 1,
@@ -8972,6 +8976,7 @@
      "entities",
      "firstSeen",
      "lastSeen",
+     "matchedAt",
      "count",
      "author",
      "ruleUrl",
@@ -10354,6 +10359,11 @@
       "minLength": 1,
       "maxLength": 4000,
       "description": "What people write or paste, with its line breaks; it is only ever shown as text."
+     },
+     "seen": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The last entry of the case that whoever closes it has read. If somebody else did something in it afterwards it stays open (`something-new`), since closing it closes its alerts too. Without this it is closed as it is."
      }
     },
     "required": [
@@ -13493,6 +13503,19 @@
       "items": {
        "type": "string"
       }
+     },
+     "more": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ips",
+        "users",
+        "hosts"
+       ],
+       "description": "The kinds of which its events name more than the hundred that an alert holds. The ones that the inventory knows are kept before the others."
+      },
+      "description": "The kinds of which its events name more than the hundred that an alert holds. The ones that the inventory knows are kept before the others."
      }
     },
     "required": [
@@ -13576,7 +13599,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "Its open alerts of the last 30 days, and when the last one was seen."
+      "description": "Its open alerts of the last 30 days, and when the last one matched."
      },
      "lastAlertAt": {
       "anyOf": [
@@ -17665,7 +17688,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "How many open alerts of it there are."
+      "description": "How many open alerts of it there are, and when the last one matched, by the clock of the server."
      },
      "lastSeen": {
       "$ref": "#/components/schemas/UtcTimestamp"

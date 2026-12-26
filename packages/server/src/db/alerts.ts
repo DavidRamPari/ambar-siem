@@ -1,7 +1,7 @@
 /**
  * Alert queries and triage for `GET/PATCH /api/alerts...` (ARCHITECTURE §7, §9). Lists
- * are newest first by `(last_seen, id)`, or the most severe first and of those the newest (S54);
- * the time filter applies to `last_seen` (S3-07).
+ * are newest first, or the most severe first and of those the newest (S54). When an alert counts
+ * is in `alert-time.ts`.
  */
 import {
   LEVELS,
@@ -14,6 +14,7 @@ import {
   type Resolution,
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
+import { alertsIn } from './alert-time.js';
 import { encodeCursor, type KeysetPosition } from './cursor.js';
 import type { TimeRange } from './events-read.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
@@ -42,11 +43,10 @@ export interface AlertFilter extends AlertConditions {
   limit: number;
 }
 
-function conditionsOf(filter: AlertConditions, params: SqlParams): string[] {
-  const conditions = [
-    `a.last_seen >= ${params.add(filter.from)}`,
-    `a.last_seen <= ${params.add(filter.to)}`,
-  ];
+/** What an alert has to be to be in the list, and when it is in it. */
+function conditionsOf(filter: AlertConditions, params: SqlParams) {
+  const { condition, at } = alertsIn(filter, params);
+  const conditions = [condition];
   if (filter.status) conditions.push(`a.status = ANY(${params.add(filter.status)}::text[])`);
   if (filter.level) conditions.push(`a.level = ANY(${params.add(filter.level)}::text[])`);
   if (filter.ruleId) conditions.push(`a.rule_id = ${params.add(filter.ruleId)}`);
@@ -56,7 +56,7 @@ function conditionsOf(filter: AlertConditions, params: SqlParams): string[] {
   if (filter.host) conditions.push(`lower(a.host) = lower(${params.add(filter.host)})`);
   if (filter.ip) conditions.push(`a.entities -> 'ips' ? ${params.add(filter.ip)}`);
   if (filter.user) conditions.push(`a.entities -> 'users' ? ${params.add(filter.user)}`);
-  return conditions;
+  return { conditions, at };
 }
 
 /** How many there are and when, over a list with the same conditions (S54). */
@@ -66,9 +66,10 @@ export async function alertHistogram(
   steps: Steps,
 ): Promise<AlertHistogram> {
   const params = new SqlParams();
+  const { conditions, at } = conditionsOf(filter, params);
   const { rows } = await pool.query<SeriesRow>(
-    `SELECT ${stepOf('a.last_seen', steps, params)} AS t, count(*) AS count FROM alerts a
-     ${whereClause(conditionsOf(filter, params))} GROUP BY 1 ORDER BY 1`,
+    `SELECT ${stepOf(at, steps, params)} AS t, count(*) AS count FROM alerts a
+     ${whereClause(conditions)} GROUP BY 1 ORDER BY 1`,
     params.values,
   );
   const overTime = toSeries(rows);
@@ -77,25 +78,28 @@ export async function alertHistogram(
 
 export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<Alert>> {
   const params = new SqlParams();
-  const conditions = conditionsOf(filter, params);
+  const { conditions, at } = conditionsOf(filter, params);
   const severe = filter.sort === 'severity';
-  const weight = severe ? [levelWeightSql('a.level')] : [];
+  const keys = [...(severe ? [levelWeightSql('a.level')] : []), at, 'a.id'];
   if (filter.after) {
     const { ts, id, weight: last = 0 } = filter.after;
     const after = [`${params.add(ts)}::timestamptz`, `${params.add(id)}::uuid`];
     if (severe) after.unshift(`${params.add(last)}::int`);
-    conditions.push(`(${[...weight, 'a.last_seen', 'a.id'].join(', ')}) < (${after.join(', ')})`);
+    conditions.push(`(${keys.join(', ')}) < (${after.join(', ')})`);
   }
-  const order = [...weight, 'a.last_seen', 'a.id'].map((column) => `${column} DESC`).join(', ');
-  const { rows } = await pool.query<AlertRow>(
-    `SELECT ${ALERT_COLUMNS} FROM alerts a ${whereClause(conditions)}
+  const order = keys.map((key) => `${key} DESC`).join(', ');
+  const { rows } = await pool.query<AlertRow & { at: Date }>(
+    `SELECT ${ALERT_COLUMNS}, ${at} AS at FROM alerts a ${whereClause(conditions)}
       ORDER BY ${order} LIMIT ${params.add(filter.limit + 1)}`,
     params.values,
   );
-  const items = rows.slice(0, filter.limit).map(alertFromRow);
-  const last = items[items.length - 1];
-  if (rows.length <= filter.limit || last === undefined) return { items, nextCursor: null };
-  const position = { ts: last.lastSeen, id: last.id };
+  const page = rows.slice(0, filter.limit);
+  const items = page.map(alertFromRow);
+  const [last, lastRow] = [items.at(-1), page.at(-1)];
+  if (rows.length <= filter.limit || last === undefined || lastRow === undefined) {
+    return { items, nextCursor: null };
+  }
+  const position = { ts: lastRow.at.toISOString(), id: last.id };
   return {
     items,
     nextCursor: encodeCursor(
@@ -223,17 +227,18 @@ export async function alertCountsByRule(pool: Pool): Promise<Map<string, number>
   return new Map(rows.map((row) => [row.rule_id, toCount(row.count)]));
 }
 
-/** Alerts per technique id (exact ids) with `last_seen` in the range. */
+/** Alerts per technique id (exact ids) in the range. */
 export async function alertCountsByTechnique(
   pool: Pool,
   range: TimeRange,
 ): Promise<Map<string, number>> {
+  const params = new SqlParams();
   const { rows } = await pool.query<{ technique: string; count: string }>(
     `SELECT t AS technique, count(*) AS count
        FROM alerts a, unnest(a.techniques) AS t
-      WHERE a.last_seen >= $1 AND a.last_seen <= $2
+      WHERE ${alertsIn(range, params).condition}
       GROUP BY t`,
-    [range.from, range.to],
+    params.values,
   );
   return new Map(rows.map((row) => [row.technique, toCount(row.count)]));
 }

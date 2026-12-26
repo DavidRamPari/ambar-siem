@@ -380,7 +380,7 @@ describe('exceptions API', () => {
       expect(await reach({ ...body, conditions })).toMatchObject({ own: true, open: 1 });
       // It is in front of whoever writes it, though it is of before the days that are looked at.
       await db.pool.query(
-        `UPDATE alerts SET last_seen = now() - interval '31 days' WHERE id = $1`,
+        `UPDATE alerts SET matched_at = now() - interval '31 days' WHERE id = $1`,
         [alert?.id],
       );
       expect(await reach({ ...body, conditions })).toMatchObject({
@@ -419,7 +419,7 @@ describe('exceptions API', () => {
         open: 2,
       });
       await db.pool.query(
-        `UPDATE alerts SET last_seen = now() - interval '31 days' WHERE id = $1`,
+        `UPDATE alerts SET matched_at = now() - interval '31 days' WHERE id = $1`,
         [alert?.id],
       );
       expect(await reach({})).toMatchObject({ alerts: 2, looked: 2, covered: 2, open: 2 });
@@ -651,7 +651,7 @@ describe('exceptions API', () => {
 
     it('is of the days that are asked for', async () => {
       await ingest(sudoLine(5), sudoLine(4, 'mallory'));
-      await db.pool.query(`UPDATE alerts SET last_seen = now() - interval '20 days'`);
+      await db.pool.query(`UPDATE alerts SET matched_at = now() - interval '20 days'`);
       expect(await noise('?days=7')).toMatchObject({ days: 7, alerts: 0, rules: [] });
       expect((await noise('?days=30')).rules).toMatchObject([
         { alerts: 2, often: [{ what: 'host' }] },

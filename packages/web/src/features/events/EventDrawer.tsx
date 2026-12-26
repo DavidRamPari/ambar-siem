@@ -17,6 +17,7 @@ import { LoadingRegion, Skeleton, SkeletonText } from '../../components/ui/Skele
 import { lineWidth } from '../../components/ui/skeleton-widths';
 import { ErrorState } from '../../components/ui/States';
 import { useFormat } from '../../lib/format';
+import { hideAgain } from '../../lib/hidden-characters';
 import { OutcomeLabel } from './OutcomeLabel';
 import { displayUser } from '../alerts/entities';
 import { Can } from '../auth/access';
@@ -206,7 +207,7 @@ function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow
           <h3 className={SECTION_TITLE}>{t('events.drawer.raw')}</h3>
           <CodeBlock text={event.message} label={t('events.drawer.raw')} className="bg-code" />
           <p className="mt-1.5 text-small text-muted">
-            {t('events.drawer.length', { value: format.number(event.message.length) })}
+            {t('events.drawer.length', { value: format.number(hideAgain(event.message).length) })}
           </p>
         </section>
       )}

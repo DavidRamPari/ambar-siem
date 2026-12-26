@@ -16,9 +16,6 @@ import type { CorrelationFiring, EventRef } from './correlation/state.js';
 import type { EventView } from './event-view.js';
 import type { CompiledSigmaRule } from './types.js';
 
-/** At most this many values per entity list. */
-const MAX_ENTITIES = 100;
-
 export const DEDUP_ENTITY_FIELDS = ['source.ip', 'user.name', 'Image'] as const;
 
 /** The fields with what somebody ran. */
@@ -78,10 +75,13 @@ export function eventRef(event: NormalizedEvent, time: number, ts: string = even
 }
 
 function pushUnique(list: string[], value: string | undefined): void {
-  if (value !== undefined && list.length < MAX_ENTITIES && !list.includes(value)) list.push(value);
+  if (value !== undefined && !list.includes(value)) list.push(value);
 }
 
-/** The addresses of others go first: they say who it was. */
+/**
+ * The addresses of others go first: they say who it was. An alert has as many events as names of a
+ * kind it holds, so the lists are short here, and it is the sink that chooses (S55).
+ */
 export function entitiesOf(events: readonly EventRef[]): AlertCandidate['entities'] {
   const entities: AlertCandidate['entities'] = { ips: [], users: [], hosts: [] };
   for (const event of events) {

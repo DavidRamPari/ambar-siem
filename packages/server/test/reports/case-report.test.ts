@@ -24,6 +24,7 @@ function alert(overrides: Partial<Alert> = {}): Alert {
     entities: { hosts: ['web-01'], users: [], ips: [] },
     firstSeen: at,
     lastSeen: at,
+    matchedAt: at,
     count: 1,
     author: 'Somebody',
     ruleUrl: null,

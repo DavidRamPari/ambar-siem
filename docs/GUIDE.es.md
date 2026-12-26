@@ -55,6 +55,8 @@ Pulsa **Cerrar alerta** cuando no quede nada por hacer. Si fue un ataque, todav�
 
 Cuando lo mismo sigue pasando no hay una alerta por cada vez: la primera las cuenta, mientras no pasen más de quince minutos entre una y la siguiente. Después de un silencio más largo, o si ya se cerró, hay una nueva.
 
+Algunas cosas se encuentran tarde: una laptop que estaba apagada envía lo que tenía, o una lista de amenazas que traes hoy tiene una dirección del mes pasado. Esa alerta está con las de hoy, que es cuando se encontró, y dice cuándo pasó.
+
 ## Investigar algo
 
 ![Eventos](screenshots/guide/events-es.png)
@@ -87,7 +89,7 @@ Cuando algo es más que una alerta, abre un caso con ella: **Abrir un caso**, en
 2. **Trae lo que va con él.** El caso muestra alertas abiertas que pasaron cerca, con el mismo equipo, usuario o dirección, y busca otras por un nombre.
 3. **Escribe las tareas**, o tómalas de las guías de sus reglas. Cada una dice quién la hizo y cuándo.
 4. **Pide una acción** si otro programa la puede hacer, como bloquear una dirección. No se hace nada hasta que alguien la apruebe, y se puede exigir que no sea la misma persona. Las prepara un administrador en **Acciones**.
-5. **Ciérralo**: cómo terminó, qué pasó y qué se hizo. También cierra sus alertas.
+5. **Ciérralo**: cómo terminó, qué pasó y qué se hizo. También cierra sus alertas. Si alguien hizo algo en él mientras escribías, sigue abierto y te enseña qué fue.
 
 Si quien instaló Ámbar [dijo con cuál](SECURITY.md#summaries-that-an-ai-writes), **Pedir un resumen** hace que una IA escriba en pocas frases lo que pasó, para quien tiene que enterarse y no es especialista. Antes la página muestra todo lo que se va a enviar, con una etiqueta en el lugar de cada nombre. Lee lo que vuelve antes de mandárselo a alguien: una IA puede equivocarse.
 
@@ -161,6 +163,8 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 **Las horas están mal.** Una máquina con otra zona horaria lo dice en su log, o no lo dice. Una alerta avisa cuando llegan eventos que dicen otra hora, y de cuánto es la diferencia.
 
 **Una alerta de Microsoft 365 llega tarde.** Microsoft entrega sus registros un rato después de que pasan: en el laboratorio, un día, hasta ocho horas y media. La alerta dice cuándo pasó cada cosa.
+
+**Un nombre tiene algo como `‹U+202E›`.** Es un carácter que no se ve, o que da la vuelta a las letras que le siguen, y Ámbar lo escribe para que sepas que está ahí. Un nombre no lo tiene por casualidad: alguien quería que pareciera otro.
 
 **Una máquina ya no está.** Un host todavía no se puede borrar desde la página. Revoca su token en **Seguridad**, y pon **Alertar tras** en nunca, para que no dé una alerta por no enviar.
 

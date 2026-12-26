@@ -162,6 +162,7 @@ export function useAskSummary(id: string) {
 
 /** What is done in one case. */
 export function useCaseActions(id: string) {
+  const queryClient = useQueryClient();
   const changed = useCaseChanged();
   const onSuccess = (detail: CaseDetail) => void changed(detail);
   const act = (what: string, json: unknown = {}) =>
@@ -177,7 +178,12 @@ export function useCaseActions(id: string) {
       onSuccess,
     }),
     comment: useMutation({ mutationFn: (text: string) => act('comments', { text }), onSuccess }),
-    close: useMutation({ mutationFn: (body: CaseCloseBody) => act('close', body), onSuccess }),
+    close: useMutation({
+      mutationFn: (body: CaseCloseBody) => act('close', body),
+      onSuccess,
+      // It may be that somebody did something in it, which whoever closes it has to see.
+      onError: () => queryClient.invalidateQueries({ queryKey: caseKey(id) }),
+    }),
     reopen: useMutation({ mutationFn: () => act('reopen'), onSuccess }),
   };
 }

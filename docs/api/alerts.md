@@ -206,6 +206,7 @@ Answers `200`: [Noise](#noise).
 | `entities` | [Entities](#entities) | The addresses, users and hosts that its events name. |
 | `firstSeen` | time | When its first event happened, and the last one. |
 | `lastSeen` | time |  |
+| `matchedAt` | time | When its rule matched for the last time, by the clock of the server. It is long after `lastSeen` when its events arrived late or when what was stored was compared with a new list of threats, and before it when a clock is wrong. The lists go by it. |
 | `count` | number | How many times the rule matched. |
 | `author` | text or `null` | Who wrote the rule, where it is and with which licence: whoever shows the alert says it. |
 | `ruleUrl` | text or `null` |  |
@@ -311,6 +312,7 @@ Where the countries come from. Whoever shows one has to say it.
 | `ips` | list of IPv4 address or IPv6 address |  |
 | `users` | list of text |  |
 | `hosts` | list of text |  |
+| `more` (optional) | list of `ips`, `users` or `hosts` | The kinds of which its events name more than the hundred that an alert holds. The ones that the inventory knows are kept before the others. |
 
 ### Entity
 
@@ -327,7 +329,7 @@ Where the countries come from. Whoever shows one has to say it.
 | `isNew` | `true` or `false` | Known for less than a week, by an inventory that is older than that. |
 | `points` | number |  |
 | `risk` | `informational`, `low`, `medium`, `high`, `critical` or `null` |  |
-| `openAlerts` | number | Its open alerts of the last 30 days, and when the last one was seen. |
+| `openAlerts` | number | Its open alerts of the last 30 days, and when the last one matched. |
 | `lastAlertAt` | time or `null` |  |
 | `topRule` | text or `null` | Of what rule is the alert that adds most. |
 | `address` | [AddressFacts](#addressfacts) or `null` | Of an address. |

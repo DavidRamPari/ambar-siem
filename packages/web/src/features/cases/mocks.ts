@@ -635,8 +635,11 @@ export function createCasesHandlers(getDb: () => MockDb) {
         params,
         request,
         { schema: caseCloseBodySchema, action: 'case.close', needs: 'open' },
-        (found, { resolution, summary }, db) => {
+        (found, { resolution, summary, seen }, db) => {
           const its = alertsOf(db, found);
+          const read = found.entries.findIndex(({ id }) => id === seen);
+          const later = found.entries.slice(read + 1).some(({ by }) => by !== mockActor());
+          if (seen !== undefined && later) return caseConflict('something-new');
           if (resolution === 'mistake' && its.length > 0) {
             return caseConflict('has-alerts', 'it has alerts, so it ends as they do');
           }

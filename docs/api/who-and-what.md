@@ -319,6 +319,6 @@ One rule in the sum: it counts once, with the alert that adds most.
 | `ruleId` | text |  |
 | `ruleTitle` | text |  |
 | `level` | `informational`, `low`, `medium`, `high` or `critical` |  |
-| `alerts` | number | How many open alerts of it there are. |
+| `alerts` | number | How many open alerts of it there are, and when the last one matched, by the clock of the server. |
 | `lastSeen` | time |  |
 | `points` | number | Before the importance. |

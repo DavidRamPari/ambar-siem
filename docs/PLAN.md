@@ -62,6 +62,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S37 | A summary that an AI writes | S33, S36 | done (PR #91) |
 | S53 | The numbers of a month | S48 | done (PR #92) |
 | S54 | What the first use found | S33, S34, S35 | done (PR #95) |
+| S55 | When an alert counts, and what a page shows | S27, S28, S33 | done (PR #98) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1523,3 +1524,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S54.** The test with people who have not seen it, which is better done after this.
+
+## S55 — When an alert counts, and what a page shows
+
+**Depends on.** S27, S28 and S33, whose review left this for later ([decisions/cases-review.md](decisions/cases-review.md#left-open), [decisions/S55.md](decisions/S55.md)).
+
+**Owns.** Migration 035; `packages/server/src/db/alert-time.ts` and `alert-names.ts`; `packages/web/src/lib/hidden-characters.ts` and `features/alerts/AlertWhen.tsx`; and `docs/decisions/S55.md`.
+
+**Goal.** Nothing that Ámbar found is missing from where somebody looks for it, and nothing that a page shows is something else than what it looks like.
+
+**Build.**
+
+1. When the rule of an alert matched for the last time, by the clock of the server, and the lists and the risk by it.
+2. A case that stays open while something in it was not read.
+3. The mark of an event is the one that says most of all that the lists have, also when a list came later.
+4. The characters that are not seen, written out in every page.
+5. The accounts that exist before the invented ones in an alert of many names.
+
+**Acceptance.**
+
+- An alert whose events say last month is at the top of the last day, says both times and gives its points.
+- An upgrade moves no alert, and the same events give the same alerts.
+- What is written out in a page is sent as it was.
+- With more than a hundred names in an alert, a known one is among them, whatever its place.
+- No gate drops.
+
+**Not in S55.** The three things of that review about lines that do not arrive.

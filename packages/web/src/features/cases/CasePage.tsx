@@ -241,7 +241,12 @@ function Body({ detail }: { detail: CaseDetail }) {
         </Panel>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
-        <CaseWork found={found} alerts={alerts} openTasks={openTasks} />
+        <CaseWork
+          found={found}
+          alerts={alerts}
+          lastEntry={entries.at(-1)?.id}
+          openTasks={openTasks}
+        />
         {alerts.length > 0 ? more : null}
         <Took found={found} />
         {alerts.length > 0 ? <About alerts={alerts} /> : null}

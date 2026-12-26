@@ -5,7 +5,7 @@
  */
 import { THREAT_FIELDS, type NormalizedEvent, type SourceType } from '@centinela/shared';
 import type { Pool } from 'pg';
-import { VALUE_FIELDS } from '../indicators/values.js';
+import { saysLessThan, VALUE_FIELDS } from '../indicators/values.js';
 import { DAY_MS, readEventDays, startOfDay } from './event-days.js';
 import { fieldValueSql } from './event-field-sql.js';
 import { EVENT_COLUMNS, eventFromRow, type EventRow } from './rows.js';
@@ -48,8 +48,12 @@ export async function daysWithEvents(pool: Pool): Promise<number[]> {
   return [...days].sort((a, b) => b - a);
 }
 
-/** Events of a day that nothing was found in yet; `$1` and `$2` are its limits. */
-const OF_DAY = `e.ts >= $1 AND e.ts < $2 AND e.fields->>'${THREAT_FIELDS.value}' IS NULL`;
+/** Events of a day; `$1` and `$2` are its limits. */
+const OF_DAY = 'e.ts >= $1 AND e.ts < $2';
+const UNMARKED = `e.fields->>'${THREAT_FIELDS.value}' IS NULL`;
+/** Whether nothing was found in the event yet, or only something that says less than these. */
+const canSay = (less: string) =>
+  `(${UNMARKED} OR e.fields->>'${THREAT_FIELDS.field}' = ANY(${less}))`;
 
 const limitsOf = (dayMs: number): SqlParams => {
   const params = new SqlParams();
@@ -102,16 +106,18 @@ export async function readDayValues(
   const events = toCount(rows[0]?.n);
   if (events === 0) return 0;
   const said = VALUE_FIELDS.map((field) => {
-    return `(${params.add(field)}::text, ${fieldValueSql(field, params)})`;
+    const less = params.add(saysLessThan(field));
+    return `(${params.add(field)}::text, ${fieldValueSql(field, params)}, ${less}::text[])`;
   });
   const sources = params.add(SOURCES_WITH_VALUES);
   const sql = `
     SELECT '${SOURCE_IP}' AS field, host(s.src_ip) AS value
-      FROM (SELECT DISTINCT e.src_ip FROM events e WHERE ${OF_DAY} AND e.src_ip IS NOT NULL) s
+      FROM (SELECT DISTINCT e.src_ip FROM events e
+             WHERE ${OF_DAY} AND ${UNMARKED} AND e.src_ip IS NOT NULL) s
     UNION ALL
     SELECT DISTINCT v.field, v.value
-      FROM events e CROSS JOIN LATERAL (VALUES ${said.join(', ')}) AS v(field, value)
-     WHERE ${OF_DAY} AND e.source = ANY(${sources}) AND v.value <> ''`;
+      FROM events e CROSS JOIN LATERAL (VALUES ${said.join(', ')}) AS v(field, value, less)
+     WHERE ${OF_DAY} AND e.source = ANY(${sources}) AND v.value <> '' AND ${canSay('v.less')}`;
   await readThrough<DayValue>(pool, signal, sql, params.values, VALUES_AT_ONCE, (values) => {
     onValues(values);
     return true;
@@ -141,9 +147,10 @@ export async function readEventsWith(
   const conditions = [...byField].map(([field, those]) => {
     const wanted = params.add(those);
     return field === SOURCE_IP
-      ? `e.src_ip = ANY(${wanted}::inet[])`
+      ? `(${UNMARKED} AND e.src_ip = ANY(${wanted}::inet[]))`
       : `(e.source = ANY(${params.add(SOURCES_WITH_VALUES)})
-          AND ${fieldValueSql(field, params)} = ANY(${wanted}::text[]))`;
+          AND ${fieldValueSql(field, params)} = ANY(${wanted}::text[])
+          AND ${canSay(`${params.add(saysLessThan(field))}::text[]`)})`;
   });
   const sql = `SELECT ${EVENT_COLUMNS} FROM events e
     WHERE ${OF_DAY} AND (${conditions.join(' OR ')}) ORDER BY e.ts DESC, e.id DESC`;

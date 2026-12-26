@@ -54,7 +54,7 @@ describe('alerts API', () => {
     db = await createTestDatabase();
     ({ app, deps } = createTestApp({ pool: db.pool }));
     await createEventStore(db.pool).insertMany([...timeline, scan]);
-    const sink = createPgAlertSink(db.pool);
+    const sink = createPgAlertSink(db.pool, { asItHappened: true });
     const seed = {
       bruteforce: testCandidate({
         rule: RULES.bruteforce,

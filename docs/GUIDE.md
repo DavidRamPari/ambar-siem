@@ -55,6 +55,8 @@ Press **Close alert** when there is nothing left to do. If it was an attack, tha
 
 When the same thing goes on happening there is not an alert for each time: the first one counts them, as long as no more than fifteen minutes go by between one and the next. After a longer silence, or when it was closed, there is a new one.
 
+Some things are found late: a laptop that was off sends what it had, or a list of threats that you bring today has an address of last month. That alert is with the ones of today, which is when it was found, and says when it happened.
+
 ## Look into something
 
 ![Events](screenshots/guide/events.png)
@@ -87,7 +89,7 @@ When something is more than an alert, open a case with it: **Open a case**, in t
 2. **Bring what goes with it.** The case shows open alerts that happened near, with the same host, user or address, and looks for others by a name.
 3. **Write the tasks**, or take them from the guides of its rules. Each one says who did it and when.
 4. **Ask for an action** if another program can do it, such as blocking an address. Nothing is done until somebody approves it, and it can be asked that it is not the same person. An administrator prepares them in **Actions**.
-5. **Close it**: how it ended, what happened and what was done. It closes its alerts too.
+5. **Close it**: how it ended, what happened and what was done. It closes its alerts too. If somebody did something in it while you were writing, it stays open and shows you what it was.
 
 If whoever installed Ámbar [said with which one](SECURITY.md#summaries-that-an-ai-writes), **Ask for a summary** has an AI write what happened in a few sentences, for whoever has to be told and is not a specialist. First the page shows all that is going to be sent, with a label in the place of each name. Read what comes back before you send it to anybody: an AI can be wrong.
 
@@ -161,6 +163,8 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 **The times are wrong.** A machine with another time zone says so in its log or not at all. An alert says when events arrive that claim another hour, and how much.
 
 **An alert of Microsoft 365 comes late.** Microsoft hands its records over some time after they happen: in the lab, one day, up to eight and a half hours. The alert says when each thing happened.
+
+**A name has something like `‹U+202E›` in it.** It is a character that is not seen, or that turns around the letters that come after it, and Ámbar writes it out so that you know that it is there. A name does not have one by accident: somebody wanted it to look like another.
 
 **A machine is not there any more.** A host cannot be deleted from the page yet. Revoke its token in **Security**, and put **Alert after** in never, so that it raises no alert for being silent.
 

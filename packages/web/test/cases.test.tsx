@@ -6,7 +6,7 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { MOCK_ACCOUNT_OF, MOCK_USERNAME } from '../src/features/auth/account-mocks';
 import { titleFor } from '../src/features/cases/links';
-import { mockCaseOf } from '../src/features/cases/mocks';
+import { findMockCase, mockCaseOf, write } from '../src/features/cases/mocks';
 import { inOrder, rowsOf } from '../src/features/cases/steps';
 import { mockDb } from '../src/mocks/handlers';
 import { problem } from '../src/mocks/respond';
@@ -273,6 +273,34 @@ describe('one case', () => {
     await user.click(screen.getByRole('button', { name: 'Open it again' }));
     await waitFor(() => expect(list).toHaveTextContent(`${MOCK_USERNAME} opened it again`));
     expect((await ask(id)).case.state).toBe('open');
+  });
+
+  it('stays open while there is something in it that whoever closes it has not read (S55)', async () => {
+    const { path, id, number } = openOne();
+    const live = createFakeLiveSource();
+    const user = userEvent.setup();
+    renderApp({ path, language: 'en', liveSource: live.source });
+    const list = await timeline();
+    act(() => live.open());
+    await user.selectOptions(screen.getByLabelText('How did it end?'), 'benign');
+    await user.type(screen.getByLabelText('What happened, and what was done'), 'A test.');
+
+    // Somebody writes in it meanwhile. It is on the page, further down than who is writing.
+    const found = findMockCase(mockDb(), id);
+    if (found === undefined) throw new Error('no case');
+    write(found, { kind: 'comment', text: 'Wait, there is another machine.' }, 'lucia');
+    act(() => live.emit('case.changed', JSON.stringify({ id })));
+    await waitFor(() => expect(list).toHaveTextContent('there is another machine'));
+
+    const close = screen.getByRole('button', { name: 'Close the case' });
+    await user.click(close);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Somebody did something in the case after you began to write.',
+    );
+    expect((await ask(id)).case.state).toBe('open');
+    // What was written is still there, and the second time it is closed.
+    await user.click(close);
+    expect(await screen.findByText(`Case ${number} is closed`)).toBeInTheDocument();
   });
 
   it('says when somebody closed it meanwhile', async () => {

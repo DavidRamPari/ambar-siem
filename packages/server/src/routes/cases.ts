@@ -36,6 +36,7 @@ import {
   casePeople,
   caseTimes,
   casesNear,
+  doneSince,
   getCase,
   listCases,
   looseAlerts,
@@ -236,8 +237,11 @@ export function createCasesRouter(deps: CaseDeps): Router {
   });
 
   router.post('/cases/:id/close', allow('analyst'), async (req, res) => {
-    const { resolution, summary } = validate(caseCloseBodySchema, req.body, 'body');
+    const { resolution, summary, seen } = validate(caseCloseBodySchema, req.body, 'body');
     await change(req, res, 'case.close', 'open', async (client, found, { by, now }) => {
+      if (seen !== undefined && (await doneSince(client, found.id, seen, by))) {
+        throw conflict('something-new', 'somebody did something in it since it was read');
+      }
       const its = await alertsOfCase(client, found.id);
       if (resolution === 'mistake' && its.length > 0) {
         throw conflict('has-alerts', 'it has alerts, so it ends as they do');

@@ -1,10 +1,13 @@
-import type {
-  Alert,
-  AlertDetailResponse,
-  CountrySource,
-  Entity,
-  KnownThreat,
-  NormalizedEvent,
+import {
+  foundApart,
+  MAX_ALERT_NAMES,
+  type Alert,
+  type AlertDetailResponse,
+  type CountrySource,
+  type Entity,
+  type KnownThreat,
+  type NamedInAlerts,
+  type NormalizedEvent,
 } from '@centinela/shared';
 import { clsx } from 'clsx';
 import {
@@ -316,6 +319,18 @@ function Fact({
   );
 }
 
+/** Its events name more of them than the alert does (S55). */
+function NotAll({ of, in: { entities } }: { of: NamedInAlerts; in: Alert }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  if (!entities.more?.includes(of)) return null;
+  return (
+    <p className="mt-1 max-w-prose text-small text-muted">
+      {t('alertDetail.entities.notAll', { value: format.number(MAX_ALERT_NAMES) })}
+    </p>
+  );
+}
+
 const FACTS =
   'mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]';
 
@@ -347,6 +362,7 @@ function WhatHappened({
       : t('alertDetail.entities.roles.destination', { port: role.port });
   };
   const hosts = [...new Set([alert.host, ...alert.entities.hosts].filter((h) => h !== null))];
+  const found = foundApart(alert);
   const span = Date.parse(alert.lastSeen) - Date.parse(alert.firstSeen);
   return (
     <section aria-labelledby={titleId} className={FRAME}>
@@ -363,9 +379,11 @@ function WhatHappened({
       <dl className={FACTS}>
         <Fact icon={Server} term={t('alertDetail.hosts')}>
           <NamesOf kind="host" names={hosts} about={about} />
+          <NotAll of="hosts" in={alert} />
         </Fact>
         <Fact icon={Globe} term={t('alertDetail.entities.ips')}>
           <NamesOf kind="address" names={alert.entities.ips} about={about} says={roleOf} />
+          <NotAll of="ips" in={alert} />
           <CountryCredit source={countries} className="mt-1" />
         </Fact>
         <Fact icon={User} term={t('alertDetail.entities.users')}>
@@ -375,6 +393,7 @@ function WhatHappened({
             about={about}
             display={(user) => domains.get(user) ?? user}
           />
+          <NotAll of="users" in={alert} />
         </Fact>
         <Fact icon={Clock} term={t('alertDetail.when')}>
           {span > 0 ? (
@@ -392,6 +411,11 @@ function WhatHappened({
               {format.dateTime(alert.firstSeen)}
             </time>
           )}
+          {found ? (
+            <p className="mt-1 max-w-prose text-muted">
+              {t('alertDetail.foundApart', { time: format.dateTime(found) })}
+            </p>
+          ) : null}
         </Fact>
         {threats.length > 0 ? (
           <Fact icon={ShieldAlert} term={t('threats.known.title')}>

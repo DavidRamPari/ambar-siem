@@ -20,6 +20,9 @@ export const LEVEL_WEIGHT: Readonly<Record<Level, number>> = {
  */
 export const ALERT_SUPPRESSION_WINDOW_MS = 15 * 60 * 1000;
 
+/** An alert that is matched this long after its last event, or before, was found as it happened. */
+export const AS_IT_HAPPENED_MS = 15 * 60 * 1000;
+
 /** At most this many contributing events are linked to one alert (ARCHITECTURE §2.3, §7). */
 export const MAX_ALERT_EVENTS = 100;
 
@@ -71,10 +74,21 @@ export type License = z.infer<typeof licenseSchema>;
 /** ATT&CK technique or sub-technique id, e.g. `T1110` or `T1110.001`. */
 export const techniqueIdSchema = z.string().regex(/^T\d{4}(?:\.\d{3})?$/);
 
+export const NAMED_IN_ALERTS = ['ips', 'users', 'hosts'] as const;
+export type NamedInAlerts = (typeof NAMED_IN_ALERTS)[number];
+
+/** Names of each kind that an alert holds: whoever writes a log can write as many as they like. */
+export const MAX_ALERT_NAMES = 100;
+
 export const entitiesSchema = z.object({
   ips: z.array(ipAddressSchema),
   users: z.array(z.string()),
   hosts: z.array(z.string()),
+  /**
+   * The kinds of which its events name more than the hundred that an alert holds. The ones that
+   * the inventory knows are kept before the others.
+   */
+  more: z.array(z.enum(NAMED_IN_ALERTS)).optional(),
 });
 export type Entities = z.infer<typeof entitiesSchema>;
 
@@ -104,6 +118,12 @@ export const alertSchema = z.object({
   /** When its first event happened, and the last one. */
   firstSeen: utcTimestampSchema,
   lastSeen: utcTimestampSchema,
+  /**
+   * When its rule matched for the last time, by the clock of the server. It is long after
+   * `lastSeen` when its events arrived late or when what was stored was compared with a new list
+   * of threats, and before it when a clock is wrong. The lists go by it.
+   */
+  matchedAt: utcTimestampSchema,
   /** How many times the rule matched. */
   count: z.number().int().min(1),
   /** Who wrote the rule, where it is and with which licence: whoever shows the alert says it. */
@@ -114,3 +134,9 @@ export const alertSchema = z.object({
   updatedAt: utcTimestampSchema,
 });
 export type Alert = z.infer<typeof alertSchema>;
+
+/** When an alert was found, if it is not when its events say that it happened; null if it is. */
+export function foundApart({ lastSeen, matchedAt }: Alert): string | null {
+  const apart = Math.abs(Date.parse(matchedAt) - Date.parse(lastSeen));
+  return apart > AS_IT_HAPPENED_MS ? matchedAt : null;
+}

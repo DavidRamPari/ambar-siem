@@ -20,7 +20,7 @@ export interface MemoryAlertSink extends AlertSink {
 }
 
 export interface MemoryAlertSinkOptions {
-  /** Wall clock for `createdAt`/`updatedAt` (record keeping only, never detection). */
+  /** Wall clock for `createdAt`, `updatedAt` and `matchedAt` (never detection). */
   now?: () => Date;
   newId?: () => string;
 }
@@ -80,6 +80,7 @@ export function createMemoryAlertSink(options: MemoryAlertSinkOptions = {}): Mem
       entities: mergeEntities({ ips: [], users: [], hosts: [] }, candidate.entities),
       firstSeen: candidate.firstSeen,
       lastSeen: candidate.lastSeen,
+      matchedAt: timestamp,
       count: 1,
       author: rule.author,
       ruleUrl: rule.url,
@@ -99,6 +100,7 @@ export function createMemoryAlertSink(options: MemoryAlertSinkOptions = {}): Mem
       count: alert.count + 1,
       firstSeen: minIso(alert.firstSeen, candidate.firstSeen),
       lastSeen: maxIso(alert.lastSeen, candidate.lastSeen),
+      matchedAt: timestamp,
       entities: mergeEntities(alert.entities, candidate.entities),
       updatedAt: timestamp,
     };

@@ -292,6 +292,37 @@ describe('the names of an alert', () => {
     expect(names.map((link) => link.textContent)).toContain(HOSTILE.img);
     expect(tried.parentElement).not.toHaveTextContent(/points/);
   });
+
+  it('say when its events name more than an alert holds', async () => {
+    const alert = mockDb().alerts.find((one) => one.entities.users.includes(HOSTILE.img))!;
+    const { unmount } = openList(`/alerts/${alert.id}`);
+    await screen.findByText(/^None of these names has ever signed in/);
+    expect(screen.queryByText(/^There are more/)).toBeNull();
+    unmount();
+
+    alert.entities = { ...alert.entities, more: ['users'] };
+    openList(`/alerts/${alert.id}`);
+    const note = await screen.findByText(
+      'There are more. An alert holds 100 at most, the ones that the inventory knows first; the rest are in the events.',
+    );
+    // Only next to the users.
+    expect(note.closest('dd')).toHaveTextContent(HOSTILE.img);
+  });
+
+  it('say it in the list of alerts too', async () => {
+    const alert = mockDb().alerts.find(({ entities }) => entities.users.length > 1)!;
+    alert.entities = { ...alert.entities, more: ['users'] };
+    const others = alert.entities.ips.length + alert.entities.users.length - 1;
+    const { container } = openList(`/alerts?range=30d&ruleId=${alert.ruleId}`);
+    await screen.findByRole('table', { name: /^Alerts, newest first/ });
+    const row = await waitFor(() => {
+      const found = container.querySelector<HTMLElement>(`[data-row-id="${alert.id}"]`);
+      expect(found).not.toBeNull();
+      return within(found!);
+    });
+    expect(row.getByText(`+${others}…`)).toBeInTheDocument();
+    expect(row.getByText(`+${others} more, and there are others`)).toBeInTheDocument();
+  });
 });
 
 describe('the inventory from a file', () => {

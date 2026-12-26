@@ -315,6 +315,35 @@ describe('cases API', () => {
     expect(await audit('case.reopen')).toHaveLength(1);
   });
 
+  it('stays open when somebody else did something that whoever closes it has not read (S55)', async () => {
+    await createTestAccount(db.pool, { username: 'lucia', role: 'analyst' });
+    const { headers: lucia } = await createSignedInSession(deps.config, db.pool, 'lucia');
+    const [first, later] = [await alert(), await alert()];
+    const { case: found, entries } = await open({ alertIds: [first] });
+    const seen = entries.at(-1)?.id;
+    const ending = { resolution: 'benign', summary: 'A planned test.' };
+
+    // What one does is no news for oneself.
+    await act(found.id, 'comments', { text: 'It was announced.' }).expect(200);
+    await act(found.id, 'alerts', { alertIds: [later] })
+      .set(lucia)
+      .expect(200);
+    const refused = await act(found.id, 'close', { ...ending, seen }).expect(409);
+    expect(reasonOf(refused)?.path).toBe('something-new');
+    expect((await statusOf(later)).status).toBe('acknowledged');
+    // Nor is one that is not of this case something that anybody read.
+    const other = await open({ title: 'Another one' });
+    for (const id of [UNKNOWN, other.entries.at(-1)?.id]) {
+      const res = await act(found.id, 'close', { ...ending, seen: id }).expect(409);
+      expect(reasonOf(res)?.path).toBe('something-new');
+    }
+
+    const now = await read(found.id);
+    expect(now.case).toMatchObject({ state: 'open', openAlerts: 2 });
+    await act(found.id, 'close', { ...ending, seen: now.entries.at(-1)?.id }).expect(200);
+    expect((await statusOf(later)).status).toBe('closed');
+  });
+
   it('ends one that was opened by mistake, which then counts for nothing', async () => {
     const body = { resolution: 'mistake', summary: 'There is another one about the same.' };
     const { case: wrong } = await open();

@@ -183,6 +183,28 @@ export async function entriesOfCase(db: Queryable, id: string): Promise<CaseEntr
   });
 }
 
+/**
+ * Whether somebody else did something in a case after one of its entries (S55). An entry that it
+ * does not have is one that nobody has read.
+ */
+export async function doneSince(
+  db: Queryable,
+  caseId: string,
+  entryId: string,
+  { username, key }: { username: string; key: string | null },
+): Promise<boolean> {
+  const { rows } = await db.query(
+    `SELECT 1 FROM case_entries e
+      WHERE e.tenant_id = $1 AND e.case_id = $2
+        AND e.seq > coalesce((SELECT r.seq FROM case_entries r
+                               WHERE r.tenant_id = $1 AND r.case_id = $2 AND r.id = $3), 0)
+        AND NOT (e.made_by = $4 AND e.action ->> 'key' IS NOT DISTINCT FROM $5::text)
+      LIMIT 1`,
+    [DEFAULT_TENANT_ID, caseId, entryId, username, key],
+  );
+  return rows.length > 0;
+}
+
 /** The case that an alert is in. */
 export async function caseOfAlert(db: Queryable, alertId: string): Promise<CaseLink | null> {
   const { rows } = await db.query<{ id: string; number: number; title: string; closed: boolean }>(

@@ -206,6 +206,12 @@ export const caseCloseBodySchema = z.strictObject({
   /** `mistake` is for a case without alerts. */
   resolution: caseResolutionSchema,
   summary: textSchema,
+  /**
+   * The last entry of the case that whoever closes it has read. If somebody else did something in
+   * it afterwards it stays open (`something-new`), since closing it closes its alerts too. Without
+   * this it is closed as it is.
+   */
+  seen: z.uuid().optional(),
 });
 export type CaseCloseBody = z.input<typeof caseCloseBodySchema>;
 
@@ -218,6 +224,8 @@ export const CASE_CONFLICTS = [
   'not-closed',
   /** One with alerts was not opened by mistake: it ends as they do. */
   'has-alerts',
+  /** Somebody else did something in it, and whoever closes it has not read it (S55). */
+  'something-new',
   /** The account is not there any more, or can only look. */
   'owner',
   'too-many-tasks',

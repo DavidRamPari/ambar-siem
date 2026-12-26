@@ -171,7 +171,7 @@ export const entitySchema = z.object({
   isNew: z.boolean(),
   points: count,
   risk: levelSchema.nullable(),
-  /** Its open alerts of the last `RISK_DAYS`, and when the last one was seen. */
+  /** Its open alerts of the last `RISK_DAYS`, and when the last one matched. */
   openAlerts: count,
   lastAlertAt: utcTimestampSchema.nullable(),
   /** Of what rule is the alert that adds most. */
@@ -186,7 +186,7 @@ export const riskReasonSchema = z.object({
   ruleId: z.string(),
   ruleTitle: z.string(),
   level: levelSchema,
-  /** How many open alerts of it there are. */
+  /** How many open alerts of it there are, and when the last one matched, by the clock of the server. */
   alerts: count,
   lastSeen: utcTimestampSchema,
   /** Before the importance. */

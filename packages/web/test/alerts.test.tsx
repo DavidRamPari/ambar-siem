@@ -46,6 +46,52 @@ describe('how many alerts a list has (S54)', () => {
   });
 });
 
+describe('an alert whose events say another date (S55)', () => {
+  /** The oldest of the list, as if a laptop had brought its events forty days late. */
+  function foundLate() {
+    const alert = mockDb().alerts.at(-1);
+    if (!alert) throw new Error('no alerts');
+    const at = new Date(Date.now() - 40 * 24 * 60 * 60_000).toISOString();
+    Object.assign(alert, { firstSeen: at, lastSeen: at, matchedAt: new Date().toISOString() });
+    return alert;
+  }
+
+  it('is the first one of today, and says when it was found', async () => {
+    foundLate();
+    renderApp({ path: '/alerts', language: 'en' });
+    const [first, ...others] = await alertRows();
+    if (!first) throw new Error('no rows');
+    expect(within(first).getAllByText(/^Found /).length).toBeGreaterThan(0);
+    for (const row of others) expect(within(row).queryByText(/^Found /)).toBeNull();
+    expect(await violations()).toEqual([]);
+  });
+
+  it('is in front of the older ones of its level in the Overview', async () => {
+    const { id } = foundLate();
+    const alert = mockDb().alerts.find((one) => one.id === id);
+    if (!alert) throw new Error('no alert');
+    alert.level = 'critical';
+    alert.status = 'new';
+    renderApp({ path: '/', language: 'es' });
+    const link = await screen.findByRole('link', { name: /Encontrada: / });
+    expect(link).toHaveAttribute('href', `/alerts/${id}`);
+  });
+
+  it('says in its page why the two times are not the same', async () => {
+    const { id } = foundLate();
+    const page = renderApp({ path: `/alerts/${id}`, language: 'en' });
+    expect(
+      await screen.findByText(/^Ámbar found it on .+Its events say another time/),
+    ).toBeVisible();
+    page.unmount();
+
+    const other = mockDb().alerts.find((one) => one.id !== id && one.ruleType !== 'system');
+    renderApp({ path: `/alerts/${other?.id}`, language: 'en' });
+    await screen.findByText('What happened');
+    expect(screen.queryByText(/Its events say another time/)).toBeNull();
+  });
+});
+
 describe('alerts side panel (S50-01)', () => {
   it('opens the chosen alert beside the list, moves focus in and back, and closes on Escape', async () => {
     const restore = wideWindow();

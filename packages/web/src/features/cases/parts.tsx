@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { LevelPips } from '../../components/ui/Badges';
-import { useFormat } from '../../lib/format';
+import { AlertWhen } from '../alerts/AlertWhen';
 import { useTitles } from '../rules/titles';
 import { personName } from './links';
 
@@ -43,7 +43,6 @@ export const MARKED = 'grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2';
 export function AlertLine({ alert, aside }: { alert: Alert; aside?: ReactNode }) {
   const { t } = useTranslation();
   const titles = useTitles();
-  const format = useFormat();
   return (
     <span className={MARKED}>
       <span className="flex h-[1lh] items-center">
@@ -64,13 +63,7 @@ export function AlertLine({ alert, aside }: { alert: Alert; aside?: ReactNode })
         </span>
         <span className="flex flex-wrap items-center gap-x-3 text-small text-muted">
           {alert.host ? <span className="font-mono break-all">{alert.host}</span> : null}
-          {aside === undefined ? (
-            <time dateTime={alert.lastSeen} title={format.dateTime(alert.lastSeen)}>
-              {format.shortDateTime(alert.lastSeen)}
-            </time>
-          ) : (
-            aside
-          )}
+          {aside === undefined ? <AlertWhen alert={alert} /> : aside}
         </span>
       </span>
     </span>

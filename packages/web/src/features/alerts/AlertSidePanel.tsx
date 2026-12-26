@@ -6,7 +6,7 @@
  * or below in the list. It shows what the list and the alert's page already know; acting
  * on it is the same "Acknowledge" as the triage panel.
  */
-import type { Alert } from '@centinela/shared';
+import { foundApart, type Alert } from '@centinela/shared';
 import {
   CheckCheck,
   ChevronDown,
@@ -66,6 +66,7 @@ export function AlertSidePanel({
   const detail = useAlert(listed.id);
   // One that left the list is as its own page has it.
   const alert = (position === null && detail.data?.alert) || listed;
+  const found = foundApart(alert);
   const index = useAttackIndex();
 
   // Focus enters the panel when it opens and when it moves to another alert.
@@ -195,6 +196,11 @@ export function AlertSidePanel({
               <time dateTime={alert.lastSeen} className="font-mono">
                 {format.dateTime(alert.lastSeen)}
               </time>
+              {found ? (
+                <time dateTime={found} className="block text-muted">
+                  {t('alerts.found', { time: format.dateTime(found) })}
+                </time>
+              ) : null}
             </Fact>
             <Fact icon={Activity} term={t('alerts.panel.count')}>
               {format.number(alert.count)}

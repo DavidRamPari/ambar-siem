@@ -798,6 +798,7 @@
     "none": "None",
     "noneFeminine": "None",
     "more": "+{{value}} more",
+    "moreThan": "+{{value}} more, and there are others",
     "breadcrumb": "Breadcrumb",
     "errors": {
       "offline": {
@@ -1194,6 +1195,7 @@
       "lastSeen": "Last seen",
       "technique": "Technique"
     },
+    "found": "Found {{time}}",
     "bulk": {
       "acknowledge": "Acknowledge selected",
       "selected": "Selected: {{value}}",
@@ -1262,6 +1264,7 @@
     "entities": {
       "ips": "IP addresses",
       "users": "Users",
+      "notAll": "There are more. An alert holds {{value}} at most, the ones that the inventory knows first; the rest are in the events.",
       "searchEvents": "Search events for this value",
       "roles": {
         "destination": "the host connected to it, port {{port}}",
@@ -1362,6 +1365,7 @@
     "ruleId": "Rule id",
     "createdAt": "Created",
     "whenRange": "{{from}} to {{to}}",
+    "foundApart": "Ámbar found it on {{time}}. Its events say another time because they arrived late, because a new threat list was looked for in what was stored, or because a clock is wrong.",
     "loading": "Loading the alert…",
     "monitor": {
       "title": "Monitor",
@@ -1683,7 +1687,8 @@
       "not-waiting": "Somebody decided on it already, or its time is over.",
       "own-request": "Somebody else has to approve what you ask for.",
       "other-facts": "Somebody did something in the case while you were reading. This is what would be sent now.",
-      "has-alerts": "A case with alerts ends as they do. Choose another answer."
+      "has-alerts": "A case with alerts ends as they do. Choose another answer.",
+      "something-new": "Somebody did something in the case after you began to write. Look at it, and close it again."
     },
     "bring": {
       "title": "Bring alerts",
