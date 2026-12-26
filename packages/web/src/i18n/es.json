@@ -798,6 +798,7 @@
     "none": "Ninguno",
     "noneFeminine": "Ninguna",
     "more": "+{{value}} más",
+    "moreThan": "+{{value}} más, y hay otros",
     "breadcrumb": "Ruta de navegación",
     "errors": {
       "offline": {
@@ -1263,6 +1264,7 @@
     "entities": {
       "ips": "Direcciones IP",
       "users": "Usuarios",
+      "notAll": "Hay más. Una alerta guarda {{value}} como mucho, y primero lo que conoce el inventario; el resto está en los eventos.",
       "searchEvents": "Buscar eventos con este valor",
       "roles": {
         "destination": "el equipo se conectó a ella, puerto {{port}}",

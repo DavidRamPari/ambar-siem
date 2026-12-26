@@ -74,10 +74,21 @@ export type License = z.infer<typeof licenseSchema>;
 /** ATT&CK technique or sub-technique id, e.g. `T1110` or `T1110.001`. */
 export const techniqueIdSchema = z.string().regex(/^T\d{4}(?:\.\d{3})?$/);
 
+export const NAMED_IN_ALERTS = ['ips', 'users', 'hosts'] as const;
+export type NamedInAlerts = (typeof NAMED_IN_ALERTS)[number];
+
+/** Names of each kind that an alert holds: whoever writes a log can write as many as they like. */
+export const MAX_ALERT_NAMES = 100;
+
 export const entitiesSchema = z.object({
   ips: z.array(ipAddressSchema),
   users: z.array(z.string()),
   hosts: z.array(z.string()),
+  /**
+   * The kinds of which its events name more than the hundred that an alert holds. The ones that
+   * the inventory knows are kept before the others.
+   */
+  more: z.array(z.enum(NAMED_IN_ALERTS)).optional(),
 });
 export type Entities = z.infer<typeof entitiesSchema>;
 

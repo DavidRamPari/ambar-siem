@@ -13,13 +13,19 @@ export function EntitySummary({ entities }: { entities: Entities }) {
   const { t } = useTranslation();
   const [first, ...others] = [...entities.ips, ...entities.users];
   if (first === undefined) return <None feminine />;
+  const isAll = !entities.more?.some((list) => list !== 'hosts');
   return (
     <span className="flex items-baseline gap-2">
       <Truncate mono text={first} className="max-w-[9rem]" />
       {others.length > 0 ? (
         <span title={others.slice(0, 20).join(', ')} className="shrink-0 text-small text-muted">
-          <span aria-hidden="true">+{others.length}</span>
-          <span className="sr-only">{t('common.more', { value: others.length })}</span>
+          <span aria-hidden="true">
+            +{others.length}
+            {isAll ? '' : '…'}
+          </span>
+          <span className="sr-only">
+            {t(isAll ? 'common.more' : 'common.moreThan', { value: others.length })}
+          </span>
         </span>
       ) : null}
     </span>

@@ -4,8 +4,8 @@
  *
  * - a candidate folds into the open (`new` or `acknowledged`) alert with the same dedup
  *   key that was seen last, when `candidate.firstSeen - alert.lastSeen <= 15 minutes`
- *   (overlaps fold too): `count` + 1, `firstSeen`/`lastSeen` widened, entities merged,
- *   events linked (at most 100 per alert);
+ *   (overlaps fold too): `count` + 1, `firstSeen`/`lastSeen` widened, entities merged
+ *   (at most 100 of each kind, `alert-names.ts`), events linked (at most 100 per alert);
  * - otherwise it creates a new alert.
  *
  * One `upsert` call is one transaction. A transaction-level advisory lock serializes
@@ -15,28 +15,18 @@
  * one that the other waits for. Candidates are applied in memory, in order, then written with
  * one statement per kind of change.
  */
-import {
-  ALERT_SUPPRESSION_WINDOW_MS,
-  MAX_ALERT_EVENTS,
-  type Alert,
-  type Entities,
-} from '@centinela/shared';
+import { ALERT_SUPPRESSION_WINDOW_MS, MAX_ALERT_EVENTS, type Alert } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { queueAlerts } from '../notify/queue.js';
 import type { AlertCandidate, AlertSink } from '../pipeline/types.js';
+import { addNames, namesOf, namesToKeep, type AlertNames } from './alert-names.js';
 import { countLeftOut } from './exceptions.js';
 import { ALERT_COLUMNS, alertFromRow, alertToRecord, type AlertRow } from './rows.js';
 import { withTransaction } from './sql.js';
 
 /** Key of the advisory lock every alert sink takes (any constant bigint works). */
 export const ALERT_SINK_LOCK_KEY = 0x63656e74696e656cn; // "centinel" in ASCII
-
-/**
- * Each entity list keeps at most this many values: IPs and user names are attacker-chosen
- * and must not grow an alert row without bound.
- */
-export const MAX_ENTITY_VALUES = 100;
 
 export interface PgAlertSinkOptions {
   /** Wall clock for `createdAt`, `updatedAt` and `matchedAt` (never detection). */
@@ -52,24 +42,14 @@ export interface PgAlertSinkOptions {
 /** An alert being changed by the current `upsert` call. */
 interface Working {
   alert: Alert;
+  /** Every name that it has had, until it is written with those that it holds. */
+  names: AlertNames;
   /** Created in this call (inserted at the end) rather than loaded. */
   isNew: boolean;
   /** Event ids linked to the alert, at most `MAX_ALERT_EVENTS`. */
   linked: Set<string>;
   /** Links added in this call. */
   added: string[];
-}
-
-function union(a: readonly string[], b: readonly string[]): string[] {
-  return [...new Set([...a, ...b])].slice(0, MAX_ENTITY_VALUES);
-}
-
-function mergeEntities(a: Entities, b: Entities): Entities {
-  return {
-    ips: union(a.ips, b.ips),
-    users: union(a.users, b.users),
-    hosts: union(a.hosts, b.hosts),
-  };
 }
 
 const iso = (value: string) => new Date(value).toISOString();
@@ -102,8 +82,10 @@ async function loadOpenAlerts(
   const open = new Map<string, Working>();
   for (const row of rows) {
     if (open.has(row.dedup_key)) continue;
+    const alert = alertFromRow(row);
     open.set(row.dedup_key, {
-      alert: alertFromRow(row),
+      alert,
+      names: namesOf(alert.entities),
       isNew: false,
       linked: new Set(),
       added: [],
@@ -176,7 +158,7 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
         host: candidate.host,
         techniques: [...rule.techniques],
         tactics: [...rule.tactics],
-        entities: mergeEntities({ ips: [], users: [], hosts: [] }, candidate.entities),
+        entities: candidate.entities,
         firstSeen: iso(candidate.firstSeen),
         lastSeen: iso(candidate.lastSeen),
         matchedAt: matchedAt(iso(candidate.lastSeen), timestamp),
@@ -187,6 +169,7 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
         createdAt: timestamp,
         updatedAt: timestamp,
       },
+      names: namesOf(candidate.entities),
       isNew: true,
       linked: new Set(),
       added: [],
@@ -204,9 +187,9 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       firstSeen: earliest(alert.firstSeen, iso(candidate.firstSeen)),
       lastSeen,
       matchedAt: matchedAt(lastSeen, timestamp),
-      entities: mergeEntities(alert.entities, candidate.entities),
       updatedAt: timestamp,
     };
+    addNames(working.names, candidate.entities);
     link(working, candidate.eventIds);
   }
 
@@ -270,8 +253,15 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
             touched.add(created);
           }
         }
-        await write(client, [...touched]);
         const all = [...touched];
+        const entities = await namesToKeep(
+          client,
+          all.map(({ names }) => names),
+        );
+        for (const [i, working] of all.entries()) {
+          working.alert = { ...working.alert, entities: entities[i] ?? working.alert.entities };
+        }
+        await write(client, all);
         return {
           created: all.filter((w) => w.isNew).map((w) => w.alert),
           updated: all.filter((w) => !w.isNew).map((w) => w.alert),

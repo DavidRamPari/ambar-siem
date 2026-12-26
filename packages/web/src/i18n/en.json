@@ -798,6 +798,7 @@
     "none": "None",
     "noneFeminine": "None",
     "more": "+{{value}} more",
+    "moreThan": "+{{value}} more, and there are others",
     "breadcrumb": "Breadcrumb",
     "errors": {
       "offline": {
@@ -1263,6 +1264,7 @@
     "entities": {
       "ips": "IP addresses",
       "users": "Users",
+      "notAll": "There are more. An alert holds {{value}} at most, the ones that the inventory knows first; the rest are in the events.",
       "searchEvents": "Search events for this value",
       "roles": {
         "destination": "the host connected to it, port {{port}}",
