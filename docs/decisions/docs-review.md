@@ -87,7 +87,7 @@ Severity: low. Found by using the dashboard with the data of the demo, and compa
 
 ## DOCS-R13 — "The whole Sigma correlation specification" was more than there is (2026-12-26, review)
 
-Severity: low. The README said it, and DETECTION said that Centinela implements it. The comparison with pySigma on the branch `review/second-engine` found two things of the specification that are not there, and both were tried again here, with its schema and its example. A correlation over another one has to group by fields that the inner one has too, and the example of `temporal_ordered` does not, so Ámbar lists it as unsupported (`correlation:group-by`). And `generate` is at the top of the rule in the schema: there Ámbar ignores it without a word, while DETECTION promises that nothing is half-evaluated in silence. Both documents say so now, and that a group tells `Admin` from `admin`. The notes of 0.3 have the same sentence, and are left as they were published.
+Severity: low. The README said it, and DETECTION said that Centinela implements it. The [comparison with pySigma](second-engine-review.md) found two things of the specification that are not there, and both were tried again here, with its schema and its example. A correlation over another one has to group by fields that the inner one has too, and the example of `temporal_ordered` does not, so Ámbar lists it as unsupported (`correlation:group-by`). And `generate` is at the top of the rule in the schema: there Ámbar ignores it without a word, while DETECTION promises that nothing is half-evaluated in silence. Both documents say so now, and that a group tells `Admin` from `admin`. The notes of 0.3 have the same sentence, and are left as they were published.
 
 ## What was looked at and is as it says
 
