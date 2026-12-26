@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique con el contenido del answer y la telemetría del endpoint si hubo ejecución real del comando recibido.",
-        "Si se confirma, aísle el endpoint y bloquee el dominio en el resolvedor interno, el DNS sinkhole y el firewall.",
-        "Recolecte evidencia: memoria, historial de PowerShell, Script Block Logging y tareas programadas o claves Run creadas.",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint y bloquee el dominio en el resolvedor interno, el DNS sinkhole y el firewall.",
+        "Recolecte el resto de la evidencia: historial de PowerShell, Script Block Logging y tareas programadas o claves Run creadas.",
         "Elimine la persistencia y el script que consulta TXT; restablezca credenciales del usuario afectado.",
         "Busque el mismo dominio y patrón en toda la flota y restrinja el DNS saliente directo hacia Internet."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Verify from the answer content and endpoint telemetry whether the received command actually ran.",
-        "If confirmed, isolate the endpoint and block the domain at the internal resolver, DNS sinkhole and firewall.",
-        "Collect evidence: memory, PowerShell history, Script Block Logging, and any scheduled tasks or Run keys created.",
+        "If confirmed, capture memory if possible, then isolate the endpoint and block the domain at the internal resolver, DNS sinkhole and firewall.",
+        "Collect the rest of the evidence: PowerShell history, Script Block Logging, and any scheduled tasks or Run keys created.",
         "Remove persistence and the TXT-polling script; reset the affected user's credentials.",
         "Hunt for the same domain and pattern fleet-wide and restrict direct outbound DNS to the Internet."
       ],

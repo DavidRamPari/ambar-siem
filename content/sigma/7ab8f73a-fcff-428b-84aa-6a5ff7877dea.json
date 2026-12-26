@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó vim, vi, rvim o vimdiff con una opción de comando de inicio (-c o --cmd) que lanza una shell, un comando externo o código Lua/Python. Puede indicar escalamiento de privilegios o escape de un entorno restringido.",
-      "what_it_detects": "Eventos de creación de procesos en Linux donde Image termina en /vim, /vi, /rvim o /vimdiff, CommandLine incluye ' -c' o ' --cmd ' y además contiene una técnica GTFOBins: ':!', ':shell', ':lua ', ':py ' o la ruta de una shell (/bin/sh, /bin/bash, /bin/zsh, /bin/tmux, etc.).",
+      "what_it_detects": "Eventos de creación de procesos en Linux donde Image termina en /vim, /vi, /rvim o /vimdiff, CommandLine incluye ' -c' o ' --cmd ' y además contiene una técnica GTFOBins: ':!/', ':!$', ':!..', ':shell', ':lua ', ':py ' o la ruta de una shell (/bin/sh, /bin/bash, /bin/zsh, /bin/tmux, etc.).",
       "why_it_matters": "Vim puede ejecutar comandos del sistema (ATT&CK T1059, Command and Scripting Interpreter). Si se ejecuta con sudo, con SUID o dentro de una shell restringida, permite obtener una shell con más privilegios o salir de las restricciones. También sirve para explorar archivos (T1083).",
       "triage_steps": [
         "Revise CommandLine completo: identifique la shell o el comando invocado (':!/bin/sh', ':shell', ':py ', ':lua ') y si hay archivos de destino.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "vim, vi, rvim or vimdiff ran with a startup command option (-c or --cmd) that spawns a shell, an external command or Lua/Python code. This can indicate privilege escalation or a restricted-shell breakout.",
-      "what_it_detects": "Linux process creation events where Image ends in /vim, /vi, /rvim or /vimdiff, CommandLine contains ' -c' or ' --cmd ', and it also holds a GTFOBins pattern: ':!', ':shell', ':lua ', ':py ' or a shell path (/bin/sh, /bin/bash, /bin/zsh, /bin/tmux, etc.).",
+      "what_it_detects": "Linux process creation events where Image ends in /vim, /vi, /rvim or /vimdiff, CommandLine contains ' -c' or ' --cmd ', and it also holds a GTFOBins pattern: ':!/', ':!$', ':!..', ':shell', ':lua ', ':py ' or a shell path (/bin/sh, /bin/bash, /bin/zsh, /bin/tmux, etc.).",
       "why_it_matters": "Vim can run system commands (ATT&CK T1059, Command and Scripting Interpreter). Run through sudo, SUID or inside a restricted shell, it yields a higher-privileged shell or escapes restrictions. It can also be used to browse files (T1083).",
       "triage_steps": [
         "Read the full CommandLine: identify the shell or command invoked (':!/bin/sh', ':shell', ':py ', ':lua ') and any target files.",
