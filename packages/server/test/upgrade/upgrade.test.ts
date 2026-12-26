@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { DEV_ADMIN_PASSWORD_HASH, DEV_ADMIN_USERNAME } from '../../src/config.js';
 import { runMigrations } from '../../src/db/migrate.js';
 import { repoRoot } from '../../src/paths.js';
 import { createTestApp } from '../helpers/app.js';
@@ -90,7 +91,9 @@ describe.each(versions)('from %s', (version) => {
       env: {
         ...UPGRADE_ENV,
         ...RETENTION,
-        ADMIN_USERNAME: 'admin',
+        // The account of the installation, with its password: another one would end its keys.
+        ADMIN_USERNAME: DEV_ADMIN_USERNAME,
+        ADMIN_PASSWORD_HASH: DEV_ADMIN_PASSWORD_HASH,
         EVENT_ARCHIVE_DIR: archive,
       },
       pipeline: { checkpoint },

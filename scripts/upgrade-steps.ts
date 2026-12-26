@@ -310,7 +310,7 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
       settings: {},
       ...webhook,
     });
-    await api.ask('POST', '/actions', {
+    const isolate = await api.ask('POST', '/actions', {
       name: 'Isolate a host',
       description: 'Takes it out of the network.',
       target: 'host',
@@ -323,10 +323,29 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     });
     await api.ask('POST', `/cases/${idOf(opened.case)}/comments`, { text: 'I asked who did it.' });
     await api.ask('POST', `/cases/${idOf(opened.case)}/tasks`, { text: 'Look at the other shop' });
+    // It is refused, so that nothing is sent and nothing ends by itself.
+    const runs = `/cases/${idOf(opened.case)}/runs`;
+    const { runs: waiting } = await api.ask('POST', runs, {
+      actionId: idOf(isolate.action),
+      target: 'web-01',
+      reason: 'It may be taken.',
+    });
+    const [run] = waiting as Json[];
+    await api.ask('POST', `${runs}/${idOf(run)}/reject`, { note: 'It is the shop.' });
     const closed = await api.ask('POST', '/cases', { title: 'A test', alertIds: [others[6]] });
     await api.ask('POST', `/cases/${idOf(closed.case)}/close`, {
       resolution: 'benign',
       summary: 'It was us.',
+    });
+    const twice = await api.ask('POST', '/cases', { title: 'Opened twice' });
+    await api.ask('POST', `/cases/${idOf(twice.case)}/close`, {
+      resolution: 'mistake',
+      summary: 'The other one has it.',
+    });
+    // What somebody thinks of it before it is closed.
+    await api.ask('PATCH', `/alerts/${others[7]}`, {
+      status: 'acknowledged',
+      resolution: 'true_positive',
     });
     const password = DEV_ADMIN_PASSWORD;
     await api.ask('POST', '/auth/keys', { password, name: 'Tickets', role: 'viewer', days: 365 });
