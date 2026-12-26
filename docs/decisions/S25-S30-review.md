@@ -85,4 +85,4 @@ Suspected, read in the code and not shown with a test:
 
 ## After the review: `main` merged in (2026-12-25)
 
-`main` had not moved from `b54f260` when the review ended, so there was nothing to merge.
+`main` was merged once, never rebased: `a530674` (S48, `#90`), in `4b615d3`. It had no conflicts. S48 changes one row of the table of the API in ARCHITECTURE.md, far from the paragraphs that this review changed, and nothing under `packages/server/src/detection/`. `package-lock.json` did not change.
