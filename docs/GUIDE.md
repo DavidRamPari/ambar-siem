@@ -89,6 +89,8 @@ When something is more than an alert, open a case with it: **Open a case**, in t
 4. **Ask for an action** if another program can do it, such as blocking an address. Nothing is done until somebody approves it, and it can be asked that it is not the same person. An administrator prepares them in **Actions**.
 5. **Close it**: how it ended, what happened and what was done. It closes its alerts too.
 
+If whoever installed Ámbar said with which one, **Ask for a summary** has an AI write what happened in a few sentences, for whoever has to be told and is not a specialist. First the page shows all that is going to be sent, with a label in the place of each name. Read what comes back before you send it to anybody: an AI can be wrong.
+
 Its report is made to be printed, or saved as a PDF. **Download the evidence** takes the events of its alerts in a file, up to a hundred of each one; the others are in **Events**, for as long as they are kept. The report has its SHA-256, so that months later somebody can see that the file was not changed.
 
 ## Have fewer alerts
