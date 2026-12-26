@@ -3,6 +3,9 @@
  * mismatch fails loudly instead of rendering bad data. Errors carry the server's
  * problem+json body when there is one.
  *
+ * What a log says is written by anybody, so the characters of an answer that are not seen are
+ * written out here, and those of a request are put back (`lib/hidden-characters.ts`).
+ *
  * Session (S6): the browser sends the session cookie itself (same origin). State-changing
  * requests repeat the CSRF cookie in the `X-CSRF-Token` header (double submit): the
  * `__Host-` cookie, or its unprefixed twin that a development server on plain-HTTP
@@ -37,6 +40,7 @@ import {
   type RulePatchBody,
 } from '@centinela/shared';
 import type { z } from 'zod';
+import { hideAgain, hideAgainInPath, readShown, toSend } from '../lib/hidden-characters';
 
 export const API_BASE = '/api';
 
@@ -98,16 +102,16 @@ export function toSearchParams(params: QueryParams = {}): URLSearchParams {
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null || value === '') continue;
     if (Array.isArray(value)) {
-      if (value.length > 0) search.set(key, value.join(','));
+      if (value.length > 0) search.set(key, hideAgain(value.join(',')));
     } else {
-      search.set(key, String(value));
+      search.set(key, hideAgain(String(value)));
     }
   }
   return search;
 }
 
 function apiUrl(path: string, params?: QueryParams): string {
-  const url = new URL(`${API_BASE}${path}`, window.location.origin);
+  const url = new URL(`${API_BASE}${hideAgainInPath(path)}`, window.location.origin);
   url.search = toSearchParams(params).toString();
   return url.toString();
 }
@@ -116,7 +120,7 @@ async function readJson(res: Response): Promise<unknown> {
   const type = res.headers.get('content-type') ?? '';
   if (!type.includes('json')) return undefined;
   try {
-    return (await res.json()) as unknown;
+    return readShown(await res.text());
   } catch {
     return undefined;
   }
@@ -145,7 +149,7 @@ export async function apiRequest<T extends z.ZodType>(
   let body: string | Blob | undefined;
   if (options.json !== undefined) {
     headers['Content-Type'] = 'application/json';
-    body = JSON.stringify(options.json);
+    body = JSON.stringify(toSend(options.json));
   } else if (options.text !== undefined) {
     headers['Content-Type'] = 'text/plain; charset=utf-8';
     body = options.text;
