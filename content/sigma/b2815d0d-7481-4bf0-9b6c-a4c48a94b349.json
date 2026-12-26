@@ -34,7 +34,7 @@
       "response_steps": [
         "Si no hay justificación legítima, aísle el endpoint de la red mediante el EDR conservando la evidencia.",
         "Recolecte la memoria y los archivos .dmp sospechosos, y calcule su hash antes de eliminar cualquier artefacto.",
-        "Restablezca las contraseñas de las cuentas con sesión en el host y revoque los tickets Kerberos; considere el doble reinicio de krbtgt si hubo cuentas de dominio privilegiadas.",
+        "Restablezca las contraseñas de las cuentas con sesión en el host y revoque los tickets Kerberos; considere el doble restablecimiento de krbtgt si hubo cuentas de dominio privilegiadas.",
         "Busque el mismo patrón en otros hosts y bloquee el vector de acceso inicial identificado.",
         "Habilite la protección LSA (RunAsPPL) y Credential Guard donde sea viable."
       ],

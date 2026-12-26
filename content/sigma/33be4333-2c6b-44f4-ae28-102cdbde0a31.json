@@ -18,7 +18,7 @@
       "triage_steps": [
         "Revise ParentImage y su línea de comandos: Office, wscript, mshta, powershell o un servicio como padre son señales de alto riesgo.",
         "Analice CommandLine de MSBuild: identifique el archivo de proyecto (.csproj, .xml, .proj, .txt) y si reside en Temp, Downloads, AppData o rutas públicas.",
-        "Compare Image con OriginalFileName: si el binario está renombrado o fuera de C:\\Windows\\Microsoft.NET, trate el evento como muy sospechoso.",
+        "Compare Image con OriginalFileName: si el binario está renombrado o fuera de C:\\Windows\\Microsoft.NET y de las carpetas de Visual Studio o Build Tools, trate el evento como muy sospechoso.",
         "Obtenga el archivo de proyecto y busque tareas inline (UsingTask, CodeTaskFactory) con código embebido o payloads codificados.",
         "Pivote en el mismo host +/- 15 minutos: procesos hijos de MSBuild, conexiones de red, archivos creados y modificaciones de registro.",
         "Verifique si el usuario es desarrollador y si el host tiene herramientas de build o agentes de CI instalados.",
@@ -44,7 +44,7 @@
       "triage_steps": [
         "Review ParentImage and its command line: Office apps, wscript, mshta, powershell or a service as parent are high-risk signs.",
         "Inspect the MSBuild CommandLine: identify the project file (.csproj, .xml, .proj, .txt) and whether it sits in Temp, Downloads, AppData or public folders.",
-        "Compare Image with OriginalFileName: a renamed binary or one outside C:\\Windows\\Microsoft.NET is highly suspicious.",
+        "Compare Image with OriginalFileName: a renamed binary or one outside C:\\Windows\\Microsoft.NET and the Visual Studio or Build Tools folders is highly suspicious.",
         "Collect the project file and look for inline tasks (UsingTask, CodeTaskFactory) with embedded code or encoded payloads.",
         "Pivot on the same host +/- 15 minutes: MSBuild child processes, network connections, created files and registry changes.",
         "Check whether the user is a developer and whether the host runs build tools or CI agents.",

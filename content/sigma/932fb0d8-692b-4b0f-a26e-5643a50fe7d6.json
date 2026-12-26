@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó un proceso cuya línea de comandos invoca cmdlets de PowerShell para enumerar, configurar o usar dispositivos de audio, por ejemplo AudioDeviceCmdlets o WindowsAudioDevice-Powershell-Cmdlet. Puede indicar preparación para grabar el micrófono del equipo.",
-      "what_it_detects": "Eventos de creación de procesos en Windows cuyo CommandLine contiene WindowsAudioDevice-Powershell-Cmdlet, Toggle-AudioDevice, Get-AudioDevice, Set-AudioDevice o Write-AudioDevice (los últimos cuatro seguidos de un espacio).",
+      "what_it_detects": "Eventos de creación de procesos en Windows cuyo CommandLine contiene WindowsAudioDevice-Powershell-Cmdlet, Toggle-AudioDevice, Get-AudioDevice, Set-AudioDevice o Write-AudioDevice (los últimos tres seguidos de un espacio).",
       "why_it_matters": "Un atacante puede listar y seleccionar el micrófono para grabar conversaciones y reuniones y luego exfiltrar el audio (MITRE ATT&CK T1123, Audio Capture, táctica Collection). Estos cmdlets rara vez se usan en estaciones corporativas.",
       "triage_steps": [
         "Revise el CommandLine completo: qué cmdlet se usó, si importa un módulo o DLL desde rutas de usuario o temporales y si hay contenido codificado u ofuscado.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A process command line invoked PowerShell cmdlets that enumerate, configure or use audio devices, such as AudioDeviceCmdlets or WindowsAudioDevice-Powershell-Cmdlet. This may be preparation to record the host's microphone.",
-      "what_it_detects": "Windows process creation events whose CommandLine contains WindowsAudioDevice-Powershell-Cmdlet, Toggle-AudioDevice, Get-AudioDevice, Set-AudioDevice or Write-AudioDevice (the last four followed by a space).",
+      "what_it_detects": "Windows process creation events whose CommandLine contains WindowsAudioDevice-Powershell-Cmdlet, Toggle-AudioDevice, Get-AudioDevice, Set-AudioDevice or Write-AudioDevice (the last three followed by a space).",
       "why_it_matters": "Attackers can list and select the microphone to record conversations and meetings, then exfiltrate the audio (MITRE ATT&CK T1123, Audio Capture, Collection tactic). These cmdlets are rarely used on corporate workstations.",
       "triage_steps": [
         "Read the full CommandLine: which cmdlet ran, whether a module or DLL is imported from user or temp paths, and whether encoded or obfuscated content is present.",

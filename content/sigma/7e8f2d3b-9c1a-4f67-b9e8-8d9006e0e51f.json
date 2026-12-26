@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó DISM para habilitar la característica Windows PowerShell Web Access (PSWA) en este equipo. PSWA ofrece una consola de PowerShell desde el navegador a través de IIS, y un atacante puede usarla para acceso remoto y persistencia.",
       "what_it_detects": "Creación de un proceso dism.exe, identificado por Image terminado en \\dism.exe o por OriginalFileName DISM.EXE, cuyo CommandLine contiene 'WindowsPowerShellWebAccess', '/online' y '/enable-feature' a la vez.",
-      "why_it_matters": "Con PSWA activo, cualquier usuario permitido por sus reglas de autorización puede abrir una sesión interactiva de PowerShell por HTTPS, y ese tráfico parece web normal. La regla lo asocia a persistencia y escalamiento de privilegios (ATT&CK T1548.002, abuso del control de elevación), porque DISM requiere un contexto elevado.",
+      "why_it_matters": "Con PSWA activo, cualquier usuario permitido por sus reglas de autorización puede abrir una sesión interactiva de PowerShell por HTTPS, y ese tráfico parece web normal. La regla lo asocia a persistencia y escalamiento de privilegios (ATT&CK T1548.002, abuso del control de elevación).",
       "triage_steps": [
         "Revise el CommandLine, el usuario y el IntegrityLevel. Confirme que la cuenta es de un administrador conocido del servidor y que la elevación fue la esperada.",
         "Analice ParentImage y el árbol de procesos. Es sospechosa una shell lanzada desde un servidor web, Office, un intérprete de scripts o una herramienta de ejecución remota.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "DISM was run to enable the Windows PowerShell Web Access (PSWA) feature on this host. PSWA serves a browser-based PowerShell console through IIS, so an attacker can use it for remote access and persistence.",
       "what_it_detects": "Process creation of dism.exe, matched by Image ending in \\dism.exe or by OriginalFileName DISM.EXE, where CommandLine contains all of 'WindowsPowerShellWebAccess', '/online' and '/enable-feature'.",
-      "why_it_matters": "With PSWA turned on, anyone allowed by its authorization rules can open an interactive PowerShell session over HTTPS, and it looks like ordinary web traffic. The rule maps this to persistence and privilege escalation (ATT&CK T1548.002, abuse of elevation control), because DISM needs an elevated context to run.",
+      "why_it_matters": "With PSWA turned on, anyone allowed by its authorization rules can open an interactive PowerShell session over HTTPS, and it looks like ordinary web traffic. The rule maps this to persistence and privilege escalation (ATT&CK T1548.002, abuse of elevation control).",
       "triage_steps": [
         "Review CommandLine, the user and the IntegrityLevel. Confirm the account is a known server administrator and that the session was elevated in an expected way.",
         "Check ParentImage and the process tree. A shell launched from a web server, an Office app, a script host or a remote execution tool is suspicious.",

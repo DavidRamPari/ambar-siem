@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique con el responsable del activo y los registros de cambios si la activación fue aprobada; si lo fue, cierre como benigna.",
-        "Si no fue aprobada, restablezca DisableAIDataAnalysis a 1 mediante su canal de políticas y aísle el equipo si hay otra actividad sospechosa.",
-        "Preserve el almacén de instantáneas de Recall y la evidencia de procesos, y verifique accesos o exfiltración de esos datos.",
+        "Si no fue aprobada, aísle el equipo si hay otra actividad sospechosa y preserve el almacén de instantáneas de Recall y la evidencia de procesos. Verifique accesos o exfiltración de esos datos.",
+        "Después restablezca DisableAIDataAnalysis a 1 mediante su canal de políticas. Hágalo al final: al activar esa política, Windows borra las instantáneas guardadas.",
         "Restablezca credenciales que pudieron verse en pantalla durante el periodo activo y elimine herramientas o persistencia del atacante encontradas."
       ],
       "severity_rationale": "Severidad media porque el cambio facilita mucho la recolección, pero también es una configuración administrativa soportada y el contexto define si es malicioso."
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Verify with the asset owner and change records whether the activation was approved; close as benign if it was.",
-        "If unapproved, set DisableAIDataAnalysis back to 1 through your policy channel and isolate the host if other suspicious activity exists.",
-        "Preserve the Recall snapshot store and process evidence, then check for access to or exfiltration of that data.",
+        "If unapproved, isolate the host if other suspicious activity exists and preserve the Recall snapshot store and process evidence. Check for access to or exfiltration of that data.",
+        "Then set DisableAIDataAnalysis back to 1 through your policy channel. Do it last: enabling that policy makes Windows delete the saved snapshots.",
         "Reset credentials that may have appeared on screen during the enabled period and remove any attacker tooling or persistence found."
       ],
       "severity_rationale": "Medium fits because the change strongly enables collection but is also a supported administrative setting, so context decides maliciousness."

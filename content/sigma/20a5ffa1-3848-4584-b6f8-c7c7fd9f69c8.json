@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifica con el usuario o el responsable del sistema si la ejecución era esperada y documenta la justificación.",
-        "Si hay indicios de reverse shell o de ejecución remota, aísla el endpoint y bloquea la IP o el dominio de destino en el perímetro.",
-        "Termina el proceso malicioso solo después de capturar su árbol de procesos, sus conexiones y, si es posible, la memoria.",
+        "Si hay indicios de reverse shell o de ejecución remota, captura la memoria del proceso si es posible, aísla el endpoint y bloquea la IP o el dominio de destino en el perímetro.",
+        "Termina el proceso malicioso solo después de capturar su árbol de procesos y sus conexiones.",
         "Elimina la persistencia y los artefactos relacionados, y restablece las credenciales del usuario afectado si se expusieron.",
         "Si se confirma un uso legítimo, crea exclusiones acotadas por ParentImage, usuario o host, nunca globales."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Ask the user or system owner whether the run was expected, and record the reason.",
-        "If you see signs of a reverse shell or remote execution, isolate the endpoint and block the destination IP or domain at the perimeter.",
-        "Kill the malicious process only after you capture its process tree, its connections and, if possible, its memory.",
+        "If you see signs of a reverse shell or remote execution, capture process memory if possible, then isolate the endpoint and block the destination IP or domain at the perimeter.",
+        "Kill the malicious process only after you capture its process tree and its connections.",
         "Remove persistence and related artifacts. Reset the user's credentials if they were exposed.",
         "If the activity is confirmed legitimate, add narrow exclusions by ParentImage, user or host. Never add global ones."
       ],

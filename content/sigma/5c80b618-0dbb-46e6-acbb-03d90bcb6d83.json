@@ -35,9 +35,9 @@
       ],
       "response_steps": [
         "Verifique con el dueño de la aplicación o del equipo si la conexión es esperada; si es legítima, agregue una exclusión específica por Image y subdominio.",
-        "Si es sospechosa, aísle el endpoint con el EDR y bloquee el subdominio en el proxy o DNS.",
-        "Obtenga el binario y la memoria del proceso para análisis antes de eliminar nada.",
-        "Elimine la persistencia y los artefactos confirmados, reinicie las credenciales del usuario afectado y vuelva a buscar el indicador en toda la flota."
+        "Si es sospechosa, capture la memoria del proceso si es posible, aísle el endpoint con el EDR y bloquee el subdominio en el proxy o DNS.",
+        "Obtenga el binario para análisis antes de eliminar nada.",
+        "Elimine la persistencia y los artefactos confirmados, restablezca las credenciales del usuario afectado y vuelva a buscar el indicador en toda la flota."
       ],
       "severity_rationale": "Medium es adecuado: el dominio aloja mucho software legítimo, pero un proceso no navegador hacia él merece revisión por su abuso conocido para C2 y exfiltración."
     },
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the application or system owner whether the connection is expected; if legitimate, add a narrow exclusion by Image and subdomain.",
-        "If suspicious, isolate the endpoint via EDR and block the subdomain at the proxy or DNS.",
-        "Collect the binary and process memory for analysis before deleting anything.",
+        "If suspicious, capture process memory if possible, then isolate the endpoint via EDR and block the subdomain at the proxy or DNS.",
+        "Collect the binary for analysis before deleting anything.",
         "Remove confirmed persistence and artifacts, reset the affected user's credentials, and hunt for the indicator fleet-wide."
       ],
       "severity_rationale": "Medium fits: the domain hosts much legitimate software, but a non-browser process reaching it warrants review given its known abuse for C2 and exfiltration."

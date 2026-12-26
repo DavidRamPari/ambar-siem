@@ -34,8 +34,8 @@
         "Alguna aplicación propia que sirva archivos .js desde una ruta que contenga /config/keystore/. Es poco común."
       ],
       "response_steps": [
-        "Si se confirma el webshell, aísle el servidor o bloquee el acceso externo, y bloquee la IP de origen en el WAF o el firewall.",
-        "Preserve los logs, el archivo del webshell y la memoria antes de eliminar cualquier cosa.",
+        "Si se confirma el webshell, capture la memoria del servidor si es posible; después aíslelo o bloquee el acceso externo, y bloquee la IP de origen en el WAF o el firewall.",
+        "Preserve los logs y el archivo del webshell antes de eliminar cualquier cosa.",
         "Elimine los webshells y los artefactos que encuentre, y revise si hay persistencia adicional y cuentas creadas.",
         "Aplique el parche de Oracle, deshabilite ws_utc en producción y rote las credenciales y los keystores del dominio.",
         "Antes de restaurar el servicio, revise si hubo movimiento lateral desde el servidor."
@@ -61,8 +61,8 @@
         "A custom application serving .js files from a path containing /config/keystore/. This is rare."
       ],
       "response_steps": [
-        "If the webshell is confirmed, isolate the server or block external access, and block the source IP at the WAF or firewall.",
-        "Preserve logs, the webshell file and memory before removing anything.",
+        "If the webshell is confirmed, capture the server's memory if possible, then isolate the server or block external access, and block the source IP at the WAF or firewall.",
+        "Preserve logs and the webshell file before removing anything.",
         "Remove webshells and artifacts. Check for additional persistence and newly created accounts.",
         "Apply the Oracle patch, disable ws_utc in production, and rotate domain credentials and keystores.",
         "Before restoring service, check for lateral movement from the server."

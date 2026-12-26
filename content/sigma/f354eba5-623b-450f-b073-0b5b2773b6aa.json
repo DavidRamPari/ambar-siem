@@ -32,8 +32,8 @@
         "Un ejercicio de red team o pentest autorizado que use movimiento lateral por DCOM. Confírmelo con el calendario de pruebas."
       ],
       "response_steps": [
+        "Recolecte la DLL, la memoria de iexplore.exe y los registros relevantes antes de aislar el host o eliminar algo.",
         "Si la DLL no está firmada o no coincide con la de System32, aísle el host afectado y trate la alerta como intrusión activa.",
-        "Recolecte la DLL, la memoria de iexplore.exe y los registros relevantes antes de eliminar algo.",
         "Deshabilite o restablezca la cuenta usada para el acceso SMB/DCOM e investigue si el host de origen está comprometido.",
         "Después de recolectar la evidencia, termine iexplore.exe y elimine la iertutil.dll maliciosa. Busque el mismo hash en otros equipos.",
         "Restrinja el DCOM remoto y el acceso a recursos administrativos. Considere reglas de firewall que bloqueen RPC/SMB entre estaciones de trabajo."
@@ -57,8 +57,8 @@
         "An authorized red team or penetration test that uses DCOM lateral movement. Confirm against the test schedule."
       ],
       "response_steps": [
+        "Collect the DLL, memory of iexplore.exe and relevant logs before you isolate the host or remove anything.",
         "If the DLL is unsigned or does not match the System32 copy, isolate the target host and treat the alert as an active intrusion.",
-        "Collect the DLL, memory of iexplore.exe and relevant logs before you remove anything.",
         "Disable or reset the account used for the SMB/DCOM access and investigate the source host for compromise.",
         "Once evidence is collected, kill iexplore.exe and delete the malicious iertutil.dll. Search other hosts for the same hash.",
         "Limit remote DCOM and admin share access. Consider host firewall rules that block RPC/SMB between workstations."

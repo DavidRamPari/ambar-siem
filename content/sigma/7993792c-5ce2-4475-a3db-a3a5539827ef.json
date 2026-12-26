@@ -31,8 +31,8 @@
         "Pruebas autorizadas de red team o de detección que reproduzcan este exploit."
       ],
       "response_steps": [
-        "Confirme la ejecución con la telemetría del EDR. Si se confirma, aísle el endpoint de la red.",
-        "Conserve el documento, el binario y la memoria para el análisis forense antes de borrar algo.",
+        "Confirme la ejecución con la telemetría del EDR. Si se confirma, capture la memoria si es posible y aísle el endpoint de la red.",
+        "Conserve también el documento y el binario para el análisis forense antes de borrar algo.",
         "Bloquee los hashes, los dominios y las IP relacionados. Elimine el correo de los demás buzones y deshabilite la persistencia encontrada.",
         "Restablezca las credenciales del usuario, aplique los parches de Office y restaure el equipo desde una imagen limpia si hubo compromiso."
       ],
@@ -55,8 +55,8 @@
         "Authorized red team or detection tests that reproduce this exploit."
       ],
       "response_steps": [
-        "Confirm execution with EDR telemetry. If confirmed, isolate the endpoint from the network.",
-        "Preserve the document, the binary and memory for forensic analysis before deleting anything.",
+        "Confirm execution with EDR telemetry. If confirmed, capture memory if possible, then isolate the endpoint from the network.",
+        "Also preserve the document and the binary for forensic analysis before deleting anything.",
         "Block related hashes, domains and IPs. Remove the email from other mailboxes and disable any persistence found.",
         "Reset the user's credentials, apply Office patches, and reimage the host from a clean image if it was compromised."
       ],

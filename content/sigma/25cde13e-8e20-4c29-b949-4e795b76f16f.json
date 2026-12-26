@@ -35,7 +35,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario y con TI si la actividad era esperada. Recolecte el binario, su hash y el CommandLine.",
-        "Si es malicioso, aísle el endpoint y detenga el proceso. Conserve la memoria y los archivos accedidos como evidencia.",
+        "Si es malicioso, conserve la memoria y los archivos accedidos como evidencia; luego aísle el endpoint y detenga el proceso.",
         "Revoque las sesiones y los refresh tokens del usuario en Entra ID. Luego restablezca la contraseña y revise sus métodos de MFA.",
         "Elimine la herramienta y cualquier persistencia. Busque el mismo hash o CommandLine en otros hosts.",
         "Revise la actividad del usuario en Teams, el buzón y SharePoint para detectar uso indebido del token y luego restablezca el acceso normal."
@@ -63,7 +63,7 @@
       ],
       "response_steps": [
         "Verify with the user and IT whether the activity was expected. Collect the binary, its hash and the command line.",
-        "If malicious, isolate the endpoint and stop the process. Keep memory and the accessed files as evidence.",
+        "If malicious, keep memory and the accessed files as evidence, then isolate the endpoint and stop the process.",
         "Revoke the user's sessions and refresh tokens in Entra ID, then reset the password and check MFA methods.",
         "Remove the tool and any persistence. Hunt for the same hash or command line on other hosts.",
         "Review the user's Teams, mailbox and SharePoint activity for misuse of the stolen token, then restore normal access."

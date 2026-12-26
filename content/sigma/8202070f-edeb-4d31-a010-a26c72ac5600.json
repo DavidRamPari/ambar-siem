@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso de servidor web (IIS w3wp.exe, Tomcat, Apache, nginx, PHP, Exchange UM) inició un shell o una herramienta de reconocimiento o administración. Puede indicar un web shell activo o la explotación exitosa de una aplicación web.",
-      "what_it_detects": "Eventos de creación de procesos donde ParentImage es un proceso de servidor web conocido, o java.exe/javaw.exe de Tomcat (ruta con tomcat o ParentCommandLine con CATALINA_HOME, catalina.home o catalina.jar), e Image es una utilidad como cmd.exe, powershell.exe, certutil.exe, net.exe, whoami vía cmd, reg.exe, wmic.exe o rundll32.exe. Excluye dos comportamientos conocidos de ManageEngine ADManager Plus.",
+      "what_it_detects": "Eventos de creación de procesos donde ParentImage es un proceso de servidor web conocido, o java.exe/javaw.exe de Tomcat (ruta con tomcat o ParentCommandLine con CATALINA_HOME, catalina.home o catalina.jar), e Image es una utilidad como cmd.exe, powershell.exe, certutil.exe, net.exe, reg.exe, wmic.exe o rundll32.exe. Excluye dos comportamientos conocidos de ManageEngine ADManager Plus.",
       "why_it_matters": "Los servidores web rara vez necesitan iniciar shells. Este patrón es típico de un web shell (T1505.003, persistencia en componentes de servidor) o de la explotación de una aplicación expuesta (T1190), y suele preceder al reconocimiento, robo de credenciales y movimiento lateral.",
       "triage_steps": [
         "Revise Image y CommandLine: comandos como whoami, net user, nltest, certutil -urlcache o PowerShell codificado indican actividad maliciosa probable.",

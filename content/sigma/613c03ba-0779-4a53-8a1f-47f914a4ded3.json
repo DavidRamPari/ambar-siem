@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Antes de actuar, confirme con el usuario o su jefatura si la transferencia estaba autorizada.",
-        "Si la transferencia no está autorizada o usa rclone, aísle el host y bloquee los dominios de MEGA en el proxy y el DNS.",
-        "Preserve la evidencia: memoria del proceso, configuración de rclone, historial de comandos y logs de proxy que muestren cuántos datos se transfirieron.",
+        "Si la transferencia no está autorizada o usa rclone, capture la memoria del proceso si es posible, aísle el host y bloquee los dominios de MEGA en el proxy y el DNS.",
+        "Preserve la evidencia: configuración de rclone, historial de comandos y logs de proxy que muestren cuántos datos se transfirieron.",
         "Deshabilite o restablezca las credenciales de la cuenta involucrada y elimine las herramientas no autorizadas después de recolectar la evidencia.",
         "Determine qué datos se exfiltraron y active los procesos de respuesta a incidentes y de notificación que correspondan."
       ],
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with the user or their manager whether the transfer was authorized before you act.",
-        "If the transfer is unauthorized or uses rclone, isolate the host and block MEGA domains at the proxy and DNS.",
-        "Preserve evidence: process memory, rclone config, command history, and proxy logs that show how much data was transferred.",
+        "If the transfer is unauthorized or uses rclone, capture process memory if possible, then isolate the host and block MEGA domains at the proxy and DNS.",
+        "Preserve evidence: rclone config, command history, and proxy logs that show how much data was transferred.",
         "Disable or reset credentials of the involved account, and remove the unauthorized tools after evidence is collected.",
         "Scope what data was exfiltrated, then start incident response and notification processes as required."
       ],

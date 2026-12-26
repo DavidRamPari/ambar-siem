@@ -23,7 +23,7 @@
         "Revise el ImagePath completo: identifique el texto enviado con echo hacia PowerShell, URLs, DownloadString, cadenas codificadas y mayúsculas y minúsculas mezcladas.",
         "Anote ServiceName, ServiceType, StartType y AccountName; los nombres aleatorios o sin sentido son sospechosos.",
         "Determine quién instaló el servicio: busque inicios de sesión de tipo 3 (4624) y accesos a ADMIN$ o IPC$ (5140/5145) en el host dentro de +/- 15 minutos.",
-        "Correlacione el telemetry del endpoint (Sysmon 1, EDR) en busca de procesos hijos de services.exe, cmd.exe y powershell.exe, y de conexiones salientes.",
+        "Correlacione la telemetría del endpoint (Sysmon 1, EDR) en busca de procesos hijos de services.exe, cmd.exe y powershell.exe, y de conexiones salientes.",
         "Revise los registros de PowerShell (4103/4104) para recuperar el script desofuscado.",
         "Compruebe si la misma cuenta o IP de origen generó alertas o instalaciones de servicios similares en otros hosts."
       ],
@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Valide con el dueño del sistema si la instalación estaba autorizada; si no, escale el caso como incidente.",
-        "Aísle el host y deshabilite la cuenta usada para crear el servicio si hay indicios de compromiso.",
-        "Detenga y elimine el servicio malicioso después de preservar la evidencia (registro, eventos y memoria).",
+        "Si hay indicios de compromiso, capture la memoria si es posible, aísle el host y deshabilite la cuenta usada para crear el servicio.",
+        "Detenga y elimine el servicio malicioso después de preservar la evidencia (registro y eventos).",
         "Bloquee las URLs y los dominios identificados y búsquelos en todo el entorno.",
         "Restablezca las credenciales expuestas y revise si hay persistencia adicional antes de reintegrar el host."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner whether the install was authorized; if not, escalate as an incident.",
-        "Isolate the host and disable the account that created the service if there are signs of compromise.",
-        "Stop and delete the malicious service after preserving evidence (registry, event logs, memory).",
+        "If there are signs of compromise, capture memory if possible, then isolate the host and disable the account that created the service.",
+        "Stop and delete the malicious service after preserving evidence (registry and event logs).",
         "Block the identified URLs and domains, and search for them across the environment.",
         "Reset exposed credentials and look for additional persistence before returning the host to service."
       ],

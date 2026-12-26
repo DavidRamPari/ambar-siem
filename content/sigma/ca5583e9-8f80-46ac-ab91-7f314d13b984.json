@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa revisando la ruta, las firmas, las DLL cargadas y el CommandLine antes de actuar.",
-        "Si se confirma, aísle el endpoint desde el EDR y termine el árbol de procesos sospechoso.",
-        "Preserve las evidencias: el ejecutable, las DLL del directorio, los scripts y la memoria si es posible. Después elimine los artefactos y los mecanismos de persistencia.",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint desde el EDR y termine el árbol de procesos sospechoso.",
+        "Preserve las evidencias: el ejecutable, las DLL del directorio y los scripts. Después elimine los artefactos y los mecanismos de persistencia.",
         "Bloquee los hashes y dominios o IPs identificados y busque los mismos indicadores en el resto de los equipos.",
         "Restablezca las credenciales del usuario afectado si hubo ejecución de comandos y restaure el equipo a un estado conocido."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm the activity is malicious by checking the path, signatures, loaded DLLs and CommandLine before acting.",
-        "If confirmed, isolate the endpoint through EDR and kill the suspicious process tree.",
-        "Preserve the evidence: the executable, the directory's DLLs, any scripts and, if possible, memory. Then remove the artifacts and any persistence.",
+        "If confirmed, capture memory if possible, then isolate the endpoint through EDR and kill the suspicious process tree.",
+        "Preserve the evidence: the executable, the directory's DLLs and any scripts. Then remove the artifacts and any persistence.",
         "Block the identified hashes and domains or IPs, and hunt for the same indicators on other hosts.",
         "Reset the affected user's credentials if commands ran, and restore the host to a known-good state."
       ],

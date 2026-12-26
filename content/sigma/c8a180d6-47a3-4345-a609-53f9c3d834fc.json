@@ -35,7 +35,7 @@
       "response_steps": [
         "Valide con el usuario o su responsable si la actividad fue esperada; si lo fue, documente y considere una exclusión acotada por script o cuenta.",
         "Si no hay justificación, aísle el endpoint de la red y preserve evidencia: historial de PowerShell, logs de Script Block (4104) y memoria si es posible.",
-        "Restablezca las credenciales de la cuenta implicada y revise las cuentas privilegiadas enumeradas por posible uso indebido.",
+        "Restablezca las credenciales de la cuenta implicada y busque un posible uso indebido de las cuentas privilegiadas enumeradas.",
         "Busque el mismo patrón en otros hosts y elimine el mecanismo de acceso o persistencia identificado antes de restaurar el equipo."
       ],
       "severity_rationale": "Nivel medio: la enumeración de grupos privilegiados es un indicio común de reconocimiento, pero por sí sola no causa daño y es frecuente en administración legítima."

@@ -23,7 +23,7 @@
         "Si Details hace referencia a un archivo, obtenga su hash, firmante, fecha de creación y prevalencia en el parque.",
         "Busque otra actividad de registro, archivos y procesos en el mismo host en +/- 15 minutos, como payloads descargados, otras claves shell\\command, claves Run o servicios.",
         "Busque ejecuciones posteriores del binario referenciado con explorer.exe como padre. Indican que alguien usó el menú.",
-        "Revise alertas previas del host y del usuario, y el estado del agente SentinelOne por intentos de manipulación o desinstalación."
+        "Revise alertas previas del host y del usuario, y busque intentos de manipulación o desinstalación en el estado del agente SentinelOne."
       ],
       "false_positives": [
         "La regla no indica falsos positivos conocidos. Los casos legítimos son poco frecuentes.",

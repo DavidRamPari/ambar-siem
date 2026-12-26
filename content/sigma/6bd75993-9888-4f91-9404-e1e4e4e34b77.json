@@ -30,8 +30,8 @@
         "Coincidencia casual de la línea de comandos en otra herramienta que use '-i C:\\' y '-o Windows\\' (poco probable)."
       ],
       "response_steps": [
-        "Si no hay una prueba autorizada, aísle el endpoint de la red mediante el EDR.",
-        "Preserve el binario, el archivo escrito y la memoria del proceso antes de eliminar cualquier elemento.",
+        "Si no hay una prueba autorizada, capture la memoria si es posible y aísle el endpoint de la red mediante el EDR.",
+        "Preserve el binario y el archivo escrito antes de eliminar cualquier elemento.",
         "Elimine o restaure los archivos sobrescritos en Windows\\ después de verificar su origen, y revise los servicios y las DLL afectadas.",
         "Restablezca las credenciales del usuario involucrado y revise cómo obtuvo acceso inicial.",
         "Aplique las actualizaciones que corrigen CVE-2023-21746 en todos los hosts pendientes."
@@ -57,8 +57,8 @@
         "Another tool that happens to use '-i C:\\' and '-o Windows\\' together (unlikely)."
       ],
       "response_steps": [
-        "If no authorized test explains it, isolate the endpoint through EDR.",
-        "Preserve the binary, the written file and the process memory before removing anything.",
+        "If no authorized test explains it, capture memory if possible, then isolate the endpoint through EDR.",
+        "Preserve the binary and the written file before removing anything.",
         "Verify the origin of any overwritten files under Windows\\, then remove or restore them. Review the affected services and DLLs.",
         "Reset the involved user's credentials and investigate how initial access was gained.",
         "Apply the CVE-2023-21746 fixes to every unpatched host."

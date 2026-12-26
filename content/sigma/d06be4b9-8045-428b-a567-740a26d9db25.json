@@ -38,7 +38,7 @@
         "Revoque o restablezca las credenciales del usuario si hubo ejecución confirmada y busque el mismo indicador en toda la flota.",
         "Restaure el host desde un estado conocido si no puede garantizar una limpieza completa."
       ],
-      "severity_rationale": "Medium es adecuado: verclsid.exe rara vez se invoca así fuera de RuntimeBroker y permite ejecución por proxy, pero hace falta revisar el CLSID para confirmar malicia."
+      "severity_rationale": "Medium es adecuado: verclsid.exe rara vez se invoca así fuera de RuntimeBroker y permite ejecución por proxy, pero hace falta revisar el CLSID para confirmar que es malicioso."
     },
     "en": {
       "summary": "verclsid.exe ran with /S and /C to instantiate a COM object by CLSID, outside the legitimate RuntimeBroker.exe pattern. A signed Windows binary may be proxying execution of malicious code.",

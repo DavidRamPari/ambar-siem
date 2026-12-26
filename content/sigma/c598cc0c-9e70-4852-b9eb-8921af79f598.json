@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Valide con el responsable del activo si existe una prueba autorizada; si no la hay, trate el evento como un incidente confirmado.",
-        "Aísle el host desde la consola del EDR o a nivel de red y confirme que el agente vuelva a estar activo y reportando.",
-        "Preserve evidencia: el binario, su hash, la memoria y la línea de tiempo de procesos antes de eliminar cualquier artefacto.",
+        "Capture la memoria si es posible, aísle el host desde la consola del EDR o a nivel de red y confirme que el agente vuelva a estar activo y reportando.",
+        "Preserve evidencia: el binario, su hash y la línea de tiempo de procesos antes de eliminar cualquier artefacto.",
         "Restablezca las credenciales de las cuentas usadas en el host y revise el acceso con privilegios durante la ventana sin monitoreo.",
         "Bloquee los hashes e imphash en todo el entorno y busque el binario en otros endpoints antes de devolver el equipo a producción."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Check with the asset owner whether an authorized test exists; if not, handle this as a confirmed incident.",
-        "Isolate the host through the EDR console or the network, and confirm the agent is running and reporting again.",
-        "Preserve evidence (binary, hashes, memory, process timeline) before removing any artifacts.",
+        "Capture memory if possible, then isolate the host through the EDR console or the network, and confirm the agent is running and reporting again.",
+        "Preserve evidence (binary, hashes, process timeline) before removing any artifacts.",
         "Reset credentials for accounts used on the host and review privileged activity during the unmonitored window.",
         "Block the hashes and imphash fleet-wide and sweep other endpoints before returning the host to production."
       ],

@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un bloque de script de PowerShell instaló o configuró PowerShell Web Access (PSWA): la característica de Windows, la aplicación web de PSWA o una regla de autorización que da acceso a usuarios sobre equipos.",
-      "what_it_detects": "Eventos de Script Block Logging (4104) cuyo ScriptBlockText contiene 'Install-WindowsFeature WindowsPowerShellWebAccess', 'Install-PswaWebApplication', o 'Add-PswaAuthorizationRule' junto con los parámetros -UserName y -ComputerName.",
+      "summary": "Un bloque de script de PowerShell instaló o configuró PowerShell Web Access (PSWA): la característica de Windows, la aplicación web de PSWA o una regla de autorización que da acceso a todos los usuarios sobre todos los equipos.",
+      "what_it_detects": "Eventos de Script Block Logging (4104) cuyo ScriptBlockText contiene 'Install-WindowsFeature WindowsPowerShellWebAccess', 'Install-PswaWebApplication', o 'Add-PswaAuthorizationRule' junto con '-UserName *' y '-ComputerName *' (comodín en usuarios y equipos).",
       "why_it_matters": "PSWA publica una consola de PowerShell en el navegador sobre IIS/HTTPS. Un atacante puede usarla como canal persistente de acceso remoto que se mezcla con el tráfico web y ejecuta comandos de PowerShell (ATT&CK T1059.001, persistencia).",
       "triage_steps": [
         "Lea el ScriptBlockText completo y reconstruya bloques divididos con ScriptBlockId. Anote los cmdlets ejecutados y valores como -UseTestCertificate, -WebSiteName o -WebApplicationName.",
@@ -40,8 +40,8 @@
       "severity_rationale": "El nivel alto es adecuado porque PSWA ofrece acceso interactivo a PowerShell desde la web y rara vez se instala fuera de tareas administrativas planificadas, así que cualquier instalación no aprobada requiere una revisión rápida."
     },
     "en": {
-      "summary": "A PowerShell script block installed or configured PowerShell Web Access (PSWA): the Windows feature, the PSWA web application, or an authorization rule granting users access to computers.",
-      "what_it_detects": "Script Block Logging events (4104) whose ScriptBlockText contains 'Install-WindowsFeature WindowsPowerShellWebAccess', 'Install-PswaWebApplication', or 'Add-PswaAuthorizationRule' together with -UserName and -ComputerName parameters.",
+      "summary": "A PowerShell script block installed or configured PowerShell Web Access (PSWA): the Windows feature, the PSWA web application, or an authorization rule granting all users access to all computers.",
+      "what_it_detects": "Script Block Logging events (4104) whose ScriptBlockText contains 'Install-WindowsFeature WindowsPowerShellWebAccess', 'Install-PswaWebApplication', or 'Add-PswaAuthorizationRule' together with '-UserName *' and '-ComputerName *' (wildcard users and computers).",
       "why_it_matters": "PSWA exposes a browser-based PowerShell console over IIS/HTTPS. An attacker can set it up as a persistent remote access channel that blends in with web traffic and runs PowerShell commands (ATT&CK T1059.001, persistence).",
       "triage_steps": [
         "Read the full ScriptBlockText; rebuild multi-part blocks using ScriptBlockId. Note which cmdlets ran and any -UseTestCertificate, -WebSiteName or -WebApplicationName values.",

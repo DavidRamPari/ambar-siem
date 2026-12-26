@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del sistema si la instalación del servicio estaba autorizada; trátela como maliciosa hasta demostrar lo contrario.",
-        "Aísle el host si el comando muestra descargas, C2 o acceso a credenciales; deshabilite la cuenta que instaló el servicio.",
-        "Tras preservar evidencia (clave de registro del servicio, logs, memoria si es posible), detenga y elimine el servicio malicioso y los archivos creados.",
+        "Si el comando muestra descargas, C2 o acceso a credenciales, capture la memoria si es posible y aísle el host; deshabilite la cuenta que instaló el servicio.",
+        "Tras preservar evidencia (clave de registro del servicio y logs), detenga y elimine el servicio malicioso y los archivos creados.",
         "Restablezca las credenciales involucradas, busque los mismos indicadores en toda la flota y restaure el host desde un estado confiable si se confirma el compromiso."
       ],
       "severity_rationale": "El nivel alto es adecuado porque un launcher ofuscado de PowerShell instalado como servicio implica ejecución o persistencia con privilegios SYSTEM y casi no tiene usos legítimos."
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner whether the service installation was authorized; treat it as malicious until proven otherwise.",
-        "Isolate the host if the decoded command shows downloads, C2 or credential access; disable the account that installed the service.",
-        "After collecting evidence (service registry key, logs, memory if possible), stop and delete the malicious service and remove dropped files.",
+        "If the decoded command shows downloads, C2 or credential access, capture memory if possible, then isolate the host; disable the account that installed the service.",
+        "After collecting evidence (service registry key and logs), stop and delete the malicious service and remove dropped files.",
         "Reset credentials of the involved accounts, hunt for the same indicators fleet-wide, and restore the host from a known good state if compromise is confirmed."
       ],
       "severity_rationale": "High fits because an obfuscated PowerShell launcher installed as a service implies SYSTEM-level execution or persistence and has almost no legitimate use."

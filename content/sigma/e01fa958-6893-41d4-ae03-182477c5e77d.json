@@ -16,7 +16,7 @@
       "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\rutserv.exe o \\rfusclient.exe, o donde Product es 'Remote Utilities', y la ruta de Image no comienza con C:\\Program Files\\Remote Utilities ni con C:\\Program Files (x86)\\Remote Utilities.",
       "why_it_matters": "Remote Utilities es software legítimo de administración remota, pero también se usa como RAT para obtener control interactivo persistente. Ejecutarlo desde AppData, ProgramData o Temp, o con el binario renombrado, es una forma de pasar desapercibido (stealth) y de abusar de software de acceso remoto.",
       "triage_steps": [
-        "Revise Image: ruta, nombre del archivo y si está renombrado (Product u OriginalFileName 'Remote Utilities' con otro nombre de archivo).",
+        "Revise Image: ruta, nombre del archivo y si está renombrado (Product 'Remote Utilities' con otro nombre de archivo).",
         "Revise CommandLine en busca de parámetros de instalación silenciosa o de arranque como servicio, y de archivos de configuración junto al binario.",
         "Analice ParentImage y la cadena de procesos: msiexec, wscript, powershell, un cliente de correo o un archivo descomprimido desde Downloads son señales de alerta.",
         "Obtenga el hash y la firma digital del binario; compárelos con la versión aprobada por TI, si existe.",
@@ -43,7 +43,7 @@
       "what_it_detects": "Windows process creation events where Image ends with \\rutserv.exe or \\rfusclient.exe, or Product equals 'Remote Utilities', and Image does not start with C:\\Program Files\\Remote Utilities or C:\\Program Files (x86)\\Remote Utilities.",
       "why_it_matters": "Remote Utilities is legitimate remote administration software, but it is also used as a RAT for persistent interactive control. Running it from AppData, ProgramData or Temp, or renamed, helps attackers stay hidden while abusing remote access software.",
       "triage_steps": [
-        "Review Image: path, file name, and whether it was renamed (Product or OriginalFileName 'Remote Utilities' under a different file name).",
+        "Review Image: path, file name, and whether it was renamed (Product 'Remote Utilities' under a different file name).",
         "Inspect CommandLine for silent-install or service-start switches, and check for configuration files next to the binary.",
         "Examine ParentImage and the process tree: msiexec, wscript, powershell, a mail client or an archive extracted from Downloads are red flags.",
         "Collect the hash and digital signature; compare against the IT-approved version, if any.",

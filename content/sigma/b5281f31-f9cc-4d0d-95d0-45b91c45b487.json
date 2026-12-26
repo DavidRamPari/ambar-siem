@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Verifique la legitimidad del proceso con el dueño del servidor antes de actuar; conserve la línea de comandos, el hash y el árbol de procesos.",
-        "Si se confirma actividad maliciosa, aísle el servidor de la red manteniendo DNS redundante disponible para no interrumpir el dominio.",
-        "Recolecte memoria y artefactos forenses; revise credenciales y cuentas privilegiadas del dominio, y rote la contraseña de KRBTGT si el host es un DC comprometido.",
+        "Si se confirma actividad maliciosa, recolecte la memoria si es posible y aísle el servidor de la red manteniendo DNS redundante disponible para no interrumpir el dominio.",
+        "Recolecte el resto de los artefactos forenses; revise credenciales y cuentas privilegiadas del dominio, y rote la contraseña de KRBTGT si el host es un DC comprometido.",
         "Aplique el parche de CVE-2020-1350 o la mitigación del registro, elimine persistencias identificadas y restaure el servidor desde una fuente confiable."
       ],
       "severity_rationale": "Es crítica porque un proceso inesperado bajo dns.exe en un servidor DNS, a menudo un controlador de dominio, sugiere ejecución de código como SYSTEM con posible impacto en todo el dominio."
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Verify with the server owner before acting; preserve the command line, hash and process tree.",
-        "If malicious, isolate the server while keeping redundant DNS available so domain services are not disrupted.",
-        "Collect memory and forensic artifacts; review privileged domain accounts and rotate KRBTGT if a compromised DC is confirmed.",
+        "If malicious, collect memory if possible, then isolate the server while keeping redundant DNS available so domain services are not disrupted.",
+        "Collect the remaining forensic artifacts; review privileged domain accounts and rotate KRBTGT if a compromised DC is confirmed.",
         "Apply the CVE-2020-1350 patch or registry mitigation, remove identified persistence and rebuild or restore from a trusted source."
       ],
       "severity_rationale": "Critical because an unexpected process under dns.exe on a DNS server, often a domain controller, suggests SYSTEM-level code execution with potential domain-wide impact."

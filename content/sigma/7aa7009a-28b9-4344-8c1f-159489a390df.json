@@ -33,7 +33,7 @@
       "response_steps": [
         "Salvo que se confirme una prueba aprobada, aísle el equipo de la red mediante el EDR, sin apagarlo, para preservar la evidencia en memoria.",
         "Recolecte el binario, los archivos de salida, el árbol de procesos y una imagen de memoria antes de limpiar.",
-        "Restablezca contraseñas e invalide tickets Kerberos de todas las cuentas con sesión en el equipo, priorizando las privilegiadas. Restablezca krbtgt dos veces si se expusieron credenciales de dominio.",
+        "Restablezca contraseñas e invalide tickets Kerberos de todas las cuentas con sesión en el equipo, priorizando las privilegiadas. Restablezca krbtgt dos veces si se expusieron credenciales de administrador de dominio.",
         "Busque movimiento lateral con las cuentas expuestas, elimine la herramienta y cualquier persistencia, y reinstale el equipo si su integridad es dudosa."
       ],
       "severity_rationale": "El nivel crítico es adecuado porque WCE prácticamente no tiene uso legítimo y su ejecución implica que las credenciales del equipo probablemente ya están comprometidas."

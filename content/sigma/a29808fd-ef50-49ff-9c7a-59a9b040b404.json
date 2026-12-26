@@ -29,7 +29,8 @@
       "false_positives": [
         "Pruebas autorizadas de red team o pentest con pypykatz; valide con el ticket o la ventana de pruebas aprobada.",
         "Ejecución de Atomic Red Team (T1003.002) u otras validaciones de detección en equipos de laboratorio.",
-        "Análisis forense o de respuesta a incidentes realizado por personal de seguridad autorizado."
+        "Análisis forense o de respuesta a incidentes realizado por personal de seguridad autorizado.",
+        "Otros scripts de Python cuya línea de comandos contiene por casualidad 'live' y 'registry'; confirme que sea pypykatz."
       ],
       "response_steps": [
         "Verifique con el dueño del equipo y con el equipo de seguridad si existe una prueba autorizada; si no la hay, trate la alerta como compromiso confirmado.",
@@ -56,7 +57,8 @@
       "false_positives": [
         "Authorized red team or penetration tests using pypykatz. Confirm against the approved ticket or test window.",
         "Atomic Red Team (T1003.002) or other detection validation runs on lab machines.",
-        "Forensic or incident response work by authorized security staff."
+        "Forensic or incident response work by authorized security staff.",
+        "Other Python scripts whose command line happens to contain 'live' and 'registry'; confirm it is pypykatz."
       ],
       "response_steps": [
         "Check with the host owner and the security team whether a test was authorized. If none was, treat this as a confirmed compromise.",

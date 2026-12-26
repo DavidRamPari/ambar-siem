@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Verifique con el propietario del host y el equipo de respaldos si la ejecución estaba autorizada antes de actuar.",
-        "Si no está autorizada, aísle el endpoint y bloquee en el proxy o firewall el destino del repositorio.",
-        "Preserve evidencia: binario de Restic, archivo de contraseña, tareas programadas, registros de red y una copia de memoria si es posible.",
+        "Si no está autorizada, capture la memoria si es posible, aísle el endpoint y bloquee en el proxy o firewall el destino del repositorio.",
+        "Preserve evidencia: binario de Restic, archivo de contraseña, tareas programadas y registros de red.",
         "Determine qué datos se respaldaron y el volumen transferido, y escale a respuesta a incidentes por posible exfiltración y ransomware.",
         "Restablezca las credenciales comprometidas, elimine la persistencia encontrada y revoque las claves de nube expuestas.",
         "Si es legítimo, documente el host, el usuario y el repositorio como excepción acotada."
@@ -64,8 +64,8 @@
       ],
       "response_steps": [
         "Verify with the host owner and backup team whether the execution was authorized before acting.",
-        "If unauthorized, isolate the endpoint and block the repository destination at the proxy or firewall.",
-        "Preserve evidence: Restic binary, password file, scheduled tasks, network logs and a memory capture if possible.",
+        "If unauthorized, capture memory if possible, then isolate the endpoint and block the repository destination at the proxy or firewall.",
+        "Preserve evidence: Restic binary, password file, scheduled tasks and network logs.",
         "Determine what data was backed up and how much was transferred; escalate to incident response for possible exfiltration and ransomware.",
         "Reset compromised credentials, remove discovered persistence and revoke exposed cloud keys.",
         "If legitimate, document the host, user and repository as a narrow exception."

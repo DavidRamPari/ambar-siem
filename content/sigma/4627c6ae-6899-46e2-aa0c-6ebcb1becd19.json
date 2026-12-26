@@ -29,7 +29,7 @@
       "false_positives": [
         "Pruebas de penetración o ejercicios de red team autorizados con ventana y alcance documentados.",
         "Administradores o equipos de seguridad que usan Impacket para diagnóstico o auditoría de AD.",
-        "Binarios legítimos con nombres que contienen las mismas cadenas, como herramientas internas llamadas rpcdump o smbclient."
+        "Binarios legítimos con nombres que contienen las mismas cadenas, como una herramienta interna llamada rpcdump."
       ],
       "response_steps": [
         "Confirme con el responsable del activo o el equipo de red team si la ejecución estaba autorizada antes de actuar.",
@@ -56,7 +56,7 @@
       "false_positives": [
         "Authorized penetration tests or red team exercises with documented scope and window.",
         "Administrators or security teams using Impacket for AD diagnostics or audits.",
-        "Legitimate binaries whose names contain the same strings, such as internal tools named rpcdump or smbclient."
+        "Legitimate binaries whose names contain the same strings, such as an internal tool named rpcdump."
       ],
       "response_steps": [
         "Confirm with the asset owner or red team whether the execution was authorized before acting.",

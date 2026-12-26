@@ -16,7 +16,7 @@
     "es": {
       "summary": "WinRAR o su versión de consola (rar.exe), incluso si fue renombrado, se ejecutó con una línea de comandos que hace referencia a un archivo .dmp, .dump o .hdmp. Esto puede indicar que se están preparando volcados de memoria, como uno de LSASS, para exfiltrarlos.",
       "what_it_detects": "Creación de procesos donde Image termina en \\rar.exe o \\winrar.exe, o Description es 'Command line RAR' (cubre binarios renombrados), y CommandLine contiene '.dmp', '.dump' o '.hdmp'.",
-      "why_it_matters": "Los atacantes vuelcan la memoria de procesos como LSASS y luego la comprimen para reducir su tamaño y sacarla del equipo (T1560.001, archivar datos recopilados con una utilidad). Un volcado de LSASS expone credenciales de todo el dominio.",
+      "why_it_matters": "Los atacantes vuelcan la memoria de procesos como LSASS y luego la comprimen para reducir su tamaño y sacarla del equipo (T1560.001, archivar datos recopilados con una utilidad). Un volcado de LSASS expone credenciales del dominio.",
       "triage_steps": [
         "Revise CommandLine: identifique el archivo de volcado de origen, el archivo .rar de destino y opciones como -hp o -p (contraseña), que sugieren ocultamiento.",
         "Compare Image con Description: si un binario fuera de Program Files\\WinRAR reporta 'Command line RAR', trate el evento como rar.exe renombrado y súbale la prioridad.",

@@ -29,7 +29,7 @@
       "false_positives": [
         "La regla no documenta falsos positivos conocidos; el patrón es poco común en uso legítimo.",
         "Ejercicios autorizados de red team o pruebas de penetración que usen Cobalt Strike u otros frameworks con comportamiento similar.",
-        "Scripts de administración que ejecuten whoami desde C:\\Temp\\ (raro; valide con el responsable)."
+        "Agentes de gestión o scripts que ejecutan 'cmd.exe /C whoami' sin ventana (servicio, tarea programada, RMM), o herramientas ubicadas en C:\\Temp\\; valide con el responsable."
       ],
       "response_steps": [
         "Confirme con el equipo de red team o el responsable del activo si existe un ejercicio autorizado antes de escalar.",
@@ -56,7 +56,7 @@
       "false_positives": [
         "The rule lists no known false positives; the pattern is rare in legitimate use.",
         "Authorized red team or penetration tests using Cobalt Strike or frameworks with similar behavior.",
-        "Admin scripts running whoami from C:\\Temp\\ (rare; confirm with the owner)."
+        "Management agents or scripts that run 'cmd.exe /C whoami' without a window (service, scheduled task, RMM), or tools located in C:\\Temp\\; confirm with the owner."
       ],
       "response_steps": [
         "Confirm with the red team or asset owner whether an authorized exercise is running before escalating.",

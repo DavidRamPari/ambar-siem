@@ -31,8 +31,8 @@
         "Pruebas de detección o ejercicios de red team que recrean los marcadores de FlowCloud; confirme con el equipo responsable."
       ],
       "response_steps": [
-        "Confirme la coincidencia y aísle el endpoint de la red, manteniéndolo encendido.",
-        "Adquiera memoria, las claves de registro afectadas y los binarios o drivers relacionados antes de cualquier limpieza.",
+        "Confirme la coincidencia, adquiera la memoria si es posible y aísle el endpoint de la red, manteniéndolo encendido.",
+        "Recolecte las claves de registro afectadas y los binarios o drivers relacionados antes de cualquier limpieza.",
         "Escale al equipo de respuesta a incidentes y busque los indicadores en otros equipos.",
         "Restablezca las credenciales usadas en el host, ya que pudieron ser capturadas por el keylogger.",
         "Reinstale el equipo desde una imagen confiable en lugar de limpiar manualmente y monitoree el host tras restaurarlo."
@@ -56,8 +56,8 @@
         "Detection tests or red team exercises that recreate FlowCloud markers. Confirm with the team that owns them."
       ],
       "response_steps": [
-        "Confirm the match, then isolate the endpoint from the network and leave it powered on.",
-        "Before any cleanup, collect memory, the affected registry keys and any related binaries or drivers.",
+        "Confirm the match, collect memory if possible, then isolate the endpoint from the network and leave it powered on.",
+        "Before any cleanup, collect the affected registry keys and any related binaries or drivers.",
         "Escalate to incident response and hunt for the indicators on other hosts.",
         "Reset credentials used on the host, since the keylogger may have captured them.",
         "Rebuild the host from a trusted image instead of cleaning it by hand, and monitor it after restoration."

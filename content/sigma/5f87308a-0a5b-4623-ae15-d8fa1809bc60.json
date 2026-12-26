@@ -60,7 +60,7 @@
       ],
       "response_steps": [
         "Preserve a copy of the binary and its hash before any change; collect related GPO files and DC logs.",
-        "If malicious, unlink or revert the GPO changes that reference the binary and remove the file from SYSVOL after confirming replication scope.",
+        "If malicious, revert the GPO changes that reference the binary and remove the file from SYSVOL after confirming replication scope.",
         "Reset credentials of the account that wrote the file and review its other activity across the domain.",
         "Hunt for and isolate endpoints that executed the binary, then restore the GPO from a known-good backup."
       ],

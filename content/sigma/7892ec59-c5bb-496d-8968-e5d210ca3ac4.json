@@ -34,7 +34,7 @@
         "Confirme con el responsable de la cuenta y con los registros de cambios si la exportación estaba autorizada. Si no se demuestra, trátela como un compromiso del dominio.",
         "Preserve los archivos, sus hashes y la telemetría de procesos. Aísle el host y deshabilite o restablezca las cuentas involucradas.",
         "Investigue cómo se obtuvieron los privilegios de administrador de dominio y elimine las herramientas y la persistencia.",
-        "Siga la guía de Microsoft para una clave de respaldo DPAPI comprometida. Puede requerir una clave nueva, volver a cifrar los secretos de los usuarios y reemitir los certificados expuestos."
+        "Microsoft no ofrece un método soportado para rotar esta clave y recomienda migrar a un dominio nuevo; mientras tanto, restablezca las credenciales y los secretos de usuario protegidos con DPAPI y reemita los certificados expuestos."
       ],
       "severity_rationale": "El nivel alto es adecuado porque estos nombres de archivo casi solo los generan herramientas de robo de credenciales, y la clave robada expone secretos de todo el dominio."
     },
@@ -57,7 +57,7 @@
         "Confirm with the account owner and the change records whether the export was authorized. Treat it as a domain compromise unless that is proven.",
         "Preserve the files, their hashes and process telemetry. Isolate the host and disable or reset the accounts involved.",
         "Investigate how domain admin rights were obtained, and remove the tooling and any persistence.",
-        "Follow Microsoft's guidance for a compromised DPAPI backup key. This may require a new key, re-encrypting user secrets and reissuing exposed certificates."
+        "Microsoft offers no supported way to rotate this key and recommends migrating to a new domain; meanwhile, reset user credentials and secrets protected by DPAPI and reissue exposed certificates."
       ],
       "severity_rationale": "High fits because these file names almost only come from credential-theft tools, and the stolen key exposes secrets across the whole domain."
     }

@@ -39,7 +39,7 @@
     "en": {
       "summary": "Windows Code Integrity reported a kernel module (driver) that does not meet WHQL signing requirements. Event 3082 means an audit-mode policy let it load; 3083 also reports a non-WHQL module.",
       "what_it_detects": "Code Integrity Operational events 3082 or 3083 for any driver named in FileNameBuffer, except the VMware drivers vsock.sys and vmci.sys.",
-      "why_it_matters": "Kernel drivers run with the highest privileges. Attackers load unsigned, test-signed or vulnerable drivers to gain kernel access, disable security tools or hide activity (privilege escalation). A non-WHQL driver is unusual on managed endpoints.",
+      "why_it_matters": "Kernel drivers run with the highest privileges. Attackers load unsigned, test-signed or vulnerable drivers to gain kernel access, disable security tools or hide activity (privilege escalation).",
       "triage_steps": [
         "Read FileNameBuffer: note the driver name and path. Drivers outside System32\\drivers, or in user, Temp or ProgramData folders, are more suspicious.",
         "Check EventID: 3082 means the audit policy allowed the load and enforcement would block it; confirm which policy applies to the host.",

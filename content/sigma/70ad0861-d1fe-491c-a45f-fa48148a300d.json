@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó CertOC.exe con la opción -GetCACAPS y una URL HTTP/HTTPS. Es una técnica LOLBAS conocida para descargar archivos con un binario firmado por Microsoft.",
-      "what_it_detects": "Creación de procesos donde Image termina en \\certoc.exe u OriginalFileName es CertOC.exe, y CommandLine contiene a la vez '-GetCACAPS' y 'http'. CertOC es una utilidad de certificados de Windows Server; -GetCACAPS consulta una URL y guarda la respuesta, lo que permite descargar contenido arbitrario.",
+      "what_it_detects": "Creación de procesos donde Image termina en \\certoc.exe u OriginalFileName es CertOC.exe, y CommandLine contiene a la vez '-GetCACAPS' y 'http'. CertOC es una utilidad de certificados de Windows Server; -GetCACAPS consulta una URL, lo que permite descargar contenido arbitrario.",
       "why_it_matters": "Corresponde a ATT&CK T1105 (Ingress Tool Transfer): un atacante usa un binario legítimo para traer herramientas o payloads al endpoint y evadir controles basados en reputación de binarios.",
       "triage_steps": [
         "Revise CommandLine completo: identifique la URL, el dominio o la IP, y si apunta a un servicio interno de CA o a un destino externo desconocido.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "CertOC.exe was run with -GetCACAPS and an HTTP/HTTPS URL. This is a known LOLBAS technique for downloading files with a Microsoft-signed binary.",
-      "what_it_detects": "Process creation where Image ends with \\certoc.exe or OriginalFileName is CertOC.exe, and CommandLine contains both '-GetCACAPS' and 'http'. CertOC is a Windows Server certificate utility; -GetCACAPS queries a URL and saves the response, which allows downloading arbitrary content.",
+      "what_it_detects": "Process creation where Image ends with \\certoc.exe or OriginalFileName is CertOC.exe, and CommandLine contains both '-GetCACAPS' and 'http'. CertOC is a Windows Server certificate utility; -GetCACAPS queries a URL, which allows downloading arbitrary content.",
       "why_it_matters": "Maps to ATT&CK T1105 (Ingress Tool Transfer): an attacker uses a trusted binary to bring tools or payloads onto the endpoint and bypass binary-reputation controls.",
       "triage_steps": [
         "Read the full CommandLine: extract the URL, domain or IP and decide whether it is an internal CA service or an unknown external host.",

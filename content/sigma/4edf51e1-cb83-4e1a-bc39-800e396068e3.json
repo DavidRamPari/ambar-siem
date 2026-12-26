@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa revisando el payload decodificado y la actividad de la cuenta instaladora.",
-        "Aísle el host de la red si el payload no está autorizado.",
-        "Deshabilite y elimine el servicio tras recolectar su configuración, los eventos relacionados y, si es posible, memoria.",
+        "Si el payload no está autorizado, capture la memoria si es posible y aísle el host de la red.",
+        "Deshabilite y elimine el servicio tras recolectar su configuración y los eventos relacionados.",
         "Restablezca o deshabilite las credenciales usadas y revise su uso en otros sistemas.",
         "Elimine los artefactos dejados por el payload, restaure el host y monitoree la recurrencia."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness by reviewing the decoded payload and the installing account's activity.",
-        "Isolate the host from the network if the payload is unauthorized.",
-        "Disable and remove the service after collecting its configuration, related event logs and memory if possible.",
+        "If the payload is unauthorized, capture memory if possible, then isolate the host from the network.",
+        "Disable and remove the service after collecting its configuration and related event logs.",
         "Reset or disable the credentials used to install the service and review their use elsewhere.",
         "Remove any artifacts dropped by the payload, then restore the host and monitor for recurrence."
       ],

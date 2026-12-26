@@ -19,7 +19,7 @@
       "why_it_matters": "Con WMI (ATT&CK T1047, Windows Management Instrumentation) un atacante puede reconocer equipos remotos o lanzar procesos en ellos con 'process call create', y así moverse lateralmente usando una herramienta nativa sin instalar nada.",
       "triage_steps": [
         "Revise el CommandLine completo: identifique el host destino en /node:, las credenciales en /user: y el verbo usado (process call create, get, list, shadowcopy).",
-        "Compare Image con OriginalFileName. Si WMIC se ejecuta renamed o desde una ruta fuera de System32/SysWOW64, aumente la prioridad.",
+        "Compare Image con OriginalFileName. Si WMIC se ejecuta renombrado o desde una ruta fuera de System32/SysWOW64, aumente la prioridad.",
         "Analice ParentImage y la cadena de procesos padre. cmd.exe o powershell.exe lanzados desde Office, navegadores o scripts temporales son sospechosos.",
         "Valide si el usuario y el host de origen pertenecen a administradores de TI o a herramientas de gestión autorizadas.",
         "En el host destino, busque procesos hijos de WmiPrvSE.exe y eventos de logon de tipo 3 del mismo usuario en una ventana de +/- 15 minutos.",

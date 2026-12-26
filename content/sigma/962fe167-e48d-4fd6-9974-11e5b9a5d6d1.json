@@ -44,7 +44,7 @@
     },
     "en": {
       "summary": "A process running under a regular user account (not a machine or SYSTEM account ending in '$') requested or used memory-read access to lsass.exe. This pattern is consistent with credential dumping tools such as Mimikatz.",
-      "what_it_detects": "Security events 4656 (handle requested) or 4663 (object accessed) where ObjectType is Process, ObjectName ends with \\lsass.exe and AccessMask is a value associated with reading LSASS memory (e.g. 0x1010, 0x1410, 0x1fffff variants). Computer accounts, binaries under Program Files, WmiPrvSE with 0x1410 and Steam library paths are excluded.",
+      "what_it_detects": "Security events 4656 (handle requested) or 4663 (object accessed) where ObjectType is Process, ObjectName ends with \\lsass.exe and AccessMask is a value associated with reading LSASS memory (e.g. 0x1010, 0x1410, 0x1f0fff to 0x1f3fff). Computer accounts, binaries under Program Files, WmiPrvSE with 0x1410 and Steam library paths are excluded.",
       "why_it_matters": "LSASS holds password hashes, Kerberos tickets and sometimes cleartext credentials. Reading its memory (ATT&CK T1003.001, LSASS Memory) lets an attacker reuse credentials for lateral movement and privilege escalation.",
       "triage_steps": [
         "Record SubjectUserName, SubjectDomainName, SubjectLogonId, ProcessName, ProcessId, AccessMask and EventID from the alert.",

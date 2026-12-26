@@ -24,7 +24,7 @@
         "Compare Image con OriginalFileName: un fltMC.exe fuera de C:\\Windows\\System32 o renombrado indica evasión deliberada.",
         "Revise ParentImage y la cadena de procesos padre: cmd.exe, powershell.exe, scripts o binarios en carpetas de usuario son sospechosos; un instalador firmado es más probable que sea legítimo.",
         "Verifique el usuario y la sesión de ejecución; requiere privilegios de administrador, así que confirme si la cuenta debería tenerlos y desde dónde inició sesión.",
-        "Busque un hueco de telemetría: ausencia de eventos de Sysmon o del EDR en el host tras la hora del alerta.",
+        "Busque un hueco de telemetría: ausencia de eventos de Sysmon o del EDR en el host tras la hora de la alerta.",
         "Pivote en el mismo host +/- 15 minutos: servicios detenidos, borrado de logs, vssadmin, herramientas de acceso remoto o cifrado masivo de archivos.",
         "Consulte alertas previas para el mismo host y usuario, y busque el mismo CommandLine en otros endpoints."
       ],
@@ -35,7 +35,7 @@
       ],
       "response_steps": [
         "Confirme con el responsable del host o el equipo de TI si existe un cambio autorizado; si no lo hay, trate el evento como incidente.",
-        "Aísle el endpoint de la red mediante el EDR o la red si el filtro descargado pertenece a una herramienta de seguridad.",
+        "Aísle el endpoint mediante el EDR o los controles de red si el filtro descargado pertenece a una herramienta de seguridad.",
         "Vuelva a cargar el filtro (fltmc load) o reinicie el servicio afectado y verifique con fltmc filters que la telemetría se restableció.",
         "Investigue la actividad ocurrida durante el hueco de visibilidad, revoque credenciales comprometidas y elimine los artefactos maliciosos identificados.",
         "Restrinja privilegios de administrador local y active la protección contra manipulación del EDR."

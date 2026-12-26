@@ -15,13 +15,13 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó Visual Studio Code (code.exe o code-tunnel.exe) en modo servicio de túnel (tunnel service internal-run). Esto indica que se registró un túnel remoto persistente que puede dar acceso al equipo desde Internet.",
-      "what_it_detects": "Procesos cuyo CommandLine contiene a la vez 'tunnel ', 'service', 'internal-run' y 'tunnel-service.log'. Esa es la línea que usa el CLI de VS Code cuando el túnel corre como servicio de Windows tras ejecutar 'code tunnel service install'.",
+      "what_it_detects": "Procesos cuyo CommandLine contiene a la vez 'tunnel ', 'service', 'internal-run' y 'tunnel-service.log'. Esa es la línea que usa el CLI de VS Code cuando el túnel corre como servicio tras ejecutar 'code tunnel service install'.",
       "why_it_matters": "Los túneles de VS Code pasan el tráfico por la infraestructura de Microsoft sobre HTTPS y dan shell y acceso a archivos de forma remota. Un atacante puede usarlos como C2 persistente que se confunde con tráfico web legítimo (T1071.001, Web Protocols).",
       "triage_steps": [
         "Revise CommandLine, Image y ruta: confirme si el binario es un code.exe o code-tunnel.exe firmado por Microsoft en una ruta esperada o una copia portable en AppData, Temp o Downloads.",
         "Valide el hash y la firma digital del Image; compárelos con las versiones de VS Code que gestiona la organización.",
         "Busque en el mismo host, +/- 15 minutos, el comando 'code tunnel service install' o 'tunnel user login' y quién lo ejecutó (User, ParentImage).",
-        "Revise la creación del servicio (evento 7045 o 4697) y el contenido de tunnel-service.log: nombre del túnel, cuenta GitHub o Microsoft vinculada.",
+        "Revise el valor que el CLI crea en HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run (en Windows este «servicio» es una clave Run y no genera el evento 7045 ni el 4697) y el contenido de tunnel-service.log: nombre del túnel, cuenta GitHub o Microsoft vinculada.",
         "Analice el tráfico de red hacia dominios de túneles de VS Code (por ejemplo, *.tunnels.api.visualstudio.com, *.devtunnels.ms) y su volumen.",
         "Confirme con el usuario o su jefe si hay una justificación de negocio, como desarrollo remoto aprobado.",
         "Busque alertas previas del mismo usuario o host y procesos hijos del servicio (cmd.exe, powershell.exe) que indiquen actividad interactiva."
@@ -31,7 +31,7 @@
         "Equipos de plataforma que configuran túneles de VS Code en máquinas de build o laboratorio mediante scripts aprobados."
       ],
       "response_steps": [
-        "Si no hay autorización, aísle el endpoint y conserve tunnel-service.log, el binario y los eventos del servicio como evidencia.",
+        "Si no hay autorización, aísle el endpoint y conserve tunnel-service.log, el binario y el valor de la clave Run como evidencia.",
         "Detenga y elimine el servicio ('code tunnel service uninstall') solo después de documentar su configuración y la cuenta vinculada.",
         "Revoque las sesiones de la cuenta GitHub o Microsoft asociada y restablezca las credenciales del usuario local afectado.",
         "Revise los comandos ejecutados por el túnel y busque persistencia adicional o movimiento lateral desde el host.",
@@ -41,13 +41,13 @@
     },
     "en": {
       "summary": "Visual Studio Code (code.exe or code-tunnel.exe) ran in tunnel service mode (tunnel service internal-run). A persistent remote tunnel was registered and may expose the host to access from the Internet.",
-      "what_it_detects": "Processes whose CommandLine contains all of 'tunnel ', 'service', 'internal-run' and 'tunnel-service.log'. The VS Code CLI uses this command line when the tunnel runs as a Windows service after 'code tunnel service install'.",
+      "what_it_detects": "Processes whose CommandLine contains all of 'tunnel ', 'service', 'internal-run' and 'tunnel-service.log'. The VS Code CLI uses this command line when the tunnel runs as a service after 'code tunnel service install'.",
       "why_it_matters": "VS Code tunnels relay traffic over HTTPS through Microsoft infrastructure and provide a remote shell and file access. Attackers can use them as persistent C2 that blends with legitimate web traffic (T1071.001, Web Protocols).",
       "triage_steps": [
         "Review CommandLine, Image and path: is it a Microsoft-signed code.exe or code-tunnel.exe in an expected location, or a portable copy in AppData, Temp or Downloads?",
         "Check the Image hash and signature against the VS Code versions your organization manages.",
         "On the same host within +/- 15 minutes, look for 'code tunnel service install' or 'tunnel user login' and who ran it (User, ParentImage).",
-        "Review the service creation (event 7045 or 4697) and tunnel-service.log: the tunnel name and the linked GitHub or Microsoft account.",
+        "Review the value the CLI creates under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run (on Windows this \"service\" is a Run key and produces no 7045 or 4697 event) and tunnel-service.log: the tunnel name and the linked GitHub or Microsoft account.",
         "Inspect network traffic to VS Code tunnel domains (for example *.tunnels.api.visualstudio.com, *.devtunnels.ms) and its volume.",
         "Confirm with the user or their manager whether there is a business reason, such as approved remote development.",
         "Look for earlier alerts on the same user or host, and for child processes of the service (cmd.exe, powershell.exe) that suggest interactive use."
@@ -57,7 +57,7 @@
         "Platform teams setting up VS Code tunnels on build or lab machines with approved scripts."
       ],
       "response_steps": [
-        "If it is unauthorized, isolate the endpoint and keep tunnel-service.log, the binary and the service events as evidence.",
+        "If it is unauthorized, isolate the endpoint and keep tunnel-service.log, the binary and the Run key value as evidence.",
         "Stop and remove the service ('code tunnel service uninstall') only after you document its configuration and the linked account.",
         "Revoke sessions for the linked GitHub or Microsoft account and reset the affected local user's credentials.",
         "Review the commands run through the tunnel and hunt for more persistence or lateral movement from the host.",

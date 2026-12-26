@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó node.exe (Node.js) con una línea de comandos que contiene '.js', es decir, probablemente un archivo JavaScript o JSC (bytecode compilado). Puede ser desarrollo legítimo o un payload que usa Node.js para pasar desapercibido.",
-      "what_it_detects": "Creación de procesos en Windows donde Image termina en \\node.exe, OriginalFileName es node.exe o Product es Node.js, y CommandLine contiene '.js' (incluye .js, .jsc, .json y .mjs).",
+      "what_it_detects": "Creación de procesos en Windows donde Image termina en \\node.exe, OriginalFileName es node.exe o Product es Node.js, y CommandLine contiene '.js' (incluye .js, .jsc y .json, pero no .mjs ni .cjs).",
       "why_it_matters": "Los adversarios distribuyen un runtime de Node.js portátil junto con scripts JS o JSC para ejecutar malware bajo un proceso de apariencia legítima, evadir defensas y mantener persistencia (ATT&CK T1059.007, JavaScript).",
       "triage_steps": [
         "Revise Image: node.exe en AppData, Temp, Downloads o ProgramData es más sospechoso que en C:\\Program Files\\nodejs.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "node.exe (Node.js) ran with a command line containing '.js', most likely a JavaScript or JSC (compiled bytecode) file. This may be legitimate development or a payload hiding behind Node.js.",
-      "what_it_detects": "Windows process creation where Image ends with \\node.exe, OriginalFileName is node.exe or Product is Node.js, and CommandLine contains '.js' (also matching .jsc, .json and .mjs).",
+      "what_it_detects": "Windows process creation where Image ends with \\node.exe, OriginalFileName is node.exe or Product is Node.js, and CommandLine contains '.js' (also matching .jsc and .json, but not .mjs or .cjs).",
       "why_it_matters": "Adversaries ship a portable Node.js runtime with JS or JSC scripts to run malware under a legitimate-looking process, evade defenses and persist (ATT&CK T1059.007, JavaScript).",
       "triage_steps": [
         "Check Image: node.exe in AppData, Temp, Downloads or ProgramData is more suspicious than C:\\Program Files\\nodejs.",

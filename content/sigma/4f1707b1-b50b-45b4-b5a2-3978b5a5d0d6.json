@@ -18,7 +18,7 @@
     "es": {
       "summary": "Se creó o modificó un archivo cuyo nombre contiene caracteres cirílicos o griegos que se ven idénticos a letras ASCII. Puede ser un intento de suplantar un nombre legítimo para engañar a usuarios o analistas.",
       "what_it_detects": "Eventos file_event de Windows donde TargetFilename contiene homoglifos \"perfectos\" (por ejemplo, la а cirílica U+0430 o la Ο griega U+039F) que no se distinguen a simple vista de letras latinas.",
-      "why_it_matters": "Los homoglifos permiten hacer pasar un archivo malicioso por uno confiable, como un falso Chrome.Update.js o un acceso directo de OneDrive en Startup. Corresponde a Masquerading (T1036) y Masquerade Task or Service (T1036.003).",
+      "why_it_matters": "Los homoglifos permiten hacer pasar un archivo malicioso por uno confiable, como un falso Chrome.Update.js o un acceso directo de OneDrive en Startup. Corresponde a Masquerading (T1036) y Rename Legitimate Utilities (T1036.003).",
       "triage_steps": [
         "Copie TargetFilename y conviértalo a puntos de código Unicode para identificar qué caracteres no son ASCII y qué nombre legítimo imitan.",
         "Revise Image (el proceso que escribió el archivo) y su ParentImage: un navegador, wscript.exe, powershell.exe o un descomprimidor sugieren descarga o dropper.",
@@ -44,7 +44,7 @@
     "en": {
       "summary": "A file was created or modified whose name contains Cyrillic or Greek characters that look identical to ASCII letters. This may be an attempt to impersonate a legitimate filename to fool users or analysts.",
       "what_it_detects": "Windows file_event records where TargetFilename contains \"perfect\" homoglyphs (for example Cyrillic а U+0430 or Greek Ο U+039F) that are visually indistinguishable from Latin letters.",
-      "why_it_matters": "Homoglyphs let a malicious file pass as a trusted one, such as a fake Chrome.Update.js or a OneDrive shortcut in Startup. This maps to Masquerading (T1036) and Masquerade Task or Service (T1036.003).",
+      "why_it_matters": "Homoglyphs let a malicious file pass as a trusted one, such as a fake Chrome.Update.js or a OneDrive shortcut in Startup. This maps to Masquerading (T1036) and Rename Legitimate Utilities (T1036.003).",
       "triage_steps": [
         "Copy TargetFilename and render it as Unicode code points to identify the non-ASCII characters and which legitimate name they imitate.",
         "Review Image (the writing process) and its ParentImage: a browser, wscript.exe, powershell.exe or an archiver suggests a download or dropper.",

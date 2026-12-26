@@ -33,15 +33,15 @@
       ],
       "response_steps": [
         "Confirme con el usuario y la evidencia del proceso si la actividad está autorizada y es benigna.",
-        "Si no está autorizada o el proceso es sospechoso, aísle el endpoint con el EDR y bloquee los dominios Tor2Web en DNS y en el proxy.",
-        "Recolecte el binario, la memoria y los registros relevantes; luego elimine el malware o el software Tor no aprobado tras preservar la evidencia.",
+        "Si no está autorizada o el proceso es sospechoso, recolecte el binario, la memoria y los registros relevantes; luego aísle el endpoint con el EDR y bloquee los dominios Tor2Web en DNS y en el proxy.",
+        "Elimine el malware o el software Tor no aprobado tras preservar la evidencia.",
         "Si se confirma el compromiso, restablezca las credenciales del usuario y busque cifrado o exfiltración antes de restaurar el host."
       ],
       "severity_rationale": "Es alta porque resolver servicios ocultos de Tor desde un endpoint corporativo es poco común, no hay fuentes benignas conocidas y sugiere fuertemente C2 oculto o ransomware."
     },
     "en": {
       "summary": "A Windows process resolved a Tor .onion address or a Tor2Web gateway domain, according to Sysmon DNS query logging (Event ID 22). This can mean the host is reaching hidden services, possibly for command and control or data exfiltration.",
-      "what_it_detects": "Sysmon dns_query events where QueryName ends with .onion or with a known Tor2Web proxy domain (for example .onion.to, .onion.ws-style mirrors, .tor2web.io, .t2w.pw, .s1.tor-gateways.de).",
+      "what_it_detects": "Sysmon dns_query events where QueryName ends with .onion or with a known Tor2Web proxy domain (for example .onion.to, .tor2web.io, .t2w.pw, .s1.tor-gateways.de).",
       "why_it_matters": "Malware such as ransomware and RATs uses Tor hidden services, often reached through Tor2Web gateways, to hide its C2 infrastructure (ATT&CK T1090.003, Multi-hop Proxy). This makes the destination hard to attribute or block.",
       "triage_steps": [
         "Record QueryName, Image, ProcessId, User, Computer and UtcTime from the alert. Note whether the name is a raw .onion or a Tor2Web gateway.",
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the user and the process evidence whether the activity is authorized and benign.",
-        "If it is not authorized or the process is suspicious, isolate the endpoint through EDR and block the Tor2Web domains at DNS and the proxy.",
-        "Collect the binary, memory and relevant logs, then remove the malware or unapproved Tor software after the evidence is preserved.",
+        "If it is not authorized or the process is suspicious, collect the binary, memory and relevant logs, then isolate the endpoint through EDR and block the Tor2Web domains at DNS and the proxy.",
+        "Remove the malware or unapproved Tor software after the evidence is preserved.",
         "Reset the user's credentials if compromise is confirmed, and look for encryption or exfiltration before restoring the host."
       ],
       "severity_rationale": "High fits because Tor hidden-service resolution from a corporate endpoint is rare, there are no known benign sources, and it strongly suggests concealed C2 or ransomware activity."

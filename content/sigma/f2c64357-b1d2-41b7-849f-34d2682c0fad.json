@@ -23,7 +23,7 @@
         "Identifique el usuario y el host. Confirme si ese usuario o una herramienta de administración crea tareas habitualmente en ese endpoint.",
         "Analice el archivo o URL indicado en /tr: hash, firma, fecha de creación y reputación del dominio de descarga.",
         "Pivote sobre el mismo host en +/- 15 minutos: escritura de archivos en Temp o ProgramData, conexiones de red y procesos hijos de la tarea.",
-        "Consulte Task Scheduler (Microsoft-Windows-TaskScheduler/Operational, evento 4698) para ver la tarea registrada y sus ejecuciones posteriores.",
+        "Consulte el evento 4698 de Security o el registro Microsoft-Windows-TaskScheduler/Operational (evento 106) para ver la tarea registrada y sus ejecuciones posteriores.",
         "Busque el mismo nombre de tarea, ruta /tr o hash en otros hosts y revise alertas previas del usuario y del host."
       ],
       "false_positives": [
@@ -50,7 +50,7 @@
         "Identify the user and host. Ask whether the user or an admin tool normally creates tasks on this endpoint.",
         "Look at the file or URL referenced by /tr: hash, signature, creation time, and reputation of any download domain.",
         "Pivot on the same host within +/- 15 minutes: file writes in Temp or ProgramData, network connections, and child processes of the task.",
-        "Query Task Scheduler (Microsoft-Windows-TaskScheduler/Operational, Event 4698) for the registered task and its later runs.",
+        "Query Security event 4698 or the Microsoft-Windows-TaskScheduler/Operational log (event 106) for the registered task and its later runs.",
         "Search for the same task name, /tr path or hash on other hosts, and check earlier alerts for this user and host."
       ],
       "false_positives": [

@@ -33,9 +33,9 @@
       ],
       "response_steps": [
         "Confirme con el dueño de la cuenta o con los registros de cambios si la actividad era esperada.",
-        "Si es maliciosa, aísle el host de origen y los hosts destino que muestren actividad posterior.",
+        "Si es maliciosa, capture la memoria del host de origen si es posible; luego aíslelo junto con los hosts destino que muestren actividad posterior.",
         "Restablezca la contraseña de la cuenta afectada, dos veces si corresponde, e invalide sus sesiones. Revise el uso de contraseñas de administrador local, por ejemplo con LAPS.",
-        "Recolecte memoria y artefactos del host de origen para identificar la herramienta de robo de credenciales y luego elimínela.",
+        "Recolecte los artefactos del host de origen para identificar la herramienta de robo de credenciales y luego elimínela.",
         "Restrinja NTLM, aplique niveles de acceso privilegiado y ajuste la regla para los equipos de administración verificados."
       ],
       "severity_rationale": "El nivel medio es adecuado porque estos patrones de logon indican fuertemente pass the hash, pero también surgen de actividad administrativa y NTLM legítima, por lo que hay que revisar el contexto."
@@ -59,9 +59,9 @@
       ],
       "response_steps": [
         "Confirm with the account owner or the change records whether the activity was expected.",
-        "If it is malicious, isolate the source host and any destination hosts that show follow-on activity.",
+        "If it is malicious, capture memory on the source host if possible, then isolate it and any destination hosts that show follow-on activity.",
         "Reset the affected account's password twice where applicable, and invalidate its sessions. Review the use of local admin passwords such as LAPS.",
-        "Collect memory and triage artifacts from the source host to find the credential theft tool, then remove it.",
+        "Collect triage artifacts from the source host to find the credential theft tool, then remove it.",
         "Restrict NTLM, enforce privileged-access tiering, and tune this rule for verified admin hosts."
       ],
       "severity_rationale": "Medium fits because these logon patterns strongly indicate pass the hash but also come from legitimate admin and NTLM activity, so analysts must check the context."

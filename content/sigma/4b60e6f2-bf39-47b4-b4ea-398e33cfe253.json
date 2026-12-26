@@ -21,7 +21,7 @@
       "triage_steps": [
         "Revise Image y CommandLine del proceso hijo. Una shell, PowerShell, rundll32 o un binario de una ruta escribible por el usuario es muy sospechoso.",
         "Identifique el CLSID en ParentCommandLine para saber qué objeto COM se abusó (por ejemplo, 3E5FC7F9 corresponde a cmstplua.dll).",
-        "Busque en el mismo host, +/- 15 minutos antes, el proceso de integridad media que activó el objeto COM: scripts, documentos de Office, binarios recién descargados.",
+        "Busque en el mismo host, en +/- 15 minutos, el proceso de integridad media que activó el objeto COM: scripts, documentos de Office, binarios recién descargados.",
         "Confirme el usuario y si pertenece al grupo de administradores locales. Verifique si la sesión es interactiva o remota.",
         "Siga a los procesos hijos y nietos del proceso elevado: cambios en el registro, servicios o tareas programadas creados, conexiones de red y archivos escritos.",
         "Obtenga el hash del proceso hijo y de los archivos relacionados y consulte su reputación.",

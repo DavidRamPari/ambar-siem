@@ -19,7 +19,7 @@
       "why_it_matters": "Si SEP se detiene, el endpoint queda sin protección ni telemetría antivirus. Esto facilita la ejecución de malware, ransomware o herramientas de robo de credenciales. Corresponde a debilitar las defensas desactivando herramientas de seguridad (ATT&CK T1685).",
       "triage_steps": [
         "Revise el CommandLine completo y confirme que apunta a ccSvcHst.exe. Anote si hay repeticiones o si en el mismo comando se terminan otros procesos de seguridad.",
-        "Identifique el usuario y el nivel de integridad. Una ejecución como NT AUTHORITY\\SYSTEM o por una cuenta no administrativa del equipo de TI eleva la sospecha.",
+        "Identifique el usuario y el nivel de integridad. Una ejecución como NT AUTHORITY\\SYSTEM o por una cuenta ajena a la administración de TI eleva la sospecha.",
         "Analice ParentImage y la línea de comandos del padre, por ejemplo cmd.exe, un .bat, PowerShell, PsExec, WMI o una tarea programada. Busque el script de origen.",
         "Busque varias ejecuciones de taskkill en el mismo host dentro de +/- 15 minutos y verifique si SEP dejó de reportar a la consola de administración.",
         "Pivote por actividad del mismo host en +/- 15 minutos: eliminación de shadow copies, cambios de servicios con sc.exe, nuevos binarios, conexiones salientes o movimiento lateral.",

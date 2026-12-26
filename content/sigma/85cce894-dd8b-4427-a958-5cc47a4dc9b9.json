@@ -19,7 +19,7 @@
       "triage_steps": [
         "Revise ServiceName, ImagePath, StartType y AccountName. Un servicio renombrado o un ImagePath fuera de Program Files, como ProgramData, Temp o un perfil de usuario, es sospechoso.",
         "Pregunte a TI o al responsable del activo si Remote Utilities es software aprobado y si la instalación en este equipo estaba planificada.",
-        "Pivotee a la creación de procesos en el mismo equipo +/- 15 minutos: ubique el instalador (msiexec, rutserv.exe -firstinstall), su proceso padre y el usuario que lo ejecutó.",
+        "Pivotee a la creación de procesos en el mismo equipo +/- 15 minutos: ubique el instalador (msiexec, rutserv.exe -silentinstall), su proceso padre y el usuario que lo ejecutó.",
         "Verifique el hash y la firma de rutserv.exe, y busque instaladores descargados por navegadores, clientes de correo o shells remotas.",
         "Revise las conexiones de rutserv.exe hacia servidores relay de Remote Utilities o IP externas desconocidas, y las conexiones entrantes a su puerto de escucha.",
         "Consulte alertas previas del mismo equipo y usuario: otras herramientas de acceso remoto, robo de credenciales o movimiento lateral."
@@ -44,7 +44,7 @@
       "triage_steps": [
         "Check ServiceName, ImagePath, StartType and AccountName. Treat a renamed service or an ImagePath outside Program Files, such as ProgramData, Temp or a user profile, as suspicious.",
         "Ask IT or the asset owner whether Remote Utilities is approved software and whether this install on this host was planned.",
-        "Pivot to process creation on the same host within +/- 15 minutes: find the installer (msiexec, rutserv.exe -firstinstall), its parent process and the user who started it.",
+        "Pivot to process creation on the same host within +/- 15 minutes: find the installer (msiexec, rutserv.exe -silentinstall), its parent process and the user who started it.",
         "Check the hash and signer of rutserv.exe, and look for installer files dropped by browsers, email clients or remote shells.",
         "Review network connections from rutserv.exe to Remote Utilities relay servers or unknown external IPs, plus inbound connections on its listening port.",
         "Look up earlier alerts for this host and user: other remote access tools, credential access or lateral movement."

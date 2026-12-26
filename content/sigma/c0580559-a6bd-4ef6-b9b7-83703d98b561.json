@@ -19,7 +19,7 @@
   "playbook": {
     "es": {
       "summary": "Se creó en un host Windows una tarea programada con el nombre 'SC Scheduled Scan' o 'UpdatMachine', que coinciden con la persistencia de OilRig descrita por Nyotron en marzo de 2018. Trate la alerta como posible compromiso hasta que se demuestre lo contrario.",
-      "what_it_detects": "Eventos de seguridad 4698 (se creó una tarea programada) cuyo TaskName es exactamente 'SC Scheduled Scan' o 'UpdatMachine'. Este último nombre tiene una errata intencional, típica del malware. Hay reglas relacionadas para System, Registry y ProcessCreation.",
+      "what_it_detects": "Eventos de seguridad 4698 (se creó una tarea programada) cuyo TaskName es exactamente 'SC Scheduled Scan' o 'UpdatMachine'. La errata de este último nombre es del propio malware. Hay reglas relacionadas para System, Registry y ProcessCreation.",
       "why_it_matters": "OilRig (G0049) usa tareas programadas (T1053.005) y servicios (T1543.003) para lograr persistencia y ejecución con privilegios, y además modifica el registro (T1112) y usa DNS como canal de comando y control (T1071.004). Una coincidencia apunta a un implante activo.",
       "triage_steps": [
         "Revise el evento 4698: TaskName, Computer, SubjectUserName, SubjectDomainName y SubjectLogonId para saber quién creó la tarea y desde qué sesión.",

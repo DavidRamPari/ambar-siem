@@ -21,7 +21,7 @@
         "Identifique qué palabra clave coincidió en el mensaje y anote el host, el usuario, el TTY, el PWD y el proceso que lo registró (sudo, bash, auditd).",
         "Revise los eventos del mismo host en una ventana de +/- 15 minutos: inicios de sesión SSH, uso de sudo, descargas con wget o curl y procesos padre e hijo.",
         "Si hay /dev/tcp, nc o telnet, extraiga la IP y el puerto de destino y búsquelos en los logs de firewall y proxy, y en las conexiones activas (ss -tnp).",
-        "Busque artefactos en el host: binarios SUID recientes (find / -perm -4000 -newer), /tmp/.scsi, /tmp/ratload, copias de shadow en /tmp o archivos crond y sendmail falsos.",
+        "Busque artefactos en el host: binarios SUID recientes (find / -perm -4000 -mtime -7), /tmp/.scsi, /tmp/ratload, copias de shadow en /tmp o archivos crond y sendmail falsos.",
         "Verifique la integridad de /var/log/audit/audit.log y compare su tamaño y marcas de tiempo con los de syslog para detectar huecos de auditoría.",
         "Consulte alertas anteriores del mismo usuario, host e IP de origen, y confirme con el responsable si hay un pentest o ejercicio autorizado."
       ],
@@ -46,7 +46,7 @@
         "Identify which keyword matched in the message and record the host, user, TTY, PWD and the process that logged it (sudo, bash, auditd).",
         "Review events on the same host within +/- 15 minutes: SSH logins, sudo use, wget or curl downloads, and parent and child processes.",
         "If /dev/tcp, nc or telnet appears, extract the destination IP and port and search firewall and proxy logs, plus live connections (ss -tnp).",
-        "Hunt for artifacts on the host: recent SUID binaries (find / -perm -4000 -newer), /tmp/.scsi, /tmp/ratload, shadow copies in /tmp, or fake crond and sendmail files.",
+        "Hunt for artifacts on the host: recent SUID binaries (find / -perm -4000 -mtime -7), /tmp/.scsi, /tmp/ratload, shadow copies in /tmp, or fake crond and sendmail files.",
         "Check /var/log/audit/audit.log integrity; compare its size and timestamps with syslog to spot audit gaps.",
         "Look up earlier alerts for the same user, host and source IP, and confirm with the owner whether a pentest or authorized exercise is running."
       ],

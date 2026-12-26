@@ -36,7 +36,7 @@
         "Contenga: si no hay explicación legítima, aísle el endpoint y guarde una captura de memoria antes de terminar los procesos.",
         "Bloquee los dominios o IPs de C2 que identificó y busque los mismos indicadores en otros hosts.",
         "Erradique: elimine la persistencia y los artefactos del padre, y restablezca las credenciales del usuario afectado.",
-        "Recupere: reimagine el host si se confirma la inyección y vigile actividad similar durante los días siguientes."
+        "Recupere: reinstale el host si se confirma la inyección y vigile actividad similar durante los días siguientes."
       ],
       "severity_rationale": "Medium es adecuado porque este patrón es típico de Cobalt Strike, aunque algún software legítimo de 32 bits también usa Sysnative, por lo que hace falta contexto antes de escalar."
     },

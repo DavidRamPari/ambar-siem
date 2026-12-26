@@ -33,7 +33,7 @@
         "Agentes Wazuh instalados por TI en un directorio no estándar, confirmado con el registro de cambios."
       ],
       "response_steps": [
-        "Confirme la malicia mediante hash, firma, contenido de la carpeta y comportamiento del proceso antes de actuar.",
+        "Confirme que es malicioso mediante hash, firma, contenido de la carpeta y comportamiento del proceso antes de actuar.",
         "Si es malicioso, aísle el endpoint y bloquee el hash de la DLL y los indicadores de red relacionados.",
         "Recolecte la DLL, el EXE y archivos adyacentes para análisis; luego elimínelos junto con la persistencia creada.",
         "Restablezca credenciales del usuario afectado si pudieron exponerse y busque el mismo paquete en otros hosts.",

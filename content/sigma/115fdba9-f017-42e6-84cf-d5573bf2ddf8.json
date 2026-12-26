@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "Un script block de PowerShell usó los cmdlets de ETW para eliminar un proveedor de una sesión autologger o para cambiar su propiedad Enable a 0x11/17. Cualquiera de los dos cambios puede detener sin aviso la telemetría de Windows de la que dependen los defensores.",
-      "what_it_detects": "Eventos de Script Block Logging (4104) cuyo ScriptBlockText contiene 'Remove-EtwTraceProvider ' o 'Set-EtwTraceProvider ' junto con 0x11 o 17, el valor que deshabilita un proveedor en un autologger.",
+      "what_it_detects": "Eventos de Script Block Logging (4104) cuyo ScriptBlockText contiene 'Remove-EtwTraceProvider ' o 'Set-EtwTraceProvider ' junto con 0x11 o 17, el valor de EnableProperty con el que el autologger deja de registrar los eventos de keyword 0.",
       "why_it_matters": "Deshabilitar proveedores ETW deja sin visibilidad a los registros de eventos, al logging de PowerShell y a los sensores EDR que consumen ETW. Es una forma de debilitar las defensas y eliminar indicadores (T1070, T1685). Los cambios en proveedores autologger suelen aplicarse después de reiniciar.",
       "triage_steps": [
         "Lea el ScriptBlockText completo: anote el AutologgerName o SessionName, el Guid del proveedor y el valor de la propiedad modificada.",
@@ -25,7 +25,7 @@
         "Determine el usuario y el host del evento. Verifique si la cuenta es administradora y si existe un ticket de cambio aprobado.",
         "Reconstruya el script con los demás fragmentos 4104 que tengan el mismo ScriptBlockId. Revise Path para saber si se ejecutó un archivo de script.",
         "Revise la creación de procesos en el host en +/- 15 minutos: proceso padre de PowerShell, su línea de comandos y payloads codificados o descargados.",
-        "Revise en HKLM\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger si hay valores Enabled modificados y busque huecos en los registros de eventos posteriores.",
+        "Revise en HKLM\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger si hay valores EnableProperty modificados o claves de proveedor eliminadas, y busque huecos en los registros de eventos posteriores.",
         "Busque alertas previas del mismo host y usuario, en especial de acceso a credenciales, movimiento lateral u otra manipulación de registros."
       ],
       "false_positives": [
@@ -35,14 +35,14 @@
       "response_steps": [
         "Confirme con el dueño de la cuenta o el responsable del cambio si la modificación estaba autorizada.",
         "Si no estaba autorizada, aísle el endpoint y preserve los logs de PowerShell, las claves de registro del autologger y la memoria.",
-        "Restaure la configuración del proveedor (Add-EtwTraceProvider o restableciendo el valor Enabled) y verifique que la telemetría vuelva a llegar.",
+        "Restaure la configuración del proveedor (Add-EtwTraceProvider o restableciendo el valor EnableProperty) y verifique que la telemetría vuelva a llegar.",
         "Restablezca las credenciales de la cuenta involucrada y busque el mismo ScriptBlockText en otros hosts."
       ],
       "severity_rationale": "El nivel alto es adecuado porque manipular proveedores ETW tiene pocos usos legítimos y reduce directamente la capacidad de detección en el host."
     },
     "en": {
       "summary": "A PowerShell script block used the ETW cmdlets to remove a trace provider from an autologger session or to set its Enable property to 0x11/17. Either change can silently stop Windows telemetry that defenders rely on.",
-      "what_it_detects": "Script Block Logging events (4104) whose ScriptBlockText contains 'Remove-EtwTraceProvider ' or 'Set-EtwTraceProvider ' combined with 0x11 or 17, the value that disables a provider in an autologger.",
+      "what_it_detects": "Script Block Logging events (4104) whose ScriptBlockText contains 'Remove-EtwTraceProvider ' or 'Set-EtwTraceProvider ' combined with 0x11 or 17, the EnableProperty value that makes the autologger stop logging events with keyword 0.",
       "why_it_matters": "Disabling ETW providers blinds event logs, PowerShell logging and EDR sensors that consume ETW. This is defense impairment and indicator removal (T1070, T1685). Changes to autologger providers usually take effect after a reboot.",
       "triage_steps": [
         "Read the full ScriptBlockText: note the AutologgerName/SessionName, the provider Guid and the property value being set.",
@@ -50,7 +50,7 @@
         "Determine the user and host from the event. Check whether the account is an administrator and whether the change matches an approved change ticket.",
         "Rebuild the script with other 4104 fragments sharing the same ScriptBlockId. Check Path to see whether a script file was executed.",
         "Pivot to process creation on the host within +/- 15 minutes: find the PowerShell parent process, its command line and any encoded or downloaded payloads.",
-        "Look under HKLM\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger for modified Enabled values, and look for gaps in event logs after the timestamp.",
+        "Look under HKLM\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger for modified EnableProperty values or deleted provider keys, and look for gaps in event logs after the timestamp.",
         "Review earlier alerts for the same host and user, especially credential access, lateral movement or other log-tampering detections."
       ],
       "false_positives": [
@@ -60,7 +60,7 @@
       "response_steps": [
         "Confirm with the account owner or the change owner whether the modification was authorized.",
         "If it was not authorized, isolate the endpoint and preserve the PowerShell logs, the autologger registry keys and memory.",
-        "Restore the provider configuration (Add-EtwTraceProvider or reset the Enabled value), then verify that telemetry flows again.",
+        "Restore the provider configuration (Add-EtwTraceProvider or reset the EnableProperty value), then verify that telemetry flows again.",
         "Reset credentials for the involved account and hunt for the same ScriptBlockText on other hosts."
       ],
       "severity_rationale": "High fits because tampering with ETW providers has few legitimate uses and directly weakens detection on the host."

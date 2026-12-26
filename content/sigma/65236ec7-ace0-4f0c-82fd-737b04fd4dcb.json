@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso creó un archivo de registro de eventos .evtx fuera de C:\\Windows\\System32\\winevt\\Logs\\. Puede tratarse de la exportación, copia o redirección de los registros de eventos de Windows.",
       "what_it_detects": "Eventos de creación de archivos (Sysmon Event ID 11) cuyo TargetFilename termina en .evtx. Se excluyen la carpeta predeterminada winevt\\Logs y las imágenes base de contenedores de Windows.",
-      "why_it_matters": "Un atacante puede redirigir los registros a otra ruta para debilitar el monitoreo, o exportarlos para buscar usuarios, hosts y comandos. Ambos casos son evasión de defensas (etiqueta T1685.001).",
+      "why_it_matters": "Un atacante puede redirigir los registros a otra ruta para debilitar el monitoreo, o exportarlos para buscar usuarios, hosts y comandos. Ambos casos son deterioro de defensas (etiqueta T1685.001).",
       "triage_steps": [
         "Revise TargetFilename, Image y User para saber qué proceso escribió el archivo .evtx, en qué ruta y con qué cuenta.",
         "Identifique el proceso creador y su padre. Busque comandos como 'wevtutil epl', 'wevtutil cl', Get-WinEvent de PowerShell o scripts que copien archivos .evtx.",

@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso que no es Office, un instalador ni otro actualizador conocido escribió un valor no vacío en una clave de registro de complementos de Office o en la clave 'Office test\\Special\\Perf'. Esto puede registrar código que se carga cada vez que se abre una aplicación de Office.",
-      "what_it_detects": "Escrituras de valores de registro con TargetObject bajo \\Software\\Microsoft\\Office o \\Software\\Wow6432Node\\Microsoft\\Office que además contienen \\Addins de Word, Excel, PowerPoint, Outlook, OneNote o Access, o test\\Special\\Perf. Se excluyen los Details vacíos o nulos. También se excluyen las escrituras de Office, msiexec, regsvr32, ClickToRun, VSTOInstaller y de algunos complementos y antivirus listados.",
+      "summary": "Un proceso escribió un valor no vacío en una clave de registro de complementos de Office o en la clave 'Office test\\Special\\Perf', y la escritura no está entre las que la regla excluye. Esto puede registrar código que se carga cada vez que se abre una aplicación de Office.",
+      "what_it_detects": "Escrituras de valores de registro con TargetObject bajo \\Software\\Microsoft\\Office o \\Software\\Wow6432Node\\Microsoft\\Office que además contienen \\Addins de Word, Excel, PowerPoint, Outlook, OneNote o Access, o test\\Special\\Perf. Se excluyen los Details vacíos o nulos. También se excluyen las escrituras de ClickToRun y VSTOInstaller, las de Office, msiexec o regsvr32 a uno de los complementos conocidos de la lista, y las de AVG y Avast a su propio complemento de Outlook.",
       "why_it_matters": "Las claves de complementos de Office y la clave Perf de 'Office test' cargan una DLL, un complemento COM o un manifiesto VSTO cada vez que el usuario abre Office. Así el atacante obtiene una persistencia fácil de pasar por alto (ATT&CK T1547.001, claves Run del registro y carpeta de inicio).",
       "triage_steps": [
         "Revise TargetObject para identificar la aplicación de Office, el nombre del complemento y el nombre del valor, por ejemplo Manifest, FileName, LoadBehavior o el valor (Default) de Perf.",
@@ -40,8 +40,8 @@
       "severity_rationale": "El nivel medio es adecuado porque se trata de una técnica de persistencia real, pero muchos instaladores legítimos de complementos escriben en estas claves, así que cada alerta requiere contexto."
     },
     "en": {
-      "summary": "A process other than Office, an installer or another known updater wrote a non-empty value under an Office add-in registry key or the 'Office test\\Special\\Perf' key. This can register code that loads whenever an Office application starts.",
-      "what_it_detects": "Registry value writes where TargetObject is under \\Software\\Microsoft\\Office or \\Software\\Wow6432Node\\Microsoft\\Office and also contains Word, Excel, PowerPoint, Outlook, OneNote or Access \\Addins, or test\\Special\\Perf. Empty or null Details are excluded. Writes by Office, msiexec, regsvr32, ClickToRun, VSTOInstaller and a few listed add-ins and antivirus products are also excluded.",
+      "summary": "A process wrote a non-empty value under an Office add-in registry key or the 'Office test\\Special\\Perf' key, and the write is not one the rule excludes. This can register code that loads whenever an Office application starts.",
+      "what_it_detects": "Registry value writes where TargetObject is under \\Software\\Microsoft\\Office or \\Software\\Wow6432Node\\Microsoft\\Office and also contains Word, Excel, PowerPoint, Outlook, OneNote or Access \\Addins, or test\\Special\\Perf. Empty or null Details are excluded. Writes by ClickToRun and VSTOInstaller, writes by Office, msiexec or regsvr32 to one of the listed known add-ins, and AVG and Avast writes to their own Outlook add-in are also excluded.",
       "why_it_matters": "Office add-in keys and the 'Office test' Perf key load a DLL, COM add-in or VSTO manifest every time the user opens Office. This gives the attacker persistence that is easy to miss (ATT&CK T1547.001, Registry Run Keys / Startup Folder).",
       "triage_steps": [
         "Read TargetObject to find the Office application, the add-in name and the value name, for example Manifest, FileName, LoadBehavior or the (Default) value under Perf.",

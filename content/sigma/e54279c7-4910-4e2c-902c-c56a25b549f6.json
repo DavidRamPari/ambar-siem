@@ -18,7 +18,7 @@
     "es": {
       "summary": "Se instaló un paquete MSIX/AppX que declara full trust desde un origen distinto de las ubicaciones habituales de Microsoft, Windows Update o Program Files. Los paquetes full trust se ejecutan fuera de las restricciones del contenedor AppX, por lo que conviene revisar su origen y contenido.",
       "what_it_detects": "Evento 400 de AppXDeployment-Server con HasFullTrust=true. La regla excluye los paquetes cuyo PackageSourceUri está en Program Files, en un fwlink o CDN de Microsoft o en x-windowsupdate://. También excluye CallingProcess sysprep.exe o svchost.exe,AppReadiness y los PackageFullName que empiezan por MicrosoftWindows.Client.",
-      "why_it_matters": "Los atacantes envían paquetes MSIX maliciosos para que el usuario los instale (T1204.002, ejecución de un archivo malicioso por el usuario). También abusan de la firma de paquetes para que el instalador parezca confiable (T1553.005). Un paquete full trust puede ejecutar código arbitrario con los permisos del usuario, fuera del sandbox.",
+      "why_it_matters": "Los atacantes envían paquetes MSIX maliciosos para que el usuario los instale (T1204.002, ejecución de un archivo malicioso por el usuario). También abusan de la firma de paquetes para que el instalador parezca confiable (la regla lo etiqueta como T1553.005, Mark-of-the-Web Bypass). Un paquete full trust puede ejecutar código arbitrario con los permisos del usuario, fuera del sandbox.",
       "triage_steps": [
         "Revise PackageSourceUri. Considere sospechosas las descargas web, las carpetas Downloads o Temp del usuario, los recursos compartidos de red y los dominios desconocidos.",
         "Revise CallingProcess y PackageFullName. Anote el publisher, la versión y si el nombre imita a un fabricante conocido.",
@@ -44,7 +44,7 @@
     "en": {
       "summary": "An MSIX/AppX package declaring full trust was installed from a source outside the usual Microsoft, Windows Update and Program Files locations. Full-trust packages run outside the AppX container restrictions, so check the package's origin and contents.",
       "what_it_detects": "AppXDeployment-Server event ID 400 with HasFullTrust=true. The rule excludes packages whose PackageSourceUri is under Program Files, a Microsoft fwlink or CDN, or x-windowsupdate://. It also excludes CallingProcess sysprep.exe or svchost.exe,AppReadiness and PackageFullName starting with MicrosoftWindows.Client.",
-      "why_it_matters": "Attackers deliver malicious MSIX packages to users, who install them by hand (T1204.002, user execution of a malicious file). They also abuse package signing to make the installer look trusted (T1553.005). A full-trust package can run arbitrary code with the user's rights, outside the sandbox.",
+      "why_it_matters": "Attackers deliver malicious MSIX packages to users, who install them by hand (T1204.002, user execution of a malicious file). They also abuse package signing to make the installer look trusted (the rule tags this as T1553.005, Mark-of-the-Web Bypass). A full-trust package can run arbitrary code with the user's rights, outside the sandbox.",
       "triage_steps": [
         "Read PackageSourceUri. Treat web downloads, user Downloads or Temp folders, network shares and unfamiliar domains as suspicious.",
         "Check CallingProcess and PackageFullName. Note the publisher, version and whether the package name imitates a known vendor.",

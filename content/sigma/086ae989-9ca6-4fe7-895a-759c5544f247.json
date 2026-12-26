@@ -17,7 +17,7 @@
       "what_it_detects": "Eventos de modificación del registro donde TargetObject contiene \\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\TypedPaths\\ y el Image que escribe no es C:\\Windows\\explorer.exe ni C:\\Windows\\SysWOW64\\explorer.exe.",
       "why_it_matters": "TypedPaths guarda las rutas escritas en la barra de direcciones del Explorador (url1, url2, etc.). Si un atacante planta entradas ahí, el usuario podría reabrir más tarde una ruta maliciosa. Que la escriba un script o una herramienta sugiere manipulación con fines de persistencia.",
       "triage_steps": [
-        "Anote del alerta el Image, el TargetObject (nombre del valor, como url1), Details (dato escrito), el SID del usuario y el host.",
+        "Anote de la alerta el Image, el TargetObject (nombre del valor, como url1), Details (dato escrito), el SID del usuario y el host.",
         "Revise si Details apunta a una ubicación sospechosa: carpetas con permiso de escritura del usuario, recursos UNC/WebDAV, URLs o archivos ejecutables y scripts.",
         "Analice el proceso que escribe: su proceso padre, línea de comandos, firmante y hash. Preste atención a reg.exe, powershell.exe, intérpretes de scripts o binarios desconocidos.",
         "Pivote en el mismo host +/- 15 minutos para buscar creación de procesos, escrituras de archivos en la ruta referida y conexiones de red.",

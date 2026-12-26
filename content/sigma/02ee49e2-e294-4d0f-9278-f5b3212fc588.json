@@ -27,9 +27,9 @@
         "Pivote por usuario y hash del archivo en otros hosts, y revise alertas previas del mismo host o usuario."
       ],
       "false_positives": [
-        "Software que se actualiza o instala desde carpetas inusuales, como aplicaciones por usuario en AppData (Teams, Discord, Zoom, actualizadores).",
+        "Software que se actualiza o instala desde carpetas inusuales, como aplicaciones por usuario en AppData\\Roaming y sus actualizadores.",
         "Entradas RunOnce de limpieza de instaladores que apuntan a Temp.",
-        "Scripts de TI o administración ubicados en ProgramData o carpetas Public."
+        "Scripts de TI o administración ubicados en carpetas Public."
       ],
       "response_steps": [
         "Confirme la legitimidad con el usuario o el inventario de software; verifique firmante y rutas conocidas del proveedor.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "A Run or RunOnce registry value was created or changed to launch a program from a folder where legitimate software rarely installs, such as Temp, AppData\\Roaming, Public or a user's Documents.",
       "what_it_detects": "Registry set events where TargetObject is under a Run key (HKLM/HKCU Run, WOW6432Node Run, or Policies\\Explorer\\Run) and Details points to a user-writable or staging folder. Windows Update advpack cleanup entries and Spotify autostart are excluded.",
-      "why_it_matters": "Run keys start a program at every logon (ATT&CK T1547.001, Registry Run Keys). Malware often drops payloads in Temp or AppData and registers them there to survive reboots, sometimes with elevated context when written under HKLM.",
+      "why_it_matters": "Run keys start a program at every logon (ATT&CK T1547.001, Registry Run Keys). Malware often drops payloads in Temp or AppData and registers them there to survive reboots; under HKLM it affects all users.",
       "triage_steps": [
         "Read TargetObject: value name, hive (HKLM affects all users, HKU/HKCU one user) and whether it is Run, RunOnce or Policies\\Explorer\\Run.",
         "Read Details: full path, file name and arguments. Flag system-like names (svchost.exe, update.exe) outside System32, scripts, rundll32 or encoded commands.",
@@ -52,9 +52,9 @@
         "Pivot on the user and the file hash across other hosts, and check earlier alerts for this host or user."
       ],
       "false_positives": [
-        "Software that updates or self-installs from unusual folders, such as per-user apps in AppData (Teams, Discord, Zoom, updaters).",
+        "Software that updates or self-installs from unusual folders, such as per-user apps in AppData\\Roaming and their updaters.",
         "Installer cleanup entries in RunOnce that point to Temp.",
-        "Admin or IT scripts staged in ProgramData or Public folders."
+        "Admin or IT scripts staged in Public folders."
       ],
       "response_steps": [
         "Confirm legitimacy with the user or the software inventory; check signer and known vendor paths.",

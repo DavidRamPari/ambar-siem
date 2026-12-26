@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Verifique el comando desofuscado y confirme que no es una prueba aprobada antes de actuar.",
-        "Aísle el host de la red y deshabilite o restablezca las credenciales de la cuenta que instaló el servicio.",
-        "Detenga y elimine el servicio malicioso tras recolectar el evento, binarios y memoria si es posible; elimine archivos o persistencias adicionales.",
+        "Capture la memoria si es posible, aísle el host de la red y deshabilite o restablezca las credenciales de la cuenta que instaló el servicio.",
+        "Detenga y elimine el servicio malicioso tras recolectar el evento y los binarios; elimine archivos o persistencias adicionales.",
         "Busque la misma cuenta y servicio en todo el entorno, luego restaure el host y monitoree recurrencias."
       ],
       "severity_rationale": "El nivel high es adecuado porque PowerShell ofuscado lanzado mediante un servicio recién instalado casi no tiene uso legítimo y se ejecuta con privilegios elevados."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Verify the deobfuscated command and confirm it is not an approved test before acting.",
-        "Isolate the host from the network and disable or reset credentials of the account that installed the service.",
-        "Stop and delete the malicious service after collecting the event, binaries and memory if possible; remove any dropped files or persistence.",
+        "Capture memory if possible, then isolate the host from the network and disable or reset credentials of the account that installed the service.",
+        "Stop and delete the malicious service after collecting the event and binaries; remove any dropped files or persistence.",
         "Hunt for the same source account and service across the environment, then restore the host and monitor for recurrence."
       ],
       "severity_rationale": "High fits because obfuscated PowerShell launched through a newly installed service has almost no legitimate use and runs with high privileges."

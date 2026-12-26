@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del activo y con el equipo de red team que no se trata de un ejercicio autorizado.",
-        "Si no está autorizado, aísle el endpoint de la red con el EDR y bloquee los dominios e IP de C2 identificados.",
-        "Preserve evidencia: copia del binario, memoria del proceso y registros relevantes antes de terminar el proceso.",
+        "Si no está autorizado, capture la memoria del proceso si es posible, aísle el endpoint de la red con el EDR y bloquee los dominios e IP de C2 identificados.",
+        "Preserve evidencia: copia del binario y registros relevantes antes de terminar el proceso.",
         "Termine el proceso, elimine el binario y la persistencia encontrada; restablezca las credenciales del usuario afectado.",
         "Busque el mismo hash, Description y destinos de C2 en toda la flota y restaure el host desde una imagen confiable si hay compromiso confirmado."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the asset owner and red team that this is not an authorized exercise.",
-        "If unauthorized, isolate the endpoint via EDR and block identified C2 domains and IPs.",
-        "Preserve evidence: binary copy, process memory and relevant logs before killing the process.",
+        "If unauthorized, capture the process memory if possible, then isolate the endpoint via EDR and block identified C2 domains and IPs.",
+        "Preserve evidence: binary copy and relevant logs before killing the process.",
         "Kill the process, remove the binary and any persistence; reset the affected user's credentials.",
         "Hunt for the same hash, Description and C2 destinations fleet-wide; reimage the host from a trusted image if compromise is confirmed."
       ],

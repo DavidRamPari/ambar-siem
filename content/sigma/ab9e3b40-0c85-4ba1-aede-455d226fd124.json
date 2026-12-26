@@ -32,9 +32,9 @@
       ],
       "response_steps": [
         "Confirme con el dueño de la cuenta y con el equipo de TI si la actividad estaba autorizada.",
-        "Si no lo estaba, aísle el host y bloquee o restablezca las credenciales usadas, incluidas las cuentas privilegiadas comprometidas.",
+        "Si no lo estaba, capture la memoria si es posible, aísle el host y bloquee o restablezca las credenciales usadas, incluidas las cuentas privilegiadas comprometidas.",
         "Bloquee la IP de origen y revise el resto de equipos accedidos desde ella o con la misma cuenta.",
-        "Conserve los archivos de salida, el historial de procesos y una imagen de memoria antes de eliminar artefactos.",
+        "Conserve los archivos de salida y el historial de procesos antes de eliminar artefactos.",
         "Elimine los servicios, tareas o binarios maliciosos identificados y supervise el host en busca de nueva actividad."
       ],
       "severity_rationale": "El nivel high es adecuado porque redirigir la salida al ADMIN$ local casi nunca es legítimo y suele indicar ejecución remota con credenciales privilegiadas."
@@ -58,9 +58,9 @@
       ],
       "response_steps": [
         "Ask the account owner and IT whether the activity was authorized.",
-        "If it was not, isolate the host and disable or reset the credentials used, including any compromised privileged accounts.",
+        "If it was not, capture memory if possible, then isolate the host and disable or reset the credentials used, including any compromised privileged accounts.",
         "Block the source IP and review every other host accessed from it or with the same account.",
-        "Preserve output files, process history and a memory image before removing artifacts.",
+        "Preserve output files and process history before removing artifacts.",
         "Remove the malicious services, tasks or binaries you found, then watch the host for new activity."
       ],
       "severity_rationale": "High fits because redirecting output to the local ADMIN$ share is rarely legitimate and usually means remote execution with privileged credentials."

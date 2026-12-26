@@ -22,7 +22,7 @@
         "Revise Image: confirme que la ruta sea C:\\Windows\\System32 o SysWOW64. Una ruta distinta indica suplantación; obtenga el hash y la firma.",
         "Analice TargetFilename: ubicación (Temp, AppData, ProgramData, Public, Startup), extensión y nombre. Obtenga el archivo y su hash para revisarlo en sandbox o reputación.",
         "Valide el proceso padre y la línea de comandos de Image en los eventos de creación de procesos; por ejemplo, rundll32 sin argumentos o lsass con un padre inesperado.",
-        "Busque en el mismo host, +/- 15 minutos, la ejecución del archivo escrito, cargas de DLL, conexiones de red y accesos remotos a hilos (CreateRemoteThread).",
+        "Busque en el mismo host, +/- 15 minutos, la ejecución del archivo escrito, cargas de DLL, conexiones de red y creación de hilos remotos (CreateRemoteThread).",
         "Pivote por el hash y el nombre del archivo en otros endpoints y revise alertas previas del host y del usuario conectado.",
         "Compruebe si existe persistencia asociada: tareas programadas, claves Run o servicios que apunten al archivo escrito."
       ],
@@ -36,7 +36,7 @@
         "Si se confirma actividad maliciosa, aísle el endpoint de la red mediante el EDR.",
         "Ponga en cuarentena el archivo escrito y bloquee su hash; elimine los mecanismos de persistencia identificados.",
         "Si hubo inyección en lsass, asuma robo de credenciales: restablezca las contraseñas de las cuentas que iniciaron sesión en el host.",
-        "Reimagine el equipo si no puede garantizar su limpieza y documente los IOC para buscarlos en el resto del entorno."
+        "Reinstale el equipo si no puede garantizar su limpieza y documente los IOC para buscarlos en el resto del entorno."
       ],
       "severity_rationale": "El nivel alto es adecuado porque los procesos críticos del sistema casi nunca escriben scripts o ejecutables, y cuando lo hacen suele tratarse de inyección o de un binario suplantado."
     },

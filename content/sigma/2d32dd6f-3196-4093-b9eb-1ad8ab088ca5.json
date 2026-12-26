@@ -30,8 +30,8 @@
         "Scripts administrativos internos que configuran DSN con archivos .txt o .ini; confirme que la ruta y el contenido sean conocidos."
       ],
       "response_steps": [
-        "Valide el contenido del archivo de respuesta y la DLL; si son maliciosos, aísle el endpoint de la red.",
-        "Preserve como evidencia el archivo de respuesta, las DLL, el hash y la memoria del proceso antes de eliminar cualquier elemento.",
+        "Valide el contenido del archivo de respuesta y la DLL; si son maliciosos, capture la memoria si es posible y aísle el endpoint de la red.",
+        "Preserve como evidencia el archivo de respuesta, las DLL y el hash antes de eliminar cualquier elemento.",
         "Elimine los artefactos verificados y la persistencia asociada, como claves Run o RunOnce y servicios, y bloquee los hash identificados.",
         "Restablezca las credenciales del usuario afectado si hubo ejecución confirmada y busque el mismo patrón en otros hosts."
       ],
@@ -54,8 +54,8 @@
         "Internal admin scripts may configure DSNs from .txt or .ini files. Confirm that the path and content are known."
       ],
       "response_steps": [
-        "Check the response file and DLL. If they are malicious, isolate the endpoint.",
-        "Before deleting anything, keep the response file, DLLs, hashes and process memory as evidence.",
+        "Check the response file and DLL. If they are malicious, capture memory if possible, then isolate the endpoint.",
+        "Before deleting anything, keep the response file, DLLs and hashes as evidence.",
         "Remove the confirmed artifacts and any related persistence, such as Run/RunOnce keys or services. Block the identified hashes.",
         "If execution is confirmed, reset the affected user's credentials and hunt for the same pattern on other hosts."
       ],

@@ -15,7 +15,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se escribió un valor update_url en la clave de registro de extensiones externas de Chrome (Wow6432Node) para el ID de una extensión VPN o proxy conocida. Chrome instalará esa extensión en su próximo inicio, sin pasar por la Chrome Web Store.",
+      "summary": "Se escribió un valor update_url en la clave de registro de extensiones externas de Chrome (Wow6432Node) para el ID de una extensión VPN o proxy conocida. Chrome instalará esa extensión en su próximo inicio y pedirá al usuario que la habilite.",
       "what_it_detects": "Eventos registry_set cuyo TargetObject contiene 'Software\\Wow6432Node\\Google\\Chrome\\Extensions', termina en 'update_url' e incluye el ID de una de las extensiones VPN o proxy listadas (ZenMate, Hola, NordVPN, SwitchyOmega, entre otras).",
       "why_it_matters": "Instalar una VPN de navegador por registro permite tunelizar tráfico, evadir controles de red y mantener acceso persistente (ATT&CK T1133, External Remote Services). Este método de despliegue lo replica una prueba de Atomic Red Team.",
       "triage_steps": [
@@ -37,12 +37,12 @@
         "Bloquee el ID con la política ExtensionInstallBlocklist y los dominios del proveedor VPN en el proxy.",
         "Si hay indicios de acceso malicioso, aísle el endpoint, investigue el proceso escritor y restablezca las credenciales afectadas."
       ],
-      "severity_rationale": "El nivel high se justifica porque la instalación silenciosa de una VPN de navegador por registro rara vez es legítima y puede evadir controles de red o dar acceso persistente."
+      "severity_rationale": "El nivel high se justifica porque la instalación de una VPN de navegador por registro rara vez es legítima y puede evadir controles de red o dar acceso persistente."
     },
     "en": {
-      "summary": "An update_url value was written under Chrome's external extensions registry key (Wow6432Node) for the ID of a known VPN or proxy extension. Chrome will install it on next launch, outside the Chrome Web Store.",
+      "summary": "An update_url value was written under Chrome's external extensions registry key (Wow6432Node) for the ID of a known VPN or proxy extension. Chrome will install it on next launch and ask the user to enable it.",
       "what_it_detects": "registry_set events where TargetObject contains 'Software\\Wow6432Node\\Google\\Chrome\\Extensions', ends with 'update_url' and includes the ID of one of the listed VPN or proxy extensions (ZenMate, Hola, NordVPN, SwitchyOmega and others).",
-      "why_it_matters": "Silently installing a browser VPN can tunnel traffic, bypass network controls and provide persistent access (ATT&CK T1133, External Remote Services). Atomic Red Team reproduces this deployment method.",
+      "why_it_matters": "Installing a browser VPN through the registry can tunnel traffic, bypass network controls and provide persistent access (ATT&CK T1133, External Remote Services). Atomic Red Team reproduces this deployment method.",
       "triage_steps": [
         "Read TargetObject to get the extension ID and Details to confirm the update URL (usually clients2.google.com or an unknown domain).",
         "Identify the writing process (Image) and user; interactive reg.exe or powershell.exe is more suspicious than a management agent.",
@@ -62,7 +62,7 @@
         "Block the ID via the ExtensionInstallBlocklist policy and the VPN vendor domains at the proxy.",
         "If malicious access is suspected, isolate the endpoint, investigate the writing process and reset affected credentials."
       ],
-      "severity_rationale": "High fits because silently installing a browser VPN through the registry is rarely legitimate and can bypass network controls or provide persistent access."
+      "severity_rationale": "High fits because installing a browser VPN through the registry is rarely legitimate and can bypass network controls or provide persistent access."
     }
   },
   "fixtures": {

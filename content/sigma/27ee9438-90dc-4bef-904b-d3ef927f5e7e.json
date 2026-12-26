@@ -33,7 +33,7 @@
       "response_steps": [
         "Confirme con el usuario, el dueño del activo y los registros de cambios que la sesión de depuración estaba autorizada.",
         "Si no estaba autorizada, aísle el endpoint y capture la memoria y el binario antes de hacer cualquier cambio.",
-        "Una vez preservada la evidencia, restaure la configuración de arranque (bcdedit debug off) y confirme que los agentes de seguridad estén activos e íntegros.",
+        "Una vez preservada la evidencia, restaure la configuración de arranque (bcdedit /debug off) y confirme que los agentes de seguridad estén activos e íntegros.",
         "Elimine las copias no autorizadas del depurador, restablezca las credenciales involucradas y busque el mismo hash u OriginalFileName en otros hosts."
       ],
       "severity_rationale": "La severidad media es adecuada porque kd.exe es una herramienta legítima de Microsoft con usos autorizados poco comunes, pero puede dar control total sobre el kernel y debe revisarse."
@@ -60,7 +60,7 @@
       "response_steps": [
         "Check with the user, the asset owner and change records that the debugging session was authorized.",
         "If it was not authorized, isolate the endpoint and capture memory and the binary before you change anything.",
-        "Once evidence is preserved, restore the boot configuration (bcdedit debug off) and confirm that security agents are running and intact.",
+        "Once evidence is preserved, restore the boot configuration (bcdedit /debug off) and confirm that security agents are running and intact.",
         "Remove unauthorized debugger copies, reset the credentials involved and hunt for the same hash or OriginalFileName on other hosts."
       ],
       "severity_rationale": "Medium fits because kd.exe is a legitimate Microsoft tool with rare authorized uses, but it can give full control over the kernel and must be reviewed."

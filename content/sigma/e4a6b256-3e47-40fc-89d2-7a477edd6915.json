@@ -48,7 +48,7 @@
         "Review the full Image path. AppData, Temp, ProgramData, Users\\Public or network paths raise suspicion.",
         "Compare Hashes and OriginalFileName with the real System32 binary. Check the digital signature and look up the hash in threat intelligence.",
         "Examine ParentImage and ParentCommandLine. An installer, script, Office document or browser as parent suggests an infection chain.",
-        "Check CommandLine and User for unusual arguments or non-privileged accounts running system process names.",
+        "Check CommandLine and User for unusual arguments, non-privileged accounts running system process names, or -k without a valid service.",
         "On the same host within +/- 15 minutes, review child processes, network connections, file writes, scheduled tasks, services and Run keys.",
         "Search for the same hash or path on other endpoints and review earlier alerts for the host and user."
       ],

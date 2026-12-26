@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Confirme con el usuario y con el responsable del activo si este uso del túnel estaba autorizado. Valide la legitimidad del binario antes de actuar.",
-        "Si no estaba autorizado, aísle el endpoint, detenga el proceso del túnel y bloquee los dominios de relay si la política lo permite.",
-        "Preserve el binario, code_tunnel.json y el árbol de procesos. Luego elimine el binario renombrado y cualquier mecanismo de persistencia.",
+        "Si no estaba autorizado, aísle el endpoint y bloquee los dominios de relay si la política lo permite.",
+        "Preserve el binario, code_tunnel.json y el árbol de procesos. Luego detenga el proceso del túnel y elimine el binario renombrado y cualquier mecanismo de persistencia.",
         "Revoque las sesiones de la cuenta de GitHub o Microsoft vinculada y restablezca las credenciales del usuario. Busque el mismo hash en todo el parque."
       ],
       "severity_rationale": "El nivel alto es adecuado porque un binario de túnel renombrado indica evasión deliberada y da acceso remoto interactivo, y las causas legítimas son poco frecuentes."
@@ -54,8 +54,8 @@
       ],
       "response_steps": [
         "Ask the user and the asset owner whether this tunnel use was approved. Confirm the binary is legitimate before acting.",
-        "If it was not approved, isolate the endpoint, stop the tunnel process and block tunnel relay domains if policy allows.",
-        "Collect the binary, code_tunnel.json and process tree, then remove the renamed binary and any persistence.",
+        "If it was not approved, isolate the endpoint and block tunnel relay domains if policy allows.",
+        "Collect the binary, code_tunnel.json and process tree, then stop the tunnel process and remove the renamed binary and any persistence.",
         "Revoke the linked GitHub or Microsoft sessions and reset the user's credentials. Hunt for the same hash across the fleet."
       ],
       "severity_rationale": "High fits because a renamed tunnel binary signals deliberate evasion and gives interactive remote access, and legitimate causes are rare."

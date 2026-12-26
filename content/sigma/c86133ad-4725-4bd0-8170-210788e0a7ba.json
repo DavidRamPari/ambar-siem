@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "PowerShell se ejecutó con un comando codificado en Base64 que contiene la cadena Net.WebClient con mayúsculas y minúsculas alternadas (por ejemplo nEt.WEbCliEnT), una técnica típica de ofuscación para descargar contenido.",
-      "what_it_detects": "Procesos powershell.exe o pwsh.exe, identificados por Image o por OriginalFileName (PowerShell.EXE, pwsh.dll), cuyo CommandLine incluye alguna de las variantes Base64 en UTF-16LE de 'net.web' con casing anómalo. Las variantes cubren los tres desplazamientos posibles dentro del Base64. La forma normal 'Net.Web' no está en la lista.",
+      "what_it_detects": "Procesos powershell.exe o pwsh.exe, identificados por Image o por OriginalFileName (PowerShell.EXE, pwsh.dll), cuyo CommandLine incluye alguna de las variantes Base64 en UTF-16LE de 'net.web' con casing anómalo. Las variantes cubren los tres desplazamientos posibles dentro del Base64. La forma normal 'Net.Web' no está en la lista, pero en uno de los tres desplazamientos coincide igual, porque ahí el fragmento de 'net.Web' es el mismo.",
       "why_it_matters": "System.Net.WebClient se usa con frecuencia para descargar y ejecutar payloads en memoria. Combinar -EncodedCommand con casing aleatorio solo sirve para evadir firmas, por lo que casi nunca es legítimo. Corresponde a ATT&CK T1059.001 (ejecución mediante PowerShell).",
       "triage_steps": [
         "Extraiga el blob Base64 del CommandLine y decodifíquelo como UTF-16LE en un entorno aislado; identifique URL, dominio, métodos (DownloadString, DownloadFile) y si hay IEX.",
@@ -28,12 +28,13 @@
       ],
       "false_positives": [
         "La regla no indica falsos positivos conocidos. Los scripts legítimos casi nunca alteran el casing de Net.WebClient.",
+        "Comandos codificados legítimos que escriben Net.WebClient con las mayúsculas normales (instaladores, scripts de despliegue): coinciden cuando el texto cae en ese desplazamiento.",
         "Herramientas de red team o de simulación de adversarios autorizadas, y pruebas de reglas de detección."
       ],
       "response_steps": [
         "Valide con el dueño del sistema si existe un ejercicio autorizado; si no lo hay, trate el evento como un incidente.",
-        "Aísle el endpoint y bloquee en el proxy o firewall el dominio o la IP decodificados.",
-        "Detenga los procesos relacionados y recolecte la memoria, los artefactos descargados y sus hashes antes de eliminarlos.",
+        "Capture la memoria si es posible, aísle el endpoint y bloquee en el proxy o firewall el dominio o la IP decodificados.",
+        "Detenga los procesos relacionados y recolecte los artefactos descargados y sus hashes antes de eliminarlos.",
         "Busque mecanismos de persistencia (Run keys, tareas, servicios, WMI) y elimínelos después de documentarlos.",
         "Restablezca las credenciales del usuario afectado y vuelva a conectar el host cuando esté limpio y bajo monitoreo."
       ],
@@ -41,7 +42,7 @@
     },
     "en": {
       "summary": "PowerShell ran a Base64-encoded command that contains Net.WebClient written with abnormal mixed casing (for example nEt.WEbCliEnT), which is a common obfuscation trick for download cradles.",
-      "what_it_detects": "powershell.exe or pwsh.exe processes, identified by Image or by OriginalFileName (PowerShell.EXE, pwsh.dll), whose CommandLine contains one of the UTF-16LE Base64 variants of 'net.web' with odd casing. The variants cover all three Base64 offsets. Normal 'Net.Web' casing is not in the list.",
+      "what_it_detects": "powershell.exe or pwsh.exe processes, identified by Image or by OriginalFileName (PowerShell.EXE, pwsh.dll), whose CommandLine contains one of the UTF-16LE Base64 variants of 'net.web' with odd casing. The variants cover all three Base64 offsets. Normal 'Net.Web' casing is not in the list, but at one of the three offsets it still matches, because the 'net.Web' fragment is identical there.",
       "why_it_matters": "System.Net.WebClient is widely used to download payloads and run them in memory. Pairing -EncodedCommand with random casing only helps evade signatures, so it is rarely benign. Maps to ATT&CK T1059.001 (PowerShell execution).",
       "triage_steps": [
         "Extract the Base64 blob from CommandLine and decode it as UTF-16LE in a sandbox. Note the URLs, domains, methods (DownloadString, DownloadFile) and any IEX.",
@@ -54,12 +55,13 @@
       ],
       "false_positives": [
         "The rule lists no known false positives. Legitimate scripts almost never alter the casing of Net.WebClient.",
+        "Legitimate encoded commands that use Net.WebClient with normal casing (installers, deployment scripts): they match when the text falls on that offset.",
         "Authorized red team or adversary-emulation tools, and detection testing."
       ],
       "response_steps": [
         "Ask the system owner whether an authorized exercise is running. If none is, treat the alert as an incident.",
-        "Isolate the endpoint and block the decoded domain or IP at the proxy or firewall.",
-        "Stop the related processes. Collect memory, the downloaded artifacts and their hashes before removing anything.",
+        "Capture memory if possible, then isolate the endpoint and block the decoded domain or IP at the proxy or firewall.",
+        "Stop the related processes. Collect the downloaded artifacts and their hashes before removing anything.",
         "Hunt for persistence (Run keys, tasks, services, WMI) and remove it after you document it.",
         "Reset the affected user's credentials. Reconnect the host once it is clean and monitored."
       ],

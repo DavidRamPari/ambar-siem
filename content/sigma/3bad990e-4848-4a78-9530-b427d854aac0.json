@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme con el usuario o su jefe si la consulta fue una tarea administrativa planificada, y verifique si existe un ticket de cambio asociado.",
-        "Si no estaba autorizada, aísle el endpoint y suspenda o restablezca las credenciales de la cuenta una vez confirmado el compromiso.",
-        "Recolecte el árbol de procesos, la memoria y los archivos de salida, y busque la misma actividad en otros hosts y cuentas.",
+        "Si no estaba autorizada, capture la memoria si es posible, aísle el endpoint y suspenda o restablezca las credenciales de la cuenta una vez confirmado el compromiso.",
+        "Recolecte el árbol de procesos y los archivos de salida, y busque la misma actividad en otros hosts y cuentas.",
         "Elimine el malware o la persistencia que encuentre, revise las confianzas que podrían ser objetivo y vigile la autenticación a través de ellas."
       ],
       "severity_rationale": "La severidad media es adecuada porque enumerar confianzas es un paso real de reconocimiento, pero los administradores también lo hacen legítimamente, así que hace falta contexto antes de escalar."
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm with the user or their manager whether the query was planned admin work, and check for a related change ticket.",
-        "If not authorized, isolate the endpoint and suspend or reset the account's credentials after you confirm compromise.",
-        "Collect the process tree, memory and any output files, then hunt for the same activity on other hosts and accounts.",
+        "If not authorized, capture memory if possible, then isolate the endpoint and suspend or reset the account's credentials after you confirm compromise.",
+        "Collect the process tree and any output files, then hunt for the same activity on other hosts and accounts.",
         "Remove the malware or persistence you find, review the trusts that may be targeted and watch for authentication across them."
       ],
       "severity_rationale": "Medium fits because trust enumeration is a real reconnaissance step, but administrators also run it legitimately, so you need context before escalating."

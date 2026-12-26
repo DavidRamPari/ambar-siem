@@ -22,7 +22,7 @@
         "Revise el evento completo: EventID, Namespace, nombre del filtro, Query, tipo de consumidor y el valor de CommandLineTemplate o ScriptText. Anote los campos User y PossibleCause.",
         "Verifique si el comando del consumidor ejecuta powershell, cmd, mshta, rundll32, regsvr32 o scripts. Busque payloads codificados o URL remotas.",
         "En el host, enumere __EventFilter, __EventConsumer y __FilterToConsumerBinding en root\\subscription con Get-CimInstance. Compare los resultados con la alerta.",
-        "Correlacione el mismo host en +/- 15 minutos. Busque el proceso que creó la suscripción, por ejemplo wmic, powershell o scrcons.exe, y su proceso padre.",
+        "Correlacione el mismo host en +/- 15 minutos. Busque el proceso que creó la suscripción, por ejemplo wmic, powershell o mofcomp.exe, y su proceso padre.",
         "Identifique la cuenta que hizo el cambio y revise sus inicios de sesión recientes, el uso de privilegios y las alertas previas.",
         "Busque el mismo nombre de filtro o de consumidor en otros equipos. Consulte al responsable del activo si lo creó un software de gestión o de monitoreo."
       ],
@@ -47,7 +47,7 @@
         "Read the full event: EventID, Namespace, filter name, Query, consumer type and the CommandLineTemplate or ScriptText value. Note the User and PossibleCause fields.",
         "Check whether the consumer command runs powershell, cmd, mshta, rundll32, regsvr32 or scripts. Look for encoded payloads or remote URLs.",
         "On the host, enumerate __EventFilter, __EventConsumer and __FilterToConsumerBinding in root\\subscription with Get-CimInstance. Compare the results with the alert.",
-        "Pivot on the same host within +/- 15 minutes. Look for the process that created the subscription, for example wmic, powershell or scrcons.exe, and for its parent process.",
+        "Pivot on the same host within +/- 15 minutes. Look for the process that created the subscription, for example wmic, powershell or mofcomp.exe, and for its parent process.",
         "Find the account that made the change and review its recent logons, privilege use and earlier alerts.",
         "Check your fleet for the same filter or consumer name. Ask the asset owner whether management or monitoring software created it."
       ],

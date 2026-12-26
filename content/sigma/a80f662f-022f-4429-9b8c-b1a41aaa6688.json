@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso escribió un valor de registro bajo una clave Toolbar, Extensions o Explorer Bars de Internet Explorer. Estos puntos de autoinicio cargan código o ejecutan comandos al abrir IE y pueden usarse para persistencia.",
-      "what_it_detects": "Eventos de modificación de registro (por ejemplo Sysmon Event ID 13) cuyo TargetObject está bajo \\Software\\Microsoft\\Internet Explorer o \\Software\\Wow6432Node\\Microsoft\\Internet Explorer y contiene \\Toolbar, \\Extensions o \\Explorer Bars. Se excluyen los valores Details vacíos, cuatro CLSID de extensiones nativas y valores comunes de diseño de la barra (ITBar7Layout, ShowDiscussionButton, Locked).",
+      "what_it_detects": "Eventos de modificación de registro (por ejemplo Sysmon Event ID 13) cuyo TargetObject está bajo \\Software\\Microsoft\\Internet Explorer o \\Software\\Wow6432Node\\Microsoft\\Internet Explorer y contiene \\Toolbar, \\Extensions o \\Explorer Bars. Se excluyen los valores Details vacíos, cuatro CLSID de extensiones y valores comunes de diseño de la barra (ITBar7Layout, ShowDiscussionButton, Locked).",
       "why_it_matters": "Un atacante puede registrar una barra de herramientas, una extensión o una Explorer Bar, o apuntar los valores Exec o Script de una entrada Extensions a un payload. Ese código se ejecuta cada vez que el usuario abre Internet Explorer. Corresponde a T1547.001 (ejecución automática mediante claves de registro) y sirve para persistencia y a veces para escalar privilegios.",
       "triage_steps": [
         "Revise TargetObject y Details: identifique el CLSID o el valor escrito (Exec, Script, ClsidExtension, ButtonText) y la ruta de archivo o el comando al que apunta.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A process wrote a registry value under an Internet Explorer Toolbar, Extensions or Explorer Bars key. These autostart points load code or run commands when IE starts, so they can be used for persistence.",
-      "what_it_detects": "Registry set events (for example Sysmon Event ID 13) where TargetObject is under \\Software\\Microsoft\\Internet Explorer or \\Software\\Wow6432Node\\Microsoft\\Internet Explorer and contains \\Toolbar, \\Extensions or \\Explorer Bars. Empty Details values, four built-in extension CLSIDs and common toolbar layout values (ITBar7Layout, ShowDiscussionButton, Locked) are excluded.",
+      "what_it_detects": "Registry set events (for example Sysmon Event ID 13) where TargetObject is under \\Software\\Microsoft\\Internet Explorer or \\Software\\Wow6432Node\\Microsoft\\Internet Explorer and contains \\Toolbar, \\Extensions or \\Explorer Bars. Empty Details values, four extension CLSIDs and common toolbar layout values (ITBar7Layout, ShowDiscussionButton, Locked) are excluded.",
       "why_it_matters": "Attackers can register a toolbar, browser extension or Explorer Bar, or point an Extensions entry's Exec or Script value at a payload. Their code then runs whenever the user opens Internet Explorer. This is Boot or Logon Autostart Execution: Registry Run Keys (T1547.001), used for persistence and sometimes privilege escalation.",
       "triage_steps": [
         "Read TargetObject and Details: find the CLSID or the value written (Exec, Script, ClsidExtension, ButtonText) and any file path or command it points to.",

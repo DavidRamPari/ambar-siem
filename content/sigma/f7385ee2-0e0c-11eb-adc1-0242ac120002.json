@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del sistema y con el calendario de pruebas de seguridad que nadie autorizó esta actividad.",
-        "Si es maliciosa, aísle el host y deshabilite la cuenta que creó el servicio. Restablezca sus credenciales.",
-        "Después de reunir evidencia (logs de eventos, memoria y la clave de registro del servicio), detenga el servicio y elimínelo.",
+        "Si es maliciosa, capture la memoria si es posible, aísle el host y deshabilite la cuenta que creó el servicio. Restablezca sus credenciales.",
+        "Después de reunir evidencia (logs de eventos y la clave de registro del servicio), detenga el servicio y elimínelo.",
         "Busque y elimine payloads, tareas programadas u otra persistencia, y busque la misma actividad en otros hosts.",
         "Restaure el host desde un estado confiable y verifique que no aparezcan nuevos eventos 7045."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner and the security testing schedule that nobody authorized this activity.",
-        "If it is malicious, isolate the host and disable the account that created the service. Reset its credentials.",
-        "After collecting evidence (event logs, memory, the service registry key), stop the service and remove it.",
+        "If it is malicious, capture memory if possible, then isolate the host and disable the account that created the service. Reset its credentials.",
+        "After collecting evidence (event logs and the service registry key), stop the service and remove it.",
         "Find and remove any payloads, scheduled tasks or other persistence, and hunt for the same activity on other hosts.",
         "Bring the host back from a known-good state and check that no new 7045 events show up."
       ],

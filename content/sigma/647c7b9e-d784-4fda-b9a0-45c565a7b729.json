@@ -21,8 +21,8 @@
         "Lea el CommandLine completo e identifique qué comando de Cobalt Strike aparece y con qué argumentos (usuarios, hosts destino, rutas de ensamblados).",
         "Revise ParentImage y el árbol de procesos: Beacon suele correr dentro de rundll32.exe, svchost.exe, dllhost.exe o un proceso con inyección. Anote el PID y el hash del padre.",
         "Identifique el usuario y el nivel de integridad del proceso. Si es SYSTEM o un administrador de dominio, el compromiso es más grave.",
-        "Busque en el mismo host, 15 minutos antes y después, más procesos hijos del mismo padre: whoami, net, nltest, el uso de lsass o servicios recién creados.",
-        "Revise las conexiones de red del proceso padre para encontrar balizamiento periódico hacia IP o dominios externos (C2), y dinámicamente busque esos indicadores en todo el entorno.",
+        "Busque en el mismo host, 15 minutos antes y después, más procesos hijos del mismo padre: whoami, net, nltest, accesos a lsass o servicios recién creados.",
+        "Revise las conexiones de red del proceso padre para encontrar balizamiento periódico hacia IP o dominios externos (C2), y luego busque esos indicadores en todo el entorno.",
         "Si aparece dcsync, remote-exec o make_token, revise los hosts y cuentas mencionados en los argumentos y los eventos 4624/4672/4662 en los controladores de dominio.",
         "Consulte alertas previas del mismo host, usuario e IP de C2 para delimitar el alcance."
       ],

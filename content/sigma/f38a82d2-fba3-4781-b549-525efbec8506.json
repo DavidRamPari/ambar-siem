@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del sistema si el uso está autorizado; si no hay justificación, trate el caso como incidente.",
-        "Aísle el endpoint de la red y bloquee los puertos o destinos observados en el firewall perimetral.",
         "Preserve el binario, su configuración y la memoria del proceso antes de terminarlo.",
+        "Aísle el endpoint de la red y bloquee los puertos o destinos observados en el firewall perimetral.",
         "Elimine el binario y cualquier persistencia asociada, y restablezca las credenciales de las cuentas involucradas.",
         "Revise los registros del proxy o firewall para identificar el tráfico tunelizado y otros hosts afectados."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner whether the use is authorized. If there is no justification, treat it as an incident.",
-        "Isolate the endpoint and block the observed ports or destinations at the perimeter firewall.",
         "Preserve the binary, its configuration and process memory before terminating it.",
+        "Isolate the endpoint and block the observed ports or destinations at the perimeter firewall.",
         "Remove the binary and any related persistence, and reset credentials of involved accounts.",
         "Review proxy and firewall logs to identify tunneled traffic and other affected hosts."
       ],

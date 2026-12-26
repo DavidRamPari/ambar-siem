@@ -50,7 +50,7 @@
         "Check ParentImage and the process tree. A task created by Office, wscript, rundll32, regsvr32 or a temp-folder binary is a strong indicator.",
         "Identify the user and logon session. Confirm whether that account normally administers scheduled tasks on this host.",
         "Pivot on the same host for +/- 15 minutes: registry writes to the same key, PowerShell script block logs (4104), network connections and new files.",
-        "List the task on the host (schtasks /Query /TN <name> /V, or Task Scheduler event 4698) and check whether it has already run.",
+        "List the task on the host (schtasks /Query /TN <name> /V, or Security event 4698) and check whether it has already run.",
         "Search other endpoints for the same task name, registry key or command pattern, and check earlier alerts for this user and host."
       ],
       "false_positives": [

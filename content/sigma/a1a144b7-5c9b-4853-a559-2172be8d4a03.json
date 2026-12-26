@@ -43,7 +43,7 @@
     },
     "en": {
       "summary": "A process created a remote thread inside a process that rarely receives one, such as notepad.exe, calc.exe, mspaint.exe, ping.exe, sethc.exe or spoolsv.exe. This often means code injection into a benign-looking host process.",
-      "what_it_detects": "Sysmon Event ID 10-style create_remote_thread events (Sysmon EID 8) where TargetImage ends with an uncommon target binary. Known benign sources are filtered out: csrss.exe, explorer/OpenWith to notepad, AtBroker to sethc, VMware Tools, the Xerox print service and Aurora artifacts.",
+      "what_it_detects": "create_remote_thread events (Sysmon EID 8) where TargetImage ends with an uncommon target binary. Known benign sources are filtered out: csrss.exe, explorer/OpenWith to notepad, AtBroker to sethc, VMware Tools, the Xerox print service and Aurora artifacts.",
       "why_it_matters": "Attackers inject shellcode into harmless processes (T1055.003, thread execution hijacking/remote thread injection) so it runs under a trusted name, evades defenses and can inherit privileges, especially when the target is spoolsv.exe (SYSTEM).",
       "triage_steps": [
         "Record SourceImage, TargetImage, StartAddress, StartModule, StartFunction, the source and target process IDs and the host.",

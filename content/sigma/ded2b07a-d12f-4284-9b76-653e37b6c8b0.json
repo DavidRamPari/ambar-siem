@@ -14,7 +14,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se ejecutó cmd.exe con una sola línea de comandos que combina ping con conteo (-n) y copy con sobrescritura forzada (/y). Malware suele usar este patrón para esperar unos segundos y luego copiarse o reemplazar archivos.",
+      "summary": "Se ejecutó cmd.exe con una sola línea de comandos que combina ping con conteo (-n) y copy con sobrescritura forzada (/y). El malware suele usar este patrón para esperar unos segundos y luego copiarse o reemplazar archivos.",
       "what_it_detects": "Creación de un proceso cmd.exe (por Image u OriginalFileName) cuyo CommandLine contiene 'ping', 'copy ', la opción ' -n ' o ' /n ' y la opción ' -y ' o ' /y '.",
       "why_it_matters": "El ping funciona como un temporizador para que el proceso original termine y libere sus archivos. Después, copy /y los sobrescribe o los mueve a otra ubicación, por ejemplo para persistir, actualizarse o tapar rastros (ATT&CK T1070.004, eliminación de archivos como borrado de indicadores).",
       "triage_steps": [
@@ -30,7 +30,7 @@
         "Herramientas de administración o despliegue de software heredadas que aplican el mismo patrón; valide con el dueño del script."
       ],
       "response_steps": [
-        "Confirme la malicia con el hash, el padre y la ubicación de los archivos antes de cualquier acción.",
+        "Confirme que es malicioso con el hash, el padre y la ubicación de los archivos antes de cualquier acción.",
         "Si es malicioso, aísle el endpoint desde el EDR y preserve los archivos involucrados y la memoria si es posible.",
         "Elimine los binarios copiados y los mecanismos de persistencia asociados, y bloquee los hashes identificados.",
         "Restablezca las credenciales del usuario si hay indicios de robo y vigile que no vuelva a ocurrir en el host.",

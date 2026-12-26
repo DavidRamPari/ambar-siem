@@ -15,7 +15,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso escribió el valor DWORD 0 en una clave de registro de protección contra manipulación (tamper protection) de Sophos, lo que desactiva esa protección o el motor antivirus. Es un paso habitual antes de desplegar ransomware u otro payload.",
+      "summary": "Un proceso escribió el valor DWORD 0 en una clave de registro de protección contra manipulación (tamper protection) de Sophos, lo que desactiva esa protección. Es un paso habitual antes de desplegar ransomware u otro payload.",
       "what_it_detects": "Eventos registry_set cuyo TargetObject contiene las rutas SAVEnabled o SEDEnabled de Sophos Endpoint Defense\\TamperProtection\\Config, o Sophos\\SAVService\\TamperProtection\\Enabled, y cuyo Details es DWORD (0x00000000).",
       "why_it_matters": "Al desactivar la tamper protection, el atacante puede detener o desinstalar Sophos y actuar sin que el endpoint lo detecte. Corresponde a la evasión de defensas mediante la desactivación de herramientas de seguridad (ATT&CK T1685, Defense Impairment).",
       "triage_steps": [
@@ -39,7 +39,7 @@
       "severity_rationale": "Es alta porque desactivar la tamper protection rara vez es legítimo fuera de un mantenimiento controlado y suele preceder al ransomware."
     },
     "en": {
-      "summary": "A process set a Sophos tamper protection registry value to DWORD 0, which disables tamper protection or the AV engine. Attackers often do this before deploying ransomware or other payloads.",
+      "summary": "A process set a Sophos tamper protection registry value to DWORD 0, which disables tamper protection. Attackers often do this before deploying ransomware or other payloads.",
       "what_it_detects": "registry_set events where TargetObject contains the Sophos Endpoint Defense\\TamperProtection\\Config SAVEnabled or SEDEnabled paths, or Sophos\\SAVService\\TamperProtection\\Enabled, and Details is DWORD (0x00000000).",
       "why_it_matters": "With tamper protection off, an attacker can stop or uninstall Sophos and keep working undetected. This is defense evasion by impairing security tools (ATT&CK T1685, Defense Impairment).",
       "triage_steps": [

@@ -17,7 +17,7 @@
     "es": {
       "summary": "Microsoft Defender Antivirus registró el Event ID 5010: el escaneo de malware y software potencialmente no deseado (PUA) está deshabilitado en el equipo. El endpoint podría quedar sin escaneo anti-malware activo.",
       "what_it_detects": "El Event ID 5010 del registro Microsoft-Windows-Windows Defender/Operational, que Defender genera cuando se desactiva su escaneo de malware y PUA, sea por política, registro, PowerShell u otro medio.",
-      "why_it_matters": "Los atacantes suelen desactivar la protección del endpoint antes de desplegar herramientas, ransomware o robadores de credenciales. La regla lo asocia a la evasión de defensas (ATT&CK T1685: deshabilitar o modificar herramientas de seguridad). Sin escaneo de Defender, la actividad maliciosa posterior puede pasar inadvertida.",
+      "why_it_matters": "Los atacantes suelen desactivar la protección del endpoint antes de desplegar herramientas, ransomware o robadores de credenciales. La regla lo asocia al debilitamiento de defensas (ATT&CK T1685: deshabilitar o modificar herramientas de seguridad). Sin escaneo de Defender, la actividad maliciosa posterior puede pasar inadvertida.",
       "triage_steps": [
         "Confirme el equipo (Computer) y la hora del evento, y verifique si después apareció el Event ID 5009 (escaneo rehabilitado).",
         "Revise los eventos 5001, 5004, 5007 y 5012 de Defender en el mismo equipo (±15 minutos) para identificar cambios de configuración como DisableAntiSpyware o nuevas exclusiones.",
