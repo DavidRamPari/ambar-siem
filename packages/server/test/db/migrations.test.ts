@@ -64,6 +64,9 @@ describe('migrations', () => {
       'detector_checkpoints',
       'entities',
       'event_archives',
+      'event_day_addresses',
+      'event_day_counts',
+      'event_day_users',
       'event_restores',
       'events',
       'events_other',
@@ -650,6 +653,13 @@ describe('migration 011 (S19b): each value once', () => {
   });
 });
 
+/** With the store of this version, which takes away counts that only migration 032 brings. */
+async function storeBefore({ pool }: TestDatabase, events: NormalizedEvent[]) {
+  await pool.query('CREATE TABLE event_day_counts (day date)');
+  await createEventStore(pool).insertMany(events);
+  await pool.query('DROP TABLE event_day_counts');
+}
+
 describe('migration 012 (S20): what a search looks things up in', () => {
   let db: TestDatabase;
   beforeAll(async () => {
@@ -671,7 +681,7 @@ describe('migration 012 (S20): what a search looks things up in', () => {
     await downPast(db, '012_search-indexes');
     expect(await indexes()).toContain('events_message_fts');
     expect(await indexes()).not.toContain('events_words');
-    await createEventStore(db.pool).insertMany(events);
+    await storeBefore(db, events);
 
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['012_search-indexes']);
     expect(await indexes()).toContain('events_words');

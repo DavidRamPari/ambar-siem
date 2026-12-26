@@ -12,6 +12,7 @@ import {
   type WeekRule,
 } from '@centinela/shared';
 import type { PoolClient } from 'pg';
+import { countEvents } from './event-totals.js';
 import { toCount } from './sql.js';
 
 export interface Period {
@@ -146,11 +147,7 @@ export async function watchedInWeek(
   );
   const hosts = toCount(rows[0]?.hosts);
   if (rows[0]?.left !== false) return { hosts, events: null };
-  const counted = await client.query<{ events: string }>(
-    'SELECT count(*) AS events FROM events WHERE ts >= $1 AND ts < $2',
-    [from, to],
-  );
-  return { hosts, events: toCount(counted.rows[0]?.events) };
+  return { hosts, events: await countEvents(client, from, to) };
 }
 
 /** The exceptions that somebody added in the week, and how many are in force now. */
