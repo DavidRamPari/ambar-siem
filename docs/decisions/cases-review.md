@@ -102,6 +102,6 @@ In the order of how much they would help.
 ## What was not checked
 
 - **Fluent Bit**, as said above, and **Docker**: Docker Hub is not allowed in the machine of the review.
-- **S37**, the summary of a case that an AI writes, came to `main` while this was being done. The branch has it and passes with it, and nobody read it here.
+- **S37**, the summary of a case that an AI writes, and the numbers of a month (#92) came to `main` while this was being done. The branch has them, and nobody read them here.
 
-Outside the code that it was asked to read, the review changed `parsers/common.ts`, `parsers/web-access.ts`, `parsers/sysmon-linux/index.ts`, `context/inventory-file.ts`, `db/cases.ts`, `db/indicators.ts` and `db/indicator-events.ts`, and ARCHITECTURE.md §4.2 and §8.12.
+Outside the code that it was asked to read, the review changed `parsers/common.ts`, `parsers/web-access.ts`, `parsers/sysmon-linux/index.ts`, `db/cases.ts`, `db/indicators.ts` and `db/indicator-events.ts`, and ARCHITECTURE.md §4.2 and §8.12.
