@@ -20,6 +20,8 @@ import {
   alertDetailResponseSchema,
   alertPatchBodySchema,
   alertSchema,
+  alertHistogramQuerySchema,
+  alertHistogramSchema,
   alertsPageSchema,
   alertsQuerySchema,
   apiKeyCreateBodySchema,
@@ -338,6 +340,12 @@ export const AREAS: readonly Area[] = [
         summary: 'The alerts, the last to happen first',
         query: alertsQuerySchema,
         answer: alertsPageSchema,
+      },
+      'GET /alerts/histogram': {
+        who: 'viewer',
+        summary: 'How many alerts are like that, and when',
+        query: alertHistogramQuerySchema,
+        answer: alertHistogramSchema,
       },
       'GET /alerts/:id': {
         who: 'viewer',

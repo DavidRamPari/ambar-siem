@@ -1124,10 +1124,10 @@
         "short": "Connect a machine"
       },
       "notices": {
-        "title": "Choose where to be told",
+        "title": "Choose where to get alerts",
         "text": "By email, Slack, Teams, Telegram or another program. Without it you only know of an alert when you open the dashboard.",
         "action": "Add a destination",
-        "short": "Choose where to be told"
+        "short": "Choose where to get alerts"
       },
       "noticesTest": {
         "title": "See that the notices arrive",
@@ -1150,7 +1150,8 @@
       "retention": {
         "title": "Decide how many days to keep",
         "text": "Without a limit the disk fills. It is written in EVENT_RETENTION_DAYS, in the .env file of the server.",
-        "short": "Set a limit in EVENT_RETENTION_DAYS"
+        "short": "Decide how long to keep the logs",
+        "action": "See how it is done"
       },
       "demo": "Do you want to see it full before connecting anything?",
       "demoLink": "Open the demo, with made-up data",
@@ -1471,7 +1472,7 @@
       "none": "A case has somebody who works on it, and keeps what was done.",
       "near_one": "There is {{count}} more alert about the same thing. A case keeps them together.",
       "near_other": "There are {{count}} more alerts about the same thing. A case keeps them together.",
-      "cases": "Open cases about the same",
+      "cases": "Open cases about the same thing",
       "add": "Add it",
       "addTo": "Add it to case {{number}}",
       "added": "It is in case {{number}} now"
@@ -1864,8 +1865,8 @@
       "events_one": "There is {{value}} event of the week.",
       "events_other": "There are {{value}} events of the week.",
       "eventsGone": "Some events of the week are not in the server any more, so how many there were is not said.",
-      "inForce_one": "{{value}} exception is in force today: with it, a rule does not tell about something that is known.",
-      "inForce_other": "{{value}} exceptions are in force today: with them, a rule does not tell about something that is known.",
+      "inForce_one": "{{value}} exception is in force today: because of it, Ámbar does not tell about something that is known.",
+      "inForce_other": "{{value}} exceptions are in force today: because of them, Ámbar does not tell about things that are known.",
       "ofLevel": {
         "critical_one": "{{value}} critical",
         "critical_other": "{{value}} critical",
@@ -1880,7 +1881,7 @@
       },
       "exceptions": {
         "title": "New exceptions",
-        "hint": "With an exception, a rule stops telling about something that somebody knows already. These were added in the week.",
+        "hint": "With an exception, Ámbar stops telling about something that somebody knows already. These were added in the week.",
         "everyRule": "Every rule",
         "by": "Added by {{by}}, until {{date}}.",
         "more_one": "There is {{count}} more.",
@@ -3429,7 +3430,7 @@
     "table": {
       "name": "Destination",
       "where": "Where",
-      "told": "What it is told",
+      "told": "What it gets",
       "when": "When",
       "last": "Last message",
       "state": "State"
@@ -3445,8 +3446,8 @@
       "none": "No message has gone out yet.",
       "try": "Send a test: until one gets there, nobody knows whether it works.",
       "last": "The last message went out {{when}}.",
-      "waiting_one": "There is {{value}} thing waiting to be told.",
-      "waiting_other": "There are {{value}} things waiting to be told.",
+      "waiting_one": "There is {{value}} message waiting to go out.",
+      "waiting_other": "There are {{value}} messages waiting to go out.",
       "failing": "Nothing has gone out since {{since}}, and nothing is lost: it goes when this works again.",
       "again": "It is tried again at {{time}}.",
       "paused": "It is told nothing until somebody turns it on. What happens in the meantime is not told later."
@@ -3516,7 +3517,7 @@
       "known": "It has one, which is not shown. Write another only to change it."
     },
     "rules": {
-      "what": "What it is told",
+      "what": "What it gets",
       "alerts": "New alerts",
       "noAlerts": "None",
       "cases": "When a case is opened, closed or given to somebody, and when an action waits for approval or was not done",

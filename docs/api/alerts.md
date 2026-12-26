@@ -25,6 +25,28 @@ For whoever can look, also with a key.
 
 Answers `200`: [AlertsPage](#alertspage).
 
+### `GET /api/alerts/histogram`
+
+How many alerts are like that, and when.
+
+For whoever can look, also with a key.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `from` (optional) | time |  |
+| `to` (optional) | time |  |
+| `status` (optional) | text | Any of these, with commas between them: `new`, `acknowledged`, `closed`. |
+| `level` (optional) | text | Any of these, with commas between them: `informational`, `low`, `medium`, `high`, `critical`. |
+| `ruleId` (optional) | text (256 characters at most) | Those of one rule. |
+| `technique` (optional) | text | The id of a technique of ATT&CK, exactly: `T1110.001`. |
+| `host` (optional) | text (256 characters at most) | Those that name this machine. |
+| `ip` (optional) | text (256 characters at most) | Those that name this address. |
+| `user` (optional) | text (256 characters at most) | Those that name this user. |
+| `bucket` | `5m`, `1h` or `1d` | The width of each step of time. `"1h"` when it is not said. |
+| `utcOffset` | number | Minutes that the reader's clock is ahead of UTC: a day begins at their midnight. `0` when it is not said. |
+
+Answers `200`: [AlertHistogram](#alerthistogram).
+
 ### `GET /api/alerts/{id}`
 
 One alert, with its rule, its first 100 events and why it was triggered.
@@ -218,6 +240,15 @@ Answers `200`: [Noise](#noise).
 | `countries` | [CountrySource](#countrysource) or `null` | Where the countries of `about` come from; null when none has one. |
 | `threats` | list of [KnownThreat](#knownthreat) | What its addresses, names and files are in the lists of threat indicators, now. |
 | `inCase` | [CaseLink](#caselink) or `null` | The case that it is in; null when it is in none. |
+
+### AlertHistogram
+
+| Field | What it is | |
+| --- | --- | --- |
+| `alerts` | number |  |
+| `overTime` | list of object | Only the times that have any. |
+| `overTime[].t` | time |  |
+| `overTime[].count` | number |  |
 
 ### AlertPatchBody
 

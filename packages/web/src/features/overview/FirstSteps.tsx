@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { IS_DEMO } from '../../demo/is-demo';
-import { DEMO_URL } from '../../lib/links';
+import { DEMO_URL, settingsGuide } from '../../lib/links';
 import { readStorage, writeStorage } from '../../lib/storage';
 import { useCan, useSession } from '../auth/hooks';
 
@@ -19,7 +19,7 @@ const STEPS = ['host', 'notices', 'secondFactor', 'people', 'retention'] as cons
 /** `noticesTest` takes the place of `notices` once there is where to be told, until a test works. */
 type Step = (typeof STEPS)[number] | 'noticesTest';
 
-/** Where each one is done, but for how long events are kept: that is written in the server. */
+/** Where each one is done. How long events are kept is written in the server: the guide says how. */
 const WHERE: Readonly<Record<Exclude<Step, 'retention'>, string>> = {
   host: '/hosts?add',
   notices: '/notifications',
@@ -45,7 +45,7 @@ function useSteps(status: Status): { step: Step; done: boolean }[] {
 
 /** In the place of everything else, while nothing has arrived. */
 export function FirstSteps({ status }: { status: Status }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const steps = useSteps(status);
   const administrator = useCan('admin');
   return (
@@ -85,7 +85,13 @@ export function FirstSteps({ status }: { status: Status }) {
                     {t(`overview.steps.${step}.text`)}
                   </p>
                 </div>
-                {step === 'retention' || done ? null : (
+                {done ? null : step === 'retention' ? (
+                  <span className="inline-flex min-h-6 items-center">
+                    <ExternalLink href={settingsGuide(i18n.resolvedLanguage)}>
+                      {t('overview.steps.retention.action')}
+                    </ExternalLink>
+                  </span>
+                ) : (
                   <Link to={WHERE[step]} className={`inline-flex min-h-6 items-center ${LINK}`}>
                     {t(`overview.steps.${step}.action`)}
                   </Link>
@@ -107,7 +113,7 @@ export function FirstSteps({ status }: { status: Status }) {
 
 /** Once something arrives: what is left, in one line, for whoever can do it. */
 export function StepsLeft({ status }: { status: Status }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const left = useSteps(status).filter(({ done }) => !done);
   const administrator = useCan('admin');
   const [hidden, setHidden] = useState(() => readStorage(HIDDEN) === 'yes');
@@ -125,7 +131,9 @@ export function StepsLeft({ status }: { status: Status }) {
         {left.map(({ step }) => (
           <li key={step} className="inline-flex min-h-6 items-center">
             {step === 'retention' ? (
-              <span className="text-muted">{t(`overview.steps.${step}.short`)}</span>
+              <ExternalLink href={settingsGuide(i18n.resolvedLanguage)}>
+                {t('overview.steps.retention.short')}
+              </ExternalLink>
             ) : (
               <Link to={WHERE[step]} className={LINK}>
                 {t(`overview.steps.${step}.short`)}

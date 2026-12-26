@@ -10,25 +10,14 @@ import {
   type StatsOverviewResponse,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
+import { alertHistogram } from './alerts.js';
 import { eventTotals } from './event-totals.js';
 import type { TimeRange } from './events-read.js';
-import { SqlParams, toCount } from './sql.js';
-import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
+import { toCount } from './sql.js';
+import type { Steps } from './time-series.js';
 
 /** Entries in each top-10 list. */
 export const TOP_LIMIT = 10;
-
-/** How many alerts each step of time has. */
-async function alertsOverTime(pool: Pool, { from, to }: TimeRange, steps: Steps) {
-  const params = new SqlParams();
-  const { rows } = await pool.query<SeriesRow>(
-    `SELECT ${stepOf('last_seen', steps, params)} AS t, count(*) AS count FROM alerts
-      WHERE last_seen >= ${params.add(from)} AND last_seen <= ${params.add(to)}
-      GROUP BY 1 ORDER BY 1`,
-    params.values,
-  );
-  return toSeries(rows);
-}
 
 export async function overviewStats(
   pool: Pool,
@@ -43,7 +32,7 @@ export async function overviewStats(
            FROM alerts WHERE last_seen >= $1 AND last_seen <= $2 GROUP BY level, status`,
       [from, to],
     ),
-    alertsOverTime(pool, range, steps),
+    alertHistogram(pool, range, steps),
     // Title and level of the rule's most recent alert, in case the rule file changed.
     pool.query<{ rule_id: string; title: string; level: string; count: string }>(
       `SELECT rule_id,
@@ -76,7 +65,7 @@ export async function overviewStats(
     events: events.total,
     alerts: { total, byLevel, byStatus },
     eventsOverTime: events.overTime,
-    alertsOverTime: alerts,
+    alertsOverTime: alerts.overTime,
     topSourceIps: events.addresses.map(({ name, count }) => ({ ip: name, count })),
     topUsers: events.users.map(({ name, count }) => ({ user: name, count })),
     topRules: topRules.rows.map((r) => ({

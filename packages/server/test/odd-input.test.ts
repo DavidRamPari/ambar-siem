@@ -155,6 +155,20 @@ const right = (of: Record<string, string>): Record<string, Right> => {
         limit: '5',
       },
     },
+    'GET /alerts/histogram': {
+      query: {
+        ...RANGE,
+        status: 'new',
+        level: 'high',
+        ruleId: RULES.bruteforce.id,
+        technique: 'T1110',
+        host: 'web-01',
+        ip: '203.0.113.7',
+        user: 'root',
+        bucket: '1h',
+        utcOffset: '-300',
+      },
+    },
     'GET /alerts/:id': id('alert'),
     'PATCH /alerts/:id': {
       ...id('alert'),

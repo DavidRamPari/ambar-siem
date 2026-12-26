@@ -1,6 +1,7 @@
 import {
   alertBulkResponseSchema,
   alertDetailResponseSchema,
+  alertHistogramSchema,
   alertSchema,
   alertsPageSchema,
   problemSchema,
@@ -95,6 +96,11 @@ describe('alerts API', () => {
     return alertsPageSchema.parse(res.body);
   }
 
+  async function histogram(query: string) {
+    const res = await request(app).get(`/api/alerts/histogram?${query}`).expect(200);
+    return alertHistogramSchema.parse(res.body);
+  }
+
   async function names(query: string) {
     const page = await list(query);
     return page.items.map((a) => Object.keys(alerts).find((name) => alerts[name]?.id === a.id));
@@ -126,8 +132,28 @@ describe('alerts API', () => {
         `from=${ago(40 * HOUR, T0)}&level=medium`,
         ['sudo', 'recon', 'old'],
       ],
-    ])('filters by %s', async (_name, query, expected) => {
-      expect(await names(query)).toEqual(expected);
+    ])(
+      'filters by %s, and counts the same ones over time (S54)',
+      async (_name, query, expected) => {
+        expect(await names(query)).toEqual(expected);
+        const { alerts: found, overTime } = await histogram(`${query}&bucket=1h`);
+        expect(found).toBe(expected.length);
+        const hours = expected.map((name) => {
+          const ms = Date.parse(alerts[name]?.lastSeen ?? '');
+          return new Date(ms - (ms % HOUR)).toISOString();
+        });
+        expect(overTime.flatMap(({ t, count }) => Array.from({ length: count }, () => t))).toEqual(
+          hours.sort(),
+        );
+      },
+    );
+
+    it('counts over the steps of whoever reads, and refuses what the list does (S54)', async () => {
+      const { overTime } = await histogram('bucket=1d&utcOffset=-300');
+      for (const { t } of overTime) expect(t).toMatch(/T05:00:00\.000Z$/);
+      for (const query of ['ip=not-an-ip', 'status=open', 'bucket=2h']) {
+        expectProblem(await request(app).get(`/api/alerts/histogram?${query}`), 400);
+      }
     });
 
     it('paginates with a keyset cursor', async () => {

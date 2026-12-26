@@ -4,7 +4,7 @@ import { ArrowDownWideNarrow, CheckCheck, FolderPlus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { flattenPages, useAlertsList, useBulkUpdateAlerts, useOverviewStats } from '../api/hooks';
+import { flattenPages, useAlertHistogram, useAlertsList, useBulkUpdateAlerts } from '../api/hooks';
 import { LevelPips, SeverityBadge, StatusBadge, TechniqueChip } from '../components/ui/Badges';
 import { Button } from '../components/ui/Button';
 import { Checkbox, SelectField } from '../components/ui/Fields';
@@ -21,6 +21,7 @@ import { AlertFilterBar } from '../features/alerts/AlertFilterBar';
 import { AlertSidePanel } from '../features/alerts/AlertSidePanel';
 import {
   ALERT_TEXT_FILTERS,
+  alertConditions,
   alertQueryParams,
   readAlertFilters,
 } from '../features/alerts/alert-filters';
@@ -454,22 +455,22 @@ export default function AlertsPage() {
   );
 }
 
-/** Alerts per bucket in the list's range, over the filters (direction D). */
+/** The alerts of the list per bucket, with the same filters (direction D, S54). */
 function AlertsByHour({ filters }: { filters: ReturnType<typeof readAlertFilters> }) {
   const { t } = useTranslation();
   const format = useFormat();
   const query = useMemo(() => seriesQuery(filters.range), [filters.range]);
-  const stats = useOverviewStats(query);
-  if (stats.data === undefined) return null;
+  const counted = useAlertHistogram({ ...alertConditions(filters), ...query });
+  if (counted.data === undefined) return null;
   const to = query.to ?? new Date().toISOString();
-  const series = fillBuckets(stats.data.alertsOverTime, query.from, to, query);
+  const series = fillBuckets(counted.data.overTime, query.from, to, query);
   return (
     <div className="mb-4 rounded-panel border border-line bg-raised px-3.5 pt-3 pb-1">
       <p className="flex items-baseline justify-between gap-3 text-small text-muted">
         <span>{t(`overview.alertsPer.${query.bucket}`)}</span>
         <span>
-          <strong className="font-bold text-fg">{format.number(stats.data.alerts.total)}</strong>{' '}
-          {t('alerts.byHour.total', { count: stats.data.alerts.total })}
+          <strong className="font-bold text-fg">{format.number(counted.data.alerts)}</strong>{' '}
+          {t('alerts.byHour.total', { count: counted.data.alerts })}
         </span>
       </p>
       <TimeSeriesChart

@@ -20,6 +20,31 @@ function alertByTitle(title: string) {
   return alert;
 }
 
+describe('how many alerts a list has (S54)', () => {
+  const total = async () => {
+    const said = await screen.findByText(/^alerts?$/, { selector: 'span' });
+    return Number(said.querySelector('strong')?.textContent.replace(',', ''));
+  };
+
+  it('is of the alerts that are listed, whatever they are narrowed by', async () => {
+    const all = renderApp({ path: '/alerts?range=30d', language: 'en' });
+    await alertRows();
+    const everything = await total();
+    all.unmount();
+
+    const some = renderApp({ path: '/alerts?range=30d&level=critical', language: 'en' });
+    const rows = await alertRows();
+    expect(await total()).toBe(rows.length);
+    expect(rows.length).toBeLessThan(everything);
+    some.unmount();
+
+    // Beside "no alerts" it used to say how many there were of the others.
+    renderApp({ path: '/alerts?range=30d&ip=198.51.100.250', language: 'en' });
+    expect(await screen.findByText('No alerts')).toBeVisible();
+    expect(await total()).toBe(0);
+  });
+});
+
 describe('alerts side panel (S50-01)', () => {
   it('opens the chosen alert beside the list, moves focus in and back, and closes on Escape', async () => {
     const restore = wideWindow();

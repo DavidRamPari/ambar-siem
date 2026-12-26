@@ -1150,7 +1150,8 @@
       "retention": {
         "title": "Decide cuántos días guardar",
         "text": "Sin un límite, el disco se llena. Se escribe en EVENT_RETENTION_DAYS, en el archivo .env del servidor.",
-        "short": "Poner un límite en EVENT_RETENTION_DAYS"
+        "short": "Decidir cuánto tiempo guardar los logs",
+        "action": "Ver cómo se hace"
       },
       "demo": "¿Quieres verlo lleno antes de conectar nada?",
       "demoLink": "Abre la demo, con datos inventados",
@@ -1864,8 +1865,8 @@
       "events_one": "De la semana hay {{value}} evento.",
       "events_other": "De la semana hay {{value}} eventos.",
       "eventsGone": "Parte de los eventos de la semana ya no está en el servidor, así que no se dice cuántos fueron.",
-      "inForce_one": "Hoy hay {{value}} excepción en vigor: con ella, una regla no avisa de algo que ya se conoce.",
-      "inForce_other": "Hoy hay {{value}} excepciones en vigor: con ellas, una regla no avisa de algo que ya se conoce.",
+      "inForce_one": "Hoy hay {{value}} excepción en vigor: por ella, Ámbar no avisa de algo que ya se conoce.",
+      "inForce_other": "Hoy hay {{value}} excepciones en vigor: por ellas, Ámbar no avisa de cosas que ya se conocen.",
       "ofLevel": {
         "critical_one": "{{value}} crítica",
         "critical_other": "{{value}} críticas",
@@ -1880,7 +1881,7 @@
       },
       "exceptions": {
         "title": "Excepciones nuevas",
-        "hint": "Con una excepción, una regla deja de avisar de algo que alguien ya conoce. Estas se agregaron en la semana.",
+        "hint": "Con una excepción, Ámbar deja de avisar de algo que alguien ya conoce. Estas se agregaron en la semana.",
         "everyRule": "Todas las reglas",
         "by": "La agregó {{by}}, hasta el {{date}}.",
         "more_one": "Hay {{count}} más.",

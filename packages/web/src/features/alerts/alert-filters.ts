@@ -44,11 +44,16 @@ export function readAlertFilters(params: URLSearchParams): AlertFilters {
   };
 }
 
+/** What the list is narrowed by, but for its period. */
+export const alertConditions = ({ status, level, text }: AlertFilters): QueryParams => ({
+  status,
+  level,
+  ...text,
+});
+
 export function alertQueryParams(filters: AlertFilters, now = Date.now()): QueryParams {
   return {
-    status: filters.status,
-    level: filters.level,
-    ...filters.text,
+    ...alertConditions(filters),
     ...rangeQuery(filters.range, now),
     // The usual order is not said, so the address of the list stays short.
     ...(filters.sort === 'recent' ? {} : { sort: filters.sort }),

@@ -354,20 +354,25 @@ export const ALERT_ORDERS = ['recent', 'severity'] as const;
 export const alertOrderSchema = z.enum(ALERT_ORDERS);
 export type AlertOrder = z.infer<typeof alertOrderSchema>;
 
-export const alertsQuerySchema = timeRangeQuerySchema
+/** Which alerts are asked for. */
+const alertConditionsSchema = timeRangeQuerySchema.extend({
+  status: csvEnumSchema(ALERT_STATUSES).optional(),
+  level: csvEnumSchema(LEVELS).optional(),
+  /** Those of one rule. */
+  ruleId: filterStringSchema.optional(),
+  /** The id of a technique of ATT&CK, exactly: `T1110.001`. */
+  technique: techniqueIdSchema.optional(),
+  /** Those that name this machine. */
+  host: filterStringSchema.optional(),
+  /** Those that name this address. */
+  ip: filterStringSchema.optional(),
+  /** Those that name this user. */
+  user: filterStringSchema.optional(),
+});
+export type AlertConditions = z.infer<typeof alertConditionsSchema>;
+
+export const alertsQuerySchema = alertConditionsSchema
   .extend({
-    status: csvEnumSchema(ALERT_STATUSES).optional(),
-    level: csvEnumSchema(LEVELS).optional(),
-    /** Those of one rule. */
-    ruleId: filterStringSchema.optional(),
-    /** The id of a technique of ATT&CK, exactly: `T1110.001`. */
-    technique: techniqueIdSchema.optional(),
-    /** Those that name this machine. */
-    host: filterStringSchema.optional(),
-    /** Those that name this address. */
-    ip: filterStringSchema.optional(),
-    /** Those that name this user. */
-    user: filterStringSchema.optional(),
     /** Which ones come first. A cursor goes on in the order in which it was given. */
     sort: alertOrderSchema.default('recent'),
     cursor: cursorSchema.optional(),
@@ -378,6 +383,19 @@ export type AlertsQuery = z.infer<typeof alertsQuerySchema>;
 
 export const alertsPageSchema = pageSchema(alertSchema);
 export type AlertsPage = z.infer<typeof alertsPageSchema>;
+
+/** `GET /api/alerts/histogram`: the alerts of a list, counted over time (S54). */
+export const alertHistogramQuerySchema = alertConditionsSchema
+  .extend(seriesParams)
+  .refine(fromNotAfterTo, fromNotAfterToMessage);
+export type AlertHistogramQuery = z.infer<typeof alertHistogramQuerySchema>;
+
+export const alertHistogramSchema = z.object({
+  alerts: countSchema,
+  /** Only the times that have any. */
+  overTime: z.array(timeBucketSchema),
+});
+export type AlertHistogram = z.infer<typeof alertHistogramSchema>;
 
 export const MAX_ALERT_DETAIL_EVENTS = 100;
 

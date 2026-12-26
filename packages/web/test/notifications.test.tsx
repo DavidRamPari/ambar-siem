@@ -285,7 +285,7 @@ describe('a destination', () => {
     expect(dialog.getByText(/^Nothing has gone out since .* nothing is lost/)).toHaveTextContent(
       /It is tried again at \d\d:\d\d\.$/,
     );
-    expect(dialog.getByText(/There are 3 things waiting to be told\.$/)).toBeVisible();
+    expect(dialog.getByText(/There are 3 messages waiting to go out\.$/)).toBeVisible();
     const messages = within(dialog.getByRole('region', { name: 'Last messages' }));
     expect((await messages.findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
       '2 alertas nuevasWaiting',

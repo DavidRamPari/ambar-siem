@@ -5,6 +5,7 @@
  */
 import {
   alertBulkBodySchema,
+  alertHistogramQuerySchema,
   alertPatchBodySchema,
   alertsQuerySchema,
   attackQuerySchema,
@@ -49,7 +50,14 @@ import { mockPlaybook } from '../features/alerts/playbook/mock';
 import { withStatus } from '../api/optimistic';
 import { createMockDb, type MockDb } from './fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from './respond';
-import { alertDetail, attackMatrix, listAlerts, listRules, overviewStats } from './queries';
+import {
+  alertDetail,
+  alertHistogram,
+  attackMatrix,
+  listAlerts,
+  listRules,
+  overviewStats,
+} from './queries';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -129,6 +137,13 @@ export function createHandlers(getDb: () => MockDb) {
       const query = alertsQuerySchema.safeParse(queryObject(request));
       if (!query.success) return validationProblem(query.error);
       return HttpResponse.json(listAlerts(getDb(), query.data));
+    }),
+
+    // Before the one of an id.
+    http.get('/api/alerts/histogram', ({ request }) => {
+      const query = alertHistogramQuerySchema.safeParse(queryObject(request));
+      if (!query.success) return validationProblem(query.error);
+      return HttpResponse.json(alertHistogram(getDb(), query.data));
     }),
 
     http.post('/api/alerts/bulk', async ({ request }) => {

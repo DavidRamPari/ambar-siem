@@ -11,6 +11,7 @@ import { MAX_SEARCH_LENGTH, parseSearch, searchMarks, type SearchError } from '@
 import { clsx } from 'clsx';
 import { CircleHelp, Search, X } from 'lucide-react';
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -35,12 +36,15 @@ const mistakeIn = (text: string): SearchError | undefined => {
 export function SearchBox({
   q,
   onSearch,
+  ready,
   actions,
   children,
 }: {
   /** What is being searched for; the box follows it. */
   q: string;
   onSearch: (q: string) => void;
+  /** The box takes the cursor each time that this is another one. */
+  ready?: string | undefined;
   /** Buttons after "Search". */
   actions?: ReactNode;
   /** What those buttons open, under the box. */
@@ -63,6 +67,9 @@ export function SearchBox({
     setChecked(q !== '');
   }
   const problem = checked ? mistakeIn(text) : undefined;
+  useEffect(() => {
+    if (ready !== undefined) field.current?.focus();
+  }, [ready]);
 
   function search(next: string) {
     const mistake = mistakeIn(next);

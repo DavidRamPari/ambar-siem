@@ -2123,6 +2123,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `sort` (`recent` by default, `severity`), `cursor`, `limit` | page of `Alert` |
 | `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2). `threats`: which of its values are in a list now, §5.13. `inCase`: the case that it is in, `{ id, number, title, state }` or null, §7.3 |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
+| `GET /api/alerts/histogram` | how many alerts a list has and when, whatever it is narrowed by (S54) | the filters of `GET /api/alerts`, `bucket`, `utcOffset` | `{ alerts, overTime }` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
 | `GET /api/cases` | cases (S33, §7.3) | `state` (`open`, `closed`), `owner` (`me`, `nobody` or the id of an account), `q` (words of the title, or its number), `cursor`, `limit` | page of `Case`, the last to be opened first |
 | `POST /api/cases` | open one | body `{ title, alertIds?, ownerId? }`, 500 alerts at most; without `ownerId` it is of whoever opens it, and with null of nobody; `409` below | `201 CaseDetail` |

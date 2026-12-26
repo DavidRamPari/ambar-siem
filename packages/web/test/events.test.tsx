@@ -13,7 +13,7 @@ async function eventRows() {
   return within(table).getAllByRole('row').slice(1);
 }
 
-const searchBox = () => screen.getByRole('textbox', { name: 'Search the events' });
+const searchBox = (name = 'Search the events') => screen.getByRole('textbox', { name });
 
 /** Query strings of every GET /api/events the page sends. */
 function recordEventRequests(): URLSearchParams[] {
@@ -256,6 +256,27 @@ describe('events page', () => {
       await user.click(first);
       expect(await screen.findByRole('dialog', { name: 'Event detail' })).toBeInTheDocument();
       expect(currentSearch(router).get('event')).toBe(id);
+    } finally {
+      restore();
+    }
+  });
+
+  it('is ready to write in from the magnifying glass of a phone (S54)', async () => {
+    const restore = phoneWindow();
+    try {
+      const user = userEvent.setup();
+      const { router } = renderApp({ path: '/alerts', language: 'es' });
+      await user.click(await screen.findByRole('link', { name: 'Buscar eventos' }));
+      await waitFor(() => expect(searchBox('Busca en los eventos')).toHaveFocus());
+      // Again from there, and not when somebody comes by another way.
+      await user.click(screen.getByRole('button', { name: 'Buscar' }));
+      await user.click(screen.getByRole('link', { name: 'Buscar eventos' }));
+      await waitFor(() => expect(searchBox('Busca en los eventos')).toHaveFocus());
+      await act(() => router.navigate('/alerts'));
+      await screen.findByRole('heading', { level: 1, name: 'Alertas' });
+      await act(() => router.navigate('/events'));
+      expect(await screen.findByRole('list', { name: /^Eventos/ })).toBeVisible();
+      expect(searchBox('Busca en los eventos')).not.toHaveFocus();
     } finally {
       restore();
     }

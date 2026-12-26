@@ -83,6 +83,7 @@ What the rules found, and what somebody decided about it.
 | | | For |
 | --- | --- | --- |
 | [`GET /api/alerts`](alerts.md#get-apialerts) | The alerts, the last to happen first | whoever can look |
+| [`GET /api/alerts/histogram`](alerts.md#get-apialertshistogram) | How many alerts are like that, and when | whoever can look |
 | [`GET /api/alerts/{id}`](alerts.md#get-apialertsid) | One alert, with its rule, its first 100 events and why it was triggered | whoever can look |
 | [`PATCH /api/alerts/{id}`](alerts.md#patch-apialertsid) | Say how it goes: its state, how it ended and a note | analysts |
 | [`POST /api/alerts/bulk`](alerts.md#post-apialertsbulk) | The same for several alerts at once | analysts |

@@ -1325,6 +1325,167 @@
     }
    }
   },
+  "/alerts/histogram": {
+   "get": {
+    "operationId": "getAlertsHistogram",
+    "tags": [
+     "Alerts"
+    ],
+    "summary": "How many alerts are like that, and when",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/IsoTimestampParam"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/IsoTimestampParam"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "Any of these, with commas between them: `new`, `acknowledged`, `closed`.",
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "level",
+      "in": "query",
+      "required": false,
+      "description": "Any of these, with commas between them: `informational`, `low`, `medium`, `high`, `critical`.",
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "ruleId",
+      "in": "query",
+      "required": false,
+      "description": "Those of one rule.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "technique",
+      "in": "query",
+      "required": false,
+      "description": "The id of a technique of ATT&CK, exactly: `T1110.001`.",
+      "schema": {
+       "$ref": "#/components/schemas/TechniqueId"
+      }
+     },
+     {
+      "name": "host",
+      "in": "query",
+      "required": false,
+      "description": "Those that name this machine.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "required": false,
+      "description": "Those that name this address.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "required": false,
+      "description": "Those that name this user.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "bucket",
+      "in": "query",
+      "required": false,
+      "description": "The width of each step of time.",
+      "schema": {
+       "default": "1h",
+       "$ref": "#/components/schemas/Bucket"
+      }
+     },
+     {
+      "name": "utcOffset",
+      "in": "query",
+      "required": false,
+      "description": "Minutes that the reader's clock is ahead of UTC: a day begins at their midnight.",
+      "schema": {
+       "default": 0,
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertHistogram"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/alerts/{id}": {
    "get": {
     "operationId": "getAlertsId",
@@ -8967,6 +9128,45 @@
      "countries",
      "threats",
      "inCase"
+    ],
+    "additionalProperties": false
+   },
+   "AlertHistogram": {
+    "type": "object",
+    "properties": {
+     "alerts": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "overTime": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "t": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        }
+       },
+       "required": [
+        "t",
+        "count"
+       ],
+       "additionalProperties": false,
+       "description": "Only the times that have any."
+      },
+      "description": "Only the times that have any."
+     }
+    },
+    "required": [
+     "alerts",
+     "overTime"
     ],
     "additionalProperties": false
    },

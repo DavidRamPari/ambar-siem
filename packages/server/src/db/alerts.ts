@@ -6,6 +6,7 @@
 import {
   LEVELS,
   type Alert,
+  type AlertHistogram,
   type AlertOrder,
   type AlertStatus,
   type Level,
@@ -17,8 +18,10 @@ import { encodeCursor, type KeysetPosition } from './cursor.js';
 import type { TimeRange } from './events-read.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
 import { levelWeightSql, SqlParams, toCount, whereClause } from './sql.js';
+import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
 
-export interface AlertFilter extends TimeRange {
+/** Which alerts. */
+export interface AlertConditions extends TimeRange {
   status?: AlertStatus[] | undefined;
   level?: Level[] | undefined;
   ruleId?: string | undefined;
@@ -29,6 +32,9 @@ export interface AlertFilter extends TimeRange {
   /** Matches the alert's entities. */
   ip?: string | undefined;
   user?: string | undefined;
+}
+
+export interface AlertFilter extends AlertConditions {
   /** `recent` when it does not say. */
   sort?: AlertOrder | undefined;
   /** Of a list in the same order. */
@@ -36,8 +42,7 @@ export interface AlertFilter extends TimeRange {
   limit: number;
 }
 
-export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<Alert>> {
-  const params = new SqlParams();
+function conditionsOf(filter: AlertConditions, params: SqlParams): string[] {
   const conditions = [
     `a.last_seen >= ${params.add(filter.from)}`,
     `a.last_seen <= ${params.add(filter.to)}`,
@@ -51,6 +56,28 @@ export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<
   if (filter.host) conditions.push(`lower(a.host) = lower(${params.add(filter.host)})`);
   if (filter.ip) conditions.push(`a.entities -> 'ips' ? ${params.add(filter.ip)}`);
   if (filter.user) conditions.push(`a.entities -> 'users' ? ${params.add(filter.user)}`);
+  return conditions;
+}
+
+/** How many there are and when, over a list with the same conditions (S54). */
+export async function alertHistogram(
+  pool: Pool,
+  filter: AlertConditions,
+  steps: Steps,
+): Promise<AlertHistogram> {
+  const params = new SqlParams();
+  const { rows } = await pool.query<SeriesRow>(
+    `SELECT ${stepOf('a.last_seen', steps, params)} AS t, count(*) AS count FROM alerts a
+     ${whereClause(conditionsOf(filter, params))} GROUP BY 1 ORDER BY 1`,
+    params.values,
+  );
+  const overTime = toSeries(rows);
+  return { alerts: overTime.reduce((sum, { count }) => sum + count, 0), overTime };
+}
+
+export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<Alert>> {
+  const params = new SqlParams();
+  const conditions = conditionsOf(filter, params);
   const severe = filter.sort === 'severity';
   const weight = severe ? [levelWeightSql('a.level')] : [];
   if (filter.after) {
