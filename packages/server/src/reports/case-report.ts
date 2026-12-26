@@ -92,13 +92,54 @@ export function shownOf(kept: readonly KeptEvent[], ruleId: string): KeptEvent[]
   );
 }
 
+/** Whoever some alerts name, with what is known of them, and which are in a list of threats. */
+export async function involvedIn(
+  {
+    pool,
+    countries = NO_COUNTRIES,
+    indicators,
+  }: Pick<ReportDeps, 'pool' | 'countries' | 'indicators'>,
+  alerts: readonly Alert[],
+  now: Date,
+  /** Of the events, to look for them in the lists too. */
+  others: readonly EventValue[] = [],
+): Promise<CaseReport['involved']> {
+  const names = namedBy(alerts);
+  const named = ENTITY_KINDS.flatMap((kind) =>
+    names.filter((name) => name.kind === kind).slice(0, MAX_REPORT_NAMES),
+  );
+  const more = (kind: EntityKind) =>
+    Math.max(names.filter((name) => name.kind === kind).length - MAX_REPORT_NAMES, 0);
+  const about = await findEntities(pool, now, named, (address) => addressFacts(address, countries));
+  const values = differentValues([
+    ...named.flatMap(({ kind, name }): EventValue[] =>
+      kind === 'address' ? [{ kind, value: name, field: 'source.ip' }] : [],
+    ),
+    ...others,
+  ]);
+  return {
+    items: about.map(({ kind, name, importance, owner, address }, i) => ({
+      kind,
+      name,
+      importance,
+      owner,
+      address,
+      alerts: named[i]?.alerts ?? 1,
+    })),
+    more: { host: more('host'), user: more('user'), address: more('address') },
+    countries: about.some(({ address }) => address?.country) ? countries.source() : null,
+    threats: (await indicators?.known(values)) ?? [],
+  };
+}
+
 export async function makeCaseReport(
-  { pool, rules, config, countries = NO_COUNTRIES, indicators }: ReportDeps,
+  deps: ReportDeps,
   run: RunSearch,
   found: Case,
   lang: PlaybookLanguage,
   now: Date,
 ): Promise<CaseReport> {
+  const { pool, rules, config } = deps;
   const alerts = await alertsOfCase(pool, found.id);
   const entries = await entriesOfCase(pool, found.id);
   const all = detectionsOf(alerts);
@@ -127,19 +168,7 @@ export async function makeCaseReport(
     ]),
   );
 
-  const names = namedBy(alerts);
-  const named = ENTITY_KINDS.flatMap((kind) =>
-    names.filter((name) => name.kind === kind).slice(0, MAX_REPORT_NAMES),
-  );
-  const more = (kind: EntityKind) =>
-    Math.max(names.filter((name) => name.kind === kind).length - MAX_REPORT_NAMES, 0);
-  const about = await findEntities(pool, now, named, (address) => addressFacts(address, countries));
-  const values = differentValues([
-    ...named.flatMap(({ kind, name }): EventValue[] =>
-      kind === 'address' ? [{ kind, value: name, field: 'source.ip' }] : [],
-    ),
-    ...[...events.values()].flatMap(valuesOf),
-  ]);
+  const involved = await involvedIn(deps, alerts, now, [...events.values()].flatMap(valuesOf));
   await rules.ready();
   const explain = createExplain({ config, rules }, lang);
   return {
@@ -154,19 +183,7 @@ export async function makeCaseReport(
       events: (shown[i] ?? []).flatMap(({ id }) => events.get(id) ?? []),
     })),
     moreRules: all.length - detections.length,
-    involved: {
-      items: about.map(({ kind, name, importance, owner, address }, i) => ({
-        kind,
-        name,
-        importance,
-        owner,
-        address,
-        alerts: named[i]?.alerts ?? 1,
-      })),
-      more: { host: more('host'), user: more('user'), address: more('address') },
-      countries: about.some(({ address }) => address?.country) ? countries.source() : null,
-      threats: (await indicators?.known(values)) ?? [],
-    },
+    involved,
     evidence: await describeEvidence(run, { kept, missing }),
   };
 }
