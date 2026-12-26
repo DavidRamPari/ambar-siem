@@ -1,0 +1,1 @@
+var e=(e,t)=>`/risk/${e}/${encodeURIComponent(encodeURIComponent(t))}`;function t(e){try{return decodeURIComponent(e)}catch{return e}}function n(e,t){return`/events?${new URLSearchParams({[e===`address`?`ip`:e]:t,range:`7d`}).toString()}`}var r=e=>`/events?${new URLSearchParams({q:e,range:`7d`}).toString()}`;export{t as i,r as n,n as r,e as t};
