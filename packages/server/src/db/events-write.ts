@@ -19,7 +19,7 @@ import type { Pool, PoolClient } from 'pg';
 import { from as copyFrom } from 'pg-copy-streams';
 import { isTransientWriteError } from '../pipeline/orchestrator.js';
 import type { EventStore, RefusedEvent } from '../pipeline/types.js';
-import type { EventDays } from './event-days.js';
+import { daysBefore, forgetCounts, type EventDays } from './event-days.js';
 import { packFields } from './event-fields.js';
 import { withClient, withTransaction } from './sql.js';
 
@@ -145,6 +145,7 @@ export async function insertEventsInTransaction(
   for (let start = 0; start < events.length; start += COPY_CHUNK_SIZE) {
     await storeGroup(client, events.slice(start, start + COPY_CHUNK_SIZE), streamId, refused);
   }
+  await forgetCounts(client, daysBefore(events, Date.now()));
   return refused;
 }
 
@@ -159,13 +160,23 @@ export function createEventStore(pool?: Pool, days?: EventDays): EventStore {
       const refused: RefusedEvent[] = [];
       for (let start = 0; start < events.length; start += COPY_CHUNK_SIZE) {
         const chunk = events.slice(start, start + COPY_CHUNK_SIZE);
+        // A day that ended is counted, and gets another count with these (§8.23).
+        const ended = daysBefore(chunk, Date.now());
         try {
           // The fast path: one statement, which stores the chunk or nothing.
-          await withClient(pool, (client) => copyEvents(client, chunk, streamId));
+          if (ended.length === 0) {
+            await withClient(pool, (client) => copyEvents(client, chunk, streamId));
+          } else {
+            await withTransaction(pool, async (client) => {
+              await copyEvents(client, chunk, streamId);
+              await forgetCounts(client, ended);
+            });
+          }
         } catch (err) {
           if (isTransientWriteError(err)) throw err;
           await withTransaction(pool, async (client) => {
             for (const part of splitGroup(chunk)) await storeGroup(client, part, streamId, refused);
+            await forgetCounts(client, ended);
           });
         }
       }

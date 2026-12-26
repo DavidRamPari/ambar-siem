@@ -1,7 +1,7 @@
 /**
  * Keeps the days `events` is divided into while the server runs (S19, ARCHITECTURE §8.5):
  * makes the tables of the next days before they begin, rebuilds the indexes of the ones that
- * ended (S20b) and removes the days past the retention. It reads the wall clock and is
+ * ended (S20b), counts their events (S53) and removes the days past the retention. It reads the wall clock and is
  * outside the detection engine.
  *
  * A removed day does not come back, so two things go slowly. Nothing is removed before the
@@ -15,6 +15,7 @@
  */
 import type { Pool } from 'pg';
 import type { EventArchive } from './archive/index.js';
+import { countDay, daysToCount } from './db/day-counts.js';
 import {
   dayName,
   DAYS_AHEAD,
@@ -37,6 +38,9 @@ import type { Logger } from './logger.js';
 
 /** Between two runs, and between the start and the first one. */
 export const RETENTION_INTERVAL_MS = 10 * 60_000;
+
+/** Days counted in a run (S53). Months of them, after an upgrade, take some hours and no pause. */
+const COUNTED_PER_RUN = 10;
 
 /** What a search locks of each day it reads: its table and its five indexes. */
 const LOCKS_PER_DAY = 6;
@@ -202,6 +206,11 @@ export function createRetentionRunner(options: RetentionOptions): RetentionRunne
     archive.resume();
     // Months can come back from the archive at once.
     await checkLocks((await readEventDays(pool)).length);
+    for (const startMs of (await daysToCount(pool, at)).slice(0, COUNTED_PER_RUN)) {
+      if (stopping.signal.aborted) return removed;
+      const counted = await countDay(pool, startMs, at);
+      if (counted) log.info(counted, 'the events of a day that ended were counted');
+    }
     return removed;
   }
 

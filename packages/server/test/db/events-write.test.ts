@@ -92,7 +92,8 @@ describe('PostgreSQL event store', () => {
   it('writes 2,500 events in three statements (at most 1,000 in each)', async () => {
     const pool = db.pool;
     const spy = vi.spyOn(pg.Client.prototype, 'query');
-    const events = Array.from({ length: 2500 }, (_, i) => event(i, { host: 'bulk-host' }));
+    const ts = new Date().toISOString();
+    const events = Array.from({ length: 2500 }, (_, i) => event(i, { host: 'bulk-host', ts }));
     await createEventStore(pool).insertMany(events);
     expect(spy).toHaveBeenCalledTimes(Math.ceil(2500 / COPY_CHUNK_SIZE));
     spy.mockRestore();
@@ -248,10 +249,20 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
   });
 
   it('stays on one statement per chunk when nothing is refused', async () => {
-    const events = Array.from({ length: 1000 }, (_, i) => event(i, { host: 'fast-path' }));
+    const ts = new Date().toISOString();
+    const events = Array.from({ length: 1000 }, (_, i) => event(i, { host: 'fast-path', ts }));
     expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
     expect(copies()).toBe(1);
     expect(statements()).not.toContain('BEGIN');
+  });
+
+  it('takes away the count of a day that ended after its events, in one transaction', async () => {
+    const events = Array.from({ length: 3 }, (_, i) => event(i, { host: 'late' }));
+    expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
+    const [begin, copy, forget, commit] = statements();
+    expect([begin, commit]).toEqual(['BEGIN', 'COMMIT']);
+    expect(copy).toMatch(/^COPY events/);
+    expect(forget).toMatch(/^DELETE FROM event_day_counts/);
   });
 
   it('finds one refused event among a thousand in about twenty statements', async () => {

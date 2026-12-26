@@ -6,7 +6,7 @@
  */
 import { performance } from 'node:perf_hooks';
 import { DEFAULT_PAGE_LIMIT, parseSearch, type NormalizedEvent } from '@centinela/shared';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { alertCountsByTechnique, listAlerts } from '../db/alerts.js';
 import {
@@ -364,19 +364,29 @@ interface Statement {
   values: unknown[];
 }
 
-/** The same pool, noting every statement a search sends. */
+/**
+ * The same pool, noting every statement a search sends. Of those that it sends on a connection of
+ * its own only what reads a table is noted, and not how its transaction begins and ends.
+ */
 export function recordStatements(pool: Pool): { pool: Pool; statements: Statement[] } {
   const statements: Statement[] = [];
-  const recording = new Proxy(pool, {
-    get(target, property, receiver) {
-      if (property !== 'query') return Reflect.get(target, property, receiver) as unknown;
-      return (text: string, values: unknown[] = []) => {
-        statements.push({ text, values });
-        return target.query(text, values);
-      };
-    },
-  });
-  return { pool: recording, statements };
+  const noting = <T extends Pool | PoolClient>(db: T, wanted: (text: string) => boolean): T =>
+    new Proxy(db, {
+      get(target, property, receiver) {
+        if (property === 'query') {
+          return (text: string, values: unknown[] = []) => {
+            if (wanted(text)) statements.push({ text, values });
+            return target.query(text, values);
+          };
+        }
+        if (property === 'connect' && target === pool) {
+          return async () =>
+            noting(await pool.connect(), (text) => /^SELECT\b[^]*\bFROM\b/.test(text));
+        }
+        return Reflect.get(target, property, receiver) as unknown;
+      },
+    });
+  return { pool: noting(pool, () => true), statements };
 }
 
 interface PlanNode {

@@ -29,6 +29,7 @@ import {
   type CapacityReport,
   type SearchResult,
 } from '../packages/server/src/capacity/index.js';
+import { countDay, daysToCount } from '../packages/server/src/db/day-counts.js';
 import { runMigrations } from '../packages/server/src/db/migrate.js';
 import { createPool, type Pool } from '../packages/server/src/db/pool.js';
 import { redactUrl } from '../packages/server/src/db/url.js';
@@ -122,8 +123,9 @@ async function main(argv: string[]): Promise<number> {
     const loaded = options.reuse ? null : await load(pool, options, endMs);
     const now = loaded === null && newestEvent !== null ? newestEvent : new Date(endMs);
 
-    // What autovacuum does by itself in a running installation: statistics for the
-    // planner, and the search index's pending entries merged into it.
+    // What a running installation does by itself: the counts of the days that ended (S53), and
+    // with autovacuum statistics for the planner and the pending entries of the search index.
+    for (const startMs of await daysToCount(pool, now)) await countDay(pool, startMs, now);
     await pool.query('VACUUM (ANALYZE) events, alerts, alert_events');
     const storage = await measureStorage(pool);
     print(`Stored: ${formatCount(storage.events)} events in ${formatBytes(storage.totalBytes)}`);
