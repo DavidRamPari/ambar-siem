@@ -17,7 +17,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso de servidor web (IIS w3wp.exe, PHP, nginx, Apache, Caddy o Tomcat) lanzó un comando de reconocimiento o un shell sospechoso. Suele indicar que una web shell está ejecutando comandos del sistema operativo.",
+      "summary": "Un proceso de servidor web (IIS w3wp.exe, PHP, nginx, Apache, Caddy o Tomcat) lanzó un comando de reconocimiento o un shell sospechoso. Suele indicar que una web shell, o un exploit de ejecución remota contra la aplicación, está ejecutando comandos del sistema operativo.",
       "what_it_detects": "Procesos hijos cuyo ParentImage es un servidor web o un java.exe de Tomcat y cuyo Image, OriginalFileName o CommandLine corresponde a reconocimiento: whoami, net user/group, ipconfig, systeminfo, tasklist, wmic /node:, ping -n, 'cd /d', '&cd&echo' (China Chopper) o PowerShell codificado u oculto.",
       "why_it_matters": "Una web shell (T1505.003) da al atacante ejecución remota persistente con la identidad del pool de aplicaciones. El reconocimiento de usuarios, cuentas y hosts (T1033, T1087, T1018) suele preceder al movimiento lateral y la escalada de privilegios.",
       "triage_steps": [
@@ -43,7 +43,7 @@
       "severity_rationale": "El nivel alto es adecuado porque es raro que un servidor web en producción lance comandos de reconocimiento, y cuando ocurre suele indicar ejecución remota de código."
     },
     "en": {
-      "summary": "A web server process (IIS w3wp.exe, PHP, nginx, Apache, Caddy or Tomcat) spawned a reconnaissance command or a suspicious shell. This usually means a web shell is running OS commands.",
+      "summary": "A web server process (IIS w3wp.exe, PHP, nginx, Apache, Caddy or Tomcat) spawned a reconnaissance command or a suspicious shell. This usually means a web shell, or a remote code execution exploit against the application, is running OS commands.",
       "what_it_detects": "Child processes whose ParentImage is a web server or a Tomcat java.exe, and whose Image, OriginalFileName or CommandLine matches recon activity: whoami, net user/group, ipconfig, systeminfo, tasklist, wmic /node:, ping -n, 'cd /d', '&cd&echo' (China Chopper) or encoded/hidden PowerShell.",
       "why_it_matters": "A web shell (T1505.003) gives an attacker persistent remote execution as the application pool identity. Discovery of users, accounts and hosts (T1033, T1087, T1018) usually comes before lateral movement and privilege escalation.",
       "triage_steps": [

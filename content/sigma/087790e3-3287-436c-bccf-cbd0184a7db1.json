@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó cmd.exe (o un proceso hijo de cmd.exe) con /c, /k o /r y una secuencia de path traversal '/../../' en la línea de comandos. Puede indicar confusión de comando/argumento para ejecutar un binario distinto al aparente.",
-      "what_it_detects": "Eventos de process_creation donde Image, ParentImage u OriginalFileName corresponden a cmd.exe, el CommandLine o ParentCommandLine contiene /c, /k o /r, y el CommandLine contiene '/../../'. Excluye la ruta conocida de Java de Tasktop Keycloak.",
+      "what_it_detects": "Eventos de process_creation donde Image, ParentImage u OriginalFileName corresponden a cmd.exe, el CommandLine o ParentCommandLine contiene /c, /k o /r, y el CommandLine o el ParentCommandLine contienen '/../../'. Excluye la ruta conocida de Java de Tasktop Keycloak.",
       "why_it_matters": "cmd.exe puede resolver una cadena como 'ping 192.0.2.10/../../../Windows/System32/calc.exe' como ruta de ejecutable y lanzar un binario distinto del comando visible (T1059.003, Windows Command Shell). Así un atacante evade revisiones superficiales o listas de permitidos basadas en el comando.",
       "triage_steps": [
         "Lee el CommandLine completo y determina qué ruta resuelve tras el traversal; identifica el ejecutable que realmente se lanzaría.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "cmd.exe (or a child of cmd.exe) ran with /c, /k or /r and a '/../../' path traversal sequence in its command line. This can indicate command/argument confusion used to execute a binary other than the visible one.",
-      "what_it_detects": "process_creation events where Image, ParentImage or OriginalFileName is cmd.exe, CommandLine or ParentCommandLine contains /c, /k or /r, and CommandLine contains '/../../'. The known Tasktop Keycloak Java path is excluded.",
+      "what_it_detects": "process_creation events where Image, ParentImage or OriginalFileName is cmd.exe, CommandLine or ParentCommandLine contains /c, /k or /r, and CommandLine or ParentCommandLine contains '/../../'. The known Tasktop Keycloak Java path is excluded.",
       "why_it_matters": "cmd.exe can resolve a string like 'ping 192.0.2.10/../../../Windows/System32/calc.exe' as an executable path and launch a different binary than the apparent command (T1059.003, Windows Command Shell). Attackers use this to evade superficial review or command-based allow lists.",
       "triage_steps": [
         "Read the full CommandLine and work out which path resolves after the traversal; identify the executable that would actually run.",

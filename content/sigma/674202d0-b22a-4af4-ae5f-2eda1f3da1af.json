@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se modificó el valor predeterminado de mscfile\\shell\\open\\command en la sección Classes de un usuario con un comando distinto del legítimo de mmc.exe. Es la técnica clásica de evasión de UAC mediante eventvwr.exe.",
-      "what_it_detects": "Escrituras de registro (registry_set) cuyo TargetObject termina en _Classes\\mscfile\\shell\\open\\command\\(Default), es decir HKCU\\Software\\Classes, excepto cuando Details empieza con '%SystemRoot%\\system32\\mmc.exe \"%1\" %'.",
+      "summary": "Se modificó el valor predeterminado de mscfile\\shell\\open\\command (normalmente en la sección Classes de un usuario) con un comando distinto del legítimo de mmc.exe. Es la técnica clásica de evasión de UAC mediante eventvwr.exe.",
+      "what_it_detects": "Escrituras de registro (registry_set) cuyo TargetObject termina en \\mscfile\\shell\\open\\command\\(Default), normalmente en HKCU\\Software\\Classes, excepto cuando Details empieza con el comando legítimo de mmc.exe ('%SystemRoot%\\system32\\mmc.exe \"%1\" %').",
       "why_it_matters": "eventvwr.exe se ejecuta con integridad alta sin aviso de UAC y consulta primero HKCU para abrir archivos .msc. Un atacante con privilegios de usuario puede así ejecutar su payload elevado sin archivos en disco (Bypass UAC, ATT&CK T1548.002; la regla también está etiquetada como T1547.010).",
       "triage_steps": [
         "Revise Details: anote el ejecutable o comando escrito (cmd.exe, powershell.exe, rutas en %TEMP% o AppData, argumentos codificados).",
@@ -40,8 +40,8 @@
       "severity_rationale": "Nivel alto: modificar esta clave casi no tiene uso legítimo e indica un intento directo de elevar privilegios."
     },
     "en": {
-      "summary": "The default value of mscfile\\shell\\open\\command in a user's Classes hive was set to something other than the legitimate mmc.exe command. This is the classic eventvwr.exe UAC bypass.",
-      "what_it_detects": "Registry set events whose TargetObject ends with _Classes\\mscfile\\shell\\open\\command\\(Default) (HKCU\\Software\\Classes), unless Details starts with '%SystemRoot%\\system32\\mmc.exe \"%1\" %'.",
+      "summary": "The default value of mscfile\\shell\\open\\command (usually in a user's Classes hive) was set to something other than the legitimate mmc.exe command. This is the classic eventvwr.exe UAC bypass.",
+      "what_it_detects": "Registry set events whose TargetObject ends with \\mscfile\\shell\\open\\command\\(Default), usually under HKCU\\Software\\Classes, unless Details starts with the legitimate mmc.exe command ('%SystemRoot%\\system32\\mmc.exe \"%1\" %').",
       "why_it_matters": "eventvwr.exe auto-elevates without a UAC prompt and checks HKCU first when opening .msc files. A user-level attacker can run a payload at high integrity without dropping files (Bypass UAC, ATT&CK T1548.002; the rule is also tagged T1547.010).",
       "triage_steps": [
         "Read Details: note the command written (cmd.exe, powershell.exe, paths in %TEMP% or AppData, encoded arguments).",

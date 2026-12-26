@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso escribió en las claves shell\\open\\command de las clases ms-settings o exefile. Es una técnica común para evadir UAC mediante binarios con autoelevación, como fodhelper.exe, o para secuestrar la forma en que se abren los ejecutables.",
-      "what_it_detects": "Eventos de registro SetValue sobre Classes\\ms-settings\\shell\\open\\command ((Default), DelegateExecute o un SymbolicLinkValue que apunta a \\Software\\Classes\\{...}) o sobre Classes\\exefile\\shell\\open\\command\\(Default). Se excluyen los valores vacíos y los GUID COM predeterminados de Windows.",
+      "what_it_detects": "Eventos de registro SetValue sobre Classes\\ms-settings\\shell\\open\\command ((Default), DelegateExecute o un SymbolicLinkValue que apunta a \\Software\\Classes\\{...}) o sobre Classes\\exefile\\shell\\open\\command\\(Default). Se excluyen los valores vacíos, los GUID COM predeterminados de Windows, el valor por defecto de exefile (\"%1\" %*) y las escrituras de containerworker.exe en las capas de contenedores de Windows.",
       "why_it_matters": "Los binarios con autoelevación, como fodhelper.exe o computerdefaults.exe, leen el handler ms-settings del usuario y lo ejecutan con integridad alta sin mostrar el aviso de UAC (T1548.002). Modificar el comando open de exefile secuestra la asociación de archivos para lograr persistencia (T1546.001).",
       "triage_steps": [
         "Revise TargetObject y Details: identifique el hive (SID en HKU o HKCU), la clase (ms-settings o exefile) y el comando o CLSID que se escribió.",
@@ -43,7 +43,7 @@
     },
     "en": {
       "summary": "A process wrote to the shell\\open\\command keys of the ms-settings or exefile classes. This is a common way to bypass UAC through auto-elevating binaries such as fodhelper.exe, or to hijack how executables are opened.",
-      "what_it_detects": "Registry SetValue events on Classes\\ms-settings\\shell\\open\\command (Default, DelegateExecute, or a SymbolicLinkValue pointing to \\Software\\Classes\\{...}) or on Classes\\exefile\\shell\\open\\command\\(Default). Empty values and known default Windows COM handler GUIDs are excluded.",
+      "what_it_detects": "Registry SetValue events on Classes\\ms-settings\\shell\\open\\command (Default, DelegateExecute, or a SymbolicLinkValue pointing to \\Software\\Classes\\{...}) or on Classes\\exefile\\shell\\open\\command\\(Default). Empty values, known default Windows COM handler GUIDs, the default exefile value (\"%1\" %*) and containerworker.exe writes under Windows container layers are excluded.",
       "why_it_matters": "Auto-elevating binaries like fodhelper.exe or computerdefaults.exe read the user's ms-settings handler and run it at high integrity without a UAC prompt (T1548.002). Changing exefile's open command hijacks a file association for persistence (T1546.001).",
       "triage_steps": [
         "Read TargetObject and Details: note the hive (HKU SID or HKCU), the class (ms-settings or exefile) and the command or CLSID that was written.",

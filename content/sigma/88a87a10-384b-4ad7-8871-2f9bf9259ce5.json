@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó regsvr32.exe con una ruta UNC (\\\\servidor\\recurso) en la línea de comandos. Es probable que se esté cargando una DLL alojada en un recurso compartido remoto, una técnica habitual para ejecutar código mediante un binario firmado de Windows.",
-      "what_it_detects": "Eventos de creación de procesos en los que Image termina en \\regsvr32.exe y CommandLine contiene un espacio seguido de \\\\, es decir, una DLL que se registra o se carga desde una ruta de red SMB o WebDAV.",
+      "what_it_detects": "Eventos de creación de procesos en los que Image termina en \\regsvr32.exe u OriginalFileName es REGSVR32.EXE, y CommandLine contiene un espacio seguido de \\\\, es decir, una DLL que se registra o se carga desde una ruta de red SMB o WebDAV.",
       "why_it_matters": "Regsvr32 es un binario de Windows de confianza que puede ejecutar código de una DLL (ATT&CK T1218.010, ejecución de proxy por binario del sistema). Si la DLL se carga desde un recurso remoto, no tiene que copiarse al disco local y algunos controles no la ven. Esta técnica aparece en intrusiones reales documentadas en la referencia de la regla.",
       "triage_steps": [
         "Revise CommandLine: identifique el host o la IP de la ruta UNC, el nombre de la DLL y las opciones (/s, /i, /u, /n).",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "regsvr32.exe ran with a UNC path (\\\\server\\share) in its command line. It is most likely loading a DLL hosted on a remote share, a common way to run code through a signed Windows binary.",
-      "what_it_detects": "Process creation events where Image ends with \\regsvr32.exe and CommandLine contains a space followed by \\\\. This means a DLL is being registered or loaded from an SMB or WebDAV network path.",
+      "what_it_detects": "Process creation events where Image ends with \\regsvr32.exe or OriginalFileName is REGSVR32.EXE, and CommandLine contains a space followed by \\\\. This means a DLL is being registered or loaded from an SMB or WebDAV network path.",
       "why_it_matters": "Regsvr32 is a trusted Windows binary that can run code from a DLL (ATT&CK T1218.010, system binary proxy execution). When the DLL is loaded from a remote share, it does not have to be copied to local disk, so some controls miss it. The technique appears in real intrusions documented in the rule's reference.",
       "triage_steps": [
         "Read CommandLine: note the host or IP in the UNC path, the DLL name and any switches (/s, /i, /u, /n).",
