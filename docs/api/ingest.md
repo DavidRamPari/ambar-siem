@@ -4,7 +4,7 @@ What the machines send. It takes a token of its own (`Authorization: Bearer …`
 
 ### `POST /api/ingest`
 
-Lines of one source, as the machine writes them. The body may be compressed with gzip..
+Lines of one source, as the machine writes them. The body may be compressed with gzip.
 
 For a program, with its token.
 

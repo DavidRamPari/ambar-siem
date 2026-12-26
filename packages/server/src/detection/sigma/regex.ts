@@ -27,17 +27,32 @@ export interface CompiledRegex extends PlaceMatcher {
  */
 export const MOST_REGEX_WORK = 4_000;
 
+/**
+ * The most that an expression can keep in memory, and so can all those of a rule that somebody
+ * writes: the numbers of its tables and of its classes (`size`). `(?i)\\pL{1000}`, which has
+ * every letter a thousand times, keeps 50,000. A class of 25,000 characters that are not next to
+ * each other kept 200,000, which is 2.7 MB, and asked for nothing (S25-S30 review).
+ */
+export const MOST_REGEX_SIZE = 60_000;
+
 /** Compiled once, however many rules have it. */
 const known = new Map<string, CompiledRegex>();
 const MOST_KNOWN = 1_000;
+/** Of all of them together, in the numbers that they keep: some 30 MB. */
+const MOST_KNOWN_SIZE = 2_000_000;
+let knownSize = 0;
 
 export function compileRegex(pattern: string, flags: RegexFlags): CompiledRegex {
   const key = `${flags.ignoreCase}/${flags.multiline}/${flags.dotAll}/${pattern}`;
   const before = known.get(key);
   if (before) return before;
   const regex = compile(pattern, flags);
-  if (known.size === MOST_KNOWN) known.clear();
+  if (known.size === MOST_KNOWN || knownSize + regex.size > MOST_KNOWN_SIZE) {
+    known.clear();
+    knownSize = 0;
+  }
   known.set(key, regex);
+  knownSize += regex.size;
   return regex;
 }
 
@@ -45,7 +60,9 @@ function compile(pattern: string, flags: RegexFlags): CompiledRegex {
   try {
     const tree = readRegex(pattern, flags);
     const matcher = matcherOf(tree);
-    if (matcher.work > MOST_REGEX_WORK) throw new RegexTooBigError();
+    if (matcher.work > MOST_REGEX_WORK || matcher.size > MOST_REGEX_SIZE) {
+      throw new RegexTooBigError();
+    }
     return { ...matcher, tree };
   } catch (error) {
     if (error instanceof RegexSyntaxError) {
@@ -58,12 +75,20 @@ function compile(pattern: string, flags: RegexFlags): CompiledRegex {
   }
 }
 
-/** What an expression asks for: nothing when it is not right, and no end when it is too much. */
-export function regexWork(pattern: string, flags: RegexFlags): number {
+/**
+ * What an expression asks for each character and what it keeps: nothing when it is not right, and
+ * no end when it is too much.
+ */
+export function regexCost(pattern: string, flags: RegexFlags): { work: number; size: number } {
   try {
-    return compileRegex(pattern, flags).work;
+    const { work, size } = compileRegex(pattern, flags);
+    return { work, size };
   } catch (error) {
     if (!(error instanceof UnsupportedRuleError)) throw error;
-    return error.code === 'regex:too-much' ? Number.POSITIVE_INFINITY : 0;
+    const cost = error.code === 'regex:too-much' ? Number.POSITIVE_INFINITY : 0;
+    return { work: cost, size: cost };
   }
 }
+
+export const regexWork = (pattern: string, flags: RegexFlags): number =>
+  regexCost(pattern, flags).work;

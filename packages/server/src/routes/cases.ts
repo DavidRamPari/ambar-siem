@@ -38,6 +38,7 @@ import {
   listCases,
   openCase,
   removeAlerts,
+  waitToOpenCase,
   writeCase,
   writeEnd,
   writeEntry,
@@ -108,9 +109,11 @@ export function createCasesRouter(deps: CaseDeps): Router {
     const { title, alertIds, ownerId } = validate(caseCreateBodySchema, req.body, 'body');
     const { id: own, username: by } = authOf(res).session.account;
     const origin = originOf(req, res);
-    const now = new Date();
     const { id, acknowledged } = await withTransaction(pool, async (client) => {
       const owner = ownerId === null ? null : await checkOwner(client, ownerId ?? own);
+      // The time is read once it is its turn, so a higher number is never an earlier case.
+      await waitToOpenCase(client);
+      const now = new Date();
       const { id, number } = await openCase(client, { title, ownerId: owner?.id ?? null, by, now });
       const { added, acknowledged } = await bring(client, id, alertIds, by, now);
       const opened: CaseAction = { kind: 'opened', alerts: added.ids.length };

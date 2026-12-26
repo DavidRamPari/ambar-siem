@@ -191,12 +191,14 @@ function SecondFactorPanel({ session }: { session: SessionInfo }) {
   );
 }
 
-/** Other recovery codes, with the password again; those of before stop working. */
+/** Other recovery codes, with the password again and a code; those of before stop working. */
 function NewCodes({ session, onDone }: { session: SessionInfo; onDone: () => void }) {
   const { t } = useTranslation();
   const { newCodes } = useSecondFactor();
   const flight = useSingleFlight();
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const ready = password !== '' && code.trim() !== '';
   if (newCodes.data) {
     return (
       <div className="flex flex-col gap-4">
@@ -209,11 +211,12 @@ function NewCodes({ session, onDone }: { session: SessionInfo; onDone: () => voi
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (password !== '') flight.run(() => newCodes.mutateAsync({ password }));
+    if (!ready) return;
+    flight.run(() => newCodes.mutateAsync({ password, code }, { onError: () => setCode('') }));
   }
   return (
     <form onSubmit={submit} className="flex max-w-md flex-col gap-4" noValidate>
-      <p className="text-fg">{t('auth.account.secondFactor.confirm')}</p>
+      <p className="text-fg">{t('auth.account.secondFactor.confirmBoth')}</p>
       <PasswordField
         label={t('auth.account.secondFactor.yourPassword')}
         value={password}
@@ -222,9 +225,15 @@ function NewCodes({ session, onDone }: { session: SessionInfo; onDone: () => voi
         maxLength={MAX_PASSWORD_LENGTH}
         required
       />
+      <CodeField
+        label={t('auth.account.secondFactor.offCode')}
+        value={code}
+        onChange={setCode}
+        recovery
+      />
       {newCodes.isError ? <RequestProblem error={newCodes.error} /> : null}
       <div className="flex gap-2">
-        <Button type="submit" variant="primary" loading={flight.busy} disabled={password === ''}>
+        <Button type="submit" variant="primary" loading={flight.busy} disabled={!ready}>
           {t('auth.account.secondFactor.newCodes')}
         </Button>
         <Button variant="quiet" onClick={onDone}>

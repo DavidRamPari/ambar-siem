@@ -317,13 +317,21 @@ export interface NewCase {
   now: Date;
 }
 
+/**
+ * Waits for the turn to open a case: one at a time, so two that begin together do not get the
+ * same number. Whoever wants the time of the case to be in the order of the numbers reads the
+ * clock after this.
+ */
+export async function waitToOpenCase(client: PoolClient): Promise<void> {
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext('centinela.cases'))`);
+}
+
 /** A case without alerts yet, with the next number. */
 export async function openCase(
   client: PoolClient,
   { title, ownerId, by, now }: NewCase,
 ): Promise<{ id: string; number: number }> {
-  // One at a time: two that begin together do not get the same number.
-  await client.query(`SELECT pg_advisory_xact_lock(hashtext('centinela.cases'))`);
+  await waitToOpenCase(client);
   const { rows } = await client.query<{ id: string; number: number }>(
     `INSERT INTO cases (tenant_id, id, number, title, owner_id, opened_at, opened_by, updated_at)
      SELECT $1, $2, coalesce(max(number), 0) + 1, $3, $4, $5, $6, $5

@@ -35,6 +35,7 @@ import { alertsOfCase, getCase } from '../db/cases.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { normalizeIp } from '../parsers/common.js';
 import { guidesOf } from '../response/guides.js';
 import {
   approveRun,
@@ -133,19 +134,23 @@ export function createResponseRouter(
   // -------------------------------------------------------------------------
 
   router.post('/cases/:id/runs', allow('analyst'), async (req, res) => {
-    const { actionId, target: name, reason } = validate(runCreateBodySchema, req.body, 'body');
+    const { actionId, target: written, reason } = validate(runCreateBodySchema, req.body, 'body');
     await change(req, res, 'action.ask', 'open', async (client, found, { by, now }) => {
       const action = await getAction(client, actionId);
       if (action === undefined || !action.shown.enabled) {
         throw conflict('action-off', 'this action is not there, or it is off');
       }
-      const target = { kind: action.shown.target, name };
-      if (!isTargetOf(target.kind, name)) {
+      const { target: kind } = action.shown;
+      if (!isTargetOf(kind, written)) {
         throw invalidBody(
           'target',
-          target.kind === 'address' ? 'must be an IP address' : 'must be a name in one line',
+          kind === 'address' ? 'must be an IP address' : 'must be a name in one line',
         );
       }
+      // An address is written in only one way, the one of the alerts and of the inventory.
+      // In another one, whoever approves would be told that nothing is known of it.
+      const name = kind === 'address' ? (normalizeIp(written) ?? written) : written;
+      const target = { kind, name };
       const same = (await runsOfCase(client, found.id)).some(
         (run) =>
           run.state === 'waiting' &&

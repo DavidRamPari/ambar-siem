@@ -274,6 +274,43 @@ describe('destinations API', () => {
     await test();
   });
 
+  it('does not take the password of one mail server to another', async () => {
+    const { destination } = await add(EACH.email);
+    const { id } = destination;
+    const test = () => request(app).post(`/api/destinations/${id}/test`).expect(200);
+    const heard = () => mails.map(({ settings, password }) => [settings.host, password]);
+    // Whoever has the session of an administrator never saw the password. With the name of a
+    // server of their own in the place of the other one, the next message would take it there.
+    const theirs = { ...email, host: 'smtp.evil.example' };
+    const moved = await patch(id, { kind: 'email', settings: theirs });
+    await test();
+    expect(heard()).toEqual([['smtp.example.org', SECRET]]);
+    expect(moved.status).toBe(400);
+    expect(reasonOf(moved)).toBe('credentials.password');
+    expect(moved.text).not.toContain(SECRET);
+    expect((await list())[0]).toMatchObject({ host: 'smtp.example.org', settings: email });
+
+    // What does not say who gets the password is changed without it.
+    const same = { ...email, host: 'SMTP.example.org', port: 465, security: 'tls' };
+    await patch(id, { kind: 'email', settings: { ...same, to: ['luis@example.org'] } }).expect(200);
+    await test();
+    expect(heard().at(-1)).toEqual(['SMTP.example.org', SECRET]);
+
+    // To another server, with a password that somebody wrote for it.
+    const password = 'the one of the other server';
+    await patch(id, { kind: 'email', settings: theirs, credentials: { password } }).expect(200);
+    await test();
+    expect(heard().at(-1)).toEqual(['smtp.evil.example', password]);
+    expect(heard().filter(([host]) => host === 'smtp.evil.example')).not.toContainEqual([
+      'smtp.evil.example',
+      SECRET,
+    ]);
+
+    // One that has no password has none to keep.
+    const open = await add({ ...EACH.email, name: 'No user', credentials: { password: '' } });
+    await patch(open.destination.id, { kind: 'email', settings: theirs }).expect(200);
+  });
+
   it('forgets what waited for one that is turned off, and deletes it', async () => {
     const { destination } = await add(slack);
     const raise = () =>
