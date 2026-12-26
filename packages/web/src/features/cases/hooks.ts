@@ -4,12 +4,15 @@ import {
   caseNearSchema,
   casePageSchema,
   casePeopleSchema,
+  caseSummaryDraftSchema,
   caseTimesSchema,
   type CaseCloseBody,
   type CaseCreateBody,
   type CaseDetail,
   type CaseState,
+  type CaseSummaryBody,
   type CaseUpdateBody,
+  type PlaybookLanguage,
 } from '@centinela/shared';
 import {
   keepPreviousData,
@@ -111,6 +114,35 @@ export function useAddToCase() {
     mutationFn: ({ id, alertIds }: { id: string; alertIds: string[] }) =>
       apiRequest(`/cases/${id}/alerts`, caseDetailSchema, { method: 'POST', json: { alertIds } }),
     onSuccess,
+  });
+}
+
+/**
+ * What an AI would be told of a case now (S37). It is asked for again each time that the drawer
+ * opens, and not while somebody reads it.
+ */
+export function useSummaryDraft(id: string, choices: { lang: PlaybookLanguage; written: boolean }) {
+  return useQuery({
+    queryKey: [...ROOT, 'summary', id, choices],
+    queryFn: ({ signal }) =>
+      apiRequest(`/cases/${id}/summary`, caseSummaryDraftSchema, {
+        params: { lang: choices.lang, written: String(choices.written) },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useAskSummary(id: string) {
+  const changed = useCaseChanged();
+  return useMutation({
+    mutationFn: (json: CaseSummaryBody) =>
+      apiRequest(`/cases/${id}/summary`, caseDetailSchema, { method: 'POST', json }),
+    onSuccess: (detail) => void changed(detail),
   });
 }
 
