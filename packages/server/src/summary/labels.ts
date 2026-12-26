@@ -68,6 +68,25 @@ interface Place {
 
 const SAYS_WHO = /[\p{L}\p{N}].*[\p{L}\p{N}]/su;
 
+/**
+ * How a name is written without the domain that it is known with: `web-01` of
+ * `web-01.corp.example.com`, and `maria` of `CORP\maria` and of `maria@corp.example.com`.
+ */
+function shortOf(kind: LabelKind, letters: string): string | undefined {
+  if (kind === 'HOST') {
+    const dot = letters.indexOf('.');
+    // An address has no domain, and a number alone says of nobody who they are.
+    if (dot <= 0 || ipaddr.isValid(letters)) return undefined;
+    const short = letters.slice(0, dot);
+    return /\p{L}/u.test(short) ? short : undefined;
+  }
+  if (kind !== 'USER') return undefined;
+  const slash = letters.lastIndexOf('\\');
+  if (slash !== -1) return letters.slice(slash + 1);
+  const at = letters.indexOf('@');
+  return at > 0 ? letters.slice(0, at) : undefined;
+}
+
 const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
 /**
  * An address of the network where it is written: alone, with a port or a mask, in a link or
@@ -97,15 +116,29 @@ const FIRST_LETTERS = 3;
  */
 class Names {
   private readonly byLetters = new Map<string, Name>();
+  /** By how they are written without their domain; a name that is known as it is goes first. */
+  private readonly byShort = new Map<string, Name>();
   /** By their first letters, how long the names are that begin so. */
   private readonly lengths = new Map<string, Set<number>>();
 
-  add(name: Name): void {
+  /**
+   * `short` is for what a case knows. A mail that somebody wrote has none: `info` would be
+   * hidden all over a text for an `info@example.com` in it.
+   */
+  add(name: Name, short = true): void {
     const letters = folded(name.name);
     // One letter or a hyphen says of nobody who they are, and would be hidden all over a text.
     if (name.kind !== 'IP' && !SAYS_WHO.test(letters)) return;
     if (this.byLetters.has(letters)) return;
     this.byLetters.set(letters, name);
+    this.lookFor(letters);
+    const without = short ? shortOf(name.kind, letters) : undefined;
+    if (without === undefined || !SAYS_WHO.test(without) || this.byShort.has(without)) return;
+    this.byShort.set(without, name);
+    this.lookFor(without);
+  }
+
+  private lookFor(letters: string): void {
     const first = letters.slice(0, FIRST_LETTERS);
     const known = this.lengths.get(first);
     if (known === undefined) this.lengths.set(first, new Set([letters.length]));
@@ -125,7 +158,8 @@ class Names {
           const end = start + length;
           if (end > lower.length) continue;
           if (inName(text.charAt(end)) && inName(text.charAt(end - 1))) continue;
-          const name = this.byLetters.get(lower.slice(start, end));
+          const letters = lower.slice(start, end);
+          const name = this.byLetters.get(letters) ?? this.byShort.get(letters);
           if (name !== undefined) places.push({ start, end, name });
         }
       }
@@ -162,14 +196,14 @@ export function createLabels(): Labels {
     of,
     hide(text) {
       // Addresses that no alert names, of the network and of mail, are somebody's all the same.
-      for (const [address] of text.matchAll(V4)) know('IP', address);
+      for (const [address] of text.matchAll(V4)) names.add({ kind: 'IP', name: address });
       for (const [run] of text.matchAll(V6)) {
         const address = v6Of(run);
-        if (address !== undefined) know('IP', address);
+        if (address !== undefined) names.add({ kind: 'IP', name: address });
       }
       for (const word of text.split(/[\s"'<>()[\]{},;=|]+/)) {
         const bare = word.replace(/[.:!?]+$/, '');
-        if (/^[^@]+@[^@]+$/.test(bare)) know('USER', bare);
+        if (/^[^@]+@[^@]+$/.test(bare)) names.add({ kind: 'USER', name: bare }, false);
       }
       const places: Place[] = [];
       for (const { start, end, name } of names.in(text)) {
