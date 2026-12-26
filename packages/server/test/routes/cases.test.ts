@@ -16,6 +16,7 @@ import {
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
+import { casesDuring } from '../../src/db/cases.js';
 import type { AlertRuleInfo } from '../../src/pipeline/types.js';
 import { createTestApp } from '../helpers/app.js';
 import { TEST_USERNAME, createSignedInSession, createTestAccount } from '../helpers/auth.js';
@@ -171,11 +172,9 @@ describe('cases API', () => {
     });
     await alert({ host: 'db-02', users: ['root'], ips: [] });
     await alert({ host: 'web-01', users: [], ips: [], when: 40 * HOUR });
-    const closed = await alert({ host: 'web-01', users: [], ips: [] });
-    await request(app)
-      .patch(`/api/alerts/${closed}`)
-      .send({ status: 'closed', resolution: 'benign' })
-      .expect(200);
+    const close = async (id: string, resolution: string) =>
+      request(app).patch(`/api/alerts/${id}`).send({ status: 'closed', resolution }).expect(200);
+    await close(await alert({ host: 'web-01', users: [], ips: [] }), 'benign');
 
     const near = async (id: string) =>
       caseNearSchema.parse(
@@ -185,6 +184,10 @@ describe('cases API', () => {
     // The highest first.
     expect(before.alerts.map(({ id }) => id)).toEqual([sameAddress, sameHost]);
     expect(before.cases).toEqual([]);
+
+    // One that somebody closed as an attack goes with the case of the attack (S54).
+    await close(sameHost, 'true_positive');
+    expect((await near(start)).alerts.map(({ id }) => id)).toEqual([sameAddress, sameHost]);
 
     const detail = await open({ alertIds: [start] });
     expect(detail.near.map(({ id }) => id)).toEqual([sameAddress, sameHost]);
@@ -312,6 +315,29 @@ describe('cases API', () => {
     expect(await audit('case.reopen')).toHaveLength(1);
   });
 
+  it('ends one that was opened by mistake, which then counts for nothing', async () => {
+    const body = { resolution: 'mistake', summary: 'There is another one about the same.' };
+    const { case: wrong } = await open();
+    const { case: real } = await open({ alertIds: [await alert()] });
+    const ended = caseDetailSchema.parse((await act(wrong.id, 'close', body).expect(200)).body);
+    expect(ended.case).toMatchObject({ state: 'closed', resolution: 'mistake' });
+    expect(ended.entries.at(-1)?.action).toMatchObject({ resolution: 'mistake', alerts: 0 });
+    // One with alerts ends as they do, and nothing of it changes.
+    expect(reasonOf(await act(real.id, 'close', body).expect(409))?.path).toBe('has-alerts');
+    expect((await read(real.id)).case).toMatchObject({ state: 'open', openAlerts: 1 });
+
+    const times = await request(app).get('/api/cases/times').expect(200);
+    expect(times.body).toMatchObject({ opened: 1, closed: 0, open: 1 });
+    const client = await db.pool.connect();
+    const lastHour = { from: new Date(ago(HOUR)), to: new Date(ago(-HOUR)) };
+    const during = await casesDuring(client, lastHour, 10).finally(() => client.release());
+    expect(during).toMatchObject({ total: 1, opened: 1, closed: 0 });
+    expect(during.items.map(({ id }) => id)).toEqual([real.id]);
+    // It is in the list, for whoever looks for it.
+    const list = await request(app).get('/api/cases?state=closed').expect(200);
+    expect(casePageSchema.parse(list.body).items.map(({ id }) => id)).toEqual([wrong.id]);
+  });
+
   it('is only for accounts that can work on it', async () => {
     const viewer = await createTestAccount(db.pool, { username: 'mira', role: 'viewer' });
     const gone = await createTestAccount(db.pool, { username: 'gone', role: 'analyst' });
@@ -410,6 +436,63 @@ describe('cases API', () => {
     expect(now).toMatchObject({ opened: 4, closed: 2, open: 3, withoutOwner: 2 });
     expect(now.toOpen).toBeCloseTo(20 * 60, -1);
     expect(now.toClose).toBeCloseTo(90 * 60, -1);
+  });
+
+  it('dates what is done when it is done, after whoever was in the case before', async () => {
+    const { case: found } = await open();
+    /** Resolves when somebody of this database waits for what another one has. */
+    async function somebodyWaits(): Promise<void> {
+      for (;;) {
+        const { rowCount } = await db.pool.query(
+          `SELECT 1 FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'`,
+          [db.schema],
+        );
+        if (rowCount !== 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    }
+    // Somebody is in the middle of a change of the case, and another one asks for theirs.
+    const first = await db.pool.connect();
+    let released: number;
+    let waiting: Promise<{ status: number; body: unknown }>;
+    try {
+      await first.query('BEGIN');
+      await first.query('SELECT 1 FROM cases WHERE id = $1 FOR UPDATE', [found.id]);
+      waiting = act(found.id, 'comments', { text: 'The second one.' }).then((res) => res);
+      await somebodyWaits();
+      released = Date.now();
+      await first.query('COMMIT');
+    } finally {
+      first.release();
+    }
+    const res = await waiting;
+    expect(res.status).toBe(200);
+    const { case: after, entries } = caseDetailSchema.parse(res.body);
+    // The order of the entries is the order of their times, whoever asked first.
+    expect(Date.parse(entries.at(-1)?.at ?? '')).toBeGreaterThanOrEqual(released);
+    expect(Date.parse(after.updatedAt)).toBeGreaterThanOrEqual(released);
+
+    // The same for two cases that are opened at once: the numbers go as the times do.
+    const numbers = await db.pool.connect();
+    let opening: Promise<{ status: number; body: unknown }>;
+    try {
+      await numbers.query('BEGIN');
+      await numbers.query(`SELECT pg_advisory_xact_lock(hashtext('centinela.cases'))`);
+      opening = request(app)
+        .post('/api/cases')
+        .send({ title: 'The next one' })
+        .then((made) => made);
+      await somebodyWaits();
+      released = Date.now();
+      await numbers.query('COMMIT');
+    } finally {
+      numbers.release();
+    }
+    const made = await opening;
+    expect(made.status).toBe(201);
+    const next = caseDetailSchema.parse(made.body);
+    expect(Date.parse(next.case.openedAt)).toBeGreaterThanOrEqual(released);
+    expect(Date.parse(next.entries[0]?.at ?? '')).toBeGreaterThanOrEqual(released);
   });
 
   it('shows an entry that a newer version wrote without knowing what it says', async () => {

@@ -1,5 +1,11 @@
 /** A week in a few sentences (S35): what somebody would say of it if they were asked. */
-import { LEVELS, type LevelCounts, type WeekReport } from '@centinela/shared';
+import {
+  LEVELS,
+  firstSentence,
+  type CaseReport,
+  type LevelCounts,
+  type WeekReport,
+} from '@centinela/shared';
 import type { TFunction } from 'i18next';
 import type { Formatters } from '../../lib/format';
 
@@ -74,3 +80,35 @@ export const nothingLeft = ({
   silentHosts,
 }: NonNullable<WeekReport['pending']>): boolean =>
   totalOf(unseen) === 0 && openCases === 0 && silentHosts.total === 0;
+
+/** How many hosts are named in a sentence. */
+const NAMED = 3;
+
+/**
+ * What is known of a case that nobody has closed (S54): where and when it happened, and the most
+ * severe that was seen, with what that means.
+ */
+export function saysOfCase(report: CaseReport, t: TFunction, format: Formatters): string[] {
+  const [worst] = report.detections;
+  if (worst === undefined) return [];
+  const { alerts } = report;
+  const first = alerts.reduce((a, b) => (b.firstSeen < a.firstSeen ? b : a)).firstSeen;
+  const last = alerts.reduce((a, b) => (b.lastSeen > a.lastSeen ? b : a)).lastSeen;
+  const hosts = report.involved.items.filter(({ kind }) => kind === 'host').map(({ name }) => name);
+  const more = hosts.length - NAMED + report.involved.more.host;
+  const counted = { count: alerts.length, value: format.number(alerts.length) };
+  const names = new Intl.ListFormat(format.locale, { type: 'conjunction' }).format([
+    ...hosts.slice(0, NAMED),
+    ...(more > 0 ? [t('reports.case.says.more', { count: more })] : []),
+  ]);
+  const when = { from: format.dateTime(first), to: format.dateTime(last) };
+  return [
+    hosts.length === 0
+      ? t('reports.case.says.when', { ...counted, ...when })
+      : t('reports.case.says.where', { ...counted, ...when, hosts: names }),
+    t('reports.case.says.worst', {
+      title: worst.title,
+      level: t(`levels.${worst.level}`).toLowerCase(),
+    }) + (worst.explained === null ? '' : ` ${firstSentence(worst.explained.text)}`),
+  ];
+}

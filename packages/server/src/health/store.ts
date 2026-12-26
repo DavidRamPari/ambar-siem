@@ -211,19 +211,22 @@ export async function readHistory(pool: Pool, now: Date): Promise<History> {
   };
 }
 
+type StepsDone = Omit<Status['steps'], 'retention'>;
+
 /** What was done of what there is to do after installing it (S43). */
-export async function stepsDone(
-  pool: Pool,
-): Promise<{ host: boolean; notices: boolean; people: boolean }> {
-  const { rows } = await pool.query<{ host: boolean; notices: boolean; people: boolean }>(
+export async function stepsDone(pool: Pool): Promise<StepsDone> {
+  const { rows } = await pool.query<StepsDone>(
     `SELECT EXISTS (SELECT 1 FROM ingest_streams
                      WHERE tenant_id = $1 AND kind <> 'upload' AND accepted > 0) AS host,
-            EXISTS (SELECT 1 FROM destinations WHERE tenant_id = $1 AND enabled) AS notices,
+            EXISTS (SELECT 1 FROM destinations
+                     WHERE tenant_id = $1 AND enabled AND worked_at IS NOT NULL) AS notices,
+            EXISTS (SELECT 1 FROM destinations
+                     WHERE tenant_id = $1 AND enabled) AS "noticesAdded",
             (SELECT count(*) > 1 FROM accounts
               WHERE tenant_id = $1 AND disabled_at IS NULL) AS people`,
     [DEFAULT_TENANT_ID],
   );
-  return rows[0] ?? { host: false, notices: false, people: false };
+  return rows[0] ?? { host: false, notices: false, noticesAdded: false, people: false };
 }
 
 /** The last copy that somebody tried to take, and the last one that was good (S45). */

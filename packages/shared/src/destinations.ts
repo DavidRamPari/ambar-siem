@@ -86,8 +86,18 @@ export type DestinationRulesInput = z.input<typeof destinationRulesSchema>;
 /** An address as mail servers take it, without a name or anything that could be a header. */
 export const emailAddressSchema = z.email().max(254);
 
+/**
+ * The name or the address of the mail server. Never the address where whoever hosts the machine
+ * answers, such as 169.254.169.254, however it is written.
+ */
+const mailHostSchema = hostNameSchema.refine((host) => {
+  // A system takes one number, or hexadecimal, for an address, as a URL does: it is read as one.
+  const read = URL.canParse(`http://${host}`) ? new URL(`http://${host}`).hostname : host;
+  return !OF_THE_HOSTING.some((address) => address.test(read));
+}, 'must not be an address of whoever hosts this machine');
+
 export const emailSettingsSchema = z.strictObject({
-  host: hostNameSchema,
+  host: mailHostSchema,
   port: z.int().min(1).max(65_535),
   /** `tls` from the first byte (465), or `starttls`, which is asked for and not optional (587). */
   security: z.enum(['tls', 'starttls']),
@@ -328,7 +338,9 @@ const shown = {
   /** What is still to be told, also what waits for the working hours. */
   waiting: z.int().nonnegative(),
   lastSentAt: utcTimestampSchema.nullable(),
-  /** Since when nothing goes out, and why; null when the last message did. */
+  /** Whether it took a message or a test since somebody wrote where it is and how to get in (S54). */
+  proven: z.boolean(),
+  /** Since when nothing goes out, and why; null when the last message or test did. */
   failingSince: utcTimestampSchema.nullable(),
   error: deliveryErrorSchema.nullable(),
   /** When it is tried again. */

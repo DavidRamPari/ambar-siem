@@ -27,6 +27,11 @@ export type RecordEntry = z.infer<typeof recordEntrySchema>;
 export const recordFindingSchema = z.discriminatedUnion('what', [
   /** It does not say what it said when it was written. */
   z.object({ what: z.literal('changed'), entry: recordEntrySchema }),
+  /**
+   * The entry before it is missing with its seal, which the seal of this one was made with: nobody
+   * can say whether it is as it was written.
+   */
+  z.object({ what: z.literal('unchecked'), entry: recordEntrySchema }),
   /** Entries that are not there any more. */
   z.object({
     what: z.literal('missing'),

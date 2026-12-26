@@ -133,32 +133,35 @@ describe('Fluent Bit configuration: snapshots', () => {
 describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
   it('reads each Linux log under `message` and sends each source in its own request', () => {
     const file = read(fluentBitConfig(linux(['linux_auth', 'nginx_access', 'apache_access'])).text);
-    expect(file.service['storage.path']).toBe('/var/lib/fluent-bit/centinela');
+    expect(file.service['storage.path']).toBe('/var/lib/fluent-bit/ambar');
     expect(file.pipeline.inputs).toEqual([
       expect.objectContaining({
         name: 'tail',
-        tag: 'centinela.apache_access',
+        tag: 'ambar.apache_access',
         path: '/var/log/apache2/access.log,/var/log/httpd/access_log',
         key: 'message',
         'storage.type': 'filesystem',
       }),
       expect.objectContaining({
         name: 'tail',
-        tag: 'centinela.linux_auth',
+        tag: 'ambar.linux_auth',
         path: '/var/log/auth.log,/var/log/secure',
         key: 'message',
       }),
       expect.objectContaining({
         name: 'tail',
-        tag: 'centinela.nginx_access',
+        tag: 'ambar.nginx_access',
         path: '/var/log/nginx/access.log',
         key: 'message',
+        // A line that is longer than the buffer is skipped, and never arrives (S54).
+        buffer_max_size: '256k',
+        skip_long_lines: 'on',
       }),
     ]);
     expect(file.pipeline.outputs.map((output) => [output.match, output.uri])).toEqual([
-      ['centinela.apache_access', '/api/ingest?source=apache_access&host=web-01&ack=stored'],
-      ['centinela.linux_auth', '/api/ingest?source=linux_auth&host=web-01&ack=stored'],
-      ['centinela.nginx_access', '/api/ingest?source=nginx_access&host=web-01&ack=stored'],
+      ['ambar.apache_access', '/api/ingest?source=apache_access&host=web-01&ack=stored'],
+      ['ambar.linux_auth', '/api/ingest?source=linux_auth&host=web-01&ack=stored'],
+      ['ambar.nginx_access', '/api/ingest?source=nginx_access&host=web-01&ack=stored'],
     ]);
   });
 
@@ -167,19 +170,19 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(file.pipeline.inputs).toEqual([
       {
         name: 'systemd',
-        tag: 'centinela.journald',
-        db: '/var/lib/fluent-bit/centinela/journald.db',
+        tag: 'ambar.journald',
+        db: '/var/lib/fluent-bit/ambar/journald.db',
         // Off by default in Fluent Bit: without it the first start sends the whole journal.
         read_from_tail: 'on',
         lowercase: 'off',
         strip_underscores: 'off',
         'storage.type': 'filesystem',
       },
-      expect.objectContaining({ name: 'tail', tag: 'centinela.nginx_access' }),
+      expect.objectContaining({ name: 'tail', tag: 'ambar.nginx_access' }),
     ]);
     const [journal, nginx] = file.pipeline.outputs;
     expect(journal).toMatchObject({
-      match: 'centinela.journald',
+      match: 'ambar.journald',
       uri: '/api/ingest?source=journald&host=web-01&ack=stored',
       format: 'json_lines',
       // The journal's time of an entry is the record's, not one of its fields.
@@ -189,7 +192,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
       'tls.verify_hostname': 'on',
     });
     // A line carries its own time: no key is added to it.
-    expect(nginx).toMatchObject({ match: 'centinela.nginx_access', json_date_key: false });
+    expect(nginx).toMatchObject({ match: 'ambar.nginx_access', json_date_key: false });
     expect(nginx).not.toHaveProperty('json_date_format');
   });
 
@@ -200,7 +203,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(read(text).pipeline.filters).toEqual([
       {
         name: 'grep',
-        match: 'centinela.journald',
+        match: 'ambar.journald',
         // By the program journald saw write them (`_EXE`), which no sender can set.
         exclude: '_EXE ^/opt/fluent-bit/bin/fluent-bit',
       },
@@ -208,8 +211,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     // One key and one expression, which does not begin with `/`: Fluent Bit would read
     // `/…/…` as an expression between slashes followed by its options.
     expect(JOURNAL_OWN_ENTRIES).toMatch(/^_EXE \^\/[A-Za-z/-]+$/);
-    const sent = (record: Record<string, unknown>) =>
-      passesFilters(text, 'centinela.journald', record);
+    const sent = (record: Record<string, unknown>) => passesFilters(text, 'ambar.journald', record);
     const own = fluentBitOwnEntries('web-01', '2026-11-30T14:00:05.250000Z');
     expect(own.map(sent)).toEqual([false, false]);
     // Also while its binary is being replaced by an upgrade, as `/proc` then names it.
@@ -257,7 +259,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(file.pipeline.outputs).toEqual([
       {
         name: 'http',
-        match: 'centinela.linux_auth',
+        match: 'ambar.linux_auth',
         host: 'siem.example.org',
         port: 443,
         uri: '/api/ingest?source=linux_auth&host=web-01&ack=stored',
@@ -277,14 +279,17 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
 
   it('reads the Windows channels with their data as named fields', () => {
     const file = read(fluentBitConfig(windows(['security', 'sysmon'])).text);
-    expect(file.service['storage.path']).toBe('C:\\ProgramData\\fluent-bit\\centinela');
+    expect(file.service['storage.path']).toBe('C:\\ProgramData\\fluent-bit\\ambar');
     expect(file.pipeline.inputs).toEqual([
       {
         name: 'winevtlog',
-        tag: 'centinela.windows_event',
+        tag: 'ambar.windows_event',
         channels: 'Security,Microsoft-Windows-Sysmon/Operational',
-        interval_sec: 1,
-        db: 'C:\\ProgramData\\fluent-bit\\centinela\\winevtlog.sqlite',
+        // Fast enough for a burst: what it does not read in time is lost (S54).
+        interval_sec: 0,
+        interval_nsec: 250_000_000,
+        read_limit_per_cycle: 1_843_200,
+        db: 'C:\\ProgramData\\fluent-bit\\ambar\\winevtlog.sqlite',
         event_data_as_map: 'on',
         string_inserts: 'off',
         read_existing_events: 'off',
@@ -329,9 +334,9 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
       windows(['security'], { ownAuthority: true }),
     ].map((options) => read(fluentBitConfig(options).text).pipeline.outputs);
     expect(files.flat().map((output) => output['tls.ca_file'])).toEqual([
-      '/var/lib/fluent-bit/centinela/centinela-ca.crt',
-      '/var/lib/fluent-bit/centinela/centinela-ca.crt',
-      'C:\\ProgramData\\fluent-bit\\centinela\\centinela-ca.crt',
+      '/var/lib/fluent-bit/ambar/ambar-ca.crt',
+      '/var/lib/fluent-bit/ambar/ambar-ca.crt',
+      'C:\\ProgramData\\fluent-bit\\ambar\\ambar-ca.crt',
     ]);
     expect(files.flat().every((output) => output['tls.verify'] === 'on')).toBe(true);
     // Without one, Fluent Bit asks the machine whom it trusts.

@@ -3,16 +3,20 @@
  *
  * - `POST /api/auth/password` `{ current, password }`: another password. Every session of the
  *   account ends, and this browser gets a new one.
- * - `POST /api/auth/second-factor/draft` `{ password }`: a secret for an authenticator app.
+ * - `POST /api/auth/second-factor/draft` `{ password, code? }`: a secret for an authenticator app.
  * - `POST /api/auth/second-factor` `{ draft, code }`: turns it on, or changes the phone, and
  *   gives the recovery codes, once. The other sessions of the account end.
  * - `POST /api/auth/second-factor/off` `{ password, code }`.
- * - `POST /api/auth/recovery-codes` `{ password }`: others, and those of before are no longer good.
+ * - `POST /api/auth/recovery-codes` `{ password, code }`: others, and those of before are no
+ *   longer good.
  * - `GET /api/auth/keys`: the keys of its programs (S41); `POST` `{ password, code?, name, role,
  *   days }` makes one, with its secret, once, and `POST /api/auth/keys/:id/revoke` ends one.
  *
  * What gives something asks for the password again: whoever finds a browser open does not take
- * the account with it. The draft can only come from there.
+ * the account with it. The draft can only come from there. Where the account has a second factor,
+ * what gives a way in without it asks for a code too, of the app or of recovery: another phone and
+ * other recovery codes, as a passkey and a key do. With the password alone, whoever knows it and
+ * finds a browser open would leave with the second factor.
  */
 import {
   apiKeyCreateBodySchema,
@@ -102,8 +106,9 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
   });
 
   router.post('/auth/second-factor/draft', ...own, async (req, res) => {
-    const { password } = validate(confirmBodySchema, req.body, 'body');
-    const account = await confirmations.confirm(req, authOf(res).session.account, password);
+    const { password, code } = validate(confirmBodySchema, req.body, 'body');
+    const { account: signedIn } = authOf(res).session;
+    const account = await confirmations.confirmBoth(req, signedIn, password, code);
     const response: SecondFactorDraft = secondFactors.draft(account);
     res.json(response);
   });
@@ -112,7 +117,7 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
     const { session } = authOf(res);
     const { id, username } = session.account;
     const { draft, code } = validate(secondFactorOnBodySchema, req.body, 'body');
-    const accepted = secondFactors.accept(id, draft, code);
+    const accepted = secondFactors.accept({ id, has: session.account.secondFactor }, draft, code);
     if (accepted === undefined) {
       throw new HttpError(400, 'The code is not right', [
         { path: 'code-wrong', message: 'write the one that the app shows now' },
@@ -159,8 +164,9 @@ export function createOwnAccountRouter(options: OwnAccountRouterOptions): Router
   });
 
   router.post('/auth/recovery-codes', ...own, async (req, res) => {
-    const { password } = validate(confirmBodySchema, req.body, 'body');
-    const account = await confirmations.confirm(req, authOf(res).session.account, password);
+    const { password, code } = validate(confirmBodySchema, req.body, 'body');
+    const { account: signedIn } = authOf(res).session;
+    const account = await confirmations.confirmBoth(req, signedIn, password, code);
     if (account.secondFactor === null) throw new HttpError(409, 'The second factor is off');
     const { codes, hashes } = secondFactors.recoveryCodes(account.id);
     await withTransaction(pool, async (client) => {

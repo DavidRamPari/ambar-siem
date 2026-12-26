@@ -1213,6 +1213,36 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S36.** Undoing an action from Ámbar, actions that run by themselves, tasks for each person, and an AI summary of a case (S37).
 
+## S37 — A summary that an AI writes
+
+**Depends on.** S33 for the cases, S35 for what is told of one, S28 for what is known of who is in it, S7 for what each rule means, and S50 for the design ([decisions/S37.md](decisions/S37.md)).
+
+**Owns.** `case-summary.ts` in `packages/shared/src/`; `summary/` and `routes/case-summary.ts` in `packages/server/`; `features/cases/AskSummary.tsx` in the dashboard; `docs/decisions/S37.md`; and §7.8 of the architecture.
+
+**Goal.** Whoever has to be told of a case understands it in one minute, and no name of the organization is given to anybody for it.
+
+**Build.**
+
+1. What is told of a case, in sentences and without a line of a log.
+2. Labels in the place of the names, and the names back in what is written.
+3. All that is going to be sent, in front of whoever asks for it, and nothing else sent.
+4. Any AI that answers the chat completions of OpenAI, in the own network or not, with the key of the organization.
+5. What it wrote as an entry of the case, which says what it is.
+
+**Acceptance.**
+
+- Without a service in the configuration no AI is told anything, and no page speaks of it.
+- What is sent is what was shown, letter by letter: a case that changed meanwhile sends nothing.
+- No host, account, address or person of the alerts is in what is sent, also when somebody wrote them in another way or with their domain.
+- What people wrote is sent only when whoever asks chose it.
+- The key is in no answer, no log and no error.
+- Everything that can go wrong with the service is provoked, and the case stays as it was.
+- What an AI wrote says so on the page and in the report, and is only ever shown as text.
+- Every text in English and Spanish; it works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S37.** Asking the AI anything else, a summary that is made by itself, and one of a week.
+
 ## S40 — Passkeys, sessions and the provider of the organization
 
 **Depends on.** S32 for the accounts and S41 for the keys, whose rules it shares ([decisions/S40.md](decisions/S40.md)).
@@ -1403,3 +1433,77 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S47.** That a person who does not know Ámbar follows the guide alone, which needs that person, and keys for programs that are not accounts (S41).
+
+## S48 — How many hosts, for how long
+
+**Depends on.** S18 for the measurements of the store, S46 for what the server says of itself, and S14 for the token that each host has ([decisions/S48.md](decisions/S48.md)).
+
+**Owns.** `scripts/soak.ts` and `scripts/soak/`; the sections of S48 in `docs/CAPACITY.md`; `FindInList.tsx` and `find-rows.ts` in `packages/web/src/`; and `docs/decisions/S48.md`.
+
+**Goal.** Whoever is going to install Ámbar knows what machine to ask for, and it has been seen to hold twice what it was made for.
+
+**Build.**
+
+1. A program that sends a server what many hosts write, at the time that each line says, as their shipper does, and counts in the end that nothing is missing.
+2. A table of hosts against processor, memory and disk, with what was measured and what was worked out from it.
+3. What an organization of that size finds in its way in the dashboard: the tokens it can have, and one host among many.
+4. Whether the server has to be several processes.
+
+**Acceptance.**
+
+- With twice the hosts of the target, every line that was sent is stored, and every attack has all of its alerts, although the server stops in the middle.
+- The memory at the end is the one of the beginning, but for what the rules have to remember.
+- An organization of a thousand hosts has a token for each one, and can see and revoke any of them.
+- No gate drops.
+
+**Not in S48.** The twenty-four hours of the roadmap in twenty-four hours, which need a machine that is only for that: a day of logs goes by in two hours here.
+
+## S53 — The numbers of a month
+
+**Depends on.** S19 for the days, S20b for the work that is done when one ends, and S48 for the size at which it matters ([decisions/S53.md](decisions/S53.md)).
+
+**Owns.** `packages/server/src/db/day-counts.ts` and `event-totals.ts`; migration 032; `packages/server/test/db/day-counts.test.ts`; and `docs/decisions/S53.md`.
+
+**Goal.** The Overview of thirty days answers in less than a second with many hosts, and says the same.
+
+**Build.**
+
+1. How many events each day that ended has, in each five minutes, from each address and of each user, counted once.
+2. The numbers of the Overview and of the report of a week from them, and from the events of the days that are not whole.
+3. The count of a day taken away by whatever changes its events, and made again.
+
+**Acceptance.**
+
+- For any range, step and clock the numbers are those that reading every event gives.
+- Events that come while a day is counted, before or after, are never left out.
+- The Overview of thirty days takes less than a second where it took four.
+- Storing events is no slower.
+- No gate drops.
+
+## S54 — What the first use found
+
+**Depends on.** Everything that has a page, S33 for the cases and S34 for the notifications ([decisions/S54.md](decisions/S54.md)).
+
+**Owns.** Migration 033; `packages/shared/src/own-titles.ts` and `in-short.ts`; `packages/server/src/db/demo.ts`; `BringAlertsDrawer.tsx` and `ToCaseDrawer.tsx` in the dashboard; and `docs/decisions/S54.md`. It changes something in nearly every page.
+
+**Goal.** Somebody who never saw a SIEM knows what to look at first, what happened and what to do, and the dashboard says nothing that is not so.
+
+**Build.**
+
+1. What somebody decides about an alert is kept when they decide it, and an attack is offered a case.
+2. The address of whoever attacks, in the alert, in its filter, in the risk, in the case and in the reports, also when it is our machine that connects.
+3. What happened in a sentence with the names of the events, titles in Spanish for the rules of Ámbar, and what each rule alerts of under its title.
+4. Nothing is said to be on, ready or done until it is seen to work: a destination, a host, a step.
+5. Cases that can be filled from both sides, and one that was opened by mistake.
+6. The report of the week that says something, and what an exception does not know.
+7. What the review of the documents left in the code: the demo that begins again, a burst of Windows, the helps of the command line and the Compose file.
+
+**Acceptance.**
+
+- Each stumble of the first use has a test that fails with the version of before, or a decision that says why it stays.
+- In the worst attack of the demo, the filter of Alerts finds the address of whoever is behind it, and the case and its report name it.
+- The same events give the same alerts as before, with more names.
+- A host that was added before goes on working.
+- No gate drops.
+
+**Not in S54.** The test with people who have not seen it, which is better done after this.

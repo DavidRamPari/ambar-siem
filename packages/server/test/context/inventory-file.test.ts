@@ -112,6 +112,22 @@ describe('readInventory', () => {
     // A guard against something quadratic, and not a measure: it takes a tenth of this.
     expect(performance.now() - began).toBeLessThan(30_000);
   });
+
+  it('takes no longer for quotes inside of a cell that has something before them', () => {
+    // Each quote looked at the whole cell before it: two million characters took four minutes,
+    // in which the server did nothing else.
+    const began = performance.now();
+    const read = readInventory(`host,note\nweb-01,${'a"'.repeat(999_990)}\n`);
+    expect(read.problems).toMatchObject([{ line: 2, code: 'long' }]);
+    for (const text of [
+      `host,note\nweb-01,${' "" '.repeat(499_990)}\n`,
+      `host,note\nweb-01,"${'""'.repeat(499_990)}"${'"x'.repeat(499_990)}\n`,
+    ]) {
+      readInventory(text);
+    }
+    // The same guard: it takes a hundredth of this.
+    expect(performance.now() - began).toBeLessThan(30_000);
+  });
 });
 
 describe('inventoryFile', () => {

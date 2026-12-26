@@ -19,7 +19,7 @@ import {
   type DestinationTest,
 } from '@centinela/shared';
 import type { Pool } from 'pg';
-import type { Fetch } from '../connectors/http.js';
+import { MAX_RETRY_AFTER_MS, type Fetch } from '../connectors/http.js';
 import { withTransaction } from '../db/sql.js';
 import { createFailureLog } from '../failure-log.js';
 import { deriveKey, seal, unseal, type SealedColumn } from '../security/seal.js';
@@ -47,6 +47,7 @@ import {
   nextMessage,
   noteFailure,
   noteSent,
+  noteTest,
   noteSummary,
   readWaiting,
   takeWaiting,
@@ -249,7 +250,10 @@ export function createNotifier(options: NotifierOptions): Notifier {
       return;
     }
     const failures = destination.failures + 1;
-    const wait = Math.max(retryAfter(failures), failure.retryAfterMs ?? 0);
+    // Telegram says how long to wait in its answer, without a limit. A wait of hours is taken
+    // for one that a clock wrote before it was set back (`isDue`), and is not waited for at all.
+    const asked = Math.min(failure.retryAfterMs ?? 0, MAX_RETRY_AFTER_MS);
+    const wait = Math.max(retryAfter(failures), asked);
     const nextAttemptAt = new Date(at.getTime() + wait);
     await withTransaction(pool, (client) =>
       noteFailure(client, id, message.id, failure, { at, nextAttemptAt }),
@@ -306,11 +310,8 @@ export function createNotifier(options: NotifierOptions): Notifier {
         createdAt: at,
       } as const;
       const failure = await send(destination, { ...message, short: false });
-      if (failure === null) {
-        // It works now: what waits for the next attempt does not have to.
-        await holdUntil(pool, destination.shown.id, null);
-        return { ok: true, error: null };
-      }
+      await noteTest(pool, destination.shown.id, failure, at);
+      if (failure === null) return { ok: true, error: null };
       const { code, status } = failure;
       return { ok: false, error: { code, status, at: at.toISOString() } };
     },

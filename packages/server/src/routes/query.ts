@@ -3,6 +3,7 @@ import {
   ipAddressSchema,
   parseSearch,
   SEARCH_ERRORS,
+  type AlertOrder,
   type Search,
   type SearchError,
 } from '@centinela/shared';
@@ -32,10 +33,16 @@ export function invalidQuery(path: string, message: string): HttpError {
 }
 
 /** The keyset position in `cursor`, or a `400` when the server did not produce it. */
-export function parseCursor(cursor: string | undefined): KeysetPosition | undefined {
+/** A cursor goes on in the order of the list that gave it, and in no other. */
+export function parseCursor(
+  cursor: string | undefined,
+  order: AlertOrder = 'recent',
+): KeysetPosition | undefined {
   if (cursor === undefined) return undefined;
   const position = decodeCursor(cursor);
-  if (!position) throw invalidQuery('cursor', 'invalid cursor');
+  if (!position || (position.weight !== undefined) !== (order === 'severity')) {
+    throw invalidQuery('cursor', 'invalid cursor');
+  }
   return position;
 }
 

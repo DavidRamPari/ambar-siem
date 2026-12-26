@@ -59,7 +59,7 @@
     "tags": [
      "Ingest"
     ],
-    "summary": "Lines of one source, as the machine writes them. The body may be compressed with gzip.",
+    "summary": "Lines of one source, as the machine writes them. The body may be compressed with gzip",
     "x-who": "token",
     "security": [
      {
@@ -293,9 +293,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -303,9 +301,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -314,9 +310,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -325,9 +319,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -440,9 +432,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -450,9 +440,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -461,9 +449,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -472,9 +458,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -589,9 +573,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -599,9 +581,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -610,9 +590,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -621,9 +599,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -749,9 +725,7 @@
       "required": false,
       "description": "The machine it is of.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -759,9 +733,7 @@
       "in": "query",
       "required": false,
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -770,9 +742,7 @@
       "required": false,
       "description": "The address it came from.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -781,9 +751,7 @@
       "required": false,
       "description": "What happened, such as `ssh_login`.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1265,9 +1233,7 @@
       "required": false,
       "description": "Those of one rule.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1285,9 +1251,7 @@
       "required": false,
       "description": "Those that name this machine.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1296,9 +1260,7 @@
       "required": false,
       "description": "Those that name this address.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -1307,9 +1269,17 @@
       "required": false,
       "description": "Those that name this user.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "Which ones come first. A cursor goes on in the order in which it was given.",
+      "schema": {
+       "default": "recent",
+       "$ref": "#/components/schemas/AlertOrder"
       }
      },
      {
@@ -1338,6 +1308,167 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/AlertsPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/alerts/histogram": {
+   "get": {
+    "operationId": "getAlertsHistogram",
+    "tags": [
+     "Alerts"
+    ],
+    "summary": "How many alerts are like that, and when",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/IsoTimestampParam"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/IsoTimestampParam"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "Any of these, with commas between them: `new`, `acknowledged`, `closed`.",
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "level",
+      "in": "query",
+      "required": false,
+      "description": "Any of these, with commas between them: `informational`, `low`, `medium`, `high`, `critical`.",
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "ruleId",
+      "in": "query",
+      "required": false,
+      "description": "Those of one rule.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "technique",
+      "in": "query",
+      "required": false,
+      "description": "The id of a technique of ATT&CK, exactly: `T1110.001`.",
+      "schema": {
+       "$ref": "#/components/schemas/TechniqueId"
+      }
+     },
+     {
+      "name": "host",
+      "in": "query",
+      "required": false,
+      "description": "Those that name this machine.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "required": false,
+      "description": "Those that name this address.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "required": false,
+      "description": "Those that name this user.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     },
+     {
+      "name": "bucket",
+      "in": "query",
+      "required": false,
+      "description": "The width of each step of time.",
+      "schema": {
+       "default": "1h",
+       "$ref": "#/components/schemas/Bucket"
+      }
+     },
+     {
+      "name": "utcOffset",
+      "in": "query",
+      "required": false,
+      "description": "Minutes that the reader's clock is ahead of UTC: a day begins at their midnight.",
+      "schema": {
+       "default": 0,
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertHistogram"
         }
        }
       }
@@ -2258,6 +2389,57 @@
     }
    }
   },
+  "/cases/loose-alerts": {
+   "get": {
+    "operationId": "getCasesLooseAlerts",
+    "tags": [
+     "Cases"
+    ],
+    "summary": "The open alerts that are in no case",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "about",
+      "in": "query",
+      "required": false,
+      "description": "Part of the name of a machine, a user or an address that they name.",
+      "schema": {
+       "$ref": "#/components/schemas/FilterString"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LooseAlerts"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/cases/{id}": {
    "get": {
     "operationId": "getCasesId",
@@ -2639,6 +2821,132 @@
       }
      }
     ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseDetail"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/cases/{id}/summary": {
+   "get": {
+    "operationId": "getCasesIdSummary",
+    "tags": [
+     "Cases"
+    ],
+    "summary": "What an AI would be told of it, to write a summary",
+    "x-who": "analyst",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "description": "In which language it is written.",
+      "schema": {
+       "default": "en",
+       "$ref": "#/components/schemas/PlaybookLanguage"
+      }
+     },
+     {
+      "name": "written",
+      "in": "query",
+      "required": false,
+      "description": "Also what people wrote in the case: its title, the comments, the notes and the reasons.",
+      "schema": {
+       "$ref": "#/components/schemas/QueryBoolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseSummaryDraft"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "postCasesIdSummary",
+    "tags": [
+     "Cases"
+    ],
+    "summary": "Have an AI write a summary of it, which stays in the case",
+    "x-who": "analyst",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaseSummaryBody"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "What was asked for",
@@ -3246,9 +3554,7 @@
       "required": false,
       "description": "Part of its title, its name, its description, its id or its file.",
       "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 256
+       "$ref": "#/components/schemas/FilterString"
       }
      },
      {
@@ -3888,6 +4194,68 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/PlaybookResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/playbooks/in-short": {
+   "get": {
+    "operationId": "getPlaybooksInShort",
+    "tags": [
+     "Rules"
+    ],
+    "summary": "What some rules alert of, each in a sentence",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "description": "In which language it is written.",
+      "schema": {
+       "default": "en",
+       "$ref": "#/components/schemas/PlaybookLanguage"
+      }
+     },
+     {
+      "name": "rules",
+      "in": "query",
+      "required": true,
+      "description": "The ids of the rules, with commas between them.",
+      "schema": {
+       "type": "string",
+       "maxLength": 8000
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InShortResponse"
         }
        }
       }
@@ -4985,6 +5353,45 @@
         }
        }
       }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "deleteHostsName",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "Take out one that was added and never sent anything, with its keys",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "schema": {
+       "$ref": "#/components/schemas/HostName"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
      },
      "default": {
       "description": "What went wrong",
@@ -7355,7 +7762,7 @@
       "name": "action",
       "in": "query",
       "required": false,
-      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
+      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.summary`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `host.delete`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
       "schema": {
        "anyOf": [
         {
@@ -8724,6 +9131,52 @@
     ],
     "additionalProperties": false
    },
+   "AlertHistogram": {
+    "type": "object",
+    "properties": {
+     "alerts": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "overTime": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "t": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        }
+       },
+       "required": [
+        "t",
+        "count"
+       ],
+       "additionalProperties": false,
+       "description": "Only the times that have any."
+      },
+      "description": "Only the times that have any."
+     }
+    },
+    "required": [
+     "alerts",
+     "overTime"
+    ],
+    "additionalProperties": false
+   },
+   "AlertOrder": {
+    "type": "string",
+    "enum": [
+     "recent",
+     "severity"
+    ]
+   },
    "AlertPatchBody": {
     "type": "object",
     "properties": {
@@ -9331,13 +9784,12 @@
      "resolution": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Resolution"
+        "$ref": "#/components/schemas/CaseResolution"
        },
        {
         "type": "null"
        }
-      ],
-      "description": "The same words as for an alert."
+      ]
      },
      "summary": {
       "type": [
@@ -9572,7 +10024,7 @@
         "const": "closed"
        },
        "resolution": {
-        "$ref": "#/components/schemas/Resolution"
+        "$ref": "#/components/schemas/CaseResolution"
        },
        "summary": {
         "type": "string",
@@ -9834,6 +10286,40 @@
       ],
       "additionalProperties": false,
       "description": "What came of it, which Ámbar writes down."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "const": "summary"
+       },
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "lang": {
+        "$ref": "#/components/schemas/PlaybookLanguage"
+       },
+       "host": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`."
+       },
+       "model": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "required": [
+       "kind",
+       "text",
+       "lang",
+       "host",
+       "model"
+      ],
+      "additionalProperties": false,
+      "description": "An AI wrote it because somebody asked for it."
      }
     ]
    },
@@ -9860,7 +10346,8 @@
     "type": "object",
     "properties": {
      "resolution": {
-      "$ref": "#/components/schemas/Resolution"
+      "$ref": "#/components/schemas/CaseResolution",
+      "description": "`mistake` is for a case without alerts."
      },
      "summary": {
       "type": "string",
@@ -9974,6 +10461,17 @@
        "description": "The actions that somebody asked for, the last one first."
       },
       "description": "The actions that somebody asked for, the last one first."
+     },
+     "writer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SummaryWriter"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With whom a summary of it can be written; null where nobody said with whom."
      }
     },
     "required": [
@@ -9982,7 +10480,8 @@
      "entries",
      "near",
      "tasks",
-     "runs"
+     "runs",
+     "writer"
     ],
     "additionalProperties": false
    },
@@ -10335,12 +10834,84 @@
     ],
     "additionalProperties": false
    },
+   "CaseResolution": {
+    "type": "string",
+    "enum": [
+     "true_positive",
+     "false_positive",
+     "benign",
+     "mistake"
+    ]
+   },
    "CaseState": {
     "type": "string",
     "enum": [
      "open",
      "closed"
     ]
+   },
+   "CaseSummaryBody": {
+    "description": "`POST /api/cases/:id/summary`: asks for it, and leaves it in the case.",
+    "type": "object",
+    "properties": {
+     "lang": {
+      "default": "en",
+      "$ref": "#/components/schemas/PlaybookLanguage",
+      "description": "In which language it is written."
+     },
+     "written": {
+      "default": false,
+      "type": "boolean",
+      "description": "As in the query."
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Of what the person saw. If the case is another one since then, nothing is sent."
+     }
+    },
+    "required": [
+     "sha256"
+    ],
+    "additionalProperties": false
+   },
+   "CaseSummaryDraft": {
+    "type": "object",
+    "properties": {
+     "writer": {
+      "$ref": "#/components/schemas/SummaryWriter",
+      "description": "With whom a summary is written, as the configuration of the server says."
+     },
+     "instructions": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the AI is told to do, the same for every case."
+     },
+     "facts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it is told of the case, with a label in the place of each name."
+     },
+     "labels": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "How many names have a label."
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Of the instructions and the facts: by it, what is sent is what somebody saw."
+     }
+    },
+    "required": [
+     "writer",
+     "instructions",
+     "facts",
+     "labels",
+     "sha256"
+    ],
+    "additionalProperties": false
    },
    "CaseTask": {
     "type": "object",
@@ -10625,13 +11196,19 @@
     "additionalProperties": false
    },
    "ConfirmBody": {
-    "description": "`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`.",
+    "description": "`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`: the password again, and a code for an account that has the second factor on.",
     "type": "object",
     "properties": {
      "password": {
       "type": "string",
       "minLength": 1,
       "maxLength": 1024
+     },
+     "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Of the second factor, for the accounts that have it on."
      }
     },
     "required": [
@@ -11306,6 +11883,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11315,7 +11896,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11362,6 +11943,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -11420,6 +12002,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11429,7 +12015,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11478,6 +12064,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -11536,6 +12123,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11545,7 +12136,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11594,6 +12185,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -11652,6 +12244,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11661,7 +12257,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11708,6 +12304,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -11766,6 +12363,10 @@
          }
         ]
        },
+       "proven": {
+        "type": "boolean",
+        "description": "Whether it took a message or a test since somebody wrote where it is and how to get in."
+       },
        "failingSince": {
         "anyOf": [
          {
@@ -11775,7 +12376,7 @@
           "type": "null"
          }
         ],
-        "description": "Since when nothing goes out, and why; null when the last message did."
+        "description": "Since when nothing goes out, and why; null when the last message or test did."
        },
        "error": {
         "anyOf": [
@@ -11824,6 +12425,7 @@
        "host",
        "waiting",
        "lastSentAt",
+       "proven",
        "failingSince",
        "error",
        "nextAttemptAt",
@@ -12785,7 +13387,7 @@
     "properties": {
      "host": {
       "$ref": "#/components/schemas/HostName",
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`)."
+      "description": "The name or the address of the mail server. Never the address where whoever hosts the machine answers, such as 169.254.169.254, however it is written."
      },
      "port": {
       "type": "integer",
@@ -12827,7 +13429,7 @@
     "properties": {
      "host": {
       "$ref": "#/components/schemas/HostName",
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`)."
+      "description": "The name or the address of the mail server. Never the address where whoever hosts the machine answers, such as 169.254.169.254, however it is written."
      },
      "port": {
       "type": "integer",
@@ -13417,6 +14019,11 @@
       "default": false,
       "type": "boolean",
       "description": "Closes the alerts that are open and it would have left out, as false alarms."
+     },
+     "alertId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The alert that it is written from, which goes with them if what is kept of it holds."
      }
     },
     "required": [
@@ -13550,17 +14157,53 @@
       "maximum": 9007199254740991,
       "description": "Those there would not have been."
      },
+     "partly": {
+      "type": "object",
+      "properties": {
+       "alerts": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "events": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "kept": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "alerts",
+       "events",
+       "kept"
+      ],
+      "additionalProperties": false,
+      "description": "The ones that count more events than they keep, when all those that they keep hold. What the others said is not known, so they are not among the covered ones."
+     },
+     "own": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "Whether what is kept of the alert that it is written from holds. Null without one, when it is closed and when nothing of it is left."
+     },
      "open": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "Of these, the ones that nobody closed yet."
+      "description": "The open ones that can be closed with it: the covered ones, and its own if that holds."
      }
     },
     "required": [
      "alerts",
      "looked",
      "covered",
+     "partly",
+     "own",
      "open"
     ],
     "additionalProperties": false
@@ -13583,6 +14226,11 @@
      "conditions": {
       "$ref": "#/components/schemas/ExceptionConditions",
       "description": "All of them have to be so."
+     },
+     "alertId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The alert that it is written from."
      }
     },
     "required": [
@@ -13718,6 +14366,12 @@
      "null"
     ]
    },
+   "FilterString": {
+    "description": "Short free-form filter value from a query string.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 256
+   },
    "Guid": {
     "description": "A GUID, as Microsoft Entra writes tenant and application ids; kept lower-cased.",
     "type": "string",
@@ -13791,6 +14445,11 @@
       "minLength": 1,
       "maxLength": 2048,
       "description": "Where Fluent Bit sends: Ámbar's address as the host reaches it."
+     },
+     "again": {
+      "type": "boolean",
+      "const": true,
+      "description": "The keys that were made for this host before and that it never used are not valid any more."
      }
     },
     "required": [
@@ -14267,6 +14926,38 @@
      "high",
      "critical"
     ]
+   },
+   "InShortResponse": {
+    "description": "What each rule alerts of, in a sentence: the first one of its playbook.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ruleId": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string",
+         "maxLength": 300
+        }
+       },
+       "required": [
+        "ruleId",
+        "text"
+       ],
+       "additionalProperties": false,
+       "description": "Those that have a playbook."
+      },
+      "description": "Those that have a playbook."
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
    },
    "Indicator": {
     "type": "object",
@@ -15389,6 +16080,22 @@
      "doneFrom",
      "events",
      "found"
+    ],
+    "additionalProperties": false
+   },
+   "LooseAlerts": {
+    "type": "object",
+    "properties": {
+     "alerts": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Alert"
+      }
+     }
+    },
+    "required": [
+     "alerts"
     ],
     "additionalProperties": false
    },
@@ -16582,7 +17289,8 @@
      "code": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 40,
+      "description": "Of the second factor, for the accounts that have it on."
      }
     },
     "required": [
@@ -16777,6 +17485,25 @@
       ],
       "additionalProperties": false,
       "description": "It does not say what it said when it was written."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string",
+        "const": "unchecked"
+       },
+       "entry": {
+        "$ref": "#/components/schemas/RecordEntry",
+        "description": "An entry as it is now, which may not be what it was."
+       }
+      },
+      "required": [
+       "what",
+       "entry"
+      ],
+      "additionalProperties": false,
+      "description": "The entry before it is missing with its seal, which the seal of this one was made with: nobody can say whether it is as it was written."
      },
      {
       "type": "object",
@@ -18956,7 +19683,11 @@
        },
        "notices": {
         "type": "boolean",
-        "description": "Somebody is told of the alerts without having the dashboard open."
+        "description": "Somebody is told of the alerts without having the dashboard open: something got there."
+       },
+       "noticesAdded": {
+        "type": "boolean",
+        "description": "There is where to be told, although nothing got there yet."
        },
        "retention": {
         "type": "boolean",
@@ -18970,6 +19701,7 @@
       "required": [
        "host",
        "notices",
+       "noticesAdded",
        "retention",
        "people"
       ],
@@ -19295,6 +20027,31 @@
     "type": "string",
     "minLength": 1,
     "maxLength": 100
+   },
+   "SummaryWriter": {
+    "description": "With whom a summary is written, as the configuration of the server says.",
+    "type": "object",
+    "properties": {
+     "host": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`."
+     },
+     "model": {
+      "type": "string",
+      "minLength": 1
+     },
+     "inside": {
+      "type": "boolean",
+      "description": "The service is in the own network, so what it is sent does not leave it."
+     }
+    },
+    "required": [
+     "host",
+     "model",
+     "inside"
+    ],
+    "additionalProperties": false
    },
    "TaskState": {
     "type": "string",
@@ -19654,13 +20411,14 @@
          "open": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991
+          "maximum": 9007199254740991,
+          "description": "Those of which nobody has said what they are: with the next three, all of them."
          },
          "openSevere": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Of the open ones, those of level high or critical."
+          "description": "Those of level high or critical that are not closed, whatever they are."
          },
          "truePositive": {
           "type": "integer",

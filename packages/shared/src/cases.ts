@@ -4,11 +4,13 @@
  */
 import { z } from 'zod';
 import { actionRunSchema, actionTargetSchema, runErrorSchema } from './actions.js';
-import { alertSchema, levelSchema, resolutionSchema } from './alerts.js';
-import { csvEnumSchema, cursorSchema, limitSchema, pageSchema } from './api.js';
+import { alertSchema, levelSchema, RESOLUTIONS } from './alerts.js';
+import { csvEnumSchema, cursorSchema, filterStringSchema, limitSchema, pageSchema } from './api.js';
 import { CASE_STATES, caseLinkSchema } from './case-link.js';
+import { summaryWriterSchema } from './case-summary.js';
 import { caseTaskSchema, taskStateSchema } from './case-tasks.js';
 import { utcTimestampSchema } from './events.js';
+import { playbookLanguageSchema } from './playbook.js';
 import { isStorable } from './search.js';
 
 export const MAX_CASE_TITLE_LENGTH = 200;
@@ -19,6 +21,14 @@ export const MAX_CASE_ALERTS = 500;
 export const MAX_NEAR_ALERTS = 50;
 /** How far from the alerts of a case, before and after, those that are near it can be. */
 export const NEAR_HOURS = 24;
+
+/**
+ * How a case ends: with the same words as an alert, or as one that was opened twice or by mistake,
+ * which only one without alerts can be (S54). That one is in no report.
+ */
+export const CASE_RESOLUTIONS = [...RESOLUTIONS, 'mistake'] as const;
+export const caseResolutionSchema = z.enum(CASE_RESOLUTIONS);
+export type CaseResolution = z.infer<typeof caseResolutionSchema>;
 
 /** Somebody who can have a case: an account that is an analyst or an administrator. */
 export const casePersonSchema = z.object({
@@ -41,8 +51,7 @@ export const caseSchema = caseLinkSchema.extend({
   openedBy: z.string().min(1),
   closedAt: utcTimestampSchema.nullable(),
   closedBy: z.string().nullable(),
-  /** The same words as for an alert. */
-  resolution: resolutionSchema.nullable(),
+  resolution: caseResolutionSchema.nullable(),
   summary: z.string().nullable(),
   /** Actions that somebody asked for in it and nobody has approved yet (S36). */
   waitingActions: z.int().nonnegative(),
@@ -76,7 +85,7 @@ export const caseActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('title'), from: z.string(), to: z.string() }),
   z.object({
     kind: z.literal('closed'),
-    resolution: resolutionSchema,
+    resolution: caseResolutionSchema,
     summary: z.string().min(1),
     /** Alerts that were still open and were closed with it. */
     alerts: z.int().nonnegative(),
@@ -103,6 +112,13 @@ export const caseActionSchema = z.discriminatedUnion('kind', [
     ...runEntry,
     state: z.enum(['done', 'failed', 'expired']),
     error: runErrorSchema.pick({ code: true, status: true }).nullable(),
+  }),
+  /** An AI wrote it because somebody asked for it (S37). */
+  z.object({
+    kind: z.literal('summary'),
+    text: z.string().min(1),
+    lang: playbookLanguageSchema,
+    ...summaryWriterSchema.pick({ host: true, model: true }).shape,
   }),
 ]);
 export type CaseAction = z.infer<typeof caseActionSchema>;
@@ -187,7 +203,8 @@ export type CaseCommentBody = z.input<typeof caseCommentBodySchema>;
 
 /** `POST /api/cases/:id/close`: how it ended, for it and for its alerts that are open. */
 export const caseCloseBodySchema = z.strictObject({
-  resolution: resolutionSchema,
+  /** `mistake` is for a case without alerts. */
+  resolution: caseResolutionSchema,
   summary: textSchema,
 });
 export type CaseCloseBody = z.input<typeof caseCloseBodySchema>;
@@ -199,6 +216,8 @@ export const CASE_CONFLICTS = [
   'too-many-alerts',
   'closed',
   'not-closed',
+  /** One with alerts was not opened by mistake: it ends as they do. */
+  'has-alerts',
   /** The account is not there any more, or can only look. */
   'owner',
   'too-many-tasks',
@@ -212,6 +231,8 @@ export const CASE_CONFLICTS = [
   'not-waiting',
   /** Somebody else has to approve what one asks for. */
   'own-request',
+  /** What would be sent for a summary is not what the person saw (S37). */
+  'other-facts',
 ] as const;
 export type CaseConflict = (typeof CASE_CONFLICTS)[number];
 
@@ -230,6 +251,8 @@ export const caseDetailSchema = z.object({
   tasks: z.array(caseTaskSchema),
   /** The actions that somebody asked for, the last one first (S36). */
   runs: z.array(actionRunSchema),
+  /** With whom a summary of it can be written; null where nobody said with whom (S37). */
+  writer: summaryWriterSchema.nullable(),
 });
 export type CaseDetail = z.infer<typeof caseDetailSchema>;
 
@@ -244,6 +267,14 @@ export const caseNearSchema = z.object({
   cases: z.array(caseLinkSchema),
 });
 export type CaseNear = z.infer<typeof caseNearSchema>;
+
+/** `GET /api/cases/loose-alerts`: the open alerts of no case, to bring some into one (S54). */
+export const looseAlertsQuerySchema = z.object({
+  /** Part of the name of a machine, a user or an address that they name. */
+  about: filterStringSchema.optional(),
+});
+export const looseAlertsSchema = z.object({ alerts: z.array(alertSchema).max(MAX_NEAR_ALERTS) });
+export type LooseAlerts = z.infer<typeof looseAlertsSchema>;
 
 /** `GET /api/cases/people`: who can have a case. */
 export const casePeopleSchema = z.object({ items: z.array(casePersonSchema) });

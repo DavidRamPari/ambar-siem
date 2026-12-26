@@ -3,15 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useFormat } from '../../lib/format';
 import { HEAT_CLASSES, heatLevel } from './heat';
-import {
-  activeKey,
-  countText,
-  isActive,
-  valueOf,
-  type Mode,
-  type Tactic,
-  type Technique,
-} from './matrix';
+import { activeKey, countText, valueOf, type Mode, type Tactic, type Technique } from './matrix';
 
 /**
  * The matrix on a phone (DFinalTelAttack): a 14-column grid does not fit 390 px, so each
@@ -22,13 +14,13 @@ export function AttackList({
   tactics,
   mode,
   max,
-  showAll,
+  shows,
   href,
 }: {
   tactics: readonly Tactic[];
   mode: Mode;
   max: number;
-  showAll: boolean;
+  shows: (technique: Technique) => boolean;
   href: (technique: Technique) => string;
 }) {
   const { t } = useTranslation();
@@ -37,9 +29,7 @@ export function AttackList({
     <div className="flex flex-col gap-6" data-testid="attack-list">
       {tactics.map((tactic) => {
         const active = tactic.techniques.filter((tech) => valueOf(mode, tech) > 0).length;
-        const techniques = showAll
-          ? tactic.techniques
-          : tactic.techniques.filter((tech) => isActive(mode, tech));
+        const techniques = tactic.techniques.filter(shows);
         return (
           <section key={tactic.id} aria-labelledby={`tactic-${tactic.id}`}>
             <div className="mb-2 flex items-baseline justify-between gap-3">

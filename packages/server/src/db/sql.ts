@@ -2,6 +2,7 @@
  * Small helpers for hand-written, parameterized SQL (D-002). Values always travel as
  * parameters; only fixed SQL fragments written in this folder are concatenated.
  */
+import { LEVELS } from '@centinela/shared';
 import type { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 
 /** Collects positional parameters: `params.add(value)` returns its placeholder (`$n`). */
@@ -125,3 +126,7 @@ export async function queryUntil<R extends QueryResultRow>(
 export function toCount(value: string | number | null | undefined): number {
   return value === null || value === undefined ? 0 : Number(value);
 }
+
+/** Where a level is among the others, from 1: a level is stored as its name (ARCHITECTURE §7). */
+export const levelWeightSql = (column: string): string =>
+  `CASE ${column} ${LEVELS.map((level, i) => `WHEN '${level}' THEN ${i + 1}`).join(' ')} END`;

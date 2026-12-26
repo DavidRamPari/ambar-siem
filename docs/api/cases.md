@@ -56,6 +56,18 @@ For whoever can look, also with a key.
 
 Answers `200`: [CaseNear](#casenear).
 
+### `GET /api/cases/loose-alerts`
+
+The open alerts that are in no case.
+
+For whoever can look, also with a key.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `about` (optional) | text (256 characters at most) | Part of the name of a machine, a user or an address that they name. |
+
+Answers `200`: [LooseAlerts](#loosealerts).
+
 ### `GET /api/cases/{id}`
 
 One case, with all that was done.
@@ -147,6 +159,37 @@ For analysts, also with a key.
 | In the path | What it is | |
 | --- | --- | --- |
 | `id` | UUID |  |
+
+Answers `200`: [CaseDetail](#casedetail).
+
+### `GET /api/cases/{id}/summary`
+
+What an AI would be told of it, to write a summary.
+
+For analysts, also with a key.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `lang` | `en` or `es` | In which language it is written. `"en"` when it is not said. |
+| `written` (optional) | `true` or `false` | Also what people wrote in the case: its title, the comments, the notes and the reasons. |
+
+Answers `200`: [CaseSummaryDraft](#casesummarydraft).
+
+### `POST /api/cases/{id}/summary`
+
+Have an AI write a summary of it, which stays in the case.
+
+For analysts.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Body: [CaseSummaryBody](#casesummarybody).
 
 Answers `200`: [CaseDetail](#casedetail).
 
@@ -342,7 +385,7 @@ What it is done to. It comes from a log or from a person, and is only ever a val
 | `openedBy` | text |  |
 | `closedAt` | time or `null` |  |
 | `closedBy` | text or `null` |  |
-| `resolution` | `true_positive`, `false_positive`, `benign` or `null` | The same words as for an alert. |
+| `resolution` | `true_positive`, `false_positive`, `benign`, `mistake` or `null` |  |
 | `summary` | text or `null` |  |
 | `waitingActions` | number | Actions that somebody asked for in it and nobody has approved yet. |
 | `updatedAt` | time | The last time that somebody did something in it. |
@@ -394,7 +437,7 @@ It is one of these:
 | Field | What it is | |
 | --- | --- | --- |
 | `kind` | `closed` |  |
-| `resolution` | `true_positive`, `false_positive` or `benign` |  |
+| `resolution` | `true_positive`, `false_positive`, `benign` or `mistake` |  |
 | `summary` | text |  |
 | `alerts` | number | Alerts that were still open and were closed with it. |
 
@@ -449,6 +492,16 @@ What came of it, which Ámbar writes down.
 | `state` | `done`, `failed` or `expired` |  |
 | `error` | object or `null` |  |
 
+An AI wrote it because somebody asked for it.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `kind` | `summary` |  |
+| `text` | text |  |
+| `lang` | `en` or `es` |  |
+| `host` | text | Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`. |
+| `model` | text |  |
+
 ### CaseAlertsBody
 
 `POST /api/cases/:id/alerts` and `POST /api/cases/:id/alerts/remove`.
@@ -463,7 +516,7 @@ What came of it, which Ámbar writes down.
 
 | Field | What it is | |
 | --- | --- | --- |
-| `resolution` | `true_positive`, `false_positive` or `benign` |  |
+| `resolution` | `true_positive`, `false_positive`, `benign` or `mistake` | `mistake` is for a case without alerts. |
 | `summary` | text (4,000 characters at most) | What people write or paste, with its line breaks; it is only ever shown as text. |
 
 ### CaseCommentBody
@@ -496,6 +549,7 @@ What came of it, which Ámbar writes down.
 | `near` | list of [Alert](alerts.md#alert) (50 at most) | Open alerts of no case that name a host, a user or an address of its alerts, not far from them in time; the most severe first. None for a case that is closed. |
 | `tasks` | list of [CaseTask](#casetask) | What there is to do, in the order in which it was added. |
 | `runs` | list of [ActionRun](#actionrun) | The actions that somebody asked for, the last one first. |
+| `writer` | [SummaryWriter](#summarywriter) or `null` | With whom a summary of it can be written; null where nobody said with whom. |
 
 ### CaseEntry
 
@@ -574,6 +628,26 @@ Somebody who can have a case: an account that is an analyst or an administrator.
 | `involved.countries` | [CountrySource](alerts.md#countrysource) or `null` | Where the countries come from. Whoever shows one has to say it. |
 | `involved.threats` | list of [KnownThreat](alerts.md#knownthreat) | Values of its events that are in a list of threats. |
 | `evidence` | [Evidence](#evidence) | The file with every event of the alerts of a case, by which it can be told from another. |
+
+### CaseSummaryBody
+
+`POST /api/cases/:id/summary`: asks for it, and leaves it in the case.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `lang` | `en` or `es` | In which language it is written. `"en"` when it is not said. |
+| `written` | `true` or `false` | As in the query. `false` when it is not said. |
+| `sha256` | text | Of what the person saw. If the case is another one since then, nothing is sent. |
+
+### CaseSummaryDraft
+
+| Field | What it is | |
+| --- | --- | --- |
+| `writer` | [SummaryWriter](#summarywriter) | With whom a summary is written, as the configuration of the server says. |
+| `instructions` | text | What the AI is told to do, the same for every case. |
+| `facts` | text | What it is told of the case, with a label in the place of each name. |
+| `labels` | number | How many names have a label. |
+| `sha256` | text | Of the instructions and the facts: by it, what is sent is what somebody saw. |
 
 ### CaseTask
 
@@ -693,6 +767,12 @@ Somebody or something that the alerts of a case name.
 | `address` | [AddressFacts](alerts.md#addressfacts) or `null` | Of an address. |
 | `alerts` | number |  |
 
+### LooseAlerts
+
+| Field | What it is | |
+| --- | --- | --- |
+| `alerts` | list of [Alert](alerts.md#alert) (50 at most) |  |
+
 ### RunCreateBody
 
 `POST /api/cases/:id/runs`: somebody asks for an action.
@@ -719,6 +799,16 @@ Somebody or something that the alerts of a case name.
 | --- | --- | --- |
 | `note` | text (1,000 characters at most) or `null` |  |
 
+### SummaryWriter
+
+With whom a summary is written, as the configuration of the server says.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `host` | text | Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`. |
+| `model` | text |  |
+| `inside` | `true` or `false` | The service is in the own network, so what it is sent does not leave it. |
+
 ### WeekReport
 
 | Field | What it is | |
@@ -735,8 +825,8 @@ Somebody or something that the alerts of a case name.
 | `alerts.byDay[].day` | day |  |
 | `alerts.byDay[].byLevel` | number by name | How many of each level; every level is there. |
 | `alerts.outcome` | object | How those of the week are now. |
-| `alerts.outcome.open` | number |  |
-| `alerts.outcome.openSevere` | number | Of the open ones, those of level high or critical. |
+| `alerts.outcome.open` | number | Those of which nobody has said what they are: with the next three, all of them. |
+| `alerts.outcome.openSevere` | number | Those of level high or critical that are not closed, whatever they are. |
 | `alerts.outcome.truePositive` | number |  |
 | `alerts.outcome.falsePositive` | number |  |
 | `alerts.outcome.benign` | number |  |

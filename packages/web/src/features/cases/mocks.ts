@@ -16,9 +16,12 @@ import {
   caseCommentBodySchema,
   caseCreateBodySchema,
   caseNearQuerySchema,
+  caseSummaryBodySchema,
+  caseSummaryQuerySchema,
   caseUpdateBodySchema,
   casesQuerySchema,
   isSharedAccount,
+  looseAlertsQuerySchema,
   uuidParamsSchema,
   type ActionRun,
   type Alert,
@@ -29,9 +32,11 @@ import {
   type CaseDetail,
   type CaseEntry,
   type CaseLink,
+  type CaseResolution,
+  type CaseSummaryDraft,
   type CaseTask,
   type CaseTimes,
-  type Resolution,
+  type SummaryWriter,
 } from '@centinela/shared';
 import { HttpResponse, http, type PathParams } from 'msw';
 import { z } from 'zod';
@@ -53,7 +58,7 @@ export interface MockCase {
   ownerId: string | null;
   openedAt: string;
   openedBy: string;
-  end: { at: string; by: string; resolution: Resolution; summary: string } | null;
+  end: { at: string; by: string; resolution: CaseResolution; summary: string } | null;
   updatedAt: string;
   alertIds: Set<string>;
   entries: CaseEntry[];
@@ -67,10 +72,17 @@ const uuid = (n: number) => `01930f6e-8a4b-7c2d-9e1f-ca5e${n.toString(16).padSta
 
 let cases: MockCase[] | undefined;
 let made = 0;
+let writer: SummaryWriter | null = null;
 
 export function resetCasesMock(): void {
   cases = undefined;
   made = 0;
+  writer = null;
+}
+
+/** Tests: a server that has an AI to ask for the summaries (S37). The demo on the web has none. */
+export function mockSummaryWriter(own: SummaryWriter): void {
+  writer = own;
 }
 
 /** An id that nobody has. */
@@ -276,16 +288,15 @@ function areNear(a: Alert, b: Alert): boolean {
   );
 }
 
+const highestFirst = (a: Alert, b: Alert) =>
+  levelWeight(b.level) - levelWeight(a.level) || Date.parse(b.lastSeen) - Date.parse(a.lastSeen);
+
 function near(db: MockDb, alerts: readonly Alert[]): Alert[] {
   const ids = new Set(alerts.map(({ id }) => id));
   return db.alerts
     .filter(({ id, status }) => status !== 'closed' && !ids.has(id) && !mockCaseOf(db, id))
     .filter((alert) => alerts.some((other) => areNear(alert, other)))
-    .toSorted(
-      (a, b) =>
-        levelWeight(b.level) - levelWeight(a.level) ||
-        Date.parse(b.lastSeen) - Date.parse(a.lastSeen),
-    )
+    .toSorted(highestFirst)
     .slice(0, MAX_NEAR_ALERTS);
 }
 
@@ -349,6 +360,7 @@ function detailOf(db: MockDb, found: MockCase): CaseDetail {
         about: { importance, owner, address },
       };
     }),
+    writer,
   };
 }
 
@@ -528,6 +540,24 @@ export function createCasesHandlers(getDb: () => MockDb) {
       });
     }),
 
+    http.get('/api/cases/loose-alerts', ({ request }) => {
+      if (!mockSignedIn()) return unauthorized();
+      const query = looseAlertsQuerySchema.safeParse(queryObject(request));
+      if (!query.success) return validationProblem(query.error);
+      const about = query.data.about?.toLowerCase() ?? '';
+      const db = getDb();
+      const alerts = db.alerts
+        .filter(({ id, status }) => status !== 'closed' && !mockCaseOf(db, id))
+        .filter(({ host, entities: { hosts, users, ips } }) =>
+          [host ?? '', ...hosts, ...users, ...ips].some((name) =>
+            name.toLowerCase().includes(about),
+          ),
+        )
+        .toSorted(highestFirst)
+        .slice(0, MAX_NEAR_ALERTS);
+      return HttpResponse.json({ alerts });
+    }),
+
     http.get('/api/cases/:id', ({ params }) => {
       if (!mockSignedIn()) return unauthorized();
       const path = uuidParamsSchema.safeParse(params);
@@ -606,7 +636,11 @@ export function createCasesHandlers(getDb: () => MockDb) {
         request,
         { schema: caseCloseBodySchema, action: 'case.close', needs: 'open' },
         (found, { resolution, summary }, db) => {
-          const open = alertsOf(db, found).filter(({ status }) => status !== 'closed');
+          const its = alertsOf(db, found);
+          if (resolution === 'mistake' && its.length > 0) {
+            return caseConflict('has-alerts', 'it has alerts, so it ends as they do');
+          }
+          const open = its.filter(({ status }) => status !== 'closed');
           for (const alert of open) {
             Object.assign(alert, { status: 'closed', resolution, note: alert.note ?? summary });
           }
@@ -634,5 +668,44 @@ export function createCasesHandlers(getDb: () => MockDb) {
         },
       ),
     ),
+
+    http.get('/api/cases/:id/summary', ({ params, request }) => {
+      if (!mockSignedIn()) return unauthorized();
+      const query = caseSummaryQuerySchema.safeParse(queryObject(request));
+      if (!query.success) return validationProblem(query.error);
+      const found = casesOf(getDb()).find(({ id }) => id === params['id']);
+      if (found === undefined || writer === null) return notFound();
+      return HttpResponse.json(summaryDraft(found, writer, query.data.written === true));
+    }),
+
+    http.post('/api/cases/:id/summary', ({ params, request }) =>
+      change(
+        params,
+        request,
+        { schema: caseSummaryBodySchema, action: 'case.summary' },
+        (found, { written, sha256, lang }) => {
+          if (writer === null) return notFound();
+          if (sha256 !== summaryDraft(found, writer, written).sha256) {
+            return caseConflict('other-facts');
+          }
+          const { host, model } = writer;
+          const text = 'Somebody guessed a password and got in.\n\nThe password was changed.';
+          write(found, { kind: 'summary', text, lang, host, model });
+          return undefined;
+        },
+      ),
+    ),
   ];
+}
+
+/** Shorter than the real one, and another one when something was done in the case. */
+function summaryDraft(found: MockCase, by: SummaryWriter, written: boolean): CaseSummaryDraft {
+  const title = written ? `\nIts title: «${found.title}»` : '';
+  return {
+    writer: by,
+    instructions: 'You write the summary of a security case.',
+    facts: `CASE ${found.number}${title}\nPERSON-1 did ${found.entries.length} things on HOST-1.`,
+    labels: 2,
+    sha256: `${written ? '1' : '0'}${String(found.entries.length).padStart(63, '0')}`,
+  };
 }

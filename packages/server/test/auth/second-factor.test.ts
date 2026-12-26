@@ -194,9 +194,70 @@ describe('the second factor', () => {
     await turnOn(other.session);
     await login(other.username, codes[4]).expect(401);
 
-    const others = await post(session, 'recovery-codes', { password: TEST_PASSWORD }).expect(200);
-    await login(username, codes[5]).expect(401);
+    const again = { password: TEST_PASSWORD, code: codes[5] };
+    const others = await post(session, 'recovery-codes', again).expect(200);
+    await login(username, codes[6]).expect(401);
     await login(username, recoveryCodesSchema.parse(others.body).codes[0]).expect(200);
+  });
+
+  it('asks for a code of the one that there is, to give other codes or to go to another phone', async () => {
+    const { username, session } = await somebody();
+    const { secret, codes } = await turnOn(session, -1);
+    const password = TEST_PASSWORD;
+    // With the password alone, whoever knows it and finds a browser open would leave with a way
+    // around the second factor (S41-11).
+    for (const path of ['recovery-codes', 'second-factor/draft']) {
+      expect(reasonOf(await post(session, path, { password }).expect(403))).toBe('code-needed');
+      const wrong = { password, code: appCode(secret, 90) };
+      expect(reasonOf(await post(session, path, wrong).expect(403))).toBe('code-wrong');
+      const neither = { password: 'no', code: appCode(secret, 90) };
+      expect(reasonOf(await post(session, path, neither).expect(403))).toBe('password-wrong');
+    }
+    expect(
+      sessionInfoSchema.parse((await login(username, codes[0]).expect(200)).body),
+    ).toMatchObject({ recoveryCodes: 9 });
+
+    const others = await post(session, 'recovery-codes', { password, code: appCode(secret) });
+    const [first, second] = recoveryCodesSchema.parse(others.body).codes;
+    await login(username, codes[1]).expect(401);
+
+    // A recovery code is good for it too: it is what there is when the phone is gone.
+    const drafted = await post(session, 'second-factor/draft', { password, code: first });
+    const next = secondFactorDraftSchema.parse(drafted.body);
+    await post(session, 'second-factor', {
+      draft: next.draft,
+      code: appCode(next.secret, -1),
+    }).expect(200);
+    expect(reasonOf(await login(username, appCode(secret, 1)).expect(401))).toBe('code-wrong');
+    await login(username, appCode(next.secret)).expect(200);
+    await login(username, second).expect(401);
+    expect((await auditOf(username)).map((row) => row.action)).toEqual([
+      'auth.second_factor_on',
+      'auth.login_failed',
+      'auth.login_failed',
+      'auth.login_failed',
+      'auth.login_failed',
+      'auth.login',
+      'auth.recovery_codes',
+      'auth.login_failed',
+      'auth.second_factor_on',
+      'auth.login_failed',
+      'auth.login',
+      'auth.login_failed',
+    ]);
+  });
+
+  it('is not changed with a secret that was given before there was one', async () => {
+    const { username, session } = await somebody();
+    const password = TEST_PASSWORD;
+    const early = secondFactorDraftSchema.parse(
+      (await post(session, 'second-factor/draft', { password }).expect(200)).body,
+    );
+    const { secret } = await turnOn(session, -1);
+    // It was given for the password alone, which is not enough any more.
+    const body = { draft: early.draft, code: appCode(early.secret) };
+    expect(reasonOf(await post(session, 'second-factor', body).expect(400))).toBe('code-wrong');
+    await login(username, appCode(secret)).expect(200);
   });
 
   it('is on only once the app has the secret, and only for whoever asked', async () => {

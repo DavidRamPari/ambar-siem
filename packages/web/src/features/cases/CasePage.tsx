@@ -11,8 +11,15 @@ import {
   type CaseDetail,
   type EntityKind,
 } from '@centinela/shared';
-import { ChevronRight, FileText, FolderPlus, MessageSquarePlus, Pencil } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import {
+  ChevronRight,
+  FileText,
+  FolderPlus,
+  MessageSquarePlus,
+  Pencil,
+  Search,
+} from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { z } from 'zod';
@@ -37,6 +44,8 @@ import { caseReportPath } from '../reports/links';
 import { CaseRuns } from '../response/CaseRuns';
 import { CaseTasks } from '../response/CaseTasks';
 import { AlertPicker } from './AlertPicker';
+import { AskSummary } from './AskSummary';
+import { BringAlertsDrawer } from './BringAlertsDrawer';
 import { CaseTimeline } from './CaseTimeline';
 import { CaseWork } from './CaseWork';
 import { useAddToCase, useCase, useCaseActions } from './hooks';
@@ -213,9 +222,12 @@ function Body({ detail }: { detail: CaseDetail }) {
           push({ tone: 'error', title: t('cases.failed'), description: caseProblem(t, error) }),
       }),
     );
+  const more = working ? <MoreAlerts found={found} near={near} /> : null;
   return (
     <div className={COLUMNS}>
       <div className="flex min-w-0 flex-col gap-4">
+        {/* In a case without alerts this is what there is to do first. */}
+        {alerts.length === 0 ? more : null}
         <CaseRuns found={found} runs={runs} />
         <CaseTasks detail={detail} />
         <Panel title={t('cases.timeline.title')}>
@@ -225,12 +237,12 @@ function Body({ detail }: { detail: CaseDetail }) {
             usual={found.state === 'open' ? 'acknowledged' : 'closed'}
             onRemove={working ? takeOut : undefined}
           />
-          {can ? <CommentForm id={found.id} /> : null}
+          {can ? <CommentForm detail={detail} /> : null}
         </Panel>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         <CaseWork found={found} alerts={alerts} openTasks={openTasks} />
-        {working && near.length > 0 ? <Near id={found.id} near={near} /> : null}
+        {alerts.length > 0 ? more : null}
         <Took found={found} />
         {alerts.length > 0 ? <About alerts={alerts} /> : null}
       </div>
@@ -238,9 +250,9 @@ function Body({ detail }: { detail: CaseDetail }) {
   );
 }
 
-function CommentForm({ id }: { id: string }) {
+function CommentForm({ detail }: { detail: CaseDetail }) {
   const { t } = useTranslation();
-  const { comment } = useCaseActions(id);
+  const { comment } = useCaseActions(detail.case.id);
   const flight = useSingleFlight();
   const [text, setText] = useState('');
   function submit(event: FormEvent) {
@@ -264,21 +276,49 @@ function CommentForm({ id }: { id: string }) {
         onChange={(event) => setText(event.target.value)}
       />
       {comment.isError ? <FormError>{caseProblem(t, comment.error)}</FormError> : null}
-      <Button
-        type="submit"
-        icon={MessageSquarePlus}
-        className="w-fit"
-        loading={flight.busy}
-        disabled={text.trim() === ''}
-      >
-        {t('cases.comment.submit')}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="submit"
+          icon={MessageSquarePlus}
+          loading={flight.busy}
+          disabled={text.trim() === ''}
+        >
+          {t('cases.comment.submit')}
+        </Button>
+        <AskSummary detail={detail} />
+      </div>
     </form>
   );
 }
 
+/** What else could go with it (S54): what is near, and a way to look for any other alert. */
+function MoreAlerts({ found, near }: { found: Case; near: readonly Alert[] }) {
+  const { t } = useTranslation();
+  const [looking, setLooking] = useState(false);
+  const look = (
+    <Button icon={Search} className="w-fit" onClick={() => setLooking(true)}>
+      {t(near.length > 0 ? 'cases.bring.others' : 'cases.bring.look')}
+    </Button>
+  );
+  return (
+    <>
+      {near.length > 0 ? (
+        <Near id={found.id} near={near} look={look} />
+      ) : (
+        <Panel title={t(found.alerts === 0 ? 'cases.bring.empty' : 'cases.bring.more')}>
+          <p className="mb-3 text-muted">
+            {t(found.alerts === 0 ? 'cases.bring.emptyHint' : 'cases.bring.moreHint')}
+          </p>
+          {look}
+        </Panel>
+      )}
+      {looking ? <BringAlertsDrawer id={found.id} onClose={() => setLooking(false)} /> : null}
+    </>
+  );
+}
+
 /** Open alerts of no case about the same hosts, users or addresses. */
-function Near({ id, near }: { id: string; near: readonly Alert[] }) {
+function Near({ id, near, look }: { id: string; near: readonly Alert[]; look: ReactNode }) {
   const { t } = useTranslation();
   const add = useAddToCase();
   const flight = useSingleFlight();
@@ -295,19 +335,22 @@ function Near({ id, near }: { id: string; near: readonly Alert[] }) {
         label={t('cases.near.title')}
       />
       {add.isError ? <FormError>{caseProblem(t, add.error)}</FormError> : null}
-      <Button
-        icon={FolderPlus}
-        className="mt-3 w-fit"
-        loading={flight.busy}
-        disabled={ids.length === 0}
-        onClick={() =>
-          flight.run(() =>
-            add.mutateAsync({ id, alertIds: ids }, { onSuccess: () => setChosen(new Set()) }),
-          )
-        }
-      >
-        {ids.length === 0 ? t('cases.near.add') : t('cases.near.addSome', { count: ids.length })}
-      </Button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          icon={FolderPlus}
+          className="w-fit"
+          loading={flight.busy}
+          disabled={ids.length === 0}
+          onClick={() =>
+            flight.run(() =>
+              add.mutateAsync({ id, alertIds: ids }, { onSuccess: () => setChosen(new Set()) }),
+            )
+          }
+        >
+          {ids.length === 0 ? t('cases.near.add') : t('cases.near.addSome', { count: ids.length })}
+        </Button>
+        {look}
+      </div>
     </Panel>
   );
 }

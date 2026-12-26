@@ -198,6 +198,32 @@ describe('destinations API', () => {
     await request(app).post(`/api/destinations/${UNKNOWN}/test`).expect(404);
   });
 
+  it('is proven once something gets there, and has to be again somewhere else (S54)', async () => {
+    const { destination } = await add(webhook);
+    const { id } = destination;
+    expect(destination).toMatchObject({ proven: false, failingSince: null });
+    const now = async () => (await list()).find((one) => one.id === id);
+    const test = () => request(app).post(`/api/destinations/${id}/test`).expect(200);
+    status = 500;
+    await test();
+    // It does not say that it is on when the only thing that it was sent did not get there.
+    expect(await now()).toMatchObject({
+      proven: false,
+      failingSince: expect.any(String) as string,
+      error: { code: 'failing', status: 500 },
+    });
+    status = 200;
+    await test();
+    // A test is not a message: none has gone out yet.
+    const working = { proven: true, failingSince: null, error: null, lastSentAt: null };
+    expect(await now()).toMatchObject(working);
+    await patch(id, { kind: 'webhook', name: 'Other name' }).expect(200);
+    expect(await now()).toMatchObject(working);
+    const { credentials } = webhook;
+    await patch(id, { kind: 'webhook', credentials }).expect(200);
+    expect(await now()).toMatchObject({ proven: false, failingSince: null });
+  });
+
   it('begins with the next summary, and not with one whose time has passed', async () => {
     const today = () => new Date().toISOString().slice(0, 10);
     const lastOf = async (id: string) => {
@@ -272,6 +298,43 @@ describe('destinations API', () => {
     const again = await patch(id, { kind: 'webhook', credentials: { url } }).expect(200);
     expect(destinationCreatedSchema.parse(again.body).signingSecret).toMatch(/^whsec_/);
     await test();
+  });
+
+  it('does not take the password of one mail server to another', async () => {
+    const { destination } = await add(EACH.email);
+    const { id } = destination;
+    const test = () => request(app).post(`/api/destinations/${id}/test`).expect(200);
+    const heard = () => mails.map(({ settings, password }) => [settings.host, password]);
+    // Whoever has the session of an administrator never saw the password. With the name of a
+    // server of their own in the place of the other one, the next message would take it there.
+    const theirs = { ...email, host: 'smtp.evil.example' };
+    const moved = await patch(id, { kind: 'email', settings: theirs });
+    await test();
+    expect(heard()).toEqual([['smtp.example.org', SECRET]]);
+    expect(moved.status).toBe(400);
+    expect(reasonOf(moved)).toBe('credentials.password');
+    expect(moved.text).not.toContain(SECRET);
+    expect((await list())[0]).toMatchObject({ host: 'smtp.example.org', settings: email });
+
+    // What does not say who gets the password is changed without it.
+    const same = { ...email, host: 'SMTP.example.org', port: 465, security: 'tls' };
+    await patch(id, { kind: 'email', settings: { ...same, to: ['luis@example.org'] } }).expect(200);
+    await test();
+    expect(heard().at(-1)).toEqual(['SMTP.example.org', SECRET]);
+
+    // To another server, with a password that somebody wrote for it.
+    const password = 'the one of the other server';
+    await patch(id, { kind: 'email', settings: theirs, credentials: { password } }).expect(200);
+    await test();
+    expect(heard().at(-1)).toEqual(['smtp.evil.example', password]);
+    expect(heard().filter(([host]) => host === 'smtp.evil.example')).not.toContainEqual([
+      'smtp.evil.example',
+      SECRET,
+    ]);
+
+    // One that has no password has none to keep.
+    const open = await add({ ...EACH.email, name: 'No user', credentials: { password: '' } });
+    await patch(open.destination.id, { kind: 'email', settings: theirs }).expect(200);
   });
 
   it('forgets what waited for one that is turned off, and deletes it', async () => {

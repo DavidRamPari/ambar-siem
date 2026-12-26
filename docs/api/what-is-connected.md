@@ -34,6 +34,18 @@ Body: [HostPatchBody](#hostpatchbody).
 
 Answers `200`: [HostSummary](#hostsummary).
 
+### `DELETE /api/hosts/{name}`
+
+Take out one that was added and never sent anything, with its keys.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+
+Answers `204`, with nothing in it.
+
 ### `GET /api/connectors`
 
 The connectors, which read from a service by themselves.
@@ -405,7 +417,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -424,7 +437,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -443,7 +457,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -462,7 +477,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -481,7 +497,8 @@ It is one of these:
 | `host` | text | The host that gets the messages: all that is shown of an address that is a secret. |
 | `waiting` | number | What is still to be told, also what waits for the working hours. |
 | `lastSentAt` | time or `null` |  |
-| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message did. |
+| `proven` | `true` or `false` | Whether it took a message or a test since somebody wrote where it is and how to get in. |
+| `failingSince` | time or `null` | Since when nothing goes out, and why; null when the last message or test did. |
 | `error` | [DeliveryError](#deliveryerror) or `null` |  |
 | `nextAttemptAt` | time or `null` | When it is tried again. |
 | `createdAt` | time |  |
@@ -679,7 +696,7 @@ It is one of these:
 
 | Field | What it is | |
 | --- | --- | --- |
-| `host` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `host` | text (255 characters at most) | The name or the address of the mail server. Never the address where whoever hosts the machine answers, such as 169.254.169.254, however it is written. |
 | `port` | number from 1 to 65,535 |  |
 | `security` | `tls` or `starttls` | `tls` from the first byte (465), or `starttls`, which is asked for and not optional (587). |
 | `username` | text (254 characters at most) | Empty for a server that does not ask who sends. |
@@ -690,7 +707,7 @@ It is one of these:
 
 | Field | What it is | |
 | --- | --- | --- |
-| `host` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `host` | text (255 characters at most) | The name or the address of the mail server. Never the address where whoever hosts the machine answers, such as 169.254.169.254, however it is written. |
 | `port` | number from 1 to 65,535 |  |
 | `security` | `tls` or `starttls` | `tls` from the first byte (465), or `starttls`, which is asked for and not optional (587). |
 | `username` | text (254 characters at most) | Empty for a server that does not ask who sends. |
@@ -706,6 +723,7 @@ It is one of these:
 | `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` (4 at most) |  |
 | `channels` (optional) | list of `security`, `system`, `powershell`, `defender` or `sysmon` (5 at most) | For Windows: the channels to read. |
 | `serverUrl` | text (2,048 characters at most) | Where Fluent Bit sends: Ámbar's address as the host reaches it. |
+| `again` (optional) | `true` | The keys that were made for this host before and that it never used are not valid any more. |
 
 ### HostCreated
 

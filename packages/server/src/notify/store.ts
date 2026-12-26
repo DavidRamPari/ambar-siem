@@ -8,6 +8,7 @@ import {
   deliveryErrorSchema,
   destinationSchema,
   type DeliveryError,
+  type DeliveryErrorCode,
   type Destination,
   type DestinationKind,
   type DestinationRules,
@@ -43,6 +44,7 @@ interface DestinationRow {
   enabled: boolean;
   summary_day: string | null;
   last_sent_at: Date | null;
+  worked_at: Date | null;
   failing_since: Date | null;
   failures: number;
   error_code: string | null;
@@ -55,7 +57,8 @@ interface DestinationRow {
 }
 
 const COLUMNS = `d.id, d.kind, d.name, d.settings, d.credentials, d.host, d.language, d.rules,
-  d.dashboard_url, d.enabled, d.summary_day::text, d.last_sent_at, d.failing_since, d.failures,
+  d.dashboard_url, d.enabled, d.summary_day::text, d.last_sent_at, d.worked_at,
+  d.failing_since, d.failures,
   d.error_code, d.error_status, d.error_at, d.next_attempt_at, d.created_at, d.updated_at,
   (SELECT count(*) FROM notices n
     WHERE n.tenant_id = d.tenant_id AND n.destination_id = d.id)
@@ -90,6 +93,7 @@ function fromRow(row: DestinationRow): StoredDestination | undefined {
     enabled: row.enabled,
     waiting: toCount(row.waiting),
     lastSentAt: row.last_sent_at?.toISOString() ?? null,
+    proven: row.worked_at !== null,
     failingSince: row.failing_since?.toISOString() ?? null,
     error: errorOf(row),
     nextAttemptAt: row.next_attempt_at?.toISOString() ?? null,
@@ -193,20 +197,21 @@ export async function insertDestination(
 
 /**
  * Writes a destination again. It is tried at once, with whatever failed before forgotten: what
- * somebody corrected should not wait for the mistakes of before.
+ * somebody corrected should not wait for the mistakes of before. With another address, or other
+ * credentials, that it worked before says nothing.
  */
 export async function updateDestination(
   db: Queryable,
   id: string,
   written: WrittenDestination,
-  now: Date,
+  { now, moved }: { now: Date; moved: boolean },
 ): Promise<void> {
   await db.query(
     `UPDATE destinations
         SET name = $3, settings = $4, credentials = $5, host = $6, language = $7, rules = $8,
             dashboard_url = $9, enabled = $10, updated_at = $11, failures = 0,
             failing_since = NULL, error_code = NULL, error_status = NULL, error_at = NULL,
-            next_attempt_at = NULL
+            next_attempt_at = NULL, worked_at = CASE WHEN $12 THEN NULL ELSE worked_at END
       WHERE tenant_id = $1 AND id = $2`,
     [
       DEFAULT_TENANT_ID,
@@ -220,6 +225,7 @@ export async function updateDestination(
       written.dashboardUrl,
       written.enabled,
       now,
+      moved,
     ],
   );
 }
@@ -244,14 +250,26 @@ export async function deleteDestination(db: Queryable, id: string): Promise<bool
   return rowCount === 1;
 }
 
-/** Since when each destination that is on tells nothing because it cannot. */
-export async function failingDestinations(
-  db: Queryable,
-): Promise<{ id: string; name: string; since: Date }[]> {
-  const { rows } = await db.query<{ id: string; name: string; since: Date }>(
-    `SELECT id, name, failing_since AS since FROM destinations
+export interface FailingDestination {
+  id: string;
+  name: string;
+  /** Since when it tells nothing because it cannot. */
+  since: Date;
+  /** Whether it passes by itself, as a service that is busy does; a wrong password does not. */
+  passing: boolean;
+}
+
+/** What can be over the next time that it is tried, in a destination that worked before. */
+const PASSING: readonly DeliveryErrorCode[] = ['unreachable', 'busy', 'failing'];
+
+/** The destinations that are on and tell nothing. */
+export async function failingDestinations(db: Queryable): Promise<FailingDestination[]> {
+  const { rows } = await db.query<FailingDestination>(
+    `SELECT id, name, failing_since AS since,
+            worked_at IS NOT NULL AND error_code = ANY($2::text[]) AS passing
+       FROM destinations
       WHERE tenant_id = $1 AND enabled AND failing_since IS NOT NULL ORDER BY id`,
-    [DEFAULT_TENANT_ID],
+    [DEFAULT_TENANT_ID, PASSING],
   );
   return rows;
 }
@@ -396,12 +414,36 @@ export async function lastMessages(
 }
 
 /** Nobody tries this destination before `until`. */
-export async function holdUntil(db: Queryable, id: string, until: Date | null): Promise<void> {
+export async function holdUntil(db: Queryable, id: string, until: Date): Promise<void> {
   await db.query('UPDATE destinations SET next_attempt_at = $3 WHERE tenant_id = $1 AND id = $2', [
     DEFAULT_TENANT_ID,
     id,
     until,
   ]);
+}
+
+/**
+ * What a test found (S54): that it works, and then what waits for the next attempt does not have
+ * to, or that it does not. It is not a message, so it does not count as the last one that went out.
+ */
+export async function noteTest(
+  db: Queryable,
+  id: string,
+  failure: DeliveryFailure | null,
+  at: Date,
+): Promise<void> {
+  await db.query(
+    failure === null
+      ? `UPDATE destinations
+            SET worked_at = $3, next_attempt_at = NULL, failures = 0, failing_since = NULL,
+                error_code = NULL, error_status = NULL, error_at = NULL
+          WHERE tenant_id = $1 AND id = $2`
+      : `UPDATE destinations
+            SET failing_since = COALESCE(failing_since, $3), error_code = $4, error_status = $5,
+                error_at = $3
+          WHERE tenant_id = $1 AND id = $2`,
+    [DEFAULT_TENANT_ID, id, at, ...(failure === null ? [] : [failure.code, failure.status])],
+  );
 }
 
 export async function noteSent(
@@ -417,8 +459,8 @@ export async function noteSent(
   ]);
   await client.query(
     `UPDATE destinations
-        SET last_sent_at = $3, next_attempt_at = $4, failures = 0, failing_since = NULL,
-            error_code = NULL, error_status = NULL, error_at = NULL
+        SET last_sent_at = $3, worked_at = $3, next_attempt_at = $4, failures = 0,
+            failing_since = NULL, error_code = NULL, error_status = NULL, error_at = NULL
       WHERE tenant_id = $1 AND id = $2`,
     [DEFAULT_TENANT_ID, destinationId, at, nextAttemptAt],
   );

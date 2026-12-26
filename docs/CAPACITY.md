@@ -9,6 +9,7 @@ What a month of events costs in disk, how fast Ámbar takes them in and how long
 | [Each value once](#each-value-once-s19b) (S19b) | 1.19 GB | 37 GB | 0.51 s |
 | [Searching events](#searching-events-s20) (S20) | 1.23 GB | 38 GB | 0.46 s |
 | [Smaller events](#smaller-events-s20b) (S20b) | 0.95 GB | 29 GB | 0.44 s |
+| [Days counted once](#days-counted-once-s53) (S53) | 0.95 GB | 29 GB | 0.08 s |
 
 The second column is worked out from the first. The rows are loads of the same thirty days on the same day, so the first differs a little from the tables of S18 below.
 
@@ -18,7 +19,7 @@ The second column is worked out from the first. The rows are loads of the same t
 
 - **Disk.** A million events take 0.95 GB once their day has ended, three quarters of it rows and one quarter indexes. The day in course takes a tenth more.
 - **Ingest.** Between 8,000 and 8,600 events per second with everything included, as fast with two million events stored as with none. Seven tenths of that time go to storing them, and most of it to writing down their words.
-- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs, and under a tenth of a second in [ninety days of 35 hosts](#ninety-days-of-35-hosts-s18) that do not fit in memory. A part of a word, which no index helps, takes half a second for each day. The Overview and Hosts take longer because they count every event of their range: 0.44 s for 30 days of seven hosts.
+- **Searches.** Looking for a word, a value, an address or a program in thirty days takes under 25 ms, the median of five runs, and under a tenth of a second in [ninety days of 35 hosts](#ninety-days-of-35-hosts-s18) that do not fit in memory. A part of a word, which no index helps, takes half a second for each day. The Overview of 30 days of seven hosts takes 0.08 s, because the days that ended are counted once.
 - **Archive.** With one, the days that leave the database take a tenth of that in files. A day of 35 hosts comes back in 40 seconds.
 - **The disk runs out long before the speed.** An organization of 35 hosts like the demo's writes about 345,000 events a day, four a second, and the server takes that whole day in under a minute.
 
@@ -554,11 +555,62 @@ Everything that the dashboard asks for, over the 80 days that were left:
 - **What has to read many events takes seconds.** A part of a word reads its day, 345,000 events. Counting thirty days of something that nearly every event says reads ten million, which are 10 GB, from the disk. The Overview of thirty days counts them too, by their indexes.
 - **PostgreSQL needs more shared memory than Docker gives,** or the Overview of thirty days fails ([S18-06](decisions/S18.md#s18-06--ninety-days-of-35-hosts-on-a-laptop-2026-12-24-s18)).
 
+## Many hosts at once (S48)
+
+Everywhere else in this document one program sends the events as fast as it can. An organization is something else: many machines that send a little each, all day long. `npm run soak` does that ([decisions/S48.md](decisions/S48.md)). Every host has its own token and sends what the demo's generator writes for it when the hour of each line comes, every five seconds, as Fluent Bit does with the configuration that Ámbar writes.
+
+### A thousand hosts for a quarter of an hour
+
+994 of them, twenty-eight times what Ámbar was made for, on the two cores of the other tables, where PostgreSQL and the program that sends were too. In the middle the server was stopped for a minute, as in an upgrade.
+
+| | |
+| --- | ---: |
+| Time | 18 minutes |
+| Events sent, and events stored | 142,372 and 142,372 |
+| Requests that brought them | 38,849 |
+| A request: median, 95 %, the longest | 6.9 ms, 40 ms, 1.06 s |
+| Part of the time that the server was working | 11 to 14 % |
+| Told to wait | 40 before the stop, 2,920 after it |
+| Memory of the server: at the start, the most | 242 MB, 395 MB |
+| The longest that an event waited for the rules | 12 s, ten of them for those of slower machines |
+
+When the server came back everybody sent at once what they had kept. It takes 16 requests at the same time and tells the others to come back in five seconds, so in less than two minutes everything was as before. No attack of the generator begins and ends in those minutes, so the rules had nothing to find.
+
+### What machine to ask for
+
+A request costs 2.9 ms of processor, 1.65 in the server and 1.25 in PostgreSQL, and each line after the first in it 0.09 ms more. In the demo's company each host sends one every 28 seconds, with three lines. In its busiest minute there are five times as many.
+
+| Hosts | Events a day | Requests a second | Of one core, in the busiest minute | Disk for 90 days |
+| ---: | ---: | ---: | ---: | ---: |
+| 35 | 345,000 | 1.3 | 2 % | 30 GB |
+| 100 | 980,000 | 3.6 | 6 % | 85 GB |
+| 350 | 3.4 million | 13 | 21 % | 300 GB |
+| 1,000 | 9.8 million | 36 | 60 % | 840 GB |
+
+The disk of 35 hosts was [measured](#ninety-days-of-35-hosts-s18), and the rest is worked out from the numbers above. Two of every seven hosts are busy web servers here. With others the number to look at is the one of events a day: the home lab, which is two machines, wrote 38,000 on two days and 323,000 on another ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)).
+
+- **Up to a hundred hosts, 2 cores, 4 GB of memory and an SSD.** Ninety days of 35 hosts were searched with less than that.
+- **For more, 4 cores and 8 GB, and 16 GB for a thousand.** It is not for those who send, who fit in one core. It is for whoever searches: what they ask about most is the last day, which with a thousand hosts is 9 GB, and what is in memory answers at once.
+- **What takes long is to count what a search finds in a month.** The chart over `outcome:success` for thirty days, which nearly every event says, took 12 seconds with 35 hosts. The Overview adds up [days that are counted already](#days-counted-once-s53). The other pages, and a search for anything that an index knows, take the same with many hosts as with few.
+- **One server is enough**, and one process of it.
+
+## Days counted once (S53)
+
+A day that ended does not change, so what the Overview says of it is counted once, two hours after it ends ([ARCHITECTURE.md](ARCHITECTURE.md#823-what-the-events-of-a-day-add-up-to-s53-migration-032) §8.23). It reads only the events of today and of the part of the first day that is in its range. The same thirty days of seven hosts, 2,074,697 events, with the counts and without them, the median of seven times:
+
+| Overview | Reading the events | With the days counted |
+| --- | ---: | ---: |
+| Last 24 hours | 29 ms | 30 ms |
+| Last 7 days | 131 ms | 40 ms |
+| Last 30 days | 450 ms | 83 ms |
+
+Counting a day of 69,000 events takes 44 ms. The counts of the thirty take 7 MB, a three-hundredth of the events, and nearly all of it is the list of their 85,000 addresses. With 35 hosts there are five times as many, so the four seconds of the [laptop](#ninety-days-of-35-hosts-s18) should be less than one. That was not measured again there.
+
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
 - **Disk.** Under 1 GB per million events, indexes included. It was 1.66 GB when this was written and is 0.95 since S20b.
-- **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. On a laptop with 3 GB of memory for them, every page of events and everything about the last 24 hours and the last 7 days is, but for a part of a word (2.5 s). What counts thirty days is not: 1.3 s for the chart, 4 for the Overview and 12.5 for the chart of what nearly every event says. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is met for all that an index knows.
+- **Searches.** Everything in the tables above in under a second with those 90 days stored, except the Overview of 30 days, in under two. On a laptop with 3 GB of memory for them, every page of events and everything about the last 24 hours and the last 7 days is, but for a part of a word (2.5 s). What counts thirty days was not: 1.3 s for the chart of the events, 4 for the Overview, which [adds up counted days](#days-counted-once-s53) since S53, and 12.5 for the chart of what nearly every event says. The figure in the [roadmap](ROADMAP.md#phase-2--storage-and-search-at-scale-03), 24 hours in under two seconds, is met for all that an index knows.
 - **Retention.** A day removed in under a second while events keep arriving, and its disk given back. Met by S19.
 - **Ingest.** It was to be no slower than in S18, and it is not: side by side, the server takes in an eighth fewer events a second than before the search language. It is two thousand times what 35 hosts write, so an event found by anything it says is worth more (S20b-05).
 
@@ -566,6 +618,7 @@ Everything that the dashboard asks for, over the 80 days that were left:
 
 - **100 million events.** They ask for 100 GB of disk. The command needs only `--days` and `--sites`.
 - **A disk that spins.** Where the events do not fit in memory, they come from an SSD.
+- **A whole day of many hosts.** The longest was 107 minutes with 70, twelve times as fast, until the machine was turned off: 619,000 events, with the memory of the server between 211 and 300 MB from the first minute to the last. `npm run soak -- --hours 24` needs a machine that is only for that.
 - **Several people at once in the rest of the dashboard.** Searches were measured while events arrive; the Overview and Hosts were not.
 - **A real organization.** The lab's own installation can be measured with `--reuse` on a copy of its database.
 
@@ -577,3 +630,11 @@ npm run capacity -- --database-url postgres://centinela:centinela@localhost:5432
 ```
 
 Thirty days of one site take about six minutes to load and need 5 GB free. A database from before migration 010 can be measured with `--reuse` after it migrates. `--sites 5` gives the 35 hosts. `--reuse` measures the same events again without loading any, for example after changing an index. The database is only for this: drop it afterwards.
+
+Many hosts at once are sent to a server that is running and is only for this, since its events stay:
+
+```bash
+AMBAR_USER=admin AMBAR_PASSWORD=… npm run soak -- --url http://localhost:3000 --hours 1
+```
+
+`--sites 142` are 994 hosts, and `--speed 12` twelve hours of logs in one. At the end it says whether every line is stored and whether every attack has its alerts.

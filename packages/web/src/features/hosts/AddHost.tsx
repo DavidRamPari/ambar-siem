@@ -23,7 +23,7 @@ import {
   type WindowsChannel,
 } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { Download, LockKeyhole, Plus } from 'lucide-react';
+import { CircleCheck, Download, LockKeyhole, Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
@@ -35,8 +35,8 @@ import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
 import { ErrorState } from '../../components/ui/States';
 import { useSingleFlight } from '../../lib/single-flight';
 import { downloadText } from '../../lib/download';
-import { acceptableServerUrl, hostNameCommand, withSource } from './form';
-import { useCreateHost } from './hooks';
+import { acceptableServerUrl, hostNameCommand, onlyHere, withSource } from './form';
+import { useCreateHost, useHosts } from './hooks';
 
 type Invalid = 'name' | 'sources' | 'serverUrl';
 
@@ -44,6 +44,15 @@ type Invalid = 'name' | 'sources' | 'serverUrl';
 function defaultServerUrl(): string {
   return typeof window === 'undefined' ? '' : window.location.origin;
 }
+
+/**
+ * Nearly any Linux of today has the journal, and many write no auth.log; it brings the same and
+ * more. So it goes first and is chosen, and whoever has a machine without systemd changes it (S54).
+ */
+const LINUX_SOURCES: SourceType[] = ['journald'];
+const OFFERED = [...SHIPPER_SOURCES.linux].sort(
+  (a, b) => Number(b === 'journald') - Number(a === 'journald'),
+);
 
 const STEPS = ['describe', 'install'] as const;
 
@@ -73,7 +82,14 @@ function Steps({ current }: { current: 0 | 1 }) {
 }
 
 /** The add-host assistant: the form, then the one-time configuration and how to install it. */
-export function AddHostDrawer({ onClose }: { onClose: () => void }) {
+export function AddHostDrawer({
+  again,
+  onClose,
+}: {
+  /** One that was added and has not sent anything: its key is made again, and not the host (S54). */
+  again?: string | undefined;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [created, setCreated] = useState<{ result: HostCreated; system: ShipperSystem } | null>(
     null,
@@ -83,7 +99,7 @@ export function AddHostDrawer({ onClose }: { onClose: () => void }) {
     <Drawer
       narrow
       eyebrow={t('hosts.add.stepOf', { step: step + 1, total: STEPS.length })}
-      title={t('hosts.add.title')}
+      title={again === undefined ? t('hosts.add.title') : t('hosts.again.title', { host: again })}
       head={<Steps current={step} />}
       onClose={onClose}
     >
@@ -91,6 +107,7 @@ export function AddHostDrawer({ onClose }: { onClose: () => void }) {
         <HostReady created={created.result} system={created.system} onDone={onClose} />
       ) : (
         <AddHostForm
+          again={again}
           onCancel={onClose}
           onCreated={(result, system) => setCreated({ result, system })}
         />
@@ -100,18 +117,20 @@ export function AddHostDrawer({ onClose }: { onClose: () => void }) {
 }
 
 function AddHostForm({
+  again,
   onCancel,
   onCreated,
 }: {
+  again: string | undefined;
   onCancel: () => void;
   onCreated: (created: HostCreated, system: ShipperSystem) => void;
 }) {
   const { t } = useTranslation();
   const create = useCreateHost();
   const flight = useSingleFlight();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(again ?? '');
   const [system, setSystem] = useState<ShipperSystem>('linux');
-  const [sources, setSources] = useState<SourceType[]>(['linux_auth']);
+  const [sources, setSources] = useState<SourceType[]>(LINUX_SOURCES);
   const [channels, setChannels] = useState<WindowsChannel[]>([...BUILT_IN_WINDOWS_CHANNELS]);
   const [serverUrl, setServerUrl] = useState(defaultServerUrl);
   const [invalid, setInvalid] = useState<Invalid | null>(null);
@@ -119,7 +138,7 @@ function AddHostForm({
 
   function chooseSystem(next: ShipperSystem) {
     setSystem(next);
-    setSources(next === 'windows' ? ['windows_event'] : ['linux_auth']);
+    setSources(next === 'windows' ? ['windows_event'] : LINUX_SOURCES);
   }
 
   function toggle<T extends string>(list: T[], value: T, checked: boolean): T[] {
@@ -134,6 +153,8 @@ function AddHostForm({
       sources,
       ...(system === 'windows' ? { channels } : {}),
       serverUrl,
+      // With another name it is another host, and the key of the one before is not touched.
+      ...(name === again ? { again: true } : {}),
     });
     if (!body.success) {
       const path = body.error.issues[0]?.path[0];
@@ -159,7 +180,9 @@ function AddHostForm({
   const serverError = create.error;
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-      <p className="text-small text-muted">{t('hosts.add.description')}</p>
+      <p className="text-small text-muted">
+        {t(again === undefined ? 'hosts.add.description' : 'hosts.again.description')}
+      </p>
       <Segmented
         label={t('hosts.add.system')}
         options={(['linux', 'windows'] as const).map((value) => ({
@@ -175,10 +198,14 @@ function AddHostForm({
         <fieldset className="flex flex-col gap-2" aria-describedby={sourcesHintId}>
           <legend className="mb-1 font-semibold text-fg">{t('hosts.add.sources')}</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {SHIPPER_SOURCES.linux.map((source) => (
+            {OFFERED.map((source) => (
               <Checkbox
                 key={source}
-                label={t(`sources.${source}`)}
+                label={
+                  source === 'journald'
+                    ? t('hosts.add.recommended', { source: t(`sources.${source}`) })
+                    : t(`sources.${source}`)
+                }
                 checked={sources.includes(source)}
                 onChange={(event) => setSources(withSource(sources, source, event.target.checked))}
               />
@@ -225,7 +252,11 @@ function AddHostForm({
       </div>
       <TextField
         label={t('hosts.add.serverUrl')}
-        hint={t('hosts.add.serverUrlHint')}
+        hint={
+          onlyHere(serverUrl)
+            ? t('hosts.add.onlyHere', { host: name.trim() || t('hosts.add.thisHost') })
+            : t('hosts.add.serverUrlHint')
+        }
         value={serverUrl}
         onChange={(event) => setServerUrl(event.target.value)}
         maxLength={2048}
@@ -348,8 +379,8 @@ function HostReady({
             {t('hosts.ready.warning')}
           </p>
         </Step>
-        <Step letter="c" title={t('hosts.ready.folder')}>
-          <CodeBlock text={commands.folder} className="bg-code! text-caption!" />
+        <Step letter="c" title={t('hosts.ready.place')}>
+          <Commands text={commands.place} />
         </Step>
         {authority === null ? null : (
           <Step letter="d" title={t('hosts.ready.authorityTitle')}>
@@ -364,31 +395,75 @@ function HostReady({
             >
               {t('hosts.ready.downloadAuthority', { file: authority.filename })}
             </Button>
-            <CodeBlock text={commands.authority} className="bg-code! text-caption!" />
+            <Commands text={commands.authority} />
           </Step>
         )}
-        <Step letter={authority === null ? 'd' : 'e'} title={t('hosts.ready.protect')}>
-          <CodeBlock text={commands.protect} className="bg-code! text-caption!" />
+        <Step letter={authority === null ? 'd' : 'e'} title={t('hosts.ready.check')}>
+          <Commands text={commands.check} />
         </Step>
-        <Step letter={authority === null ? 'e' : 'f'} title={t('hosts.ready.check')}>
-          <CodeBlock
-            text={`${commands.check}\n${commands.run}`}
-            className="bg-code! text-caption!"
-          />
-          <p className="text-small text-muted">
-            {system === 'windows' ? t('hosts.ready.runWindows') : t('hosts.ready.runLinux')}
-          </p>
+        <Step letter={authority === null ? 'e' : 'f'} title={t('hosts.ready.service')}>
+          <Commands text={commands.service} />
         </Step>
       </ol>
-      <div className="flex flex-col gap-1 rounded-control border border-dashed border-line-strong px-3 py-2.5 text-small text-muted">
-        <p>{t('hosts.ready.arrive')}</p>
-        <p>{t('hosts.ready.arriveRefused')}</p>
-      </div>
+      <Arrival host={host} />
       <DrawerFooter>
         <div className="flex justify-end">
           <Button onClick={onDone}>{t('hosts.ready.done')}</Button>
         </div>
       </DrawerFooter>
     </div>
+  );
+}
+
+/** What is typed on the host, with a button to take it there. */
+function Commands({ text }: { text: string }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <CodeBlock text={text} className="bg-code! text-caption!" />
+      <CopyTextButton size="sm" value={text} label={t('hosts.ready.copyCommands')} />
+    </>
+  );
+}
+
+/** How often it is asked whether the host has arrived, while somebody waits for it. */
+const ARRIVAL_MS = 5_000;
+
+/** Whether its first events are here, which this says by itself (S54). */
+function Arrival({ host }: { host: string }) {
+  const { t } = useTranslation();
+  const seen = useHosts(ARRIVAL_MS).data?.items.find(
+    ({ name }) => name.toLowerCase() === host.toLowerCase(),
+  );
+  const arrived = seen !== undefined && seen.eventsLast24h > 0;
+  const refused = !arrived && (seen?.linesRejected ?? 0) > 0;
+  return (
+    <p
+      role="status"
+      className={clsx(
+        'flex items-start gap-2 rounded-control border px-3 py-2.5 text-small',
+        arrived
+          ? 'border-line bg-hover font-bold text-fg'
+          : refused
+            ? 'border-line bg-hover text-fg'
+            : 'border-dashed border-line-strong text-muted',
+      )}
+    >
+      {arrived ? (
+        <CircleCheck
+          aria-hidden="true"
+          strokeWidth={2}
+          className="mt-0.5 size-4 shrink-0 text-ok"
+        />
+      ) : null}
+      {t(
+        arrived
+          ? 'hosts.ready.arrived'
+          : refused
+            ? 'hosts.ready.arriveRefused'
+            : 'hosts.ready.arrive',
+        { host },
+      )}
+    </p>
   );
 }

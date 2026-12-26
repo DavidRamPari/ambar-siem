@@ -20,7 +20,7 @@ function fixtures(): [Alert, Alert] {
 }
 
 describe('optimistic status changes', () => {
-  it('sets a resolution only when closing', () => {
+  it('has a resolution while somebody works on it and when it is closed, and none when it is new', () => {
     const [open, closed] = fixtures();
     expect(withStatus(open, { status: 'closed', resolution: 'true_positive' })).toMatchObject({
       status: 'closed',
@@ -30,9 +30,11 @@ describe('optimistic status changes', () => {
       status: 'new',
       resolution: null,
     });
-    expect(withStatus(open, { status: 'acknowledged', resolution: 'benign' }).resolution).toBe(
-      null,
-    );
+    const said = withStatus(open, { status: 'acknowledged', resolution: 'benign' });
+    expect(said.resolution).toBe('benign');
+    // Who does not speak of it does not take it away.
+    expect(withStatus(said, { status: 'acknowledged' }).resolution).toBe('benign');
+    expect(withStatus(said, { status: 'acknowledged', resolution: null }).resolution).toBe(null);
   });
 
   it('patches only the listed alerts, in a single page or in every page of a list', () => {

@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Pencil,
   RotateCcw,
+  Sparkles,
   ThumbsUp,
   X,
   Zap,
@@ -30,6 +31,7 @@ import { useFormat } from '../../lib/format';
 import { didText } from './did';
 import { AlertLine, MARKED } from './parts';
 import { inOrder, rowsOf } from './steps';
+import { useTitles } from '../rules/titles';
 
 export function CaseTimeline({
   alerts,
@@ -114,6 +116,7 @@ function AlertStep({
   onRemove?: ((alert: Alert) => void) | undefined;
 }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   return (
     <div className="flex items-start justify-between gap-3">
       <AlertLine
@@ -123,7 +126,7 @@ function AlertStep({
       {onRemove ? (
         <button
           type="button"
-          aria-label={t('cases.timeline.remove', { title: alert.ruleTitle })}
+          aria-label={t('cases.timeline.remove', { title: titles.ofAlert(alert) })}
           title={t('cases.timeline.removeShort')}
           onClick={() => onRemove(alert)}
           className="-my-1 grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-100 hover:bg-hover hover:text-fg active:bg-pressed"
@@ -227,6 +230,14 @@ function EntryStep({ entry }: { entry: CaseEntry }) {
             CircleX,
             action.error === null ? null : <p className="text-muted">{t('cases.runs.byHand')}</p>,
           );
+    case 'summary':
+      return line(
+        Sparkles,
+        <>
+          {said(action.text)}
+          <p className="mt-1.5 text-small text-muted">{t('cases.summary.check')}</p>
+        </>,
+      );
     case 'title':
     case undefined:
       return line(Pencil);

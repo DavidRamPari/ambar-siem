@@ -151,6 +151,17 @@ newest_copy() {
   { find "$1/copies" -mindepth 1 -maxdepth 1 -type d -name '2*Z' 2>/dev/null || true; } | sort | tail -n 1 | sed 's#.*/##'
 }
 
+# readable_copy <folder>: the name of its last good copy that this version of Ámbar can read, or
+# nothing. The copies that a newer version took have changes of the database that this one lacks.
+readable_copy() {
+  local name
+  while read -r name; do
+    [ -f "$HERE/../packages/server/migrations/$(cat "$1/copies/$name/migration" 2>/dev/null).sql" ] || continue
+    printf '%s' "$name"
+    return
+  done < <({ find "$1/copies" -mindepth 1 -maxdepth 1 -type d -name '2*Z' 2>/dev/null || true; } | sort -r | sed 's#.*/##')
+}
+
 # When a copy was taken, from its name: 2026-12-25 08:00 UTC.
 date_of() { printf '%s-%s-%s %s:%s UTC' "${1:0:4}" "${1:4:2}" "${1:6:2}" "${1:9:2}" "${1:11:2}"; }
 
@@ -308,6 +319,9 @@ install_ambar() {
       [ -z "$authority_file" ] || has_in 'BEGIN CERTIFICATE' "$authority_file" || fail \
         "--authority-file has to be a certificate in PEM that can be read." \
         "--authority-file tiene que ser un certificado en PEM que se pueda leer."
+      is_root_of_containers || fail \
+        "The key of the certificate is left to root, who reads it in the proxy: run it with sudo." \
+        "La llave del certificado se le deja a root, que es quien la lee en el proxy: ejecútalo con sudo."
       ;;
     *) fail "--certificate is public, own-authority or files." "--certificate es public, own-authority o files." ;;
   esac
@@ -429,28 +443,71 @@ TEXT
 }
 
 start_ambar() {
+  local has
+  own_certificate
+  has=$(stored_migration) || exit 1
+  # A version of before cannot read a database that a newer one changed, and would start on it
+  # without a word: it only looks for changes that it has and the database does not.
+  if [ -n "$has" ] && [ ! -f "$HERE/../packages/server/migrations/$has.sql" ]; then
+    fail \
+      "The database was changed by a newer version of Ámbar than the one in this folder (its last change is $has), and this one cannot read it. Nothing was touched. To go on with the newer one: git pull. To go back to this one, bring back the copy of before that change: ./deploy/ambar restore" \
+      "La base de datos la cambió una versión de Ámbar más nueva que la de esta carpeta (su último cambio es $has), y esta no puede leerla. No se tocó nada. Para seguir con la más nueva: git pull. Para volver a esta, trae la copia de antes de ese cambio: ./deploy/ambar restore"
+  fi
   compose build --pull || fail \
     "It could not be built; the reason is above. When it is solved: ./deploy/ambar apply" \
     "No se pudo construir; el motivo está arriba. Cuando esté resuelto: ./deploy/ambar apply"
-  copy_before_change
+  # And a newer one cannot be undone, so there is a copy to go back with.
+  if [ -n "$has" ] && [ "$has" != "$(last_migration)" ] && [ -z "${WITHOUT_COPY:-}" ]; then
+    title "This version changes the database, so a copy goes first." \
+      "Esta versión cambia la base de datos, así que antes va una copia."
+    take_copy || fail \
+      "Without a good copy there is no way back. When it is solved: ./deploy/ambar apply. To go on without one: ./deploy/ambar apply --without-copy" \
+      "Sin una copia buena no hay vuelta atrás. Cuando esté resuelto: ./deploy/ambar apply. Para seguir sin ella: ./deploy/ambar apply --without-copy"
+  fi
   compose up --detach --wait --wait-timeout 3600 --remove-orphans || fail \
     "It did not start: ./deploy/ambar check says what is missing. When it is solved: ./deploy/ambar apply" \
     "No arrancó: ./deploy/ambar check dice qué falta. Cuando esté resuelto: ./deploy/ambar apply"
   [ "$(setting CERTIFICATE)" != own-authority ] || copy_authority
 }
 
-# A version of before cannot read a database that a newer one changed, so there is a copy to go
-# back with.
-copy_before_change() {
-  local has
-  has=$(compose exec -T postgres psql -U ambar -d ambar -Atc \
-    "SELECT name FROM pgmigrations ORDER BY run_on DESC, id DESC LIMIT 1" 2>/dev/null) || return 0
-  [ -n "$has" ] && [ "$has" != "$(last_migration)" ] && [ -z "${WITHOUT_COPY:-}" ] || return 0
-  title "This version changes the database, so a copy goes first." \
-    "Esta versión cambia la base de datos, así que antes va una copia."
-  take_copy || fail \
-    "Without a good copy there is no way back. When it is solved: ./deploy/ambar apply. To go on without one: ./deploy/ambar apply --without-copy" \
-    "Sin una copia buena no hay vuelta atrás. Cuando esté resuelto: ./deploy/ambar apply. Para seguir sin ella: ./deploy/ambar apply --without-copy"
+# Whether who runs this is who the root of a container is: root, or anybody where Docker runs
+# without root.
+is_root_of_containers() {
+  [ "$(id -u)" = 0 ] && return
+  case "$(docker info --format '{{.SecurityOptions}}' 2>/dev/null)" in *rootless*) return 0 ;; esac
+  return 1
+}
+
+# The proxy reads the key of a certificate of the organization as the root of its container, and
+# has no capability to read what is of somebody else: with one, whoever got into it could read
+# every file of this machine. So the folder is of root, also when it was not root who put it there.
+own_certificate() {
+  local owners
+  [ "$(setting CERTIFICATE)" = files ] || return 0
+  owners=$(stat -c %u "$HERE/certificate" "$HERE/certificate"/* 2>/dev/null | sort -u | tr '\n' ' ')
+  [ "$owners" != '0 ' ] || return 0
+  if [ "$(id -u)" = 0 ]; then
+    chown -R 0:0 "$HERE/certificate"
+  elif ! is_root_of_containers; then
+    fail \
+      "The key of the certificate, in deploy/certificate, has to be of root, who reads it in the proxy: sudo ./deploy/ambar apply" \
+      "La llave del certificado, en deploy/certificate, tiene que ser de root, que es quien la lee en el proxy: sudo ./deploy/ambar apply"
+  fi
+}
+
+# The last change that the database of this machine has. Nothing for a new installation, which has
+# no database yet, and for a database in which Ámbar never started.
+stored_migration() {
+  local asks=(compose exec -T postgres psql -U ambar -d ambar -Atc
+    'SELECT name FROM pgmigrations ORDER BY run_on DESC, id DESC LIMIT 1')
+  docker volume inspect ambar_database >/dev/null 2>&1 || return 0
+  "${asks[@]}" 2>/dev/null && return
+  # It is stopped, as when somebody stops Ámbar to put a new version, and it is asked all the same:
+  # a database that does not answer is not one that has nothing to lose.
+  compose up --detach --wait postgres >&2 || fail \
+    "The database does not start: ./deploy/ambar compose logs postgres" \
+    "La base de datos no arranca: ./deploy/ambar compose logs postgres"
+  "${asks[@]}" 2>/dev/null || true
 }
 
 take_copy() { compose run --rm --no-deps -T backup now </dev/null; }
@@ -542,7 +599,7 @@ leave_known_settings() {
 
 # Everything as it was when the copy was taken: the database, the settings and the certificates.
 restore_ambar() {
-  local folder='' name='' replace='' installed='' copy password='' copies='' port odd
+  local folder='' name='' replace='' installed='' copy password='' copies='' port odd readable newer='' archive
   while [ $# -gt 0 ]; do
     case $1 in
       --copy)
@@ -565,14 +622,30 @@ restore_ambar() {
   folder=$(cd "${folder:-/nowhere}" 2>/dev/null && pwd) || fail \
     "Say where the copies are: ./deploy/ambar restore <folder>" \
     "Di dónde están las copias: ./deploy/ambar restore <carpeta>"
-  name=${name:-$(newest_copy "$folder")}
+  # Whoever goes back to the version of before finds, after a night, copies that the newer one took.
+  readable=$(readable_copy "$folder")
+  if [ -z "$name" ]; then
+    name=$(newest_copy "$folder")
+    if [ -n "$readable" ] && [ "$readable" != "$name" ]; then
+      name=$readable
+      newer=1
+    fi
+  fi
   copy=$folder/copies/$name
   if [ -z "$name" ] || [ ! -r "$copy/files.sha256" ]; then
     fail "There is no copy $name in $folder that can be read." "No hay una copia $name en $folder que se pueda leer."
   fi
-  [ -f "$HERE/../packages/server/migrations/$(cat "$copy/migration").sql" ] || fail \
-    "That copy is of a newer version of Ámbar. Bring that one first: git pull" \
-    "Esa copia es de una versión más nueva de Ámbar. Trae primero esa: git pull"
+  if [ ! -f "$HERE/../packages/server/migrations/$(cat "$copy/migration").sql" ]; then
+    [ -n "$readable" ] || fail \
+      "That copy is of a newer version of Ámbar, and so are the ones before it. Bring that version first: git pull" \
+      "Esa copia es de una versión más nueva de Ámbar, y las anteriores también. Trae primero esa versión: git pull"
+    fail \
+      "That copy is of a newer version of Ámbar. Bring that version first: git pull. The last one that this version can read is of $(date_of "$readable"): ./deploy/ambar restore --copy $readable" \
+      "Esa copia es de una versión más nueva de Ámbar. Trae primero esa versión: git pull. La última que esta versión puede leer es del $(date_of "$readable"): ./deploy/ambar restore --copy $readable"
+  fi
+  [ -z "$newer" ] || title \
+    "There are newer copies, which a newer version of Ámbar took and this one cannot read. The last one that it can read is of $(date_of "$name")." \
+    "Hay copias más nuevas, que tomó una versión más nueva de Ámbar y esta no puede leer. La última que puede leer es del $(date_of "$name")."
   # What is looked at is what is used, also when somebody changes it in that folder meanwhile.
   SETTINGS_OF_COPY=$(mktemp)
   trap 'rm -f "$SETTINGS_OF_COPY"' EXIT
@@ -580,6 +653,11 @@ restore_ambar() {
   has_only_settings "$SETTINGS_OF_COPY" || fail \
     "settings.tar of that copy has something that Ámbar did not put there. Somebody else can write in that folder." \
     "settings.tar de esa copia tiene algo que Ámbar no puso ahí. Alguien más puede escribir en esa carpeta."
+  # A file that its disk changed is found now, and not after the settings and the certificates of
+  # this machine are those of the copy: the container that brings it back looks at them last.
+  (cd "$copy" && sha256sum --check --quiet files.sha256) >&2 || fail \
+    "A file of that copy is not as it was written, and nothing was changed here. The other copies are in $folder/copies: ./deploy/ambar restore $folder --copy <name>" \
+    "Un archivo de esa copia no está como se escribió, y aquí no se cambió nada. Las otras copias están en $folder/copies: ./deploy/ambar restore $folder --copy <nombre>"
 
   if [ -n "$installed" ]; then
     if [ -z "$replace" ]; then
@@ -630,6 +708,11 @@ restore_ambar() {
   [ -z "$odd" ] || say \
     "Its settings had something that is not of Ámbar, and it was left out: ${odd//$'\n'/, }. If you wrote it, add it to deploy/.env again, and then: ./deploy/ambar apply" \
     "Sus ajustes tenían algo que no es de Ámbar, y se dejó fuera: ${odd//$'\n'/, }. Si lo escribiste tú, agrégalo otra vez en deploy/.env, y después: ./deploy/ambar apply"
+  # The copies have what the database had, and the days that had left it are in another folder.
+  archive=$(setting EVENT_ARCHIVE_DIR)
+  [ -z "$archive" ] || say \
+    "The archive of events is not in the copies. The days that had left the database are in its folder, $archive, which has to be in this machine too: while it is not, no other day leaves the database (docs/SECURITY.md, \"Keep what leaves\")." \
+    "El archivo de eventos no está en las copias. Los días que habían salido de la base de datos están en su carpeta, $archive, que también tiene que estar en esta máquina: mientras no esté, ningún otro día sale de la base de datos (docs/SECURITY.md, «Keep what leaves»)."
   check_ambar || true
 }
 

@@ -3,11 +3,16 @@
  * the same filters, keyset pagination (`ts|id` cursors, newest first) and response shapes
  * the server returns. Inputs are the already-validated query objects from the shared schemas.
  */
+import { levelWeight } from '../lib/levels';
 import {
   ALERT_STATUSES,
   LEVELS,
+  hasInSpanishTitle,
   parseSearch,
   type Alert,
+  type AlertConditions,
+  type AlertHistogram,
+  type AlertHistogramQuery,
   type AlertDetailResponse,
   type AlertsQuery,
   type AttackQuery,
@@ -135,7 +140,7 @@ export function eventHistogram(db: MockDb, query: EventHistogramQuery): EventHis
   return { events: events.length, overTime };
 }
 
-function alertMatches(alert: Alert, query: Omit<AlertsQuery, 'limit' | 'cursor'>): boolean {
+function alertMatches(alert: Alert, query: AlertConditions): boolean {
   const range = resolveRange(query);
   return (
     inRange(alert.lastSeen, range) &&
@@ -151,7 +156,19 @@ function alertMatches(alert: Alert, query: Omit<AlertsQuery, 'limit' | 'cursor'>
 
 export function listAlerts(db: MockDb, query: AlertsQuery): Page<Alert> {
   const matches = db.alerts.filter((alert) => alertMatches(alert, query));
-  return keysetPage(matches, (alert) => alert.lastSeen, query.cursor, query.limit);
+  if (query.sort === 'recent') {
+    return keysetPage(matches, (alert) => alert.lastSeen, query.cursor, query.limit);
+  }
+  // One digit, so the place of an alert among the others is the order of its text.
+  const key = ({ level, lastSeen }: Alert) => `${levelWeight(level)} ${lastSeen}`;
+  const severe = matches.toSorted((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0));
+  return keysetPage(severe, key, query.cursor, query.limit);
+}
+
+export function alertHistogram(db: MockDb, query: AlertHistogramQuery): AlertHistogram {
+  const matches = db.alerts.filter((alert) => alertMatches(alert, query));
+  const times = matches.map((alert) => alert.lastSeen);
+  return { alerts: matches.length, overTime: series(times, resolveRange(query), query) };
 }
 
 export function alertDetail(db: MockDb, id: string) {
@@ -187,7 +204,8 @@ export function listRules(db: MockDb, query: RulesQuery): Page<RuleListItem> {
         (!q ||
           [rule.title, rule.name ?? '', rule.description ?? '', rule.id, rule.path].some((text) =>
             lower(text).includes(q),
-          )) &&
+          ) ||
+          hasInSpanishTitle(rule.id, q)) &&
         (!query.level || query.level.includes(rule.level)) &&
         (!query.technique || rule.techniques.includes(query.technique)) &&
         (!query.origin || rule.origin === query.origin) &&

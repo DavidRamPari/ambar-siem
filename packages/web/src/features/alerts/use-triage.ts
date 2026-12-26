@@ -6,9 +6,6 @@ import { useToasts } from '../../components/ui/toast-context';
 import { describeError } from '../../lib/error-text';
 import { useSingleFlight } from '../../lib/single-flight';
 
-export type StatusChange =
-  { status: 'new' | 'acknowledged' } | { status: 'closed'; resolution: Resolution };
-
 /** The triage state of one alert, shared by the panel and the page header's "Acknowledge". */
 export interface Triage {
   alert: Alert;
@@ -16,9 +13,17 @@ export interface Triage {
   failure: string | null;
   note: string;
   setNote: (note: string) => void;
+  /** What the alert is, or what whoever works on it thinks. */
   resolution: Resolution | '';
   setResolution: (resolution: Resolution | '') => void;
-  change: (body: StatusChange) => void;
+  /** Whether the note or the resolution are not as the server has them. */
+  unsaved: boolean;
+  /** Each one takes the note and the resolution with it, so that nothing written is lost. */
+  acknowledge: () => void;
+  close: () => void;
+  reopen: () => void;
+  /** The note and the resolution, and the alert stays as it is. */
+  save: () => void;
 }
 
 /**
@@ -26,43 +31,46 @@ export interface Triage {
  *
  * A change shows at once (S7b-17): the page switches to the new status while the request
  * runs, the actions wait, and if the server refuses, the alert goes back to its previous
- * status and the panel says why, keeping the note that was typed. One instance per alert
- * page, so the header's "Acknowledge" and the panel's are the same action (S50).
+ * status and the panel says why, keeping what was typed. One instance per alert page, so the
+ * header's "Acknowledge" and the panel's are the same action (S50).
  */
 export function useTriage(alert: Alert): Triage {
   const { t } = useTranslation();
   const { push } = useToasts();
   const update = useUpdateAlert(alert.id);
   const flight = useSingleFlight();
-  const [resolution, setResolution] = useState<Resolution | ''>('');
+  const [resolution, setResolution] = useState<Resolution | ''>(alert.resolution ?? '');
   const [note, setNote] = useState(alert.note ?? '');
-  // A note saved by the server (this panel or someone else) replaces the draft.
-  const [savedNote, setSavedNote] = useState(alert.note);
+  // What the server saved (this panel or someone else) replaces the draft.
+  const [saved, setSaved] = useState({ note: alert.note, resolution: alert.resolution });
   const [failure, setFailure] = useState<string | null>(null);
-  if (savedNote !== alert.note) {
-    setSavedNote(alert.note);
-    setNote(alert.note ?? '');
+  if (saved.note !== alert.note || saved.resolution !== alert.resolution) {
+    setSaved({ note: alert.note, resolution: alert.resolution });
+    if (saved.note !== alert.note) setNote(alert.note ?? '');
+    if (saved.resolution !== alert.resolution) setResolution(alert.resolution ?? '');
   }
-  const noteValue = note.trim() === '' ? null : note;
+  const written = note.trim() === '' ? null : note;
+  const chosen = resolution === '' ? null : resolution;
 
-  function change(body: StatusChange) {
+  function change(status: Alert['status'], as: Resolution | null, done: string) {
     const previous = alert.status;
     setFailure(null);
     flight.run(() =>
       update.mutateAsync(
-        { ...body, note: noteValue },
+        { status, resolution: as, note: written },
         {
-          onSuccess: () => {
-            if (body.status === 'closed') setResolution('');
-            push({ title: t('triage.updated') });
-          },
-          onError: (error) =>
+          onSuccess: () => push({ title: done }),
+          onError: (error) => {
+            // The page is back to what the server has, and what was typed is still here.
+            setNote(note);
+            setResolution(resolution);
             setFailure(
               t('triage.rolledBack', {
                 status: t(`statuses.${previous}`),
                 action: describeError(t, error).action,
               }),
-            ),
+            );
+          },
         },
       ),
     );
@@ -76,6 +84,10 @@ export function useTriage(alert: Alert): Triage {
     setNote,
     resolution,
     setResolution,
-    change,
+    unsaved: written !== alert.note || (alert.status !== 'new' && chosen !== alert.resolution),
+    acknowledge: () => change('acknowledged', chosen, t('triage.done.acknowledged')),
+    close: () => change('closed', chosen, t('triage.done.closed')),
+    reopen: () => change('new', null, t('triage.done.reopened')),
+    save: () => change(alert.status, chosen, t('triage.done.saved')),
   };
 }

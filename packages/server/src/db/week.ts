@@ -12,6 +12,7 @@ import {
   type WeekRule,
 } from '@centinela/shared';
 import type { PoolClient } from 'pg';
+import { countEvents } from './event-totals.js';
 import { toCount } from './sql.js';
 
 export interface Period {
@@ -69,12 +70,12 @@ export async function alertsOfWeek(
     }
     day.byLevel[level] += count;
     numbers.byLevel[level] += count;
-    if (open) {
-      numbers.outcome.open += count;
-      if (level === 'high' || level === 'critical') numbers.outcome.openSevere += count;
-    } else if (resolution === 'true_positive') numbers.outcome.truePositive += count;
+    if (open && (level === 'high' || level === 'critical')) numbers.outcome.openSevere += count;
+    // What somebody said that it is counts from then on, also while it is worked on (S54-01).
+    if (resolution === 'true_positive') numbers.outcome.truePositive += count;
     else if (resolution === 'false_positive') numbers.outcome.falsePositive += count;
-    else numbers.outcome.benign += count;
+    else if (resolution === 'benign') numbers.outcome.benign += count;
+    else numbers.outcome.open += count;
   }
   return numbers;
 }
@@ -146,11 +147,7 @@ export async function watchedInWeek(
   );
   const hosts = toCount(rows[0]?.hosts);
   if (rows[0]?.left !== false) return { hosts, events: null };
-  const counted = await client.query<{ events: string }>(
-    'SELECT count(*) AS events FROM events WHERE ts >= $1 AND ts < $2',
-    [from, to],
-  );
-  return { hosts, events: toCount(counted.rows[0]?.events) };
+  return { hosts, events: await countEvents(client, from, to) };
 }
 
 /** The exceptions that somebody added in the week, and how many are in force now. */

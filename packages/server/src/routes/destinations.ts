@@ -4,10 +4,12 @@
  * What can be used to send, an address with a secret in it, a token or a password, is only
  * ever written: no answer, log line or row of the audit log has it.
  */
+import { isDeepStrictEqual } from 'node:util';
 import {
   MAX_DESTINATIONS,
   destinationCreateBodySchema,
   destinationUpdateBodySchema,
+  emailSettingsSchema,
   uuidParamsSchema,
   type Destination,
   type DestinationConflict,
@@ -160,6 +162,23 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
       if (body.name !== undefined && (await isNameTaken(client, body.name, id))) {
         throw conflict('name-taken', 'another one has this name');
       }
+      // The password of a mail server goes to whoever the settings name. Whoever changes that
+      // name has never seen the password, and would read it in a server of their own: for
+      // another server it is written again. The other kinds have their address in the secret.
+      const mail = emailSettingsSchema.safeParse(body.settings).data;
+      if (
+        shown.kind === 'email' &&
+        body.credentials === undefined &&
+        mail !== undefined &&
+        mail.host.toLowerCase() !== shown.settings.host.toLowerCase()
+      ) {
+        const known = notifier.open(before);
+        if (known?.kind === 'email' && known.credentials.password !== '') {
+          throw new HttpError(400, 'Invalid body', [
+            { path: 'credentials.password', message: 'write it again for another mail server' },
+          ]);
+        }
+      }
       const after = {
         name: body.name ?? shown.name,
         settings: body.settings ?? shown.settings,
@@ -182,7 +201,9 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
           ? hostOf({ ...body, settings: after.settings } as CreateBody)
           : shown.host;
       const now = new Date();
-      await updateDestination(client, id, { ...after, credentials, host }, now);
+      const moved =
+        body.credentials !== undefined || !isDeepStrictEqual(after.settings, shown.settings);
+      await updateDestination(client, id, { ...after, credentials, host }, { now, moved });
       if (summaryChanged(shown.rules, after.rules)) {
         await noteSummary(client, id, lastSummary(after.rules, now));
       }

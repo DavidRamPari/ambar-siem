@@ -102,6 +102,45 @@ describe('a rule', () => {
     ).toEqual(['dns', 'sshd']);
   });
 
+  it('that waits for two of its three rules needs the logs of two, and not of one', () => {
+    // With the logs of one it was said to have something to look at, and nothing could trigger it.
+    const two = (type: string, rules: string[]) =>
+      ruleSetFrom({
+        'sigma/process.yml': sigmaRule({
+          id: ID.process,
+          name: 'process',
+          logsource: PROCESSES,
+          detection,
+        }),
+        'sigma/security.yml': sigmaRule({
+          id: ID.security,
+          name: 'security',
+          logsource: SECURITY,
+          detection,
+        }),
+        'sigma/dns.yml': sigmaRule({ id: ID.dns, name: 'dns', logsource: DNS, detection }),
+        'correlation/two.yml': correlationRule({
+          ...{ id: ID.both, name: 'two' },
+          correlation: {
+            ...{ type, rules, 'group-by': ['host.name'], timespan: '5m' },
+            condition: { gte: 2 },
+          },
+        }),
+      });
+    const processes = machine('pc-1', 'windows_sysmon windows||process_creation');
+    const security = machine('pc-2', 'windows_security windows|security|');
+    for (const type of ['temporal', 'temporal_ordered']) {
+      const rules = two(type, ['process', 'security', 'dns']);
+      expect(rules.rule(ID.both)?.meta.supported).toBe(true);
+      expect([type, read(rules, [processes]).waits(ID.both)]).toEqual([type, true]);
+      expect([type, read(rules, [processes, security]).waits(ID.both)]).toEqual([type, false]);
+    }
+    // In a sequence one rule can be two of the steps, and then its logs are enough.
+    const twice = two('temporal_ordered', ['process', 'process', 'dns']);
+    expect(read(twice, [processes]).waits(ID.both)).toBe(false);
+    expect(read(twice, [security]).waits(ID.both)).toBe(true);
+  });
+
   it('for an antivirus is ready when Defender says that it is alive', () => {
     const rules = ruleSetFrom({
       'sigma/av.yml': sigmaRule({ id: ID.dns, logsource: { category: 'antivirus' }, detection }),

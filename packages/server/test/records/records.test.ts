@@ -3,7 +3,7 @@
  * shows (S41, `src/records`).
  */
 import { randomUUID } from 'node:crypto';
-import { recordCheckSchema, type RecordCheck } from '@centinela/shared';
+import { auditPageSchema, recordCheckSchema, type RecordCheck } from '@centinela/shared';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordAudit } from '../../src/auth/audit.js';
@@ -154,13 +154,37 @@ describe('what somebody changes in the database', () => {
   });
 
   it('shows when entries are gone, also with their links', async () => {
-    await write('a', 'b', 'c', 'd', 'e', 'f');
+    await write('a', 'b', 'c', 'd', 'e', 'f', 'g');
     await sql(`DELETE FROM audit_log WHERE actor IN ('b', 'c')`);
     const { rows } = await sql(`DELETE FROM audit_log WHERE actor = 'e' RETURNING id`);
     await sql('DELETE FROM record_links WHERE row_id = $1', [(rows[0] as { id: string }).id]);
+    // The seal of `f` was made with the link of `e`, which is not there to compare it with.
     expect((await records.look()).found).toEqual([
       { what: 'missing', entries: 2, at: expect.any(String) as string },
       { what: 'missing', entries: 1, at: expect.any(String) as string },
+      {
+        what: 'unchecked',
+        entry: { by: 'f', action: 'rule.update', at: expect.any(String) as string, case: null },
+      },
+    ]);
+  });
+
+  /** Takes away the entry of `actor` with its link, as whoever wants a hole in the chain would. */
+  async function cutOut(actor: string): Promise<void> {
+    const { rows } = await sql(`DELETE FROM audit_log WHERE actor = $1 RETURNING id`, [actor]);
+    await sql('DELETE FROM record_links WHERE row_id = $1', [(rows[0] as { id: string }).id]);
+  }
+
+  it('does not take the entry after a hole for one that is as it was written', async () => {
+    await write('ana', 'luis', 'eva', 'raul');
+    await cutOut('luis');
+    // Nobody could tell: it said the same with any text, and so the hole was a way to change it.
+    await sql(`UPDATE audit_log SET actor = 'somebody else' WHERE actor = 'eva'`);
+    const { found, total } = await records.look();
+    expect(total).toBe(2);
+    expect(found).toMatchObject([
+      { what: 'missing', entries: 1 },
+      { what: 'unchecked', entry: { by: 'somebody else' } },
     ]);
   });
 
@@ -176,6 +200,22 @@ describe('what somebody changes in the database', () => {
         entry: { at: '2026-12-24T03:00:00.000Z', by: 'luis', action: 'rule.delete', case: null },
       },
     ]);
+  });
+
+  it('is not in the page of the audit log when it is an entry that nobody looks at', async () => {
+    const { app } = createTestApp({ pool: db.pool });
+    await write('ana');
+    // What is looked at is of the tenant of this installation. The page had those of any.
+    const other = '00000000-0000-7000-8000-0000000000ff';
+    await sql(`INSERT INTO tenants (id, slug, name) VALUES ($1, 'other', 'Other')`, [other]);
+    await sql(
+      `INSERT INTO audit_log (id, at, actor, action, details, tenant_id)
+       VALUES (gen_random_uuid(), now(), 'forged', 'rule.delete', '{}', $1)`,
+      [other],
+    );
+    const page = auditPageSchema.parse((await request(app).get('/api/audit').expect(200)).body);
+    expect(page.items.map(({ actor }) => actor)).toEqual(['ana']);
+    expect(await records.look()).toMatchObject({ entries: 1, total: 0 });
   });
 
   it('shows when they make its link too, because they do not have the key', async () => {
@@ -339,6 +379,88 @@ describe('/api/audit/check', () => {
                 WHERE action = 'audit.accept'`);
     // Both, and the note.
     expect((await watch().look()).total).toBe(3);
+  });
+
+  it('does not take for a note an entry that comes after a hole, which nobody can check', async () => {
+    await write('ana', 'luis', 'eva', 'raul', 'sara');
+    const chain = await links();
+    // What somebody wants to hide: an entry that says something else, and one of their own.
+    await sql(`UPDATE audit_log SET actor = 'somebody else' WHERE actor = 'ana'`);
+    const added = '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
+    await sql(
+      `INSERT INTO audit_log (id, at, actor, action, details)
+       VALUES ($1, now(), 'by hand', 'rule.delete', '{}')`,
+      [added],
+    );
+    expect((await watch().look()).total).toBe(2);
+    // A hole, and after it an entry made into the note of an administrator about everything.
+    await sql('DELETE FROM record_links WHERE link = 3');
+    await sql('DELETE FROM audit_log WHERE id = $1', [chain[2]?.row_id]);
+    const note = { reason: 'a test', changed: [[1, 1e9]], missing: [[1, 1e9]], added: [added] };
+    await sql(
+      `UPDATE audit_log SET action = 'audit.accept', actor = $2, details = $3 WHERE id = $1`,
+      [chain[3]?.row_id, TEST_USERNAME, JSON.stringify(note)],
+    );
+    const { found } = await watch().look();
+    expect(found.map(({ what }) => what)).toEqual(['changed', 'missing', 'unchecked', 'added']);
+  });
+
+  it('says it again when what somebody took note of changes once more', async () => {
+    const { app } = createTestApp({ pool: db.pool });
+    await write('ana', 'luis', 'eva', 'raul', 'sara');
+    const chain = await links();
+    await sql(`UPDATE audit_log SET actor = 'x' WHERE actor = 'ana'`);
+    await sql('DELETE FROM record_links WHERE link = 3');
+    await sql('DELETE FROM audit_log WHERE id = $1', [chain[2]?.row_id]);
+    const added = '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
+    await sql(
+      `INSERT INTO audit_log (id, at, actor, action, details)
+       VALUES ($1, now(), 'by hand', 'rule.delete', '{}')`,
+      [added],
+    );
+    const found = async () => (await watch().look()).found.map(({ what }) => what);
+    const takeNote = (reason: string) =>
+      request(app).post('/api/audit/accept').send({ reason }).expect(200);
+    expect(await found()).toEqual(['changed', 'missing', 'unchecked', 'added']);
+    await takeNote('A test');
+    expect(await found()).toEqual([]);
+
+    // Each of them was known as it said then. An entry that somebody knew about was one that
+    // anybody could go on changing: now the entries of that note are said again. The one that is
+    // missing says nothing, and goes on being known.
+    const again = ['changed', 'unchecked', 'added'];
+    await sql(`UPDATE audit_log SET actor = 'y' WHERE actor = 'x'`);
+    expect(await found()).toEqual(again);
+    await takeNote('Again');
+    expect(await found()).toEqual([]);
+    await sql(`UPDATE audit_log SET target = 'another' WHERE id = $1`, [chain[3]?.row_id]);
+    expect(await found()).toEqual(again);
+    await takeNote('And again');
+    expect(await found()).toEqual([]);
+    await sql(`UPDATE audit_log SET actor = 'the administrator' WHERE id = $1`, [added]);
+    expect(await found()).toEqual(again);
+    await takeNote('Once more');
+    // One that is gone since then does not say what it said, either.
+    await sql(`DELETE FROM audit_log WHERE id = $1`, [added]);
+    expect(await found()).toEqual(['changed', 'unchecked']);
+  });
+
+  it('takes a note that does not say what its entries said only for what is missing', async () => {
+    await write('ana', 'luis', 'eva', 'raul');
+    await sql(`UPDATE audit_log SET actor = 'x' WHERE actor = 'ana'`);
+    await sql(`DELETE FROM audit_log WHERE actor = 'eva'`);
+    const found = async () => (await watch().look()).found.map(({ what }) => what);
+    expect(await found()).toEqual(['changed', 'missing']);
+    // As the version before wrote it. Nobody can tell what the changed entry said then.
+    await withTransaction(db.pool, (client) =>
+      recordAudit(client, {
+        actor: TEST_USERNAME,
+        action: 'audit.accept',
+        origin: { ip: '192.0.2.1', key: null },
+        details: { reason: 'A test', changed: [[1, 1]], missing: [[3, 3]], added: [], cut: null },
+      }),
+    );
+    expect(await found()).toEqual(['changed']);
   });
 
   it('is only for administrators', async () => {

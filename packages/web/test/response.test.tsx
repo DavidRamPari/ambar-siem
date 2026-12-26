@@ -145,7 +145,7 @@ describe('the tasks of a case', () => {
     const id = openCase();
     const user = userEvent.setup();
     renderApp({ path: `/cases/${id}`, language: 'en' });
-    await user.selectOptions(await screen.findByLabelText('How did it end?'), 'True positive');
+    await user.selectOptions(await screen.findByLabelText('How did it end?'), 'true_positive');
     expect(screen.getByText('There is still 1 task to do. It stays as it is.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('What happened, and what was done'), 'It ended.');
     await user.click(screen.getByRole('button', { name: 'Close the case' }));

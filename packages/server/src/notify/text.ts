@@ -6,9 +6,10 @@
 import {
   LEVELS,
   addDays,
+  titleIn,
+  type CaseResolution,
   type Level,
   type MessageLanguage,
-  type Resolution,
 } from '@centinela/shared';
 import { monitorMeta } from '../monitors/index.js';
 import { MAX_NAMED, type Content, type LevelCounts } from './content.js';
@@ -30,12 +31,22 @@ type Counted = Extract<Content, { kind: 'summary' }>;
 type Week = Extract<Content, { kind: 'week' }>;
 type Change = Extract<Content, { kind: 'cases' }>['changes'][number];
 
+/** What breaks a line, or is not seen: controls, marks of format and of direction, separators. */
+const NOT_SEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu;
+
+/**
+ * A name that others wrote, as one line of what can be seen. A host is called what whoever sends
+ * its logs wants: with a line break in it the message has a line that looks like one of Ámbar,
+ * such as the one that leads to the alert, and a mark of direction turns around what comes after.
+ */
+export const oneLine = (name: string): string => name.replace(NOT_SEEN, ' ').trim();
+
 interface Words {
   locale: string;
   level: Record<Level, string>;
   /** For several alerts: «3 críticas». */
   levels: Record<Level, string>;
-  resolution: Record<Resolution, string>;
+  resolution: Record<CaseResolution, string>;
   alertOn: (level: Level, host: string | null) => string;
   newAlerts: (total: number) => string;
   /** The highest of them, when it is not all of them. */
@@ -81,6 +92,7 @@ const EN: Words = {
     true_positive: 'true positive',
     false_positive: 'false positive',
     benign: 'benign',
+    mistake: 'opened by mistake',
   },
   alertOn: (level, host) => `${EN.level[level]} alert${host === null ? '' : ` on ${host}`}`,
   newAlerts: (total) => `${total} new alerts`,
@@ -154,6 +166,7 @@ const ES: Words = {
     true_positive: 'verdadero positivo',
     false_positive: 'falso positivo',
     benign: 'benigno',
+    mistake: 'abierto por error',
   },
   alertOn: (level, host) =>
     `Alerta ${ES.level[level].toLowerCase()}${host === null ? '' : ` en ${host}`}`,
@@ -267,7 +280,7 @@ function summaryLines(content: Counted, words: Words): string[] {
       ? [
           `${words.lookFirst}: ${listOf(
             words,
-            hosts.map(({ name, points }) => `${name} (${words.points(points)})`),
+            hosts.map(({ name, points }) => `${oneLine(name)} (${words.points(points)})`),
           )}`,
         ]
       : []),
@@ -292,12 +305,15 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
     case 'alerts': {
       const { total, alerts, levels } = content;
       const titleOf = (alert: (typeof alerts)[number]) =>
-        monitorMeta(alert.ruleId)?.title[language] ?? alert.title;
+        monitorMeta(alert.ruleId)?.title[language] ?? oneLine(titleIn(language, alert));
+      // A name that is only what nobody sees is no name.
+      const hostOf = ({ host }: (typeof alerts)[number]) =>
+        host === null ? null : oneLine(host) || null;
       const when = (alert: (typeof alerts)[number]) => time.format(new Date(alert.at));
       const [first] = alerts;
       if (total === 1 && first !== undefined) {
         return {
-          title: words.alertOn(first.level, first.host),
+          title: words.alertOn(first.level, hostOf(first)),
           lines: [titleOf(first), when(first)],
           link: link(words.open.alert, `/alerts/${first.id}`),
         };
@@ -307,17 +323,24 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
       return {
         title: `${words.newAlerts(total)}${some}`,
         lines: [
-          ...alerts.map(
-            (alert) =>
-              `${words.level[alert.level]}: ${titleOf(alert)}${alert.host === null ? '' : ` (${alert.host})`}, ${when(alert)}`,
-          ),
+          ...alerts.map((alert) => {
+            const host = hostOf(alert);
+            return `${words.level[alert.level]}: ${titleOf(alert)}${host === null ? '' : ` (${host})`}, ${when(alert)}`;
+          }),
           ...(total > alerts.length ? [words.more(total - alerts.length)] : []),
         ],
         link: link(words.open.alerts, '/alerts?status=new'),
       };
     }
     case 'cases': {
-      const { total, changes } = content;
+      const { total } = content;
+      const changes = content.changes.map((change): Change => ({
+        ...change,
+        title: oneLine(change.title),
+        by: oneLine(change.by),
+        to: change.to === null ? null : oneLine(change.to),
+        action: change.action === null ? null : oneLine(change.action),
+      }));
       const [first] = changes;
       if (total === 1 && first !== undefined) {
         return {

@@ -1,3 +1,4 @@
+import type { AttackResponse } from '@centinela/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -103,6 +104,66 @@ describe('what the rules have to look at (S29)', () => {
     expect(cell('T1190')).not.toHaveClass('border-dashed');
     const column = blind.closest('section') as HTMLElement;
     expect(within(column).getByText(/^0 of \d+ techniques covered today$/)).toBeInTheDocument();
+  });
+
+  it('shows alone what would not be seen today, and says how it is drawn (S54)', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp({ path: '/attack?view=coverage&all=1', language: 'es' });
+    await screen.findByRole('heading', { name: 'Resource Development' });
+    expect(
+      screen.getByText(/Con borde punteado, las que tienen reglas y hoy ningún log/),
+    ).toBeVisible();
+    const cells = () => [...document.querySelectorAll<HTMLElement>('[data-technique]')];
+    const all = cells().length;
+
+    await user.click(screen.getByRole('checkbox', { name: 'Solo lo que hoy no verías' }));
+    expect(currentSearch(router).get('blind')).toBe('1');
+    // One or the other: what has no rules is not among these.
+    expect(screen.getByRole('checkbox', { name: 'Mostrar todas las técnicas' })).not.toBeChecked();
+    expect(cells().length).toBeGreaterThan(0);
+    expect(cells().length).toBeLessThan(all);
+    for (const one of cells()) expect(one).toHaveClass('border-dashed');
+    expect(cell('T1588.001')).toBeVisible();
+    expect(screen.queryByText(/sin actividad/)).toBeNull();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar todas las técnicas' }));
+    expect(currentSearch(router).get('blind')).toBeNull();
+    expect(cells()).toHaveLength(all);
+
+    // It is about the rules: the alerts have nothing like it.
+    await user.click(screen.getByRole('checkbox', { name: 'Solo lo que hoy no verías' }));
+    await user.click(screen.getByRole('button', { name: 'Alertas' }));
+    expect(screen.queryByRole('checkbox', { name: 'Solo lo que hoy no verías' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Credential Access' })).toBeVisible();
+  });
+
+  it('says when there is nothing that would not be seen (S54)', async () => {
+    const whole = await fetch('/api/attack').then((res) => res.json() as Promise<AttackResponse>);
+    server.use(
+      http.get('/api/attack', () =>
+        HttpResponse.json({
+          ...whole,
+          tactics: whole.tactics.map((tactic) => ({
+            ...tactic,
+            techniques: tactic.techniques.map((one) => ({ ...one, waiting: 0 })),
+          })),
+        }),
+      ),
+    );
+    renderApp({ path: '/attack?view=coverage&blind=1', language: 'en' });
+    expect(
+      await screen.findByText('Every technique that has rules has logs to look at'),
+    ).toBeVisible();
+    expect(screen.queryByText(/dashed border/)).toBeNull();
+  });
+
+  it('is said at the start, with where to see what to connect (S54)', async () => {
+    renderApp({ path: '/', language: 'es' });
+    const line = await screen.findByText(/Hay 2,540 reglas sin logs que mirar\./);
+    expect(within(line).getByRole('link', { name: 'Ver qué conectar' })).toHaveAttribute(
+      'href',
+      '/attack?view=coverage',
+    );
   });
 
   it('says what to connect, first in the hosts that already send', async () => {

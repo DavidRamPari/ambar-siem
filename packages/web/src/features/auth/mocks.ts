@@ -164,6 +164,15 @@ export function addMockToken(input: {
   return { token, secret };
 }
 
+/** Those of a host that nobody has used (S54). */
+export function revokeMockTokens(label: string): void {
+  for (const token of state.tokens) {
+    if (token.label !== label || token.lastUsedAt !== null || token.revokedAt !== null) continue;
+    token.revokedAt = new Date().toISOString();
+    audit({ actor: mockActor(), action: 'token.revoke', target: token.id, details: { label } });
+  }
+}
+
 export function createAuthHandlers() {
   return [
     ...createAccountHandlers(audit, (username, why) => {

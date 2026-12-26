@@ -70,11 +70,22 @@ function accountFromRow(row: AccountRow): Account {
 /**
  * Leaves the account of the configuration as the configuration says. With another password or
  * another name, its sessions are over. False when an account of the dashboard has that name.
+ *
+ * The mark of its password is made with SESSION_SECRET. `markBefore` is the one that the secret
+ * of before made of the password of now (S41-06): where the account has it, the password is the
+ * same one, and neither its keys nor its passkeys end because of another secret.
  */
 export async function writeConfigurationAccount(
   db: Queryable,
-  { username, mark }: { username: string; mark: Buffer },
+  { username, mark, markBefore }: { username: string; mark: Buffer; markBefore?: Buffer | null },
 ): Promise<boolean> {
+  if (markBefore) {
+    await db.query(
+      `UPDATE accounts SET configuration_mark = $2
+        WHERE tenant_id = $1 AND origin = 'configuration' AND configuration_mark = $3`,
+      [DEFAULT_TENANT_ID, mark, markBefore],
+    );
+  }
   // The one that left the configuration and comes back is the same account.
   await db.query(
     `UPDATE accounts
@@ -155,11 +166,20 @@ export interface SignInAccount {
   disabled: boolean;
 }
 
-/** The account that signs in as `username`, whatever its capitals. */
+/** What the name of an account is made of, in the dashboard and in the configuration. */
+const USERNAME = /^[\x21-\x7e]+$/;
+
+/**
+ * The account that signs in as `username`, whatever its capitals. A name with anything else than
+ * what a name can have is of nobody: PostgreSQL takes some letters from outside of ASCII for
+ * capitals of those inside (`İ` for `i`), and what counts the failures of a name does not
+ * (`lockout.ts`), so a name written with one was the same account with a count of its own.
+ */
 export async function accountForSignIn(
   db: Queryable,
   username: string,
 ): Promise<SignInAccount | undefined> {
+  if (!USERNAME.test(username)) return undefined;
   return signInAccount(db, 'lower(username) = lower($2)', username);
 }
 

@@ -24,6 +24,7 @@ export const eventRefSchema = z.object({
   time: timeSchema,
   host: z.string(),
   ip: z.string().optional(),
+  outside: z.array(z.string()).optional(),
   user: z.string().optional(),
 });
 

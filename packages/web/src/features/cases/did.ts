@@ -1,5 +1,5 @@
 /** What somebody did in a case, in one line (S33), for its page and for its report. */
-import type { CaseAction, CaseEntry, Resolution } from '@centinela/shared';
+import type { CaseAction, CaseEntry, CaseResolution } from '@centinela/shared';
 import type { TFunction } from 'i18next';
 
 const TASK_DID = {
@@ -14,8 +14,8 @@ const RUN_DID = {
 } as const;
 
 /**
- * What somebody wrote in it: plain text, with its line breaks. Of several tasks that were added
- * at once there is only how many: each one is said when it is done.
+ * What somebody, or an AI, wrote in it: plain text, with its line breaks. Of several tasks that
+ * were added at once there is only how many: each one is said when it is done.
  */
 export function writtenIn(action: CaseAction | null): string[] {
   switch (action?.kind) {
@@ -29,6 +29,8 @@ export function writtenIn(action: CaseAction | null): string[] {
       return [action.reason];
     case 'rejected':
       return action.note === null ? [] : [action.note];
+    case 'summary':
+      return [action.text];
     default:
       return [];
   }
@@ -38,7 +40,7 @@ export function didText(
   t: TFunction,
   { by, action }: CaseEntry,
   /** How it ended, in the words of whoever reads it. */
-  named: (resolution: Resolution) => string = (resolution) => t(`resolutions.${resolution}`),
+  named: (resolution: CaseResolution) => string = (resolution) => t(`resolutions.${resolution}`),
 ): string {
   switch (action?.kind) {
     case 'opened':
@@ -76,6 +78,9 @@ export function didText(
       });
     case 'ran':
       return t(RUN_DID[action.state], { action: action.action, target: action.target.name });
+    // Wherever it is read, it says who wrote it.
+    case 'summary':
+      return t('cases.did.summary', { by, model: action.model });
     case undefined:
       return t('cases.did.unknown', { by });
   }

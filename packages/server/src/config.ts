@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { MIN_PRODUCTION_ARGON2, parseArgon2idHash } from './auth/phc.js';
 import { readProvider, type ProviderSettings } from './auth/provider-settings.js';
 import { repoRoot } from './paths.js';
+import { readSummaries, type SummarySettings } from './summary/settings.js';
 
 export const DEV_DATABASE_URL = 'postgres://centinela:centinela@localhost:5432/centinela';
 export const DEV_INGEST_TOKEN = 'dev-ingest-token-change-me';
@@ -212,6 +213,9 @@ const envSchema = z
     HTTPS_CA_FILE: optionalString,
     CONNECTOR_SECRET_KEY: connectorKeyVar,
     CONNECTOR_SECRET_KEY_PREVIOUS: connectorKeyVar,
+    AI_URL: optionalString,
+    AI_MODEL: optionalString,
+    AI_KEY: optionalString,
   })
   .superRefine((env, ctx) => {
     for (const name of ['SESSION_SECRET', 'CONNECTOR_SECRET_KEY'] as const) {
@@ -231,7 +235,10 @@ const envSchema = z
       });
     }
     const isProduction = env.NODE_ENV === 'production';
-    for (const [name, message] of readProvider(env, isProduction).problems) {
+    for (const [name, message] of [
+      ...readProvider(env, isProduction).problems,
+      ...readSummaries(env).problems,
+    ]) {
       ctx.addIssue({ code: 'custom', path: [name], message });
     }
     if (!isProduction) return;
@@ -362,6 +369,8 @@ export interface Config {
   secondFactor: SecondFactorPolicy;
   /** With whom people can sign in besides a password; null for nobody (S40). */
   provider: ProviderSettings | null;
+  /** With which AI the summaries of the cases are written; null for none (S37). */
+  summaries: SummarySettings | null;
   /**
    * One-minute windows. `ingest` is per token (S11); `upload` and `auth` are per client IP,
    * and `auth` also limits requests to `/api/ingest` without a valid token, per client IP.
@@ -495,6 +504,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     sessionSecret: parsed.SESSION_SECRET ?? DEV_SESSION_SECRET,
     secondFactor: parsed.REQUIRE_SECOND_FACTOR,
     provider: readProvider(parsed, parsed.NODE_ENV === 'production').settings,
+    summaries: readSummaries(parsed).settings,
     rateLimits: {
       ingest: perMinute(parsed.RATE_LIMIT_INGEST_PER_MINUTE),
       upload: perMinute(parsed.RATE_LIMIT_UPLOAD_PER_MINUTE),

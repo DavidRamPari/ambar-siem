@@ -190,3 +190,16 @@ export async function updateHost(
     );
   }
 }
+
+/** Takes out a host that somebody added and that never sent anything; false when it did. */
+export async function forgetHost(client: Queryable, name: string): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `DELETE FROM hosts h
+      WHERE h.tenant_id = $1 AND h.name = $2
+        AND NOT EXISTS (SELECT 1 FROM ingest_streams s
+                         WHERE s.tenant_id = h.tenant_id AND s.host = h.name
+                           AND s.kind NOT IN ('upload', 'cli'))`,
+    [DEFAULT_TENANT_ID, name],
+  );
+  return rowCount === 1;
+}

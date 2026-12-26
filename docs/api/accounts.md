@@ -388,7 +388,7 @@ For administrators.
 
 | In the query | What it is | |
 | --- | --- | --- |
-| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
+| `action` (optional) | text | Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.summary`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `host.delete`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`. |
 | `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
 | `limit` (optional) | number from 1 to 200 | The most that one answer has. |
 
@@ -533,11 +533,12 @@ Those that work, and those that ended in the last days, the newest first.
 
 ### ConfirmBody
 
-`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`.
+`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`: the password again, and a code for an account that has the second factor on.
 
 | Field | What it is | |
 | --- | --- | --- |
 | `password` | text (1,024 characters at most) |  |
+| `code` (optional) | text (40 characters at most) | Of the second factor, for the accounts that have it on. |
 
 ### IngestTokenCreateBody
 
@@ -702,7 +703,7 @@ Where the browser goes to say which account it is there.
 | Field | What it is | |
 | --- | --- | --- |
 | `password` | text (1,024 characters at most) |  |
-| `code` (optional) | text (40 characters at most) |  |
+| `code` (optional) | text (40 characters at most) | Of the second factor, for the accounts that have it on. |
 
 ### RecordAcceptBody
 
@@ -745,6 +746,13 @@ It does not say what it said when it was written.
 | Field | What it is | |
 | --- | --- | --- |
 | `what` | `changed` |  |
+| `entry` | [RecordEntry](#recordentry) | An entry as it is now, which may not be what it was. |
+
+The entry before it is missing with its seal, which the seal of this one was made with: nobody can say whether it is as it was written.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `what` | `unchecked` |  |
 | `entry` | [RecordEntry](#recordentry) | An entry as it is now, which may not be what it was. |
 
 Entries that are not there any more.

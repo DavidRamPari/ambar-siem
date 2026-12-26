@@ -148,10 +148,25 @@ const right = (of: Record<string, string>): Record<string, Right> => {
         level: 'high',
         ruleId: RULES.bruteforce.id,
         technique: 'T1110',
+        sort: 'severity',
         host: 'web-01',
         ip: '203.0.113.7',
         user: 'root',
         limit: '5',
+      },
+    },
+    'GET /alerts/histogram': {
+      query: {
+        ...RANGE,
+        status: 'new',
+        level: 'high',
+        ruleId: RULES.bruteforce.id,
+        technique: 'T1110',
+        host: 'web-01',
+        ip: '203.0.113.7',
+        user: 'root',
+        bucket: '1h',
+        utcOffset: '-300',
       },
     },
     'GET /alerts/:id': id('alert'),
@@ -172,6 +187,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
     'GET /cases': { query: { state: 'open', owner: 'me', q: 'root', limit: '5' } },
     'POST /cases': { body: { title: 'Another', alertIds: [], ownerId: null } },
     'GET /cases/near': { query: { alert: of['alert'] ?? '' } },
+    'GET /cases/loose-alerts': { query: { about: 'web' } },
     'GET /cases/:id': id('case'),
     'PATCH /cases/:id': { ...id('case'), body: { title: 'A better name', ownerId: null } },
     'POST /cases/:id/alerts': { ...id('case'), body: { alertIds: [of['alert'] ?? ''] } },
@@ -182,6 +198,12 @@ const right = (of: Record<string, string>): Record<string, Right> => {
       body: { resolution: 'false_positive', summary: 'It was the backup' },
     },
     'POST /cases/:id/reopen': id('closed'),
+    'GET /cases/:id/summary': { ...id('case'), query: { lang: 'es', written: 'true' } },
+    'POST /cases/:id/summary': {
+      ...id('case'),
+      body: { lang: 'es', written: true, sha256: 'a'.repeat(64) },
+      status: 409,
+    },
     'GET /cases/:id/guides': { ...id('case'), query: { lang: 'es' } },
     'POST /cases/:id/tasks': { ...id('case'), body: { text: 'Look at the other machine' } },
     'PATCH /cases/:id/tasks/:taskId': {
@@ -230,6 +252,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
     'DELETE /rules/:id': id('rule'),
     'GET /rules/:id/versions': id('rule'),
     'GET /rules/:id/playbook': { path: { id: RULES.bruteforce.id }, query: { lang: 'es' } },
+    'GET /playbooks/in-short': { query: { lang: 'es', rules: RULES.bruteforce.id } },
     'GET /rules/:id/hunt': id('rule'),
     'POST /rules/:id/hunt': { ...id('rule'), body: { ...RANGE, utcOffset: -300 } },
     'POST /rules/:id/hunt/stop': id('rule'),
@@ -269,6 +292,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
       path: { name: 'web-01' },
       body: { silentAfterSeconds: 3600, note: 'the shop' },
     },
+    'DELETE /hosts/:name': { path: { name: 'web-99' } },
     'POST /connectors': {
       body: {
         kind: 'm365',
@@ -469,6 +493,8 @@ describe('odd input', () => {
         RATE_LIMIT_UPLOAD_PER_MINUTE: '10000',
         RATE_LIMIT_AUTH_PER_MINUTE: '10000',
         LOGIN_MAX_FAILURES: '100',
+        AI_URL: 'http://localhost/v1',
+        AI_MODEL: 'none',
       },
     }));
     const lines = Array.from({ length: 30 }, (_, i) => {

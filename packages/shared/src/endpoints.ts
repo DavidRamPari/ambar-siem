@@ -20,6 +20,8 @@ import {
   alertDetailResponseSchema,
   alertPatchBodySchema,
   alertSchema,
+  alertHistogramQuerySchema,
+  alertHistogramSchema,
   alertsPageSchema,
   alertsQuerySchema,
   apiKeyCreateBodySchema,
@@ -40,11 +42,16 @@ import {
   caseGuidesSchema,
   caseNearQuerySchema,
   caseNearSchema,
+  looseAlertsQuerySchema,
+  looseAlertsSchema,
   casePageSchema,
   casePeopleSchema,
   caseReportSchema,
   caseRunParamsSchema,
   casesQuerySchema,
+  caseSummaryBodySchema,
+  caseSummaryDraftSchema,
+  caseSummaryQuerySchema,
   caseTaskParamsSchema,
   caseTasksBodySchema,
   caseTaskUpdateBodySchema,
@@ -125,6 +132,8 @@ import {
   passkeyLoginBodySchema,
   passkeySchema,
   passwordBodySchema,
+  inShortQuerySchema,
+  inShortResponseSchema,
   playbookQuerySchema,
   playbookResponseSchema,
   providerBeginQuerySchema,
@@ -232,7 +241,7 @@ export const AREAS: readonly Area[] = [
       'POST /ingest': {
         who: 'token',
         summary:
-          'Lines of one source, as the machine writes them. The body may be compressed with gzip.',
+          'Lines of one source, as the machine writes them. The body may be compressed with gzip',
         query: ingestQuerySchema,
         body: [
           { type: 'text/plain', what: 'One event in each line' },
@@ -331,6 +340,12 @@ export const AREAS: readonly Area[] = [
         summary: 'The alerts, the last to happen first',
         query: alertsQuerySchema,
         answer: alertsPageSchema,
+      },
+      'GET /alerts/histogram': {
+        who: 'viewer',
+        summary: 'How many alerts are like that, and when',
+        query: alertHistogramQuerySchema,
+        answer: alertHistogramSchema,
       },
       'GET /alerts/:id': {
         who: 'viewer',
@@ -435,6 +450,12 @@ export const AREAS: readonly Area[] = [
         query: caseNearQuerySchema,
         answer: caseNearSchema,
       },
+      'GET /cases/loose-alerts': {
+        who: 'viewer',
+        summary: 'The open alerts that are in no case',
+        query: looseAlertsQuerySchema,
+        answer: looseAlertsSchema,
+      },
       'GET /cases/:id': {
         who: 'viewer',
         summary: 'One case, with all that was done',
@@ -480,6 +501,21 @@ export const AREAS: readonly Area[] = [
         who: 'analyst',
         summary: 'Open it again',
         ...id,
+        answer: caseDetailSchema,
+      },
+      'GET /cases/:id/summary': {
+        who: 'analyst',
+        summary: 'What an AI would be told of it, to write a summary',
+        ...id,
+        query: caseSummaryQuerySchema,
+        answer: caseSummaryDraftSchema,
+      },
+      'POST /cases/:id/summary': {
+        who: 'analyst',
+        noKeys: true,
+        summary: 'Have an AI write a summary of it, which stays in the case',
+        ...id,
+        body: caseSummaryBodySchema,
         answer: caseDetailSchema,
       },
       'GET /cases/:id/guides': {
@@ -619,6 +655,12 @@ export const AREAS: readonly Area[] = [
         ...ofRule,
         query: playbookQuerySchema,
         answer: playbookResponseSchema,
+      },
+      'GET /playbooks/in-short': {
+        who: 'viewer',
+        summary: 'What some rules alert of, each in a sentence',
+        query: inShortQuerySchema,
+        answer: inShortResponseSchema,
       },
       'GET /rules/:id/hunt': {
         who: 'viewer',
@@ -761,6 +803,12 @@ export const AREAS: readonly Area[] = [
         path: hostNameParamsSchema,
         body: hostPatchBodySchema,
         answer: hostSummarySchema,
+      },
+      'DELETE /hosts/:name': {
+        who: 'admin',
+        summary: 'Take out one that was added and never sent anything, with its keys',
+        path: hostNameParamsSchema,
+        status: 204,
       },
       'GET /connectors': {
         who: 'viewer',

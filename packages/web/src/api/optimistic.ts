@@ -11,13 +11,10 @@ export interface StatusChange {
   resolution?: Resolution | null;
 }
 
-/** The alert after the change: closing sets the resolution, any other status clears it. */
-export function withStatus(alert: Alert, change: StatusChange): Alert {
-  return {
-    ...alert,
-    status: change.status,
-    resolution: change.status === 'closed' ? (change.resolution ?? null) : null,
-  };
+/** The alert after the change. While somebody works on it, it keeps what they said that it is. */
+export function withStatus(alert: Alert, { status, resolution }: StatusChange): Alert {
+  const kept = status === 'acknowledged' ? alert.resolution : null;
+  return { ...alert, status, resolution: resolution === undefined ? kept : resolution };
 }
 
 type AlertPage = Page<Alert>;

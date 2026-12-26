@@ -7,35 +7,13 @@ import { Link } from 'react-router';
 import { eventExcerpt } from '../../events/gist';
 import { OutcomeIcon } from '../../events/OutcomeLabel';
 import { useFormat } from '../../../lib/format';
-import { displayUser } from '../entities';
-import { groupTimeline, whatKey, type TimelineGroup } from './group';
-
-/** "46 failed sign-ins from 203.0.113.77 as deploy" or "… for 25 users", for a group. */
-function useDescribe() {
-  const { t } = useTranslation();
-  return (events: readonly NormalizedEvent[]) => {
-    const first = events[0];
-    if (!first) return '';
-    const what = t(`timeline.what.${whatKey(first)}`, {
-      count: events.length,
-      action: first.action,
-    });
-    const users = [...new Set(events.map(displayUser).filter((user) => user !== undefined))];
-    const user =
-      users.length === 1
-        ? t('timeline.forUser', { user: users[0] })
-        : users.length > 1
-          ? t('timeline.forUsers', { count: users.length })
-          : '';
-    return [what, first.srcIp ? t('timeline.fromIp', { ip: first.srcIp }) : '', user]
-      .filter(Boolean)
-      .join(' ');
-  };
-}
+import { useDescribe } from './describe';
+import { groupTimeline, type TimelineGroup } from './group';
 
 /**
  * The events behind an alert, oldest first, with identical consecutive events folded into
- * one line that expands (docs/decisions/S7b.md). Raw lines are text, never markup.
+ * one line that expands (docs/decisions/S7b.md). Raw lines are text, never markup. One opens over
+ * the alert, which is still there when it closes (S54).
  */
 export function Timeline({ events }: { events: readonly NormalizedEvent[] }) {
   const { t } = useTranslation();
@@ -80,7 +58,7 @@ function SingleEvent({ event }: { event: NormalizedEvent }) {
           <OutcomeIcon outcome={event.outcome} className="mt-0.5" />
           {describe([event])}
         </span>
-        <Link to={`/events?event=${event.id}`} className={eventLink}>
+        <Link to={`?event=${event.id}`} preventScrollReset className={eventLink}>
           {t('alertDetail.timeline.open')}
         </Link>
       </p>
@@ -143,7 +121,11 @@ function GroupedEvents({ group }: { group: TimelineGroup }) {
                 <time dateTime={event.ts} className="text-small text-muted">
                   {format.timeWithSeconds(event.ts)}
                 </time>
-                <Link to={`/events?event=${event.id}`} className={clsx(eventLink, 'text-small')}>
+                <Link
+                  to={`?event=${event.id}`}
+                  preventScrollReset
+                  className={clsx(eventLink, 'text-small')}
+                >
                   {t('alertDetail.timeline.open')}
                 </Link>
               </span>

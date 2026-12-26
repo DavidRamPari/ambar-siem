@@ -172,7 +172,7 @@ describe('why an alert was triggered', () => {
     const last = mockDb().alertEvents.get(alert.id)?.at(-1);
     expect(within(panel).getByRole('link', { name: /^Event of / })).toHaveAttribute(
       'href',
-      `/events?event=${last}`,
+      `/alerts/${alert.id}?event=${last}`,
     );
   });
 

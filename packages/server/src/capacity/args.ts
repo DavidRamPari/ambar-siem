@@ -8,7 +8,7 @@ export const MAX_CAPACITY_SITES = 10;
 export const CAPACITY_USAGE = `Usage: npm run capacity -- --database-url <url> [options]
 
 Loads demo traffic into an empty database of its own and measures ingest, disk and searches.
-One site is seven hosts, and about 68,000 events and 150 MB a day.
+One site is seven hosts, and about 69,000 events and 70 MB a day.
 
 Options:
   --database-url <url>  an empty database, not the one in DATABASE_URL (or set

@@ -13,7 +13,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: text/plain' \
   --data-binary @/var/log/auth.log 'https://ambar.example.org/api/ingest?source=linux_auth&host=web-01'
 ```
 
-It takes 5 MB each time. A `429` or a `503` says in `Retry-After` when to send the same again, and then nothing is lost. Any other error is of the request, and sending it again does not help.
+It takes 5 MB each time. A `200` says in `rejected` how many of the lines are not events, and why the first ones are not. A `429` or a `503` says in `Retry-After` when to send the same again, and then nothing is lost. Send it again too when there is no answer, and with a `502` or a `504`, which are of the proxy while Ámbar starts again: what had arrived is then stored twice, and counts twice for the rules that count. With a `500`, try some times and then put it aside, because it may be of those lines. Any other `4xx` is of the request or of its token, and sending it again as it is does not help.
 
 ## To ask, and to change something
 
@@ -46,7 +46,9 @@ The dashboard has a session instead, with two cookies: the second one goes back 
 | `404` | It is not there |
 | `409` | It cannot be done as things are now; the `path` of the errors says why, in one word |
 | `413`, `415` | The body is too long, or of a type that is not taken |
+| `422` | A search took more than twenty seconds; `detail` says it, and `errors` what to do about it |
 | `429` | Too many requests: `Retry-After` says when |
+| `500` | Something went wrong in the server, and its log says what |
 | `503` | The database cannot be used now, or there is too much to do: `Retry-After` says when |
 
 ## Ingest
@@ -55,7 +57,7 @@ What the machines send. It takes a token of its own (`Authorization: Bearer …`
 
 | | | For |
 | --- | --- | --- |
-| [`POST /api/ingest`](ingest.md#post-apiingest) | Lines of one source, as the machine writes them. The body may be compressed with gzip. | a program, with its token |
+| [`POST /api/ingest`](ingest.md#post-apiingest) | Lines of one source, as the machine writes them. The body may be compressed with gzip | a program, with its token |
 | [`POST /api/ingest/upload`](ingest.md#post-apiingestupload) | A file that somebody uploads in the dashboard, with the session instead of a token | analysts |
 
 ## Events
@@ -83,6 +85,7 @@ What the rules found, and what somebody decided about it.
 | | | For |
 | --- | --- | --- |
 | [`GET /api/alerts`](alerts.md#get-apialerts) | The alerts, the last to happen first | whoever can look |
+| [`GET /api/alerts/histogram`](alerts.md#get-apialertshistogram) | How many alerts are like that, and when | whoever can look |
 | [`GET /api/alerts/{id}`](alerts.md#get-apialertsid) | One alert, with its rule, its first 100 events and why it was triggered | whoever can look |
 | [`PATCH /api/alerts/{id}`](alerts.md#patch-apialertsid) | Say how it goes: its state, how it ended and a note | analysts |
 | [`POST /api/alerts/bulk`](alerts.md#post-apialertsbulk) | The same for several alerts at once | analysts |
@@ -106,6 +109,7 @@ What people do about the alerts, together and with its history.
 | [`GET /api/cases/people`](cases.md#get-apicasespeople) | Who can have a case | whoever can look |
 | [`GET /api/cases/times`](cases.md#get-apicasestimes) | How many wait, and how long those of the last 30 days took | whoever can look |
 | [`GET /api/cases/near`](cases.md#get-apicasesnear) | The alerts and the cases that could go with an alert | whoever can look |
+| [`GET /api/cases/loose-alerts`](cases.md#get-apicasesloose-alerts) | The open alerts that are in no case | whoever can look |
 | [`GET /api/cases/{id}`](cases.md#get-apicasesid) | One case, with all that was done | whoever can look |
 | [`PATCH /api/cases/{id}`](cases.md#patch-apicasesid) | Another title, or somebody else | analysts |
 | [`POST /api/cases/{id}/alerts`](cases.md#post-apicasesidalerts) | Bring alerts into it | analysts |
@@ -113,6 +117,8 @@ What people do about the alerts, together and with its history.
 | [`POST /api/cases/{id}/comments`](cases.md#post-apicasesidcomments) | Write what was found or done | analysts |
 | [`POST /api/cases/{id}/close`](cases.md#post-apicasesidclose) | Close it with its alerts, and say how it ended | analysts |
 | [`POST /api/cases/{id}/reopen`](cases.md#post-apicasesidreopen) | Open it again | analysts |
+| [`GET /api/cases/{id}/summary`](cases.md#get-apicasesidsummary) | What an AI would be told of it, to write a summary | analysts |
+| [`POST /api/cases/{id}/summary`](cases.md#post-apicasesidsummary) | Have an AI write a summary of it, which stays in the case | analysts |
 | [`GET /api/cases/{id}/guides`](cases.md#get-apicasesidguides) | What the guides of its rules say to do | whoever can look |
 | [`POST /api/cases/{id}/tasks`](cases.md#post-apicasesidtasks) | Add something to do, in one’s own words or from a guide | analysts |
 | [`PATCH /api/cases/{id}/tasks/{taskId}`](cases.md#patch-apicasesidtaskstaskid) | Say that it is done or not needed, or open it again | analysts |
@@ -140,6 +146,7 @@ What is looked for: the rules of the repository and those written in the dashboa
 | [`DELETE /api/rules/{id}`](rules.md#delete-apirulesid) | Delete a rule of the dashboard | analysts |
 | [`GET /api/rules/{id}/versions`](rules.md#get-apirulesidversions) | Every text that a rule of the dashboard has had | whoever can look |
 | [`GET /api/rules/{id}/playbook`](rules.md#get-apirulesidplaybook) | What to do when it is triggered | whoever can look |
+| [`GET /api/playbooks/in-short`](rules.md#get-apiplaybooksin-short) | What some rules alert of, each in a sentence | whoever can look |
 | [`GET /api/rules/{id}/hunt`](rules.md#get-apirulesidhunt) | The last time that it was run over the stored events | whoever can look |
 | [`POST /api/rules/{id}/hunt`](rules.md#post-apirulesidhunt) | Run it over the stored events; it raises no alerts | analysts |
 | [`POST /api/rules/{id}/hunt/stop`](rules.md#post-apirulesidhuntstop) | Stop it, and keep what it found | analysts |
@@ -173,6 +180,7 @@ Where events come from, and who is told.
 | [`GET /api/hosts`](what-is-connected.md#get-apihosts) | The hosts, with their last signal | whoever can look |
 | [`POST /api/hosts`](what-is-connected.md#post-apihosts) | Add a host: its token and the configuration of Fluent Bit | administrators |
 | [`PATCH /api/hosts/{name}`](what-is-connected.md#patch-apihostsname) | After how long without sending it raises an alert, and a note | administrators |
+| [`DELETE /api/hosts/{name}`](what-is-connected.md#delete-apihostsname) | Take out one that was added and never sent anything, with its keys | administrators |
 | [`GET /api/connectors`](what-is-connected.md#get-apiconnectors) | The connectors, which read from a service by themselves | whoever can look |
 | [`POST /api/connectors`](what-is-connected.md#post-apiconnectors) | Add a connector | administrators |
 | [`PATCH /api/connectors/{id}`](what-is-connected.md#patch-apiconnectorsid) | Change a connector, or turn it on or off | administrators |

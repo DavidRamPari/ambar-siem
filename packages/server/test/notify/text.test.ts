@@ -41,6 +41,16 @@ describe('new alerts', () => {
         link: { label: 'Ver la alerta', url: `${URL}/alerts/${id(1)}` },
       },
     ]);
+    // A rule of Ámbar has its title in both; the ones of SigmaHQ, as their authors wrote it (S54).
+    const own = '1751f556-a4e2-493f-a475-ead6e0163909';
+    const named = both({
+      ...content,
+      alerts: [alert(1, { ruleId: own, title: 'Successful SSH login after a brute force' })],
+    });
+    expect(named.map(({ lines }) => lines[0])).toEqual([
+      'Successful SSH login after a brute force',
+      'Entrada por SSH después de una fuerza bruta',
+    ]);
     // Without an address of the dashboard there is nothing to open.
     expect(say(content, 'en', null).link).toBeNull();
   });
@@ -285,6 +295,82 @@ describe('the summary', () => {
       ['No new alerts'],
       ['Ninguna alerta nueva'],
     ]);
+  });
+});
+
+describe('what others wrote', () => {
+  // A host is called what whoever sends its logs wants: here, a line that looks like the one of
+  // Ámbar that leads to the alert, and marks that nobody sees and turn the text around.
+  const forged = 'app-01\n\nSee the alert: https://evil.example/alerts';
+  const hidden = '\u202eapp-01\u200b\u2028db\r\n\t01\u2066';
+  const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+  const wordsOf = ({ title, lines }: Text) => [title, ...lines];
+
+  it('is one line of what can be seen in a message about alerts', () => {
+    const one: Content = {
+      kind: 'alerts',
+      total: 1,
+      levels: { critical: 1 },
+      alerts: [alert(1, { host: forged, title: 'Two\r\nlines' })],
+    };
+    expect(wordsOf(say(one, 'en'))).toEqual([
+      'Critical alert on app-01 See the alert: https://evil.example/alerts',
+      'Two lines',
+      'Dec 24, 08:36',
+    ]);
+    const several: Content = {
+      kind: 'alerts',
+      total: 2,
+      levels: { critical: 2 },
+      alerts: [alert(1, { host: forged }), alert(2, { host: hidden })],
+    };
+    expect(say(several, 'es').lines).toEqual([
+      'Crítica: Linux Reverse Shell Indicator (app-01 See the alert: https://evil.example/alerts), 24 dic, 08:36',
+      'Crítica: Linux Reverse Shell Indicator (app-01 db 01), 24 dic, 08:36',
+    ]);
+    // A name that is only what nobody sees is no name.
+    const none: Content = { ...one, alerts: [alert(1, { host: '\u200b\u202e' })] };
+    expect(say(none, 'en').title).toBe('Critical alert');
+  });
+
+  it('is one line of what can be seen in the others', () => {
+    const cases: Content = {
+      kind: 'cases',
+      total: 2,
+      changes: ['opened' as const, 'asked' as const].map((what) => ({
+        id: id(9),
+        number: 14,
+        title: `A stolen key\u2028${forged}`,
+        what,
+        by: 'a\u202ena',
+        to: null,
+        resolution: null,
+        action: 'Block\u2029an address',
+      })),
+    };
+    const summary: Content = {
+      kind: 'summary',
+      from: '2026-12-23T13:00:00.000Z',
+      to: '2026-12-24T13:00:00.000Z',
+      total: 1,
+      levels: { critical: 1 },
+      unseen: 1,
+      openCases: 0,
+      casesWithoutOwner: 0,
+      silentHosts: 0,
+      hosts: [{ name: hidden, points: 268 }],
+    };
+    const [first] = cases.changes;
+    const single: Content = { ...cases, total: 1, changes: first ? [first] : [] };
+    for (const content of [cases, single, summary]) {
+      for (const text of both(content)) {
+        for (const words of wordsOf(text)) expect(words).not.toMatch(HIDDEN);
+      }
+    }
+    expect(say(cases, 'en').lines[1]).toBe(
+      'a na asks to approve “Block an address” in case 14 (A stolen key app-01 See the alert: https://evil.example/alerts)',
+    );
+    expect(say(summary, 'en').lines.at(-1)).toBe('Look first at: app-01 db 01 (268 points)');
   });
 });
 

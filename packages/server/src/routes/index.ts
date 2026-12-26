@@ -20,6 +20,7 @@ import { createActionsRouter } from './actions.js';
 import { createAlertsRouter } from './alerts.js';
 import { createArchiveRouter } from './archive.js';
 import { createAttackRouter } from './attack.js';
+import { createCaseSummaryRouter } from './case-summary.js';
 import { createCasesRouter } from './cases.js';
 import { createConnectorsRouter } from './connectors.js';
 import { createDestinationsRouter } from './destinations.js';
@@ -93,6 +94,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createSearchesRouter(deps));
   router.use(createAlertsRouter(deps));
   router.use(createCasesRouter(deps));
+  router.use(createCaseSummaryRouter(deps));
   router.use(createResponseRouter(deps));
   router.use(createActionsRouter(deps));
   router.use(createReportsRouter(deps));
@@ -109,7 +111,7 @@ export function createApiRouter(deps: AppDeps, auth: Auth): Router {
   router.use(createEntitiesRouter(deps));
   router.use(createIndicatorsRouter(deps));
   router.use(createConnectorsRouter(deps));
-  router.use(auth.trackStreams, createStreamRouter(deps));
+  router.use(createStreamRouter(deps, auth.trackStreams));
   router.use(auth.adminRouter);
   router.use(createNotImplementedRouter());
   assertRoles(router, OPEN_ROUTES);
