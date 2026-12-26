@@ -52,6 +52,10 @@ export async function clearDemo(pool: Pool): Promise<void> {
  * The hosts of the demo, as if they sent what is in its files: without it the page of hosts and
  * the panel of sources are empty beside the alerts of those hosts. They have no limit of silence,
  * because nothing more comes from them.
+ *
+ * What a host sent in 24 hours is counted by when it arrived, and here three days arrive at once.
+ * So only the events of the last one are in the stream of the host, or each one would say that it
+ * sent more than there is in the page beside it.
  */
 export async function nameDemoHosts(
   client: Pool | PoolClient,
@@ -64,13 +68,21 @@ export async function nameDemoHosts(
     [DEFAULT_TENANT_ID, hosts, DEMO_NOTE],
   );
   await client.query(
-    `UPDATE ingest_streams s SET kind = 'token'
-      WHERE s.tenant_id = $1 AND s.kind = 'cli' AND s.host = ANY($2::text[])
-        AND EXISTS (SELECT 1 FROM hosts h
-                     WHERE h.tenant_id = $1 AND h.name = s.host AND h.note = $3)
-        AND NOT EXISTS (SELECT 1 FROM ingest_streams o
-                         WHERE o.tenant_id = $1 AND o.kind = 'token' AND o.token_id IS NULL
-                           AND o.source = s.source AND o.host = s.host)`,
+    `WITH own AS (
+       INSERT INTO ingest_streams (id, tenant_id, kind, source, host, first_seen_at, last_seen_at,
+                                   last_event_ts, accepted, rejected, late)
+       SELECT gen_random_uuid(), s.tenant_id, 'token', s.source, s.host, s.first_seen_at,
+              s.last_seen_at, s.last_event_ts, s.accepted, s.rejected, s.late
+         FROM ingest_streams s
+         JOIN hosts h ON h.tenant_id = s.tenant_id AND h.name = s.host AND h.note = $3
+        WHERE s.tenant_id = $1 AND s.kind = 'cli' AND s.host = ANY($2::text[])
+           ON CONFLICT (tenant_id, kind, token_id, source, host) DO NOTHING
+       RETURNING id, source, host
+     )
+     UPDATE events e SET stream_id = own.id
+       FROM ingest_streams s JOIN own ON own.source = s.source AND own.host = s.host
+      WHERE s.tenant_id = $1 AND s.kind = 'cli' AND e.stream_id = s.id
+        AND e.ts > now() - interval '24 hours'`,
     [DEFAULT_TENANT_ID, hosts, DEMO_NOTE],
   );
 }
