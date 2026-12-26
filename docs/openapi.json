@@ -59,7 +59,7 @@
     "tags": [
      "Ingest"
     ],
-    "summary": "Lines of one source, as the machine writes them. The body may be compressed with gzip.",
+    "summary": "Lines of one source, as the machine writes them. The body may be compressed with gzip",
     "x-who": "token",
     "security": [
      {
@@ -10860,13 +10860,19 @@
     "additionalProperties": false
    },
    "ConfirmBody": {
-    "description": "`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`.",
+    "description": "`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`: the password again, and a code for an account that has the second factor on.",
     "type": "object",
     "properties": {
      "password": {
       "type": "string",
       "minLength": 1,
       "maxLength": 1024
+     },
+     "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Of the second factor, for the accounts that have it on."
      }
     },
     "required": [
@@ -16817,7 +16823,8 @@
      "code": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 40,
+      "description": "Of the second factor, for the accounts that have it on."
      }
     },
     "required": [
@@ -17012,6 +17019,25 @@
       ],
       "additionalProperties": false,
       "description": "It does not say what it said when it was written."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string",
+        "const": "unchecked"
+       },
+       "entry": {
+        "$ref": "#/components/schemas/RecordEntry",
+        "description": "An entry as it is now, which may not be what it was."
+       }
+      },
+      "required": [
+       "what",
+       "entry"
+      ],
+      "additionalProperties": false,
+      "description": "The entry before it is missing with its seal, which the seal of this one was made with: nobody can say whether it is as it was written."
      },
      {
       "type": "object",

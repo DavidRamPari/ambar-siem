@@ -81,6 +81,33 @@ describe('the token of a provider', () => {
     expect(read(good, [])).toEqual({ problem: 'unknown-key' });
   });
 
+  it('is not taken when its text is not, letter by letter, what was signed', () => {
+    const long = { ...claims, sub: '123456789012345678901' };
+    const token = idToken(long, keys.RS256);
+    const [head = '', body = '', signature = ''] = token.split('.');
+    // Reading it, Node passes over what is not of base64; checking the signature, it takes the low
+    // byte of each letter. With these four in the place of the four that they look like, the
+    // signature was good and three digits of `sub` were gone: somebody else.
+    const at = Math.ceil((JSON.stringify(long).indexOf(long.sub) + 3) / 3) * 4;
+    const others = [...body.slice(at, at + 4)]
+      .map((letter) => String.fromCharCode(0x100 + letter.charCodeAt(0)))
+      .join('');
+    const changed = `${head}.${body.slice(0, at)}${others}${body.slice(at + 4)}.${signature}`;
+    expect(Buffer.from(changed, 'latin1').equals(Buffer.from(token, 'latin1'))).toBe(true);
+    expect(read(changed)).toEqual({ problem: 'unreadable' });
+    // And with what a program on the way could leave in it.
+    for (const odd of [
+      `${head}.${body.slice(0, 8)}\n${body.slice(8)}.${signature}`,
+      `${head}.${body}=.${signature}`,
+      `${head}.${body}.${signature}==`,
+      ` ${token}`,
+      `${token}.`,
+    ]) {
+      expect(read(odd)).toEqual({ problem: 'unreadable' });
+    }
+    expect(read(token)).toEqual({ claims: long });
+  });
+
   it('is not taken when the public key was used as if it were a password', () => {
     // The oldest trick: HS256 with the text of the public key.
     const head = Buffer.from(JSON.stringify({ alg: 'HS256', kid: 'rsa' })).toString('base64url');

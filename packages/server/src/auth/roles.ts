@@ -50,13 +50,19 @@ export function routesOf(router: Router): RouteRole[] {
   const read = (layers: readonly Layer[]) => {
     for (const { route, handle } of layers) {
       if (route !== undefined) {
-        // `router.get(…)` and its like make a route for each call, so it has one method.
-        const roles = route.stack.map((layer) => least.get(layer.handle));
-        routes.push({
-          method: (route.stack[0]?.method ?? 'all').toUpperCase(),
-          path: route.path,
-          role: roles.find((role) => role !== undefined),
-        });
+        // `router.get(…)` and its like make a route for each call, with one method.
+        // `router.route(…)` has several, each with its own handlers and those of `all`, which
+        // have no method: the role of one method says nothing of the others.
+        const named = route.stack.flatMap(({ method }) => (method === undefined ? [] : [method]));
+        const methods = named.length === 0 ? [undefined] : [...new Set(named)];
+        for (const method of methods) {
+          const own = route.stack.filter((layer) => (layer.method ?? method) === method);
+          routes.push({
+            method: (method ?? 'all').toUpperCase(),
+            path: route.path,
+            role: own.map((layer) => least.get(layer.handle)).find((role) => role !== undefined),
+          });
+        }
       } else if (handle.stack !== undefined) {
         read(handle.stack);
       }

@@ -33,7 +33,7 @@ import {
   toValueList,
 } from './sigma/modifiers.js';
 import { isPlainObject } from './sigma/parts.js';
-import { MOST_REGEX_WORK, regexWork } from './sigma/regex.js';
+import { MOST_REGEX_SIZE, MOST_REGEX_WORK, regexCost } from './sigma/regex.js';
 import { suggest } from './suggest.js';
 import { CORRELATION_TYPES } from './types.js';
 
@@ -246,7 +246,8 @@ function checkHeader(
   else if (ownId !== undefined && id.toLowerCase() !== ownId.toLowerCase()) {
     findings.error('id-changed', ['id'], ownId);
   } else {
-    const other = ruleSet.rule(id);
+    // Also when it is how another rule is called: whoever names that one would get this one.
+    const other = ruleSet.named(id);
     if (other && !isOwn(other)) findings.error('id-taken', ['id'], other.meta.title);
   }
 
@@ -256,11 +257,10 @@ function checkHeader(
     findings.error('level', ['level'], level, suggest(level, LEVELS));
   }
 
+  // The name of another rule, or its id, which is how a correlation can refer to it too.
   const name = textOf(doc['name']);
   const named = name === null ? undefined : ruleSet.named(name);
-  if (named?.meta.name === name && named && !isOwn(named)) {
-    findings.error('name-taken', ['name'], named.meta.title);
-  }
+  if (named && !isOwn(named)) findings.error('name-taken', ['name'], named.meta.title);
 
   const status = textOf(doc['status'])?.toLowerCase();
   if (status === 'deprecated' || status === 'unsupported') {
@@ -369,8 +369,9 @@ const mappedFields = ({ category }: LogSource): string[] =>
 /** What the parts of a detection ask for. */
 interface Asked {
   readonly fields: Array<{ readonly field: string; readonly path: Path }>;
-  /** What its regular expressions come to (`regexWork`). */
+  /** What its regular expressions come to for each character, and in memory (`regexCost`). */
   work: number;
+  size: number;
 }
 
 /**
@@ -387,12 +388,15 @@ function canAfford(
   if (!modifiers.includes('re')) return true;
   const plan = findings.run(path, () => planModifiers(modifiers), MODIFIERS);
   if (plan === undefined) return false;
+  const fits = () => asked.work <= MOST_REGEX_WORK && asked.size <= MOST_REGEX_SIZE;
   for (const pattern of toValueList(value).map(String)) {
-    const before = asked.work;
-    asked.work += regexWork(pattern, plan.regexFlags);
-    if (asked.work <= MOST_REGEX_WORK) continue;
+    const fitted = fits();
+    const { work, size } = regexCost(pattern, plan.regexFlags);
+    asked.work += work;
+    asked.size += size;
+    if (fits()) continue;
     // Which of them is too much depends on all the others: the first that goes over is said.
-    if (before <= MOST_REGEX_WORK) findings.error('too-much', path, pattern);
+    if (fitted) findings.error('too-much', path, pattern);
     return false;
   }
   return true;
@@ -517,7 +521,7 @@ function checkDetection(
   findings: Findings,
   context: CheckContext,
 ): void {
-  const asked: Asked = { fields: [], work: 0 };
+  const asked: Asked = { fields: [], work: 0, size: 0 };
   const logsource = logsourceOf(doc, findings);
   if (logsource !== null) checkLogs(logsource, findings);
   const { detection } = doc;
