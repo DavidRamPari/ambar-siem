@@ -24,13 +24,13 @@ Use a test machine, never one with real users' data.
    ```yaml
      outputs:
        - name: file
-         match: "centinela.*"
+         match: "ambar.*"
          path: /tmp/centinela-capture      # on Windows: C:\centinela-capture
          format: plain
          mkdir: on
    ```
 
-   `format: plain` writes each record as one JSON object per line, the same record the `http` output sends, in a file named after its tag (`centinela.linux_auth`, `centinela.windows_event`). The journal is the exception: a journal entry's time is not one of its fields but the record's, which the `http` output of a host's configuration adds under `date` and `plain` leaves out. For `ambar.journald` use `format: out_file`, which writes `tag: [time, {record}]`, and put the time back into each record afterwards (the parser reads `date` as seconds too):
+   `format: plain` writes each record as one JSON object per line, the same record the `http` output sends, in a file named after its tag (`ambar.linux_auth`, `ambar.windows_event`). The journal is the exception: a journal entry's time is not one of its fields but the record's, which the `http` output of a host's configuration adds under `date` and `plain` leaves out. For `ambar.journald` use `format: out_file`, which writes `tag: [time, {record}]`, and put the time back into each record afterwards (the parser reads `date` as seconds too):
 
    ```bash
    sed 's/^[^:]*: //' ambar.journald | jq -c '.[1] + {date: .[0]}' > journald.ndjson
@@ -49,7 +49,7 @@ Run the sanitizer once for all the files of one capture, so a user or a host kee
 ```bash
 npm run captures:sanitize -- --out-dir scripts/captures/fluent-bit \
   --extra "Your Company" --extra "Your Full Name" \
-  /path/to/centinela.linux_auth /path/to/centinela.windows_event
+  /path/to/ambar.linux_auth /path/to/ambar.windows_event
 ```
 
 It replaces user names, host names, domains, SIDs, IP and MAC addresses, e-mail addresses, SSH key fingerprints (`SHA256:…` and the older sixteen pairs of hex digits), the key ID of an SSH certificate, the journal's identifiers of the machine, the boot, the journal file and a unit's run (`_MACHINE_ID`, `_BOOT_ID` and the like, also inside `__CURSOR`), the first part of the GUIDs of Sysmon, which is the machine's, and the names in profile paths (`C:\Users\<name>`, `/home/<name>`) with placeholders (`user01`, `host01`, `DOMAIN01`, `203.0.113.1`, `SHA256:fingerprint0…01`, ...), keeping names that identify nobody and that rules match (`root`, `SYSTEM`, `Administrators`, well-known SIDs, loopback addresses). A message that the journal gives as a list of bytes is decoded, cleaned and written back. It prints how many values of each kind it replaced, never the values. A version number of four parts, such as Java's `21.0.13.1`, is taken for an address.

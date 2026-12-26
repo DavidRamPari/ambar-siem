@@ -214,9 +214,7 @@ export async function readHistory(pool: Pool, now: Date): Promise<History> {
 type StepsDone = Omit<Status['steps'], 'retention'>;
 
 /** What was done of what there is to do after installing it (S43). */
-export async function stepsDone(
-  pool: Pool,
-): Promise<StepsDone> {
+export async function stepsDone(pool: Pool): Promise<StepsDone> {
   const { rows } = await pool.query<StepsDone>(
     `SELECT EXISTS (SELECT 1 FROM ingest_streams
                      WHERE tenant_id = $1 AND kind <> 'upload' AND accepted > 0) AS host,
