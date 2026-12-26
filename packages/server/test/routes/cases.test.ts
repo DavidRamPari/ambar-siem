@@ -412,6 +412,63 @@ describe('cases API', () => {
     expect(now.toClose).toBeCloseTo(90 * 60, -1);
   });
 
+  it('dates what is done when it is done, after whoever was in the case before', async () => {
+    const { case: found } = await open();
+    /** Resolves when somebody of this database waits for what another one has. */
+    async function somebodyWaits(): Promise<void> {
+      for (;;) {
+        const { rowCount } = await db.pool.query(
+          `SELECT 1 FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'`,
+          [db.schema],
+        );
+        if (rowCount !== 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    }
+    // Somebody is in the middle of a change of the case, and another one asks for theirs.
+    const first = await db.pool.connect();
+    let released: number;
+    let waiting: Promise<{ status: number; body: unknown }>;
+    try {
+      await first.query('BEGIN');
+      await first.query('SELECT 1 FROM cases WHERE id = $1 FOR UPDATE', [found.id]);
+      waiting = act(found.id, 'comments', { text: 'The second one.' }).then((res) => res);
+      await somebodyWaits();
+      released = Date.now();
+      await first.query('COMMIT');
+    } finally {
+      first.release();
+    }
+    const res = await waiting;
+    expect(res.status).toBe(200);
+    const { case: after, entries } = caseDetailSchema.parse(res.body);
+    // The order of the entries is the order of their times, whoever asked first.
+    expect(Date.parse(entries.at(-1)?.at ?? '')).toBeGreaterThanOrEqual(released);
+    expect(Date.parse(after.updatedAt)).toBeGreaterThanOrEqual(released);
+
+    // The same for two cases that are opened at once: the numbers go as the times do.
+    const numbers = await db.pool.connect();
+    let opening: Promise<{ status: number; body: unknown }>;
+    try {
+      await numbers.query('BEGIN');
+      await numbers.query(`SELECT pg_advisory_xact_lock(hashtext('centinela.cases'))`);
+      opening = request(app)
+        .post('/api/cases')
+        .send({ title: 'The next one' })
+        .then((made) => made);
+      await somebodyWaits();
+      released = Date.now();
+      await numbers.query('COMMIT');
+    } finally {
+      numbers.release();
+    }
+    const made = await opening;
+    expect(made.status).toBe(201);
+    const next = caseDetailSchema.parse(made.body);
+    expect(Date.parse(next.case.openedAt)).toBeGreaterThanOrEqual(released);
+    expect(Date.parse(next.entries[0]?.at ?? '')).toBeGreaterThanOrEqual(released);
+  });
+
   it('shows an entry that a newer version wrote without knowing what it says', async () => {
     const { case: found } = await open();
     await db.pool.query(`UPDATE case_entries SET action = '{"kind": "teleported"}'`);

@@ -92,8 +92,12 @@ function namesIn({ host, entities }: Alert): Array<{ kind: EntityKind; name: str
   ];
 }
 
+/** From when an alert counts: the last that it saw, or when it was raised if that is later. */
+const countedFrom = ({ lastSeen, createdAt }: Alert): number =>
+  Math.max(Date.parse(lastSeen), Date.parse(createdAt));
+
 const shareOf = (alert: Alert, now: number): number =>
-  RISK_AGES.find(({ days }) => now - Date.parse(alert.lastSeen) <= days * DAY_MS)?.share ?? 0;
+  RISK_AGES.find(({ days }) => now - countedFrom(alert) <= days * DAY_MS)?.share ?? 0;
 
 /** Its open alerts of the last month, the newest first. */
 function openAlerts(db: MockDb, kind: EntityKind, name: string, now: number): Alert[] {

@@ -1,9 +1,11 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { delay, http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { backoffDelay } from '../src/features/live/live-source';
 import { mockDb } from '../src/mocks/handlers';
 import { createFakeLiveSource } from './live-fake';
 import { renderApp } from './render';
+import { server } from './setup';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -51,6 +53,69 @@ describe('live updates (SSE)', () => {
     await waitFor(() =>
       expect(within(table).getByText('Live brute force alert')).toBeInTheDocument(),
     );
+  });
+
+  it('goes on showing what arrives while alerts keep arriving', async () => {
+    // The list takes longer to answer than the time between two changes, as in an attack that
+    // goes on: a request that every change cancelled would never end until it is over.
+    const requests = { begun: 0, answered: 0 };
+    server.use(
+      http.get('/api/alerts', async () => {
+        requests.begun += 1;
+        await delay(150);
+        requests.answered += 1;
+        // Nothing is returned: the handler of the mocks answers.
+      }),
+    );
+    const live = createFakeLiveSource();
+    renderApp({ path: '/alerts', language: 'en', liveSource: live.source });
+    const table = await screen.findByRole('table', { name: /Alerts, newest first/ });
+    act(() => live.open());
+
+    const alert = newAlert();
+    mockDb().alerts.unshift(alert);
+    let changes = 0;
+    const going = setInterval(() => {
+      changes += 1;
+      act(() => live.emit('alert.updated', { ...alert, count: alert.count + changes }));
+    }, 25);
+    try {
+      // It is there while they still come, and not only once they stop.
+      await waitFor(
+        () => expect(within(table).getByText('Live brute force alert')).toBeInTheDocument(),
+        { timeout: 10_000 },
+      );
+    } finally {
+      clearInterval(going);
+    }
+    expect(changes).toBeGreaterThan(0);
+    // Not a request for each change, either.
+    expect(requests.begun).toBeLessThan(changes);
+  });
+
+  it('asks once more after the last change of many', async () => {
+    const live = createFakeLiveSource();
+    renderApp({ path: '/alerts', language: 'en', liveSource: live.source });
+    const table = await screen.findByRole('table', { name: /Alerts, newest first/ });
+    act(() => live.open());
+    const first = { ...newAlert(), ruleTitle: 'The first of a burst' };
+    const last = {
+      ...newAlert(),
+      id: '019a1b2c-3d4e-7f00-8a00-0000000000ab',
+      ruleTitle: 'The last of a burst',
+    };
+    mockDb().alerts.unshift(first);
+    act(() => live.emit('alert.created', first));
+    // The second one is stored when the list was already asked for.
+    await waitFor(() =>
+      expect(within(table).getByText('The first of a burst')).toBeInTheDocument(),
+    );
+    mockDb().alerts.unshift(last);
+    act(() => {
+      live.emit('alert.created', last);
+      live.emit('alert.updated', last);
+    });
+    await waitFor(() => expect(within(table).getByText('The last of a burst')).toBeInTheDocument());
   });
 
   it('ignores malformed messages and alert.updated does not toast', async () => {

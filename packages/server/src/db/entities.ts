@@ -3,7 +3,8 @@
  *
  * The points are not kept anywhere: each read adds up the open alerts of the last thirty days
  * that name each one, so they do not depend on the order in which things arrived, and closing
- * an alert takes its points away at once. A rule counts once for each name, with the alert that
+ * an alert takes its points away at once. An alert is of the last thirty days by what it saw
+ * last or by when it was raised, whichever is later. A rule counts once for each name, with the alert that
  * adds most: a rule that repeats itself says less than another one that agrees with it.
  */
 import {
@@ -41,10 +42,18 @@ export type AddressReader = (address: string) => AddressFacts;
 /** An entity is new for a week, once the inventory is a week old. */
 const NEW = `interval '7 days'`;
 
+/**
+ * From when an alert `a` counts: the last that it saw, or when it was raised if that is later.
+ * What an alert saw is dated by its log, and whoever writes a log decides its date: with that
+ * alone, events dated a month ago raised an alert that added nothing, on the day that it came.
+ * When it was raised is by the clock of the server.
+ */
+const COUNTED_FROM = 'greatest(a.last_seen, a.created_at)';
+
 const pointsOfLevel = LEVELS.map((level) => `WHEN '${level}' THEN ${RISK_POINTS[level]}`).join(' ');
 const shareOfAge = RISK_AGES.map(
   ({ days, share }) =>
-    `WHEN a.last_seen >= $2::timestamptz - interval '${days} days' THEN ${share}`,
+    `WHEN ${COUNTED_FROM} >= $2::timestamptz - interval '${days} days' THEN ${share}`,
 ).join(' ');
 const timesImportance = IMPORTANCES.map(
   (importance) => `WHEN '${importance}' THEN ${RISK_IMPORTANCE[importance]}`,
@@ -61,7 +70,7 @@ open AS (
          (CASE a.level ${pointsOfLevel} END * CASE ${shareOfAge} ELSE 0 END)::integer AS points
     FROM alerts a
    WHERE a.tenant_id = $1 AND a.status <> 'closed'
-     AND a.last_seen >= $2::timestamptz - interval '${RISK_DAYS} days'
+     AND ${COUNTED_FROM} >= $2::timestamptz - interval '${RISK_DAYS} days'
 ), names AS (
   SELECT 'host' AS kind, o.host AS name, o.id FROM open o WHERE o.host IS NOT NULL
   UNION ALL

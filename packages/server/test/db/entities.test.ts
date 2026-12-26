@@ -33,7 +33,12 @@ const rule = (n: number, level: AlertRuleInfo['level']): AlertRuleInfo => ({
   level,
 });
 
-const raise = (...candidates: AlertCandidate[]) => createPgAlertSink(db.pool).upsert(candidates);
+/** Raises them as if each one had been raised when it happened, as with logs that come on time. */
+async function raise(...candidates: AlertCandidate[]) {
+  const raised = await createPgAlertSink(db.pool).upsert(candidates);
+  await db.pool.query('UPDATE alerts SET created_at = last_seen WHERE created_at > last_seen');
+  return raised;
+}
 /** An alert of web-01 with nobody else in it. */
 const alert = (options: Partial<CandidateOptions> & { rule: AlertRuleInfo }) =>
   testCandidate({ host: 'web-01', ips: [], users: [], firstSeen: before(HOUR), ...options });
@@ -106,6 +111,23 @@ describe('the points of a host', () => {
       'host-4 20 medium',
       'host-5 20 medium',
     ]);
+  });
+
+  it('count from when the alert was raised, when its events say an older date', async () => {
+    // Whoever writes a log decides its date. One of forty days ago raises its alert today.
+    await raise(alert({ rule: rule(1, 'critical'), host: 'late', firstSeen: before(40 * DAY) }));
+    await db.pool.query(`UPDATE alerts SET created_at = $1 WHERE host = 'late'`, [before(HOUR)]);
+    expect(await points()).toEqual(['late 80 critical']);
+    const [entity] = (await list()).items;
+    // What it says of when it was seen is still what its events say.
+    expect(entity).toMatchObject({ openAlerts: 1, lastAlertAt: before(40 * DAY) });
+    // And from then on it is less as days go by, like any other.
+    await db.pool.query(`UPDATE alerts SET created_at = $1 WHERE host = 'late'`, [before(2 * DAY)]);
+    expect(await points()).toEqual(['late 40 high']);
+    await db.pool.query(`UPDATE alerts SET created_at = $1 WHERE host = 'late'`, [
+      before(31 * DAY),
+    ]);
+    expect(await points()).toEqual([]);
   });
 
   it('count a rule with the alert that adds most, and not with the last one', async () => {

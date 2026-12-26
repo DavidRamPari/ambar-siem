@@ -511,7 +511,9 @@ Combined format: `$remote_addr - $remote_user [$time_local] "$request" $status $
 - `action`: `http_request`, or `http_malformed` when the request line is not `METHOD SP target SP HTTP/x` (scanners send TLS handshakes and garbage to HTTP ports; keep them).
 - `outcome`: `success` for status < 400, `failure` for ≥ 400.
 - Sigma fields keep the raw, URL-encoded text (SigmaHQ rules list encoded variants themselves). `cs-uri-query` excludes the leading `?`. `-` means absent (omit the field).
-- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it.
+- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it. A null character in it is U+FFFD, since PostgreSQL stores none.
+- `$remote_user` is whatever the client wrote in its `Authorization: Basic` header, with its spaces and brackets: it is all that there is between the identity and the time, and the time is the first text between brackets that has the quote of the request right after it.
+- A line longer than `MAX_LINE_LENGTH` is read up to the cut and marked `log.flags: truncated`, as an event of Sysmon for Linux is (§4.7): the fields that arrived whole and what there is of the text that the cut fell in. A request without a status has `outcome: unknown`.
 
 ### 4.3 Demo data scenarios (`packages/loggen`)
 
@@ -1204,7 +1206,7 @@ T1562 (Impair Defenses), which a silent log shipper is usually filed under, is n
 
 Each host, user and address of an alert is an *entity*. The page of Risk lists them with the points that their open alerts add up to, and each one has a page of its own with the sum open (`packages/shared/src/entities.ts`, `packages/server/src/db/entities.ts`).
 
-**The sum.** An open alert of the last 30 days adds, for its level, 80 (critical), 40 (high), 16 (medium), 4 (low) or nothing (informational). It adds the whole of that until a day after it was last seen, half until 7 days and a quarter until 30. A rule counts once for each entity, with the alert that adds most. The total is multiplied by the importance that somebody gave to the entity: 0.5 (low), 1 (normal, and the one of those that nobody spoke of), 1.5 (high) or 2 (critical). The level of the total begins where one alert of that level takes it.
+**The sum.** An open alert of the last 30 days adds, for its level, 80 (critical), 40 (high), 16 (medium), 4 (low) or nothing (informational). It adds the whole of that until a day after it was last seen, half until 7 days and a quarter until 30. An alert that was raised after what it saw last, because its events say an older date, counts from when it was raised: that is the clock of the server, and the date of an event is whatever its log says. A rule counts once for each entity, with the alert that adds most. The total is multiplied by the importance that somebody gave to the entity: 0.5 (low), 1 (normal, and the one of those that nobody spoke of), 1.5 (high) or 2 (critical). The level of the total begins where one alert of that level takes it.
 
 It is worked out in SQL on each read and never stored, by the server's clock, because it says where to look now. It is outside the detection engine: no rule and no level of an alert depends on it.
 
@@ -1799,7 +1801,7 @@ A value is written in one way (`read-value.ts`): an address as RFC 5952 says, a 
 - **Bringing a file.** It travels to a table of its own with `COPY`, and one transaction writes what is new, what the file says differently and, with `replace`, takes out what it does not have. What stays the same is not written. Without `apply` the transaction is undone at the end, so what it says that it would do is what it does.
 - **Limits.** 100 lists, 2 million indicators in all of them and 150 MB in a file.
 - **What is compared:** what is in a list that is on, whose own date has not passed, when the list was brought less than `days` ago.
-- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile.
+- **Turning one on** makes everything in it be looked for again in what is stored, because nobody compared what arrived meanwhile. The same when one that was past its date is brought again or given more days, and when an indicator that was past a date of its own comes with another one.
 - **Deleting one** takes its indicators with it. The events that had something of it still say so.
 
 ### 8.13 Accounts and sessions (S32, migration 022)

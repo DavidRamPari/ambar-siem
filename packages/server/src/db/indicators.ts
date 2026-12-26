@@ -179,22 +179,33 @@ export async function createIndicatorList(
   return rowCount === 0 ? 'taken' : { id };
 }
 
+/** Whether a list `l` was past its date at `now`, so that nothing was compared with it. */
+const wasPast = (now: string): string =>
+  `(l.days IS NOT NULL AND l.brought_at + l.days * interval '1 day' <= ${now})`;
+
 /**
  * Changes what is said of a list. One that is turned on is looked for again among what is
- * stored: what arrived while it was off was not compared with it.
+ * stored: what arrived while it was off was not compared with it. The same for one that was past
+ * its date and is good again with the days that it is given.
  */
 export async function updateIndicatorList(
   client: PoolClient,
   id: string,
   { name, origin, terms, days, enabled }: ListDraft & { enabled: boolean },
+  now: Date,
 ): Promise<'done' | 'taken'> {
   try {
     await client.query(
-      `UPDATE indicator_lists
+      `UPDATE indicator_lists l
           SET name = $2, origin = $3, terms = $4, days = $5, enabled = $6,
-              looked_version = CASE WHEN $6 AND NOT enabled THEN 0 ELSE looked_version END
-        WHERE id = $1`,
-      [id, name, origin, terms, days, enabled],
+              looked_version = CASE
+                WHEN $6 AND NOT l.enabled THEN 0
+                WHEN ${wasPast('$7::timestamptz')}
+                 AND ($5::integer IS NULL OR l.brought_at + $5::integer * interval '1 day' > $7)
+                THEN 0
+                ELSE l.looked_version END
+        WHERE l.id = $1`,
+      [id, name, origin, terms, days, enabled, now],
     );
     return 'done';
   } catch (err) {
@@ -252,9 +263,20 @@ export async function bringIndicators(
   );
   // Without knowing how many there are PostgreSQL would join a million of them one by one.
   await client.query('ANALYZE brought');
+  // What was past its date and is good again was compared with nothing meanwhile: the whole list,
+  // or the indicators that had a date of their own and come with another one. They are not new,
+  // so everything in the list is looked for again in what is stored, as when it is turned on.
   const { rows: versions } = await client.query<{ version: number }>(
-    `UPDATE indicator_lists SET version = version + 1, brought_by = $2, brought_at = $3
-      WHERE id = $1 RETURNING version`,
+    `UPDATE indicator_lists l
+        SET version = l.version + 1, brought_by = $2, brought_at = $3,
+            looked_version = CASE
+              WHEN ${wasPast('$3::timestamptz')} OR EXISTS (
+                SELECT 1 FROM indicators i JOIN brought b ON b.kind = i.kind AND b.value = i.value
+                 WHERE i.list_id = l.id AND i.expires_at <= $3
+                   AND (b.expires_at IS NULL OR b.expires_at > $3))
+              THEN 0
+              ELSE l.looked_version END
+      WHERE l.id = $1 RETURNING l.version`,
     [id, by, at],
   );
   const { rows: put } = await client.query<{ added: string }>(
