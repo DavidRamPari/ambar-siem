@@ -14,7 +14,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso en un host Linux creó o modificó un archivo cuyo nombre coincide con indicadores que UNC4841 usó al explotar el zero-day de Barracuda Email Security Gateway (ESG). Puede indicar implantes, persistencia por cron o archivos de payload en el equipo.",
-      "what_it_detects": "Eventos file_event de Linux en los que TargetFilename termina en una de unas 40 rutas o nombres conocidos de la campaña: módulos Lua troyanizados (mod_attachment.lua, mod_udp.so), scripts en /etc/cron.hourly y /etc/cron.daily, archivos .tar de instalación, binarios como BarracudaMailService o rverify, y archivos temporales como /tmp/p7.",
+      "what_it_detects": "Eventos file_event de Linux en los que TargetFilename termina en una de unas 40 rutas o nombres conocidos de la campaña: módulos troyanizados (mod_attachment.lua, mod_udp.so), scripts en /etc/cron.hourly y /etc/cron.daily, archivos .tar de instalación, binarios como BarracudaMailService o rverify, y archivos temporales como /tmp/p7.",
       "why_it_matters": "Los archivos corresponden a backdoors, módulos del servicio de correo y scripts de persistencia (ejecución y persistencia programada, T1053.003). En un gateway de correo comprometido el atacante puede leer el correo, moverse a la red interna y mantener acceso aun después de aplicar parches.",
       "triage_steps": [
         "Revise TargetFilename y la ruta completa; confirme si el host es un appliance Barracuda ESG, un gateway de correo o un servidor Linux genérico.",
@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Verifique el archivo y el proceso creador antes de actuar; preserve una copia del archivo, el hash y los logs relevantes.",
-        "Si se confirma, aísle el host de la red y bloquee las conexiones salientes que se observaron.",
-        "Recolecte evidencia forense (memoria, crontab, módulos cargados) antes de eliminar nada.",
+        "Si se confirma, capture la memoria si es posible, aísle el host de la red y bloquee las conexiones salientes que se observaron.",
+        "Recolecte el resto de la evidencia forense (crontab y módulos cargados) antes de eliminar nada.",
         "Siga las indicaciones del fabricante para appliances comprometidos; considere reconstruir o reemplazar el equipo en lugar de solo limpiarlo.",
         "Rote credenciales y secretos guardados o usados por el appliance (cuentas LDAP, de servicio, certificados) y busque movimiento lateral desde ese host."
       ],
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A process on a Linux host created or modified a file whose name matches indicators UNC4841 used while exploiting the Barracuda Email Security Gateway (ESG) zero-day. This may mean implants, cron persistence or payload archives are on the system.",
-      "what_it_detects": "Linux file_event records where TargetFilename ends with one of about 40 known campaign paths or names: trojanized Lua modules (mod_attachment.lua, mod_udp.so), scripts in /etc/cron.hourly and /etc/cron.daily, installer .tar archives, binaries such as BarracudaMailService or rverify, and temporary files such as /tmp/p7.",
+      "what_it_detects": "Linux file_event records where TargetFilename ends with one of about 40 known campaign paths or names: trojanized modules (mod_attachment.lua, mod_udp.so), scripts in /etc/cron.hourly and /etc/cron.daily, installer .tar archives, binaries such as BarracudaMailService or rverify, and temporary files such as /tmp/p7.",
       "why_it_matters": "These files are backdoors, mail-service modules and persistence scripts (execution and scheduled persistence, T1053.003). An attacker on a compromised mail gateway can read mail, pivot into the internal network and keep access even after patching.",
       "triage_steps": [
         "Check TargetFilename and the full path; confirm whether the host is a Barracuda ESG appliance, a mail gateway or a generic Linux server.",
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Verify the file and creating process before acting; preserve a copy, its hash and relevant logs.",
-        "If confirmed, isolate the host and block the outbound connections you observed.",
-        "Collect forensic evidence (memory, crontabs, loaded modules) before deleting anything.",
+        "If confirmed, capture memory if possible, isolate the host and block the outbound connections you observed.",
+        "Collect the rest of the forensic evidence (crontabs and loaded modules) before deleting anything.",
         "Follow vendor guidance for compromised appliances; consider rebuilding or replacing the device rather than only cleaning it.",
         "Rotate credentials and secrets stored on or used by the appliance (LDAP, service accounts, certificates) and hunt for lateral movement from it."
       ],

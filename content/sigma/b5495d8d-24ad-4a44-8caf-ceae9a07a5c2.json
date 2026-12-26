@@ -30,8 +30,8 @@
         "Un investigador de seguridad o un red team que reproduce indicadores publicados en un laboratorio o entorno de pruebas."
       ],
       "response_steps": [
-        "Confirme que la coincidencia es real y luego aísle el equipo desde el EDR sin apagarlo, para conservar la evidencia forense.",
-        "Recolecte el binario, las DLL relacionadas, la memoria y los artefactos de persistencia. Bloquee el hash y los indicadores de red relacionados.",
+        "Confirme que la coincidencia es real, capture la memoria si es posible y luego aísle el equipo desde el EDR sin apagarlo, para conservar la evidencia forense.",
+        "Recolecte el binario, las DLL relacionadas y los artefactos de persistencia. Bloquee el hash y los indicadores de red relacionados.",
         "Si TeamCity está involucrado, aplique el parche o desconéctelo, rote sus tokens y secretos, y audite las compilaciones recientes por posibles alteraciones.",
         "Elimine la persistencia solo después de recolectar la evidencia. Restablezca las credenciales usadas en el equipo y luego reconstrúyalo o restáurelo desde una imagen confiable."
       ],
@@ -55,8 +55,8 @@
         "A security researcher or red team replaying published indicators in a lab or test environment."
       ],
       "response_steps": [
-        "Confirm the match is real, then isolate the host through EDR while keeping it powered on for forensics.",
-        "Collect the binary, related DLLs, memory and persistence artifacts. Block the hash and any related network indicators.",
+        "Confirm the match is real, capture memory if possible, then isolate the host through EDR while keeping it powered on for forensics.",
+        "Collect the binary, related DLLs and persistence artifacts. Block the hash and any related network indicators.",
         "If TeamCity is involved, patch or take it offline, rotate its tokens and stored secrets, and audit recent builds for tampering.",
         "Remove persistence only after evidence is collected. Reset credentials used on the host, then rebuild it or restore from a known-good image."
       ],

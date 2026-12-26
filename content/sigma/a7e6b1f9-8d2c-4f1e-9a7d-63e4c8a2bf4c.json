@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "rundll32.exe cargó un archivo con extensión .wll desde ProgramData o AppData\\Local. Ese patrón coincide con el backdoor Kapeka, una DLL que se hace pasar por complemento de Microsoft Word.",
-      "what_it_detects": "Eventos de carga de imágenes (Sysmon EventID 7) en los que Image termina en \\rundll32.exe y ImageLoaded apunta a :\\ProgramData o \\AppData\\Local\\ con un nombre .wll de 5 o 6 letras.",
+      "what_it_detects": "Eventos de carga de imágenes (Sysmon EventID 7) en los que Image termina en \\rundll32.exe y ImageLoaded apunta a :\\ProgramData o \\AppData\\Local\\ con un nombre que tiene al menos cinco letras seguidas justo antes de .wll.",
       "why_it_matters": "Los archivos .wll legítimos los carga Word, no rundll32. Usar rundll32 para ejecutar una DLL disfrazada es ejecución mediante un binario firmado del sistema (T1218.011) y suele indicar que un usuario abrió un archivo malicioso (T1204.002). Si se confirma, hay un backdoor activo en el equipo.",
       "triage_steps": [
         "Revise ImageLoaded: ruta completa, nombre del .wll, hash, firma (Signed/Signature) y fecha de creación del archivo en disco.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "rundll32.exe loaded a .wll file from ProgramData or AppData\\Local. This matches the Kapeka backdoor, a DLL disguised as a Microsoft Word add-in.",
-      "what_it_detects": "Image load events (Sysmon EventID 7) where Image ends with \\rundll32.exe and ImageLoaded points to :\\ProgramData or \\AppData\\Local\\ with a 5-6 letter .wll file name.",
+      "what_it_detects": "Image load events (Sysmon EventID 7) where Image ends with \\rundll32.exe and ImageLoaded points to :\\ProgramData or \\AppData\\Local\\ with a file name that has at least five letters right before .wll.",
       "why_it_matters": "Legitimate .wll add-ins are loaded by Word, not rundll32. Running a disguised DLL through a signed system binary is proxy execution (T1218.011), usually following a user opening a malicious file (T1204.002). If confirmed, a backdoor is running on the host.",
       "triage_steps": [
         "Review ImageLoaded: full path, .wll name, hash, signature (Signed/Signature) and the file's creation time on disk.",
