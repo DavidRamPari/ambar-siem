@@ -1685,7 +1685,8 @@
       "not-waiting": "Alguien ya decidió, o se le acabó el tiempo.",
       "own-request": "Lo que tú pides lo tiene que aprobar otra persona.",
       "other-facts": "Alguien hizo algo en el caso mientras leías. Esto es lo que se enviaría ahora.",
-      "has-alerts": "Un caso con alertas termina como ellas. Elige otra respuesta."
+      "has-alerts": "Un caso con alertas termina como ellas. Elige otra respuesta.",
+      "something-new": "Alguien hizo algo en el caso después de que empezaste a escribir. Míralo y vuelve a cerrarlo."
     },
     "bring": {
       "title": "Traer alertas",

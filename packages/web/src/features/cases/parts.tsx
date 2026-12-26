@@ -63,11 +63,7 @@ export function AlertLine({ alert, aside }: { alert: Alert; aside?: ReactNode })
         </span>
         <span className="flex flex-wrap items-center gap-x-3 text-small text-muted">
           {alert.host ? <span className="font-mono break-all">{alert.host}</span> : null}
-          {aside === undefined ? (
-            <AlertWhen alert={alert} />
-          ) : (
-            aside
-          )}
+          {aside === undefined ? <AlertWhen alert={alert} /> : aside}
         </span>
       </span>
     </span>
