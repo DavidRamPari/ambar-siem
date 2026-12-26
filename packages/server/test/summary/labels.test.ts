@@ -67,6 +67,28 @@ describe('labels', () => {
     );
   });
 
+  it('hides an address that no alert names however it is written', () => {
+    const labels = createLabels();
+    expect(
+      labels.hide(
+        'It got http://198.51.100.7:8080/a.sh from `10.20.30.40:5432`, all of 10.20.0.0/16, ' +
+          '[2001:db8::1]:443 and fe80::2: then 203.0.113.9-203.0.113.20.',
+      ),
+    ).toBe(
+      'It got http://IP-1:8080/a.sh from `IP-2:5432`, all of IP-3/16, ' +
+        '[IP-4]:443 and IP-5: then IP-6-IP-7.',
+    );
+  });
+
+  it('takes no number for an address', () => {
+    const labels = createLabels();
+    const text =
+      'The disk was 99.5 full after 1.5 hours; nginx 1.24.0, at 10.30, for 1,250.75. ' +
+      'Part 1.2.3.4.5, at 10:30:15, from 00:1a:2b:3c:4d:5e.';
+    expect(labels.hide(text)).toBe(text);
+    expect(labels.count()).toBe(0);
+  });
+
   it('reads no pattern in a name', () => {
     const labels = createLabels();
     labels.know('USER', 'x.*y');

@@ -68,6 +68,26 @@ interface Place {
 
 const SAYS_WHO = /[\p{L}\p{N}].*[\p{L}\p{N}]/su;
 
+const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
+/**
+ * An address of the network where it is written: alone, with a port or a mask, in a link or
+ * between marks. Four numbers and no fewer, so that `1.5 hours` and `nginx 1.24.0` stay.
+ */
+const V4 = new RegExp(
+  String.raw`(?<![\p{L}\p{N}_.])${OCTET}(?:\.${OCTET}){3}(?![\p{L}\p{N}_]|\.\d)`,
+  'gu',
+);
+/** What can be an address with colons; `ipaddr` says whether it is one. */
+const V6 =
+  /(?<![\p{L}\p{N}_:.])(?:[0-9A-Fa-f]{0,4}:){2,7}(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]{1,4})?(?![\p{L}\p{N}_:])/gu;
+
+function v6Of(written: string): string | undefined {
+  // The colon that ends a sentence is not of the address.
+  return [written, written.replace(/:$/, '')].find(
+    (one) => /[0-9A-Fa-f]/.test(one) && ipaddr.IPv6.isValid(one),
+  );
+}
+
 /** With how many letters a name is looked for before it is compared whole. */
 const FIRST_LETTERS = 3;
 
@@ -142,10 +162,14 @@ export function createLabels(): Labels {
     of,
     hide(text) {
       // Addresses that no alert names, of the network and of mail, are somebody's all the same.
+      for (const [address] of text.matchAll(V4)) know('IP', address);
+      for (const [run] of text.matchAll(V6)) {
+        const address = v6Of(run);
+        if (address !== undefined) know('IP', address);
+      }
       for (const word of text.split(/[\s"'<>()[\]{},;=|]+/)) {
         const bare = word.replace(/[.:!?]+$/, '');
-        if (ipaddr.isValid(bare) && /[.:]/.test(bare)) know('IP', bare);
-        else if (/^[^@]+@[^@]+$/.test(bare)) know('USER', bare);
+        if (/^[^@]+@[^@]+$/.test(bare)) know('USER', bare);
       }
       const places: Place[] = [];
       for (const { start, end, name } of names.in(text)) {
