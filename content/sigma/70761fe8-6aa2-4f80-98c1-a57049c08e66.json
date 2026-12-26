@@ -32,8 +32,8 @@
         "Scripts administrativos .vbs o .js ejecutados con wscript.exe que consultan hosts internos de nombre corto hexadecimal con tres etiquetas de dominio."
       ],
       "response_steps": [
-        "Si se confirma actividad maliciosa, aísle el endpoint de la red y bloquee el dominio y la IP resuelta en DNS, proxy y firewall.",
-        "Preserve el script, su hash y la memoria de wscript.exe antes de terminar el proceso; luego finalice el proceso.",
+        "Si se confirma actividad maliciosa, capture la memoria de wscript.exe si es posible, aísle el endpoint de la red y bloquee el dominio y la IP resuelta en DNS, proxy y firewall.",
+        "Preserve el script y su hash antes de terminar el proceso; luego finalice el proceso.",
         "Elimine el script y cualquier persistencia creada (tareas programadas, claves Run) tras documentarla; revise payloads adicionales descargados.",
         "Restablezca las credenciales del usuario afectado y busque movimiento lateral desde el host.",
         "Considere asociar archivos .js a un editor de texto por GPO para evitar la ejecución con doble clic."
@@ -58,8 +58,8 @@
         "Administrative .vbs or .js scripts run via wscript.exe that query internal hosts with short hex names under a three-label domain."
       ],
       "response_steps": [
-        "If malicious, isolate the endpoint and block the domain and resolved IP in DNS, proxy and firewall.",
-        "Preserve the script, its hash and wscript.exe memory before terminating the process; then kill it.",
+        "If malicious, capture wscript.exe's memory if possible, isolate the endpoint and block the domain and resolved IP in DNS, proxy and firewall.",
+        "Preserve the script and its hash before terminating the process; then kill it.",
         "After documenting, remove the script and any persistence (scheduled tasks, Run keys); look for additional downloaded payloads.",
         "Reset the affected user's credentials and hunt for lateral movement from the host.",
         "Consider associating .js files with a text editor via GPO to stop double-click execution."

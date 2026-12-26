@@ -33,8 +33,8 @@
       "response_steps": [
         "Confirme con el equipo de redes si había pruebas autorizadas. Si no las había, trate el evento como compromiso probable.",
         "Restrinja de inmediato el acceso a la interfaz de administración y a TMUI a redes de gestión confiables, y bloquee la IP de origen.",
-        "Elimine las cuentas no autorizadas después de documentarlas, rote las credenciales administrativas y revise la persistencia (cron, scripts, archivos web).",
-        "Aplique el parche o la mitigación del fabricante para CVE-2023-46747 y preserve los logs y una imagen del dispositivo para el análisis forense."
+        "Preserve los logs y una imagen del dispositivo para el análisis forense, y después aplique el parche o la mitigación del fabricante para CVE-2023-46747.",
+        "Elimine las cuentas no autorizadas después de documentarlas, rote las credenciales administrativas y revise la persistencia (cron, scripts, archivos web)."
       ],
       "severity_rationale": "El nivel high se justifica porque el patrón es muy específico de la explotación de una ejecución remota de código sin autenticación en un dispositivo perimetral crítico, y los falsos positivos son poco probables."
     },
@@ -57,8 +57,8 @@
       "response_steps": [
         "Ask the network team whether testing was authorized. If it was not, treat the alert as a likely compromise.",
         "Immediately restrict management and TMUI access to trusted management networks, and block the source IP.",
-        "Document any unauthorized accounts, then remove them. Rotate admin credentials and check for persistence such as cron jobs, scripts or web files.",
-        "Apply the vendor patch or mitigation for CVE-2023-46747. Preserve logs and an image of the appliance for forensics."
+        "Preserve logs and an image of the appliance for forensics, then apply the vendor patch or mitigation for CVE-2023-46747.",
+        "Document any unauthorized accounts, then remove them. Rotate admin credentials and check for persistence such as cron jobs, scripts or web files."
       ],
       "severity_rationale": "The rule is rated high because this pattern is very specific to exploitation of an unauthenticated RCE on a critical edge appliance, and false positives are unlikely."
     }

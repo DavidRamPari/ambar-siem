@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del host o con TI si la cuenta está autorizada. Si no lo está, trátela como un compromiso.",
-        "Deshabilite la cuenta sin borrarla y aísle el endpoint de la red conservando la evidencia.",
-        "Adquiera memoria, el registro y los logs. Identifique el implante, sus servicios o DLL de persistencia y su infraestructura C2.",
+        "Deshabilite la cuenta sin borrarla, capture la memoria si es posible y aísle el endpoint de la red conservando la evidencia.",
+        "Adquiera el registro y los logs. Identifique el implante, sus servicios o DLL de persistencia y su infraestructura C2.",
         "Elimine la cuenta, los servicios y los binarios maliciosos después del análisis forense. Considere reinstalar el equipo.",
         "Restablezca las credenciales expuestas en el host y bloquee los IOC en los controles perimetrales y EDR."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm with the host owner or IT whether the account is authorized. If it is not, treat the host as compromised.",
-        "Disable the account without deleting it, and isolate the endpoint from the network while preserving evidence.",
-        "Acquire memory, registry and logs. Identify the implant, its persistence services or DLLs, and its C2 infrastructure.",
+        "Disable the account without deleting it, capture memory if possible, and isolate the endpoint from the network while preserving evidence.",
+        "Acquire the registry and logs. Identify the implant, its persistence services or DLLs, and its C2 infrastructure.",
         "After forensics, remove the account, services and malicious binaries. Consider reimaging the host.",
         "Reset credentials exposed on the host and block IOCs in perimeter and EDR controls."
       ],

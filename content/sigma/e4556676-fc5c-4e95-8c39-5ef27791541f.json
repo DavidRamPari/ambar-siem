@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Antes de escalar, confirme si hubo ejecución revisando los procesos hijos y el contenido del archivo creado.",
-        "Si se ejecutó código, aísle el endpoint, termine los procesos maliciosos y bloquee los hash del archivo comprimido y del payload.",
+        "Si se ejecutó código, capture la memoria si es posible, aísle el endpoint, termine los procesos maliciosos y bloquee los hash del archivo comprimido y del payload.",
         "Elimine la persistencia que encuentre, borre el archivo malicioso del buzón y del disco, y restablezca las credenciales del usuario si pudo haber robo.",
         "Actualice WinRAR a la versión 6.23 o posterior en toda la flota y busque los mismos indicadores en otros hosts."
       ],
@@ -56,7 +56,7 @@
       ],
       "response_steps": [
         "Confirm execution by checking child processes and the content of the dropped file before you escalate.",
-        "If code ran, isolate the endpoint, kill the malicious processes, and block the archive and payload hashes.",
+        "If code ran, capture memory if possible, isolate the endpoint, kill the malicious processes, and block the archive and payload hashes.",
         "Remove any persistence you found, delete the malicious archive from the mailbox and disk, and reset the user's credentials if theft is possible.",
         "Update WinRAR to 6.23 or later across the fleet, then hunt for the same indicators on other hosts."
       ],

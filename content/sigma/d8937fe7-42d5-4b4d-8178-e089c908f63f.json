@@ -33,7 +33,7 @@
         "Herramientas de pruebas o simulación de adversarios (red team) que replican la técnica de Pikabot."
       ],
       "response_steps": [
-        "Confirme la malicia revisando la DLL, su firma y el comportamiento de red del proceso hijo antes de actuar.",
+        "Confirme que es malicioso revisando la DLL, su firma y el comportamiento de red del proceso hijo antes de actuar.",
         "Aísle el endpoint mediante el EDR y capture memoria del proceso hijo antes de terminar el árbol de procesos.",
         "Elimine la DLL, el archivo inicial y cualquier persistencia identificada; bloquee hashes, dominios e IP en EDR, proxy y firewall.",
         "Restablezca credenciales del usuario afectado y busque el mismo hash o patrón de rundll32 en toda la flota.",
