@@ -49,7 +49,9 @@ Después decide:
 | **Falso positivo** | No pasó: la regla tomó una cosa por otra |
 | **Benigna** | Pasó, y aquí es normal: un administrador, un escáner propio |
 
-Escribe en la nota cómo lo sabes. Dentro de tres meses alguien verá la misma alerta, y puede que seas tú.
+Las tres últimas son cómo terminó: elige una en **Resolución** y pulsa **Cerrar alerta**. Antes, escribe en la nota cómo lo sabes. Dentro de tres meses alguien verá la misma alerta, y puede que seas tú.
+
+Si fue un ataque, no la cierres todavía: [abre un caso](#trabajar-un-caso) con ella. Lo que se cierra ya no cuenta en **Riesgo**, ni como en curso en el **Resumen**, y al cerrar el caso se cierran sus alertas.
 
 Cuando lo mismo sigue pasando no hay una alerta por cada vez: la primera las cuenta, mientras no pasen más de quince minutos entre una y la siguiente. Después de un silencio más largo, o si ya se cerró, hay una nueva.
 
@@ -66,6 +68,7 @@ Cuando lo mismo sigue pasando no hay una alerta por cada vez: la primera las cue
 | `user:root and outcome:failure` | lo que root no pudo hacer |
 | `host:(web-01 or web-02) not user:backup*` | los de dos máquinas, menos los usuarios que empiezan así |
 | `ip:203.0.113.0/24` | lo que vino de una red |
+| `destination.ip:203.0.113.0/24` | lo que fue hacia ella |
 | `process.name:*` | lo que tiene ese campo |
 
 A un lado están los valores que más se repiten. Toca **+** para quedarte con uno y **−** para dejarlo fuera: con dos o tres, lo que queda es lo raro. Una búsqueda se puede guardar, o llevar como archivo para una hoja de cálculo.
@@ -81,7 +84,7 @@ Los eventos más viejos que lo que se guarda están en el archivo, si hay uno. C
 Cuando algo es más que una alerta, abre un caso con ella: **Abrir un caso**, en la alerta, o en la lista con varias elegidas. El caso tiene un responsable, y su página guarda en orden lo que hizo cada uno.
 
 1. **Encárgate.** Un caso sin responsable no es de nadie.
-2. **Trae lo que va con él.** El caso muestra alertas que pasaron cerca, con el mismo equipo, usuario o dirección.
+2. **Trae lo que va con él.** El caso muestra alertas abiertas que pasaron cerca, con el mismo equipo, usuario o dirección.
 3. **Escribe las tareas**, o tómalas de las guías de sus reglas. Cada una dice quién la hizo y cuándo.
 4. **Pide una acción** si otro programa la puede hacer, como bloquear una dirección. No se hace nada hasta que alguien la apruebe, y se puede exigir que no sea la misma persona. Las prepara un administrador en **Acciones**.
 5. **Ciérralo**: cómo terminó, qué pasó y qué se hizo. También cierra sus alertas.
@@ -92,7 +95,7 @@ Su informe está hecho para imprimirlo, o guardarlo como PDF. **Descargar la evi
 
 Una regla que siempre se equivoca enseña a no mirar. La página **Excepciones** dice qué reglas se repiten más y cuántas de sus alertas no eran nada. Para cada una, de menos a más:
 
-1. **Una excepción** para lo que aquí es normal: este escáner, esta cuenta, este programa. Tiene un motivo y un final, porque lo normal cambia. Antes de guardarla dice cuántas de las últimas alertas habría dejado fuera. Si son casi todas, es demasiado amplia.
+1. **Una excepción** para lo que aquí es normal: este escáner, esta cuenta, este programa. Tiene un motivo y un final, porque lo normal cambia. Antes de guardarla dice cuántas de las últimas alertas habría dejado fuera. Si son casi todas, es demasiado amplia. Una alerta de más de cien eventos no entra en esa cuenta, porque Ámbar guarda cien.
 2. **Otro nivel** para la regla, cuando lo que encuentra es cierto pero aquí no importa tanto.
 3. **Desactivar la regla**, cuando busca algo que esta organización no tiene.
 
@@ -114,7 +117,7 @@ Una alerta del servidor que lo tiene todo no es como la de una impresora. **Ries
 
 ## Avisar a otros
 
-En **Notificaciones** cada destino tiene sus reglas: desde qué nivel, a qué horas y si recibe un resumen cada día o cada semana. Empieza por el nivel *alto* y por un solo destino que alguien lea. Lo que espera porque un servicio no contestó sale después, tarde lo que tarde. Si Ámbar se detiene justo mientras envía un mensaje, ese puede llegar dos veces.
+En **Notificaciones** cada destino tiene sus reglas: desde qué nivel, a qué horas y si recibe un resumen cada día o cada semana. Empieza por el nivel *alto* y por un solo destino que alguien lea, y envíale una prueba para ver que llega. Lo que espera porque un servicio no contestó sale después, tarde lo que tarde. Si Ámbar se detiene justo mientras envía un mensaje, ese puede llegar dos veces.
 
 **Informes** tiene el resumen de cada semana, para quien no abre Ámbar: qué pasó, cómo terminó, cuánto tardó y qué está esperando. Está hecho para imprimirlo.
 
@@ -136,7 +139,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 ## Cuidar Ámbar
 
-**Estado** dice primero si funciona. Si algo necesita a alguien, dice qué es y qué hacer. Casi todo lo que dice ahí también da una alerta, así que no hace falta ir a mirar cada día. Dos cosas no: un conector que no puede leer, que la da solo cuando lleva un día sin traer nada, y las alertas que la base de datos no recibe, que llegan cuando las recibe.
+**Estado** dice primero si funciona. Si algo necesita a alguien, dice qué es y qué hacer. Casi todo lo que dice ahí también da una alerta, como mucho una hora después, así que no hace falta ir a mirar cada día. Dos cosas no: un conector que no puede leer, que la da solo cuando lleva un día sin traer nada, y las alertas que la base de datos no recibe, que llegan cuando las recibe.
 
 | Cada cuánto | Qué |
 | --- | --- |

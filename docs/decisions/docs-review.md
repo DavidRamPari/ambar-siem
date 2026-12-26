@@ -28,7 +28,7 @@ For the same reason SECURITY and the guide say now that an alert of Microsoft 36
 
 Severity: low. `host:(web-01 or web-02) -user:backup*` was one of the six examples in the guide. The language has `not` and no minus, so `-user:backup*` is looked for as text. With the demo loaded it finds 0 events, and `not user:backup*` finds 191,742. The help in the dashboard was right.
 
-## DOCS-R06 — Four promises of the guide were larger than what happens (2026-12-25, review)
+## DOCS-R06 — Five promises of the guide were larger than what happens (2026-12-25, review)
 
 Severity: low. Each one with what the code does:
 
@@ -36,6 +36,7 @@ Severity: low. Each one with what the code does:
 - What waits in the notifications "is neither lost nor repeated". It is sent twice when the server stops between sending and writing it down, on purpose (ARCHITECTURE §7.4).
 - "Everything that Health says raises an alert too, so there is no need to go and look." Nothing raises one for alerts that the database does not take, nor for a connector that cannot read, whose alert is the one of a silent host, a day later.
 - The evidence of a case "takes every event". It takes a hundred of each alert, which is what an alert keeps.
+- An exception "says how many of the last alerts it would have left out". One that counts more than a hundred events is not in that number, because nobody can look at the others (`db/exception-reach.ts`). With the demo loaded, an exception for the address of both alerts of a rule says one of two: the other has 600 events.
 
 The guide said too how to upgrade without `git pull`, and called `ambar accounts` without what it needs.
 
@@ -74,6 +75,15 @@ It says two new things of itself: that no organization uses it yet, and that nob
 
 Severity: low. It had the end of phases 1 and 2 and nothing about the other four, of which twenty sessions are done. Each phase says now what of it is built and since which version, and what is not. The gates spoke of 19 scenarios, and there are 24.
 
+## DOCS-R12 — The guide left out what a first use needs (2026-12-25, review)
+
+Severity: low. Found by using the dashboard with the data of the demo, and compared with the code:
+
+- It named the four decisions of an alert in one table, and not that three of them are only kept with **Close alert**. Choosing one and pressing **Acknowledge** sends the status alone (`TriagePanel.tsx`).
+- It did not say to open a case with an attack before closing its alert. A closed alert does not count in the risk, its page does not offer to open a case, and no case brings it (`alertsNear`).
+- `ip:` is the address where an event came from. Whoever looks for the address that a machine connected to finds nothing with it, and it is `destination.ip:`.
+- It did not say to send a test to a new destination, nor that an alert of Health can take an hour.
+
 ## What was looked at and is as it says
 
 - **What anybody can count again.** 3,061 of 3,063 rules, 476 of 493 regression events, 11,914 of 11,932 test events and 94 of 94, by running each command. None of the generated reports changed.
@@ -93,6 +103,7 @@ In the code, found while reading the documents:
 
 - **`npm run demo -- --reset` fails since migration 025.** `scripts/demo.ts` empties six tables in one `TRUNCATE`, and `case_tasks` and `action_runs` point at one of them, so PostgreSQL refuses it: "cannot truncate a table referenced in a foreign key constraint". Nothing is lost, and nothing is replaced. Naming the two tables repairs it. No test runs that option.
 - **The Windows configuration of a host reads too slowly for a burst** (DOCS-R04). `shippers/fluent-bit.ts` could write the three values of the lab.
+- **The number of an exception can be lower than what it does** (DOCS-R06), and the page does not say so.
 - **Two things of Health raise no alert** (DOCS-R06). A connector that cannot read could have the monitor that a destination has. Alerts that the database does not take cannot raise one in the same database.
 - **Three helps in the command line are of before.** `capacity` says 150 MB a day for seven hosts, and it is about 70 since S19b; `ingest` names three of the ten sources that it takes; `ambar help` says four questions.
 

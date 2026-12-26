@@ -49,7 +49,9 @@ Then decide:
 | **False positive** | It did not happen: the rule took one thing for another |
 | **Benign** | It happened, and it is normal here: an administrator, a scanner of your own |
 
-Write in the note how you know. In three months somebody will see the same alert, and it may be you.
+The last three are how it ended: choose one as the **Resolution** and press **Close alert**. Before that, write in the note how you know. In three months somebody will see the same alert, and it may be you.
+
+If it was an attack, do not close it yet: [open a case](#work-on-a-case) with it. What is closed does not count any more in **Risk**, nor as in progress in the **Overview**, and closing the case closes its alerts.
 
 When the same thing goes on happening there is not an alert for each time: the first one counts them, as long as no more than fifteen minutes go by between one and the next. After a longer silence, or when it was closed, there is a new one.
 
@@ -66,6 +68,7 @@ When the same thing goes on happening there is not an alert for each time: the f
 | `user:root and outcome:failure` | what root could not do |
 | `host:(web-01 or web-02) not user:backup*` | those of two machines, but for the users that begin so |
 | `ip:203.0.113.0/24` | what came from a network |
+| `destination.ip:203.0.113.0/24` | what went to it |
 | `process.name:*` | what has that field |
 
 At the side are the values that are repeated the most. Press **+** to keep one, and **−** to leave it out: two or three of those and what is left is what is strange. A search can be saved, or taken as a file for a spreadsheet.
@@ -81,7 +84,7 @@ Events that are older than what is kept are in the archive, if there is one. Whe
 When something is more than an alert, open a case with it: **Open a case**, in the alert, or in the list with several of them chosen. The case has an owner, and its page keeps what everybody did, in order.
 
 1. **Take it.** A case without an owner is of nobody.
-2. **Bring what goes with it.** The case shows alerts that happened near, with the same host, user or address.
+2. **Bring what goes with it.** The case shows open alerts that happened near, with the same host, user or address.
 3. **Write the tasks**, or take them from the guides of its rules. Each one says who did it and when.
 4. **Ask for an action** if another program can do it, such as blocking an address. Nothing is done until somebody approves it, and it can be asked that it is not the same person. An administrator prepares them in **Actions**.
 5. **Close it**: how it ended, what happened and what was done. It closes its alerts too.
@@ -92,7 +95,7 @@ Its report is made to be printed, or saved as a PDF. **Download the evidence** t
 
 A rule that is always wrong teaches people not to look. The page **Exceptions** says which rules repeat the most, and how many of their alerts were nothing. For each one, from less to more:
 
-1. **An exception** for what is normal here: this scanner, this account, this program. It has a reason and an end, because what is normal changes. Before it is kept, it says how many of the last alerts it would have left out. If it is most of them, it is too wide.
+1. **An exception** for what is normal here: this scanner, this account, this program. It has a reason and an end, because what is normal changes. Before it is kept, it says how many of the last alerts it would have left out. If it is most of them, it is too wide. An alert of more than a hundred events is not in that number, because Ámbar keeps a hundred of them.
 2. **Another level** for the rule, when what it finds is true but does not matter so much here.
 3. **Turning the rule off**, when it looks for something that this organization does not have.
 
@@ -114,7 +117,7 @@ An alert of the server that has everything is not like the one of a printer. **R
 
 ## Tell others
 
-In **Notifications** each destination has its own rules: from which level, at what hours, and whether it gets a summary each day or each week. Begin with *high* and with one destination that somebody reads. What waits because a service did not answer is sent later, however long that takes. If Ámbar stops just while it sends a message, that one can come twice.
+In **Notifications** each destination has its own rules: from which level, at what hours, and whether it gets a summary each day or each week. Begin with *high* and with one destination that somebody reads, and send it a test to see that it arrives. What waits because a service did not answer is sent later, however long that takes. If Ámbar stops just while it sends a message, that one can come twice.
 
 **Reports** has the summary of each week, for whoever does not open Ámbar: what happened, how it ended, how long it took and what is waiting. It is made to be printed.
 
@@ -136,7 +139,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 ## Look after Ámbar
 
-**Health** says first whether it works. If something needs somebody, it says what and what to do. Nearly everything that it says there raises an alert too, so there is no need to go and look each day. Two things do not: a connector that cannot read, which raises one only when it has brought nothing for a day, and alerts that the database does not take, which come when it takes them.
+**Health** says first whether it works. If something needs somebody, it says what and what to do. Nearly everything that it says there raises an alert too, after an hour at most, so there is no need to go and look each day. Two things do not: a connector that cannot read, which raises one only when it has brought nothing for a day, and alerts that the database does not take, which come when it takes them.
 
 | How often | What |
 | --- | --- |
