@@ -32,8 +32,8 @@
         "Análisis de malware o ejercicios de red team que reproducen muestras de Mustang Panda en equipos de laboratorio o prueba."
       ],
       "response_steps": [
-        "Confirme la ejecución maliciosa con el árbol de procesos y los hash, y luego aísle el equipo desde el EDR.",
-        "Preserve evidencia: memoria, archivos dejados, XML de la tarea programada y registros de eventos relevantes.",
+        "Confirme la ejecución maliciosa con el árbol de procesos y los hash; luego capture la memoria si es posible y aísle el equipo desde el EDR.",
+        "Preserve el resto de la evidencia: archivos dejados, XML de la tarea programada y registros de eventos relevantes.",
         "Elimine la tarea programada y los archivos maliciosos solo después de recolectarlos; bloquee hash y dominios o IP contactados.",
         "Restablezca las credenciales del usuario y revise su buzón en busca del correo de entrega; reinstale el equipo si no puede eliminar la persistencia por completo."
       ],
@@ -57,8 +57,8 @@
         "Malware analysis or red team exercises that replay Mustang Panda samples on lab or test hosts."
       ],
       "response_steps": [
-        "Confirm malicious execution from the process tree and file hashes, then isolate the host through EDR.",
-        "Preserve evidence: memory, the dropped files, scheduled task XML and relevant event logs.",
+        "Confirm malicious execution from the process tree and file hashes, then capture memory if possible and isolate the host through EDR.",
+        "Preserve the rest of the evidence: the dropped files, scheduled task XML and relevant event logs.",
         "Remove the malicious scheduled task and dropped files only after collection; block hashes and contacted domains or IPs.",
         "Reset the affected user's credentials and review their mailbox for the delivery email; reimage if persistence cannot be fully removed."
       ],

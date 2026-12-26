@@ -34,7 +34,7 @@
         "Confirme la ejecución maliciosa revisando el contenido del script y la actividad derivada antes de tomar acciones disruptivas.",
         "Si se confirma, aísle el endpoint de la red y preserve la memoria, Errors.bat y los artefactos de persistencia.",
         "Bloquee el hash, los dominios y las IP relacionadas, y busque los mismos indicadores en toda la organización.",
-        "Restablezca las credenciales del usuario afectado, elimine la persistencia y reimagine el host si hay compromiso confirmado."
+        "Restablezca las credenciales del usuario afectado, elimine la persistencia y reinstale el host si hay compromiso confirmado."
       ],
       "severity_rationale": "El nivel alto se justifica porque ejecutar como JScript un .bat en Temp es un patrón muy específico de ejecución maliciosa con pocas causas legítimas."
     },

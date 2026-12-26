@@ -37,7 +37,7 @@
         "Aísle el endpoint de la red si se confirma el RAT y bloquee los dominios o IP de C2 identificados.",
         "Termine los procesos maliciosos, elimine la persistencia y los archivos del perfil tras preservar evidencia forense.",
         "Restablezca las credenciales del usuario, ya que Adwind puede robar contraseñas almacenadas y capturar pulsaciones.",
-        "Busque el mismo hash o correo en otros buzones y hosts; reimagine el equipo si hay dudas sobre la limpieza."
+        "Busque el mismo hash o correo en otros buzones y hosts; reinstale el equipo si hay dudas sobre la limpieza."
       ],
       "severity_rationale": "El nivel high es adecuado porque estos patrones de línea de comandos son muy específicos de Adwind y rara vez aparecen en software legítimo."
     },
