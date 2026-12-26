@@ -83,6 +83,10 @@ Suspected, read in the code and not shown with a test:
 - The versions of a rule that was deleted are stored and no request reads them: `GET /api/rules/:id/versions` answers 404 once it is gone.
 - `|all` with one value is taken without a word. The specification says that it is not allowed, and SigmaHQ's own checks refuse it.
 
-## After the review: `main` merged in (2026-12-25)
+## After the review: `main` merged in (2026-12-25 and 2026-12-26)
 
-`main` was merged twice, never rebased: `a530674` (S48, `#90`) in `4b615d3`, and `7e5bd51` (S37, `#91`) in `28910ac`. Neither had a conflict. Both change ARCHITECTURE.md, and S37 adds rows to THREAT_MODEL.md, away from the paragraphs and the two rows that this review changed. Neither changes anything under `packages/server/src/detection/`, and `package-lock.json` did not change in either.
+`main` was merged three times, never rebased: `a530674` (S48, `#90`) in `4b615d3`, `7e5bd51` (S37, `#91`) in `28910ac` and `bd8b9e0` (S53, `#92`) in `7328ff5`. None had a conflict. The three change ARCHITECTURE.md, and S37 adds rows to THREAT_MODEL.md, away from the paragraphs and the two rows that this review changed. None changes anything under `packages/server/src/detection/`, and `package-lock.json` did not change in any of them.
+
+The whole definition of done was run in a new clone of the branch, pinned to two CPUs, after each of the merges: at `bc10d48`, at `6e87a06` and at `d594edb`. Each time `npm ci`, `npm run lint`, `npm run typecheck`, `npm run db:migrate`, `npm test` and `npm run build` passed, the last time with 318 files of tests and 6,301 tests. Its figures are in the summary of the session. The commit after `d594edb` changes this file and nothing else.
+
+`main` then took this review, as the branch was at `6e87a06`, together with five others in one commit: `660dfea` (`#93`). It was merged here a fourth time. The files of this review are the same on both sides; the only conflict was this file, and the branch keeps its own text, which is the later one. After that merge the branch is `main` and these last paragraphs. The definition of done was not run a fourth time: CI passed on `main` at `660dfea`, and the tests of this review were run again on the merged branch.
