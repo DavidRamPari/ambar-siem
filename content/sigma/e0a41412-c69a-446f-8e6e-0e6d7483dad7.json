@@ -28,8 +28,7 @@
       ],
       "false_positives": [
         "Un administrador que instala o actualiza manualmente el módulo WebAdministration con su cuenta nombrada.",
-        "Herramientas de despliegue o configuración que corren con una cuenta de servicio de dominio en lugar de SYSTEM.",
-        "Mantenimiento de Windows bajo NT SERVICE\\TrustedInstaller, que el filtro no excluye. Valide el proceso y la firma."
+        "Herramientas de despliegue o configuración que corren con una cuenta de servicio de dominio en lugar de SYSTEM."
       ],
       "response_steps": [
         "Si el contenido es malicioso, aísle el host y preserve el archivo .psm1 y la línea de tiempo como evidencia.",
@@ -53,8 +52,7 @@
       ],
       "false_positives": [
         "An administrator who installs or updates the WebAdministration module by hand under a named account.",
-        "Deployment or configuration tools that run as a domain service account instead of SYSTEM.",
-        "Windows servicing under NT SERVICE\\TrustedInstaller, which the filter does not exclude. Check the process and its signature."
+        "Deployment or configuration tools that run as a domain service account instead of SYSTEM."
       ],
       "response_steps": [
         "If the content is malicious, isolate the host and preserve the .psm1 file and the timeline as evidence.",

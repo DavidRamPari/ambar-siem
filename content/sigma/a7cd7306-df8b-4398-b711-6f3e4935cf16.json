@@ -37,7 +37,7 @@
         "Termine los procesos maliciosos, elimine la persistencia identificada y rote las credenciales expuestas en el host.",
         "Aplique los parches de abril de 2022 o posteriores y revise otros hosts sin parche para detectar la misma actividad."
       ],
-      "severity_rationale": "El nivel alto es adecuado porque RPCSS casi nunca crea procesos hijos y, si la explotación tiene éxito, el atacante obtiene ejecución remota con privilegios de sistema."
+      "severity_rationale": "El nivel alto es adecuado porque RPCSS casi nunca crea procesos hijos y, si la explotación tiene éxito, el atacante obtiene ejecución remota con los privilegios del servicio."
     },
     "en": {
       "summary": "The Windows RPC service (svchost.exe -k RPCSS) spawned a child process, which it almost never does during normal operation. This may point to exploitation of an RPC vulnerability such as CVE-2022-26809, which gives remote code execution.",
@@ -61,7 +61,7 @@
         "Kill the malicious processes, remove any persistence you find and rotate credentials exposed on the host.",
         "Install the April 2022 or later updates and hunt for the same activity on other unpatched hosts."
       ],
-      "severity_rationale": "High fits because RPCSS rarely spawns child processes, and a successful exploit gives the attacker remote execution with system-level privileges."
+      "severity_rationale": "High fits because RPCSS rarely spawns child processes, and a successful exploit gives the attacker remote execution with the service's privileges."
     }
   },
   "fixtures": {

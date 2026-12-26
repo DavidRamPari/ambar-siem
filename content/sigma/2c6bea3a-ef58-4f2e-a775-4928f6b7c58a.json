@@ -31,9 +31,9 @@
         "Poco probable según la regla. Podría ocurrir con un script de despliegue que se ejecute desde USB con cmd /r e instale un MSI remoto. Valídelo con TI."
       ],
       "response_steps": [
-        "Confirme la ejecución maliciosa y aísle el endpoint de la red mediante el EDR.",
+        "Confirme la ejecución maliciosa, capture la memoria si es posible y aísle el endpoint de la red mediante el EDR.",
         "Bloquee la URL, el dominio o la IP en el proxy y el firewall. Retire la unidad USB y consérvela como evidencia.",
-        "Elimine la persistencia y los artefactos descargados después de adquirir la evidencia (memoria, MSI/DLL, claves de registro).",
+        "Elimine la persistencia y los artefactos descargados después de adquirir el resto de la evidencia (MSI/DLL, claves de registro).",
         "Restablezca las credenciales del usuario, busque otros hosts afectados y considere restringir la ejecución automática y el uso de USB."
       ],
       "severity_rationale": "Es nivel alto porque la combinación de cmd /r sobre un archivo de unidad externa y un msiexec silencioso con una URL es muy específica de Raspberry Robin y rara vez es legítima."
@@ -55,9 +55,9 @@
         "The rule rates this as unlikely. A deployment script run from USB with cmd /r that installs a remote MSI could trigger it. Confirm with IT."
       ],
       "response_steps": [
-        "Confirm malicious execution, then isolate the endpoint through EDR.",
+        "Confirm malicious execution, capture memory if possible, then isolate the endpoint through EDR.",
         "Block the URL, domain or IP at the proxy and firewall. Remove the USB drive and keep it as evidence.",
-        "After acquiring evidence (memory, MSI/DLL files, registry keys), remove persistence and the downloaded artifacts.",
+        "After acquiring the rest of the evidence (MSI/DLL files, registry keys), remove persistence and the downloaded artifacts.",
         "Reset the user's credentials, scope other affected hosts, and consider restricting autorun and USB use."
       ],
       "severity_rationale": "High fits because cmd /r on an external-drive file followed by a quiet msiexec with a URL is very specific to Raspberry Robin and is rarely legitimate."

@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme que la solicitud provino de un proceso inesperado o que no es un navegador, y que el destino no es una aplicación conocida del negocio.",
-        "Bloquee el dominio y la IP de destino en el proxy y el firewall, y aísle el endpoint afectado mediante el EDR.",
-        "Antes de eliminar algo, recolecte la memoria, el binario y sus artefactos de persistencia. Busque los mismos indicadores en otros equipos.",
+        "Bloquee el dominio y la IP de destino en el proxy y el firewall, capture la memoria del endpoint si es posible y aíslelo mediante el EDR.",
+        "Antes de eliminar algo, recolecte el binario y sus artefactos de persistencia. Busque los mismos indicadores en otros equipos.",
         "Elimine el malware y su persistencia, restablezca las credenciales usadas en el equipo, reinstálelo si hace falta y monitoree si aparecen nuevos beacons."
       ],
       "severity_rationale": "El nivel es alto porque este patrón de URI es específico del tráfico C2 de Devil Bait, los falsos positivos son improbables y una coincidencia indica un implante activo."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm the request came from a non-browser or unexpected process and that the destination is not a known business application.",
-        "Block the destination domain and IP at the proxy and firewall, then isolate the affected endpoint through EDR.",
-        "Collect memory, the binary and its persistence artifacts before you remove anything. Hunt for the same indicators on other hosts.",
+        "Block the destination domain and IP at the proxy and firewall, capture the endpoint's memory if possible, then isolate it through EDR.",
+        "Collect the binary and its persistence artifacts before you remove anything. Hunt for the same indicators on other hosts.",
         "Remove the malware and its persistence, reset credentials used on the host, reimage if needed, and monitor for new beacons."
       ],
       "severity_rationale": "The rule is set to high because this URI pattern is specific to Devil Bait C2 traffic, false positives are unlikely, and a match points to an active implant."

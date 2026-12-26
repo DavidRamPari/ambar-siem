@@ -32,8 +32,8 @@
         "Herramienta interna mal nombrada como updata.exe; valide con el equipo responsable y la firma del binario antes de cerrar."
       ],
       "response_steps": [
-        "Aísle el endpoint de la red tras confirmar la presencia de updata.exe u oci.dll sospechosos.",
-        "Preserve evidencia: copias de updata.exe y oci.dll, hashes, memoria del proceso msdtc.exe y registros relevantes.",
+        "Capture la memoria del proceso msdtc.exe si es posible y aísle el endpoint de la red tras confirmar la presencia de updata.exe u oci.dll sospechosos.",
+        "Preserve el resto de la evidencia: copias de updata.exe y oci.dll, hashes y registros relevantes.",
         "Elimine oci.dll malicioso y updata.exe, y restaure el tipo de inicio original de MSDTC una vez preservada la evidencia.",
         "Busque los hashes e indicadores en el resto del parque y bloquee el tráfico ICMP no necesario hacia Internet.",
         "Investigue el vector de entrada y restablezca credenciales usadas en el host comprometido."
@@ -58,8 +58,8 @@
         "An internal tool unfortunately named updata.exe; validate with its owner and the binary signature before closing."
       ],
       "response_steps": [
-        "Isolate the endpoint once suspicious updata.exe or oci.dll is confirmed.",
-        "Preserve evidence: copies of updata.exe and oci.dll, hashes, msdtc.exe process memory and relevant logs.",
+        "Capture the msdtc.exe process memory if possible and isolate the endpoint once suspicious updata.exe or oci.dll is confirmed.",
+        "Preserve the rest of the evidence: copies of updata.exe and oci.dll, hashes and relevant logs.",
         "Remove the malicious oci.dll and updata.exe and restore MSDTC's original start type after evidence is preserved.",
         "Hunt for the hashes and indicators fleet-wide and block unneeded outbound ICMP to the Internet.",
         "Investigate the initial access vector and reset credentials used on the compromised host."

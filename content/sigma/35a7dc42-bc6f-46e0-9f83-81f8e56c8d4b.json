@@ -16,8 +16,8 @@
   "playbook": {
     "es": {
       "summary": "El servicio MSDTC (msdtc.exe) cargó C:\\Windows\\oci.dll, que es el patrón de secuestro de DLL que usa el backdoor Pingback. Trate la alerta como un posible compromiso activo con C2 sobre ICMP.",
-      "what_it_detects": "Eventos de carga de imagen (Sysmon EID 7) donde Image termina en \\msdtc.exe e ImageLoaded es exactamente C:\\Windows\\oci.dll. MSDTC busca una oci.dll de Oracle que normalmente no existe, y Pingback coloca la suya en C:\\Windows para que el servicio la cargue.",
-      "why_it_matters": "Es secuestro del orden de búsqueda de DLL (T1574.001). El código malicioso corre dentro de un servicio de Windows legítimo, normalmente como SYSTEM. Logra persistencia si MSDTC arranca de forma automática y usa un túnel ICMP para C2, que muchos firewalls no inspeccionan.",
+      "what_it_detects": "Eventos de carga de imagen (Sysmon EID 7) donde Image termina en \\msdtc.exe e ImageLoaded es exactamente C:\\Windows\\oci.dll. MSDTC busca una oci.dll de Oracle que normalmente no existe, y Pingback coloca la suya para que el servicio la cargue.",
+      "why_it_matters": "Es secuestro del orden de búsqueda de DLL (T1574.001). El código malicioso corre dentro de un servicio de Windows legítimo. Logra persistencia si MSDTC arranca de forma automática y usa un túnel ICMP para C2, que muchos firewalls no inspeccionan.",
       "triage_steps": [
         "Confirme en el evento los campos Image e ImageLoaded, el host, el usuario y la hora. Verifique que msdtc.exe esté en C:\\Windows\\System32 y que su padre sea services.exe.",
         "Obtenga el hash de C:\\Windows\\oci.dll y revise la firma. Una DLL sin firmar o que no es de Oracle en esa ruta es muy sospechosa.",
@@ -41,8 +41,8 @@
     },
     "en": {
       "summary": "The MSDTC service (msdtc.exe) loaded C:\\Windows\\oci.dll, which is the DLL hijack pattern used by the Pingback backdoor. Treat the alert as a possible active compromise with C2 over ICMP.",
-      "what_it_detects": "Image load events (Sysmon EID 7) where Image ends with \\msdtc.exe and ImageLoaded is exactly C:\\Windows\\oci.dll. MSDTC looks for an Oracle oci.dll that is normally absent, and Pingback drops its own copy in C:\\Windows so the service loads it.",
-      "why_it_matters": "This is DLL search order hijacking (T1574.001). The malicious code runs inside a legitimate Windows service, usually as SYSTEM. It persists if MSDTC is set to start automatically, and it uses an ICMP tunnel for C2, which many firewalls do not inspect.",
+      "what_it_detects": "Image load events (Sysmon EID 7) where Image ends with \\msdtc.exe and ImageLoaded is exactly C:\\Windows\\oci.dll. MSDTC looks for an Oracle oci.dll that is normally absent, and Pingback drops its own copy so the service loads it.",
+      "why_it_matters": "This is DLL search order hijacking (T1574.001). The malicious code runs inside a legitimate Windows service. It persists if MSDTC is set to start automatically, and it uses an ICMP tunnel for C2, which many firewalls do not inspect.",
       "triage_steps": [
         "Confirm the Image, ImageLoaded, host, user and time in the event. Check that msdtc.exe runs from C:\\Windows\\System32 and that its parent is services.exe.",
         "Get the hash of C:\\Windows\\oci.dll and check its signature. An unsigned or non-Oracle DLL at this path is highly suspicious.",
