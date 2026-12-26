@@ -369,6 +369,7 @@ export const AUDIT_ACTIONS = [
   'case.close',
   'case.reopen',
   'case.evidence',
+  'case.summary',
   'case.task',
   'action.create',
   'action.update',

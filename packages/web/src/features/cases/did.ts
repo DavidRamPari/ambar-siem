@@ -14,8 +14,8 @@ const RUN_DID = {
 } as const;
 
 /**
- * What somebody wrote in it: plain text, with its line breaks. Of several tasks that were added
- * at once there is only how many: each one is said when it is done.
+ * What somebody, or an AI, wrote in it: plain text, with its line breaks. Of several tasks that
+ * were added at once there is only how many: each one is said when it is done.
  */
 export function writtenIn(action: CaseAction | null): string[] {
   switch (action?.kind) {
@@ -29,6 +29,8 @@ export function writtenIn(action: CaseAction | null): string[] {
       return [action.reason];
     case 'rejected':
       return action.note === null ? [] : [action.note];
+    case 'summary':
+      return [action.text];
     default:
       return [];
   }
@@ -76,6 +78,9 @@ export function didText(
       });
     case 'ran':
       return t(RUN_DID[action.state], { action: action.action, target: action.target.name });
+    // Wherever it is read, it says who wrote it.
+    case 'summary':
+      return t('cases.did.summary', { by, model: action.model });
     case undefined:
       return t('cases.did.unknown', { by });
   }

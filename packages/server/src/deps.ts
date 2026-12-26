@@ -15,6 +15,7 @@ import type { RuleCatalog } from './pipeline/rule-catalog.js';
 import type { SseHub } from './realtime/hub.js';
 import type { Records } from './records/index.js';
 import type { Responder } from './response/index.js';
+import type { Summaries } from './summary/index.js';
 
 /** Everything the HTTP layer needs; built once in `index.ts`, replaced by fakes in tests. */
 export interface AppDeps {
@@ -34,6 +35,8 @@ export interface AppDeps {
   notifier: Notifier;
   /** Tells the programs of the organization what somebody approved (S36). */
   responder: Responder;
+  /** Has an AI write the summary of a case (S37); absent, nobody writes any. */
+  summaries?: Summaries;
   /** How the server itself is (S46). */
   health: Health;
   /** What keeps the disk from filling with events (S41). */

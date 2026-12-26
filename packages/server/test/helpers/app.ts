@@ -29,6 +29,7 @@ import { createRecords, type RecordsOptions } from '../../src/records/index.js';
 import { sealRecordsOf } from '../../src/records/links.js';
 import { createResponder, type ResponderOptions } from '../../src/response/index.js';
 import { HOST_COOKIES, LOCAL_COOKIES, readCookie } from '../../src/security/cookies.js';
+import { createSummaries } from '../../src/summary/index.js';
 import { TEST_PASSWORD_HASH, TEST_USERNAME, createSignedInSession, type SignedIn } from './auth.js';
 import { holdToReference } from './reference.js';
 
@@ -64,13 +65,18 @@ export interface TestAppOptions {
   coverageNow?: () => Date;
   /** The clock of whoever looks at the records (S41). */
   records?: Pick<RecordsOptions, 'now'>;
-  /** The clock and the disk of the server itself (S46). */
+  /** The clock and the disk of the server itself (S46); by default a disk with room. */
   health?: Pick<HealthOptions, 'now' | 'readDisk'>;
   /** The limits of what arrives (S41); by default there is room in the disk. */
   room?: Partial<RoomOptions>;
   /** What the environment does not take of a provider that is on this machine (S40). */
   provider?: Partial<ProviderSettings>;
+  /** The network of the AI that writes summaries (S37); by default every request fails. */
+  summaryFetch?: Fetch;
 }
+
+/** Not the disk of whoever runs the tests, which can be nearly full. */
+const ROOMY = { free: 80e9, total: 100e9 };
 
 /** The default network of connectors in tests: none. */
 export const noNetwork: Fetch = () => Promise.reject(new Error('tests never reach the network'));
@@ -153,6 +159,7 @@ export function createTestApp(options: TestAppOptions) {
       reorderWindowMs: config.detection.reorderWindowMs,
       diskPath: config.databaseDisk,
       log: logger,
+      readDisk: () => Promise.resolve(ROOMY),
       ...options.health,
     }),
     notifier: createNotifier({
@@ -182,6 +189,13 @@ export function createTestApp(options: TestAppOptions) {
     archive,
     hub,
     connectors,
+    ...(config.summaries === null
+      ? {}
+      : {
+          summaries: createSummaries(config.summaries, {
+            fetch: options.summaryFetch ?? noNetwork,
+          }),
+        }),
     ...(options.countries === undefined ? {} : { countries: options.countries }),
     indicators: {
       changed: () => lookBack.changed(),

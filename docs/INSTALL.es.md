@@ -8,7 +8,7 @@ Para verlo antes, [la demo](https://davidrampari.github.io/ambar-siem/) corre en
 
 ## Qué necesita
 
-- **Una máquina Linux siempre encendida,** física o virtual, con 2 núcleos, 4 GB de memoria y un SSD.
+- **Una máquina Linux siempre encendida,** física o virtual, con 2 núcleos, 4 GB de memoria y un SSD. Alcanza para cien máquinas que envíen sus logs. Para más, mira [qué máquina pedir](CAPACITY.md#what-machine-to-ask-for).
 - **Disco para los eventos.** Treinta y cinco máquinas escriben unos 10 GB al mes, así que 90 días de ellas son 30 GB ([CAPACITY.md](CAPACITY.md)).
 - **Otro lugar para las copias:** otro disco o una carpeta de la red, con la décima parte de eso ([Copias](#copias)).
 - **Docker Engine con su complemento compose,** de [su página oficial](https://docs.docker.com/engine/install/), y `git`.

@@ -113,6 +113,8 @@ What people do about the alerts, together and with its history.
 | [`POST /api/cases/{id}/comments`](cases.md#post-apicasesidcomments) | Write what was found or done | analysts |
 | [`POST /api/cases/{id}/close`](cases.md#post-apicasesidclose) | Close it with its alerts, and say how it ended | analysts |
 | [`POST /api/cases/{id}/reopen`](cases.md#post-apicasesidreopen) | Open it again | analysts |
+| [`GET /api/cases/{id}/summary`](cases.md#get-apicasesidsummary) | What an AI would be told of it, to write a summary | analysts |
+| [`POST /api/cases/{id}/summary`](cases.md#post-apicasesidsummary) | Have an AI write a summary of it, which stays in the case | analysts |
 | [`GET /api/cases/{id}/guides`](cases.md#get-apicasesidguides) | What the guides of its rules say to do | whoever can look |
 | [`POST /api/cases/{id}/tasks`](cases.md#post-apicasesidtasks) | Add something to do, in one’s own words or from a guide | analysts |
 | [`PATCH /api/cases/{id}/tasks/{taskId}`](cases.md#patch-apicasesidtaskstaskid) | Say that it is done or not needed, or open it again | analysts |

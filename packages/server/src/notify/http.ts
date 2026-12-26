@@ -28,16 +28,16 @@ export interface Answer {
 }
 
 /** The first characters of a body; the rest is not read. */
-async function firstChars(response: Response): Promise<string> {
+async function firstChars(response: Response, max: number): Promise<string> {
   if (response.body === null) return '';
   const decoder = new TextDecoder();
   let text = '';
   // Leaving the loop cancels what is left of the body.
   for await (const chunk of response.body as AsyncIterable<Uint8Array>) {
     text += decoder.decode(chunk, { stream: true });
-    if (text.length >= MAX_ANSWER_CHARS) break;
+    if (text.length >= max) break;
   }
-  return text.slice(0, MAX_ANSWER_CHARS);
+  return text.slice(0, max);
 }
 
 export interface PostOptions {
@@ -47,11 +47,15 @@ export interface PostOptions {
   headers?: Record<string, string>;
   now: Date;
   signal?: AbortSignal | undefined;
+  /** For who takes longer to answer, and says more, than a message is worth (S37). */
+  timeoutMs?: number;
+  maxChars?: number;
 }
 
 /** Sends `body`, which is JSON, and says what was answered, whatever it is. */
 export async function post(options: PostOptions): Promise<Answer> {
-  const timeout = AbortSignal.timeout(SEND_TIMEOUT_MS);
+  const { timeoutMs = SEND_TIMEOUT_MS, maxChars = MAX_ANSWER_CHARS } = options;
+  const timeout = AbortSignal.timeout(timeoutMs);
   try {
     const response = await options.fetch(options.url, {
       method: 'POST',
@@ -67,7 +71,7 @@ export async function post(options: PostOptions): Promise<Answer> {
     return {
       status: response.status,
       ok: response.status >= 200 && response.status < 300,
-      text: await firstChars(response),
+      text: await firstChars(response, maxChars),
       retryAfterMs: retryAfterMs(response.headers.get('retry-after'), options.now),
     };
   } catch (err) {

@@ -182,6 +182,12 @@ const right = (of: Record<string, string>): Record<string, Right> => {
       body: { resolution: 'false_positive', summary: 'It was the backup' },
     },
     'POST /cases/:id/reopen': id('closed'),
+    'GET /cases/:id/summary': { ...id('case'), query: { lang: 'es', written: 'true' } },
+    'POST /cases/:id/summary': {
+      ...id('case'),
+      body: { lang: 'es', written: true, sha256: 'a'.repeat(64) },
+      status: 409,
+    },
     'GET /cases/:id/guides': { ...id('case'), query: { lang: 'es' } },
     'POST /cases/:id/tasks': { ...id('case'), body: { text: 'Look at the other machine' } },
     'PATCH /cases/:id/tasks/:taskId': {
@@ -469,6 +475,8 @@ describe('odd input', () => {
         RATE_LIMIT_UPLOAD_PER_MINUTE: '10000',
         RATE_LIMIT_AUTH_PER_MINUTE: '10000',
         LOGIN_MAX_FAILURES: '100',
+        AI_URL: 'http://localhost/v1',
+        AI_MODEL: 'none',
       },
     }));
     const lines = Array.from({ length: 30 }, (_, i) => {

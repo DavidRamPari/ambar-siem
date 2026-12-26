@@ -150,6 +150,37 @@ For analysts, also with a key.
 
 Answers `200`: [CaseDetail](#casedetail).
 
+### `GET /api/cases/{id}/summary`
+
+What an AI would be told of it, to write a summary.
+
+For analysts, also with a key.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `lang` | `en` or `es` | In which language it is written. `"en"` when it is not said. |
+| `written` (optional) | `true` or `false` | Also what people wrote in the case: its title, the comments, the notes and the reasons. |
+
+Answers `200`: [CaseSummaryDraft](#casesummarydraft).
+
+### `POST /api/cases/{id}/summary`
+
+Have an AI write a summary of it, which stays in the case.
+
+For analysts.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `id` | UUID |  |
+
+Body: [CaseSummaryBody](#casesummarybody).
+
+Answers `200`: [CaseDetail](#casedetail).
+
 ### `GET /api/cases/{id}/guides`
 
 What the guides of its rules say to do.
@@ -449,6 +480,16 @@ What came of it, which Ámbar writes down.
 | `state` | `done`, `failed` or `expired` |  |
 | `error` | object or `null` |  |
 
+An AI wrote it because somebody asked for it.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `kind` | `summary` |  |
+| `text` | text |  |
+| `lang` | `en` or `es` |  |
+| `host` | text | Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`. |
+| `model` | text |  |
+
 ### CaseAlertsBody
 
 `POST /api/cases/:id/alerts` and `POST /api/cases/:id/alerts/remove`.
@@ -496,6 +537,7 @@ What came of it, which Ámbar writes down.
 | `near` | list of [Alert](alerts.md#alert) (50 at most) | Open alerts of no case that name a host, a user or an address of its alerts, not far from them in time; the most severe first. None for a case that is closed. |
 | `tasks` | list of [CaseTask](#casetask) | What there is to do, in the order in which it was added. |
 | `runs` | list of [ActionRun](#actionrun) | The actions that somebody asked for, the last one first. |
+| `writer` | [SummaryWriter](#summarywriter) or `null` | With whom a summary of it can be written; null where nobody said with whom. |
 
 ### CaseEntry
 
@@ -574,6 +616,26 @@ Somebody who can have a case: an account that is an analyst or an administrator.
 | `involved.countries` | [CountrySource](alerts.md#countrysource) or `null` | Where the countries come from. Whoever shows one has to say it. |
 | `involved.threats` | list of [KnownThreat](alerts.md#knownthreat) | Values of its events that are in a list of threats. |
 | `evidence` | [Evidence](#evidence) | The file with every event of the alerts of a case, by which it can be told from another. |
+
+### CaseSummaryBody
+
+`POST /api/cases/:id/summary`: asks for it, and leaves it in the case.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `lang` | `en` or `es` | In which language it is written. `"en"` when it is not said. |
+| `written` | `true` or `false` | As in the query. `false` when it is not said. |
+| `sha256` | text | Of what the person saw. If the case is another one since then, nothing is sent. |
+
+### CaseSummaryDraft
+
+| Field | What it is | |
+| --- | --- | --- |
+| `writer` | [SummaryWriter](#summarywriter) | With whom a summary is written, as the configuration of the server says. |
+| `instructions` | text | What the AI is told to do, the same for every case. |
+| `facts` | text | What it is told of the case, with a label in the place of each name. |
+| `labels` | number | How many names have a label. |
+| `sha256` | text | Of the instructions and the facts: by it, what is sent is what somebody saw. |
 
 ### CaseTask
 
@@ -718,6 +780,16 @@ Somebody or something that the alerts of a case name.
 | Field | What it is | |
 | --- | --- | --- |
 | `note` | text (1,000 characters at most) or `null` |  |
+
+### SummaryWriter
+
+With whom a summary is written, as the configuration of the server says.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `host` | text | Where the service is, without its path: `api.example.com`, `10.0.0.5:11434`. |
+| `model` | text |  |
+| `inside` | `true` or `false` | The service is in the own network, so what it is sent does not leave it. |
 
 ### WeekReport
 

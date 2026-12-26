@@ -52,9 +52,9 @@ describe('hosts page', () => {
     const counts = await screen.findByRole('list', { name: 'Hosts by state' });
     const items = within(counts).getAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
-      '4Sending',
-      '1Silent for longer than allowed',
-      '1Waiting for their first event',
+      '4 Sending',
+      '1 Silent for longer than allowed',
+      '1 Waiting for their first event',
     ]);
     // A silent host is a dot and the word, never the colour alone.
     const table = await hostsTable();

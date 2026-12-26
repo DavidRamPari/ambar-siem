@@ -24,7 +24,7 @@ import { TEST_USERNAME } from '../helpers/auth.js';
 import { TEST_AUTHORITY, TEST_AUTHORITY_FINGERPRINT } from '../helpers/certificates.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 import { fluentBitOwnEntries, passesFilters } from '../helpers/fluent-bit.js';
-import { MAX_ACTIVE_TOKENS, createToken } from '../../src/auth/ingest-tokens.js';
+import { MAX_ACTIVE_TOKENS } from '../../src/auth/ingest-tokens.js';
 import { hostTokenLabel, hostTokenScope } from '../../src/routes/hosts.js';
 
 const outputSchema = z.object({ uri: z.string(), header: z.string(), match: z.string() });
@@ -553,13 +553,12 @@ describe('hosts API', () => {
     });
 
     it('refuses a host when the active tokens are used up, and declares and audits nothing', async () => {
-      const { rows } = await db.pool.query<{ count: string }>(
-        'SELECT count(*) AS count FROM ingest_tokens WHERE revoked_at IS NULL',
+      await db.pool.query(
+        `INSERT INTO ingest_tokens (id, label, token_hash, prefix, created_by)
+         SELECT gen_random_uuid(), 'filler', sha256(gen_random_uuid()::text::bytea), 'cnt_', $2
+           FROM generate_series(1, $1 - (SELECT count(*) FROM ingest_tokens WHERE revoked_at IS NULL))`,
+        [MAX_ACTIVE_TOKENS, TEST_USERNAME],
       );
-      for (let active = Number(rows[0]?.count ?? 0); active < MAX_ACTIVE_TOKENS; active += 1) {
-        const filler = await createToken(db.pool, { label: 'filler', createdBy: TEST_USERNAME });
-        expect(filler.ok).toBe(true);
-      }
       try {
         const res = await request(app)
           .post('/api/hosts')
