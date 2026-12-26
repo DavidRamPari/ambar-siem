@@ -368,10 +368,10 @@ describe('alerts API', () => {
       const read = await request(app)
         .get(`/api/alerts/${id('sudo')}`)
         .expect(200);
-      expect(read.body.alert.resolution).toBe('true_positive');
+      expect(alertDetailResponseSchema.parse(read.body).alert.resolution).toBe('true_positive');
       // They can change their mind, also without another answer yet.
       const undecided = await patch('sudo', { ...acknowledged, resolution: null }).expect(200);
-      expect(undecided.body.resolution).toBeNull();
+      expect(alertSchema.parse(undecided.body).resolution).toBeNull();
       await patch('sudo', { status: 'closed', resolution: 'benign' }).expect(200);
       await patch('sudo', { status: 'new', note: null }).expect(200);
     });

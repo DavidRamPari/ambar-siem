@@ -499,8 +499,8 @@ function Reach({
     warn = true;
     text = t('exceptions.reach.none', amounts);
   } else {
-    text = t(everyRule ? 'exceptions.reach.someOfAll' : 'exceptions.reach.some', amounts);
-    if (partly) text = `${text} ${t('exceptions.reach.partlyToo', partly)}`;
+    const some = t(everyRule ? 'exceptions.reach.someOfAll' : 'exceptions.reach.some', amounts);
+    text = partly ? `${some} ${t('exceptions.reach.partlyToo', partly)}` : some;
   }
   const all =
     reach !== undefined && reach.looked > 1 && reach.covered + reach.partly.alerts === reach.looked;
