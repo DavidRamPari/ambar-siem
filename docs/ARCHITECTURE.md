@@ -510,7 +510,9 @@ Combined format: `$remote_addr - $remote_user [$time_local] "$request" $status $
 - `action`: `http_request`, or `http_malformed` when the request line is not `METHOD SP target SP HTTP/x` (scanners send TLS handshakes and garbage to HTTP ports; keep them).
 - `outcome`: `success` for status < 400, `failure` for ≥ 400.
 - Sigma fields keep the raw, URL-encoded text (SigmaHQ rules list encoded variants themselves). `cs-uri-query` excludes the leading `?`. `-` means absent (omit the field).
-- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it.
+- `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it. A null character in it is U+FFFD, since PostgreSQL stores none.
+- `$remote_user` is whatever the client wrote in its `Authorization: Basic` header, with its spaces and brackets: it is all that there is between the identity and the time, and the time is the first text between brackets that has the quote of the request right after it.
+- A line longer than `MAX_LINE_LENGTH` is read up to the cut and marked `log.flags: truncated`, as an event of Sysmon for Linux is (§4.7): the fields that arrived whole and what there is of the text that the cut fell in. A request without a status has `outcome: unknown`.
 
 ### 4.3 Demo data scenarios (`packages/loggen`)
 
