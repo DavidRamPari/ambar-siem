@@ -19,7 +19,7 @@
       "why_it_matters": "Un atacante puede usar herramientas de acceso remoto legítimas como servicio remoto externo (ATT&CK T1133) para obtener acceso inicial o mantener persistencia con control interactivo, y pasar desapercibido entre el tráfico administrativo habitual.",
       "triage_steps": [
         "Confirme en el evento que Image es TeamViewer_Desktop.exe, que ParentImage es TeamViewer_Service.exe y que la CommandLine coincide, y anote el host, el usuario y la hora.",
-        "Revise incoming_connections.txt en la carpeta de instalación de TeamViewer: TeamViewer ID remoto, nombre mostrado, hora de inicio y fin, y usuario de la sesión.",
+        "Revise Connections_incoming.txt en la carpeta de instalación de TeamViewer: TeamViewer ID remoto, nombre mostrado, hora de inicio y fin, y usuario de la sesión.",
         "Verifique con el usuario o con mesa de ayuda si la sesión estaba programada o tiene un ticket asociado.",
         "Compruebe que TeamViewer esté autorizado en este host y que la ruta de instalación y el hash coincidan con la versión aprobada.",
         "Revise los procesos hijos y las actividades del mismo host en una ventana de +/- 15 minutos: cmd, PowerShell, transferencias de archivos, nuevos servicios o cuentas.",
@@ -35,7 +35,7 @@
         "Si la sesión no está autorizada, coordine con el usuario y finalice la sesión o aísle el host de la red.",
         "Bloquee el TeamViewer ID remoto y considere desinstalar TeamViewer si no está aprobado, después de documentar la evidencia.",
         "Restablezca las credenciales de los usuarios que tenían sesión iniciada y revise la persistencia creada durante la sesión.",
-        "Preserve incoming_connections.txt y los logs de TeamViewer, y revise si hubo exfiltración o movimiento lateral.",
+        "Preserve Connections_incoming.txt y los logs de TeamViewer, y revise si hubo exfiltración o movimiento lateral.",
         "Restrinja el uso de TeamViewer con listas de acceso o una política de herramientas de acceso remoto aprobadas."
       ],
       "severity_rationale": "Es nivel bajo porque las sesiones entrantes de TeamViewer suelen ser soporte legítimo, aunque requieren validación porque pueden indicar acceso remoto no autorizado."
@@ -46,7 +46,7 @@
       "why_it_matters": "Attackers abuse legitimate remote access tools as an external remote service (ATT&CK T1133) to get initial access or keep persistence with interactive control, and they blend in with normal admin traffic.",
       "triage_steps": [
         "Confirm in the event that Image is TeamViewer_Desktop.exe, ParentImage is TeamViewer_Service.exe and the CommandLine matches, and note the host, the user and the time.",
-        "Check incoming_connections.txt in the TeamViewer install folder: remote TeamViewer ID, display name, start and end times, and the session user.",
+        "Check Connections_incoming.txt in the TeamViewer install folder: remote TeamViewer ID, display name, start and end times, and the session user.",
         "Ask the user or the help desk whether the session was scheduled or has a ticket.",
         "Verify that TeamViewer is approved on this host and that the install path and hash match the sanctioned version.",
         "Review child processes and activity on the same host within +/- 15 minutes: cmd, PowerShell, file transfers, new services or accounts.",
@@ -62,7 +62,7 @@
         "If the session is unauthorized, work with the user and terminate the session or isolate the host from the network.",
         "Block the remote TeamViewer ID and consider removing TeamViewer if it is not approved, after you document the evidence.",
         "Reset credentials of the logged-on users and check for persistence created during the session.",
-        "Preserve incoming_connections.txt and the TeamViewer logs, and check for exfiltration or lateral movement.",
+        "Preserve Connections_incoming.txt and the TeamViewer logs, and check for exfiltration or lateral movement.",
         "Restrict TeamViewer with allow-lists or a policy of approved remote access tools."
       ],
       "severity_rationale": "The level is low because incoming TeamViewer sessions are usually legitimate support, but they still need validation because they can mean unauthorized remote access."

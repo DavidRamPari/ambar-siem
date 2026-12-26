@@ -12,7 +12,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "PowerShell cargó el snap-in de administración de Exchange y extrajo todas las direcciones SMTP de los destinatarios en formato de texto plano. Esto suele indicar recolección masiva de correos para exfiltrarlos.",
+      "summary": "PowerShell cargó el snap-in de administración de Exchange y extrajo todas las direcciones SMTP de los destinatarios en formato de texto plano. Esto suele indicar recolección masiva de direcciones de correo para exfiltrarlas.",
       "what_it_detects": "La creación de un proceso powershell.exe o pwsh.exe cuyo CommandLine contiene a la vez Add-PSSnapin, Get-Recipient, -ExpandProperty, EmailAddresses, SmtpAddress y -hidetableheaders, es decir, un volcado de direcciones sin encabezados listo para copiar o enviar.",
       "why_it_matters": "Una lista completa de direcciones de la organización sirve para phishing interno, extorsión o venta de datos. La regla está etiquetada como exfiltración y casi siempre se ejecuta en un servidor Exchange con privilegios de administración.",
       "triage_steps": [

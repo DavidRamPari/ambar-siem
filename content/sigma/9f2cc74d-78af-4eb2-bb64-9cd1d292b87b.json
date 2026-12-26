@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme si el destino es infraestructura legítima antes de actuar.",
-        "Si encuentra indicios maliciosos, aísle el endpoint y bloquee la IP o el dominio de destino en el proxy y el firewall.",
-        "Obtenga un volcado de memoria de mobsync.exe antes de terminar el proceso; luego identifique y elimine el loader y su persistencia.",
+        "Si encuentra indicios maliciosos, obtenga un volcado de memoria de mobsync.exe, aísle el endpoint y bloquee la IP o el dominio de destino en el proxy y el firewall.",
+        "Termine el proceso; luego identifique y elimine el loader y su persistencia.",
         "Restablezca las credenciales del usuario afectado, busque el mismo destino en otros hosts y reinstale el equipo si no puede descartar el compromiso."
       ],
       "severity_rationale": "La regla es de nivel medio porque las conexiones públicas desde mobsync.exe son inusuales y encajan con una inyección de procesos, pero se necesita contexto para confirmar actividad maliciosa."
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm whether the destination is legitimate infrastructure before you act.",
-        "If you find malicious signs, isolate the endpoint and block the destination IP or domain at the proxy and firewall.",
-        "Take a memory dump of mobsync.exe before you end the process, then find and remove the loader and its persistence.",
+        "If you find malicious signs, take a memory dump of mobsync.exe, then isolate the endpoint and block the destination IP or domain at the proxy and firewall.",
+        "End the process, then find and remove the loader and its persistence.",
         "Reset credentials for the affected user, scan for the same destination on other hosts, and reimage if you cannot rule out a compromise."
       ],
       "severity_rationale": "The rule is medium because public connections from mobsync.exe are unusual and fit process injection, but you need context to confirm malicious activity."

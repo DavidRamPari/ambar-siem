@@ -24,7 +24,7 @@
         "Analice el ParentImage y la cadena de procesos padre: cmd.exe, powershell.exe, wscript.exe o binarios en rutas de usuario son sospechosos.",
         "Ubique la DLL en disco: obtenga su hash, firma y fecha de creación, y búsquela en inteligencia de amenazas. Las rutas en Temp, Public o AppData son sospechosas.",
         "Verifique que la Image sea C:\\Windows\\System32 o SysWOW64\\mavinject.exe; si es una copia renombrada o está en otra ruta, aumente la prioridad.",
-        "Revise el host en +/- 15 minutes: conexiones de red y procesos hijos del proceso objetivo, cargas de módulos, escrituras de archivos y otras alertas.",
+        "Revise el host en +/- 15 minutos: conexiones de red y procesos hijos del proceso objetivo, cargas de módulos, escrituras de archivos y otras alertas.",
         "Busque otras ejecuciones de /INJECTRUNNING del mismo usuario o en otros hosts para descartar una campaña o un despliegue de App-V."
       ],
       "false_positives": [

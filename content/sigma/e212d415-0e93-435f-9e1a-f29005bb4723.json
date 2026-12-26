@@ -38,7 +38,7 @@
         "Habilite MFA en la cuenta, revise otros buzones expuestos y recopile el binario remoto para análisis.",
         "Restaure el host desde una imagen confiable si hubo ejecución confirmada y monitoree la cuenta para detectar reincidencias."
       ],
-      "severity_rationale": "El nivel alto se justifica porque Outlook casi nunca debería ejecutar binarios desde rutas de red, y este patrón está asociado a la abuso de buzones comprometidos para ejecutar código y persistir."
+      "severity_rationale": "El nivel alto se justifica porque Outlook casi nunca debería ejecutar binarios desde rutas de red, y este patrón está asociado al abuso de buzones comprometidos para ejecutar código y persistir."
     },
     "en": {
       "summary": "Outlook (outlook.exe) started a process whose executable lives on a remote UNC path (SMB or WebDAV share). This is typical of malicious Outlook rules, forms or folder home pages, for example created with Ruler.",

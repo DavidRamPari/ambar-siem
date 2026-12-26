@@ -32,7 +32,7 @@
         "Plugins de colaboración similares a Webex que descomprimen binarios fuera de las rutas excluidas."
       ],
       "response_steps": [
-        "Confirme la malicia mediante reputación del hash, resultados de sandbox y linaje de procesos antes de actuar.",
+        "Confirme que es malicioso mediante reputación del hash, resultados de sandbox y linaje de procesos antes de actuar.",
         "Si es malicioso, aísle el endpoint y ponga en cuarentena el archivo creado y el documento de origen.",
         "Termine los procesos generados, elimine la persistencia y bloquee el hash y los dominios o IP relacionados.",
         "Localice y elimine el mismo documento de buzones y recursos compartidos; restablezca credenciales del usuario si hubo ejecución.",

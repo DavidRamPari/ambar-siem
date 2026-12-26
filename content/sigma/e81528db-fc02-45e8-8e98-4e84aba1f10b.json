@@ -42,7 +42,7 @@
     "en": {
       "summary": "notepad.exe opened a network connection to a port other than 9100. Notepad almost never talks to the network, so code may have been injected into it, for example by a beacon.",
       "what_it_detects": "Sysmon network connection events (Event ID 3) or equivalent where Image ends with \\notepad.exe. Connections to DestinationPort 9100 (raw printing) are excluded.",
-      "why_it_matters": "Attackers often inject code into harmless processes like notepad.exe to hide command-and-control traffic and to run with that process's privileges (Process Injection, T1055). Cobalt Strike's default spawn-to process has historically been notepad-like binaries.",
+      "why_it_matters": "Attackers often inject code into harmless processes like notepad.exe to hide command-and-control traffic and to run with that process's privileges (Process Injection, T1055).",
       "triage_steps": [
         "Review DestinationIp, DestinationHostname and DestinationPort. Check reputation, ASN and whether the destination is internal, a printer or the internet.",
         "Confirm the Image path is C:\\Windows\\System32 or SysWOW64\\notepad.exe and check its hash and signature.",

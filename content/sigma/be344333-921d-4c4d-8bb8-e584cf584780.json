@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Confirme la actividad con el usuario y revise la clave mscfile en HKCU; documente su valor antes de modificarla.",
-        "Si se confirma malicia, aísle el endpoint y termine el proceso hijo y sus descendientes.",
+        "Si se confirma que es malicioso, aísle el endpoint y termine el proceso hijo y sus descendientes.",
         "Elimine el valor de registro malicioso y los artefactos o payloads relacionados tras preservar evidencia.",
         "Restablezca credenciales del usuario afectado y busque el mismo indicador en otros hosts.",
         "Considere configurar UAC en 'Notificar siempre' y quitar privilegios administrativos locales innecesarios."

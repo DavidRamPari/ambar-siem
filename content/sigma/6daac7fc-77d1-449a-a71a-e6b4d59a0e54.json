@@ -22,7 +22,7 @@
         "Identifica SubjectUserName, SubjectDomainName y SubjectLogonId del evento; confirma si la cuenta es de usuario normal, de servicio o administrativa.",
         "Revisa ProcessName y ProcessId: un ejecutable en rutas de usuario, Temp, Downloads o con nombre genérico es muy sospechoso.",
         "Busca el proceso en EDR o Sysmon (evento 1): CommandLine, ParentImage, hash y firma; identifica argumentos como asktgt, kerberoast, dump, monitor o triage.",
-        "En el mismo host, +/- 15 minutos, revisa eventos 4768, 4769 y 4771 en los controladores de dominio, sobre todo solicitudes TGS con cifrado RC4 (0x17).",
+        "En +/- 15 minutos, revisa en los controladores de dominio los eventos 4768, 4769 y 4771 de este usuario o host, sobre todo solicitudes TGS con cifrado RC4 (0x17).",
         "Busca inicios de sesión 4624 con la misma cuenta desde otros hosts y eventos 4672 que indiquen obtención posterior de privilegios.",
         "Revisa alertas anteriores para el mismo host, usuario y hash del binario, y busca el hash en otros endpoints."
       ],

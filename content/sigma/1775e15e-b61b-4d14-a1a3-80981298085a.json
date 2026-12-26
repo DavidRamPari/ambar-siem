@@ -34,7 +34,7 @@
         "Confirme la actividad con el EDR (red, memoria, procesos hijos) y descarte un ejercicio autorizado.",
         "Si hay indicios de compromiso, aísle el endpoint y preserve un volcado de memoria antes de terminar el proceso.",
         "Bloquee los dominios o IP de C2 identificados y busque esos mismos indicadores en el resto de la flota.",
-        "Erradique la persistencia (servicios, tareas, claves Run), restablezca las credenciales expuestas y reimagine el equipo si se confirma el beacon."
+        "Erradique la persistencia (servicios, tareas, claves Run), restablezca las credenciales expuestas y reinstale el equipo si se confirma el beacon."
       ],
       "severity_rationale": "El nivel high es adecuado porque rundll32 sin argumentos casi nunca es legítimo y está muy relacionado con la inyección de beacons de C2."
     },

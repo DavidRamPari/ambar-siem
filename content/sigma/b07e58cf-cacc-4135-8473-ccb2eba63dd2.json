@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se creó, modificó o accedió a un registro DNS integrado en Active Directory cuyo nombre contiene un blob CREDENTIAL_TARGET_INFORMATION serializado. Es un indicador fuerte de un intento de coerción Kerberos mediante suplantación de SPN por DNS.",
       "what_it_detects": "Eventos 5136/5137 sobre objetos dnsNode, o 4662, donde ObjectDN o AdditionalInfo contiene 'UWhRCA', 'BAAAA' y 'CN=MicrosoftDNS', el patrón del sufijo base64 '1UWhRCAAAAA...BAAAA' añadido a un nombre de host.",
-      "why_it_matters": "Un usuario de dominio con pocos privilegios puede registrar este nombre DNS para que las víctimas obligadas a autenticarse soliciten tickets para un SPN legítimo y se conecten a un host del atacante. Esto permite relay de Kerberos o reflexión (T1557.003), como en CVE-2025-33073, y puede escalar a SYSTEM o al dominio.",
+      "why_it_matters": "Un usuario de dominio con pocos privilegios puede registrar este nombre DNS para que las víctimas obligadas a autenticarse soliciten tickets para un SPN legítimo y se conecten a un host del atacante. Esto permite relay de Kerberos o reflexión (T1557, Adversary-in-the-Middle), como en CVE-2025-33073, y puede escalar a SYSTEM o al dominio.",
       "triage_steps": [
         "Revise ObjectDN o AdditionalInfo: identifique el prefijo del nombre (p. ej. srv-file1) y la zona; el prefijo suele imitar un servidor real o un controlador de dominio.",
         "Identifique SubjectUserName, SubjectDomainName y SubjectLogonId; confirme si la cuenta tiene alguna razón legítima para crear registros DNS.",
@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirme con el responsable de la cuenta y con el equipo de pruebas que la actividad no está autorizada.",
-        "Tras documentar la evidencia, elimine o deshabilite el registro dnsNode malicioso y verifique la replicación en los DCs.",
+        "Tras documentar la evidencia, elimine o marque como tombstone el registro dnsNode malicioso y verifique la replicación en los DCs.",
         "Restablezca la contraseña de la cuenta implicada, revoque sus sesiones y aísle el endpoint de origen para análisis forense.",
         "Aplique las actualizaciones de seguridad correspondientes, exija firma SMB y restrinja quién puede crear registros en las zonas DNS integradas en AD.",
         "Busque registros dnsNode similares en todas las zonas y revise los hosts que se autenticaron hacia la IP del atacante."
@@ -43,7 +43,7 @@
     "en": {
       "summary": "An AD-integrated DNS record was created, modified or accessed with a marshaled CREDENTIAL_TARGET_INFORMATION blob in its name. This strongly indicates a Kerberos coercion attempt that spoofs SPNs through DNS.",
       "what_it_detects": "Events 5136/5137 on dnsNode objects, or event 4662, where ObjectDN or AdditionalInfo contains 'UWhRCA', 'BAAAA' and 'CN=MicrosoftDNS'. This matches the base64 suffix '1UWhRCAAAAA...BAAAA' appended to a hostname.",
-      "why_it_matters": "A low-privileged domain user can register such a name so that coerced victims request tickets for a legitimate SPN but connect to an attacker host. This enables Kerberos relay or reflection (T1557.003), as in CVE-2025-33073, and can lead to SYSTEM or domain compromise.",
+      "why_it_matters": "A low-privileged domain user can register such a name so that coerced victims request tickets for a legitimate SPN but connect to an attacker host. This enables Kerberos relay or reflection (T1557, Adversary-in-the-Middle), as in CVE-2025-33073, and can lead to SYSTEM or domain compromise.",
       "triage_steps": [
         "Inspect ObjectDN or AdditionalInfo: note the hostname prefix (e.g. srv-file1) and the zone. The prefix often mimics a real server or domain controller.",
         "Identify SubjectUserName, SubjectDomainName and SubjectLogonId. Confirm whether the account has any legitimate reason to create DNS records.",

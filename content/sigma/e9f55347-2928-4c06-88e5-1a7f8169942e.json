@@ -33,11 +33,11 @@
         "Scripts internos atípicos que combinan set encadenado con formato -f de PowerShell; confirme con el responsable antes de descartar."
       ],
       "response_steps": [
-        "Confirme la malicia desofuscando el comando y validando si hubo ejecución de PowerShell o conexiones salientes.",
+        "Confirme que es malicioso desofuscando el comando y validando si hubo ejecución de PowerShell o conexiones salientes.",
         "Si se confirma, aísle el endpoint desde el EDR y preserve memoria y artefactos relevantes.",
         "Bloquee las URL, dominios, IP y hashes identificados en proxy, firewall y EDR.",
         "Restablezca las credenciales del usuario afectado y revise su actividad en otros equipos.",
-        "Elimine la persistencia encontrada y reimagine el equipo si no puede garantizar su limpieza; documente los IOC."
+        "Elimine la persistencia encontrada y reinstale el equipo si no puede garantizar su limpieza; documente los IOC."
       ],
       "severity_rationale": "El nivel high es adecuado porque esta ofuscación específica casi no aparece en administración legítima y suele preceder la ejecución de código en memoria."
     },

@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso escribió el valor ImagePath de los servicios NalDrv o PROCEXP152, y el cambio no se parece a una instalación normal de Sysinternals con PROCEXP152.SYS en system32\\Drivers. Puede indicar la carga de un driver vulnerable para manipular los registros.",
       "what_it_detects": "Escrituras de registro (registry_set) en HKLM\\System\\CurrentControlSet\\Services\\NalDrv\\ImagePath o ...\\PROCEXP152\\ImagePath. Solo se excluyen si Image es una herramienta Sysinternals (procexp, procmon, handle) y Details contiene \\WINDOWS\\system32\\Drivers\\PROCEXP152.SYS.",
-      "why_it_matters": "Ghost-In-The-Logs usa KDU, que carga drivers firmados pero vulnerables, como NalDrv o PROCEXP152, para obtener acceso al kernel y dejar ciegos al registro de eventos y a Sysmon. Corresponde a la evasión de defensas (ATT&CK T1685).",
+      "why_it_matters": "Ghost-In-The-Logs usa KDU, que carga drivers firmados pero vulnerables, como NalDrv o PROCEXP152, para obtener acceso al kernel y dejar ciegos al registro de eventos y a Sysmon. Corresponde al debilitamiento de defensas (ATT&CK T1685).",
       "triage_steps": [
         "Revise Image, TargetObject y Details. Anote la ruta del proceso, el nombre del servicio y la ruta del driver escrita en ImagePath.",
         "Verifique si Details apunta fuera de C:\\Windows\\System32\\Drivers, por ejemplo a carpetas de usuario, Temp o ProgramData. Obtenga el hash del .sys y del binario que escribió el valor.",

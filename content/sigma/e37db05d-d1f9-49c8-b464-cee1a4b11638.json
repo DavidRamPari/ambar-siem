@@ -33,9 +33,9 @@
       ],
       "response_steps": [
         "Valide con el usuario o el responsable de TI si la ejecución estaba autorizada y si el destino es corporativo.",
-        "Si no está autorizada, aísle el endpoint y bloquee en el firewall o proxy los destinos remotos identificados.",
+        "Si no está autorizada, capture la memoria si es posible, aísle el endpoint y bloquee en el firewall o proxy los destinos remotos identificados.",
         "Deshabilite o restablezca las credenciales de la cuenta implicada, así como las credenciales del remoto que aparezcan en el archivo de configuración.",
-        "Preserve el binario, rclone.conf, los logs y la memoria. Estime qué datos salieron para evaluar el impacto y las obligaciones de notificación.",
+        "Preserve el binario, rclone.conf y los logs. Estime qué datos salieron para evaluar el impacto y las obligaciones de notificación.",
         "Busque Rclone o binarios con el mismo hash en otros hosts. Elimínelos solo después de recolectar evidencia y erradicar el acceso del atacante."
       ],
       "severity_rationale": "El nivel high es adecuado: Rclone con estas opciones suele indicar exfiltración activa vinculada a ransomware, y su uso legítimo en endpoints es poco común y fácil de verificar."
@@ -60,9 +60,9 @@
       ],
       "response_steps": [
         "Confirm with the user or the IT owner whether the run was authorized and whether the destination belongs to the company.",
-        "If it was not authorized, isolate the endpoint and block the identified remote destinations at the firewall or proxy.",
+        "If it was not authorized, capture memory if possible, then isolate the endpoint and block the identified remote destinations at the firewall or proxy.",
         "Disable or reset the involved account, plus any remote credentials found in the config file.",
-        "Preserve the binary, rclone.conf, logs and memory. Estimate what data left to assess impact and notification duties.",
+        "Preserve the binary, rclone.conf and logs. Estimate what data left to assess impact and notification duties.",
         "Hunt for Rclone or binaries with the same hash on other hosts. Remove them only after collecting evidence and cutting off the attacker's access."
       ],
       "severity_rationale": "High fits because Rclone with these options usually means active, ransomware-linked exfiltration, while legitimate use on endpoints is rare and easy to verify."

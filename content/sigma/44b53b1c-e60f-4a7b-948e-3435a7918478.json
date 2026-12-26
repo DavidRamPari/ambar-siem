@@ -24,7 +24,7 @@
         "Confirme que el destino es un BIG-IP con TMUI expuesto y compruebe su versión contra el aviso K52145254 de F5.",
         "Busque otras peticiones de la misma IP de origen (c-ip) en +/- 15 minutos y en días anteriores, sobre todo una secuencia lectura, escritura y ejecución.",
         "Busque si la misma IP de origen escaneó otros hosts o activos web y revise su user agent y sus alertas anteriores.",
-        "Si hubo un 200, revise en el BIG-IP los archivos /var/log/httpd/httpd_access_log, /var/log/audit y /var/log/restjavad*, así como los procesos, cron, usuarios y archivos nuevos en /tmp."
+        "Si hubo un 200, revise en el BIG-IP los logs de /var/log/httpd/, /var/log/audit y /var/log/restjavad*, así como los procesos, cron, usuarios y archivos nuevos en /tmp."
       ],
       "false_positives": [
         "Escaneos de vulnerabilidades autorizados (pentest, gestión de vulnerabilidades) que prueban CVE-2020-5902; valídelos con el equipo responsable y su ventana programada.",
@@ -48,7 +48,7 @@
         "Confirm the target is a BIG-IP with TMUI exposed, and check its version against F5 advisory K52145254.",
         "Search for other requests from the same source IP (c-ip) within +/- 15 minutes and on earlier days, especially a read, write and execute sequence.",
         "Check whether the same source IP scanned other hosts or web assets, and review its user agent and earlier alerts.",
-        "If you saw a 200, review /var/log/httpd/httpd_access_log, /var/log/audit and /var/log/restjavad* on the BIG-IP, plus processes, cron, users and new files in /tmp."
+        "If you saw a 200, review the logs under /var/log/httpd/, /var/log/audit and /var/log/restjavad* on the BIG-IP, plus processes, cron, users and new files in /tmp."
       ],
       "false_positives": [
         "Authorized vulnerability scans (pentest, vulnerability management) testing CVE-2020-5902; confirm them with the owning team and their scheduled window.",

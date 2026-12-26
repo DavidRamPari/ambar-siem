@@ -17,7 +17,7 @@
     "es": {
       "summary": "winlogon.exe inició una conexión de red saliente hacia una dirección IP pública, fuera de RFC1918. Winlogon normalmente solo se comunica con sistemas locales o internos, por lo que podría estar inyectado, haber sido reemplazado o estar usándose para comando y control.",
       "what_it_detects": "Eventos de conexión de red en los que Image termina en \\winlogon.exe, Initiated es true y DestinationIp está fuera de los rangos de loopback, privados, link-local e IPv6 ULA.",
-      "why_it_matters": "Winlogon es un proceso confiable que se ejecuta como SYSTEM, lo que lo hace atractivo para ocultar tráfico de C2. La guía de Microsoft sobre el bootkit BlackLotus, citada en la regla, menciona como indicador que winlogon.exe establezca conexiones salientes, por ejemplo al puerto 443. La regla se asocia con ejecución, evasión y comando y control.",
+      "why_it_matters": "Winlogon es un proceso confiable que se ejecuta como SYSTEM, lo que lo hace atractivo para ocultar tráfico de C2. La guía de Microsoft sobre el bootkit BlackLotus, citada en la regla, menciona como indicador que winlogon.exe establezca conexiones salientes, sobre todo al puerto 80. La regla se asocia con ejecución, evasión y comando y control.",
       "triage_steps": [
         "Registre DestinationIp, DestinationPort, el host y la hora. Revise la reputación de la IP, su ASN y si pertenece a rangos públicos de la organización o a un servicio corporativo conocido.",
         "Verifique que Image sea exactamente C:\\Windows\\System32\\winlogon.exe. Confirme su hash y la firma de Microsoft, y que su proceso padre sea smss.exe.",
@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verificar: si el destino es un servicio corporativo o de un proveedor documentado, regístrelo y cree una exclusión acotada a esa IP y ese puerto.",
-        "Contener: si el destino es desconocido o malicioso, aísle el host mediante el EDR y bloquee la IP en el perímetro.",
-        "Antes de hacer cualquier cambio, adquiera la memoria volátil y una imagen del disco, incluida la partición EFI.",
+        "Contener: si el destino es desconocido o malicioso, capture la memoria volátil si es posible, aísle el host mediante el EDR y bloquee la IP en el perímetro.",
+        "Antes de hacer cualquier otro cambio, adquiera una imagen del disco, incluida la partición EFI.",
         "Erradicar: si se confirma un bootkit o un winlogon alterado, reinstale el host desde una imagen y siga la guía del proveedor sobre integridad del arranque. Restablezca las credenciales usadas en el host.",
         "Recuperar y monitorear: restaure el host desde una imagen confiable y vigile si el comportamiento se repite en otros hosts."
       ],
@@ -43,7 +43,7 @@
     "en": {
       "summary": "winlogon.exe started an outbound network connection to a public, non-RFC1918 IP address. Winlogon normally talks only to local or internal systems, so it may have been injected, replaced or used for command and control.",
       "what_it_detects": "Network connection events where Image ends with \\winlogon.exe, Initiated is true, and DestinationIp is outside loopback, private, link-local and IPv6 ULA ranges.",
-      "why_it_matters": "Winlogon is a trusted SYSTEM process, which makes it a good place for attackers to hide C2 traffic. The referenced Microsoft BlackLotus bootkit guidance lists winlogon.exe connecting outbound, for example on port 443, as an indicator. The rule maps to execution, stealth and command-and-control.",
+      "why_it_matters": "Winlogon is a trusted SYSTEM process, which makes it a good place for attackers to hide C2 traffic. The referenced Microsoft BlackLotus bootkit guidance lists winlogon.exe connecting outbound, particularly on port 80, as an indicator. The rule maps to execution, stealth and command-and-control.",
       "triage_steps": [
         "Record DestinationIp, DestinationPort, the host and the time. Check the IP's reputation, ASN and whether it belongs to your organization's public ranges or a known corporate service.",
         "Check that Image is exactly C:\\Windows\\System32\\winlogon.exe. Confirm its hash and Microsoft signature, and that its parent is smss.exe.",
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Verify: if the destination is a documented corporate or vendor service, document it and add a narrow exclusion for that IP and port.",
-        "Contain: if the destination is unknown or malicious, isolate the host through EDR and block the IP at the perimeter.",
-        "Collect volatile memory and a disk image, including the EFI System Partition, before you make any change.",
+        "Contain: if the destination is unknown or malicious, capture volatile memory if possible, then isolate the host through EDR and block the IP at the perimeter.",
+        "Collect a disk image, including the EFI System Partition, before you make any other change.",
         "Eradicate: if a bootkit or a tampered winlogon is confirmed, reimage the host and follow vendor boot-integrity guidance. Reset the credentials used on the host.",
         "Recover and monitor: restore the host from a known-good image and watch for any recurrence on other hosts."
       ],

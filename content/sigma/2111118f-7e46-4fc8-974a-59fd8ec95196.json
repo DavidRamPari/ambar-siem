@@ -15,7 +15,7 @@
     "es": {
       "summary": "Se registró un inicio de sesión de tipo 9 (NewCredentials) con el usuario saliente 'thisisnotvaliduser', el valor predeterminado del POC DiagTrackEoP. Lo más probable es que alguien haya ejecutado esa herramienta de escalamiento de privilegios local en el equipo.",
       "what_it_detects": "Eventos 4624 del registro Security con LogonType 9 y TargetOutboundUserName igual a 'thisisnotvaliduser'. Ese es el nombre de usuario fijo en el código del POC público DiagTrackEoP, que abusa del servicio DiagTrack (Connected User Experiences and Telemetry).",
-      "why_it_matters": "El POC busca escalar de un usuario sin privilegios a SYSTEM en el equipo local mediante el servicio DiagTrack (táctica de escalamiento de privilegios de ATT&CK). Con privilegios de SYSTEM, un atacante puede volcar credenciales, desactivar defensas y moverse lateralmente.",
+      "why_it_matters": "El POC abusa del privilegio SeImpersonate para escalar de una cuenta de servicio a SYSTEM en el equipo local mediante el servicio DiagTrack (táctica de escalamiento de privilegios de ATT&CK). Con privilegios de SYSTEM, un atacante puede volcar credenciales, desactivar defensas y moverse lateralmente.",
       "triage_steps": [
         "Identifica el host, SubjectUserName, SubjectLogonId, ProcessName y TargetLogonId del evento 4624. Esos datos indican qué cuenta y qué proceso solicitaron el inicio de sesión.",
         "Revisa la creación de procesos en el mismo host +/- 15 minutos (Sysmon 1 o 4688): busca el binario indicado en ProcessName, su proceso padre, su línea de comandos y su hash.",
@@ -40,7 +40,7 @@
     "en": {
       "summary": "A type 9 (NewCredentials) logon recorded the outbound user 'thisisnotvaliduser', the default value in the DiagTrackEoP POC. Someone most likely ran that local privilege escalation tool on the host.",
       "what_it_detects": "Security log event 4624 with LogonType 9 and TargetOutboundUserName equal to 'thisisnotvaliduser'. That username is hardcoded in the public DiagTrackEoP proof of concept, which abuses the DiagTrack (Connected User Experiences and Telemetry) service.",
-      "why_it_matters": "The POC aims to escalate from an unprivileged user to SYSTEM on the local machine through the DiagTrack service (ATT&CK privilege escalation tactic). With SYSTEM rights, an attacker can dump credentials, disable defenses and move laterally.",
+      "why_it_matters": "The POC abuses the SeImpersonate privilege to escalate from a service account to SYSTEM on the local machine through the DiagTrack service (ATT&CK privilege escalation tactic). With SYSTEM rights, an attacker can dump credentials, disable defenses and move laterally.",
       "triage_steps": [
         "Record the host, SubjectUserName, SubjectLogonId, ProcessName and TargetLogonId from the 4624 event. They show which account and process requested the logon.",
         "Review process creation on the same host within +/- 15 minutes (Sysmon 1 or 4688): the ProcessName binary, its parent, its command line and its hash.",

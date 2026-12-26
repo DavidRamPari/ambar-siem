@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirme si es malicioso a partir de la cadena de procesos y la línea de comandos. Si es un solucionador iniciado por el usuario con scripts benignos, documéntelo y cierre la alerta.",
-        "Si es malicioso, aísle el endpoint, termine los procesos lanzados y preserve la memoria, el documento que lo inició y los logs relevantes.",
+        "Si es malicioso, aísle el endpoint, preserve la memoria, el documento que lo inició y los logs relevantes, y después termine los procesos lanzados.",
         "Elimine los archivos descargados y la persistencia, bloquee los hashes, dominios e IP relacionados y ponga en cuarentena el correo de entrega para todos los destinatarios.",
         "Restablezca las credenciales del usuario si hubo payloads en su sesión, aplique el parche de Follina o deshabilite el protocolo ms-msdt, y luego devuelva el equipo a producción."
       ],
@@ -58,7 +58,7 @@
       ],
       "response_steps": [
         "Confirm maliciousness from the parent chain and command line. If it is a user-started troubleshooter with benign scripts, document it and close.",
-        "If malicious, isolate the endpoint, kill the spawned processes and preserve memory, the triggering document and relevant logs.",
+        "If malicious, isolate the endpoint, preserve memory, the triggering document and relevant logs, then kill the spawned processes.",
         "Remove dropped files and persistence, block related hashes, domains and IPs, and quarantine the delivery email for all recipients.",
         "Reset the user's credentials if payloads ran in their session, apply the Follina patch or disable the ms-msdt protocol handler, then return the host to service."
       ],

@@ -28,7 +28,7 @@
         "Revise la actividad de inicio de sesión del usuario para detectar accesos anómalos o movimiento lateral desde el host."
       ],
       "false_positives": [
-        "Muestras manipuladas a propósito por equipos de malware analysis, red team o threat intelligence en equipos de laboratorio.",
+        "Muestras manipuladas a propósito por equipos de análisis de malware, red team o threat intelligence en equipos de laboratorio.",
         "Herramientas comunes cuyo nombre de firma contiene palabras genéricas (por ejemplo HackTool Hydra) usadas en pruebas de penetración autorizadas.",
         "Detecciones heurísticas erróneas del proveedor de AV en software legítimo, que se pueden confirmar con el hash y el proveedor."
       ],

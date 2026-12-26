@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirmar con el dueño del sistema o con el registro de cambios si el servicio es legítimo.",
-        "Si es malicioso, aislar el endpoint y deshabilitar el servicio (sc config start= disabled) tras preservar la evidencia.",
+        "Si es malicioso, aislar el endpoint y deshabilitar el servicio (sc config <servicio> start= disabled) tras preservar la evidencia.",
         "Restablecer las credenciales de la cuenta usada para crear el servicio y revisar su actividad en otros hosts.",
         "Eliminar el servicio y los artefactos asociados, y bloquear IOC (IP, dominios, hashes) obtenidos del payload.",
         "Recuperar el host desde una imagen confiable si hubo ejecución con privilegios de SYSTEM y monitorear reincidencias."
@@ -59,7 +59,7 @@
       ],
       "response_steps": [
         "Confirm with the system owner or change records whether the service is legitimate.",
-        "If malicious, isolate the endpoint and disable the service (sc config start= disabled) after preserving evidence.",
+        "If malicious, isolate the endpoint and disable the service (sc config <service> start= disabled) after preserving evidence.",
         "Reset credentials of the account used to create the service and review its activity on other hosts.",
         "Remove the service and related artifacts; block IOCs (IPs, domains, hashes) extracted from the payload.",
         "Restore the host from a trusted image if code ran as SYSTEM, and monitor for recurrence."

@@ -14,7 +14,7 @@
     "es": {
       "summary": "Se ejecutó netsh.exe con los argumentos 'firewall' y 'set', lo que modifica las propiedades de una regla existente del Firewall de Windows. Puede ser administración legítima o un intento de habilitar tráfico que estaba bloqueado.",
       "what_it_detects": "Procesos cuyo Image termina en \\netsh.exe o cuyo OriginalFileName es netsh.exe, con un CommandLine que contiene ' firewall ' y ' set ', por ejemplo 'netsh advfirewall firewall set rule group=\"Remote Desktop\" new enable=Yes'.",
-      "why_it_matters": "Un atacante puede reactivar o ampliar reglas existentes (RDP, Detección de redes, Compartir archivos e impresoras) para permitir movimiento lateral o acceso remoto sin crear reglas nuevas que llamen la atención. Corresponde a ATT&CK T1562.004, deshabilitar o modificar el firewall del sistema.",
+      "why_it_matters": "Un atacante puede reactivar o ampliar reglas existentes (RDP, Detección de redes, Compartir archivos e impresoras) para permitir movimiento lateral o acceso remoto sin crear reglas nuevas que llamen la atención. Corresponde a ATT&CK T1686, deshabilitar o modificar el firewall del sistema.",
       "triage_steps": [
         "Lea el CommandLine completo: identifique la regla o grupo afectado (name=, group=) y los nuevos valores tras 'new' (enable=yes, action=allow, remoteip=any, localport).",
         "Revise ParentImage y la cadena de procesos: un instalador, GPO o herramienta de gestión es esperable; cmd.exe, powershell.exe, wmiprvse.exe o un proceso de Office es sospechoso.",
@@ -41,7 +41,7 @@
     "en": {
       "summary": "netsh.exe ran with the 'firewall' and 'set' arguments, changing properties of an existing Windows Firewall rule. It may be legitimate administration or an attempt to allow previously blocked traffic.",
       "what_it_detects": "Processes whose Image ends with \\netsh.exe or whose OriginalFileName is netsh.exe, with a CommandLine containing ' firewall ' and ' set ', such as 'netsh advfirewall firewall set rule group=\"Remote Desktop\" new enable=Yes'.",
-      "why_it_matters": "Attackers can re-enable or widen existing rules (RDP, Network Discovery, File and Printer Sharing) to allow lateral movement or remote access without creating conspicuous new rules. This maps to ATT&CK T1562.004, disable or modify system firewall.",
+      "why_it_matters": "Attackers can re-enable or widen existing rules (RDP, Network Discovery, File and Printer Sharing) to allow lateral movement or remote access without creating conspicuous new rules. This maps to ATT&CK T1686, disable or modify system firewall.",
       "triage_steps": [
         "Read the full CommandLine: identify the rule or group (name=, group=) and the new values after 'new' (enable=yes, action=allow, remoteip=any, localport).",
         "Check ParentImage and the process tree: installers, GPO or management agents are expected; cmd.exe, powershell.exe, wmiprvse.exe or Office processes are suspicious.",

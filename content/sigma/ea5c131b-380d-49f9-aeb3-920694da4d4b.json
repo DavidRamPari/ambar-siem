@@ -32,8 +32,8 @@
         "Versiones de prueba o internas de THOR con la firma dañada por un proceso de empaquetado o una copia incompleta."
       ],
       "response_steps": [
-        "Valide con el dueño de la herramienta. Si no se autorizó, aísle el endpoint de la red.",
-        "Conserve el binario y las DLL relacionadas y adquiera la memoria antes de eliminar cualquier archivo.",
+        "Valide con el dueño de la herramienta. Si no se autorizó, adquiera la memoria si es posible y aísle el endpoint de la red.",
+        "Conserve el binario y las DLL relacionadas antes de eliminar cualquier archivo.",
         "Busque el mismo hash y el mismo nombre de archivo en el resto de la flota y bloquéelos en el EDR.",
         "Elimine los mecanismos de persistencia asociados y restablezca las credenciales que pudieron quedar expuestas.",
         "Restaure el host desde una imagen confiable si se confirma el compromiso y documente los IOC."
@@ -58,8 +58,8 @@
         "Internal or test THOR builds whose signature was broken by repackaging or an incomplete copy."
       ],
       "response_steps": [
-        "Check with the tool owner. If the run was not authorized, isolate the endpoint from the network.",
-        "Preserve the binary and related DLLs and capture memory before you remove anything.",
+        "Check with the tool owner. If the run was not authorized, capture memory if possible, then isolate the endpoint from the network.",
+        "Preserve the binary and related DLLs before you remove anything.",
         "Hunt for the same hash and file name across the fleet and block them in the EDR.",
         "Remove any related persistence and reset credentials that may have been exposed.",
         "Reimage the host if compromise is confirmed, and record the IOCs."

@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa decodificando el payload y validando con el dueño del sistema.",
-        "Aísle el host y deshabilite o restablezca la cuenta que instaló el servicio.",
-        "Detenga y elimine el servicio tras preservar evidencia (evento, clave en HKLM\\SYSTEM\\CurrentControlSet\\Services y memoria si es posible).",
+        "Capture la memoria si es posible, aísle el host y deshabilite o restablezca la cuenta que instaló el servicio.",
+        "Detenga y elimine el servicio tras preservar evidencia (evento y clave en HKLM\\SYSTEM\\CurrentControlSet\\Services).",
         "Busque los indicadores del payload en todo el entorno y elimine archivos o persistencias adicionales.",
         "Recupere los sistemas afectados y rote las credenciales expuestas en el host."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness by decoding the payload and validating with the system owner.",
-        "Isolate the host and disable or reset the account that installed the service.",
-        "Stop and delete the malicious service after preserving evidence (the event, registry key under HKLM\\SYSTEM\\CurrentControlSet\\Services, memory if possible).",
+        "Capture memory if possible, then isolate the host and disable or reset the account that installed the service.",
+        "Stop and delete the malicious service after preserving evidence (the event and the registry key under HKLM\\SYSTEM\\CurrentControlSet\\Services).",
         "Hunt for the payload's indicators across the environment and remove dropped files or persistence.",
         "Restore any affected systems and rotate credentials exposed on the host."
       ],

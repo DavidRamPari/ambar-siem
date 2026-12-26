@@ -21,7 +21,7 @@
       "triage_steps": [
         "Revise Image, CommandLine y el usuario del proceso hijo. Comandos como whoami, net group, systeminfo o PowerShell codificado indican actividad maliciosa.",
         "Valide la ruta de ParentImage: wermgr.exe legítimo está en C:\\Windows\\System32 o SysWOW64. Otra ruta indica enmascaramiento; verifique firma y hash.",
-        "Revise el proceso padre de wermgr.exe y su línea de comandos. Lo normal es svchost.exe o una tarea programada de WER con -upload o -outqueue.",
+        "Revise el proceso padre de wermgr.exe y su línea de comandos. Lo normal es svchost.exe o una tarea programada de WER con -upload o -outproc.",
         "Busque en el mismo host, +/- 15 minutos, conexiones de red de wermgr.exe y del hijo, sobre todo a IPs externas o puertos poco comunes.",
         "Revise los procesos nietos y los archivos creados o modificados por el hijo (DLL, scripts, tareas programadas, servicios).",
         "Busque alertas previas en el host o del usuario: adjuntos maliciosos, macros, carga de DLL sospechosas o creación de directorios bajo C:\\Windows\\System32.",
@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa revisando la línea de comandos, el árbol de procesos y la telemetría de red antes de actuar.",
-        "Aísle el endpoint desde el EDR si se confirma la inyección o la ejecución de comandos maliciosos.",
         "Capture la memoria de wermgr.exe y del proceso hijo antes de terminarlos, para el análisis forense.",
+        "Aísle el endpoint desde el EDR si se confirma la inyección o la ejecución de comandos maliciosos.",
         "Termine los procesos maliciosos, elimine la persistencia y los artefactos identificados, y bloquee los hashes y dominios relacionados.",
         "Restablezca las credenciales usadas en el host y revise si hubo movimiento lateral antes de devolver el equipo a producción."
       ],
@@ -48,7 +48,7 @@
       "triage_steps": [
         "Review the child's Image, CommandLine and user. Commands like whoami, net group, systeminfo or encoded PowerShell indicate malicious activity.",
         "Check the ParentImage path. Legitimate wermgr.exe lives in C:\\Windows\\System32 or SysWOW64. Any other path suggests masquerading, so check the signature and hash.",
-        "Look at wermgr.exe's own parent and command line. Normally the parent is svchost.exe or a WER scheduled task using -upload or -outqueue.",
+        "Look at wermgr.exe's own parent and command line. Normally the parent is svchost.exe or a WER scheduled task using -upload or -outproc.",
         "On the same host within +/- 15 minutes, look for network connections from wermgr.exe and the child, especially to external IPs or unusual ports.",
         "Review grandchild processes and any files the child created or changed, such as DLLs, scripts, scheduled tasks or services.",
         "Look for earlier alerts on the host or user: malicious attachments, macros, suspicious DLL loads, or directories created under C:\\Windows\\System32.",
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Before acting, confirm the activity is malicious using the command line, the process tree and network telemetry.",
-        "If injection or malicious command execution is confirmed, isolate the endpoint through the EDR.",
         "Dump the memory of wermgr.exe and the child process before killing them, for forensics.",
+        "If injection or malicious command execution is confirmed, isolate the endpoint through the EDR.",
         "Kill the malicious processes, remove the persistence and artifacts you found, and block the related hashes and domains.",
         "Reset credentials used on the host and check for lateral movement before the host goes back into production."
       ],

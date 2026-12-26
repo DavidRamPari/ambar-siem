@@ -32,10 +32,10 @@
         "Escáneres de vulnerabilidades autorizados o pruebas de penetración contra Exchange; verifique con el equipo responsable y la ventana programada."
       ],
       "response_steps": [
-        "Si se confirma actividad maliciosa, restrinja el acceso externo a /ecp/ o aísle el servidor Exchange según el impacto en el negocio.",
+        "Si se confirma actividad maliciosa, capture la memoria del servidor si es posible; después restrinja el acceso externo a /ecp/ o aísle el servidor Exchange según el impacto en el negocio.",
         "Bloquee el c-ip de origen en el perímetro y restablezca las credenciales de la cuenta en cs-username.",
         "Aplique la actualización de seguridad de Exchange que corrige CVE-2020-0688 en todos los servidores.",
-        "Elimine webshells y mecanismos de persistencia solo después de preservar evidencia: memoria, logs de IIS y archivos sospechosos.",
+        "Elimine webshells y mecanismos de persistencia solo después de preservar el resto de la evidencia: logs de IIS y archivos sospechosos.",
         "Busque movimiento lateral desde el servidor Exchange y monitoree nuevos accesos de la cuenta afectada."
       ],
       "severity_rationale": "Es crítica porque una explotación exitosa da ejecución de código como SYSTEM en un servidor Exchange expuesto, y el patrón casi no aparece en tráfico legítimo."
@@ -58,10 +58,10 @@
         "Authorized vulnerability scanners or penetration tests against Exchange; confirm with the owning team and scheduled window."
       ],
       "response_steps": [
-        "If malicious, restrict external access to /ecp/ or isolate the Exchange server, weighing business impact.",
+        "If malicious, capture the server's memory if possible, then restrict external access to /ecp/ or isolate the Exchange server, weighing business impact.",
         "Block the source c-ip at the perimeter and reset credentials for the account in cs-username.",
         "Apply the Exchange security update that fixes CVE-2020-0688 on all servers.",
-        "Remove webshells and persistence only after preserving evidence: memory, IIS logs and suspicious files.",
+        "Remove webshells and persistence only after preserving the rest of the evidence: IIS logs and suspicious files.",
         "Hunt for lateral movement from the Exchange server and monitor new activity by the affected account."
       ],
       "severity_rationale": "Critical because successful exploitation gives SYSTEM-level code execution on an exposed Exchange server, and the pattern rarely appears in legitimate traffic."

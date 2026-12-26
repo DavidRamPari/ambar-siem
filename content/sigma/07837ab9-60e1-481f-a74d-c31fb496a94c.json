@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Confirme con el usuario o el responsable si el uso es legítimo. Si está aprobado, documéntelo y agregue una excepción acotada (host, Image, subdominio).",
-        "Si el uso no está aprobado o es sospechoso, aísle el endpoint y bloquee *.portmap.io en el proxy, el DNS o el firewall.",
-        "Recolecte el binario, la memoria y los datos volátiles. Después, termine el proceso y elimine el binario y la persistencia asociada.",
+        "Si el uso no está aprobado o es sospechoso, capture la memoria y los datos volátiles si es posible, aísle el endpoint y bloquee *.portmap.io en el proxy, el DNS o el firewall.",
+        "Recolecte el binario. Después, termine el proceso y elimine el binario y la persistencia asociada.",
         "Busque otros hosts que contactaron el mismo subdominio. Restablezca las credenciales del usuario afectado si se confirma el compromiso."
       ],
       "severity_rationale": "El nivel medio es adecuado porque los túneles hacia portmap.io son poco comunes y se abusan para C2, pero también existe un uso personal o de desarrollo legítimo que se debe verificar."
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm whether the use is legitimate with the user or the owner. If it is approved, document it and add a narrowly scoped exception (host, Image, subdomain).",
-        "If the use is not approved or is suspicious, isolate the endpoint and block *.portmap.io at the proxy, DNS or firewall.",
-        "Collect the binary, memory and volatile data. Then terminate the process and remove the binary and any persistence it created.",
+        "If the use is not approved or is suspicious, capture memory and volatile data if possible, then isolate the endpoint and block *.portmap.io at the proxy, DNS or firewall.",
+        "Collect the binary. Then terminate the process and remove the binary and any persistence it created.",
         "Look for other hosts that contacted the same subdomain. Reset credentials for the affected user if compromise is confirmed."
       ],
       "severity_rationale": "Medium fits because tunneling to portmap.io is uncommon and often abused for C2, but legitimate personal or development use exists and needs verification."

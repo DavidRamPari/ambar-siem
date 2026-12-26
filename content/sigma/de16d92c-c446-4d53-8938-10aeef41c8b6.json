@@ -30,7 +30,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario y el responsable del host si la ejecución fue autorizada; conserve CommandLine, árbol de procesos y eventos del controlador de dominio.",
-        "Si no fue autorizada, aísle el endpoint y deshabilite o reinicie las credenciales de la cuenta que ejecutó ksetup.",
+        "Si no fue autorizada, aísle el endpoint y deshabilite o restablezca las credenciales de la cuenta que ejecutó ksetup.",
         "Restablezca la contraseña de la cuenta de equipo (por ejemplo, Reset-ComputerMachinePassword o Test-ComputerSecureChannel -Repair) y verifique el canal seguro.",
         "Busque tickets o logons emitidos con la cuenta de equipo después del cambio y revoque sesiones sospechosas; investigue movimiento lateral asociado.",
         "Revise y corrija la configuración de ksetup (ksetup /dumpstate) y documente los hallazgos para ajustar la detección."

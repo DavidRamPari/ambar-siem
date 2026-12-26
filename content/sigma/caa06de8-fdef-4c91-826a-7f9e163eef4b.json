@@ -30,7 +30,7 @@
         "Herramientas de instalación o personalización del escritorio que reinician el shell tras aplicar cambios."
       ],
       "response_steps": [
-        "Confirme la malicia revisando la DLL, su hash y la actividad de red antes de actuar.",
+        "Confirme que es malicioso revisando la DLL, su hash y la actividad de red antes de actuar.",
         "Si se confirma, aísle el endpoint de la red y preserve memoria y la DLL para análisis forense.",
         "Termine los procesos rundll32 y explorer.exe anómalos, elimine la DLL y los mecanismos de persistencia identificados.",
         "Busque el mismo hash o ruta de DLL en toda la flota, revise medios extraíbles y restablezca credenciales del usuario si hubo exposición."

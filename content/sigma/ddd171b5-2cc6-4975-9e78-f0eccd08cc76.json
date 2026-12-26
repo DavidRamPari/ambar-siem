@@ -24,7 +24,7 @@
         "Revise el proceso padre y el CommandLine completo, y el mismo host +/- 15 minutos en busca de descargas, ejecución de scripts o archivos nuevos.",
         "Verifique qué carpeta se modificó (Inbox, Calendar, etc.) y si cambiaron otros valores de WebView, como Security.",
         "Busque procesos hijos inusuales de OUTLOOK.EXE (cmd, powershell, wscript) después del cambio.",
-        "Consulte logs de proxy y DNS por el dominio de la URL y verifique si otros hosts o usuarios tienen la misma URL en WebView.",
+        "Busque el dominio de la URL en los logs de proxy y DNS y verifique si otros hosts o usuarios tienen la misma URL en WebView.",
         "Revise alertas previas del usuario y del host, en especial phishing o acceso inicial."
       ],
       "false_positives": [

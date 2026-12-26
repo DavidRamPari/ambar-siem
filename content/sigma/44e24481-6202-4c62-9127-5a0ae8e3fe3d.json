@@ -19,7 +19,7 @@
       "what_it_detects": "Eventos de creación de procesos donde Image termina en \\powershell.exe y CommandLine contiene a la vez 'http://127.0.0.1', '%{(IRM $_)}' e 'Invoke'. Por ejemplo, descargar un script con Invoke-RestMethod, ejecutarlo con un IEX ofuscado y después correr Invoke-WMIExec u otro módulo similar.",
       "why_it_matters": "Es ejecución por PowerShell (T1059.001) con ofuscación que evade controles basados en firmas. Que el servidor sea localhost suele indicar un túnel o un web server que levantó un implante ya presente en el equipo. Módulos como Invoke-WMIExec permiten moverse lateralmente con credenciales robadas.",
       "triage_steps": [
-        "Revise el CommandLine completo: puerto local, script remoto, módulos de Import-Module y la función Invoke-* llamada, como Invoke-WMIExec.",
+        "Revise el CommandLine completo: puerto local, script descargado, módulos de Import-Module y la función Invoke-* llamada, como Invoke-WMIExec.",
         "Identifique el ParentImage y la cadena de procesos padre. Un padre como wscript.exe, rundll32.exe o un proceso inyectado es más sospechoso que una consola interactiva.",
         "Determine qué proceso escucha en el puerto de 127.0.0.1 usando eventos de red de Sysmon (EventID 3) o netstat en vivo con EDR. Ese proceso probablemente sea el implante.",
         "Revise el Script Block Logging (4104) del mismo host para ver el contenido descargado y desofuscado.",
@@ -35,7 +35,7 @@
         "Confirme la actividad con el dueño del equipo o del ejercicio antes de actuar.",
         "Aísle el endpoint con EDR si no hay autorización y conserve memoria y logs de PowerShell.",
         "Identifique y termine el proceso que escucha en localhost y el powershell.exe. Elimine los scripts y la persistencia después de documentarlos.",
-        "Revise los equipos destino de Invoke-WMIExec o módulos similares y reinicie las credenciales que se usaron.",
+        "Revise los equipos destino de Invoke-WMIExec o módulos similares y restablezca las credenciales que se usaron.",
         "Restaure el equipo desde una imagen limpia si se confirma el compromiso y busque el mismo patrón en otros hosts."
       ],
       "severity_rationale": "Es alta porque el patrón combina ofuscación, ejecución en memoria e invocación de módulos ofensivos, y casi no tiene usos legítimos."

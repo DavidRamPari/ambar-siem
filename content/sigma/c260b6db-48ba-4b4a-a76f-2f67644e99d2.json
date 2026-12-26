@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Valide con el dueño del equipo y con el equipo de seguridad ofensiva si existe una prueba autorizada antes de actuar.",
-        "Si no está autorizado, aísle el endpoint desde el EDR y bloquee el dominio o IP de C2 identificado en el proxy y firewall.",
-        "Preserve evidencia (memoria, script decodificado, artefactos) y luego termine el proceso y elimine mecanismos de persistencia encontrados.",
+        "Si no está autorizado, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee el dominio o IP de C2 identificado en el proxy y firewall.",
+        "Preserve evidencia (script decodificado, artefactos) y luego termine el proceso y elimine mecanismos de persistencia encontrados.",
         "Restablezca las credenciales de la cuenta afectada, busque movimiento lateral y reincorpore el equipo solo tras confirmar su limpieza."
       ],
       "severity_rationale": "El nivel alto es adecuado porque la combinación de parámetros y los artefactos de Covenant rara vez aparecen en uso legítimo y suelen indicar un implante C2 activo."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm with the host owner and offensive security team whether an authorized test is running before acting.",
-        "If unauthorized, isolate the endpoint via EDR and block the identified C2 domain or IP at proxy and firewall.",
-        "Preserve evidence (memory, decoded script, artifacts), then kill the process and remove any persistence found.",
+        "If unauthorized, capture memory if possible, then isolate the endpoint via EDR and block the identified C2 domain or IP at proxy and firewall.",
+        "Preserve evidence (decoded script, artifacts), then kill the process and remove any persistence found.",
         "Reset the affected account's credentials, hunt for lateral movement, and return the host only after confirming it is clean."
       ],
       "severity_rationale": "High fits because this parameter combination and Covenant artifacts are rare in legitimate use and usually indicate an active C2 implant."

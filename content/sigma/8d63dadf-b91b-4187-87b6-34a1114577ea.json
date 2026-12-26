@@ -27,7 +27,7 @@
         "Busque procesos hijos de wmic.exe y conexiones de red del mismo host en un margen de +/- 15 minutos hacia el destino remoto.",
         "Consulte la reputación del dominio o la IP y busque la misma URL en proxy, DNS y otros endpoints.",
         "Valide con el usuario o con el equipo de TI si el comando forma parte de un script de administración documentado.",
-        "Revise si hubo alertas previas para el mismo host o usuario, como relacionadas con mshta, regsvr32 o descargas sospechosas."
+        "Revise si hubo alertas previas para el mismo host o usuario, como las relacionadas con mshta, regsvr32 o descargas sospechosas."
       ],
       "false_positives": [
         "La regla no documenta falsos positivos conocidos.",

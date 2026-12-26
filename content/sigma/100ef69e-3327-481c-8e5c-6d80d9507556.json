@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme el borrado con el responsable de la cuenta o con el registro de cambios. No lo dé por legítimo sin evidencia.",
-        "Si no estaba autorizado, aísle el host de la red y deshabilite o restablezca las credenciales de la cuenta involucrada.",
-        "Preserve la evidencia: recolecte los logs restantes, el archivo de BackupPath si existe, la memoria y los datos reenviados al SIEM antes de remediar.",
+        "Si no estaba autorizado, preserve la evidencia: recolecte los logs restantes, el archivo de BackupPath si existe, la memoria y los datos reenviados al SIEM antes de remediar.",
+        "Luego aísle el host de la red y deshabilite o restablezca las credenciales de la cuenta involucrada.",
         "Busque persistencia y movimiento lateral desde el host y elimínelos. Después restablezca el registro normal y verifique que el reenvío de logs funcione."
       ],
       "severity_rationale": "El nivel alto es adecuado porque borrar logs clave es poco habitual en la operación normal y suele indicar que alguien intenta ocultar actividad maliciosa previa."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm the clear with the account owner or change records. Do not assume it was benign without evidence.",
-        "If it was not authorized, isolate the host from the network and disable or reset the credentials of the account involved.",
-        "Preserve evidence: collect remaining logs, any BackupPath file, memory and forwarded SIEM data before you remediate.",
+        "If it was not authorized, preserve evidence: collect remaining logs, any BackupPath file, memory and forwarded SIEM data before you remediate.",
+        "Then isolate the host from the network and disable or reset the credentials of the account involved.",
         "Hunt for persistence and lateral movement from the host, remove what you find, then restore normal logging and confirm log forwarding works."
       ],
       "severity_rationale": "High fits because clearing core logs rarely happens in normal operations and usually means someone is hiding earlier malicious activity."

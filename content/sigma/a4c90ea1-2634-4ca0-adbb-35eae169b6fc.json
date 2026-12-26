@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verificar con el dueño del host y de la cuenta si el cambio fue autorizado antes de actuar.",
-        "Si no está autorizado, aislar el endpoint y restablecer ETWEnabled o eliminar las variables COMPlus_ETW* afectadas.",
-        "Recolectar memoria y artefactos del proceso responsable; buscar ensamblados .NET ejecutados en memoria.",
+        "Si no está autorizado, recolectar memoria y artefactos del proceso responsable; buscar ensamblados .NET ejecutados en memoria.",
+        "Luego aislar el endpoint y restablecer ETWEnabled o eliminar las variables COMPlus_ETW* afectadas.",
         "Restablecer credenciales de la cuenta implicada y revisar persistencia en el host y movimiento lateral."
       ],
       "severity_rationale": "Nivel alto porque desactivar ETW de .NET casi no tiene usos legítimos y suele preceder la ejecución sigilosa de herramientas ofensivas."
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with the host and account owners whether the change was authorized before acting.",
-        "If unauthorized, isolate the endpoint and restore ETWEnabled or remove the affected COMPlus_ETW* variables.",
-        "Collect memory and artifacts from the responsible process; hunt for .NET assemblies executed in memory.",
+        "If unauthorized, collect memory and artifacts from the responsible process; hunt for .NET assemblies executed in memory.",
+        "Then isolate the endpoint and restore ETWEnabled or remove the affected COMPlus_ETW* variables.",
         "Reset credentials for the involved account and review the host for persistence and lateral movement."
       ],
       "severity_rationale": "High because disabling .NET ETW has almost no legitimate use and usually precedes stealthy execution of offensive tooling."

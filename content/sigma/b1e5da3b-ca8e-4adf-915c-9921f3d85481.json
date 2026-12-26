@@ -33,7 +33,7 @@
         "Las soluciones de acceso remoto de terceros o los equipos NAT o de mapeo de puertos que reescriben puertos pueden causar coincidencias legítimas."
       ],
       "response_steps": [
-        "Si no puede explicar la conexión, bloquee la IP remota en el perímetro y cierre las sesiones RDP activas, en coordinación con el responsable del activo.",
+        "Si no puede explicar la conexión, bloquee la IP remota en el perímetro y cierre las sesiones RDP activas, después de registrar sus procesos y conexiones y en coordinación con el responsable del activo.",
         "Aísle el endpoint si confirma una herramienta de túnel o un inicio de sesión no autorizado. Antes, recolecte la evidencia de procesos, red e inicios de sesión.",
         "Elimine los binarios, servicios o tareas de túnel y su persistencia, y restablezca las credenciales de las cuentas usadas en las sesiones.",
         "Restrinja la exposición de RDP: exija NLA y MFA, permita RDP solo desde jump hosts aprobados y aplique filtrado de salida."
@@ -58,7 +58,7 @@
         "Third-party remote-access or NAT/port-mapping appliances that rewrite ports could cause legitimate matches."
       ],
       "response_steps": [
-        "If you can't explain the connection, block the remote IP at the perimeter and end any active RDP sessions, after coordinating with the asset owner.",
+        "If you can't explain the connection, block the remote IP at the perimeter and end any active RDP sessions, after recording their processes and connections and coordinating with the asset owner.",
         "Isolate the endpoint if you confirm a tunneling tool or an unauthorized logon, and collect process, network and logon evidence first.",
         "Remove tunneling binaries, services or tasks and their persistence, and reset credentials for accounts used in the sessions.",
         "Restrict RDP exposure: enforce NLA and MFA, allow RDP only from approved jump hosts, and add egress filtering."

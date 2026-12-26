@@ -26,7 +26,7 @@
       ],
       "false_positives": [
         "Instaladores o herramientas de desarrollo que agregan rutas Temp o Public a variables; verifique proveedor firmado y actividad de instalación esperada.",
-        "Scripts administrativos que guardan la ruta de PowerShell en una variable propia; confirme con el responsable del script."
+        "Scripts administrativos que guardan solo el nombre 'powershell' o 'pwsh' en una variable propia; confirme con el responsable del script."
       ],
       "response_steps": [
         "Confirme la actividad maliciosa decodificando el valor y correlacionando con evidencia de ejecución.",
@@ -50,7 +50,7 @@
       ],
       "false_positives": [
         "Installers or developer tools adding Temp or Public paths to variables; verify the signed vendor and expected install activity.",
-        "Admin scripts storing PowerShell path in a custom variable; confirm with the script owner."
+        "Admin scripts storing just the name 'powershell' or 'pwsh' in a custom variable; confirm with the script owner."
       ],
       "response_steps": [
         "Confirm maliciousness by decoding the value and correlating with execution evidence.",

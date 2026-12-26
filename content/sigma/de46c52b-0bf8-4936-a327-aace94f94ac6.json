@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme la firma y el origen de Image; si es Process Explorer legítimo renombrado, documente y considere una excepción por hash.",
-        "Si no es legítimo, aísle el endpoint y verifique que el EDR siga activo y reportando.",
-        "Recolecte el binario, el .sys, la clave del servicio y la memoria antes de eliminar artefactos.",
+        "Si no es legítimo, recolecte el binario, el .sys, la clave del servicio y la memoria antes de eliminar artefactos.",
+        "Luego aísle el endpoint y verifique que el EDR siga activo y reportando.",
         "Elimine el servicio y los archivos maliciosos, restablezca los controles de seguridad y restablezca las credenciales del usuario afectado.",
         "Busque el mismo hash o patrón en otros equipos y considere bloquear el driver PROCEXP para procesos no autorizados."
       ],
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm the signature and origin of Image; if it is a legitimate renamed Process Explorer, document it and consider a hash-based exception.",
-        "If not legitimate, isolate the endpoint and confirm the EDR is still running and reporting.",
-        "Collect the binary, the .sys, the service registry key and memory before removing artifacts.",
+        "If not legitimate, collect the binary, the .sys, the service registry key and memory before removing artifacts.",
+        "Then isolate the endpoint and confirm the EDR is still running and reporting.",
         "Remove the malicious service and files, restore security controls, and reset the affected user's credentials.",
         "Hunt for the same hash or pattern on other hosts and consider blocking unauthorized PROCEXP driver writes."
       ],

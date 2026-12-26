@@ -16,7 +16,7 @@
     "es": {
       "summary": "ComputerDefaults.exe se ejecutó con integridad High o System y lo lanzó un proceso padre que no está en System32 ni en Program Files. Este patrón coincide con herramientas como UACMe (método 59) que se usan para evadir el Control de Cuentas de Usuario (UAC).",
       "what_it_detects": "Eventos de creación de procesos en los que Image es C:\\Windows\\System32\\ComputerDefaults.exe, IntegrityLevel es High o System (o el SID S-1-16-12288 / S-1-16-16384) y ParentImage no contiene ':\\Windows\\System32' ni ':\\Program Files'.",
-      "why_it_matters": "ComputerDefaults.exe se eleva automáticamente sin mostrar el aviso de UAC. Si un atacante secuestra la clave ms-settings en HKCU, logra que esta binaria ejecute su payload con privilegios altos (T1548.002, evasión de UAC) sin que el usuario lo note.",
+      "why_it_matters": "ComputerDefaults.exe se eleva automáticamente sin mostrar el aviso de UAC. Si un atacante secuestra la clave ms-settings en HKCU, logra que este binario ejecute su payload con privilegios altos (T1548.002, evasión de UAC) sin que el usuario lo note.",
       "triage_steps": [
         "Revise ParentImage: anote la ruta, el hash, la firma digital y la línea de comandos. Las rutas en Temp, AppData, Downloads o Public son muy sospechosas.",
         "Identifique al usuario y al host. Confirme si el usuario es administrador local, porque la evasión de UAC requiere una cuenta del grupo de administradores.",

@@ -34,8 +34,8 @@
         "Software legítimo poco común cuyos pipes empiezan con alguno de estos prefijos; verifique la firma y la ruta del binario."
       ],
       "response_steps": [
-        "Si no es un ejercicio autorizado, escale como incidente crítico y aísle el equipo de la red mediante el EDR.",
-        "Capture memoria y el proceso sospechoso antes de terminarlo, para preservar la configuración del Beacon y las direcciones de C2.",
+        "Si no es un ejercicio autorizado, capture memoria y el proceso sospechoso antes de aislar el equipo o terminar el proceso, para preservar la configuración del Beacon y las direcciones de C2.",
+        "Escale como incidente crítico y aísle el equipo de la red mediante el EDR.",
         "Bloquee dominios e IP de C2 identificados y búsquelos, junto con los nombres de pipe, en todo el entorno.",
         "Restablezca credenciales de usuarios con sesión en el equipo, priorizando cuentas privilegiadas; revise movimiento lateral.",
         "Elimine la persistencia, luego reinstale o restaure el equipo y monitoréelo de cerca tras reconectarlo."
@@ -62,8 +62,8 @@
         "Rare legitimate software whose pipe names happen to start with one of these prefixes; verify the signed binary and its path."
       ],
       "response_steps": [
-        "If not an authorized exercise, escalate as a critical incident and isolate the host from the network via EDR.",
-        "Capture a memory image and the suspicious process before killing it, to preserve Beacon configuration and C2 addresses.",
+        "If not an authorized exercise, capture a memory image and the suspicious process before isolating the host or killing the process, to preserve Beacon configuration and C2 addresses.",
+        "Escalate as a critical incident and isolate the host from the network via EDR.",
         "Block identified C2 domains and IPs, and hunt for them and the pipe names across the environment.",
         "Reset credentials for users logged on to the host, prioritizing privileged accounts; check for lateral movement.",
         "Remove persistence, then reimage or restore the host and monitor it closely after reconnection."

@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Confirme con el responsable del servidor si la ejecución y el script son autorizados; documente la evidencia antes de actuar.",
-        "Si no está autorizada, aísle el endpoint, termine los procesos hijos y conserve el script, la memoria y los artefactos.",
+        "Si no está autorizada, aísle el endpoint, conserve el script, la memoria y los artefactos, y luego termine los procesos hijos.",
         "Si es un controlador de dominio o hubo acceso a NTDS.dit, trátelo como compromiso de credenciales: rote la contraseña de KRBTGT dos veces y las cuentas privilegiadas.",
         "Elimine scripts, copias de sombra expuestas y persistencia identificada tras verificarlas; restrinja DiskShadow mediante AppLocker o WDAC donde no se use."
       ],
@@ -55,7 +55,7 @@
       ],
       "response_steps": [
         "Confirm with the server owner whether the execution and script are authorized; preserve evidence before acting.",
-        "If unauthorized, isolate the endpoint, terminate child processes and preserve the script, memory and artifacts.",
+        "If unauthorized, isolate the endpoint, preserve the script, memory and artifacts, then terminate child processes.",
         "If a domain controller or NTDS.dit access is involved, treat as credential compromise: reset KRBTGT twice and rotate privileged accounts.",
         "After verification, remove scripts, exposed shadow copies and persistence; restrict DiskShadow with AppLocker or WDAC where unused."
       ],

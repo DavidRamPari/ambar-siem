@@ -35,7 +35,7 @@
         "Rangos públicos usados internamente o detrás de NAT que el filtro no considera privados."
       ],
       "response_steps": [
-        "Si no se puede validar la conexión, cierre la sesión RDP y restablezca la contraseña de la cuenta afectada, revocando sesiones activas.",
+        "Si no se puede validar la conexión, anote los procesos de la sesión RDP, ciérrela y restablezca la contraseña de la cuenta afectada, revocando sesiones activas.",
         "Bloquee la IP de origen en el firewall perimetral y restrinja el puerto 3389 a VPN o un gateway RDP con MFA.",
         "Aísle el host si hay actividad posterior sospechosa y recolecte evidencia (logs, memoria) antes de cualquier limpieza.",
         "Elimine persistencias identificadas y revise otros hosts accedidos con la misma cuenta o IP.",
@@ -62,7 +62,7 @@
         "Public ranges used internally or behind NAT that the filter does not treat as private."
       ],
       "response_steps": [
-        "If the connection cannot be validated, terminate the RDP session, reset the account password and revoke active sessions.",
+        "If the connection cannot be validated, note the RDP session's processes, then terminate the session, reset the account password and revoke active sessions.",
         "Block the source IP at the perimeter and restrict port 3389 to VPN or an RDP gateway with MFA.",
         "Isolate the host if follow-on suspicious activity exists, and collect evidence (logs, memory) before cleanup.",
         "Remove identified persistence and review other hosts accessed by the same account or IP.",

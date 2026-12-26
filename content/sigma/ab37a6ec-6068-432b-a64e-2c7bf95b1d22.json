@@ -16,7 +16,7 @@
     "es": {
       "summary": "Un intérprete de comandos o motor de scripts (cmd, PowerShell, wscript, cscript o mshta) inició regsvr32.exe. Puede ser una instalación legítima, pero también un abuso de regsvr32 para ejecutar código evadiendo controles de aplicaciones.",
       "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\regsvr32.exe y ParentImage termina en cmd.exe, cscript.exe, mshta.exe, powershell.exe, powershell_ise.exe, pwsh.exe o wscript.exe. Se excluye el registro de RpcProxy.dll con /s lanzado desde C:\\Windows\\System32\\cmd.exe.",
-      "why_it_matters": "Regsvr32 es un binario firmado de Microsoft que puede cargar DLL o scriptlets COM (.sct), incluso remotos con /i:URL y scrobj.dll. Los atacantes lo usan como proxy de ejecución firmado (ATT&CK T1218.010) para evadir listas blancas y ocultar payloads.",
+      "why_it_matters": "Regsvr32 es un binario firmado de Microsoft que puede cargar DLL o scriptlets COM (.sct), incluso remotos con /i:URL y scrobj.dll. Los atacantes lo usan como proxy de ejecución firmado (ATT&CK T1218.010) para evadir listas blancas.",
       "triage_steps": [
         "Revise el CommandLine de regsvr32: busque /i:, URL http/https, scrobj.dll, /u, /n o DLL con extensiones inusuales.",
         "Verifique la ruta del DLL o scriptlet: rutas en %TEMP%, AppData, Downloads, ProgramData o recursos compartidos de red son sospechosas.",

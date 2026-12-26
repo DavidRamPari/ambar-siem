@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirmar con el usuario o el responsable del sistema si la descarga era esperada y documentar el origen.",
-        "Si no es legítima, aislar el endpoint y bloquear el dominio, URL o IP en proxy y firewall.",
-        "Preservar la DLL y la evidencia (memoria, logs de PowerShell) antes de poner el archivo en cuarentena.",
+        "Si no es legítima, capturar la memoria si es posible, aislar el endpoint y bloquear el dominio, URL o IP en proxy y firewall.",
+        "Preservar la DLL y los logs de PowerShell antes de poner el archivo en cuarentena.",
         "Eliminar la DLL y cualquier persistencia asociada solo tras verificar el análisis; restablecer credenciales si hubo ejecución.",
         "Buscar indicadores en toda la flota y ajustar exclusiones para orígenes legítimos verificados."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the user or system owner whether the download was expected and document the source.",
-        "If not legitimate, isolate the endpoint and block the domain, URL or IP at proxy and firewall.",
-        "Preserve the DLL and evidence (memory, PowerShell logs) before quarantining the file.",
+        "If not legitimate, capture memory if possible, then isolate the endpoint and block the domain, URL or IP at proxy and firewall.",
+        "Preserve the DLL and PowerShell logs before quarantining the file.",
         "Remove the DLL and any related persistence only after analysis confirms it; reset credentials if execution occurred.",
         "Hunt for the indicators fleet-wide and tune exclusions for verified legitimate sources."
       ],

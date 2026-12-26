@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del host o el equipo de red team si la actividad estaba autorizada.",
-        "Si no lo estaba, aísle el host o bloquee la IP y el puerto de destino en el perímetro.",
-        "Termine los procesos de shell asociados después de capturar la lista de procesos, conexiones y memoria si es posible.",
+        "Si no lo estaba, capture la lista de procesos, las conexiones y la memoria si es posible; luego aísle el host o bloquee la IP y el puerto de destino en el perímetro.",
+        "Termine los procesos de shell asociados.",
         "Elimine la persistencia encontrada (cron, systemd, authorized_keys) y rote las credenciales del usuario afectado.",
         "Corrija el vector de entrada (aplicación vulnerable, credencial expuesta) antes de devolver el host a producción."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm with the host owner or red team whether the activity was authorized.",
-        "If not, isolate the host or block the destination IP and port at the perimeter.",
-        "Kill the related shell processes after capturing process list, network connections and memory where possible.",
+        "If not, capture the process list, network connections and memory where possible, then isolate the host or block the destination IP and port at the perimeter.",
+        "Kill the related shell processes.",
         "Remove any persistence found (cron, systemd, authorized_keys) and rotate the affected user's credentials.",
         "Fix the entry vector (vulnerable app, exposed credential) before returning the host to production."
       ],

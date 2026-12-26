@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Una solicitud web hacia el appliance Pulse Secure contiene en el query la ruta /dana/html5acc/guacamole/, el patrón del exploit público de CVE-2019-11510. Indica un intento de lectura arbitraria de archivos sin autenticación.",
-      "what_it_detects": "Solicitudes cuyo cs-uri-query contiene un carácter seguido de /dana/html5acc/guacamole/. El exploit público agrega este sufijo tras una ruta con traversal (../) para evadir la validación y leer archivos del sistema del appliance.",
+      "what_it_detects": "Solicitudes cuyo cs-uri-query contiene '?/dana/html5acc/guacamole/', con el signo de interrogación literal. El exploit público agrega este sufijo tras una ruta con traversal (../) para evadir la validación y leer archivos del sistema del appliance.",
       "why_it_matters": "CVE-2019-11510 permite a un atacante no autenticado leer archivos del Pulse Connect Secure, incluido el caché de sesiones con credenciales en texto plano. Es acceso inicial mediante explotación de una aplicación expuesta (T1190) y puede derivar en acceso VPN legítimo robado.",
       "triage_steps": [
         "Revise cs-uri-stem y cs-uri-query completos: busque secuencias ../ y el archivo objetivo (/etc/passwd, archivos de sesión o configuración).",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A web request to the Pulse Secure appliance carries /dana/html5acc/guacamole/ in its query string, the pattern used by the public CVE-2019-11510 exploit. It signals an unauthenticated arbitrary file read attempt.",
-      "what_it_detects": "Requests where cs-uri-query contains any character followed by /dana/html5acc/guacamole/. The public exploit appends this suffix after a path traversal (../) URI to bypass validation and read appliance system files.",
+      "what_it_detects": "Requests where cs-uri-query contains '?/dana/html5acc/guacamole/', with a literal question mark. The public exploit appends this suffix after a path traversal (../) URI to bypass validation and read appliance system files.",
       "why_it_matters": "CVE-2019-11510 lets an unauthenticated attacker read files on Pulse Connect Secure, including the session cache holding plaintext credentials. This is initial access by exploiting a public-facing application (T1190) and can lead to stolen VPN access.",
       "triage_steps": [
         "Review the full cs-uri-stem and cs-uri-query: look for ../ sequences and the targeted file (/etc/passwd, session or configuration files).",

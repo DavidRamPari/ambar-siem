@@ -18,7 +18,7 @@
     "es": {
       "summary": "El proceso WMI Provider Host (wmiprvse.exe) cargó una DLL llamada wbemcomn.dll desde la carpeta \\wbem\\. La copia legítima reside en C:\\Windows\\System32\\ y no en el subdirectorio wbem, por lo que esto indica un posible DLL hijack.",
       "what_it_detects": "Eventos de carga de imagen en los que Image termina en \\wmiprvse.exe e ImageLoaded termina en \\wbem\\wbemcomn.dll, que es la técnica de colocar una DLL maliciosa por SMB y activarla mediante WMI remoto.",
-      "why_it_matters": "Un atacante con credenciales administrativas copia la DLL por SMB al recurso ADMIN$ (T1021.002) y luego invoca WMI de forma remota (T1047). Así wmiprvse.exe ejecuta su código como SYSTEM, lo que le permite moverse lateralmente sin crear servicios ni procesos evidentes.",
+      "why_it_matters": "Un atacante con credenciales administrativas copia la DLL por SMB al recurso ADMIN$ (T1021.002) y luego invoca WMI de forma remota (T1047). Así wmiprvse.exe ejecuta su código con la cuenta NETWORK SERVICE, lo que le permite moverse lateralmente sin crear servicios ni procesos evidentes.",
       "triage_steps": [
         "Confirme la ruta completa de ImageLoaded y revise los campos Signed, Signature y Hashes; la wbemcomn.dll legítima está firmada por Microsoft y se encuentra en System32.",
         "Calcule el hash del archivo en C:\\Windows\\System32\\wbem\\wbemcomn.dll y consúltelo en sus fuentes de threat intelligence.",
@@ -38,12 +38,12 @@
         "Después de preservar la evidencia, elimine la DLL maliciosa de \\wbem\\, reinicie el servicio WMI y busque mecanismos de persistencia.",
         "Restringa el acceso a ADMIN$ y a WMI remoto solo a los hosts de administración."
       ],
-      "severity_rationale": "La severidad alta corresponde porque esta carga casi nunca es legítima y suele significar ejecución de código como SYSTEM y movimiento lateral."
+      "severity_rationale": "La severidad alta corresponde porque esta carga casi nunca es legítima y suele significar ejecución remota de código y movimiento lateral."
     },
     "en": {
       "summary": "WMI Provider Host (wmiprvse.exe) loaded a wbemcomn.dll from a \\wbem\\ folder. The genuine DLL lives in C:\\Windows\\System32\\, not in the wbem subfolder, so this points to a possible DLL hijack.",
       "what_it_detects": "Image load events where Image ends with \\wmiprvse.exe and ImageLoaded ends with \\wbem\\wbemcomn.dll. This matches the technique of planting a malicious DLL over SMB and triggering it through remote WMI.",
-      "why_it_matters": "An attacker with admin credentials copies the DLL over SMB to the ADMIN$ share (T1021.002) and then calls WMI remotely (T1047). wmiprvse.exe then runs their code as SYSTEM, giving lateral movement without new services or obvious processes.",
+      "why_it_matters": "An attacker with admin credentials copies the DLL over SMB to the ADMIN$ share (T1021.002) and then calls WMI remotely (T1047). wmiprvse.exe then runs their code as NETWORK SERVICE, giving lateral movement without new services or obvious processes.",
       "triage_steps": [
         "Confirm the full ImageLoaded path and check Signed, Signature and Hashes. The genuine wbemcomn.dll is Microsoft-signed and sits in System32.",
         "Hash C:\\Windows\\System32\\wbem\\wbemcomn.dll and look the hash up in your threat intelligence sources.",
@@ -63,7 +63,7 @@
         "After evidence is preserved, remove the malicious DLL from \\wbem\\, restart the WMI service and hunt for persistence.",
         "Limit ADMIN$ and remote WMI access to management hosts only."
       ],
-      "severity_rationale": "High fits because this load is almost never legitimate and usually means SYSTEM-level code execution and lateral movement."
+      "severity_rationale": "High fits because this load is almost never legitimate and usually means remote code execution and lateral movement."
     }
   },
   "fixtures": {

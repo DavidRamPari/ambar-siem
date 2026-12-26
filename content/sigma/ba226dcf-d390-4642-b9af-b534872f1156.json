@@ -18,7 +18,7 @@
     "es": {
       "summary": "Un proceso escribió un valor de permisos de un registro de eventos (CustomSD o ChannelAccess) cuya cadena SDDL incluye una ACE de denegación. Esto puede impedir que usuarios, analistas o herramientas lean o administren ese canal de logs.",
       "what_it_detects": "Escrituras en HKLM\\SYSTEM\\CurrentControlSet\\Services\\EventLog\\<log>\\CustomSD, o en ChannelAccess bajo la clave de políticas de EventLog o WINEVT\\Channels, cuando Details contiene una DACL SDDL con una entrada (D;...) de denegación. Se excluyen TrustedInstaller, TiWorker y los eventos con Image vacío.",
-      "why_it_matters": "Modificar el registro (T1112) para denegar el acceso a un canal debilita el registro de eventos de Windows (T1562.002). Los defensores, el Visor de eventos, Get-EventLog o wevtutil pueden perder acceso a evidencia, lo que oculta la actividad del atacante.",
+      "why_it_matters": "Modificar el registro (T1112) para denegar el acceso a un canal debilita el registro de eventos de Windows (T1685.001). Los defensores, el Visor de eventos, Get-EventLog o wevtutil pueden perder acceso a evidencia, lo que oculta la actividad del atacante.",
       "triage_steps": [
         "Revise TargetObject para saber qué canal se afectó (Security, System, PowerShell/Operational) y analice en Details la ACE de denegación y su destinatario (WD = Everyone, BA, SY o un SID).",
         "Identifique Image, el usuario y el proceso padre. Considere sospechosos powershell.exe, reg.exe o binarios desconocidos, sobre todo fuera de ventanas de cambio.",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "A process wrote an event log permission value (CustomSD or ChannelAccess) whose SDDL string contains a Deny ACE. This can stop users, analysts or tools from reading or managing that log channel.",
       "what_it_detects": "Registry writes to HKLM\\SYSTEM\\CurrentControlSet\\Services\\EventLog\\<log>\\CustomSD, or to ChannelAccess under the EventLog policy key or WINEVT\\Channels, where Details holds an SDDL DACL with a (D;...) Deny entry. Writes by TrustedInstaller, TiWorker or with an empty Image are excluded.",
-      "why_it_matters": "Changing the registry (T1112) to deny access to a log channel weakens Windows event logging (T1562.002). Defenders, Event Viewer, Get-EventLog or wevtutil may lose access to evidence, which hides attacker activity.",
+      "why_it_matters": "Changing the registry (T1112) to deny access to a log channel weakens Windows event logging (T1685.001). Defenders, Event Viewer, Get-EventLog or wevtutil may lose access to evidence, which hides attacker activity.",
       "triage_steps": [
         "Read TargetObject to find the affected channel, such as Security, System or PowerShell/Operational, and check Details for the Deny ACE and its trustee (WD = Everyone, BA, SY or a SID).",
         "Identify Image, the user and the parent process. Treat powershell.exe, reg.exe or unknown binaries as suspicious, especially when they run outside change windows.",

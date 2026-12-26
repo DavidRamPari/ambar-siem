@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se creó un proceso cuya CommandLine contiene caracteres cirílicos o griegos que se ven idénticos a letras ASCII. Puede tratarse de enmascaramiento de nombres de archivo, comandos o dominios para engañar a usuarios o evadir detecciones.",
       "what_it_detects": "Eventos de creación de procesos en Windows cuya CommandLine incluye al menos un homoglifo \"perfecto\": letras cirílicas o griegas, mayúsculas o minúsculas, idénticas a letras latinas (por ejemplo, о U+043E por o, а U+0430 por a, І U+0406 por I).",
-      "why_it_matters": "Un atacante puede nombrar un script \"Chrоme.Updаte.js\" o escribir \"Іnvoke\" para que el usuario o el analista lo tome por legítimo y para evadir firmas basadas en cadenas. Corresponde a Masquerading (T1036) y su variante de nombre o ubicación legítimos (T1036.003).",
+      "why_it_matters": "Un atacante puede nombrar un script \"Chrоme.Updаte.js\" o escribir \"Іnvoke\" para que el usuario o el analista lo tome por legítimo y para evadir firmas basadas en cadenas. Corresponde a Masquerading (T1036); la regla lo etiqueta además como T1036.003 (Rename Legitimate Utilities).",
       "triage_steps": [
         "Convierta la CommandLine a puntos de código Unicode (por ejemplo, con un editor hexadecimal) y ubique qué caracteres son homoglifos y en qué palabra aparecen.",
         "Determine si el homoglifo está dentro de una palabra latina (señal fuerte) o en un texto completamente cirílico o griego coherente (posible uso legítimo).",
@@ -42,7 +42,7 @@
     "en": {
       "summary": "A process was created whose CommandLine contains Cyrillic or Greek characters that look identical to ASCII letters. This may be masquerading of file names, commands or domains to fool users or evade detections.",
       "what_it_detects": "Windows process creation events where CommandLine includes at least one \"perfect\" homoglyph: an upper- or lowercase Cyrillic or Greek letter indistinguishable from a Latin letter (for example о U+043E for o, а U+0430 for a, І U+0406 for I).",
-      "why_it_matters": "An attacker can name a script \"Chrоme.Updаte.js\" or type \"Іnvoke\" so users and analysts read it as legitimate and string-based signatures miss it. This is Masquerading (T1036), specifically matching a legitimate name or location (T1036.003).",
+      "why_it_matters": "An attacker can name a script \"Chrоme.Updаte.js\" or type \"Іnvoke\" so users and analysts read it as legitimate and string-based signatures miss it. This is Masquerading (T1036); the rule also tags it as T1036.003 (Rename Legitimate Utilities).",
       "triage_steps": [
         "Convert the CommandLine to Unicode code points (for example in a hex editor) and identify which characters are homoglyphs and which words contain them.",
         "Decide whether the homoglyph sits inside a Latin word (strong signal) or in coherent all-Cyrillic or all-Greek text (possibly legitimate).",

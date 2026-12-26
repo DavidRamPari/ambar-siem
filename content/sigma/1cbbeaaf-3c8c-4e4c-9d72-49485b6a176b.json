@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verifique la actividad: proceso, usuario y volumen de datos transferido antes de escalar.",
-        "Si hay indicios de exfiltración, aísle el endpoint y bloquee ufile.io en el proxy y el DNS.",
-        "Preserve evidencia (memoria, prefetch, logs) e identifique qué datos salieron para evaluar el impacto.",
+        "Si hay indicios de exfiltración, capture la memoria si es posible, aísle el endpoint y bloquee ufile.io en el proxy y el DNS.",
+        "Preserve el resto de la evidencia (prefetch, logs) e identifique qué datos salieron para evaluar el impacto.",
         "Elimine las herramientas o la persistencia maliciosa, restablezca las credenciales expuestas y busque el mismo patrón en otros hosts.",
         "Si es uso legítimo, documente el caso y evalúe una política que restrinja servicios de file sharing no aprobados."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Before escalating, verify the process, the user and the volume of data transferred.",
-        "If there are signs of exfiltration, isolate the endpoint and block ufile.io at the proxy and in DNS.",
-        "Preserve evidence (memory, prefetch, logs) and identify which data left to assess the impact.",
+        "If there are signs of exfiltration, capture memory if possible, then isolate the endpoint and block ufile.io at the proxy and in DNS.",
+        "Preserve the remaining evidence (prefetch, logs) and identify which data left to assess the impact.",
         "Remove malicious tools or persistence, reset exposed credentials and look for the same pattern on other hosts.",
         "If the use is legitimate, document the case and consider a policy that restricts unapproved file-sharing services."
       ],

@@ -17,7 +17,7 @@
       "why_it_matters": "Un volcado de memoria del kernel puede contener credenciales, claves y otros datos sensibles, y el acceso con depurador permite inspeccionar o manipular el sistema. La regla está etiquetada como attack.stealth. Una copia renombrada sugiere evasión deliberada.",
       "triage_steps": [
         "Compare Image con OriginalFileName. Un binario renombrado o ubicado en rutas con permisos de escritura del usuario (Temp, Public, Downloads) es una señal de alerta fuerte.",
-        "Revise CommandLine en busca de opciones de volcado como -o <archivo> o -ml, y de -k o -w para la ruta del depurador. Anote dónde se escribió el archivo de salida.",
+        "Revise CommandLine en busca de opciones de volcado como -o <archivo> o -ml, y de -k (ruta del depurador) o -w (usa WinDbg en lugar de kd). Anote dónde se escribió el archivo de salida.",
         "Verifique User e IntegrityLevel. LiveKD requiere privilegios de administrador, así que confirme que la cuenta es de un administrador o depurador autorizado.",
         "Analice ParentImage y la línea de comandos del padre. Lo esperable es explorer.exe interactivo o una consola de administración. Office, intérpretes de scripts o shells remotas son sospechosos.",
         "Pivotee en el mismo host +/- 15 minutos: creación de archivos .dmp, procesos hijos kd.exe/windbg.exe, compresores y transferencias salientes de archivos grandes.",
@@ -42,7 +42,7 @@
       "why_it_matters": "Kernel memory dumps can hold credentials, keys and other sensitive data, and debugger access can be used to inspect or tamper with the system. The rule is tagged attack.stealth. A renamed copy points to deliberate evasion.",
       "triage_steps": [
         "Check Image against OriginalFileName. A renamed binary or one in a user-writable path (Temp, Public, Downloads) is a strong warning sign.",
-        "Read CommandLine for dump options such as -o <file> or -ml, plus -k or -w for the debugger path. Note where any output file was written.",
+        "Read CommandLine for dump options such as -o <file> or -ml, plus -k (debugger path) or -w (runs WinDbg instead of kd). Note where any output file was written.",
         "Check User and IntegrityLevel. LiveKD needs administrator rights, so confirm the account is an authorized admin or debugger.",
         "Review ParentImage and the parent command line. Interactive explorer.exe or an admin console is expected. Office apps, script hosts or remote shells are suspicious.",
         "Pivot on the host within +/- 15 minutes: file creation of .dmp files, kd.exe/windbg.exe children, archiving tools, and outbound transfers of large files.",

@@ -24,7 +24,7 @@
         "Revise el origen del .msc: ¿es un complemento estándar de System32 o un archivo en Downloads, Temp, un adjunto de correo o un archivo comprimido extraído?",
         "Revise ParentImage. Es sospechoso que explorer abra un .msc descargado por el usuario o que el proceso padre sea Office o un navegador.",
         "Liste los procesos hijos y las conexiones de red de mmc.exe en el mismo host en +/- 15 minutos. Busque cmd, PowerShell, rundll32 o descargas salientes.",
-        "Si es posible, obtenga el .msc y su hash. Busque contenido de script, como nodos ActiveX o StylesheetObject, o XSL/JavaScript ofuscado.",
+        "Si es posible, obtenga el .msc y su hash. Busque contenido de script, como una referencia a apds.dll (res://) en la sección StringTable, o XSL/JavaScript ofuscado.",
         "Verifique si el usuario suele hacer tareas administrativas con MMC y busque alertas previas del mismo usuario o host."
       ],
       "false_positives": [
@@ -49,7 +49,7 @@
         "Check where the .msc came from: is it a standard snap-in in System32, or a file in Downloads, Temp, an email attachment or an extracted archive?",
         "Review ParentImage. Explorer launching a user-downloaded .msc, or an Office or browser parent, is suspicious.",
         "List child processes and network connections from mmc.exe on the same host within +/- 15 minutes. Look for cmd, PowerShell, rundll32 or outbound downloads.",
-        "If available, get the .msc file and its hash. Look for script content, such as ActiveX or StylesheetObject nodes, or obfuscated XSL/JavaScript.",
+        "If available, get the .msc file and its hash. Look for script content, such as an apds.dll (res://) reference in the StringTable section, or obfuscated XSL/JavaScript.",
         "Check whether the user normally does admin work with MMC, and look for earlier alerts on the same user or host."
       ],
       "false_positives": [

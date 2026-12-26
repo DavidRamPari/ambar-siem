@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme que el comando decodificado es malicioso o que ninguna prueba autorizada lo justifica.",
-        "Aísle el host y deshabilite o restablezca la cuenta que instaló el servicio.",
-        "Detenga y elimine el servicio malicioso después de preservar el evento, la clave de registro del servicio y los artefactos de memoria o de triage.",
+        "Capture la memoria si es posible, aísle el host y deshabilite o restablezca la cuenta que instaló el servicio.",
+        "Detenga y elimine el servicio malicioso después de preservar el evento, la clave de registro del servicio y los artefactos de triage.",
         "Bloquee las URLs e IPs recuperadas y busque el mismo patrón en todo el entorno.",
         "Rote las credenciales expuestas en el host; al terminar el alcance, reinstale o restaure el equipo."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm the decoded command is malicious, or that no authorized test explains it.",
-        "Isolate the host and disable or reset the account that installed the service.",
-        "Stop and delete the malicious service after collecting the event, the service registry key and memory or triage artifacts.",
+        "Capture memory if possible, then isolate the host and disable or reset the account that installed the service.",
+        "Stop and delete the malicious service after collecting the event, the service registry key and triage artifacts.",
         "Block the recovered URLs and IPs. Hunt for the same pattern across the estate.",
         "Rotate credentials that were exposed on the host, then reimage or restore it once scoping is finished."
       ],

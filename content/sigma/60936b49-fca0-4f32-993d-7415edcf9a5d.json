@@ -29,7 +29,7 @@
       ],
       "false_positives": [
         "Primera ejecución de software instalado o actualizado legítimamente.",
-        "Equipos recién instalados o reimaginados donde muchas aplicaciones se ejecutan por primera vez.",
+        "Equipos recién instalados o reinstalados donde muchas aplicaciones se ejecutan por primera vez.",
         "Herramientas portables e instaladores usados por TI o desarrolladores desde carpetas de usuario.",
         "Agentes de distribución de software que ejecutan instaladores en la sesión del usuario."
       ],

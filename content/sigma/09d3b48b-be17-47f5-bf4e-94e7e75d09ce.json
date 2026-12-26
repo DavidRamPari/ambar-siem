@@ -14,10 +14,10 @@
   "playbook": {
     "es": {
       "summary": "Windows registró un evento de despliegue AppX (400 o 401) de un paquete cuyo nombre completo contiene un identificador que la regla considera de un paquete AppX malicioso conocido. Alguien intentó instalar, o instaló, ese paquete en el equipo.",
-      "what_it_detects": "Eventos 400 (inicio de la operación de despliegue) o 401 (resultado o error de la operación) del log Microsoft-Windows-AppXDeployment-Server/Operational donde PackageFullName contiene '3669e262-ec02-4e9d-bcb4-3d008b4afac9'.",
+      "what_it_detects": "Eventos 400 (la operación de despliegue terminó bien) o 401 (la operación falló) del log Microsoft-Windows-AppXDeployment-Server/Operational donde PackageFullName contiene '3669e262-ec02-4e9d-bcb4-3d008b4afac9'.",
       "why_it_matters": "Los atacantes distribuyen malware como paquetes AppX/MSIX, a menudo desde páginas web o el protocolo ms-appinstaller, para que el payload se instale como una app normal. Es evasión de defensas: el código malicioso se oculta tras un mecanismo de instalación confiable.",
       "triage_steps": [
-        "Confirme el EventID: 400 indica inicio del despliegue; 401 suele indicar que terminó con error. Verifique si un evento posterior confirma que el paquete quedó instalado.",
+        "Confirme el EventID: 400 indica que la operación de despliegue terminó bien; 401, que falló con error. En un 400, vea en el mensaje si la operación fue una instalación (Add) o una eliminación (Remove).",
         "Registre el PackageFullName completo, la ruta o URL de origen del evento, el SID del usuario y el equipo.",
         "En el equipo, ejecute Get-AppxPackage -AllUsers y busque el paquete; anote la ubicación de instalación en WindowsApps.",
         "Revise el historial del navegador y los logs de proxy o DNS del mismo usuario +/- 15 minutos para hallar la página de descarga o el enlace ms-appinstaller.",
@@ -38,10 +38,10 @@
     },
     "en": {
       "summary": "Windows logged an AppX deployment event (400 or 401) for a package whose full name contains an identifier the rule lists as a known malicious AppX package. Someone tried to install, or did install, that package on this host.",
-      "what_it_detects": "Microsoft-Windows-AppXDeployment-Server/Operational events 400 (deployment operation started) or 401 (deployment operation result/failure) where PackageFullName contains '3669e262-ec02-4e9d-bcb4-3d008b4afac9'.",
+      "what_it_detects": "Microsoft-Windows-AppXDeployment-Server/Operational events 400 (deployment operation finished successfully) or 401 (deployment operation failed) where PackageFullName contains '3669e262-ec02-4e9d-bcb4-3d008b4afac9'.",
       "why_it_matters": "Attackers deliver malware as signed-looking AppX/MSIX packages, often through web pages or the ms-appinstaller handler, so the payload installs like a normal app. This is defense evasion: the malicious code hides behind a trusted install mechanism.",
       "triage_steps": [
-        "Confirm EventID: 400 means a deployment started; 401 usually means it ended with an error. Check whether a later success shows the package was actually installed.",
+        "Confirm EventID: 400 means the deployment operation finished successfully; 401 means it failed with an error. For a 400, check in the message whether the operation was an install (Add) or a removal (Remove).",
         "Record the full PackageFullName, the source path or URL in the event, the user SID and the host.",
         "On the host, run Get-AppxPackage -AllUsers and look for the package name; note the install location under WindowsApps.",
         "Review browser history and proxy or DNS logs for the same user +/- 15 minutes to find the download page or ms-appinstaller link.",

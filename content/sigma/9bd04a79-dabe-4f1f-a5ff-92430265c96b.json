@@ -32,7 +32,7 @@
       "response_steps": [
         "Confirma la actividad maliciosa identificando el proceso que creó el pipe y el servicio asociado antes de actuar.",
         "Aísla el endpoint de la red y termina el proceso creador del pipe y los procesos SYSTEM derivados.",
-        "Elimina el servicio malicioso si sigue registrado, y también los binarios o el persistence que hayas identificado. Conserva el hash y las muestras para análisis.",
+        "Elimina el servicio malicioso si sigue registrado, y también los binarios o la persistencia que hayas identificado. Conserva el hash y las muestras para análisis.",
         "Restablece las credenciales de las cuentas usadas en el host, busca el mismo patrón en otros equipos y restaura el sistema si está comprometido."
       ],
       "severity_rationale": "Es nivel high porque este patrón casi nunca aparece en uso legítimo y suele indicar que el atacante ya ejecuta código en el host y está obteniendo privilegios SYSTEM."

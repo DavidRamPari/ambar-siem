@@ -23,7 +23,7 @@
         "Identifique el proceso que escribió el archivo (Image o ProcessGuid) y su proceso padre: navegador, cliente de correo, herramienta de descompresión, script o instalador.",
         "Obtenga el hash del .scr, su firma digital y metadatos (OriginalFileName, compañía); consulte reputación en sus fuentes internas.",
         "Busque en el mismo host, +/- 15 minutos, ejecuciones de rundll32.exe con 'desk.cpl,InstallScreenSaver' o ejecución directa del .scr.",
-        "Revise el registro HKCU\\Control Panel\\Desktop\\SCRNSAVE.EXE por cambios que apunten al archivo (persistencia).",
+        "Compruebe si el valor SCRNSAVE.EXE de HKCU\\Control Panel\\Desktop cambió y apunta al archivo (persistencia).",
         "Pivote a conexiones de red y procesos hijos del .scr, y a alertas previas del mismo usuario o host."
       ],
       "false_positives": [

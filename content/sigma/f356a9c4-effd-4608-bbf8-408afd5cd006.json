@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con el equipo de seguridad si hay un ejercicio de red team autorizado en curso. Si no lo hay, trate el caso como un incidente confirmado.",
-        "Aísle el host desde el EDR y bloquee el dominio padre y las IP resueltas en el resolvedor DNS y en el firewall.",
-        "Antes de limpiar, capture la memoria y el binario del implante. Después busque el mismo dominio y hash en toda la organización.",
+        "Capture la memoria y el binario del implante antes de aislar o limpiar el host.",
+        "Aísle el host desde el EDR y bloquee el dominio padre y las IP resueltas en el resolvedor DNS y en el firewall. Después busque el mismo dominio y hash en toda la organización.",
         "Elimine la persistencia, restablezca las credenciales de los usuarios afectados y reinstale o restaure el host antes de reconectarlo a la red."
       ],
       "severity_rationale": "El nivel crítico corresponde porque estos patrones de consulta son específicos de Cobalt Strike, casi no generan falsos positivos y señalan un canal C2 activo en un host comprometido."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Check with the security team whether an authorized red team exercise is running. If not, treat this as a confirmed incident.",
-        "Isolate the host through EDR and block the parent domain and resolved IPs at the DNS resolver and firewall.",
-        "Capture memory and the implant binary before cleanup, then hunt for the same domain and hash fleet-wide.",
+        "Capture memory and the implant binary before you isolate or clean the host.",
+        "Isolate the host through EDR and block the parent domain and resolved IPs at the DNS resolver and firewall, then hunt for the same domain and hash fleet-wide.",
         "Remove persistence, reset credentials for affected users, and reimage or restore the host before returning it to the network."
       ],
       "severity_rationale": "Critical fits because these query patterns are specific to Cobalt Strike, rarely cause false positives, and point to an active C2 channel on a compromised host."

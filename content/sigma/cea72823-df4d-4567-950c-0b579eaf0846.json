@@ -17,9 +17,9 @@
     "es": {
       "summary": "Se ejecutó wscript.exe, cscript.exe o mshta.exe con un script (.js, .vbs, .hta, .wsf u otro) ubicado en un directorio temporal, público o de inicio del usuario. Es un patrón típico de droppers que llegan por correo, descargas o archivos comprimidos.",
       "what_it_detects": "Eventos de creación de procesos donde Image termina en \\wscript.exe, \\cscript.exe o \\mshta.exe y CommandLine contiene una ruta de usuario o temporal (AppData\\Local\\Temp, Users\\Public, Perflogs, Startup, %TEMP%) junto con una extensión de script.",
-      "why_it_matters": "Los atacantes usan Windows Script Host y MSHTA para ejecutar JavaScript o VBScript (ATT&CK T1059.005 y T1059.007) y descargar malware, establecer persistencia o desplegar herramientas de acceso remoto sin binarios propios.",
+      "why_it_matters": "Los atacantes usan Windows Script Host y MSHTA para ejecutar VBScript o JavaScript (ATT&CK T1059.005 y T1059.007) y descargar malware, establecer persistencia o desplegar herramientas de acceso remoto sin binarios propios.",
       "triage_steps": [
-        "Revise CommandLine completo: ruta y nombre del script, argumentos, URLs o flags como //B o //E que oculten la ejecución.",
+        "Revise CommandLine completo: ruta y nombre del script, argumentos, URLs o flags como //B o //E que oculten o cambien la ejecución.",
         "Identifique ParentImage: explorer.exe, un cliente de correo, un navegador o un descompresor sugiere apertura por el usuario; un instalador firmado sugiere actividad legítima.",
         "Obtenga el script del endpoint, calcule su hash y revise su contenido: ofuscación, eval, ActiveXObject, WScript.Shell o descargas HTTP.",
         "Liste los procesos hijos de wscript/cscript/mshta: powershell.exe, cmd.exe, rundll32.exe, regsvr32.exe o binarios nuevos en carpetas temporales.",

@@ -38,7 +38,7 @@
         "Confirme la actividad maliciosa con la línea de comandos, los archivos generados y el documento de origen antes de actuar.",
         "Aísle el endpoint de la red si se confirma o no puede descartarse la explotación.",
         "Ponga en cuarentena el documento y elimine el correo de todos los buzones que lo recibieron; bloquee el remitente, las URLs y los hash.",
-        "Termine los procesos maliciosos, elimine los artefactos y revise mecanismos de persistencia; reimagine el equipo si hubo ejecución de payload.",
+        "Termine los procesos maliciosos, elimine los artefactos y revise mecanismos de persistencia; reinstale el equipo si hubo ejecución de payload.",
         "Restablezca las credenciales del usuario y verifique que .NET Framework tenga instaladas las actualizaciones de seguridad de septiembre de 2017 o posteriores."
       ],
       "severity_rationale": "Es crítica porque Word compilando código con csc.exe casi nunca es legítimo e indica ejecución de código en el endpoint tras abrir un adjunto."

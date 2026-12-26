@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique el caso: confirme que la DLL no tiene firma o no está firmada por Microsoft y que el destino no es un servicio de Microsoft.",
-        "Si se confirma, contenga: aísle el endpoint con el EDR y bloquee la DestinationIp o el dominio en el perímetro.",
-        "Preserve la DLL, una imagen de memoria y los registros relevantes antes de eliminar cualquier cosa.",
+        "Si se confirma, contenga: capture la memoria si es posible, aísle el endpoint con el EDR y bloquee la DestinationIp o el dominio en el perímetro.",
+        "Preserve la DLL y los registros relevantes antes de eliminar cualquier cosa.",
         "Erradique: elimine la DLL maliciosa y cualquier mecanismo de persistencia. Restablezca las credenciales de las cuentas afectadas si quedaron expuestas.",
         "Recupere y haga hunting: busque en toda la flota el hash de la DLL y líneas de comando de wuauclt que hagan referencia a DLL no estándar."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Verify the case: confirm the DLL is unsigned or not signed by Microsoft and the destination is not a Microsoft service.",
-        "Contain a confirmed case: isolate the endpoint through EDR and block the DestinationIp or domain at the perimeter.",
-        "Collect the DLL, a memory image and the relevant logs before you remove anything.",
+        "Contain a confirmed case: capture memory if possible, then isolate the endpoint through EDR and block the DestinationIp or domain at the perimeter.",
+        "Collect the DLL and the relevant logs before you remove anything.",
         "Eradicate: remove the malicious DLL and any persistence. Reset credentials for the affected accounts if they were exposed.",
         "Recover and hunt: search the fleet for the DLL hash and wuauclt command lines that reference non-standard DLLs."
       ],

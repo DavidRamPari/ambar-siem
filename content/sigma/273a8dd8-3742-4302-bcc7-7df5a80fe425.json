@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Verifique que la DLL sea maliciosa o no autorizada: revise su hash y su firma y, si hace falta, analícela en un sandbox.",
-        "Si es maliciosa, aísle el endpoint y detenga el proceso VMMap. Conserve la DLL y la memoria como evidencia.",
+        "Si es maliciosa, aísle el endpoint y conserve la DLL y la memoria como evidencia. Luego detenga el proceso VMMap.",
         "Después de recolectar la evidencia, elimine la DLL plantada y cualquier persistencia asociada. Luego restablezca las credenciales que el usuario pudo haber expuesto.",
         "Para recuperar, restaure Debugging Tools legítimas si se necesitan y busque el mismo hash en toda la flota."
       ],
@@ -56,7 +56,7 @@
       ],
       "response_steps": [
         "Verify the DLL is malicious or unauthorized: check its hash and signature, and analyze it in a sandbox if needed.",
-        "If it is malicious, isolate the endpoint and stop the VMMap process. Keep the DLL and memory as evidence.",
+        "If it is malicious, isolate the endpoint and keep the DLL and memory as evidence. Then stop the VMMap process.",
         "Remove the planted DLL and any persistence it created, only after collecting evidence. Then reset credentials the user exposed.",
         "Recover by restoring legitimate Debugging Tools if they are needed. Hunt across the fleet for the same hash."
       ],

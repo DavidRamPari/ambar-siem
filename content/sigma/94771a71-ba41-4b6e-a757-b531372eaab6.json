@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Un navegador basado en Chromium (Chrome, Edge, Brave, Opera o Vivaldi) se ejecutó con una URL en la línea de comandos que apunta a un archivo con una extensión de riesgo. Esto puede indicar que se usó el navegador para descargar un payload.",
-      "what_it_detects": "Eventos de creación de procesos donde Image termina en brave.exe, chrome.exe, msedge.exe, opera.exe o vivaldi.exe, CommandLine contiene 'http' y termina en .7z, .dat, .dll, .exe, .hta, .ps1, .psm1, .txt, .vbe, .vbs o .zip, o contiene esa extensión seguida de comillas.",
+      "what_it_detects": "Eventos de creación de procesos donde Image termina en brave.exe, chrome.exe, msedge.exe, opera.exe o vivaldi.exe, CommandLine contiene 'http' y termina en .7z, .dat, .dll, .exe, .hta, .ps1, .psm1, .txt, .vbe, .vbs o .zip, o contiene una de esas extensiones, salvo .exe, seguida de comillas.",
       "why_it_matters": "Un atacante puede usar un navegador legítimo como herramienta de descarga (ATT&CK T1105, Ingress Tool Transfer) y evitar así controles sobre curl, certutil o PowerShell. Si además inicia el navegador minimizado o en modo headless, el usuario no ve la descarga.",
       "triage_steps": [
         "Revise CommandLine: identifique la URL, el dominio, la extensión del archivo y flags como --headless, --start-minimized, --window-position fuera de pantalla o --dump-dom.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A Chromium-based browser (Chrome, Edge, Brave, Opera or Vivaldi) was launched with a URL on its command line that points to a file with a risky extension. This can mean the browser was used to download a payload.",
-      "what_it_detects": "Process creation events where Image ends with brave.exe, chrome.exe, msedge.exe, opera.exe or vivaldi.exe, CommandLine contains 'http', and it ends with .7z, .dat, .dll, .exe, .hta, .ps1, .psm1, .txt, .vbe, .vbs or .zip, or contains such an extension followed by a quote.",
+      "what_it_detects": "Process creation events where Image ends with brave.exe, chrome.exe, msedge.exe, opera.exe or vivaldi.exe, CommandLine contains 'http', and it ends with .7z, .dat, .dll, .exe, .hta, .ps1, .psm1, .txt, .vbe, .vbs or .zip, or contains one of those extensions, except .exe, followed by a quote.",
       "why_it_matters": "Attackers can use a trusted browser as a downloader (ATT&CK T1105, Ingress Tool Transfer) to avoid controls on curl, certutil or PowerShell. Launching it minimized or headless hides the download from the user.",
       "triage_steps": [
         "Review CommandLine: note the URL, domain, file extension and flags such as --headless, --start-minimized, off-screen --window-position or --dump-dom.",

@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Antes de contener, confirme con el responsable del equipo o con el desarrollador que la actividad es maliciosa.",
-        "Si es maliciosa, aísle el endpoint y detenga el proceso hijo y los procesos que haya iniciado.",
-        "Recolecte el archivo Addins.Store, el binario hijo y los artefactos de memoria, y luego ponga los archivos en cuarentena.",
+        "Si es maliciosa, capture la memoria del proceso hijo si es posible, aísle el endpoint y detenga el proceso hijo y los procesos que haya iniciado.",
+        "Recolecte el archivo Addins.Store y el binario hijo, y luego ponga los archivos en cuarentena.",
         "Elimine la persistencia que encuentre, restablezca las credenciales que el usuario pudo exponer y busque los mismos indicadores en otros hosts.",
         "Evalúe bloquear AddInUtil.exe con control de aplicaciones en los equipos que no lo necesitan."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Confirm the activity is malicious with the asset owner or developer before containing.",
-        "If it is malicious, isolate the endpoint and stop the child process and any processes it started.",
-        "Collect the Addins.Store file, the child binary and memory artifacts, then quarantine the files.",
+        "If it is malicious, capture the child process memory if possible, then isolate the endpoint and stop the child process and any processes it started.",
+        "Collect the Addins.Store file and the child binary, then quarantine the files.",
         "Remove any persistence you find, reset credentials the user may have exposed, and hunt for the same indicators on other hosts.",
         "Consider blocking AddInUtil.exe with application control on systems that do not need it."
       ],

@@ -18,7 +18,7 @@
     "es": {
       "summary": "Una aplicación de Microsoft Office (Word, Excel, PowerPoint, OneNote, Access, Publisher, Visio, Equation Editor o WordPad) inició un intérprete de scripts, un LOLBin o una shell, o ejecutó un binario desde una ruta con permisos de escritura del usuario. Con frecuencia indica que un documento malicioso ejecutó código.",
       "what_it_detects": "Eventos de creación de procesos donde ParentImage termina en un binario de Office y el hijo es una herramienta abusada conocida (Image u OriginalFileName, p. ej. powershell, cmd, mshta, rundll32, regsvr32, certutil, msdt) o Image está en AppData, Users\\Public, ProgramData, Windows\\Temp o carpetas Tasks.",
-      "why_it_matters": "Que un usuario abra un adjunto malicioso (T1204.002) es una vía común de acceso inicial. Las macros o exploits usan binarios del sistema como WMI (T1047) o mshta (T1218.010) para descargar y ejecutar payloads camuflados entre herramientas legítimas.",
+      "why_it_matters": "Que un usuario abra un adjunto malicioso (T1204.002) es una vía común de acceso inicial. Las macros o exploits usan binarios del sistema como WMI (T1047) o regsvr32 (T1218.010) para descargar y ejecutar payloads camuflados entre herramientas legítimas.",
       "triage_steps": [
         "Revise ParentImage, Image, OriginalFileName y CommandLine. Busque comandos codificados, URL, cradles de descarga, -enc, http o ejecución desde AppData o Temp.",
         "Identifique el documento abierto en el proceso padre: revise su CommandLine para obtener la ruta y el origen (adjunto de correo, descarga web, Mark-of-the-Web).",
@@ -45,7 +45,7 @@
     "en": {
       "summary": "A Microsoft Office application (Word, Excel, PowerPoint, OneNote, Access, Publisher, Visio, Equation Editor or WordPad) started a script host, LOLBin or shell, or ran a binary from a user-writable path. This often means a malicious document has executed code.",
       "what_it_detects": "Process creation events where ParentImage ends with an Office binary and the child is a known abused tool (Image or OriginalFileName, e.g. powershell, cmd, mshta, rundll32, regsvr32, certutil, msdt) or Image is in AppData, Users\\Public, ProgramData, Windows\\Temp or Tasks folders.",
-      "why_it_matters": "Users opening a weaponized attachment (T1204.002) is a common initial access path. Macros or exploits then use system binaries such as WMI (T1047) or mshta (T1218.010) to download and run payloads while blending in with trusted tools.",
+      "why_it_matters": "Users opening a weaponized attachment (T1204.002) is a common initial access path. Macros or exploits then use system binaries such as WMI (T1047) or regsvr32 (T1218.010) to download and run payloads while blending in with trusted tools.",
       "triage_steps": [
         "Read ParentImage, Image, OriginalFileName and CommandLine. Look for encoded commands, URLs, download cradles, -enc, http, or execution from AppData or Temp.",
         "Identify the document open in the parent: check the parent CommandLine for the file path and its origin (email attachment, browser download, Mark-of-the-Web).",

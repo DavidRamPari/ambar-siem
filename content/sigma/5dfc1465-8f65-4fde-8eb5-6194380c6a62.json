@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique con el usuario y el responsable de TI si el cambio estaba autorizado; documente el ticket de cambio si aplica.",
-        "Si no estaba autorizado, restablezca DisableAIDataAnalysis=1 mediante directiva y confirme que Recall quede deshabilitado.",
-        "Aísle el equipo si encuentra herramientas maliciosas u otra actividad sospechosa y preserve las instantáneas de Recall para análisis forense.",
+        "Si no estaba autorizado, aísle el equipo si encuentra herramientas maliciosas u otra actividad sospechosa y preserve las instantáneas de Recall para análisis forense.",
+        "Después restablezca DisableAIDataAnalysis=1 mediante directiva y confirme que Recall quede deshabilitado. Hágalo al final: al activar esa directiva, Windows borra las instantáneas guardadas.",
         "Investigue y elimine el proceso o la persistencia responsable; restablezca credenciales que pudieron quedar expuestas en las capturas.",
         "Aplique la configuración de Recall de forma centralizada para evitar manipulaciones locales."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Verify with the user and IT owner whether the change was authorized; document the change ticket if so.",
-        "If unauthorized, restore DisableAIDataAnalysis=1 via policy and confirm Recall is disabled.",
-        "Isolate the host if malicious tooling or other suspicious activity is found, and preserve Recall snapshot data for forensics.",
+        "If unauthorized, isolate the host if malicious tooling or other suspicious activity is found, and preserve Recall snapshot data for forensics.",
+        "Then restore DisableAIDataAnalysis=1 via policy and confirm Recall is disabled. Do it last: enabling that policy makes Windows delete the saved snapshots.",
         "Investigate and remove the responsible process or persistence; reset credentials possibly exposed in captured snapshots.",
         "Enforce Recall settings centrally to prevent local tampering."
       ],

@@ -30,8 +30,8 @@
         "La regla no lista casos conocidos; posibles casos raros son actualizaciones de Windows o instaladores que escriben DLL mediante COM. Confirme con la firma y los registros de cambios."
       ],
       "response_steps": [
-        "Verifique que la DLL sea inesperada y sin firma, y luego aísle el endpoint de la red.",
-        "Recolecte la DLL, memoria y logs relevantes antes de eliminar cualquier elemento.",
+        "Verifique que la DLL sea inesperada y sin firma, y recolecte la DLL, la memoria y los logs relevantes antes de eliminar cualquier elemento.",
+        "Luego aísle el endpoint de la red.",
         "Elimine la DLL maliciosa y la persistencia creada, y restablezca las credenciales del usuario afectado.",
         "Busque el mismo hash o nombre de DLL en otros hosts y reinstale el equipo si no puede confirmar su integridad."
       ],
@@ -53,8 +53,8 @@
         "The rule lists none as known; possible rare cases are Windows servicing or installers writing DLLs through COM surrogates. Confirm with signature and change records."
       ],
       "response_steps": [
-        "Verify the DLL is unexpected and unsigned, then isolate the endpoint from the network.",
-        "Collect the DLL, memory and relevant logs before removing anything.",
+        "Verify the DLL is unexpected and unsigned, then collect the DLL, memory and relevant logs before removing anything.",
+        "Then isolate the endpoint from the network.",
         "Remove the malicious DLL and any persistence it created, then reset credentials of the affected user.",
         "Hunt for the same DLL hash or name on other hosts and reimage if system integrity cannot be confirmed."
       ],

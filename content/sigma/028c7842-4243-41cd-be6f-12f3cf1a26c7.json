@@ -28,8 +28,7 @@
       ],
       "false_positives": [
         "Administradores que delegan permisos en la raíz del dominio con el asistente de delegación, ADSI Edit o dsacls bajo un cambio aprobado.",
-        "Instalaciones o actualizaciones de productos que amplían permisos del dominio, como Exchange PrepareAD o herramientas de sincronización de directorio.",
-        "Abrir las propiedades de seguridad del dominio en ADUC con permisos de edición, aunque no se guarde ningún cambio."
+        "Instalaciones o actualizaciones de productos que amplían permisos del dominio, como Exchange PrepareAD o herramientas de sincronización de directorio."
       ],
       "response_steps": [
         "Confirme con el responsable de la cuenta y con los registros de cambios si la modificación estaba autorizada.",
@@ -54,8 +53,7 @@
       ],
       "false_positives": [
         "Administrators delegating permissions on the domain root with the Delegation of Control wizard, ADSI Edit or dsacls under an approved change.",
-        "Product installs or upgrades that extend domain permissions, such as Exchange PrepareAD or directory sync tools.",
-        "Opening the domain's security properties in ADUC with editing rights, even when nothing is saved."
+        "Product installs or upgrades that extend domain permissions, such as Exchange PrepareAD or directory sync tools."
       ],
       "response_steps": [
         "Confirm with the account owner and change records whether the change was authorized.",

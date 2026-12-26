@@ -25,7 +25,7 @@
         "Busque en el mismo host, dentro de +/- 15 minutos, procesos appcmd.exe, powershell.exe (WebAdministration) o inetmgr.exe, y revise su usuario y proceso padre.",
         "Verifique si existe un ticket de cambio o una ventana de mantenimiento que justifique la eliminación y confírmelo con el dueño del servidor.",
         "Revise alertas previas del host por instalación de módulos (/system.webServer/modules/add), web shells o procesos hijos inusuales de w3wp.exe.",
-        "Revise los logs de IIS por huecos de registro o solicitudes anómalas alrededor de la hora del cambio."
+        "Busque en los logs de IIS huecos de registro o solicitudes anómalas alrededor de la hora del cambio."
       ],
       "false_positives": [
         "Actividad legítima de administradores que desinstalan o reemplazan módulos.",

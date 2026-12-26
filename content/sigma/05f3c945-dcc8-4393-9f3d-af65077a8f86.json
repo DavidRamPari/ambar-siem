@@ -27,6 +27,7 @@
         "Revise si hubo alertas anteriores para el mismo host o el mismo usuario."
       ],
       "false_positives": [
+        "Scripts de inicio de sesión o de arranque de una GPO: se ejecutan desde \\\\<dominio>\\SYSVOL\\<dominio>\\Policies\\{GUID}\\, así que su línea de comandos coincide.",
         "Administradores que revisan, respaldan o solucionan problemas de GPO con las rutas de SYSVOL.",
         "Scripts de auditoría o de inventario que recorren las directivas del dominio, por ejemplo búsquedas autorizadas de cpassword.",
         "Herramientas de gestión de GPO o de respaldo que copian las carpetas de Policies."
@@ -53,6 +54,7 @@
         "Check for earlier alerts on the same host or user."
       ],
       "false_positives": [
+        "GPO logon or startup scripts: they run from \\\\<domain>\\SYSVOL\\<domain>\\Policies\\{GUID}\\, so their command line matches.",
         "Administrators reviewing, backing up or troubleshooting GPOs through SYSVOL paths.",
         "Audit or inventory scripts that walk domain policies, including approved cpassword hygiene checks.",
         "GPO management or backup tools that copy the Policies folders."

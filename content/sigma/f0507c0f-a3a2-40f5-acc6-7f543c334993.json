@@ -32,7 +32,7 @@
       "response_steps": [
         "Confirme la actividad maliciosa revisando el servidor remoto, el hash y la cadena de procesos antes de actuar.",
         "Aísle el endpoint con el EDR y bloquee el dominio o IP WebDAV en el proxy y el firewall.",
-        "Termine los procesos del payload, elimine el LNK de origen, revise mecanismos de persistencia y borre las conexiones con \"net use * /delete\".",
+        "Termine los procesos del payload, elimine el LNK de origen después de guardar una copia, revise mecanismos de persistencia y borre la conexión al servidor WebDAV con \"net use \\\\<servidor>\\DavWWWRoot /delete\".",
         "Restablezca las credenciales del usuario si hubo robo de información, busque el mismo indicador en otros hosts y considere deshabilitar el servicio WebClient donde no se necesite."
       ],
       "severity_rationale": "El nivel alto es adecuado porque combinar el montaje de un WebDAV en internet con la ejecución inmediata de un archivo es muy poco común en uso legítimo."
@@ -56,7 +56,7 @@
       "response_steps": [
         "Confirm malicious activity by reviewing the remote server, the hash and the process chain before you act.",
         "Isolate the endpoint with EDR and block the WebDAV domain or IP at the proxy and firewall.",
-        "Kill the payload processes, remove the source LNK, check for persistence and clear mappings with \"net use * /delete\".",
+        "Kill the payload processes, remove the source LNK after keeping a copy, check for persistence and delete the WebDAV connection with \"net use \\\\<server>\\DavWWWRoot /delete\".",
         "Reset the user's credentials if data may have been stolen, hunt for the same indicator on other hosts, and consider disabling the WebClient service where it isn't needed."
       ],
       "severity_rationale": "High fits because mounting an internet WebDAV share and immediately running a file from it is very rare in legitimate use."

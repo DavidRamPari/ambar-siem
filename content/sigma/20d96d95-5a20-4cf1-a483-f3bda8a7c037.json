@@ -21,7 +21,7 @@
       "triage_steps": [
         "Revise el EventID, el nombre del equipo afectado (TargetUserName/SamAccountName) y el usuario que hizo el cambio (SubjectUserName, SubjectDomainName).",
         "Confirme si ese usuario es un administrador autorizado o una cuenta de servicio de aprovisionamiento, y si hay un ticket de cambio que cubra la acción.",
-        "Para el 4741, revise ServicePrincipalNames, DnsHostName y UserAccountControl. Considere muy sospechosos los SPN como GC/ o E3514235-4B06-11D1-AB04-00C04FD8D2CD en un equipo que no es DC.",
+        "Para el 4741, revise ServicePrincipalNames, DnsHostName y UserAccountControl. Considere muy sospechosos los SPN como GC/ o E3514235-4B06-11D1-AB04-00C04FC2DCD2 en un equipo que no es DC.",
         "Verifique si un usuario común creó la cuenta usando MachineAccountQuota. La creación sin privilegios es un paso habitual antes de ataques RBCD o de relay.",
         "En el mismo DC, busque en +/- 15 minutos los eventos 4742, 5136, 5137 y 4662, y replicaciones desde hosts desconocidos.",
         "Busque alertas previas del mismo usuario y del origen de su inicio de sesión (IpAddress del evento 4624)."
@@ -47,7 +47,7 @@
       "triage_steps": [
         "Check the EventID, the target computer name (TargetUserName/SamAccountName) and the subject user (SubjectUserName, SubjectDomainName) that made the change.",
         "Confirm whether the subject is an approved admin, deployment service or provisioning account, and whether a change ticket covers this action.",
-        "For 4741, review ServicePrincipalNames, DnsHostName and UserAccountControl. Treat SPNs such as GC/ or E3514235-4B06-11D1-AB04-00C04FD8D2CD on a non-DC host as highly suspicious.",
+        "For 4741, review ServicePrincipalNames, DnsHostName and UserAccountControl. Treat SPNs such as GC/ or E3514235-4B06-11D1-AB04-00C04FC2DCD2 on a non-DC host as highly suspicious.",
         "Check whether a regular user created the account through MachineAccountQuota. Unprivileged creation is a common step before RBCD or relay attacks.",
         "Pivot on the same DC within +/- 15 minutes for events 4742, 5136, 5137 and 4662, and for replication events from unknown hosts.",
         "Look for earlier alerts on the same subject user and on its logon source (4624 IpAddress)."
