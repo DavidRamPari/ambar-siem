@@ -1403,3 +1403,27 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S47.** That a person who does not know Ámbar follows the guide alone, which needs that person, and keys for programs that are not accounts (S41).
+
+## S48 — How many hosts, for how long
+
+**Depends on.** S18 for the measurements of the store, S46 for what the server says of itself, and S14 for the token that each host has ([decisions/S48.md](decisions/S48.md)).
+
+**Owns.** `scripts/soak.ts` and `scripts/soak/`; the sections of S48 in `docs/CAPACITY.md`; `FindInList.tsx` and `find-rows.ts` in `packages/web/src/`; and `docs/decisions/S48.md`.
+
+**Goal.** Whoever is going to install Ámbar knows what machine to ask for, and it has been seen to hold twice what it was made for.
+
+**Build.**
+
+1. A program that sends a server what many hosts write, at the time that each line says, as their shipper does, and counts in the end that nothing is missing.
+2. A table of hosts against processor, memory and disk, with what was measured and what was worked out from it.
+3. What an organization of that size finds in its way in the dashboard: the tokens it can have, and one host among many.
+4. Whether the server has to be several processes.
+
+**Acceptance.**
+
+- With twice the hosts of the target, every line that was sent is stored, and every attack has all of its alerts, although the server stops in the middle.
+- The memory at the end is the one of the beginning, but for what the rules have to remember.
+- An organization of a thousand hosts has a token for each one, and can see and revoke any of them.
+- No gate drops.
+
+**Not in S48.** The twenty-four hours of the roadmap in twenty-four hours, which need a machine that is only for that: a day of logs goes by in two hours here.
