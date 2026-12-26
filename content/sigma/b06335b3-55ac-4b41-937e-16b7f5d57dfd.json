@@ -31,8 +31,8 @@
         "Archivos poco comunes de Unified Messaging con extensiones que el filtro no incluye, como archivos de correo de voz o temporales generados en la operación normal, al aplicar parches o durante la instalación."
       ],
       "response_steps": [
-        "Si el archivo parece malicioso, aísle el servidor Exchange o bloquee el acceso externo a OWA y ECP mientras preserva la evidencia.",
-        "Recolecte el archivo, los logs de IIS y de Exchange y la memoria antes de poner el web shell en cuarentena.",
+        "Si el archivo parece malicioso, capture la memoria si es posible y aísle el servidor Exchange o bloquee el acceso externo a OWA y ECP mientras preserva la evidencia.",
+        "Recolecte el archivo y los logs de IIS y de Exchange antes de poner el web shell en cuarentena.",
         "Aplique las actualizaciones de seguridad de Exchange y luego busque otros web shells y cuentas o tareas programadas nuevas.",
         "Restablezca las credenciales expuestas en el servidor y vigile si hay un nuevo acceso antes de devolverlo a producción."
       ],
@@ -55,8 +55,8 @@
         "Rare Unified Messaging files with extensions not in the filter, for example voicemail or temporary files written during normal UM work, or during patching and setup."
       ],
       "response_steps": [
-        "If the file looks malicious, isolate the Exchange server or block external access to OWA and ECP while you preserve evidence.",
-        "Collect the file, IIS and Exchange logs, and memory before you quarantine the web shell.",
+        "If the file looks malicious, capture memory if possible, then isolate the Exchange server or block external access to OWA and ECP while you preserve evidence.",
+        "Collect the file and the IIS and Exchange logs before you quarantine the web shell.",
         "Apply the Exchange security updates, then hunt for other web shells and any new accounts or scheduled tasks.",
         "Reset credentials that were exposed on the server and watch for re-entry before you return it to service."
       ],

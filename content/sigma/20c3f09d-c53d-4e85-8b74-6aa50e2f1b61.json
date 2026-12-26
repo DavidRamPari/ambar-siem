@@ -15,7 +15,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se inició un proceso con una línea de comandos VBScript inline que usa Execute, CreateObject y RegRead, lee una ruta de registro ...\\Microsoft\\Windows\\CurrentVersion y termina con window.close. Coincide con el patrón de cargador VBScript almacenado en el registro que Microsoft documentó para UNC2452/NOBELIUM (Sibot).",
+      "summary": "Se inició un proceso con una línea de comandos VBScript inline que usa Execute, CreateObject y RegRead, lee una ruta de registro ...\\Microsoft\\Windows\\CurrentVersion y llama a window.close. Coincide con el patrón de cargador VBScript almacenado en el registro que Microsoft documentó para UNC2452/NOBELIUM (Sibot).",
       "what_it_detects": "Eventos de creación de procesos cuyo CommandLine contiene todas las cadenas 'Execute', 'CreateObject', 'RegRead', 'window.close' y '\\Microsoft\\Windows\\CurrentVersion'. Se excluyen las líneas de comandos que hacen referencia a '\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'. El vehículo habitual es mshta.exe con un one-liner 'vbscript:' que lee código adicional desde el registro y lo ejecuta.",
       "why_it_matters": "Guardar el código en un valor del registro y ejecutarlo con un one-liner corto de mshta evita escribir el payload en disco y lo mantiene tras reinicios si una tarea programada o una entrada de autoarranque lo lanza. La regla lo asocia con ATT&CK T1547.001 (Registry Run Keys / Startup Folder), para persistencia y escalamiento de privilegios.",
       "triage_steps": [
@@ -39,7 +39,7 @@
       "severity_rationale": "El nivel alto es adecuado porque esta combinación exacta de palabras clave VBScript inline casi no tiene uso legítimo e indica persistencia sin archivos basada en el registro, vinculada a un grupo de intrusión conocido."
     },
     "en": {
-      "summary": "A process started with an inline VBScript command line that uses Execute, CreateObject and RegRead, reads a ...\\Microsoft\\Windows\\CurrentVersion registry path and ends with window.close. This matches the registry-stored VBScript loader pattern that Microsoft reported for UNC2452/NOBELIUM (Sibot).",
+      "summary": "A process started with an inline VBScript command line that uses Execute, CreateObject and RegRead, reads a ...\\Microsoft\\Windows\\CurrentVersion registry path and calls window.close. This matches the registry-stored VBScript loader pattern that Microsoft reported for UNC2452/NOBELIUM (Sibot).",
       "what_it_detects": "Process creation events whose CommandLine contains all of 'Execute', 'CreateObject', 'RegRead', 'window.close' and '\\Microsoft\\Windows\\CurrentVersion'. Command lines that reference '\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' are excluded. The usual carrier is mshta.exe running a 'vbscript:' one-liner that reads more script from the registry and executes it.",
       "why_it_matters": "Storing script code in a registry value and running it with a short mshta one-liner keeps the payload off disk and survives reboots when a scheduled task or autostart entry launches it. The rule maps this to ATT&CK T1547.001 (Registry Run Keys / Startup Folder) for persistence and privilege escalation.",
       "triage_steps": [

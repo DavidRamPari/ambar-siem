@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el equipo de TI si hubo cambios legítimos de drivers; si la DLL no es reconocida, trate el evento como incidente.",
-        "Aísle el endpoint y, tras evaluar el impacto en la impresión, detenga y deshabilite el servicio Print Spooler donde no sea necesario.",
-        "Preserve la DLL y la memoria para análisis antes de eliminar artefactos; luego retire la DLL maliciosa y cualquier persistencia.",
+        "Capture la memoria de spoolsv.exe si es posible, aísle el endpoint y, tras evaluar el impacto en la impresión, detenga y deshabilite el servicio Print Spooler donde no sea necesario.",
+        "Preserve la DLL para análisis antes de eliminar artefactos; luego retire la DLL maliciosa y cualquier persistencia.",
         "Aplique los parches de Microsoft y las restricciones de Point and Print; rote credenciales expuestas si se obtuvo SYSTEM, sobre todo en controladores de dominio.",
         "Busque el mismo hash, nombre de DLL o IP de origen en otros hosts."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with IT whether legitimate driver changes occurred; if the DLL is unknown, treat it as an incident.",
-        "Isolate the endpoint and, after assessing printing impact, stop and disable the Print Spooler where it is not needed.",
-        "Preserve the DLL and memory for analysis before removing artifacts; then remove the malicious DLL and any persistence.",
+        "Capture spoolsv.exe's memory if possible, isolate the endpoint and, after assessing printing impact, stop and disable the Print Spooler where it is not needed.",
+        "Preserve the DLL for analysis before removing artifacts; then remove the malicious DLL and any persistence.",
         "Apply Microsoft patches and Point and Print restrictions; rotate exposed credentials if SYSTEM was obtained, especially on domain controllers.",
         "Hunt for the same hash, DLL name or source IP on other hosts."
       ],

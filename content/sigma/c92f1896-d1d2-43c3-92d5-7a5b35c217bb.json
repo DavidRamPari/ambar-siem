@@ -34,9 +34,9 @@
       ],
       "response_steps": [
         "Verifique la explotación con los logs de IIS, la telemetría de procesos y la revisión de archivos antes de tomar acciones de contención.",
-        "Si se confirma, aísle el servidor Exchange de la red o restrinja el acceso externo a OWA, ECP y EWS.",
+        "Si se confirma, capture la memoria si es posible y aísle el servidor Exchange de la red o restrinja el acceso externo a OWA, ECP y EWS.",
         "Restablezca las credenciales de la cuenta usada y revise las sesiones activas y las cuentas privilegiadas presentes en el servidor.",
-        "Elimine los webshells y la persistencia identificados después de recolectar evidencia forense (copias de archivos, memoria, logs).",
+        "Elimine los webshells y la persistencia identificados después de recolectar evidencia forense (copias de archivos y logs).",
         "Aplique la actualización de seguridad que corrige CVE-2021-42321 y monitoree el servidor para detectar reincidencias."
       ],
       "severity_rationale": "Se le asigna severidad alta porque la firma es específica de la explotación de un RCE en Exchange, un servicio crítico y expuesto cuya caída en manos de un atacante suele abrirle camino hacia el dominio."
@@ -61,9 +61,9 @@
       ],
       "response_steps": [
         "Before containing, verify exploitation using IIS logs, process telemetry and a review of web files.",
-        "If confirmed, isolate the Exchange server or restrict external access to OWA, ECP and EWS.",
+        "If confirmed, capture memory if possible, then isolate the Exchange server or restrict external access to OWA, ECP and EWS.",
         "Reset the account's credentials and review active sessions and privileged accounts on the server.",
-        "Collect forensic evidence (files, memory, logs), then remove any webshells and persistence you found.",
+        "Collect forensic evidence (files and logs), then remove any webshells and persistence you found.",
         "Install the security update that fixes CVE-2021-42321 and watch the server for repeat activity."
       ],
       "severity_rationale": "High fits because the pattern points to exploitation of an Exchange RCE, and Exchange is a critical, exposed service that often leads an attacker to the domain."

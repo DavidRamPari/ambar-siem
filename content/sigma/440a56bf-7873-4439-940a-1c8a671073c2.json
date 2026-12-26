@@ -34,8 +34,8 @@
         "Ejercicios de red team o pruebas de validación de detecciones que reproducen IOC conocidos."
       ],
       "response_steps": [
-        "Si no hay una prueba autorizada que lo explique, escale como incidente y aísle el endpoint desde el EDR.",
-        "Antes de remediar, adquiera el binario, la memoria del proceso y los artefactos de persistencia.",
+        "Si no hay una prueba autorizada que lo explique, escale como incidente, capture la memoria del proceso si es posible y aísle el endpoint desde el EDR.",
+        "Antes de remediar, adquiera el binario y los artefactos de persistencia.",
         "Restablezca las credenciales de las cuentas que usaron el host, con prioridad para las privilegiadas, y revise si hubo movimiento lateral.",
         "Bloquee el hash y los destinos de C2 identificados. Elimine la persistencia y verifique que no queden otros implantes.",
         "Antes de restaurar el host a producción, reconstrúyalo o valídelo. Vigile si el hash vuelve a aparecer."
@@ -61,8 +61,8 @@
         "Red team exercises or detection validation tests that replay known IOCs."
       ],
       "response_steps": [
-        "Unless an authorized test explains it, escalate as an incident and isolate the endpoint through EDR.",
-        "Before remediating, acquire the binary, the process memory and any persistence artifacts.",
+        "Unless an authorized test explains it, escalate as an incident, capture the process memory if possible, then isolate the endpoint through EDR.",
+        "Before remediating, acquire the binary and any persistence artifacts.",
         "Reset credentials for accounts that used the host, privileged accounts first, and look for lateral movement.",
         "Block the hash and any C2 destinations you found. Remove persistence and confirm no other implants are left.",
         "Rebuild or validate the host before it goes back into production. Watch for the hash to reappear."

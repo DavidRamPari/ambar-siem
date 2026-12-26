@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Antes de escalar, valide la actividad contra los registros de cambios y la línea base de procesos hijos conocidos.",
-        "Si es maliciosa, aísle el servidor Horizon o restrinja su exposición a internet, y bloquee las IP atacantes y los dominios de callback identificados.",
-        "Recolecte datos volátiles, el árbol de procesos, los logs de Tomcat y los archivos dejados. Elimine la persistencia solo después de preservar la evidencia.",
+        "Si es maliciosa, recolecte los datos volátiles si es posible, aísle el servidor Horizon o restrinja su exposición a internet, y bloquee las IP atacantes y los dominios de callback identificados.",
+        "Recolecte el árbol de procesos, los logs de Tomcat y los archivos dejados. Elimine la persistencia solo después de preservar la evidencia.",
         "Actualice Horizon a una versión con Log4j corregido, rote las credenciales usadas en el servidor y busque movimiento lateral desde él."
       ],
       "severity_rationale": "El nivel alto es adecuado porque un servicio Horizon expuesto a internet rara vez debería iniciar procesos arbitrarios, y cuando lo hace suele indicar ejecución remota de código como SYSTEM."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Verify the activity by matching it against change records and the known baseline of child processes before escalating.",
-        "If malicious, isolate the Horizon server or restrict its internet exposure, and block the identified attacker IPs and callback domains.",
-        "Collect volatile data, the process tree, Tomcat logs and dropped files, then remove persistence only after evidence is preserved.",
+        "If malicious, collect volatile data if possible, then isolate the Horizon server or restrict its internet exposure, and block the identified attacker IPs and callback domains.",
+        "Collect the process tree, Tomcat logs and dropped files, then remove persistence only after evidence is preserved.",
         "Patch Horizon to a fixed Log4j version, rotate credentials used on the server, and hunt for lateral movement from it."
       ],
       "severity_rationale": "High fits because a public-facing Horizon service should rarely spawn arbitrary processes, and when it does it often means remote code execution as SYSTEM."
