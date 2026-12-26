@@ -13,6 +13,7 @@ import {
 import type { DestinationStream } from 'pino';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { linkIdentity } from '../../src/auth/identities.js';
 import type { ProviderSettings } from '../../src/auth/provider-settings.js';
 import { createTestApp } from '../helpers/app.js';
 import {
@@ -435,6 +436,38 @@ describe('the provider of the organization', () => {
     expect(where(await comeBack(provider.signIn(url, other.person), memoryOf(begun)))).toBe(
       '/account?problem=late',
     );
+  });
+
+  it('connects one account when two bring the same person at once', async () => {
+    const accounts = [await somebody(), await somebody()].map(({ username }) => username);
+    const { rows } = await db.pool.query<{ id: string; passwordVersion: number }>(
+      'SELECT id, password_version AS "passwordVersion" FROM accounts WHERE username = ANY($1)',
+      [accounts],
+    );
+    const [first, second] = rows;
+    if (first === undefined || second === undefined) throw new Error('two accounts are needed');
+    const person = { issuer: 'https://idp.example', subject: 'the-same', shownAs: 'one@a.example' };
+    const before = await db.pool.connect();
+    const after = await db.pool.connect();
+    try {
+      await before.query('BEGIN');
+      await after.query('BEGIN');
+      expect(await linkIdentity(before, first, person)).toBe(true);
+      const { rows: own } = await after.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      const waits = linkIdentity(after, second, person);
+      await vi.waitFor(async () => {
+        const { rows: held } = await db.pool.query('SELECT pg_blocking_pids($1) AS by', [
+          own[0]?.pid,
+        ]);
+        expect(held).not.toEqual([{ by: [] }]);
+      });
+      await before.query('COMMIT');
+      expect(await waits).toBe(false);
+      await after.query('COMMIT');
+    } finally {
+      before.release();
+      after.release();
+    }
   });
 
   it('ends with what ends the passkeys, and with a click', async () => {
