@@ -201,7 +201,7 @@ describe('Telegram', () => {
     expect(JSON.parse(body)).toEqual({
       chat_id: '-100123',
       text: `2 new alerts\n\n${line}\n${line}\n\nSee the alerts: https://ambar.example.org/alerts?status=new`,
-      entities: expect.any(Array),
+      entities: expect.any(Array) as unknown[],
       link_preview_options: { is_disabled: true },
     });
   });

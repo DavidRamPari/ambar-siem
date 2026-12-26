@@ -201,12 +201,10 @@ describe('changing the secrets', () => {
     expect(rowCount).toBe(2);
     // A start with nothing to seal says that the old one is there only for somebody else.
     const said = log.warn.mock.calls.map(([details, words]: unknown[]) => [details, words]);
+    const nothing = expect.stringContaining('nothing needs it') as string;
     expect(said).toEqual(
       ['SESSION_SECRET', 'CONNECTOR_SECRET_KEY', 'SESSION_SECRET', 'CONNECTOR_SECRET_KEY'].map(
-        (name) => [
-          { sealed: 0, unreadable: 0, links: 0, remove: `${name}_PREVIOUS` },
-          expect.stringContaining('nothing needs it'),
-        ],
+        (name) => [{ sealed: 0, unreadable: 0, links: 0, remove: `${name}_PREVIOUS` }, nothing],
       ),
     );
   });
