@@ -28,7 +28,7 @@ const iso = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString()
 const id = (n: number) => `01a1c0de-0000-7000-8000-${n.toString(16).padStart(12, '0')}`;
 
 /** Its id in the mock's rules. */
-const NOT_IN_SUDOERS = '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b04';
+const NOT_IN_SUDOERS = 'b7b1255e-2d9d-4c62-ae0f-b373fd8a9212';
 
 let exceptions: RuleException[] | undefined;
 let nextId = 10;

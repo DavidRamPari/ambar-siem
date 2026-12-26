@@ -30,6 +30,7 @@ import { DeleteRule } from '../features/rules/DeleteRule';
 import { HistoryPanel } from '../features/rules/HistoryPanel';
 import { Maturity } from '../features/rules/Maturity';
 import { RuleBreadcrumb } from '../features/rules/RuleBreadcrumb';
+import { useTitles } from '../features/rules/titles';
 import { RuleLevel } from '../features/rules/RuleLevel';
 import { originAfter } from '../features/rules/rule-path';
 import { isLanguage } from '../i18n';
@@ -67,9 +68,10 @@ function RuleNotFound() {
  */
 function RuleDetail({ id }: { id: string }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const detail = useRule(id);
   useDocumentTitle(
-    detail.data?.rule.title ??
+    (detail.data && titles.ofRule(detail.data.rule)) ??
       (detail.error instanceof ApiError && detail.error.status === 404
         ? t('ruleDetail.notFound')
         : t('tabTitles.rule')),
@@ -91,8 +93,8 @@ function RuleDetail({ id }: { id: string }) {
   return (
     <section>
       <PageHeader
-        eyebrow={<RuleBreadcrumb current={rule.title} />}
-        title={rule.title}
+        eyebrow={<RuleBreadcrumb current={titles.ofRule(rule)} />}
+        title={titles.ofRule(rule)}
         description={
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
             <SeverityBadge level={rule.level} />

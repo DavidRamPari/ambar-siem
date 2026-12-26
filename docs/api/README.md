@@ -142,6 +142,7 @@ What is looked for: the rules of the repository and those written in the dashboa
 | [`DELETE /api/rules/{id}`](rules.md#delete-apirulesid) | Delete a rule of the dashboard | analysts |
 | [`GET /api/rules/{id}/versions`](rules.md#get-apirulesidversions) | Every text that a rule of the dashboard has had | whoever can look |
 | [`GET /api/rules/{id}/playbook`](rules.md#get-apirulesidplaybook) | What to do when it is triggered | whoever can look |
+| [`GET /api/playbooks/in-short`](rules.md#get-apiplaybooksin-short) | What some rules alert of, each in a sentence | whoever can look |
 | [`GET /api/rules/{id}/hunt`](rules.md#get-apirulesidhunt) | The last time that it was run over the stored events | whoever can look |
 | [`POST /api/rules/{id}/hunt`](rules.md#post-apirulesidhunt) | Run it over the stored events; it raises no alerts | analysts |
 | [`POST /api/rules/{id}/hunt/stop`](rules.md#post-apirulesidhuntstop) | Stop it, and keep what it found | analysts |

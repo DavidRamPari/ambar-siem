@@ -38,11 +38,12 @@ import { eventExcerpt } from '../events/gist';
 import { AlertSummary } from './AlertSummary';
 import { OnThisHost } from './OnThisHost';
 import { Reasons } from './WhyPanel';
+import { useTitles } from '../rules/titles';
 
 interface AlertSidePanelProps {
   alert: Alert;
-  /** 1-based place of the alert in the list, and the list's length. */
-  position: number;
+  /** 1-based place of the alert in the list, null once it left it, and the list's length. */
+  position: number | null;
   total: number;
   onPrevious: (() => void) | undefined;
   onNext: (() => void) | undefined;
@@ -50,7 +51,7 @@ interface AlertSidePanelProps {
 }
 
 export function AlertSidePanel({
-  alert,
+  alert: listed,
   position,
   total,
   onPrevious,
@@ -58,10 +59,13 @@ export function AlertSidePanel({
   onClose,
 }: AlertSidePanelProps) {
   const { t, i18n } = useTranslation();
+  const titles = useTitles();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const format = useFormat();
   const heading = useRef<HTMLHeadingElement>(null);
-  const detail = useAlert(alert.id);
+  const detail = useAlert(listed.id);
+  // One that left the list is as its own page has it.
+  const alert = (position === null && detail.data?.alert) || listed;
   const index = useAttackIndex();
 
   // Focus enters the panel when it opens and when it moves to another alert.
@@ -110,10 +114,12 @@ export function AlertSidePanel({
     >
       <div className="flex items-center justify-between gap-2 px-5 pt-4">
         <p className="text-small text-muted">
-          {t('alerts.panel.position', {
-            position: format.number(position),
-            total: format.number(total),
-          })}
+          {position === null
+            ? t('alerts.panel.gone')
+            : t('alerts.panel.position', {
+                position: format.number(position),
+                total: format.number(total),
+              })}
         </p>
         <div className="flex items-center">
           <IconButton label={t('alerts.panel.previous')} onClick={onPrevious}>
@@ -137,7 +143,7 @@ export function AlertSidePanel({
           // a ring around it read as a selected box.
           className="mt-1 text-[1.286rem] leading-7 font-bold text-fg focus-visible:outline-none"
         >
-          {alert.ruleTitle}
+          {titles.ofAlert(alert)}
         </h2>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <SeverityBadge level={alert.level} />
@@ -240,7 +246,7 @@ export function AlertSidePanel({
         ) : null}
       </div>
 
-      <PanelActions alert={alert} />
+      <PanelActions alert={alert} position={position} />
     </aside>
   );
 }
@@ -292,7 +298,7 @@ function Fact({
   );
 }
 
-function PanelActions({ alert }: { alert: Alert }) {
+function PanelActions({ alert, position }: Pick<AlertSidePanelProps, 'alert' | 'position'>) {
   const { t } = useTranslation();
   const update = useUpdateAlert(alert.id);
   const flight = useSingleFlight();
@@ -311,7 +317,7 @@ function PanelActions({ alert }: { alert: Alert }) {
                 update.mutateAsync(
                   { status: 'acknowledged' },
                   {
-                    onSuccess: () => push({ title: t('triage.updated') }),
+                    onSuccess: () => push({ title: t('triage.done.acknowledged') }),
                     onError: (error) =>
                       push({
                         tone: 'error',
@@ -333,6 +339,17 @@ function PanelActions({ alert }: { alert: Alert }) {
           {t('alerts.panel.open')}
         </Link>
       </div>
+      {position === null && alert.status === 'acknowledged' ? (
+        <p className="text-small text-fg">
+          {t('alerts.panel.acknowledged')}{' '}
+          <Link
+            to="/alerts?status=acknowledged"
+            className="text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+          >
+            {t('alerts.panel.seeAcknowledged')}
+          </Link>
+        </p>
+      ) : null}
       <p className="text-caption text-muted">{t('alerts.panel.keys')}</p>
     </div>
   );

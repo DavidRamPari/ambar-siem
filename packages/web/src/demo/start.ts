@@ -4,7 +4,12 @@
  * invented. Nothing that somebody does there leaves their browser, and it is as it was when they
  * open it again.
  */
-import { playbookQuerySchema, type PlaybookResponse } from '@centinela/shared';
+import {
+  inShortQuerySchema,
+  playbookQuerySchema,
+  type InShortResponse,
+  type PlaybookResponse,
+} from '@centinela/shared';
 import { getResponse, http, HttpResponse } from 'msw';
 import { API_BASE } from '../api/client';
 import { takeAnyPassword } from '../features/auth/account-mocks';
@@ -47,6 +52,19 @@ const guides = (ask: typeof fetch) =>
     return HttpResponse.json(answer);
   });
 
+/** And so is what each one says in a sentence, all in one file. */
+const inShort = (ask: typeof fetch) =>
+  http.get(`${API_BASE}/playbooks/in-short`, async ({ request }) => {
+    const { lang, rules } = inShortQuerySchema.parse(queryObject(request));
+    const file = await ask(`${import.meta.env.BASE_URL}playbooks/in-short.json`);
+    const said = (file.ok ? await file.json() : {}) as Record<string, Record<string, string>>;
+    const items = rules.flatMap((ruleId) => {
+      const text = said[ruleId]?.[lang];
+      return text === undefined ? [] : [{ ruleId, text }];
+    });
+    return HttpResponse.json({ items } satisfies InShortResponse);
+  });
+
 /**
  * A link to a file of the API is followed by the browser and not by the page, and here there is
  * nobody to answer it: the page asks for the file and offers it.
@@ -78,7 +96,7 @@ export function startDemo(): LiveSource {
   // see what it sees, or as the first.
   takeAnyPassword();
   const ask = window.fetch.bind(window);
-  const all = [guides(ask), ...handlers];
+  const all = [guides(ask), inShort(ask), ...handlers];
   window.fetch = async (input, init) => {
     const request = new Request(input, init);
     if (!new URL(request.url).pathname.startsWith(`${API_BASE}/`)) return ask(request);

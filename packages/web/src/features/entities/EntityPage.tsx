@@ -41,6 +41,7 @@ import { useEntity, useSayOfEntity } from './hooks';
 import { entityPath, eventsPath } from './links';
 import { AddressPlace, CountryCredit, EntityTags, RiskPoints } from './parts';
 import { othersIn } from './others';
+import { useTitles } from '../rules/titles';
 
 const LINK = 'text-link underline decoration-transparent underline-offset-3 hover:decoration-link';
 /** What it is made of and what happened, and from 1280 px what is said of it beside them. */
@@ -178,6 +179,7 @@ const CELL = 'px-3 py-2.5 align-baseline';
 /** The sum, as somebody would write it to check it. */
 function Reasons({ detail: { entity, reasons } }: { detail: EntityDetail }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   const sum = reasons.reduce((total, { points }) => total + points, 0);
   const times = RISK_IMPORTANCE[entity.importance];
@@ -221,7 +223,7 @@ function Reasons({ detail: { entity, reasons } }: { detail: EntityDetail }) {
                         <span>
                           <span className="sr-only">{t(`levels.${reason.level}`)}: </span>
                           <Link to={`/rules/${reason.ruleId}`} className={LINK}>
-                            {reason.ruleTitle}
+                            {titles.ofAlert(reason)}
                           </Link>
                         </span>
                       </span>
@@ -291,6 +293,7 @@ function Total({ sum, times, importance }: { sum: number; times: number; importa
 /** From the first one to the last, as it went on. */
 function WhatHappened({ detail: { entity, alerts } }: { detail: EntityDetail }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   if (alerts.length === 0) return null;
   const inOrder = [...alerts].sort((a, b) => a.firstSeen.localeCompare(b.firstSeen));
@@ -322,7 +325,7 @@ function WhatHappened({ detail: { entity, alerts } }: { detail: EntityDetail }) 
               <span className="flex min-w-0 flex-col">
                 <span className="font-semibold text-fg">
                   <span className="sr-only">{t(`levels.${alert.level}`)}: </span>
-                  {alert.ruleTitle}
+                  {titles.ofAlert(alert)}
                 </span>
                 <WhoElse alert={alert} own={entity.name} />
               </span>

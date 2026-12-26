@@ -1313,6 +1313,16 @@
       }
      },
      {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "Which ones come first. A cursor goes on in the order in which it was given.",
+      "schema": {
+       "default": "recent",
+       "$ref": "#/components/schemas/AlertOrder"
+      }
+     },
+     {
       "name": "cursor",
       "in": "query",
       "required": false,
@@ -4014,6 +4024,68 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/PlaybookResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/playbooks/in-short": {
+   "get": {
+    "operationId": "getPlaybooksInShort",
+    "tags": [
+     "Rules"
+    ],
+    "summary": "What some rules alert of, each in a sentence",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "description": "In which language it is written.",
+      "schema": {
+       "default": "en",
+       "$ref": "#/components/schemas/PlaybookLanguage"
+      }
+     },
+     {
+      "name": "rules",
+      "in": "query",
+      "required": true,
+      "description": "The ids of the rules, with commas between them.",
+      "schema": {
+       "type": "string",
+       "maxLength": 8000
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InShortResponse"
         }
        }
       }
@@ -8849,6 +8921,13 @@
      "inCase"
     ],
     "additionalProperties": false
+   },
+   "AlertOrder": {
+    "type": "string",
+    "enum": [
+     "recent",
+     "severity"
+    ]
    },
    "AlertPatchBody": {
     "type": "object",
@@ -14503,6 +14582,38 @@
      "critical"
     ]
    },
+   "InShortResponse": {
+    "description": "What each rule alerts of, in a sentence: the first one of its playbook.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ruleId": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string",
+         "maxLength": 300
+        }
+       },
+       "required": [
+        "ruleId",
+        "text"
+       ],
+       "additionalProperties": false,
+       "description": "Those that have a playbook."
+      },
+      "description": "Those that have a playbook."
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
+   },
    "Indicator": {
     "type": "object",
     "properties": {
@@ -19914,13 +20025,14 @@
          "open": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991
+          "maximum": 9007199254740991,
+          "description": "Those of which nobody has said what they are: with the next three, all of them."
          },
          "openSevere": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Of the open ones, those of level high or critical."
+          "description": "Those of level high or critical that are not closed, whatever they are."
          },
          "truePositive": {
           "type": "integer",

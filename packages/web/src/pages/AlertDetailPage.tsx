@@ -53,6 +53,7 @@ import { isLanguage } from '../i18n';
 import { useFormat } from '../lib/format';
 import { usePhone } from '../lib/media';
 import { useDocumentTitle } from '../lib/document-title';
+import { useTitles } from '../features/rules/titles';
 
 const idSchema = z.uuid();
 
@@ -117,10 +118,11 @@ function Breadcrumb({ host }: { host?: string | null }) {
  */
 function AlertDetail({ id }: { id: string }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const detail = useAlert(id);
   // The tab names the rule once the alert is here; "Alert" (or "not found") until then.
   useDocumentTitle(
-    detail.data?.alert.ruleTitle ??
+    (detail.data && titles.ofAlert(detail.data.alert)) ??
       (detail.error instanceof ApiError && detail.error.status === 404
         ? t('alertDetail.notFound')
         : t('tabTitles.alert')),
@@ -160,6 +162,7 @@ function AlertView({
   onRetry: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const titles = useTitles();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const phone = usePhone();
   const { alert, rule, monitor, events, why, about, countries, threats, inCase } = data;
@@ -174,7 +177,7 @@ function AlertView({
     <section>
       <PageHeader
         eyebrow={<Breadcrumb host={alert.host} />}
-        title={alert.ruleTitle}
+        title={titles.ofAlert(alert)}
         description={<HeaderMeta alert={alert} />}
         // From 1280 px the triage panel, with the same button, is beside the title.
         actions={phone ? undefined : <AcknowledgeButton triage={triage} className="xl:hidden" />}

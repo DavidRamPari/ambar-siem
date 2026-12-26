@@ -32,12 +32,9 @@ import { z } from 'zod';
 import { queueCaseEntry } from '../notify/queue.js';
 import { SAYS, linkRow } from '../records/links.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
-import { SqlParams, toCount, whereClause } from './sql.js';
+import { levelWeightSql, SqlParams, toCount, whereClause } from './sql.js';
 
 type Queryable = Pool | PoolClient;
-
-const weightOf = (level: string) =>
-  `CASE ${level} ${LEVELS.map((name, i) => `WHEN '${name}' THEN ${i + 1}`).join(' ')} END`;
 
 const FROM = `
   FROM cases c
@@ -45,7 +42,7 @@ const FROM = `
   CROSS JOIN LATERAL (
     SELECT count(*)::int AS alerts,
            count(*) FILTER (WHERE a.status <> 'closed')::int AS open_alerts,
-           max(${weightOf('a.level')}) AS weight,
+           max(${levelWeightSql('a.level')}) AS weight,
            min(a.created_at) AS first_alert_at
       FROM case_alerts ca JOIN alerts a ON a.id = ca.alert_id
      WHERE ca.tenant_id = c.tenant_id AND ca.case_id = c.id
@@ -256,7 +253,7 @@ export async function alertsNear(db: Queryable, alerts: readonly Alert[]): Promi
         AND ${nearTo(alerts, params)}
         AND NOT EXISTS (SELECT 1 FROM case_alerts ca
                          WHERE ca.tenant_id = a.tenant_id AND ca.alert_id = a.id)
-      ORDER BY ${weightOf('a.level')} DESC, a.last_seen DESC, a.id
+      ORDER BY ${levelWeightSql('a.level')} DESC, a.last_seen DESC, a.id
       LIMIT ${params.add(MAX_NEAR_ALERTS)}`,
     params.values,
   );
@@ -380,7 +377,7 @@ export async function addAlerts(
        RETURNING alert_id
      )
      SELECT a.id, a.rule_title AS title FROM alerts a JOIN added ON added.alert_id = a.id
-      ORDER BY ${weightOf('a.level')} DESC, a.first_seen, a.id`,
+      ORDER BY ${levelWeightSql('a.level')} DESC, a.first_seen, a.id`,
     [DEFAULT_TENANT_ID, caseId, ids, now, by],
   );
   const others = await client.query<{ number: number }>(
@@ -407,7 +404,7 @@ export async function removeAlerts(
         RETURNING alert_id
      )
      SELECT a.id, a.rule_title AS title FROM alerts a JOIN removed ON removed.alert_id = a.id
-      ORDER BY ${weightOf('a.level')} DESC, a.first_seen, a.id`,
+      ORDER BY ${levelWeightSql('a.level')} DESC, a.first_seen, a.id`,
     [DEFAULT_TENANT_ID, caseId, ids],
   );
   return moved(rows);

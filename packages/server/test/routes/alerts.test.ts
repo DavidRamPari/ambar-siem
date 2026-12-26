@@ -138,7 +138,30 @@ describe('alerts API', () => {
       expect(second.nextCursor).toBeNull();
     });
 
+    it('gives the most severe first when it is asked to, and goes on from there (S54)', async () => {
+      const all = ['removed', 'bruteforce', 'sudo', 'recon'];
+      expect(await names('sort=severity')).toEqual(all);
+      const paged: string[] = [];
+      for (let cursor = ''; ;) {
+        const page = await list(`sort=severity&limit=1${cursor}`);
+        paged.push(...page.items.map((a) => a.id));
+        if (page.nextCursor === null) break;
+        cursor = `&cursor=${page.nextCursor}`;
+      }
+      expect(paged).toEqual(all.map((name) => id(name)));
+      // A place in one order says nothing of the other.
+      const severe = await list('sort=severity&limit=1');
+      const recent = await list('limit=1');
+      for (const query of [
+        `cursor=${severe.nextCursor}`,
+        `sort=severity&cursor=${recent.nextCursor}`,
+      ]) {
+        expectProblem(await request(app).get(`/api/alerts?${query}`), 400);
+      }
+    });
+
     it.each([
+      ['an unknown order', 'sort=host'],
       ['an unknown status', 'status=open'],
       ['an empty level list', 'level=,'],
       ['a malformed technique', 'technique=t1110'],
@@ -147,6 +170,10 @@ describe('alerts API', () => {
       [
         'a forged cursor',
         `cursor=${Buffer.from('2026-10-25T00:00:00Z|nope').toString('base64url')}`,
+      ],
+      [
+        'a cursor with a level that there is not',
+        `sort=severity&cursor=${Buffer.from(`2026-10-25T00:00:00Z|${uuidv7()}|9`).toString('base64url')}`,
       ],
     ])('answers 400 for %s', async (_name, query) => {
       expectProblem(await request(app).get(`/api/alerts?${query}`), 400);
@@ -308,9 +335,13 @@ describe('alerts API', () => {
       const noted = await patch('sudo', { ...acknowledged, note: 'Asked the owner' }).expect(200);
       expect(noted.body).toMatchObject({ resolution: 'true_positive', note: 'Asked the owner' });
       const ids = [id('sudo')];
-      const bulk = await request(app).post('/api/alerts/bulk').send({ ids, ...acknowledged });
+      const bulk = await request(app)
+        .post('/api/alerts/bulk')
+        .send({ ids, ...acknowledged });
       expect(bulk.body).toEqual({ updated: 1 });
-      const read = await request(app).get(`/api/alerts/${id('sudo')}`).expect(200);
+      const read = await request(app)
+        .get(`/api/alerts/${id('sudo')}`)
+        .expect(200);
       expect(read.body.alert.resolution).toBe('true_positive');
       // They can change their mind, also without another answer yet.
       const undecided = await patch('sudo', { ...acknowledged, resolution: null }).expect(200);

@@ -349,6 +349,11 @@ export type SavedSearchList = z.infer<typeof savedSearchListSchema>;
 // Alerts
 // ---------------------------------------------------------------------------
 
+/** The newest first, or the most severe first and of those the newest (S54). */
+export const ALERT_ORDERS = ['recent', 'severity'] as const;
+export const alertOrderSchema = z.enum(ALERT_ORDERS);
+export type AlertOrder = z.infer<typeof alertOrderSchema>;
+
 export const alertsQuerySchema = timeRangeQuerySchema
   .extend({
     status: csvEnumSchema(ALERT_STATUSES).optional(),
@@ -363,6 +368,8 @@ export const alertsQuerySchema = timeRangeQuerySchema
     ip: filterStringSchema.optional(),
     /** Those that name this user. */
     user: filterStringSchema.optional(),
+    /** Which ones come first. A cursor goes on in the order in which it was given. */
+    sort: alertOrderSchema.default('recent'),
     cursor: cursorSchema.optional(),
     limit: limitSchema,
   })

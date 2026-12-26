@@ -983,7 +983,7 @@
     },
     "alerts": {
       "title": "Alerts",
-      "description": "The most recent first. Choose one to see its summary beside the list."
+      "description": "Choose one to see its summary beside the list."
     },
     "risk": {
       "title": "Risk",
@@ -1158,8 +1158,16 @@
       "technique": "ATT&CK technique",
       "ruleId": "Rule id"
     },
+    "sort": {
+      "label": "Order",
+      "recent": "Newest first",
+      "severity": "Most severe first"
+    },
     "table": {
-      "caption": "Alerts, newest first",
+      "caption": {
+        "recent": "Alerts, newest first",
+        "severity": "Alerts, most severe first"
+      },
       "selectAll": "Select every alert shown",
       "select": "Select alert {{title}}",
       "level": "Level",
@@ -1198,6 +1206,7 @@
     },
     "panel": {
       "position": "Alert {{position}} of {{total}}",
+      "gone": "Not in this list any more",
       "previous": "Previous alert",
       "next": "Next alert",
       "close": "Close the panel",
@@ -1220,6 +1229,8 @@
       "event": "Latest event",
       "acknowledge": "Acknowledge",
       "open": "Open the full alert",
+      "acknowledged": "It is acknowledged: now it is with the ones in progress.",
+      "seeAcknowledged": "See the acknowledged ones",
       "failed": "Could not acknowledge the alert.",
       "keys": "↑ ↓ move between alerts, Escape closes the panel. In the list, Enter opens an alert."
     }

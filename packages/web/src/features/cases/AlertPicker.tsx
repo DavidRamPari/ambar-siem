@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/Fields';
 import { AlertLine } from './parts';
+import { useTitles } from '../rules/titles';
 
 /** How many are seen at first. */
 const FIRST = 6;
@@ -22,6 +23,7 @@ export function AlertPicker({
   label: string;
 }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const [open, setOpen] = useState(false);
   // One more is shown rather than a button that says that there is one more.
   const shown = open || alerts.length <= FIRST + 1 ? alerts : alerts.slice(0, FIRST);
@@ -54,7 +56,7 @@ export function AlertPicker({
             className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 border-t border-line py-2"
           >
             <Checkbox
-              aria-label={t('cases.pick.one', { title: alert.ruleTitle })}
+              aria-label={t('cases.pick.one', { title: titles.ofAlert(alert) })}
               checked={chosen.has(alert.id)}
               onChange={() => toggle(alert.id)}
             />

@@ -6,6 +6,7 @@ import { ExternalLink } from '../../components/ui/ExternalLink';
 import { None } from '../../components/ui/None';
 import { Panel } from '../../components/ui/Panel';
 import { AGPL_URL, DRL_URL } from '../../lib/links';
+import { useTitles } from '../rules/titles';
 
 /** License with its link; DRL 1.1 requires showing the author and a link to the rule. */
 export function LicenseValue({ license }: { license: License | null }) {
@@ -34,6 +35,7 @@ export function RuleSource({ url, own }: { url: string | null; own: boolean }) {
  */
 export function RulePanel({ alert, rule }: { alert: Alert; rule: RuleMeta | null }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   // One that was written here and is not there any more: those of the repository have a licence.
   const own = rule === null ? alert.license === null : rule.origin === 'own';
   return (
@@ -48,7 +50,7 @@ export function RulePanel({ alert, rule }: { alert: Alert; rule: RuleMeta | null
                 to={`/rules/${alert.ruleId}`}
                 className="text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
               >
-                {alert.ruleTitle}
+                {titles.ofAlert(alert)}
               </Link>
             ),
           },

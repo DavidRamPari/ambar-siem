@@ -19,7 +19,7 @@ import { alertDetail } from '../src/mocks/queries';
 import { renderApp } from './render';
 import { server } from './setup';
 
-const NOT_IN_SUDOERS = '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b04';
+const NOT_IN_SUDOERS = 'b7b1255e-2d9d-4c62-ae0f-b373fd8a9212';
 
 const alertOf = (wanted: (alert: Alert) => boolean): Alert => {
   const alert = mockDb().alerts.find(wanted);

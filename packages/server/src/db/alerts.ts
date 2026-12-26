@@ -1,13 +1,22 @@
 /**
  * Alert queries and triage for `GET/PATCH /api/alerts...` (ARCHITECTURE §7, §9). Lists
- * are newest first by `(last_seen, id)`; the time filter applies to `last_seen` (S3-07).
+ * are newest first by `(last_seen, id)`, or the most severe first and of those the newest (S54);
+ * the time filter applies to `last_seen` (S3-07).
  */
-import type { Alert, AlertStatus, Level, Page, Resolution } from '@centinela/shared';
+import {
+  LEVELS,
+  type Alert,
+  type AlertOrder,
+  type AlertStatus,
+  type Level,
+  type Page,
+  type Resolution,
+} from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { encodeCursor, type KeysetPosition } from './cursor.js';
 import type { TimeRange } from './events-read.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
-import { SqlParams, toCount, whereClause } from './sql.js';
+import { levelWeightSql, SqlParams, toCount, whereClause } from './sql.js';
 
 export interface AlertFilter extends TimeRange {
   status?: AlertStatus[] | undefined;
@@ -20,6 +29,9 @@ export interface AlertFilter extends TimeRange {
   /** Matches the alert's entities. */
   ip?: string | undefined;
   user?: string | undefined;
+  /** `recent` when it does not say. */
+  sort?: AlertOrder | undefined;
+  /** Of a list in the same order. */
   after?: KeysetPosition | undefined;
   limit: number;
 }
@@ -39,22 +51,29 @@ export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<
   if (filter.host) conditions.push(`lower(a.host) = lower(${params.add(filter.host)})`);
   if (filter.ip) conditions.push(`a.entities -> 'ips' ? ${params.add(filter.ip)}`);
   if (filter.user) conditions.push(`a.entities -> 'users' ? ${params.add(filter.user)}`);
+  const severe = filter.sort === 'severity';
+  const weight = severe ? [levelWeightSql('a.level')] : [];
   if (filter.after) {
-    conditions.push(
-      `(a.last_seen, a.id) < (${params.add(filter.after.ts)}::timestamptz, ${params.add(filter.after.id)}::uuid)`,
-    );
+    const { ts, id, weight: last = 0 } = filter.after;
+    const after = [`${params.add(ts)}::timestamptz`, `${params.add(id)}::uuid`];
+    if (severe) after.unshift(`${params.add(last)}::int`);
+    conditions.push(`(${[...weight, 'a.last_seen', 'a.id'].join(', ')}) < (${after.join(', ')})`);
   }
+  const order = [...weight, 'a.last_seen', 'a.id'].map((column) => `${column} DESC`).join(', ');
   const { rows } = await pool.query<AlertRow>(
     `SELECT ${ALERT_COLUMNS} FROM alerts a ${whereClause(conditions)}
-      ORDER BY a.last_seen DESC, a.id DESC LIMIT ${params.add(filter.limit + 1)}`,
+      ORDER BY ${order} LIMIT ${params.add(filter.limit + 1)}`,
     params.values,
   );
   const items = rows.slice(0, filter.limit).map(alertFromRow);
   const last = items[items.length - 1];
+  if (rows.length <= filter.limit || last === undefined) return { items, nextCursor: null };
+  const position = { ts: last.lastSeen, id: last.id };
   return {
     items,
-    nextCursor:
-      rows.length > filter.limit && last ? encodeCursor({ ts: last.lastSeen, id: last.id }) : null,
+    nextCursor: encodeCursor(
+      severe ? { ...position, weight: LEVELS.indexOf(last.level) + 1 } : position,
+    ),
   };
 }
 

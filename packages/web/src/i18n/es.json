@@ -983,7 +983,7 @@
     },
     "alerts": {
       "title": "Alertas",
-      "description": "La más reciente primero. Elige una para ver su resumen al lado."
+      "description": "Elige una para ver su resumen al lado."
     },
     "risk": {
       "title": "Riesgo",
@@ -1158,8 +1158,16 @@
       "technique": "Técnica ATT&CK",
       "ruleId": "Id de la regla"
     },
+    "sort": {
+      "label": "Orden",
+      "recent": "Más recientes primero",
+      "severity": "Más graves primero"
+    },
     "table": {
-      "caption": "Alertas, de la más reciente a la más antigua",
+      "caption": {
+        "recent": "Alertas, de la más reciente a la más antigua",
+        "severity": "Alertas, de la más grave a la menos grave"
+      },
       "selectAll": "Seleccionar todas las alertas mostradas",
       "select": "Seleccionar la alerta {{title}}",
       "level": "Nivel",
@@ -1198,6 +1206,7 @@
     },
     "panel": {
       "position": "Alerta {{position}} de {{total}}",
+      "gone": "Ya no está en esta lista",
       "previous": "Alerta anterior",
       "next": "Alerta siguiente",
       "close": "Cerrar el panel",
@@ -1220,6 +1229,8 @@
       "event": "Último evento",
       "acknowledge": "Reconocer",
       "open": "Abrir la alerta completa",
+      "acknowledged": "Está reconocida: ahora sale con las que están en curso.",
+      "seeAcknowledged": "Ver las reconocidas",
       "failed": "No se pudo reconocer la alerta.",
       "keys": "↑ ↓ para moverte entre alertas, Escape para cerrar el panel. En la lista, Enter abre la alerta."
     }

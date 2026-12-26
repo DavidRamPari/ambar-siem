@@ -1,13 +1,13 @@
-import type { Alert } from '@centinela/shared';
+import { ALERT_ORDERS, type Alert } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { CheckCheck, FolderPlus } from 'lucide-react';
+import { ArrowDownWideNarrow, CheckCheck, FolderPlus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { flattenPages, useAlertsList, useBulkUpdateAlerts, useOverviewStats } from '../api/hooks';
 import { LevelPips, SeverityBadge, StatusBadge, TechniqueChip } from '../components/ui/Badges';
 import { Button } from '../components/ui/Button';
-import { Checkbox } from '../components/ui/Fields';
+import { Checkbox, SelectField } from '../components/ui/Fields';
 import { Truncate } from '../components/ui/Truncate';
 import { DataTable, TableSkeleton, type Column } from '../components/ui/DataTable';
 import { LoadMore } from '../components/ui/LoadMore';
@@ -26,6 +26,7 @@ import {
 } from '../features/alerts/alert-filters';
 import { EntitySummary } from '../features/alerts/EntityList';
 import { eventsNaming } from '../features/entities/links';
+import { useInShort } from '../features/alerts/use-in-short';
 import { useFreshAlerts } from '../features/live/live-context';
 import { LivePill } from '../features/live/LiveIndicator';
 import { TimeSeriesChart } from '../features/overview/TimeSeriesChart';
@@ -39,6 +40,7 @@ import { describeError } from '../lib/error-text';
 import { useFormat } from '../lib/format';
 import { useSingleFlight } from '../lib/single-flight';
 import { useDocumentTitle } from '../lib/document-title';
+import { useTitles } from '../features/rules/titles';
 
 /** The URL parameter that holds the alert shown in the side panel. */
 const PANEL_PARAM = 'alert';
@@ -51,6 +53,7 @@ const LINK = 'text-link underline decoration-transparent underline-offset-3 hove
  */
 export default function AlertsPage() {
   const { t } = useTranslation();
+  const titles = useTitles();
   useDocumentTitle(t('pages.alerts.title'));
   const format = useFormat();
   const navigate = useNavigate();
@@ -73,6 +76,14 @@ export default function AlertsPage() {
   const fresh = useFreshAlerts();
   const can = useCan('analyst');
   const alerts = flattenPages(list.data);
+  const inShort = useInShort(alerts);
+  // Under the title goes what the rule alerts of, once when alerts of one rule are together.
+  const says = new Map(
+    alerts.flatMap(({ id, ruleId }, index) => {
+      const text = alerts[index - 1]?.ruleId === ruleId ? undefined : inShort.get(ruleId);
+      return text === undefined ? [] : [[id, text]];
+    }),
+  );
   // Those that were ticked when somebody began to open a case with them.
   const [forCase, setForCase] = useState<Alert[] | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -84,8 +95,19 @@ export default function AlertsPage() {
     setSelected(new Set());
   }
 
-  const panelIndex = wide && panelId ? alerts.findIndex((alert) => alert.id === panelId) : -1;
-  const panelAlert = panelIndex >= 0 ? alerts[panelIndex] : undefined;
+  const place = wide && panelId ? alerts.findIndex((alert) => alert.id === panelId) : -1;
+  const placed = alerts[place];
+  // An alert that leaves the list by what was done with it, as one that is not new any more, stays
+  // in the panel until whoever reads it goes on, and the next one is the one that took its place.
+  const [kept, setKept] = useState<{ alert: Alert; index: number } | null>(null);
+  if (placed && (kept?.alert !== placed || kept.index !== place)) {
+    setKept({ alert: placed, index: place });
+  }
+  const gone = !placed && kept !== null && wide && kept.alert.id === panelId;
+  const panelAlert = placed ?? (gone ? kept.alert : undefined);
+  const panelIndex = gone ? kept.index : place;
+  const following = alerts[gone ? panelIndex : panelIndex + 1];
+  const preceding = alerts[panelIndex - 1];
 
   const showInPanel = useCallback(
     (id: string | null) =>
@@ -155,7 +177,7 @@ export default function AlertsPage() {
     ),
     cell: (alert) => (
       <Checkbox
-        aria-label={t('alerts.table.select', { title: alert.ruleTitle })}
+        aria-label={t('alerts.table.select', { title: titles.ofAlert(alert) })}
         checked={selected.has(alert.id)}
         onChange={() => toggle(alert.id)}
       />
@@ -188,9 +210,20 @@ export default function AlertsPage() {
             to={`/alerts/${alert.id}`}
             className="font-semibold text-fg underline decoration-transparent underline-offset-3 hover:decoration-line-strong"
             tabIndex={-1}
+            onClick={(event) => {
+              // The title does what its row does. With a key it opens another tab, as any link.
+              if (!wide || event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              showInPanel(alert.id);
+            }}
           >
-            {alert.ruleTitle}
+            {titles.ofAlert(alert)}
           </Link>
+          {says.has(alert.id) ? (
+            <span className="line-clamp-2 max-w-prose text-small text-muted">
+              {says.get(alert.id)}
+            </span>
+          ) : null}
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 @3xl:hidden">
             <span className="@4xl:hidden">
               <StatusBadge status={alert.status} />
@@ -273,6 +306,17 @@ export default function AlertsPage() {
         actions={
           <>
             <LivePill />
+            <SelectField
+              label={t('alerts.sort.label')}
+              hideLabel
+              icon={ArrowDownWideNarrow}
+              value={filters.sort}
+              onChange={(event) => {
+                const { value } = event.target;
+                update({ sort: value === 'recent' ? '' : value });
+              }}
+              options={ALERT_ORDERS.map((value) => ({ value, label: t(`alerts.sort.${value}`) }))}
+            />
             <TimeRangeSelect
               compact
               value={filters.range}
@@ -315,17 +359,17 @@ export default function AlertsPage() {
             ) : (
               <>
                 <DataTable
-                  caption={t('alerts.table.caption')}
+                  caption={t(`alerts.table.caption.${filters.sort}`)}
                   columns={columns}
                   rows={alerts}
                   getRowId={(alert) => alert.id}
-                  rowLabel={(alert) => `${t(`levels.${alert.level}`)}: ${alert.ruleTitle}`}
+                  rowLabel={(alert) => `${t(`levels.${alert.level}`)}: ${titles.ofAlert(alert)}`}
                   isRowSelected={(alert) => selected.has(alert.id)}
                   isRowFresh={(alert) => fresh.has(alert.id)}
                   onOpen={(alert) => void navigate(`/alerts/${alert.id}`)}
                   onChoose={wide ? (alert) => showInPanel(alert.id) : undefined}
                   isRowCurrent={(alert) => alert.id === panelAlert?.id}
-                  renderCard={(alert) => <AlertCard alert={alert} />}
+                  renderCard={(alert) => <AlertCard alert={alert} says={says.get(alert.id)} />}
                 />
                 <LoadMore
                   shown={alerts.length}
@@ -389,16 +433,10 @@ export default function AlertsPage() {
         <div className="fixed inset-y-0 right-0 z-20 hidden w-[392px] animate-drawer-in lg:block">
           <AlertSidePanel
             alert={panelAlert}
-            position={panelIndex + 1}
+            position={gone ? null : panelIndex + 1}
             total={alerts.length}
-            onPrevious={
-              panelIndex > 0 ? () => showInPanel(alerts[panelIndex - 1]?.id ?? null) : undefined
-            }
-            onNext={
-              panelIndex < alerts.length - 1
-                ? () => showInPanel(alerts[panelIndex + 1]?.id ?? null)
-                : undefined
-            }
+            onPrevious={preceding ? () => showInPanel(preceding.id) : undefined}
+            onNext={following ? () => showInPanel(following.id) : undefined}
             onClose={closePanel}
           />
         </div>
@@ -438,8 +476,9 @@ function AlertsByHour({ filters }: { filters: ReturnType<typeof readAlertFilters
 }
 
 /** An alert as a card on a phone (DTelAlertas): level and time, the title, technique and host. */
-function AlertCard({ alert }: { alert: Alert }) {
+function AlertCard({ alert, says }: { alert: Alert; says: string | undefined }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   return (
     <span className="flex flex-col gap-1.5">
@@ -457,7 +496,8 @@ function AlertCard({ alert }: { alert: Alert }) {
           {format.shortDateTime(alert.lastSeen)}
         </time>
       </span>
-      <span className="font-bold text-fg">{alert.ruleTitle}</span>
+      <span className="font-bold text-fg">{titles.ofAlert(alert)}</span>
+      {says ? <span className="line-clamp-3 text-small text-muted">{says}</span> : null}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small">
         {alert.techniques[0] ? <TechniqueChip id={alert.techniques[0]} /> : null}
         {alert.host ? <span className="font-mono text-fg">{alert.host}</span> : null}

@@ -19,6 +19,7 @@ For whoever can look, also with a key.
 | `host` (optional) | text (256 characters at most) | Those that name this machine. |
 | `ip` (optional) | text (256 characters at most) | Those that name this address. |
 | `user` (optional) | text (256 characters at most) | Those that name this user. |
+| `sort` | `recent` or `severity` | Which ones come first. A cursor goes on in the order in which it was given. `"recent"` when it is not said. |
 | `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
 | `limit` (optional) | number from 1 to 200 | The most that one answer has. |
 

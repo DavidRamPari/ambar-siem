@@ -17,6 +17,7 @@ import { FormError } from '../auth/FormError';
 import { useSession } from '../auth/hooks';
 import { AlertPicker } from './AlertPicker';
 import { useCasePeople, useNear, useOpenCase } from './hooks';
+import { useTitles } from '../rules/titles';
 import { casePath, personName, titleFor } from './links';
 import { AlertLine } from './parts';
 import { caseProblem } from './problem';
@@ -33,6 +34,7 @@ export function OpenCaseDrawer({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const navigate = useNavigate();
   const { push } = useToasts();
   const own = useSession().data?.id ?? '';
@@ -41,7 +43,7 @@ export function OpenCaseDrawer({
   const near = useNear(alerts.length === 1 ? alerts[0]?.id : undefined);
   const open = useOpenCase();
   const flight = useSingleFlight();
-  const [title, setTitle] = useState(() => titleFor(alerts));
+  const [title, setTitle] = useState(() => titleFor(alerts, titles.ofAlert));
   const [owner, setOwner] = useState(own);
   const [also, setAlso] = useState<ReadonlySet<string>>(new Set());
   const [invalid, setInvalid] = useState(false);

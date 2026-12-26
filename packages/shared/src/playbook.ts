@@ -53,3 +53,27 @@ export const playbookResponseSchema = z.object({
   ruleChanged: z.iso.date().nullable(),
 });
 export type PlaybookResponse = z.infer<typeof playbookResponseSchema>;
+
+/** As many as a page of alerts can have, with room. */
+export const MAX_IN_SHORT = 100;
+/** The longest that a sentence is. */
+export const MAX_IN_SHORT_LENGTH = 300;
+
+export const inShortQuerySchema = z.object({
+  /** In which language it is written. */
+  lang: playbookLanguageSchema.default('en'),
+  /** The ids of the rules, with commas between them. */
+  rules: z
+    .string()
+    .max(MAX_IN_SHORT * 80)
+    .transform((text) => [...new Set(text.split(',').map((id) => id.trim()))])
+    .pipe(z.array(z.string().min(1).max(80)).min(1).max(MAX_IN_SHORT)),
+});
+export type InShortQuery = z.infer<typeof inShortQuerySchema>;
+
+/** What each rule alerts of, in a sentence (S54): the first one of its playbook. */
+export const inShortResponseSchema = z.object({
+  /** Those that have a playbook. */
+  items: z.array(z.object({ ruleId: z.string(), text: z.string().max(MAX_IN_SHORT_LENGTH) })),
+});
+export type InShortResponse = z.infer<typeof inShortResponseSchema>;

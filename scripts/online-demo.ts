@@ -10,6 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import type { PlaybookLanguage } from '@centinela/shared';
+import { firstSentence } from '../packages/server/src/content/in-short.js';
 import { loadContentPack } from '../packages/server/src/content/pack.js';
 import { loadRuleSet } from '../packages/server/src/detection/index.js';
 import { repoRoot } from '../packages/server/src/paths.js';
@@ -54,13 +56,18 @@ const ownIds = CENTINELA_FIXTURE_RULES.map(({ id, name }) => [id, ruleSet.named(
 const sigmaIds = SIGMAHQ_FIXTURE_RULES.map(({ id }) => [id, id]);
 await mkdir(join(out, 'playbooks'), { recursive: true });
 let guides = 0;
+/** What each rule alerts of, in a sentence, as `GET /api/playbooks/in-short` says it. */
+const inShort: Record<string, Record<PlaybookLanguage, string>> = {};
 for (const [id, real] of [...ownIds, ...sigmaIds]) {
   const stored = real === undefined ? undefined : pack.get(real);
-  if (!stored) continue;
+  if (!stored || id === undefined) continue;
   // Which model wrote each one is for whoever works on them, in `content/`. The page says that
   // it was AI.
   const guide = { ...stored, generated: { ...stored.generated, model: 'AI' } };
   await writeFile(join(out, 'playbooks', `${id}.json`), JSON.stringify(guide));
+  const { en, es } = stored.playbooks;
+  inShort[id] = { en: firstSentence(en.summary), es: firstSentence(es.summary) };
   guides += 1;
 }
+await writeFile(join(out, 'playbooks', 'in-short.json'), JSON.stringify(inShort));
 process.stdout.write(`\nThe demo is in ${out}, for ${base}, with ${guides} guides.\n`);

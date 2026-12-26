@@ -50,7 +50,8 @@ export function createAlertsRouter({
       host: query.host,
       ip: checkIp(query.ip),
       user: query.user,
-      after: parseCursor(query.cursor),
+      sort: query.sort,
+      after: parseCursor(query.cursor, query.sort),
       limit: query.limit,
     });
     res.json(page);

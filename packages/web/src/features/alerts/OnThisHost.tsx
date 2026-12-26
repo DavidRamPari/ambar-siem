@@ -16,6 +16,7 @@ import { LevelPips } from '../../components/ui/Badges';
 import { SkeletonLines } from '../../components/ui/Skeleton';
 import { useFormat } from '../../lib/format';
 import { byUrgency } from '../overview/urgency';
+import { useTitles } from '../rules/titles';
 
 /** Alerts read to count them; more shows as "100+". */
 const HOST_ALERTS_LIMIT = 100;
@@ -43,6 +44,7 @@ export function OnThisHost({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   const { firstSeen, lastSeen } = alert;
   const around = useMemo(() => dayAround({ firstSeen, lastSeen }), [firstSeen, lastSeen]);
@@ -103,7 +105,7 @@ export function OnThisHost({
                           )}
                         >
                           <span className="sr-only">{t(`levels.${other.level}`)}: </span>
-                          {other.ruleTitle}
+                          {titles.ofAlert(other)}
                         </span>
                         <time dateTime={other.lastSeen} className="text-small text-muted">
                           {format.shortDateTime(other.lastSeen)}

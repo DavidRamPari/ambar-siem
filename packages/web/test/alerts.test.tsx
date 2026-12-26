@@ -1,12 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { levelWeight } from '../src/lib/levels';
 import { mockDb } from '../src/mocks/handlers';
 import { currentSearch, renderApp } from './render';
 import { phoneWindow, wideWindow } from './viewport';
 
 async function alertRows() {
-  const table = await screen.findByRole('table', { name: /Alerts, newest first/ });
+  const table = await screen.findByRole('table', {
+    name: /^(Alerts, (newest|most severe) first|Alertas)/,
+  });
   return within(table).getAllByRole('row').slice(1);
 }
 
@@ -215,6 +218,79 @@ describe('alerts list', () => {
     expect(
       await screen.findByRole('heading', { name: 'Events that triggered it' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('what to look at first (S54)', () => {
+  it('puts the most severe first when it is asked to, and says it in the address', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp({ path: '/alerts?range=30d', language: 'en' });
+    await alertRows();
+    await user.selectOptions(screen.getByLabelText('Order'), 'severity');
+    expect(router.state.location.search).toContain('sort=severity');
+    await waitFor(async () => {
+      const levels = (await alertRows()).map(
+        (row) => mockDb().alerts.find(({ id }) => id === row.getAttribute('data-row-id'))?.level,
+      );
+      expect(levels).toEqual(
+        levels.toSorted((a, b) => levelWeight(b ?? 'low') - levelWeight(a ?? 'low')),
+      );
+      expect(levels[0]).toBe('critical');
+    });
+    await user.selectOptions(screen.getByLabelText('Order'), 'recent');
+    expect(router.state.location.search).not.toContain('sort');
+  });
+
+  it('says what each rule alerts of under its title, once when they are together', async () => {
+    const alert = alertByTitle('SQL Injection Strings In URI');
+    renderApp({ path: `/alerts?ruleId=${alert.ruleId}&range=30d`, language: 'en' });
+    const rows = await alertRows();
+    expect(rows.length).toBeGreaterThan(1);
+    const says = 'The rule "SQL Injection Strings In URI" matched.';
+    expect(await screen.findAllByText(says)).toHaveLength(1);
+    expect(within(rows[0] as HTMLElement).getByText(says)).toBeInTheDocument();
+  });
+
+  it('names the rules of Ámbar in Spanish, and those of SigmaHQ as their author did', async () => {
+    renderApp({ path: '/alerts?range=30d', language: 'es' });
+    const own = await screen.findAllByText(
+      'Pocas contraseñas probadas en muchas cuentas por SSH, desde una dirección',
+    );
+    expect(own.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('SQL Injection Strings In URI').length).toBeGreaterThan(0);
+  });
+
+  it('opens the panel with the title too, and keeps an alert in it once it is acknowledged', async () => {
+    const restore = wideWindow();
+    try {
+      const user = userEvent.setup();
+      const { router } = renderApp({ path: '/alerts?status=new&range=30d', language: 'en' });
+      const rows = await alertRows();
+      const first = mockDb().alerts.find(({ id }) => id === rows[0]?.getAttribute('data-row-id'));
+      if (!first) throw new Error('no alert');
+      await user.click(within(rows[0] as HTMLElement).getByRole('link', { name: first.ruleTitle }));
+      expect(router.state.location.pathname).toBe('/alerts');
+      const panel = await screen.findByRole('complementary', { name: first.ruleTitle });
+      expect(panel).toHaveTextContent(/^Alert 1 of/);
+      await user.click(within(panel).getByRole('button', { name: 'Acknowledge' }));
+      await waitFor(() => expect(first.status).toBe('acknowledged'));
+      // It left the list of the new ones, and whoever was reading it goes on reading it.
+      await waitFor(() => expect(panel).toHaveTextContent(/^Not in this list any more/));
+      expect(screen.getByRole('complementary', { name: first.ruleTitle })).toBe(panel);
+      expect(
+        within(panel).getByRole('link', { name: 'See the acknowledged ones' }),
+      ).toHaveAttribute('href', '/alerts?status=acknowledged');
+      expect(within(panel).queryByRole('button', { name: 'Acknowledge' })).not.toBeInTheDocument();
+      // The next one is the one that took its place.
+      const [now] = await alertRows();
+      await user.click(within(panel).getByRole('button', { name: 'Next alert' }));
+      expect(new URLSearchParams(router.state.location.search).get('alert')).toBe(
+        now?.getAttribute('data-row-id'),
+      );
+      await waitFor(() => expect(screen.getByText(/^Alert 1 of/)).toBeInTheDocument());
+    } finally {
+      restore();
+    }
   });
 });
 

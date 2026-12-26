@@ -9,6 +9,7 @@ import {
   alertsQuerySchema,
   attackQuerySchema,
   ingestQuerySchema,
+  inShortQuerySchema,
   playbookQuerySchema,
   ruleIdParamsSchema,
   rulePatchBodySchema,
@@ -17,6 +18,7 @@ import {
   uuidParamsSchema,
   type HealthResponse,
   type IngestSummary,
+  type InShortResponse,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
@@ -192,6 +194,18 @@ export function createHandlers(getDb: () => MockDb) {
       return playbook
         ? HttpResponse.json(playbook)
         : problem(404, 'Not Found', 'No playbook for this rule');
+    }),
+
+    http.get('/api/playbooks/in-short', ({ request }) => {
+      const query = inShortQuerySchema.safeParse(queryObject(request));
+      if (!query.success) return validationProblem(query.error);
+      const items = query.data.rules.flatMap((ruleId) => {
+        const rule = getDb().rules.find(({ id }) => id === ruleId);
+        const playbook = rule && mockPlaybook(rule, query.data.lang);
+        // Its first sentence, as the server gives it. The titles of the mock have no full stop.
+        return playbook ? [{ ruleId, text: `${playbook.playbook.summary.split('. ')[0]}.` }] : [];
+      });
+      return HttpResponse.json({ items } satisfies InShortResponse);
     }),
 
     http.patch('/api/rules/:id', async ({ params, request }) => {

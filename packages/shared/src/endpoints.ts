@@ -128,6 +128,8 @@ import {
   passkeyLoginBodySchema,
   passkeySchema,
   passwordBodySchema,
+  inShortQuerySchema,
+  inShortResponseSchema,
   playbookQuerySchema,
   playbookResponseSchema,
   providerBeginQuerySchema,
@@ -637,6 +639,12 @@ export const AREAS: readonly Area[] = [
         ...ofRule,
         query: playbookQuerySchema,
         answer: playbookResponseSchema,
+      },
+      'GET /playbooks/in-short': {
+        who: 'viewer',
+        summary: 'What some rules alert of, each in a sentence',
+        query: inShortQuerySchema,
+        answer: inShortResponseSchema,
       },
       'GET /rules/:id/hunt': {
         who: 'viewer',

@@ -807,8 +807,8 @@ With whom a summary is written, as the configuration of the server says.
 | `alerts.byDay[].day` | day |  |
 | `alerts.byDay[].byLevel` | number by name | How many of each level; every level is there. |
 | `alerts.outcome` | object | How those of the week are now. |
-| `alerts.outcome.open` | number |  |
-| `alerts.outcome.openSevere` | number | Of the open ones, those of level high or critical. |
+| `alerts.outcome.open` | number | Those of which nobody has said what they are: with the next three, all of them. |
+| `alerts.outcome.openSevere` | number | Those of level high or critical that are not closed, whatever they are. |
 | `alerts.outcome.truePositive` | number |  |
 | `alerts.outcome.falsePositive` | number |  |
 | `alerts.outcome.benign` | number |  |

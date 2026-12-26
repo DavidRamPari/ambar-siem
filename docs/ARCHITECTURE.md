@@ -1168,7 +1168,8 @@ Correlation windows and the reorder buffer live in memory (D-003). The server sa
 - Suppression: if an alert with the same dedup key is `new` or `acknowledged` and its `lastSeen` is within 15 minutes of the new match, increment `count`, extend `lastSeen`, add event links (at most 100) and merge entities; otherwise create a new alert. S4 enforces this inside a transaction.
 - Exceptions (S26, §5.9): what one leaves out raises no alert and adds nothing to one that exists.
 - Level: the one the rule has here when the alert is created. An alert keeps its level when that of its rule changes.
-- Lifecycle: `new` → `acknowledged` → `closed`. Closing requires `resolution`. `closed` → `new` (reopen) is allowed. Every change updates `updatedAt` (and, after S6, writes the audit log).
+- Entities: the hosts and users of its events, and their addresses. The addresses of others go first (S54): the one that a machine of ours connects to (`destination.ip`, when it is outside and `source.ip` is not) and those that a command names (`CommandLine`, `ScriptBlockText`), five of each event at most. In a reverse shell the attacker is there, and `source.ip` is the machine that was attacked.
+- Lifecycle: `new` → `acknowledged` → `closed`. Closing requires `resolution`. An acknowledged alert can have one too: what whoever works on it says that it is, which counts from then on (S54). `closed` → `new` (reopen) is allowed, and takes it away. Every change updates `updatedAt` (and, after S6, writes the audit log).
 - Sorting weight: informational 1, low 2, medium 3, high 4, critical 5.
 
 ### 7.1 Monitors (S14)
@@ -2115,7 +2116,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/searches` | saved searches (S20) | — | `{ items: SavedSearch[] }`, by name |
 | `POST /api/searches` | save a search (S20) | body `{ name, q }`; `400` for a search with a mistake, `409` for a name taken, whatever its case, or a search past the 200 | `201 SavedSearch` |
 | `DELETE /api/searches/:id` | remove a saved search (S20) | — | `204` |
-| `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `cursor`, `limit` | page of `Alert` |
+| `GET /api/alerts` | list alerts | `status`, `level`, `ruleId`, `technique`, `host`, `ip`, `user`, `from`, `to`, `sort` (`recent` by default, `severity`), `cursor`, `limit` | page of `Alert` |
 | `GET /api/alerts/:id` | alert detail | — | `{ alert, rule: RuleMeta, monitor: MonitorMeta, events: NormalizedEvent[], why: AlertWhy, about: Entity[], countries }` (first 100 events; `rule` or `monitor` null, §7.1; `why` may be null, §5.8; `about`, who it names, §7.2). `threats`: which of its values are in a list now, §5.13. `inCase`: the case that it is in, `{ id, number, title, state }` or null, §7.3 |
 | `PATCH /api/alerts/:id` | triage | body `{ status, resolution?, note? }` | `Alert` |
 | `POST /api/alerts/bulk` | bulk triage | body `{ ids: string[], status, resolution? }` | `{ updated: number }` |
@@ -2157,6 +2158,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/coverage` | what the rules have to look at, and what to connect (S29, §5.11) | — | `{ rules: { enabled, waiting }, techniques: { withRules, seen }, feeds: [{ feed, rules, waiting, techniques, arrives, machines: { sending, without }, missing: [{ logsource, rules }] }], unknown }`, the feeds that more rules wait for first |
 | `GET /api/stream` | live changes (SSE) | — | events `alert.created`, `alert.updated`, `case.changed` (S33), `ping` |
 | `GET /api/rules/:id/playbook` | content pack (S7) | `lang` (`en` default, `es`) | `PlaybookResponse`: `{ ruleId, lang, playbook: { summary, whatItDetects, whyItMatters, triageSteps, falsePositives, responseSteps, severityRationale }, rule: { title, author, url, license }, generated: { tool, model, at, review, notice }, ruleChanged }`, where `ruleChanged` is the day of the rule's `modified` when it is after `generated.at`, and null otherwise (S31); `404` when the rule is unknown or has no playbook |
+| `GET /api/playbooks/in-short` | what some rules alert of, in a sentence each (S54) | `rules` (their ids with commas, 100 at most), `lang` (`en` default, `es`) | `{ items: [{ ruleId, text }] }`, the first sentence of the playbook of those that have one |
 | `GET /api/rules/:id/hunt` | the last time the rule was run over the stored events (S21, §5.7) | — | `{ hunt: Hunt }`, null when it never was |
 | `POST /api/rules/:id/hunt` | run it | body `{ from, to, utcOffset? }`, at most 400 days; `409` when another one is running or the engine cannot run the rule | `201` with `{ hunt }` |
 | `POST /api/rules/:id/hunt/stop` | stop it, and keep what it found | — | `{ hunt }` |
