@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { clearDemo, nameDemoHosts } from '../../src/db/demo.js';
+import { createEventReader } from '../../src/db/events-recovery.js';
 import { insertEventsInTransaction } from '../../src/db/events-write.js';
 import { listHosts } from '../../src/db/hosts.js';
 import { withTransaction } from '../../src/db/sql.js';
@@ -53,6 +54,9 @@ describe('the demo in the database', () => {
     expect(host).toMatchObject({ eventsLast24h: 2, sources: ['linux_auth'], status: 'ok' });
     // What it did is of the last days all the same.
     expect((await db.pool.query('SELECT 1 FROM events')).rowCount).toBe(4);
+    // The demo looked at them already. A server that starts and does it again says of every alert
+    // that it happened twice.
+    expect(await createEventReader(db.pool).after(null, 10)).toEqual([]);
   });
 
   it('is emptied with everything that hangs from it, and leaves the rest', async () => {

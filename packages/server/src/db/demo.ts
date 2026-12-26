@@ -36,10 +36,8 @@ export async function clearDemo(pool: Pool): Promise<void> {
     await client.query(`TRUNCATE ${TABLES.join(', ')}`);
     // Streams of a running server stay: it keeps their ids in memory.
     await client.query(
-      `DELETE FROM ingest_streams
-        WHERE tenant_id = $1 AND (kind = 'cli' OR (kind = 'token' AND token_id IS NULL
-          AND host IN (SELECT name FROM hosts WHERE tenant_id = $1 AND note = $2)))`,
-      [DEFAULT_TENANT_ID, DEMO_NOTE],
+      `DELETE FROM ingest_streams WHERE tenant_id = $1 AND kind IN ('cli', 'demo')`,
+      [DEFAULT_TENANT_ID],
     );
     await client.query('DELETE FROM hosts WHERE tenant_id = $1 AND note = $2', [
       DEFAULT_TENANT_ID,
@@ -55,7 +53,8 @@ export async function clearDemo(pool: Pool): Promise<void> {
  *
  * What a host sent in 24 hours is counted by when it arrived, and here three days arrive at once.
  * So only the events of the last one are in the stream of the host, or each one would say that it
- * sent more than there is in the page beside it.
+ * sent more than there is in the page beside it. The stream has a kind of its own, because what
+ * the demo stores is evaluated already and the server must not do it again when it starts.
  */
 export async function nameDemoHosts(
   client: Pool | PoolClient,
@@ -71,7 +70,7 @@ export async function nameDemoHosts(
     `WITH own AS (
        INSERT INTO ingest_streams (id, tenant_id, kind, source, host, first_seen_at, last_seen_at,
                                    last_event_ts, accepted, rejected, late)
-       SELECT gen_random_uuid(), s.tenant_id, 'token', s.source, s.host, s.first_seen_at,
+       SELECT gen_random_uuid(), s.tenant_id, 'demo', s.source, s.host, s.first_seen_at,
               s.last_seen_at, s.last_event_ts, s.accepted, s.rejected, s.late
          FROM ingest_streams s
          JOIN hosts h ON h.tenant_id = s.tenant_id AND h.name = s.host AND h.note = $3
