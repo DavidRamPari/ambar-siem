@@ -20,7 +20,7 @@ import { withTransaction } from '../../src/db/sql.js';
 import { createEngine } from '../../src/detection/engine.js';
 import { lookBack, type LookBackOptions } from '../../src/indicators/look-back.js';
 import { ListReader } from '../../src/indicators/read-list.js';
-import { valuesOf } from '../../src/indicators/values.js';
+import { saysLessThan, VALUE_FIELDS, valuesOf } from '../../src/indicators/values.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
 import { repoRoot } from '../../src/paths.js';
 import { makeEvent, ruleSetFrom, type EventSpec } from '../detection/helpers.js';
@@ -203,6 +203,46 @@ describe('what is new in a list', () => {
     ]);
     expect(raised()).toEqual(['Connection to an address of a threat list, ws-01, 2']);
     expect(await stateOf(other)).toMatchObject({ state: 'done', found: 0 });
+  });
+});
+
+describe('an event that a list had something of already (S55)', () => {
+  it('says instead what a newer one has of its file, and raises its alert', async () => {
+    const runs = { Hashes: `SHA256=${FILE}`, 'destination.ip': '203.0.113.9' };
+    await store(
+      windows(2, 'ws-01', runs),
+      windows(3, 'ws-02', { 'destination.ip': '203.0.113.9' }),
+    );
+    await bring('Addresses', '203.0.113.9');
+    await look();
+    expect(raised()).toHaveLength(2);
+
+    const files = await bring('Files', FILE);
+    await look();
+    expect(await marks()).toEqual([
+      `${FILE} in Hashes, Files`,
+      '203.0.113.9 in destination.ip, Addresses',
+    ]);
+    expect(raised().toSorted()).toEqual([
+      'Connection to an address of a threat list, ws-01, 1',
+      'Connection to an address of a threat list, ws-02, 1',
+      'File of a threat list, ws-01, 1',
+    ]);
+    expect(await stateOf(files)).toMatchObject({ state: 'done', found: 1 });
+
+    // Nothing says more than a file, so it is not looked at again.
+    await bring('Everything', FILE, '203.0.113.0/24');
+    await look();
+    expect((await marks())[0]).toBe(`${FILE} in Hashes, Files`);
+    expect(sink.list()).toHaveLength(3);
+  });
+
+  it('knows which fields say less than another one', () => {
+    expect(saysLessThan('Hashes')).not.toContain('filehash');
+    expect(saysLessThan('Hashes')).toContain('dns.question.name');
+    expect(saysLessThan('destination.ip')).toEqual(['source.ip']);
+    expect(saysLessThan('source.ip')).toEqual([]);
+    for (const field of VALUE_FIELDS) expect(saysLessThan(field)).toContain('source.ip');
   });
 });
 
