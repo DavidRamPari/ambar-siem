@@ -1,8 +1,8 @@
 # Review of the documents
 
-Somebody who had written none of it read the documents for people on 25 December, as whoever is about to install this or to hire who made it: both READMEs, the guide and the installation in their two languages, DETECTION, SECURITY, CAPACITY, ROADMAP and the reference of the API. Each thing that can be checked was compared with the code, with a command that was run or with a measurement. It was done on the branch `review/docs`, from `b54f260`, and S48 (`a530674`) and S37 (`7e5bd51`) came into `main` before it ended, so what they say was looked at too.
+A session that had written none of it read the documents for people on 25 December, as whoever is about to install this or to hire who made it: both READMEs, the guide and the installation in their two languages, DETECTION, SECURITY, CAPACITY, ROADMAP and the reference of the API. Each thing that can be checked was compared with the code, with a command that was run or with a measurement. It was done on the branch `review/docs`, from `b54f260`, and S48 (`a530674`) and S37 (`7e5bd51`) came into `main` before it ended, so what they say was looked at too.
 
-Only documents change here. What is wrong in the code is in [Left open](#left-open), and was not touched. A document has no test, so each finding says what it was compared with. Two files that are not documents have the prose of one: the way in of the API reference is in `scripts/api-reference/pages.ts`, and what each endpoint says of itself in `packages/shared/src/endpoints.ts`. One sentence, two rows of a table and a full stop changed there, and `npm run api:reference` wrote the pages again.
+Only documents change here. What is wrong in the code is in [Left open](#left-open), and was not touched. A document has no test, so each finding says what it was compared with. Two files that are not documents have the prose of one: the way in of the API reference is in `scripts/api-reference/pages.ts`, and what each endpoint says of itself in `packages/shared/src/endpoints.ts`. One sentence, two rows of a table and a full stop changed there, and `npm run api:reference` wrote the pages again. In `.env.example` a comment changed.
 
 `README.md` changes because it is what most people read and nothing else: it had numbers, limits and next steps of older versions, and it recommended a command that fails.
 
@@ -47,7 +47,7 @@ Severity: low. In each case something changed and one of the places that speak o
 - **The lockout.** "Five failures lock the address." Since S32 five lock it for that account and twenty for all, and signing in clears the first count only. SECURITY said both things, in two of its sections. Measured with a server: five tries as one account and then `429`, the right password of another account goes in, and after twenty in all it does not.
 - **Who can ask without a session.** What S40 put under `/api/auth/login/` was not in the table.
 - **What production refuses.** A `METRICS_TOKEN` of less than 32 characters was not in the list, and the README asked for an administrator in the configuration, which `SETUP_CODE` has made optional since S43.
-- **What the audit log has.** The list lacked the threat lists (S27), the inventory (S28), passkeys, providers and sessions (S40), and keys and secrets (S41). It has the 71 actions of `AUDIT_ACTIONS` now, by subject.
+- **What the audit log has.** The list lacked the threat lists (S27), the inventory (S28), passkeys, providers and sessions (S40), and keys and secrets (S41). It has all the actions of `AUDIT_ACTIONS` now, by subject, with the one of S37.
 - **How many tokens there can be.** "At most 50", and S48, which came while this was being written, made them a thousand.
 - **What each role does.** Cases, actions, the inventory and the notifications were not there.
 - **Expressions in the rules.** "One that is accepted can still take some seconds." That was RE2. With the engine of S30c the largest that is accepted takes some thirty milliseconds by design, and the largest one tried here took eleven with 8,192 characters.
@@ -66,7 +66,7 @@ Where Ámbar goes outside of the network was in five sections of SECURITY and no
 
 ## DOCS-R10 — The README was of an earlier month (2026-12-25, review)
 
-Severity: low. Besides what R01, R04 and R07 say: 4,595 tests in 242 files, and there are more than 6,100 in 308; "WebKit was reviewed", with the design that S50 replaced; six rules without a playbook, and there are three; three commands, and there are four; and as next steps, things that are in `main` already. The recording is of version 0.3, and says so, because the menu has six pages more; it says too that its hosts were marked by hand, which only `docs/screenshots/README.md` did, because whoever runs the demo sees that panel empty. The table of the repository had neither `deploy/` nor the guides.
+Severity: low. Besides what R01, R04 and R07 say: 4,595 tests in 242 files, and there were 6,143 in 308 before S48 and S37; "WebKit was reviewed", with the design that S50 replaced; six rules without a playbook, and there are three; three commands, and there are four; and as next steps, things that are in `main` already. The recording is of version 0.3, and says so, because the menu has six pages more; it says too that its hosts were marked by hand, which only `docs/screenshots/README.md` did, because whoever runs the demo sees that panel empty. The table of the repository had neither `deploy/` nor the guides.
 
 `npm run demo -- --reset` was recommended and fails ([Left open](#left-open)). The README says how to begin again with two commands that work, before and after that is repaired.
 
@@ -74,7 +74,7 @@ It says two new things of itself: that no organization uses it yet, and that nob
 
 ## DOCS-R11 — The roadmap did not say what is built (2026-12-25, review)
 
-Severity: low. It had the end of phases 1 and 2 and nothing about the other four, of which twenty-one sessions are done. Each phase says now what of it is built and since which version, and what is not. The gates spoke of 19 scenarios, and there are 24.
+Severity: low. It had the end of phases 1 and 2 and nothing about the other four, of which twenty-two sessions are done. Each phase says now what of it is built and since which version, and what is not. The gates spoke of 19 scenarios, and there are 24.
 
 ## DOCS-R12 — The guide left out what a first use needs (2026-12-25, review)
 
