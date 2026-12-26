@@ -15,6 +15,7 @@ import {
   type Alert,
   type ExceptionCondition,
   type ExceptionReach,
+  type ExceptionReachBody,
   type Noise,
   type RuleException,
 } from '@centinela/shared';
@@ -145,8 +146,7 @@ function saidBy(db: MockDb, alert: Alert): Array<Map<string, string>> {
 
 function reachOf(
   db: MockDb,
-  ruleId: string | null,
-  conditions: readonly ExceptionCondition[],
+  { ruleId, conditions, alertId }: ExceptionReachBody,
 ): { reach: ExceptionReach; open: Alert[] } {
   const alerts = db.alerts.filter(
     (alert) =>
@@ -154,16 +154,29 @@ function reachOf(
       (ruleId === null || alert.ruleId === ruleId) &&
       alert.lastSeen >= iso(-EXCEPTION_REACH_DAYS),
   );
-  const covered = alerts.filter((alert) => {
+  const kept = (alert: Alert) => saidBy(db, alert).length;
+  const matching = alerts.filter((alert) => {
     const said = saidBy(db, alert);
     return said.length > 0 && said.every((says) => conditions.every((one) => holds(one, says)));
   });
-  const open = covered.filter((alert) => alert.status !== 'closed');
+  const whole = (alert: Alert) => alert.ruleType === 'correlation' || alert.count <= kept(alert);
+  const covered = matching.filter(whole);
+  const partly = matching.filter((alert) => !whole(alert));
+  const own = alerts.find((alert) => alert.id === alertId && alert.status !== 'closed');
+  const open = matching.filter(
+    (alert) => alert.status !== 'closed' && (alert === own || whole(alert)),
+  );
   return {
     reach: {
       alerts: alerts.length,
       looked: alerts.length,
       covered: covered.length,
+      partly: {
+        alerts: partly.length,
+        events: partly.reduce((sum, { count }) => sum + count, 0),
+        kept: partly.reduce((sum, alert) => sum + kept(alert), 0),
+      },
+      own: own === undefined ? null : matching.includes(own),
       open: open.length,
     },
     open,
@@ -251,14 +264,14 @@ export function createExceptionsHandlers(getDb: () => MockDb) {
     http.post('/api/exceptions/reach', async ({ request }) => {
       const body = exceptionReachBodySchema.safeParse(await jsonBody(request));
       if (!body.success) return validationProblem(body.error);
-      return HttpResponse.json(reachOf(getDb(), body.data.ruleId, body.data.conditions).reach);
+      return HttpResponse.json(reachOf(getDb(), body.data).reach);
     }),
 
     http.post('/api/exceptions', async ({ request }) => {
       const body = exceptionBodySchema.safeParse(await jsonBody(request));
       if (!body.success) return validationProblem(body.error);
       const { ruleId, conditions, reason, days, closeOpen } = body.data;
-      const open = closeOpen ? reachOf(getDb(), ruleId, conditions).open : [];
+      const open = closeOpen ? reachOf(getDb(), body.data).open : [];
       for (const alert of open) {
         alert.status = 'closed';
         alert.resolution = 'false_positive';

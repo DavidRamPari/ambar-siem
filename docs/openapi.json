@@ -13813,6 +13813,11 @@
       "default": false,
       "type": "boolean",
       "description": "Closes the alerts that are open and it would have left out, as false alarms."
+     },
+     "alertId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The alert that it is written from, which goes with them if what is kept of it holds."
      }
     },
     "required": [
@@ -13946,17 +13951,53 @@
       "maximum": 9007199254740991,
       "description": "Those there would not have been."
      },
+     "partly": {
+      "type": "object",
+      "properties": {
+       "alerts": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "events": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "kept": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "alerts",
+       "events",
+       "kept"
+      ],
+      "additionalProperties": false,
+      "description": "The ones that count more events than they keep, when all those that they keep hold. What the others said is not known, so they are not among the covered ones."
+     },
+     "own": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "Whether what is kept of the alert that it is written from holds. Null without one, when it is closed and when nothing of it is left."
+     },
      "open": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991,
-      "description": "Of these, the ones that nobody closed yet."
+      "description": "The open ones that can be closed with it: the covered ones, and its own if that holds."
      }
     },
     "required": [
      "alerts",
      "looked",
      "covered",
+     "partly",
+     "own",
      "open"
     ],
     "additionalProperties": false
@@ -13979,6 +14020,11 @@
      "conditions": {
       "$ref": "#/components/schemas/ExceptionConditions",
       "description": "All of them have to be so."
+     },
+     "alertId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The alert that it is written from."
      }
     },
     "required": [

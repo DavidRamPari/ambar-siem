@@ -9,6 +9,7 @@ import {
   choicesOf,
   conditionOf,
   draftOf,
+  draftsOfRepeated,
   isWhole,
   isWrittenByAnybody,
   kindsFor,
@@ -69,7 +70,7 @@ describe('adding an exception from an alert', () => {
     await user.type(form.getByLabelText('Reason'), 'It is the nightly backup.');
     await user.selectOptions(form.getByLabelText('For'), 'One month');
     await user.click(
-      form.getByRole('checkbox', { name: /^Close the .*open alert.* as (a )?false positive/ }),
+      form.getByRole('checkbox', { name: /^Close this alert.* as (a )?false positives?$/ }),
     );
     await user.click(form.getByRole('button', { name: 'Add exception' }));
 
@@ -82,6 +83,7 @@ describe('adding an exception from an alert', () => {
         reason: 'It is the nightly backup.',
         days: 30,
         closeOpen: true,
+        alertId: alert.id,
       },
     ]);
     // The alert it was opened from is one of them.
@@ -146,7 +148,11 @@ describe('adding an exception from an alert', () => {
     const { user, form } = await openFrom(sigma());
     await user.click(await form.findByRole('checkbox', { name: /^Host host\.name/ }));
     await user.selectOptions(form.getByLabelText('For'), 'One year');
-    await user.click(form.getByRole('checkbox', { name: 'For every rule, not only this one' }));
+    await user.click(
+      form.getByRole('checkbox', {
+        name: 'For every rule, not only this one (three months at most)',
+      }),
+    );
     const days = form.getByLabelText<HTMLSelectElement>('For');
     expect(days).toHaveDisplayValue('Three months');
     expect([...days.options].map((option) => option.text)).toEqual([
@@ -182,7 +188,14 @@ describe('adding an exception from an alert', () => {
   it('does not show the answer for what was written before', async () => {
     const { user, form } = await openFrom(sigma());
     let calls = 0;
-    const answer: ExceptionReach = { alerts: 9, looked: 9, covered: 9, open: 9 };
+    const answer: ExceptionReach = {
+      alerts: 9,
+      looked: 9,
+      covered: 9,
+      partly: { alerts: 0, events: 0, kept: 0 },
+      own: true,
+      open: 9,
+    };
     server.use(
       http.post('/api/exceptions/reach', async () => {
         calls += 1;
@@ -199,6 +212,70 @@ describe('adding an exception from an alert', () => {
     expect(form.queryByText(/of the 9 alerts/)).toBeNull();
     expect(form.getByText('Working it out…')).toBeVisible();
     expect(form.queryByRole('checkbox', { name: /open alerts/ })).toBeNull();
+  });
+
+  /** One alert of six hundred requests, which holds a hundred of them. */
+  const SCANNER = { alerts: 1, events: 600, kept: 100 };
+  /** The answer of the server, whatever is asked. */
+  const answering = (answer: Partial<ExceptionReach>) =>
+    server.use(
+      http.post('/api/exceptions/reach', () =>
+        HttpResponse.json({
+          alerts: 2,
+          looked: 2,
+          covered: 0,
+          partly: { alerts: 0, events: 0, kept: 0 },
+          own: null,
+          open: 0,
+          ...answer,
+        }),
+      ),
+    );
+
+  it('says of an alert that counts more than it keeps that the rest is not known (S54)', async () => {
+    answering({ covered: 1, partly: SCANNER, own: true, open: 2 });
+    const { user, form } = await openFrom(sigma(), 'es');
+    await user.click(await form.findByRole('checkbox', { name: /^Host host\.name/ }));
+    expect(
+      await form.findByText(
+        '1 de las 2 alertas de esta regla no habrían salido. Otra junta 600 eventos y guarda 100: ' +
+          'los que guarda coinciden, y los demás no se pueden mirar.',
+      ),
+    ).toBeVisible();
+    // Between one and the other they are all of them.
+    expect(form.getByText(/^Son todas\./)).toBeVisible();
+    expect(
+      form.getByRole('checkbox', {
+        name: 'Cerrar como falsos positivos esta alerta y otra abierta que coincide',
+      }),
+    ).not.toBeChecked();
+  });
+
+  it('does not say that one like that would have been raised all the same (S54)', async () => {
+    answering({ alerts: 1, looked: 1, partly: SCANNER, own: true, open: 1 });
+    const { user, form } = await openFrom(sigma(), 'es');
+    await user.click(await form.findByRole('checkbox', { name: /^Host host\.name/ }));
+    expect(
+      await form.findByText(
+        'Una alerta junta 600 eventos y guarda 100: los que guarda coinciden, y los demás no se ' +
+          'pueden mirar.',
+      ),
+    ).toBeVisible();
+    expect(
+      form.getByRole('checkbox', { name: 'Cerrar esta alerta como falso positivo' }),
+    ).toBeVisible();
+  });
+
+  it('says that the alert in front of them is not one of those (S54)', async () => {
+    answering({ covered: 1, own: false, open: 1 });
+    const { user, form } = await openFrom(sigma());
+    await user.click(await form.findByRole('checkbox', { name: /^Host host\.name/ }));
+    expect(
+      await form.findByText(/^The alert that you are writing it from is not one of them/),
+    ).toBeVisible();
+    expect(
+      form.getByRole('checkbox', { name: 'Close the open alert that matches as a false positive' }),
+    ).toBeVisible();
   });
 
   it('has no serious accessibility problem', async () => {
@@ -256,6 +333,31 @@ describe('what can be asked for', () => {
       ['file', 'filename'],
     ]);
     expect(knownIn({ ThreatName: 'x' })).toContainEqual(['threat', 'ThreatName']);
+  });
+
+  it('tells the program that somebody ran from the one that wrote the line (S54)', () => {
+    const [event] = detail(sigma()).events;
+    if (!event) throw new Error('the mock has no event');
+    const known = (fields: Record<string, string>) =>
+      choicesOf({ ...detail(sigma()), why: null, events: [{ ...event, fields }] }).first.flatMap(
+        ({ field, known }) => (known === 'program' || known === 'writer' ? [[known, field]] : []),
+      );
+    expect(known({ 'process.name': 'nginx' })).toEqual([['writer', 'process.name']]);
+    const run = { 'process.name': 'curl', 'process.executable': '/usr/bin/curl' };
+    expect(known(run)).toEqual([['program', 'process.executable']]);
+  });
+
+  it('comes ticked with what repeats, if the event has it (S54)', () => {
+    const choices = choicesOf(detail(sigma()));
+    const often = [
+      { what: 'host' as const, value: 'db-09', alerts: 5 },
+      { what: 'ip' as const, value: '192.0.2.10', alerts: 4 },
+    ];
+    const first = choices.first.filter(({ known }) => known !== 'ip');
+    expect([...draftsOfRepeated({ ...choices, first }, often).values()]).toEqual([
+      { field: 'host.name', kind: 'is', value: 'db-09' },
+    ]);
+    expect(draftsOfRepeated({ first: [], others: [] }, often).size).toBe(0);
   });
 
   it('is nothing for an alert whose events are gone', () => {
@@ -448,6 +550,17 @@ describe('the page of the exceptions', () => {
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText(rule)).toBeVisible();
     expect(await dialog.findByRole('checkbox', { name: /host\.name/ })).toBeVisible();
+    // What the table says that repeats comes ticked (S54).
+    const item = add?.closest('li');
+    const often = [
+      ...(item?.querySelectorAll('ul[aria-label="What is the same in more than half"] li') ?? []),
+    ].map((one) => one.querySelector('.font-mono')?.textContent);
+    const ticked = dialog
+      .getAllByRole<HTMLInputElement>('textbox', { name: /^Value of / })
+      .map(({ value }) => value);
+    // All of it that its newest alert has: what is not in an event cannot be asked for.
+    expect(ticked).toContain(often[0]);
+    expect(often).toEqual(expect.arrayContaining(ticked));
 
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
     await user.selectOptions(screen.getByLabelText('Period'), 'Last 7 days');

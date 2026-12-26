@@ -310,6 +310,7 @@ Where the countries come from. Whoever shows one has to say it.
 | `reason` | text (500 characters at most) |  |
 | `days` | number from 1 to 365 | How long it is in force, from now. |
 | `closeOpen` | `true` or `false` | Closes the alerts that are open and it would have left out, as false alarms. `false` when it is not said. |
+| `alertId` (optional) | UUID | The alert that it is written from, which goes with them if what is kept of it holds. |
 
 ### ExceptionCondition
 
@@ -348,7 +349,12 @@ Where the countries come from. Whoever shows one has to say it.
 | `alerts` | number | The alerts of the rule, or of every one, in those days. |
 | `looked` | number | Those it was tried on: the newest whose events are still there. |
 | `covered` | number | Those there would not have been. |
-| `open` | number | Of these, the ones that nobody closed yet. |
+| `partly` | object | The ones that count more events than they keep, when all those that they keep hold. What the others said is not known, so they are not among the covered ones. |
+| `partly.alerts` | number |  |
+| `partly.events` | number |  |
+| `partly.kept` | number |  |
+| `own` | `true`, `false` or `null` | Whether what is kept of the alert that it is written from holds. Null without one, when it is closed and when nothing of it is left. |
+| `open` | number | The open ones that can be closed with it: the covered ones, and its own if that holds. |
 
 ### ExceptionReachBody
 
@@ -356,6 +362,7 @@ Where the countries come from. Whoever shows one has to say it.
 | --- | --- | --- |
 | `ruleId` | UUID or `null` | What it is for: the alerts of one rule, or of every one when it is null. |
 | `conditions` | list of [ExceptionCondition](#exceptioncondition) (10 at most) | All of them have to be so. |
+| `alertId` (optional) | UUID | The alert that it is written from. |
 
 ### KnownThreat
 

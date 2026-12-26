@@ -95,6 +95,8 @@ export const exceptionBodySchema = z
     days: daysSchema,
     /** Closes the alerts that are open and it would have left out, as false alarms. */
     closeOpen: z.boolean().default(false),
+    /** The alert that it is written from, which goes with them if what is kept of it holds. */
+    alertId: z.uuid().optional(),
   })
   .refine(notTooLong, {
     message: `at most ${MAX_EVERY_RULE_DAYS} days when it is for every rule`,
@@ -161,6 +163,8 @@ export const EXCEPTION_REACH_DAYS = 30;
 export const exceptionReachBodySchema = z.strictObject({
   ruleId: scopeSchema,
   conditions: exceptionConditionsSchema,
+  /** The alert that it is written from. */
+  alertId: z.uuid().optional(),
 });
 export type ExceptionReachBody = z.infer<typeof exceptionReachBodySchema>;
 
@@ -172,7 +176,17 @@ export const exceptionReachSchema = z.object({
   looked: count,
   /** Those there would not have been. */
   covered: count,
-  /** Of these, the ones that nobody closed yet. */
+  /**
+   * The ones that count more events than they keep, when all those that they keep hold. What
+   * the others said is not known, so they are not among the covered ones.
+   */
+  partly: z.object({ alerts: count, events: count, kept: count }),
+  /**
+   * Whether what is kept of the alert that it is written from holds. Null without one, when it
+   * is closed and when nothing of it is left.
+   */
+  own: z.boolean().nullable(),
+  /** The open ones that can be closed with it: the covered ones, and its own if that holds. */
   open: count,
 });
 export type ExceptionReach = z.infer<typeof exceptionReachSchema>;
