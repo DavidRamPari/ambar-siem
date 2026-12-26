@@ -52,9 +52,9 @@ Rules that are newer than the generator's runs: of Centinela's own, the five for
 - `npm run content:validate -- --content content/centinela`: 94 of 94 fixtures pass for 22 detection rules, and the 9 correlations have a playbook only.
 - `npm run content:validate`: 11,914 of 11,932 fixtures pass for 3,058 rules. The other 18 are the ones of S31.
 
-## Read again (2026-12-23 and 24)
+## Read again (2026-12-23 to 26)
 
-2,466 playbooks were read one by one next to their rule, by a program that had not written them, and 480 were corrected: steps that lost the evidence that the next one asked for, places where there was nothing to find, and languages that did not say the same. The rest, 595 that came with S31 and S52, have not been read again. `generated.review` is still `unreviewed` in all of them, because no person has. What was found, and in what order to go on, is in [docs/decisions/guides-review.md](../docs/decisions/guides-review.md).
+2,566 playbooks were read one by one next to their rule, by a program that had not written them, and 501 were corrected: steps that lost the evidence that the next one asked for, places where there was nothing to find, and languages that did not say the same. Every one of a critical rule is among them. The rest, 495 that came with S31 and S52, have not been read again. `generated.review` is still `unreviewed` in all of them, because no person has. What was found, and in what order to go on, is in [docs/decisions/guides-review.md](../docs/decisions/guides-review.md).
 
 ### Rules without content
 

@@ -21,7 +21,7 @@
       "why_it_matters": "Estos patrones corresponden a webshells, robo de credenciales desde LSASS, exfiltración de buzones y persistencia mediante tareas programadas (T1053) y ejecución activada por eventos (T1546). Un Exchange comprometido da acceso al correo y suele servir de punto de entrada al dominio.",
       "triage_steps": [
         "Identifique qué selección coincidió revisando CommandLine e Image; así sabrá si se trata de una webshell, un volcado de credenciales, exfiltración o persistencia.",
-        "Revise ParentImage: w3wp.exe, UMWorkerPool.exe o procesos de Exchange como padre indican ejecución desde una webshell.",
+        "Revise ParentImage: w3wp.exe, UMWorkerProcess.exe o procesos de Exchange como padre indican ejecución desde una webshell.",
         "Busque archivos .aspx recientes u ocultos en inetpub\\wwwroot\\aspnet_client y en Exchange FrontEnd\\HttpProxy (owa\\auth, ecp) y obtenga sus hash.",
         "Busque archivos .dmp, .dmp.zip, it.zip o carpetas pst en wwwroot, ProgramData y Windows\\Temp, y confirme si alguien accedió a LSASS.",
         "Revise los logs de IIS de +/- 15 minutos: POST anómalos a /ecp/, /owa/auth/ o /aspnet_client/ y la IP de origen involucrada.",
@@ -48,7 +48,7 @@
       "why_it_matters": "These patterns indicate webshells, LSASS credential theft, mailbox exfiltration and persistence through scheduled tasks (T1053) and event-triggered execution (T1546). A compromised Exchange server exposes mail and often serves as a foothold into the domain.",
       "triage_steps": [
         "Determine which selection matched from CommandLine and Image: webshell, credential dump, exfiltration or persistence.",
-        "Check ParentImage: w3wp.exe, UMWorkerPool.exe or Exchange processes as the parent point to execution through a webshell.",
+        "Check ParentImage: w3wp.exe, UMWorkerProcess.exe or Exchange processes as the parent point to execution through a webshell.",
         "Look for new or hidden .aspx files in inetpub\\wwwroot\\aspnet_client and Exchange FrontEnd\\HttpProxy (owa\\auth, ecp). Collect their hashes.",
         "Search wwwroot, ProgramData and Windows\\Temp for .dmp, .dmp.zip, it.zip or pst folders, and check for LSASS access.",
         "Review IIS logs from +/- 15 minutes for unusual POSTs to /ecp/, /owa/auth/ or /aspnet_client/ and note the source IP.",

@@ -18,7 +18,7 @@
     "es": {
       "summary": "rundll32.exe ejecutó un archivo .dat o .dll ubicado en el perfil local del usuario (AppData\\Local, fuera de Temp) llamando a la exportación ordinal #1. Este patrón coincide con el loader del troyano Sofacy que usó APT28.",
       "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\rundll32.exe, CommandLine contiene %LOCALAPPDATA% o \\AppData\\Local\\ y además contiene '.dat\",' o termina en '.dll #1', '.dll\" #1' o '.dll\",#1'. La regla excluye las rutas \\AppData\\Local\\Temp\\.",
-      "why_it_matters": "Los atacantes usan rundll32, un binario firmado de Windows, para ejecutar código malicioso desde DLL o archivos .dat (T1218.011) y así evadir controles. Muchas veces lo lanzan con cmd (T1059.003). Si el alerta es real, puede indicar persistencia o un implante activo.",
+      "why_it_matters": "Los atacantes usan rundll32, un binario firmado de Windows, para ejecutar código malicioso desde DLL o archivos .dat (T1218.011) y así evadir controles. Muchas veces lo lanzan con cmd (T1059.003). Si la alerta es real, puede indicar persistencia o un implante activo.",
       "triage_steps": [
         "Revise CommandLine: anote la ruta exacta del archivo cargado, su extensión y la exportación invocada (#1).",
         "Identifique ParentImage y la línea de comandos del padre; cmd.exe, Office, wscript o una clave Run son señales de mayor riesgo.",

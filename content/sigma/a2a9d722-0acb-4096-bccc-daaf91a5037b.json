@@ -23,7 +23,7 @@
         "Confirme el nivel de parches del servidor Exchange; si tiene las actualizaciones de abril de 2021 o posteriores, el riesgo de éxito baja.",
         "Busque en los logs IIS otras solicitudes de la misma IP de origen +/- 15 minutos, sobre todo a /owa, /ecp, /autodiscover o /ews.",
         "Verifique el cs-user-agent y la reputación de la IP de origen; valide si pertenece a un rango conocido de la organización.",
-        "En el endpoint Exchange, revise procesos hijos de w3wp.exe (cmd.exe, powershell.exe) dentro de la ventana de tiempo del alerta.",
+        "En el endpoint Exchange, revise procesos hijos de w3wp.exe (cmd.exe, powershell.exe) dentro de la ventana de tiempo de la alerta.",
         "Busque archivos .aspx nuevos o modificados en directorios web de Exchange (por ejemplo, carpetas de OWA o inetpub) creados después del evento.",
         "Revise alertas previas para el mismo servidor e IP de origen, incluidos escaneos o intentos fallidos con 503."
       ],

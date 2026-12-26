@@ -29,8 +29,8 @@
         "Pruebas de detección o ejercicios de red team que crean el archivo como artefacto simulado; confirme con el equipo responsable."
       ],
       "response_steps": [
-        "Escale de inmediato como incidente crítico y aísle el endpoint de la red, manteniéndolo encendido.",
-        "Adquiera memoria RAM y una imagen forense del disco antes de reiniciar o eliminar el archivo, ya que un rootkit de kernel puede ocultar evidencia.",
+        "Escale de inmediato como incidente crítico, adquiera la memoria RAM si es posible y aísle el endpoint de la red, manteniéndolo encendido.",
+        "Adquiera una imagen forense del disco antes de reiniciar o eliminar el archivo, ya que un rootkit de kernel puede ocultar evidencia.",
         "Rote las credenciales usadas en el host y revise accesos laterales desde él.",
         "Tras el análisis, reinstale el sistema desde una imagen confiable en lugar de intentar limpiarlo, y restaure datos verificados."
       ],
@@ -53,8 +53,8 @@
         "Detection testing or red team exercises that drop the file as a simulated artifact; confirm with the owning team."
       ],
       "response_steps": [
-        "Escalate immediately as a critical incident and network-isolate the endpoint, keeping it powered on.",
-        "Acquire memory and a forensic disk image before rebooting or deleting the file, since a kernel rootkit can hide evidence.",
+        "Escalate immediately as a critical incident, acquire memory if possible, then network-isolate the endpoint, keeping it powered on.",
+        "Acquire a forensic disk image before rebooting or deleting the file, since a kernel rootkit can hide evidence.",
         "Rotate credentials used on the host and review lateral access from it.",
         "After analysis, rebuild the system from a trusted image instead of cleaning it, and restore verified data."
       ],

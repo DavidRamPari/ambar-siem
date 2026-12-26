@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso en Windows ejecutó un comando de reinicio forzado inmediato (shutdown /r /f /t 00) o detuvo el servicio SuperBackupMan, patrones vinculados con los droppers del ransomware Snatch.",
-      "what_it_detects": "Eventos de creación de procesos cuyo CommandLine coincide con la expresión regular 'shutdown\\s+/r /f /t 00' o 'net\\s+stop SuperBackupMan'. La regex distingue mayúsculas de minúsculas y requiere un espacio justo después de 'shutdown', así que no detecta 'shutdown.exe'.",
+      "what_it_detects": "Eventos de creación de procesos cuyo CommandLine coincide con la expresión regular 'shutdown\\s+/r /f /t 00' o 'net\\s+stop SuperBackupMan'. La regex no distingue mayúsculas de minúsculas, pero requiere un espacio justo después de 'shutdown', así que no detecta 'shutdown.exe'.",
       "why_it_matters": "Según Sophos, Snatch reinicia el equipo en modo seguro para cifrar archivos sin que corran las protecciones del endpoint, y usa un servicio llamado SuperBackupMan. El acceso inicial suele venir de un documento malicioso que abre la víctima (T1204, User Execution). Un reinicio forzado puede significar que el cifrado es inminente.",
       "triage_steps": [
         "Revise el CommandLine, Image, ParentImage y el usuario del evento. Un padre como winword.exe, cmd.exe lanzado por Office o un servicio desconocido aumenta mucho la sospecha.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A Windows process ran an immediate forced reboot (shutdown /r /f /t 00) or stopped the SuperBackupMan service. Both patterns are linked to Snatch ransomware droppers.",
-      "what_it_detects": "Process creation events whose CommandLine matches the regex 'shutdown\\s+/r /f /t 00' or 'net\\s+stop SuperBackupMan'. The regex is case-sensitive and needs whitespace right after 'shutdown', so 'shutdown.exe' is not matched.",
+      "what_it_detects": "Process creation events whose CommandLine matches the regex 'shutdown\\s+/r /f /t 00' or 'net\\s+stop SuperBackupMan'. The regex is case-insensitive but needs whitespace right after 'shutdown', so 'shutdown.exe' is not matched.",
       "why_it_matters": "Sophos reported that Snatch reboots hosts into Safe Mode so it can encrypt files while endpoint protection is not running, and that it uses a service named SuperBackupMan. Initial execution often comes from a malicious document the victim opens (T1204, User Execution). A forced reboot can mean encryption is about to start.",
       "triage_steps": [
         "Review CommandLine, Image, ParentImage and the user. A parent such as winword.exe, a cmd.exe spawned by Office or an unknown service makes this much more suspicious.",
