@@ -5,6 +5,7 @@
  */
 import {
   actionCreatedSchema,
+  apiKeyCreatedSchema,
   connectorSummarySchema,
   destinationCreatedSchema,
   secondFactorDraftSchema,
@@ -16,7 +17,12 @@ import { withTransaction } from '../../src/db/sql.js';
 import { sealRecordsOf } from '../../src/records/links.js';
 import { changeSecrets } from '../../src/security/change-secrets.js';
 import { createTestApp } from '../helpers/app.js';
-import { TEST_PASSWORD, createSignedInSession, createTestAccount } from '../helpers/auth.js';
+import {
+  TEST_PASSWORD,
+  TEST_PASSWORD_HASH,
+  createSignedInSession,
+  createTestAccount,
+} from '../helpers/auth.js';
 import { appCode } from '../helpers/authenticator.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
@@ -158,6 +164,26 @@ describe('changing the secrets', () => {
       { actor: null, details: { name: 'SESSION_SECRET', secrets: 3, unreadable: 0 } },
       { actor: null, details: { name: 'CONNECTOR_SECRET_KEY', secrets: 1, unreadable: 0 } },
     ]);
+  });
+
+  it('goes on taking the keys of the account of the configuration, whose password is the same', async () => {
+    // What says in the database that its password is the one of last time is made with the
+    // secret: with another secret it looked like another password, which ends its keys, its
+    // passkeys and with whom of the provider it opens. Those of the other accounts went on.
+    const made = await request(old().app)
+      .post('/api/auth/keys')
+      .send({ password: TEST_PASSWORD, name: 'A program', role: 'viewer', days: 30 })
+      .expect(201);
+    const { secret } = apiKeyCreatedSchema.parse(made.body);
+    const asks = async (on: ReturnType<typeof ambar>['app']) =>
+      (await request(on).get('/api/status').set('Authorization', `Bearer ${secret}`)).status;
+    expect(await asks(old().app)).toBe(200);
+    await change();
+    expect(await asks(ambar(CHANGED).app)).toBe(200);
+    expect(await asks(current().app)).toBe(200);
+    // Another password in the configuration still ends them.
+    const other = { ...CHANGED, ADMIN_PASSWORD_HASH: `${TEST_PASSWORD_HASH}x` };
+    expect(await asks(ambar(other).app)).toBe(401);
   });
 
   it('does it once, however many times the server starts with the old ones there', async () => {
