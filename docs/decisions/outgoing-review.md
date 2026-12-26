@@ -106,6 +106,7 @@ What somebody wrote is now told as it is seen: in NFC, in one line, and without 
 9. **A message that this version cannot read is written down as sent.** It keeps the queue going after a downgrade. The page could count them, as it does with the destinations.
 10. **What is cut in the middle of a label (S37).** A text that somebody wrote is cut at 600 letters after its names are hidden, and `HOST-12` cut after the `1` is the label of another machine. Cutting at the end of a word, as the answer already is, would not do it.
 11. **Other things that are somebody's (S37).** A MAC address and a telephone number in a comment leave as they are, and so does the domain of the organization where it is written alone.
+12. **The names are put back before the answer is cut (S37).** An answer of 200,000 letters that is one label again and again, with a name of 8,000 letters, is 228 million letters and 238 MB for a moment, before it is cut at 4,000. It takes a model that writes that. Cutting first, at the end of a word, and then again would bound it.
 
 ## What could not be shown
 
