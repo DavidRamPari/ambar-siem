@@ -12,13 +12,24 @@ export interface Labels {
   know(kind: LabelKind, name: string): void;
   /** The label of a name, the same one each time that it is asked for. */
   of(kind: LabelKind, name: string): string;
-  /** What somebody wrote, with the label of each name that is in it. */
+  /** What somebody wrote, as it is seen and in one line, with the label of each name in it. */
   hide(text: string): string;
   /** What the AI wrote, with the names in the place of their labels. */
   show(text: string): string;
   /** How many names were told as a label. */
   count(): number;
 }
+
+const NOT_SEEN = /[\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu;
+const BREAKS = /[\s\p{Cc}\p{Zl}\p{Zp}]+/gu;
+
+/**
+ * A text as somebody sees it: each letter written in one way, in one line, and without the
+ * letters that no page shows. With those a name would not be found, and an order for the AI
+ * would leave without whoever reads what is sent having seen it.
+ */
+export const seen = (text: string): string =>
+  text.normalize('NFC').replace(NOT_SEEN, '').replace(BREAKS, ' ').trim();
 
 /** In lower case, letter by letter, so that each one stays where it was. */
 function folded(text: string): string {
@@ -126,9 +137,9 @@ class Names {
    * hidden all over a text for an `info@example.com` in it.
    */
   add(name: Name, short = true): void {
-    const letters = folded(name.name);
+    const letters = folded(seen(name.name));
     // One letter or a hyphen says of nobody who they are, and would be hidden all over a text.
-    if (name.kind !== 'IP' && !SAYS_WHO.test(letters)) return;
+    if (letters === '' || (name.kind !== 'IP' && !SAYS_WHO.test(letters))) return;
     if (this.byLetters.has(letters)) return;
     this.byLetters.set(letters, name);
     this.lookFor(letters);
@@ -194,7 +205,8 @@ export function createLabels(): Labels {
   return {
     know,
     of,
-    hide(text) {
+    hide(written) {
+      const text = seen(written);
       // Addresses that no alert names, of the network and of mail, are somebody's all the same.
       for (const [address] of text.matchAll(V4)) names.add({ kind: 'IP', name: address });
       for (const [run] of text.matchAll(V6)) {
