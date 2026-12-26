@@ -35,7 +35,7 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa revisando el script asociado, la URL de origen y las conexiones de red.",
-        "Si se confirma, aísle el endpoint desde el EDR y bloquee la URL, el dominio y los hashes del script en los controles perimetrales.",
+        "Si se confirma, capture la memoria de Autoit3.exe y de los procesos inyectados si es posible, aísle el endpoint desde el EDR y bloquee la URL, el dominio y los hashes del script en los controles perimetrales.",
         "Termine los procesos Autoit3.exe e inyectados, y elimine los archivos y la persistencia tras preservar evidencia.",
         "Restablezca las credenciales del usuario, busque los mismos indicadores en otros hosts y restaure el equipo a un estado limpio."
       ],
@@ -61,7 +61,7 @@
       ],
       "response_steps": [
         "Confirm malicious activity by reviewing the accompanying script, source URL and network connections.",
-        "If confirmed, isolate the endpoint via EDR and block the URL, domain and script hashes at perimeter controls.",
+        "If confirmed, capture memory of Autoit3.exe and the injected processes if possible, then isolate the endpoint via EDR and block the URL, domain and script hashes at perimeter controls.",
         "Kill Autoit3.exe and injected processes, then remove files and persistence after preserving evidence.",
         "Reset the user's credentials, hunt for the same indicators on other hosts and restore the machine to a clean state."
       ],
