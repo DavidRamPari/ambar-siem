@@ -84,8 +84,26 @@ export function failureOf(answer: Answer, code?: DeliveryErrorCode): DeliveryFai
   return new DeliveryFailure(code ?? codeFor(answer.status), answer.status, answer.retryAfterMs);
 }
 
-/** Sends `body`; anything that is not a 2xx is a failure. */
+/**
+ * For a message a yes is said by the status, and nothing that comes after it is used. So nobody
+ * waits for it: an answer that did not end would be taken for nobody having answered, and the
+ * message that was taken would be sent again.
+ */
+const untilAYes =
+  (fetch: Fetch): Fetch =>
+  async (url, init) => {
+    const response = await fetch(url, init);
+    if (response.status < 200 || response.status >= 300) return response;
+    await response.body?.cancel().catch(() => undefined);
+    return new Response(null, { status: response.status, headers: response.headers });
+  };
+
+/** Sends a message as `post` does, and of a yes reads nothing: its `text` is empty. */
+export const postMessage = (options: PostOptions): Promise<Answer> =>
+  post({ ...options, fetch: untilAYes(options.fetch) });
+
+/** Sends a message; anything that is not a 2xx is a failure. */
 export async function postOrFail(options: PostOptions): Promise<void> {
-  const answer = await post(options);
+  const answer = await postMessage(options);
   if (!answer.ok) throw failureOf(answer);
 }

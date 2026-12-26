@@ -22,8 +22,9 @@ import type {
   CorrelationSettings,
   MatchFields,
 } from '../types.js';
-import type { LiteralIndex } from '../sigma/literal-index.js';
+import { LiteralIndex } from '../sigma/literal-index.js';
 import type { RuleSource } from './loader.js';
+import { MAX_YAML_VALUES, valuesIn } from './expanded.js';
 import { alertRuleInfo, buildRuleMeta } from './meta.js';
 import { describeIssue, ruleHeaderSchema, type RuleHeader } from './schema.js';
 
@@ -87,6 +88,7 @@ export function parseRuleYaml(text: string): ParsedYaml {
   }
   const first = docs[0];
   if (!first) return { error: 'yaml:empty' };
+  if (valuesIn(first) > MAX_YAML_VALUES) return { error: 'yaml:too-many-values' };
   return { doc: first.toJS({ maxAliasCount: 100 }) as unknown, multiDocument: docs.length > 1 };
 }
 
@@ -127,8 +129,9 @@ class Names {
     return this.byName.get(name);
   }
 
+  /** An id first, as pySigma: a rule that is called as the id of another does not take its place. */
   find(ref: string): RuleRecord | undefined {
-    return this.name(ref) ?? this.id(ref);
+    return this.id(ref) ?? this.name(ref);
   }
 }
 
@@ -253,14 +256,16 @@ function copyOf(old: RuleMeta, source: string, compiled: CompiledRule | null): R
 /**
  * A rule set with some rules more, in the time that it takes to compile those: reading the three
  * thousand of the repository again takes two seconds. It is what `buildRuleSet` would give with
- * all of them, but for the literals of rules that were added before and are no more.
+ * all of them. `base` is left as it was, its index of literals too: those of the rules that are
+ * added go in one of their own, which is gone with them.
  *
  * An update can bring a rule with the id of one that somebody had already added here. What was
  * running goes on, and the new one is left out.
  */
 export function addRules(base: RuleSet, sources: readonly RuleSource[]): RuleSet {
   if (sources.length === 0) return base;
-  const { options, literals } = base;
+  const { options } = base;
+  const literals = new LiteralIndex(base.literals);
   const errors = [...base.errors];
   const ids = new Names();
   const added = readRules(sources, options, ids, errors);

@@ -17,7 +17,7 @@ import { z } from 'zod';
 import type { Fetch } from '../connectors/http.js';
 import type { Content } from './content.js';
 import { DeliveryFailure } from './failure.js';
-import { failureOf, post, postOrFail } from './http.js';
+import { failureOf, postMessage, postOrFail } from './http.js';
 import { sendMail, type SmtpOptions } from './smtp.js';
 import { shortText, textOf, type Reader, type Text } from './text.js';
 import { postSigned, storedWebhookSchema } from './webhook.js';
@@ -65,8 +65,14 @@ const TELEGRAM_MAX_CHARS = 4096;
 const SLACK_MAX_TITLE = 150;
 const SLACK_MAX_TEXT = 3000;
 
-const cut = (text: string, max: number) =>
-  text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+/** At most `max` places, with a mark where it was cut, and never half of a letter that takes two. */
+function cut(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const kept = text.slice(0, max - 1);
+  // The first half of a pair whose other half was cut away: alone it is no text, and a service
+  // may refuse the message for it.
+  return `${/[\ud800-\udbff]$/.test(kept) ? kept.slice(0, -1) : kept}…`;
+}
 
 /** The whole message as text, for what has no more than text. */
 function plain({ title, lines, link }: Text): string {
@@ -139,7 +145,7 @@ async function toTelegram(
   text: Text,
   options: DeliverOptions,
 ): Promise<void> {
-  const answer = await post({
+  const answer = await postMessage({
     ...options,
     url: `https://api.telegram.org/bot${credentials.token}/sendMessage`,
     // Without `parse_mode` it is text, whatever it has.

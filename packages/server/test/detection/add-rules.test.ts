@@ -116,6 +116,63 @@ describe('addRules', () => {
     expect(compiled?.kind === 'correlation' && compiled.refs).toEqual([FAIL]);
   });
 
+  it('counts the rule that a correlation names by its id, whatever another one is called', () => {
+    // pySigma looks for an id first. A rule called as the id of another one would take its place.
+    const added = addRules(base(), [
+      own(
+        uuid(7),
+        sigmaRule({ id: uuid(7), name: FAIL, title: 'Called as it', detection: failure }),
+      ),
+      own(
+        uuid(8),
+        correlationRule({ id: uuid(8), name: 'burst', correlation: burst({ rules: [FAIL] }) }),
+      ),
+    ]);
+    const compiled = added.rule(uuid(8))?.compiled;
+    expect(compiled?.kind === 'correlation' && compiled.refs).toEqual([FAIL]);
+    expect(added.named(FAIL)?.meta.id).toBe(FAIL);
+    expect(added.named('fail')?.meta.id).toBe(FAIL);
+  });
+
+  it('leaves the literals of the first set as they were, however many times a rule changes', () => {
+    // Those of a rule that was added stayed in the index of the repository when it was no more.
+    const rules = base();
+    const before = rules.literals.size;
+    let last = rules;
+    for (let round = 0; round < 5; round += 1) {
+      const looks = { s: { 'user.name|contains': [`one${round}`, `two${round}`] }, condition: 's' };
+      const text = sigmaRule({ id: uuid(3), title: 'Mine', detection: looks });
+      last = addRules(rules, [own(uuid(3), text)]);
+    }
+    expect(rules.literals.size).toBe(before);
+    expect(last.literals.size).toBe(before + 2);
+    const event = (user: string) =>
+      makeEvent({ ts: at(0), user, fields: { 'event.outcome': 'failure' } });
+    expect(titles(createEngine(last), event('someone4'))).toEqual(['Test rule fail', 'Mine']);
+    expect(titles(createEngine(last), event('someone3'))).toEqual(['Test rule fail']);
+    expect(titles(createEngine(last), event('root'))).toEqual(['Test rule fail', 'Test rule root']);
+    expect(titles(createEngine(rules), event('someone4'))).toEqual(['Test rule fail']);
+  });
+
+  it('does not read a text whose aliases stand for hundreds of thousands of values', () => {
+    // One that was kept before the check refused it is not compiled at each start.
+    const list = Array.from({ length: 9_000 }, (_, i) => `v${i.toString(36)}`).join(',');
+    const fields = Array.from({ length: 99 }, (_, i) => `    f${i}|contains: *v`).join('\n');
+    const text = [
+      'title: Many',
+      `id: ${uuid(9)}`,
+      'logsource:\n  product: linux',
+      `detection:\n  s:\n    a|contains: &v [${list}]\n${fields}\n  condition: s`,
+      'level: low',
+    ].join('\n');
+    const added = addRules(base(), [own(uuid(9), text)]);
+    expect(added.rule(uuid(9))).toBeUndefined();
+    expect(added.errors).toEqual([
+      { path: `rules/own/${uuid(9)}.yml`, reason: 'yaml:too-many-values' },
+    ]);
+    expect(added.rules).toHaveLength(2);
+  });
+
   it('says what it could not read', () => {
     const added = addRules(base(), [own(uuid(7), 'title: [')]);
     expect(added.rules).toHaveLength(2);

@@ -18,6 +18,8 @@ export interface Odd {
   crossOrigin?: boolean;
   verified?: boolean;
   present?: boolean;
+  /** It says that it is in a copy, which only one that is in several devices can be. */
+  copied?: boolean;
   signCount?: number;
 }
 
@@ -64,6 +66,7 @@ export function softPasskey({
       ((odd.present ?? true) ? FLAGS.present : 0) |
       ((odd.verified ?? true) ? FLAGS.verified : 0) |
       (synced ? FLAGS.synced | FLAGS.copied : 0) |
+      (odd.copied ? FLAGS.copied : 0) |
       (made ? FLAGS.made : 0);
     const count = Buffer.alloc(4);
     count.writeUInt32BE(odd.signCount ?? passkey.signCount);

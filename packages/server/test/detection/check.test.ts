@@ -1,9 +1,9 @@
-import { THREAT_FIELDS, type RuleProblem } from '@centinela/shared';
+import { MAX_RULE_LENGTH, THREAT_FIELDS, type RuleProblem } from '@centinela/shared';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkRule, fieldsFor, logsourceIn } from '../../src/detection/check.js';
-import { loadRuleSet, type RuleSet } from '../../src/detection/index.js';
+import { addRules, loadRuleSet, type RuleSet } from '../../src/detection/index.js';
 import { repoRoot } from '../../src/paths.js';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -263,6 +263,25 @@ describe('checking a rule', () => {
     expect(problems(GOOD, OTHER).map(short)).toEqual([['id-changed', 2, OTHER, null]]);
   });
 
+  it('does not take the id of another rule for its name, nor a name for its id', () => {
+    // A correlation that names a rule by its id would count this one in its place.
+    const other = ruleSet.rule(OTHER)?.meta.title ?? null;
+    const named = put('status: experimental', `name: ${OTHER}`);
+    expect(problems(named).map(short)).toEqual([['name-taken', 3, other, null]]);
+    // Its own id is a name like any other.
+    expect(problems(put('status: experimental', `name: ${ID}`))).toEqual([]);
+    expect(problems(put(ID, OTHER, named), OTHER)).toEqual([]);
+    // The other way round: an id that is how somebody already called a rule.
+    const called = '22222222-2222-4222-8222-222222222222';
+    const first = {
+      relPath: `own/${ID}.yml`,
+      text: put('status: experimental', `name: ${called}`),
+    };
+    const withIt = addRules(ruleSet, [first]);
+    const taken = checkRule(put(ID, called), { ruleSet: withIt }).problems;
+    expect(taken.map(short)).toEqual([['id-taken', 2, 'Encoded PowerShell', null]]);
+  });
+
   it('knows what a part of a date can be', () => {
     const text = put("CommandLine|contains: ' -enc '", 'UtcTime|hour: 24');
     expect(problems(text).map(({ code, detail }) => [code, detail])).toContainEqual([
@@ -297,6 +316,15 @@ describe('checking a rule', () => {
       expect(withExpressions(...many)).toEqual(TOO_MUCH);
     });
 
+    it('with those that keep megabytes and ask for little', () => {
+      // A class of characters that are not next to each other: 110 bytes for each, and no work.
+      const scattered = (length: number) =>
+        `[${Array.from({ length }, (_, i) => String.fromCodePoint(0x4e00 + 2 * i)).join('')}]`;
+      expect(withExpressions(scattered(25_000))).toEqual(TOO_MUCH);
+      expect(withExpressions(scattered(6_000))).toEqual([]);
+      expect(withExpressions(scattered(6_000), `${scattered(6_000)}x`)).toEqual(TOO_MUCH);
+    });
+
     it('and not with what counts for long', () => {
       const long = ['(ab){1,1000}x', '(\\w+ ){1,1000}x', '.{1,1000}x', 'x.{1,200}y', '\\pL{1,900}'];
       expect(withExpressions(...long)).toEqual([]);
@@ -310,6 +338,26 @@ describe('checking a rule', () => {
     ]);
     const aliases = `a: &a [x, x]\nb: &b [*a, *a]\nc: &c [*b, *b]\n${GOOD}`;
     expect(() => problems(aliases)).not.toThrow();
+  });
+
+  it('counts what a text says once its aliases are read, and not its characters', () => {
+    // A list that 99 fields refer to: 46,000 characters and 891,000 values. It took 10 s and
+    // 1.8 GB to check, and it could be kept.
+    const list = Array.from({ length: 9_000 }, (_, i) => `v${i.toString(36)}`).join(',');
+    const fields = Array.from({ length: 99 }, (_, i) => `        f${i}|contains: *v`).join('\n');
+    const text = put(
+      "        CommandLine|contains: ' -enc '",
+      `        a|contains: &v [${list}]\n${fields}`,
+    );
+    expect(text.length).toBeLessThan(MAX_RULE_LENGTH);
+    expect(problems(text).map(short)).toEqual([['too-much', null, null, null]]);
+    // An alias for what two fields look for is as it was.
+    const few = put(
+      "        CommandLine|contains: ' -enc '",
+      '        CommandLine|contains: &v [one, two]\n        ParentCommandLine|contains: *v',
+    );
+    expect(problems(few).filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(checkRule(few, { ruleSet }).loaded).not.toBeNull();
   });
 
   describe('of a correlation', () => {

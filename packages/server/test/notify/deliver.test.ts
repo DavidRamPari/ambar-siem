@@ -6,6 +6,7 @@ import type { Fetch } from '../../src/connectors/http.js';
 import type { Content } from '../../src/notify/content.js';
 import { deliver, type Credentials } from '../../src/notify/deliver.js';
 import { DeliveryFailure } from '../../src/notify/failure.js';
+import { post } from '../../src/notify/http.js';
 import { failureFrom } from './failures.js';
 
 const NOW = new Date('2026-12-24T13:40:00.500Z');
@@ -131,6 +132,34 @@ describe('Slack', () => {
     const { blocks } = JSON.parse(body) as { blocks: { text: { text: string } }[] };
     expect(blocks[1]?.text.text).toHaveLength(3000);
     expect(blocks[1]?.text.text.endsWith('…')).toBe(true);
+  });
+
+  it('gets whole letters, also where what it takes ends', async () => {
+    const [first] = content.alerts;
+    if (first === undefined) throw new Error('no alert');
+    // A letter that takes two places, such as a drawing. With one letter more before them, the
+    // place where the text is cut is the middle of one, in one of the two messages.
+    for (const more of ['', '!']) {
+      const long: Content = {
+        ...content,
+        total: 10,
+        levels: { critical: 10 },
+        alerts: Array.from({ length: 10 }, (_, i) => ({
+          ...first,
+          title: `Linux Reverse Shell Indicator${i === 0 ? more : ''}`,
+          host: '🏰'.repeat(127),
+        })),
+      };
+      for (const to of [DESTINATIONS.slack, DESTINATIONS.telegram]) {
+        const { body } = await send(to, undefined, { content: long });
+        // Half a letter is written as an escape that no text has; some services refuse it.
+        expect(body).not.toMatch(/\\ud[89ab][0-9a-f]{2}/i);
+      }
+      const { body } = await send(DESTINATIONS.slack, undefined, { content: long });
+      const { blocks } = JSON.parse(body) as { blocks: { text: { text: string } }[] };
+      expect(blocks[1]?.text.text.length).toBeGreaterThanOrEqual(2999);
+      expect(blocks[1]?.text.text.endsWith('…')).toBe(true);
+    }
   });
 });
 
@@ -265,6 +294,35 @@ describe('what an answer means', () => {
     // Nothing of the address goes on in the error, nor in its cause.
     expect(failure.message).not.toContain('secret');
     expect(failure.cause).toBeUndefined();
+  });
+
+  it.each(Object.entries(DESTINATIONS))(
+    'of %s is a yes from its status on, whatever comes after it and however long that takes',
+    async (_kind, to) => {
+      let left = false;
+      const endless = new ReadableStream<Uint8Array>({
+        start: (controller) => controller.enqueue(new Uint8Array(2).fill(97)),
+        cancel() {
+          left = true;
+        },
+      });
+      const sending = send(to, () => new Response(endless, { status: 200 }));
+      const late = new Promise<'waiting'>((resolve) => setTimeout(resolve, 2_000, 'waiting'));
+      // The other side did what it was told: nobody waits for it to end what it writes.
+      expect(await Promise.race([sending.then(() => 'sent' as const), late])).toBe('sent');
+      expect(left).toBe(true);
+    },
+  );
+
+  it('is read when it is a yes too, by who asks what was answered', async () => {
+    // Not a message: whoever asks a question with `post` gets what a yes says.
+    const answer = await post({
+      fetch: () => Promise.resolve(new Response('{"said":"this"}', { status: 200 })),
+      url: 'https://api.example.org/ask',
+      body: '{}',
+      now: NOW,
+    });
+    expect(answer).toMatchObject({ ok: true, status: 200, text: '{"said":"this"}' });
   });
 
   it('is not read past its first letters', async () => {

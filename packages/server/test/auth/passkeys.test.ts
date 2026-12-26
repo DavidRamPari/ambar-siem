@@ -215,6 +215,7 @@ describe('passkeys', () => {
     ['for a page without HTTPS', { origin: 'http://siem.example' }],
     ['for an address', { origin: 'https://10.0.0.5' }],
     ['to sign in, and not to be made', { type: 'webauthn.get' }],
+    ['in a copy, by one that cannot be in any', { copied: true }],
   ])('are not kept when they were made %s', async (_what, odd) => {
     const { session } = await somebody();
     const { challenge: toSign } = await drafted(session);
@@ -237,6 +238,7 @@ describe('passkeys', () => {
     ['at another port of the same name', { origin: 'https://siem.example:8443' }],
     ['for another name', { host: 'other.example' }],
     ['to be made, and not to sign in', { type: 'webauthn.create' }],
+    ['in a copy, by one that cannot be in any', { copied: true }],
   ])('do not open the account with what was signed %s', async (_what, odd) => {
     const { session, username } = await somebody();
     const passkey = softPasskey();
