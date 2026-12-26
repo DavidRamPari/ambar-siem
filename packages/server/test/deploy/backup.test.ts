@@ -363,7 +363,7 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
         // The oldest left and the one of yesterday came in, as each night.
         const days = Array.from({ length: kept }, (_, i) => night - kept + i);
         const list = days.map((day) => `events_${day}.0123456789abcdef.dump\n`).join('');
-        const env = { ...environment(), NIGHT: String(night) };
+        const env = environment({ NIGHT: String(night) });
         const chosen = execFileSync('bash', [script, 'other'], {
           input: list,
           env: { ...env, PATH: `${nights}:${env['PATH'] ?? ''}` },
