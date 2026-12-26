@@ -133,6 +133,15 @@ describe('each kind', () => {
     ]) {
       expect(emailSettingsSchema.safeParse({ ...mail, ...wrong }).success).toBe(false);
     }
+    // Where whoever hosts the machine answers is no mail server, however its address is
+    // written: a system reads each of these as 169.254.169.254.
+    for (const host of ['169.254.169.254', '2852039166', '0xa9fea9fe', '169.254.43518']) {
+      expect(emailSettingsSchema.safeParse({ ...mail, host }).success, host).toBe(false);
+    }
+    // A relay of the office is one.
+    for (const host of ['10.0.0.25', '192.168.1.10', 'mail', 'smtp-relay.example.org']) {
+      expect(emailSettingsSchema.safeParse({ ...mail, host }).success, host).toBe(true);
+    }
   });
 
   const slack = {

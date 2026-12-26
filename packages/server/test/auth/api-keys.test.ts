@@ -315,8 +315,9 @@ describe('the keys of programs', () => {
     await withKey(secret).expect(200);
 
     // Another phone does not end those that were made with a code.
+    const other = { password: TEST_PASSWORD, code: codes[1] };
     const next = secondFactorDraftSchema.parse(
-      (await send('post', '/auth/second-factor/draft', session, { password: TEST_PASSWORD })).body,
+      (await send('post', '/auth/second-factor/draft', session, other)).body,
     );
     const again = { draft: next.draft, code: appCode(next.secret) };
     await send('post', '/auth/second-factor', session, again).expect(200);
@@ -410,6 +411,14 @@ describe('the keys of programs', () => {
       const more = await open();
       expect(more.status).toBe(429);
       await more.text();
+      // However its address is written, it is one more of the same key.
+      for (const path of ['/api/stream/', '/api/STREAM']) {
+        const other = await fetch(`http://127.0.0.1:${port}${path}`, {
+          headers: { Authorization: `Bearer ${secret}` },
+        });
+        expect([path, other.status]).toEqual([path, 429]);
+        await other.text();
+      }
 
       await send('post', `/auth/keys/${key.id}/revoke`, session).expect(200);
       // They end by themselves: reading them to the end does not wait for ever.

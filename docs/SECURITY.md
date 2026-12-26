@@ -66,7 +66,7 @@ In **Accounts**, an administrator adds one for each person:
 
 ## Second factor
 
-Each person turns it on in their own account, with any app of codes (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and so on). From then on the password is not enough. It gives ten recovery codes for the day that the phone is not there, and each one works once.
+Each person turns it on in their own account, with any app of codes (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and so on). From then on the password is not enough. It gives ten recovery codes for the day that the phone is not there, and each one works once. Moving it to another phone, and asking for other recovery codes, take the password and a code: of the app, or one of recovery.
 
 `REQUIRE_SECOND_FACTOR=administrators` asks it of whoever has that role, and `everybody` of all. Whoever does not have it turns it on after the password, before seeing anything.
 
@@ -121,9 +121,9 @@ Change `SESSION_SECRET` when somebody who should not have it may have seen it, o
 3. Start the server again (`./deploy/ambar apply` where the installer put it). Its log says that everything is sealed with the new one, and the audit log says it too.
 4. Take `SESSION_SECRET_PREVIOUS` out of `.env`. The next start does not need it.
 
-Everybody signs in again. The codes of their apps go on working. `CONNECTOR_SECRET_KEY` changes in the same way, with `CONNECTOR_SECRET_KEY_PREVIOUS` and `openssl rand -base64 32`, and both can change at once.
+Everybody signs in again. The codes of their apps go on working, and so do the passkeys, the keys of programs and the accounts connected with the provider. `CONNECTOR_SECRET_KEY` changes in the same way, with `CONNECTOR_SECRET_KEY_PREVIOUS` and `openssl rand -base64 32`, and both can change at once.
 
-Without the one before, what it sealed cannot be opened: each person goes in with a recovery code and scans a new picture, the destinations, the actions and the connectors ask for what they send with, and the audit log says that its first entries do not fit. If the old one appears later, the same steps repair it, also after a while.
+Without the one before, what it sealed cannot be opened: each person goes in with a recovery code and scans a new picture, the destinations, the actions and the connectors ask for what they send with, and the audit log says that its first entries do not fit. If the old one appears later, the same steps repair it, also after a while. The account of the configuration is the exception: without the one before, its passkeys and its keys end as with another password, and are made again.
 
 ## Authentication and sessions
 
@@ -250,7 +250,7 @@ A connector (S17, experimental) makes Centinela itself call a service on the Int
 - **What leaves.** Of an alert its level, the title of its rule, its host and when; of a case its number, its title and who did what. No user, no address and no line of a log. The messages stay in the service that takes them, for as long as it keeps them.
 - **Where it connects.** Outbound only: `hooks.slack.com`, the address of the flow of Teams (under `powerplatform.com` or `logic.azure.com`), `api.telegram.org`, your mail server, and the webhooks that somebody wrote. A redirect is not followed.
 - **What is used to send is write-only.** The address of a channel, a password or a token is sealed before it is stored, under a key derived from `SESSION_SECRET`, and never shown again. With another `SESSION_SECRET` it has to be written again, and the page says so. Whoever has the address of a channel of Slack or of Teams can write in it: if it was seen by somebody else, delete it there, make another and write it on the page.
-- **Mail.** TLS always: port 465, or 587 with STARTTLS, which Ámbar does not go without. Use an address made for this, with a password made for the application if the service has them. There is no OAuth: a service that no longer takes passwords needs a relay.
+- **Mail.** TLS always: port 465, or 587 with STARTTLS, which Ámbar does not go without. Use an address made for this, with a password made for the application if the service has them. There is no OAuth: a service that no longer takes passwords needs a relay. The password is of the server that it was written for: to send through another one, write it again.
 - **Telegram.** The token of a bot is good for everything that the bot can do. Make a bot for Ámbar and use it for nothing else.
 - **Webhooks: check the signature.** Any program that knows the address can send to it something that looks like it came from Ámbar. Each message has the three headers of [Standard Webhooks](https://www.standardwebhooks.com/), and its libraries check them with the key that the page shows when the destination is added. They also refuse a message that is more than some minutes old, which somebody could have kept to send it again. Keep the `webhook-id` of what you did, because the same message can come twice.
 - **It is not a record.** Turning a destination off forgets what waited for it, and a message that went out is forgotten here after 30 days. The alerts and the cases stay in the dashboard.
@@ -273,7 +273,7 @@ An AI can write what happened in a case in a few sentences, for whoever is not a
 
 - **The best place for it is your own network.** A model that runs in one of your machines with [Ollama](https://ollama.com/), vLLM or LM Studio is told everything without anything leaving: `AI_URL=http://10.0.0.5:11434/v1`, `AI_MODEL=` the name of the model, and no key. It writes worse than a large one.
 - **With a service of the Internet**, `AI_URL` is where its API begins, such as `https://api.example.com/v1`, and `AI_KEY` is a key of yours. It has to answer the chat completions of OpenAI, as nearly all of them do. Read what it does with what it is sent, for how long it keeps it and whether it learns from it, and make a key for this alone, with a limit of what it can spend.
-- **What leaves.** Which rules matched, when and how many times, how much each thing matters to you, in which country an address is and in which lists of threats, and what people did in the case. Hosts, accounts, addresses and people are told as `HOST-1` or `USER-2`. The names of your own rules, of your actions and of your lists of threats go too, because without them nobody knows what happened. No line of a log. What people wrote goes only when whoever asks says so, with the names that Ámbar knows hidden there too. A name that no alert has stays, so read it before.
+- **What leaves.** Which rules matched, when and how many times, how much each thing matters to you, in which country an address is and in which lists of threats, and what people did in the case. Hosts, accounts, addresses and people are told as `HOST-1` or `USER-2`. The names of your own rules, of your actions and of your lists of threats go too, because without them nobody knows what happened. No line of a log. What people wrote goes only when whoever asks says so, as it is seen, with the names that Ámbar knows hidden there too, also without their domain, and with every address. A name that no alert has stays, so read it before.
 - **It is seen before it leaves.** The page shows the whole text, and only that text is sent. Before it leaves, the audit log says who asked, with which service and model, and the SHA-256 of what is sent (`case.summary`). It says so also when nothing comes back.
 - **It can be wrong**, and so it says that an AI wrote it wherever it is read. It decides nothing and closes nothing. Whoever closes a case writes what happened.
 
