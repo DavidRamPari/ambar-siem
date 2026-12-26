@@ -14,6 +14,7 @@ import type { Records } from '../records/index.js';
 import { createAccountsRouter } from './accounts-router.js';
 import { retireConfigurationAccount, writeConfigurationAccount } from './accounts.js';
 import { createAdminRouter } from './admin-router.js';
+import { workingAmong } from './api-keys.js';
 import { createChallenges } from './challenges.js';
 import { createConfirmations } from './confirm.js';
 import { authOf, createSessionGuard, type SessionGuard } from './guard.js';
@@ -127,10 +128,22 @@ export function createAuth({
     ready,
     isProduction: config.isProduction,
   });
-  const streams = createSessionStreams((res) => {
-    const { session, with: sent } = authOf(res);
-    return { ...session, isKey: 'key' in sent };
-  });
+  const streams = createSessionStreams(
+    (res) => {
+      const { session, with: sent } = authOf(res);
+      return { ...session, isKey: 'key' in sent };
+    },
+    {
+      stillOpen: async (owners) => {
+        const hashes = (isKey: boolean) =>
+          owners.filter((owner) => owner.isKey === isKey).map(({ idHash }) => idHash);
+        return [
+          ...(await sessions.openAmong(hashes(false))),
+          ...(await workingAmong(pool, hashes(true))),
+        ];
+      },
+    },
+  );
   const refusals = createRefusals({ pool, lockout: createSignInLockout(config.login) });
   const passwords = createPasswordWork();
   const secondFactors = createSecondFactors({

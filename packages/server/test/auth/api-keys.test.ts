@@ -15,8 +15,8 @@ import {
 } from '@centinela/shared';
 import { AREAS, takesKey } from '@centinela/shared/endpoints';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { MAX_STREAMS_PER_KEY } from '../../src/auth/streams.js';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { MAX_STREAMS_PER_KEY, STREAM_LOOK_MS } from '../../src/auth/streams.js';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import { createTestApp } from '../helpers/app.js';
 import {
@@ -425,6 +425,32 @@ describe('the keys of programs', () => {
       await Promise.all(streams.map((stream) => stream.text()));
       expect((await open()).status).toBe(401);
     } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  it('stop following within a minute when it was another process that ended them', async () => {
+    const { id, session } = await somebody();
+    const { secret } = await make(session);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    try {
+      const { port } = server.address() as AddressInfo;
+      const stream = await fetch(`http://127.0.0.1:${port}/api/stream`, {
+        headers: { Authorization: `Bearer ${secret}` },
+      });
+      expect(stream.status).toBe(200);
+      // What `npm run accounts -- temporary-password` does to its account.
+      await db.pool.query(
+        'UPDATE accounts SET password_version = password_version + 1 WHERE id = $1',
+        [id],
+      );
+      await vi.advanceTimersByTimeAsync(STREAM_LOOK_MS);
+      await stream.text();
+    } finally {
+      vi.useRealTimers();
       server.closeAllConnections();
       server.close();
     }

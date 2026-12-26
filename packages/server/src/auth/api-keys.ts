@@ -167,6 +167,15 @@ export async function endKeys(client: Queryable, accountId: string): Promise<voi
   );
 }
 
+/** Which of these work now, by the hash of each one. */
+export async function workingAmong(pool: Pool, idHashes: readonly Buffer[]): Promise<Buffer[]> {
+  const { rows } = await pool.query<{ key_hash: Buffer }>(
+    `SELECT k.key_hash FROM ${KEYS} WHERE k.key_hash = ANY($1::bytea[]) AND ${ENDED} IS NULL`,
+    [idHashes],
+  );
+  return rows.map(({ key_hash }) => key_hash);
+}
+
 /** The key of a request: what it says of itself, and what its account can do with it. */
 export interface KeyInUse {
   id: string;
