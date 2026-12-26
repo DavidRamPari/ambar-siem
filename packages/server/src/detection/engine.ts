@@ -12,10 +12,11 @@ import type { AlertCandidate, Detector, LeftOut } from '../pipeline/types.js';
 import { createArrivalReader, type ArrivalReader } from './arrivals.js';
 import { correlationCandidate, eventRef, sigmaCandidate } from './candidates.js';
 import { windowsOf } from './correlation/index.js';
-import type {
-  CorrelationFiring,
-  CorrelationMatch,
-  CorrelationWindows,
+import {
+  readMatch,
+  type CorrelationFiring,
+  type CorrelationMatch,
+  type CorrelationWindows,
 } from './correlation/state.js';
 import { EventView, MEMO_UNKNOWN } from './event-view.js';
 import { Exceptions, type ExceptionInForce } from './exceptions.js';
@@ -225,6 +226,35 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
     }
   }
 
+  /**
+   * Whether a correlation already has this event, from another of its rules that put it in the
+   * same group and read the same number in it. The specification counts events, and an event is
+   * one however many of the listed rules match it: two matches of one failed sign-in are not two
+   * failures, and its bytes are not added twice. The temporal types ask which rules matched, so
+   * they take every match.
+   */
+  function hasEvent(
+    correlation: CompiledCorrelation,
+    match: CorrelationMatch,
+    earlier: readonly CompiledSigmaRule[],
+  ): boolean {
+    if (correlation.type === 'temporal' || correlation.type === 'temporal_ordered') return false;
+    const said = readMatch(correlation, match);
+    if (said === null) return false;
+    const group = JSON.stringify(said.group);
+    const fields = JSON.stringify(correlation.fieldsOf.get(match.ruleId)?.values);
+    return earlier.some(({ meta, consumers }) => {
+      if (!consumers.includes(correlation)) return false;
+      // The same event, as the other rule has it read.
+      const before = readMatch(correlation, { ...match, ruleId: meta.id });
+      return (
+        before !== null &&
+        JSON.stringify(before.group) === group &&
+        JSON.stringify(correlation.fieldsOf.get(meta.id)?.values) === fields
+      );
+    });
+  }
+
   use(initial);
   rest();
 
@@ -251,18 +281,27 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
       memo?.fill(MEMO_UNKNOWN);
       const view = new EventView(event, memo ?? 0);
       const ref = eventRef(event, time, time === own ? event.ts : new Date(time).toISOString());
+      /** The rules that matched this event so far and that correlations wait for. */
+      let fed: CompiledSigmaRule[] | undefined;
       for (const rule of rulesFor(view, ruleSet.router.route(event.logsources))) {
         if (!isEnabled(rule.meta) || !rule.detection.matches(view)) continue;
         if (!silent.has(rule) && !exceptions.leavesOut(rule.meta.id, time, () => view)) {
           out.push(atLevel(sigmaCandidate(rule, event, view, ref)));
         }
         if (rule.consumers.length > 0) {
-          deliver(
-            rule.consumers,
-            { ruleId: rule.meta.id, time, value: (field) => view.text(field), events: [ref] },
-            watermark ?? time,
-            out,
-          );
+          const match: CorrelationMatch = {
+            ruleId: rule.meta.id,
+            time,
+            value: (field) => view.text(field),
+            events: [ref],
+          };
+          const earlier = fed;
+          const waiting =
+            earlier === undefined
+              ? rule.consumers
+              : rule.consumers.filter((correlation) => !hasEvent(correlation, match, earlier));
+          deliver(waiting, match, watermark ?? time, out);
+          (fed ??= []).push(rule);
         }
       }
       return out;

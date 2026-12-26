@@ -833,11 +833,11 @@ and_expr   := not_expr ( "and" not_expr )*
 not_expr   := "not" not_expr | primary
 primary    := "(" or_expr ")" | quantifier | identifier
 quantifier := ( "1" | "any" | "all" ) "of" ( pattern | "them" )
-identifier := [A-Za-z0-9_]+
+identifier := [A-Za-z0-9_-]+
 pattern    := identifier characters plus "*" wildcards
 ```
 
-Keywords are case-insensitive. `them` means every search identifier except those starting with `_`. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
+Keywords are case-insensitive. `them` means every search identifier except those starting with `_`, and a pattern takes one of those only when it starts with `_` itself. A pattern that matches no identifier makes the rule unsupported. A `condition` given as a list means the OR of its items.
 
 ### 5.5 Unsupported features
 
@@ -1057,7 +1057,7 @@ Semantics:
 - Chaining: when a referenced correlation fires, that firing counts as one match for the outer correlation, at the time of its last contributing event and with the group-by values of its group. The inner rule's `group-by` must contain every field of the outer `group-by`. Evaluate correlations in dependency order.
 - `group-by` values come from `fields`; an event missing a group-by field does not take part in that correlation. Group key format: `field=value` pairs joined by `,` in the declared order.
 - `timespan`: integer plus `s`, `m`, `h` or `d`.
-- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below).
+- `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below). An event that several of the listed rules match is one match for a group, here and in every type but the temporal ones, which ask which rules matched.
 - `value_count`: number of distinct values of `condition.field` within the window. Several fields count as one value, all of them together.
 - `value_sum`, `value_avg`, `value_median` and `value_percentile` (S24): of the numbers in `condition.field`. `condition.percentile` is 0 to 100, and the median is the percentile 50; between two numbers it takes the part of the way, as PostgreSQL's `percentile_cont` does. A number is a decimal one, with a sign, a fraction or an exponent; a match whose field says something else does not take part.
 - `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order. With a `condition`, it is about how many different rules did (S24), and `temporal_ordered` counts the steps of the longest run that is in order.
