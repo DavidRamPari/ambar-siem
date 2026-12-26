@@ -38,7 +38,7 @@ import { useSingleFlight } from '../../lib/single-flight';
 import { useCan } from '../auth/hooks';
 import { KnownThreats } from '../threats/KnownThreats';
 import { useEntity, useSayOfEntity } from './hooks';
-import { entityPath, eventsPath } from './links';
+import { entityPath, eventsPath, nameOfPath } from './links';
 import { AddressPlace, CountryCredit, EntityTags, RiskPoints } from './parts';
 import { othersIn } from './others';
 
@@ -50,7 +50,8 @@ export default function EntityPage() {
   const { t } = useTranslation();
   const params = useParams();
   const kind = ENTITY_KINDS.find((item) => item === params['kind']);
-  const name = params['name'];
+  const written = params['name'];
+  const name = written === undefined ? undefined : nameOfPath(written);
   if (kind === undefined || name === undefined) {
     return (
       <section>
