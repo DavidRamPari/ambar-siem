@@ -18,6 +18,8 @@ export interface Labels {
   show(text: string): string;
   /** How many names were told as a label. */
   count(): number;
+  /** The words of all that went through `hide`, and how many of them are a label now. */
+  inWritten(): { words: number; labels: number };
 }
 
 const NOT_SEEN = /[\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu;
@@ -31,8 +33,17 @@ const BREAKS = /[\s\p{Cc}\p{Zl}\p{Zp}]+/gu;
 export const seen = (text: string): string =>
   text.normalize('NFC').replace(NOT_SEEN, '').replace(BREAKS, ' ').trim();
 
+/** Letters whose lower case is two, or depends on the ones beside them, and halves of a pair. */
+const FOLDS_APART = /[İΣ\ud800-\udfff]/;
+
 /** In lower case, letter by letter, so that each one stays where it was. */
 function folded(text: string): string {
+  // For any other letter the whole text at once says the same, and takes a tenth of the time:
+  // whoever tries to sign in chooses how many names there are, and how long.
+  if (!FOLDS_APART.test(text)) {
+    const lower = text.toLowerCase();
+    if (lower.length === text.length) return lower;
+  }
   let result = '';
   for (let i = 0; i < text.length; i += 1) {
     const letter = text.charAt(i);
@@ -187,6 +198,7 @@ export function createLabels(): Labels {
   const byName = new Map<string, string>();
   const byLabel = new Map<string, string>();
   const next: Record<LabelKind, number> = { HOST: 1, USER: 1, IP: 1, PERSON: 1 };
+  const inWritten = { words: 0, labels: 0 };
 
   const know = (kind: LabelKind, name: string) => names.add({ kind, name });
 
@@ -236,7 +248,10 @@ export function createLabels(): Labels {
         hidden += text.slice(rest, start) + of(name.kind, name.name);
         rest = end;
       }
-      return hidden + text.slice(rest);
+      hidden += text.slice(rest);
+      inWritten.labels += places.length;
+      inWritten.words += hidden.split(' ').filter((word) => word !== '').length;
+      return hidden;
     },
     show: (text) =>
       text.replace(
@@ -245,5 +260,6 @@ export function createLabels(): Labels {
           byLabel.get(`${kind.toUpperCase()}-${number}`) ?? written,
       ),
     count: () => byLabel.size,
+    inWritten: () => ({ ...inWritten }),
   };
 }

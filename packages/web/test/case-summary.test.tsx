@@ -2,7 +2,7 @@
 import { SUMMARY_ERRORS, type CaseSummaryBody, type SummaryWriter } from '@centinela/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { mockCaseOf, mockSummaryWriter } from '../src/features/cases/mocks';
 import { summaryProblem } from '../src/features/cases/problem';
@@ -82,6 +82,33 @@ describe('the summary that an AI writes', () => {
     expect(entry).toHaveTextContent('asked for it');
     expect(entry).toHaveTextContent('Somebody guessed a password and got in.');
     expect(entry).toHaveTextContent('An AI can be wrong.');
+  });
+
+  it('says how much of what people wrote is hidden', async () => {
+    mockSummaryWriter(OUTSIDE);
+    const user = userEvent.setup();
+    const { path } = openCase();
+    server.use(
+      http.get(`/api${path}/summary`, ({ request }) => {
+        const written = new URL(request.url).searchParams.get('written') === 'true';
+        return HttpResponse.json({
+          writer: OUTSIDE,
+          instructions: 'Write it.',
+          facts: written ? 'The USER-1 USER-2 was patched' : 'CASE 7',
+          labels: 8,
+          written: written ? { words: 1036, labels: 12 } : { words: 0, labels: 0 },
+          sha256: '0'.repeat(64),
+        });
+      }),
+    );
+    renderApp({ path, language: 'en' });
+    const drawer = await openDrawer(user);
+    await within(drawer).findByText('CASE 7');
+    expect(drawer).not.toHaveTextContent('In what people wrote');
+    await user.click(within(drawer).getByRole('checkbox', { name: 'Send what people wrote too' }));
+    await waitFor(() =>
+      expect(drawer).toHaveTextContent('In what people wrote, 12 of 1,036 words are labels.'),
+    );
   });
 
   it('says so when nothing leaves the network, in Spanish too', async () => {

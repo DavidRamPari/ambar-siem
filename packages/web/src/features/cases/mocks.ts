@@ -65,7 +65,7 @@ export interface MockCase {
   /** `index` is the place of a step in its guide, which the page does not get. */
   tasks: (CaseTask & { index: number | null })[];
   /** The last one that somebody asked for goes first. */
-  runs: Omit<ActionRun, 'named' | 'about'>[];
+  runs: Omit<ActionRun, 'named' | 'about' | 'signedIn'>[];
 }
 
 const uuid = (n: number) => `01930f6e-8a4b-7c2d-9e1f-ca5e${n.toString(16).padStart(8, '0')}`;
@@ -128,6 +128,8 @@ const named = (alerts: readonly Alert[]) => ({
 
 /** Who guessed the password of `deploy`, and came back hours later through the web. */
 const INTRUDER = '203.0.113.77';
+/** Where the team of the mock signs in from. */
+export const MOCK_OFFICE = '192.0.2.10';
 const SCANNER = '10.20.9.5';
 
 /** The ones that there are at the beginning: one that was closed, and one that goes on. */
@@ -358,6 +360,7 @@ function detailOf(db: MockDb, found: MockCase): CaseDetail {
           ).includes(name),
         ),
         about: { importance, owner, address },
+        signedIn: name === MOCK_OFFICE ? { people: 2, lastAt: new Date().toISOString() } : null,
       };
     }),
     writer,
@@ -709,6 +712,7 @@ function summaryDraft(found: MockCase, by: SummaryWriter, written: boolean): Cas
     instructions: 'You write the summary of a security case.',
     facts: `CASE ${found.number}${title}\nPERSON-1 did ${found.entries.length} things on HOST-1.`,
     labels: 2,
+    written: { words: written ? found.title.split(' ').length : 0, labels: 0 },
     sha256: `${written ? '1' : '0'}${String(found.entries.length).padStart(63, '0')}`,
   };
 }

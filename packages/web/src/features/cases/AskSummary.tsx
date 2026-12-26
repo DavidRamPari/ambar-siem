@@ -15,6 +15,7 @@ import { Checkbox } from '../../components/ui/Fields';
 import { LoadingRegion, SkeletonLines } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/States';
 import { useToasts } from '../../components/ui/toast-context';
+import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { FormError } from '../auth/FormError';
 import { useAskSummary, useSummaryDraft } from './hooks';
@@ -55,6 +56,7 @@ function AskSummaryDrawer({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const format = useFormat();
   const { push } = useToasts();
   const lang: PlaybookLanguage = i18n.resolvedLanguage === 'es' ? 'es' : 'en';
   const [written, setWritten] = useState(false);
@@ -120,6 +122,12 @@ function AskSummaryDrawer({
             <h3 className="font-bold text-fg">{t('cases.summary.sent')}</h3>
             <p className="text-small text-muted">
               {t('cases.summary.labels', { count: data.labels })}
+              {data.written.labels > 0
+                ? ` ${t('cases.summary.inWritten', {
+                    count: data.written.labels,
+                    words: format.number(data.written.words),
+                  })}`
+                : null}
             </p>
             <CodeBlock text={data.facts} label={t('cases.summary.sent')} className="max-h-96" />
             <details className="text-small">

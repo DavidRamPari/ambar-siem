@@ -16,6 +16,7 @@ import {
 } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import { Router } from 'express';
+import { namesOfPeople } from '../auth/accounts.js';
 import { recordAudit } from '../auth/audit.js';
 import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
@@ -66,6 +67,7 @@ export function createCaseSummaryRouter(
       entries: await entriesOfCase(pool, id),
       tasks: await tasksOfCase(pool, id),
       involved: await involvedIn(deps, alerts, new Date()),
+      people: await namesOfPeople(pool),
       explain: createExplain({ config, rules }, lang),
       // One that is not there any more can be one that the organization wrote.
       ours: (ruleId) =>
@@ -81,7 +83,14 @@ export function createCaseSummaryRouter(
       service: summaries,
       number: found.number,
       labels,
-      draft: { writer: summaries.writer, instructions, facts, labels: labels.count(), sha256 },
+      draft: {
+        writer: summaries.writer,
+        instructions,
+        facts,
+        labels: labels.count(),
+        written: labels.inWritten(),
+        sha256,
+      },
     };
   }
 
@@ -125,7 +134,10 @@ export function createCaseSummaryRouter(
     res.on('close', () => gone.abort());
     let text: string;
     try {
-      text = cut(labels.show(await service.write(draft, gone.signal)), MAX_SUMMARY_LENGTH);
+      // Cut before too: an answer that is one label again and again, with a long name in the place
+      // of each one, would be hundreds of megabytes for a moment.
+      const said = cut(await service.write(draft, gone.signal), MAX_SUMMARY_LENGTH);
+      text = cut(labels.show(said), MAX_SUMMARY_LENGTH);
     } catch (err) {
       // Whoever asked went away: there is nobody to tell it to.
       if (gone.signal.aborted) return;

@@ -27,6 +27,21 @@ describe('labels', () => {
     expect(labels.show('HOST-2 and HOST-1')).toBe('web-01 and web-01.corp.example.com');
   });
 
+  it('counts how much of what somebody wrote is a label', () => {
+    const labels = createLabels();
+    // What whoever tries passwords tries is a name of the case, and also a word.
+    for (const name of ['mail', 'backup', 'user']) labels.know('USER', name);
+    labels.of('HOST', 'web-01');
+    expect(labels.inWritten()).toEqual({ words: 0, labels: 0 });
+    expect(labels.hide('The mail server was patched. No  user data was touched')).toBe(
+      'The USER-1 server was patched. No USER-2 data was touched',
+    );
+    expect(labels.inWritten()).toEqual({ words: 10, labels: 2 });
+    labels.hide('Nothing on web-01');
+    labels.hide('');
+    expect(labels.inWritten()).toEqual({ words: 13, labels: 3 });
+  });
+
   it('gives one label to a name that is of a host and of a user', () => {
     const labels = createLabels();
     labels.know('HOST', 'backup');
