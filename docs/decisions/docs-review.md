@@ -85,6 +85,10 @@ Severity: low. Found by using the dashboard with the data of the demo, and compa
 - `ip:` is the address where an event came from. Whoever looks for the address that a machine connected to finds nothing with it, and it is `destination.ip:`.
 - It did not say to send a test to a new destination, nor that an alert of Health can take an hour.
 
+## DOCS-R13 — "The whole Sigma correlation specification" was more than there is (2026-12-26, review)
+
+Severity: low. The README said it, and DETECTION said that Centinela implements it. The comparison with pySigma on the branch `review/second-engine` found two things of the specification that are not there, and both were tried again here, with its schema and its example. A correlation over another one has to group by fields that the inner one has too, and the example of `temporal_ordered` does not, so Ámbar lists it as unsupported (`correlation:group-by`). And `generate` is at the top of the rule in the schema: there Ámbar ignores it without a word, while DETECTION promises that nothing is half-evaluated in silence. Both documents say so now, and that a group tells `Admin` from `admin`. The notes of 0.3 have the same sentence, and are left as they were published.
+
 ## What was looked at and is as it says
 
 - **What anybody can count again.** 3,061 of 3,063 rules, 476 of 493 regression events, 11,914 of 11,932 test events and 94 of 94, by running each command. None of the generated reports changed.
@@ -109,6 +113,7 @@ In the code, found while reading the documents:
 - **The number of an exception can be lower than what it does** (DOCS-R06), and the page does not say so.
 - **Two things of Health raise no alert** (DOCS-R06). A connector that cannot read could have the monitor that a destination has. Alerts that the database does not take cannot raise one in the same database.
 - **Three helps in the command line are of before.** `capacity` says 150 MB a day for seven hosts, and it is about 70 since S19b; `ingest` names three of the ten sources that it takes; `ambar help` says four questions.
+- **`generate` at the top of a correlation is ignored in silence** (DOCS-R13). Reading it there too, or refusing the rule, are the ways out.
 - **An alert does not name the address that a machine connected to** (`detection/candidates.ts` takes the one where the event came from). In the demo's worst alert the only address is the machine's own, so the filter of Alerts, Risk, the case, its report and what an AI is told of it do not have the one of whoever controls it. The README says it under its known gaps until it is repaired.
 - **The Compose file of the root does not give the server `AI_URL`, `AI_MODEL` nor `AI_KEY`.** Whoever tries the summary with the Quick start writes them in `.env` and nothing happens. The one of the installation gives all.
 
