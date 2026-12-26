@@ -150,6 +150,24 @@ export async function revokeToken(
     : { ok: false, reason: 'not-found' };
 }
 
+/**
+ * Revokes those that were made for one host and that nobody ever used: their configuration was
+ * lost, or its host is not going to send. The others stay, whatever they were made for.
+ */
+export async function revokeUnused(
+  client: Queryable,
+  { label, host, revokedBy }: { label: string; host: string; revokedBy: string },
+): Promise<IngestToken[]> {
+  const { rows } = await client.query<TokenRow>(
+    `UPDATE ingest_tokens SET revoked_at = now(), revoked_by = $3
+      WHERE label = $1 AND allowed_hosts = ARRAY[$2]::text[]
+        AND last_used_at IS NULL AND revoked_at IS NULL
+      RETURNING ${TOKEN_COLUMNS}`,
+    [label, host, revokedBy],
+  );
+  return rows.map(tokenFromRow);
+}
+
 /** Who sent an ingest request, and what it may send. */
 export interface IngestCredential extends TokenScope {
   /** The stored token's id; null for the `INGEST_TOKEN` variable. */

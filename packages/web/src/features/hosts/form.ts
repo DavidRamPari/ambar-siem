@@ -62,6 +62,11 @@ export function isOffered(value: string): value is LimitOption {
 
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
 
+/** Whether an address is of the machine that uses it, so another one gets nowhere with it. */
+export function onlyHere(text: string): boolean {
+  return URL.canParse(text.trim()) && LOCAL_HOSTS.has(new URL(text.trim()).hostname);
+}
+
 /**
  * The server's rule for the address, checked here first so the mistake is explained in
  * the analyst's language: https, or plain http to this same machine; no user, password,

@@ -278,6 +278,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
       path: { name: 'web-01' },
       body: { silentAfterSeconds: 3600, note: 'the shop' },
     },
+    'DELETE /hosts/:name': { path: { name: 'web-99' } },
     'POST /connectors': {
       body: {
         kind: 'm365',

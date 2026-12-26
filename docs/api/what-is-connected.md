@@ -34,6 +34,18 @@ Body: [HostPatchBody](#hostpatchbody).
 
 Answers `200`: [HostSummary](#hostsummary).
 
+### `DELETE /api/hosts/{name}`
+
+Take out one that was added and never sent anything, with its keys.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+
+Answers `204`, with nothing in it.
+
 ### `GET /api/connectors`
 
 The connectors, which read from a service by themselves.
@@ -711,6 +723,7 @@ It is one of these:
 | `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` (4 at most) |  |
 | `channels` (optional) | list of `security`, `system`, `powershell`, `defender` or `sysmon` (5 at most) | For Windows: the channels to read. |
 | `serverUrl` | text (2,048 characters at most) | Where Fluent Bit sends: Ámbar's address as the host reaches it. |
+| `again` (optional) | `true` | The keys that were made for this host before and that it never used are not valid any more. |
 
 ### HostCreated
 

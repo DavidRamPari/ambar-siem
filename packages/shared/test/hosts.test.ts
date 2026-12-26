@@ -162,24 +162,39 @@ describe('system alerts', () => {
 });
 
 describe('Fluent Bit setup commands', () => {
-  it('use the paths the official packages install to, and well-known SIDs on Windows', () => {
+  it('leave the file where its service reads it, for administrators only, on Linux', () => {
     expect(fluentBitCommands('linux')).toEqual({
-      folder: 'sudo mkdir -p /var/lib/fluent-bit/centinela',
-      authority: 'sudo install -m 644 centinela-ca.crt /var/lib/fluent-bit/centinela/',
-      protect: 'sudo chown root:root fluent-bit.yaml && sudo chmod 600 fluent-bit.yaml',
-      check: 'sudo /opt/fluent-bit/bin/fluent-bit --dry-run -c fluent-bit.yaml',
-      run: 'sudo /opt/fluent-bit/bin/fluent-bit -c fluent-bit.yaml',
+      place: [
+        'sudo install -d -m 700 /var/lib/fluent-bit/ambar',
+        'sudo install -D -m 600 fluent-bit.yaml /etc/fluent-bit/fluent-bit.yaml && rm fluent-bit.yaml',
+      ].join('\n'),
+      authority: 'sudo install -m 644 ambar-ca.crt /var/lib/fluent-bit/ambar/',
+      check: 'sudo /opt/fluent-bit/bin/fluent-bit --dry-run -c /etc/fluent-bit/fluent-bit.yaml',
+      service: [
+        'sudo install -d /etc/systemd/system/fluent-bit.service.d',
+        String.raw`printf '[Service]\nExecStart=\nExecStart=/opt/fluent-bit/bin/fluent-bit -c /etc/fluent-bit/fluent-bit.yaml\n' | sudo tee /etc/systemd/system/fluent-bit.service.d/ambar.conf`,
+        'sudo systemctl daemon-reload',
+        'sudo systemctl enable fluent-bit',
+        'sudo systemctl restart fluent-bit',
+      ].join('\n'),
     });
-    const windows = fluentBitCommands('windows');
-    expect(windows.folder).toBe(
-      'New-Item -ItemType Directory -Force "C:\\ProgramData\\fluent-bit\\centinela"',
-    );
-    expect(windows.authority).toBe(
-      'Copy-Item centinela-ca.crt "C:\\ProgramData\\fluent-bit\\centinela"',
-    );
-    expect(windows.protect).toContain('*S-1-5-32-544:F *S-1-5-18:F');
-    expect(windows.check).toBe(
-      '& "C:\\Program Files\\fluent-bit\\bin\\fluent-bit.exe" --dry-run -c fluent-bit.yaml',
-    );
+  });
+
+  it('use well-known SIDs on Windows, where the names of the groups change with the language', () => {
+    expect(fluentBitCommands('windows')).toEqual({
+      place: [
+        String.raw`New-Item -ItemType Directory -Force "C:\ProgramData\fluent-bit\ambar"`,
+        String.raw`icacls "C:\ProgramData\fluent-bit" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`,
+        String.raw`Move-Item -Force fluent-bit.yaml "C:\ProgramData\fluent-bit\fluent-bit.yaml"`,
+        String.raw`icacls "C:\ProgramData\fluent-bit\fluent-bit.yaml" /reset`,
+      ].join('\n'),
+      authority: String.raw`Copy-Item ambar-ca.crt "C:\ProgramData\fluent-bit\ambar"`,
+      check: String.raw`& "C:\Program Files\fluent-bit\bin\fluent-bit.exe" --dry-run -c "C:\ProgramData\fluent-bit\fluent-bit.yaml"`,
+      service: [
+        'if (Get-Service fluent-bit -ErrorAction Ignore) { Stop-Service fluent-bit; sc.exe delete fluent-bit }',
+        String.raw`New-Service fluent-bit -StartupType Automatic -BinaryPathName '"C:\Program Files\fluent-bit\bin\fluent-bit.exe" -c "C:\ProgramData\fluent-bit\fluent-bit.yaml"'`,
+        'Start-Service fluent-bit',
+      ].join('\n'),
+    });
   });
 });

@@ -149,7 +149,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 ## When something is not as you expect
 
-**A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, the service of Fluent Bit in that machine says why in its own log: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
+**A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, **See the steps** shows again how to install it, with another key, and the service of Fluent Bit in that machine says in its own log what is wrong: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
 
 **It sends, and there are no alerts.** It may be that nothing happened. In **ATT&CK**, see whether the rules have something to look at from that machine: a Windows without Sysmon tells much less. Then [provoke one](#see-that-it-works).
 

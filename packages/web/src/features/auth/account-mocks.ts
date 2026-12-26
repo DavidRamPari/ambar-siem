@@ -113,6 +113,7 @@ export const MOCK_ROLE_OF: Readonly<Record<Exclude<Role, 'viewer'>, readonly str
     'POST /api/audit/accept',
     'POST /api/hosts',
     'PATCH /api/hosts/:name',
+    'DELETE /api/hosts/:name',
     'POST /api/connectors',
     'PATCH /api/connectors/:id',
     'DELETE /api/connectors/:id',

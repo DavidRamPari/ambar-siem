@@ -6,7 +6,6 @@
  */
 import {
   DEFAULT_SILENT_AFTER_SECONDS,
-  fluentBitCommands,
   hostCreateBodySchema,
   hostNameSchema,
   hostPatchBodySchema,
@@ -15,7 +14,7 @@ import {
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES, withMarkup } from '../../mocks/fixtures/build';
-import { addMockToken, audit, mockActor, mockSignedIn } from '../auth/mocks';
+import { addMockToken, audit, mockActor, mockSignedIn, revokeMockTokens } from '../auth/mocks';
 
 const MINUTE = 60_000;
 
@@ -130,14 +129,9 @@ export function mockOwnAuthority(own: HostCreated['authority']): void {
   authority = own;
 }
 
-function mockConfig(
-  created: Pick<HostCreated, 'host' | 'token' | 'secret'>,
-  system: 'linux' | 'windows',
-): string {
-  const commands = fluentBitCommands(system);
+function mockConfig(created: Pick<HostCreated, 'host' | 'token' | 'secret'>): string {
   return [
-    `# Fluent Bit configuration for ${created.host.name}, made by Centinela (mock).`,
-    `#    ${commands.protect}`,
+    `# What ${created.host.name} sends, and the key with which it does: only administrators should read it.`,
     'pipeline:',
     '  outputs:',
     ...created.token.sources.map((source) =>
@@ -180,11 +174,26 @@ export function createHostsHandlers() {
       return HttpResponse.json(found);
     }),
 
+    http.delete('/api/hosts/:name', ({ params }) => {
+      if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
+      const index = hosts.findIndex(({ name }) => name === params.name);
+      const [found] = hosts.slice(index, index + 1);
+      if (index === -1 || !found) return problem(404, 'Not Found', 'Host not found');
+      if (found.lastSeenAt !== null) {
+        return problem(409, 'Conflict', 'It has sent something, so it stays');
+      }
+      hosts.splice(index, 1);
+      revokeMockTokens(`host ${found.name}`.slice(0, 100));
+      audit({ actor: mockActor(), action: 'host.delete', target: found.name, details: {} });
+      return new HttpResponse(null, { status: 204 });
+    }),
+
     http.post('/api/hosts', async ({ request }) => {
       if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
       const body = hostCreateBodySchema.safeParse(await jsonBody(request));
       if (!body.success) return problem(400, 'Bad Request', 'Invalid body');
-      const { name, system, sources } = body.data;
+      const { name, system, sources, again } = body.data;
+      if (again) revokeMockTokens(`host ${name}`.slice(0, 100));
       let added = hosts.find((h) => h.name === name);
       if (!added) {
         added = host({ name, declared: true, status: 'waiting' });
@@ -205,7 +214,7 @@ export function createHostsHandlers() {
       const partial = { host: added, token, secret };
       const created: HostCreated = {
         ...partial,
-        config: { filename: 'fluent-bit.yaml', text: mockConfig(partial, system) },
+        config: { filename: 'fluent-bit.yaml', text: mockConfig(partial) },
         authority,
       };
       return HttpResponse.json(created, { status: 201 });

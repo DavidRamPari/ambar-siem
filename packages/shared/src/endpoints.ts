@@ -796,6 +796,12 @@ export const AREAS: readonly Area[] = [
         body: hostPatchBodySchema,
         answer: hostSummarySchema,
       },
+      'DELETE /hosts/:name': {
+        who: 'admin',
+        summary: 'Take out one that was added and never sent anything, with its keys',
+        path: hostNameParamsSchema,
+        status: 204,
+      },
       'GET /connectors': {
         who: 'viewer',
         summary: 'The connectors, which read from a service by themselves',

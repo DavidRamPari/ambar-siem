@@ -542,7 +542,8 @@
         "indicators_import": "File brought to a threat list",
         "indicators_delete": "Threat list deleted",
         "audit_accept": "Changes of the log noted",
-        "secret_change": "Secret of the server changed"
+        "secret_change": "Secret of the server changed",
+        "host_delete": "Host taken out"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
@@ -2903,7 +2904,7 @@
         "windows": "Windows"
       },
       "sources": "What to collect",
-      "sourcesHint": "The systemd journal carries what auth.log carries, and the events of Sysmon for Linux where it is installed. Choose one of the two: a host that sent both would have every sign-in stored and counted twice. A system that writes no /var/log/auth.log needs the journal.",
+      "sourcesHint": "Choose one of the two, the systemd journal or auth.log. Nearly any Linux of today has the journal, and it brings the same, with the events of Sysmon for Linux where it is installed. auth.log is for a machine without systemd. With both, every sign-in would be stored and counted twice.",
       "sourcesInvalid": "Choose at least one.",
       "channels": "Windows logs",
       "channelNames": {
@@ -2924,10 +2925,13 @@
       "steps": {
         "describe": "System, sources and name",
         "install": "Install and verify"
-      }
+      },
+      "recommended": "{{source}}, recommended",
+      "onlyHere": "With this address it only works when {{host}} is this same machine. From another one, use the name or the address with which Ámbar is reached, with https.",
+      "thisHost": "the host"
     },
     "ready": {
-      "title": "{{host}} is ready to send",
+      "title": "Now install it on {{host}}",
       "warning": "The configuration holds the host’s token, and Ámbar shows it only now: download it or copy it before you close this panel. You can revoke the token in Security.",
       "config": "Fluent Bit configuration for {{host}}",
       "download": "Download fluent-bit.yaml",
@@ -2936,20 +2940,20 @@
       "installLink": "Fluent Bit installation page",
       "verifyLinux": "Install it from the package repository for your distribution, and before trusting the repository check that its signing key has the fingerprint the page shows.",
       "verifyWindows": "Download the installer, then compare what Get-FileHash prints for it with the SHA256 the page lists for that file.",
-      "folder": "Create the folder where Fluent Bit keeps its place in each log and its buffer:",
-      "protect": "Save the file as fluent-bit.yaml and make it readable only by administrators:",
-      "check": "Check the file, then run Fluent Bit with it:",
-      "runLinux": "Run it as root, or point the service its package installs to this file.",
-      "runWindows": "Run it as an administrator or as a service: reading the Security log needs it.",
-      "arrive": "The host shows up in the list of hosts when its first events arrive.",
-      "arriveRefused": "If the table counts refused lines for it and no events, the machine uses another name in its logs. Add it again under that name, and revoke this token in Security.",
+      "check": "Check that Fluent Bit understands it:",
+      "arrive": "Waiting for its first events. This panel says so when they arrive.",
+      "arriveRefused": "Lines arrive and Ámbar refuses them: the machine uses another name in its logs. Add it again with that name and take this one out.",
       "scoped": "Token created for this host only.",
       "installTitle": "Install Fluent Bit from its official page",
       "installNote": "Ámbar never downloads or runs an installer for you.",
       "saveTitle": "Save the configuration",
       "authorityTitle": "Leave the certificate of this server there",
       "authorityText": "This installation signed it, and not an authority that machines know. Without it Fluent Bit does not trust the server and sends nothing.",
-      "downloadAuthority": "Download {{file}}"
+      "downloadAuthority": "Download {{file}}",
+      "place": "Leave it where only administrators can read it:",
+      "service": "Leave it on, also when the machine starts again:",
+      "copyCommands": "Copy the commands",
+      "arrived": "The events of {{host}} are arriving."
     },
     "eventsInDay": "{{value}} in 24 h",
     "find": "Find a host",
@@ -2958,6 +2962,16 @@
       "ok": "Sending",
       "silent": "Silent for longer than allowed",
       "waiting": "Waiting for their first event"
+    },
+    "again": {
+      "title": "Install {{host}}",
+      "description": "Another configuration is made, with another token. Those that were made for this host before and that it never used are not valid any more.",
+      "steps": "See the steps",
+      "stepsOf": "See the steps to install {{host}}",
+      "notYet": "It does not send anything yet",
+      "hint": "It does not send anything yet. It may not be installed, or the machine uses another name in its logs.",
+      "remove": "Take it out",
+      "removed": "{{host}} is not in the list any more"
     }
   },
   "connectors": {

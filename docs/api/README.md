@@ -177,6 +177,7 @@ Where events come from, and who is told.
 | [`GET /api/hosts`](what-is-connected.md#get-apihosts) | The hosts, with their last signal | whoever can look |
 | [`POST /api/hosts`](what-is-connected.md#post-apihosts) | Add a host: its token and the configuration of Fluent Bit | administrators |
 | [`PATCH /api/hosts/{name}`](what-is-connected.md#patch-apihostsname) | After how long without sending it raises an alert, and a note | administrators |
+| [`DELETE /api/hosts/{name}`](what-is-connected.md#delete-apihostsname) | Take out one that was added and never sent anything, with its keys | administrators |
 | [`GET /api/connectors`](what-is-connected.md#get-apiconnectors) | The connectors, which read from a service by themselves | whoever can look |
 | [`POST /api/connectors`](what-is-connected.md#post-apiconnectors) | Add a connector | administrators |
 | [`PATCH /api/connectors/{id}`](what-is-connected.md#patch-apiconnectorsid) | Change a connector, or turn it on or off | administrators |

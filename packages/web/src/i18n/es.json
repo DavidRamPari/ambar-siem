@@ -542,7 +542,8 @@
         "indicators_import": "Archivo cargado en una lista de amenazas",
         "indicators_delete": "Lista de amenazas eliminada",
         "audit_accept": "Cambios del registro anotados",
-        "secret_change": "Clave del servidor cambiada"
+        "secret_change": "Clave del servidor cambiada",
+        "host_delete": "Host quitado"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -2903,7 +2904,7 @@
         "windows": "Windows"
       },
       "sources": "Qué recolectar",
-      "sourcesHint": "El diario de systemd trae lo mismo que auth.log, y los eventos de Sysmon para Linux donde está instalado. Elige uno de los dos: un host que enviara ambos tendría cada inicio de sesión guardado y contado dos veces. Un sistema que no escribe /var/log/auth.log necesita el diario.",
+      "sourcesHint": "Elige uno de los dos, el diario de systemd o auth.log. El diario está en casi cualquier Linux de hoy y trae lo mismo, más los eventos de Sysmon para Linux donde está instalado. auth.log es para una máquina sin systemd. Con ambos, cada inicio de sesión quedaría guardado y contado dos veces.",
       "sourcesInvalid": "Elige al menos uno.",
       "channels": "Logs de Windows",
       "channelNames": {
@@ -2924,10 +2925,13 @@
       "steps": {
         "describe": "Sistema, fuentes y nombre",
         "install": "Instalar y comprobar"
-      }
+      },
+      "recommended": "{{source}}, recomendado",
+      "onlyHere": "Con esta dirección solo sirve si {{host}} es esta misma máquina. Desde otra, usa el nombre o la dirección con que se llega a Ámbar, con https.",
+      "thisHost": "el host"
     },
     "ready": {
-      "title": "{{host}} está listo para enviar",
+      "title": "Falta instalarlo en {{host}}",
       "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de cerrar este panel. Puedes revocar el token en Seguridad.",
       "config": "Configuración de Fluent Bit para {{host}}",
       "download": "Descargar fluent-bit.yaml",
@@ -2936,20 +2940,20 @@
       "installLink": "Página de instalación de Fluent Bit",
       "verifyLinux": "Instálalo desde el repositorio de paquetes de tu distribución y, antes de confiar en el repositorio, revisa que su llave de firma tenga la huella que muestra la página.",
       "verifyWindows": "Descarga el instalador y compara lo que imprime Get-FileHash con el SHA256 que la página indica para ese archivo.",
-      "folder": "Crea la carpeta donde Fluent Bit guarda su posición en cada log y su búfer:",
-      "protect": "Guarda el archivo como fluent-bit.yaml y deja que solo los administradores puedan leerlo:",
-      "check": "Revisa el archivo y luego ejecuta Fluent Bit con él:",
-      "runLinux": "Ejecútalo como root, o apunta a este archivo el servicio que instala su paquete.",
-      "runWindows": "Ejecútalo como administrador o como servicio: leer el registro de seguridad lo necesita.",
-      "arrive": "El host aparece en la lista de hosts cuando llegan sus primeros eventos.",
-      "arriveRefused": "Si la tabla cuenta líneas rechazadas y ningún evento, la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y revoca este token en Seguridad.",
+      "check": "Revisa que Fluent Bit lo entienda:",
+      "arrive": "Esperando sus primeros eventos. Este panel lo dice cuando lleguen.",
+      "arriveRefused": "Llegan líneas y Ámbar las rechaza: la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y quita esta.",
       "scoped": "Token creado solo para este host.",
       "installTitle": "Instala Fluent Bit desde su página oficial",
       "installNote": "Ámbar nunca descarga ni ejecuta un instalador por ti.",
       "saveTitle": "Guarda la configuración",
       "authorityTitle": "Deja ahí el certificado de este servidor",
       "authorityText": "Lo firmó esta instalación y no una autoridad que las máquinas conozcan. Sin él, Fluent Bit no confía en el servidor y no envía nada.",
-      "downloadAuthority": "Descargar {{file}}"
+      "downloadAuthority": "Descargar {{file}}",
+      "place": "Déjalo donde solo los administradores puedan leerlo:",
+      "service": "Déjalo encendido, también cuando la máquina se reinicie:",
+      "copyCommands": "Copiar los comandos",
+      "arrived": "Ya llegan los eventos de {{host}}."
     },
     "eventsInDay": "{{value}} en 24 h",
     "find": "Buscar un host",
@@ -2958,6 +2962,16 @@
       "ok": "Enviando",
       "silent": "Sin señal más de lo permitido",
       "waiting": "Esperando su primer evento"
+    },
+    "again": {
+      "title": "Instalar {{host}}",
+      "description": "Se hace otra configuración, con otro token. Los que se hicieron antes para este host y nunca usó dejan de servir.",
+      "steps": "Ver los pasos",
+      "stepsOf": "Ver los pasos para instalar {{host}}",
+      "notYet": "Todavía no envía nada",
+      "hint": "Todavía no envía nada. Puede faltar instalarlo, o la máquina usa otro nombre en sus logs.",
+      "remove": "Quitar",
+      "removed": "{{host}} ya no está en la lista"
     }
   },
   "connectors": {

@@ -19,6 +19,7 @@ import { MANY_ROWS } from '../../lib/find-rows';
 import { useFormat } from '../../lib/format';
 import { useParamUpdater } from '../../lib/search-params';
 import { Can } from '../auth/access';
+import { useCan } from '../auth/hooks';
 import { AddHostDrawer } from './AddHost';
 import { HostsTable } from './HostsTable';
 import { useHosts } from './hooks';
@@ -108,8 +109,12 @@ export default function HostsPage() {
     ].join(' ');
   // The first steps of the Overview come here to add one (S43).
   const [adding, setAdding] = useState(params.has('add'));
+  /** The one whose steps somebody wants to see again. */
+  const [again, setAgain] = useState<string>();
+  const admin = useCan('admin');
   const closeAdding = () => {
     setAdding(false);
+    setAgain(undefined);
     if (params.has('add')) setParams({}, { replace: true });
   };
 
@@ -161,15 +166,15 @@ export default function HostsPage() {
                 textOf={textOf}
                 label={t('hosts.find')}
               >
-                {(found) => <HostsTable hosts={found} />}
+                {(found) => <HostsTable hosts={found} onAgain={admin ? setAgain : undefined} />}
               </FindInList>
             </>
           )}
         </>
       )}
-      {adding ? (
+      {adding || again !== undefined ? (
         <Can role="admin">
-          <AddHostDrawer onClose={closeAdding} />
+          <AddHostDrawer again={again} onClose={closeAdding} />
         </Can>
       ) : null}
     </section>

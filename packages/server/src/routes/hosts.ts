@@ -9,6 +9,8 @@
  *   is declared, gets an ingest token scoped to that exact name and to those sources, and
  *   the answer carries the Fluent Bit configuration with the token's secret, shown once. With
  *   HTTPS_CA_FILE it carries that certificate too, without which Fluent Bit trusts nobody (S43).
+ *   With `again`, the tokens made for it before and never used are revoked (S54).
+ * - `DELETE /api/hosts/:name`: take out a host that was added and never sent anything (S54).
  *
  * Hosts are wall-clock state (when a machine last sent), so these routes read the clock;
  * detection never does.
@@ -24,11 +26,12 @@ import {
   type HostSummary,
 } from '@centinela/shared';
 import { Router } from 'express';
+import type { PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
 import { authOf, originOf } from '../auth/guard.js';
-import { MAX_ACTIVE_TOKENS, createToken } from '../auth/ingest-tokens.js';
+import { MAX_ACTIVE_TOKENS, createToken, revokeUnused } from '../auth/ingest-tokens.js';
 import { allow } from '../auth/roles.js';
-import { declareHost, getHost, listHosts, updateHost } from '../db/hosts.js';
+import { declareHost, forgetHost, getHost, listHosts, updateHost } from '../db/hosts.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
@@ -40,6 +43,12 @@ import {
   parseServerUrl,
   type ServerTarget,
 } from '../shippers/fluent-bit.js';
+
+/** Who did something, for the audit log. */
+interface Who {
+  actor: string;
+  origin: ReturnType<typeof originOf>;
+}
 
 /** The label of a host's token: the host's name, cut to the label's maximum length. */
 export function hostTokenLabel(name: string): string {
@@ -118,6 +127,42 @@ export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: App
     res.json(host);
   });
 
+  /** The keys that were made for a host and that it never used, with their rows in the audit log. */
+  async function revokeKeysOf(client: PoolClient, name: string, by: Who): Promise<void> {
+    const label = hostTokenLabel(name);
+    for (const host of hostTokenScope(name)) {
+      for (const { id, prefix } of await revokeUnused(client, {
+        label,
+        host,
+        revokedBy: by.actor,
+      })) {
+        await recordAudit(client, {
+          ...by,
+          action: 'token.revoke',
+          target: id,
+          details: { label, prefix },
+        });
+      }
+    }
+  }
+
+  router.delete('/hosts/:name', allow('admin'), async (req, res) => {
+    const { name } = validate(hostNameParamsSchema, req.params, 'path');
+    const by = { actor: authOf(res).session.account.username, origin: originOf(req, res) };
+    await withTransaction(pool, async (client) => {
+      if (!(await forgetHost(client, name))) {
+        if ((await getHost(client, name, new Date())) === undefined) {
+          throw new HttpError(404, 'Host not found');
+        }
+        // What a machine sent stays with it, so that it is known who it was.
+        throw new HttpError(409, 'It has sent something, so it stays');
+      }
+      await recordAudit(client, { ...by, action: 'host.delete', target: name });
+      await revokeKeysOf(client, name, by);
+    });
+    res.status(204).end();
+  });
+
   router.post('/hosts', allow('admin'), async (req, res) => {
     const body = validate(hostCreateBodySchema, req.body, 'body');
     // Checked before anything is stored, so a bad address leaves no token behind.
@@ -128,6 +173,7 @@ export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: App
     const result = await withTransaction(pool, async (client) => {
       const label = hostTokenLabel(body.name);
       const hosts = hostTokenScope(body.name);
+      if (body.again === true) await revokeKeysOf(client, body.name, { actor, origin });
       const created = await createToken(client, {
         label,
         createdBy: actor,

@@ -136,6 +136,8 @@ export const hostCreateBodySchema = z
     channels: z.array(windowsChannelSchema).max(WINDOWS_CHANNELS.length).optional(),
     /** Where Fluent Bit sends: Centinela's address as the host reaches it. */
     serverUrl: z.string().min(1).max(2048),
+    /** The keys that were made for this host before and that it never used are not valid any more. */
+    again: z.literal(true).optional(),
   })
   .strict()
   .superRefine((body, ctx) => {
@@ -171,8 +173,14 @@ export const FLUENT_BIT_INSTALL_URL =
 
 /** Where Fluent Bit keeps its place in each log and its buffer, per system. */
 export const FLUENT_BIT_STATE_DIR: Readonly<Record<ShipperSystem, string>> = {
-  linux: '/var/lib/fluent-bit/centinela',
-  windows: 'C:\\ProgramData\\fluent-bit\\centinela',
+  linux: '/var/lib/fluent-bit/ambar',
+  windows: 'C:\\ProgramData\\fluent-bit\\ambar',
+};
+
+/** Where its configuration stays, and its service reads it (S54). */
+export const FLUENT_BIT_FILE: Readonly<Record<ShipperSystem, string>> = {
+  linux: '/etc/fluent-bit/fluent-bit.yaml',
+  windows: 'C:\\ProgramData\\fluent-bit\\fluent-bit.yaml',
 };
 
 /**
@@ -180,51 +188,74 @@ export const FLUENT_BIT_STATE_DIR: Readonly<Record<ShipperSystem, string>> = {
  * leaves out the entries this program wrote, its own messages (S14b-R01).
  */
 export const FLUENT_BIT_LINUX_PROGRAM = '/opt/fluent-bit/bin/fluent-bit';
-
-/** Where the official packages install Fluent Bit (it is not on the PATH). */
-const FLUENT_BIT_BINARY: Readonly<Record<ShipperSystem, string>> = {
-  linux: FLUENT_BIT_LINUX_PROGRAM,
-  windows: '& "C:\\Program Files\\fluent-bit\\bin\\fluent-bit.exe"',
-};
+/** Where its installer for Windows leaves it. Neither of the two is on the PATH. */
+const FLUENT_BIT_WINDOWS_PROGRAM = 'C:\\Program Files\\fluent-bit\\bin\\fluent-bit.exe';
 
 /**
  * The certificate of an authority that no machine knows by itself (S43), as the file that goes
  * with the configuration. Fluent Bit reads it in `FLUENT_BIT_STATE_DIR`: only it trusts that
  * authority, and not the whole machine.
  */
-export const AUTHORITY_FILE = 'centinela-ca.crt';
+export const AUTHORITY_FILE = 'ambar-ca.crt';
 
-/**
- * The commands that set a configuration up on a host, shown in the file's own comments
- * and on the add-host screen, so both say the same thing. Windows commands are for
- * PowerShell run as an administrator.
- */
-export function fluentBitCommands(system: ShipperSystem): {
-  folder: string;
+export interface FluentBitCommands {
+  /** The file goes to its place, and only administrators read it and what waits to be sent. */
+  place: string;
   /** For a server whose certificate has an authority of its own. */
   authority: string;
-  protect: string;
   check: string;
-  run: string;
-} {
+  /** It runs now, and each time that the machine starts (S54). */
+  service: string;
+}
+
+/**
+ * The commands that set a configuration up on a host, which the add-host screen shows. They begin
+ * in the folder where the files were downloaded. Windows commands are for PowerShell run as an
+ * administrator.
+ */
+export function fluentBitCommands(system: ShipperSystem): FluentBitCommands {
   const dir = FLUENT_BIT_STATE_DIR[system];
-  const binary = FLUENT_BIT_BINARY[system];
-  return system === 'windows'
-    ? {
-        folder: `New-Item -ItemType Directory -Force "${dir}"`,
-        authority: `Copy-Item ${AUTHORITY_FILE} "${dir}"`,
-        // Well-known SIDs (Administrators, SYSTEM): group names change with the language.
-        protect: 'icacls fluent-bit.yaml /inheritance:r /grant:r *S-1-5-32-544:F *S-1-5-18:F',
-        check: `${binary} --dry-run -c fluent-bit.yaml`,
-        run: `${binary} -c fluent-bit.yaml`,
-      }
-    : {
-        folder: `sudo mkdir -p ${dir}`,
-        authority: `sudo install -m 644 ${AUTHORITY_FILE} ${dir}/`,
-        protect: 'sudo chown root:root fluent-bit.yaml && sudo chmod 600 fluent-bit.yaml',
-        check: `sudo ${binary} --dry-run -c fluent-bit.yaml`,
-        run: `sudo ${binary} -c fluent-bit.yaml`,
-      };
+  const file = FLUENT_BIT_FILE[system];
+  if (system === 'linux') {
+    const unit = '/etc/systemd/system/fluent-bit.service.d';
+    const run = `${FLUENT_BIT_LINUX_PROGRAM} -c ${file}`;
+    return {
+      place: [
+        `sudo install -d -m 700 ${dir}`,
+        `sudo install -D -m 600 fluent-bit.yaml ${file} && rm fluent-bit.yaml`,
+      ].join('\n'),
+      authority: `sudo install -m 644 ${AUTHORITY_FILE} ${dir}/`,
+      check: `sudo ${FLUENT_BIT_LINUX_PROGRAM} --dry-run -c ${file}`,
+      // The service of the package reads another file, so it is told to read this one.
+      service: [
+        `sudo install -d ${unit}`,
+        `printf '[Service]\\nExecStart=\\nExecStart=${run}\\n' | sudo tee ${unit}/ambar.conf`,
+        'sudo systemctl daemon-reload',
+        'sudo systemctl enable fluent-bit',
+        'sudo systemctl restart fluent-bit',
+      ].join('\n'),
+    };
+  }
+  const folder = file.slice(0, file.lastIndexOf('\\'));
+  // Well-known SIDs (Administrators, SYSTEM): group names change with the language.
+  const only = ['*S-1-5-32-544', '*S-1-5-18'].map((sid) => `"${sid}:(OI)(CI)F"`);
+  return {
+    place: [
+      `New-Item -ItemType Directory -Force "${dir}"`,
+      `icacls "${folder}" /inheritance:r /grant:r ${only.join(' ')}`,
+      `Move-Item -Force fluent-bit.yaml "${file}"`,
+      // A file that is moved keeps who could read it, until it is told to do as its folder.
+      `icacls "${file}" /reset`,
+    ].join('\n'),
+    authority: `Copy-Item ${AUTHORITY_FILE} "${dir}"`,
+    check: `& "${FLUENT_BIT_WINDOWS_PROGRAM}" --dry-run -c "${file}"`,
+    service: [
+      // One of its installers makes a service that reads another file.
+      'if (Get-Service fluent-bit -ErrorAction Ignore) { Stop-Service fluent-bit; sc.exe delete fluent-bit }',
+      `New-Service fluent-bit -StartupType Automatic -BinaryPathName '"${FLUENT_BIT_WINDOWS_PROGRAM}" -c "${file}"'`,
+      'Start-Service fluent-bit',
+    ].join('\n'),
+  };
 }
 
 export const shipperConfigSchema = z.object({
