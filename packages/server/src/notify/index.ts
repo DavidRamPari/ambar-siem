@@ -47,6 +47,7 @@ import {
   nextMessage,
   noteFailure,
   noteSent,
+  noteTest,
   noteSummary,
   readWaiting,
   takeWaiting,
@@ -309,11 +310,8 @@ export function createNotifier(options: NotifierOptions): Notifier {
         createdAt: at,
       } as const;
       const failure = await send(destination, { ...message, short: false });
-      if (failure === null) {
-        // It works now: what waits for the next attempt does not have to.
-        await holdUntil(pool, destination.shown.id, null);
-        return { ok: true, error: null };
-      }
+      await noteTest(pool, destination.shown.id, failure, at);
+      if (failure === null) return { ok: true, error: null };
       const { code, status } = failure;
       return { ok: false, error: { code, status, at: at.toISOString() } };
     },

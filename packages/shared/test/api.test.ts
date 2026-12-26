@@ -215,7 +215,7 @@ const cases: SchemaCase[] = [
     valid: { status: 'closed', resolution: 'false_positive', note: 'Backup job' },
     invalid: [
       { status: 'closed' },
-      { status: 'acknowledged', resolution: 'benign' },
+      { status: 'new', resolution: 'benign' },
       { status: 'new', extra: true },
       { status: 'new', note: 'x'.repeat(4001) },
     ],

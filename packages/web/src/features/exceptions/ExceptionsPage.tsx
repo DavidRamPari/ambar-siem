@@ -3,7 +3,7 @@
  * where the next one comes from. Those that ended are kept below, for whoever asks why
  * something was not said.
  */
-import { NOISE_DAYS } from '@centinela/shared';
+import { NOISE_DAYS, type NoiseRule } from '@centinela/shared';
 import { CalendarDays, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +22,7 @@ import { NoiseTable } from './NoiseTable';
 export default function ExceptionsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('pages.exceptions.title'));
-  const [adding, setAdding] = useState<{ id: string; title: string } | null>(null);
+  const [adding, setAdding] = useState<NoiseRule | null>(null);
   return (
     <section>
       <PageHeader
@@ -34,12 +34,14 @@ export default function ExceptionsPage() {
         <NoisePanel onAdd={setAdding} />
         <Past />
       </div>
-      {adding ? <NewExceptionDrawer rule={adding} onClose={() => setAdding(null)} /> : null}
+      {adding ? (
+        <NewExceptionDrawer rule={adding} often={adding.often} onClose={() => setAdding(null)} />
+      ) : null}
     </section>
   );
 }
 
-function NoisePanel({ onAdd }: { onAdd: (rule: { id: string; title: string }) => void }) {
+function NoisePanel({ onAdd }: { onAdd: (rule: NoiseRule) => void }) {
   const { t } = useTranslation();
   const [days, setDays] = useState<string>('30');
   const noise = useNoise(Number(days));

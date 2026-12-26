@@ -1,8 +1,10 @@
 /** Alert list filters, read from and written to the URL (ARCHITECTURE §11). */
 import {
+  ALERT_ORDERS,
   ALERT_STATUSES,
   LEVELS,
   techniqueIdSchema,
+  type AlertOrder,
   type AlertStatus,
   type Level,
 } from '@centinela/shared';
@@ -18,6 +20,7 @@ export interface AlertFilters {
   level: Level[];
   text: Partial<Record<AlertTextFilter, string>>;
   range: TimeRange;
+  sort: AlertOrder;
 }
 
 export function readAlertFilters(params: URLSearchParams): AlertFilters {
@@ -37,15 +40,23 @@ export function readAlertFilters(params: URLSearchParams): AlertFilters {
     level: readListParam(params, 'level', LEVELS),
     text,
     range: readTimeRange(params),
+    sort: ALERT_ORDERS.find((order) => order === params.get('sort')) ?? 'recent',
   };
 }
 
+/** What the list is narrowed by, but for its period. */
+export const alertConditions = ({ status, level, text }: AlertFilters): QueryParams => ({
+  status,
+  level,
+  ...text,
+});
+
 export function alertQueryParams(filters: AlertFilters, now = Date.now()): QueryParams {
   return {
-    status: filters.status,
-    level: filters.level,
-    ...filters.text,
+    ...alertConditions(filters),
     ...rangeQuery(filters.range, now),
+    // The usual order is not said, so the address of the list stays short.
+    ...(filters.sort === 'recent' ? {} : { sort: filters.sort }),
     limit: 50,
   };
 }

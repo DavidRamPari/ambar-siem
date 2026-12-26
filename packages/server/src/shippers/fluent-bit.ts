@@ -24,11 +24,9 @@
  */
 import {
   AUTHORITY_FILE,
-  FLUENT_BIT_INSTALL_URL,
   FLUENT_BIT_LINUX_PROGRAM,
   FLUENT_BIT_STATE_DIR,
   SHIPPER_SOURCES,
-  fluentBitCommands,
   sameEventsMessage,
   sourcesWithSameEvents,
   type ShipperConfig,
@@ -173,29 +171,11 @@ const BUFFER_LIMIT = '500M';
 const joinPath = (system: ShipperSystem, file: string) =>
   `${FLUENT_BIT_STATE_DIR[system]}${system === 'windows' ? '\\' : '/'}${file}`;
 
-/** The steps at the top of the file. Every value in them is fixed or already checked. */
-function header(system: ShipperSystem, host: string, ownAuthority: boolean): string[] {
-  const commands = fluentBitCommands(system);
-  return [
-    `# Fluent Bit configuration for ${host}, made by Centinela.`,
-    `# It holds the host's ingest token: keep it readable only by administrators:`,
-    `#    ${commands.protect}`,
-    `# 1. Install Fluent Bit from its official page and verify the download as it says:`,
-    `#    ${FLUENT_BIT_INSTALL_URL}`,
-    `# 2. Create the folder where it keeps its place and its buffer:`,
-    `#    ${commands.folder}`,
-    ...(ownAuthority
-      ? [
-          `#    and leave in it ${AUTHORITY_FILE}, with which it knows the certificate of the server:`,
-          `#    ${commands.authority}`,
-        ]
-      : []),
-    `# 3. Check this file: ${commands.check}`,
-    system === 'windows'
-      ? `# 4. Run it with -c fluent-bit.yaml as an administrator or as a service: the Security log needs it.`
-      : `# 4. Run it with -c fluent-bit.yaml as root, or point its service to this file.`,
-  ];
-}
+/** What the file is, for whoever finds it on the host. The steps are in the dashboard (S54). */
+const header = (host: string): string[] => [
+  `# What ${host} sends, and the key with which it does: only administrators should read it.`,
+  `# How to install it is in Hosts, in the dashboard, until its first events arrive.`,
+];
 
 function checkOptions(options: FluentBitOptions): ServerTarget {
   if (!HOST_NAME.test(options.host)) {
@@ -247,7 +227,7 @@ function output(target: ServerTarget, options: FluentBitOptions, source: SourceT
   const uri = `${target.prefix}/api/ingest?source=${source}&host=${options.host}&ack=stored`;
   return [
     `    - name: http`,
-    `      match: ${q(`centinela.${source}`)}`,
+    `      match: ${q(`ambar.${source}`)}`,
     `      host: ${q(target.host)}`,
     `      port: ${target.port}`,
     `      uri: ${q(uri)}`,
@@ -277,7 +257,7 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
   const state = FLUENT_BIT_STATE_DIR[options.system];
   const sources = [...new Set(options.sources)].sort();
   const lines: string[] = [
-    ...header(options.system, options.host, target.tls && options.ownAuthority === true),
+    ...header(options.host),
     `service:`,
     `  flush: 5`,
     `  log_level: info`,
@@ -291,9 +271,15 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       .map((channel) => WINDOWS_CHANNEL_NAMES[channel]);
     lines.push(
       `    - name: winevtlog`,
-      `      tag: ${q('centinela.windows_event')}`,
+      `      tag: ${q('ambar.windows_event')}`,
       `      channels: ${q(channels.join(','))}`,
-      `      interval_sec: 1`,
+      // As it comes, it reads some fifty events of Sysmon in a second, and a burst that is longer is
+      // not left for later: a patch of Windows wrote 830 a second for a minute and 50,250 were
+      // lost (docs/releases/0.2.0.md). Four times a second with the most that it takes at once,
+      // which it only reads in bytes, is some seven hundred (S54).
+      `      interval_sec: 0`,
+      `      interval_nsec: 250000000`,
+      `      read_limit_per_cycle: 1843200`,
       `      db: ${q(`${state}\\winevtlog.sqlite`)}`,
       `      event_data_as_map: on`,
       `      string_inserts: off`,
@@ -309,7 +295,7 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       if (input.source === 'journald') {
         lines.push(
           `    - name: systemd`,
-          `      tag: ${q('centinela.journald')}`,
+          `      tag: ${q('ambar.journald')}`,
           `      db: ${q(`${state}/journald.db`)}`,
           // From now on: without it the first start sends the whole journal the host keeps.
           `      read_from_tail: on`,
@@ -322,10 +308,13 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       }
       lines.push(
         `    - name: tail`,
-        `      tag: ${q(`centinela.${input.source}`)}`,
+        `      tag: ${q(`ambar.${input.source}`)}`,
         `      path: ${q(input.paths.join(','))}`,
         `      key: message`,
         `      db: ${q(`${state}/${input.source}.db`)}`,
+        // Whoever sends a request decides how long its line is, and nginx writes one of 95 KB. A
+        // longer line than the buffer is skipped, and that request would not be there (S54).
+        `      buffer_max_size: 256k`,
         `      skip_long_lines: on`,
         `      storage.type: filesystem`,
       );
@@ -335,7 +324,7 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
     lines.push(
       `  filters:`,
       `    - name: grep`,
-      `      match: ${q('centinela.journald')}`,
+      `      match: ${q('ambar.journald')}`,
       `      exclude: ${q(JOURNAL_OWN_ENTRIES)}`,
     );
   }

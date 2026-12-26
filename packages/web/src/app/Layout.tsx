@@ -14,6 +14,7 @@ import { inShort } from '../features/health/says';
 import { useFreshAlerts } from '../features/live/live-context';
 import { LiveUpdates } from '../features/live/LiveUpdates';
 import { usePhone } from '../lib/media';
+import { TO_SEARCH } from '../lib/to-search';
 import { BOTTOM_ITEMS, MORE_ICON, useNewAlertCount, type NavItem } from './nav-items';
 import { CountPill, RailFoot, RailNav } from './navigation';
 
@@ -58,6 +59,7 @@ function Shell() {
         </Link>
         <Link
           to="/events"
+          state={TO_SEARCH}
           className="grid size-10 place-items-center rounded-control text-muted transition-colors duration-100 hover:bg-hover hover:text-fg"
         >
           <Search aria-hidden="true" strokeWidth={1.8} className="size-5" />
@@ -67,14 +69,16 @@ function Shell() {
 
       {/* The wrapper runs the full page height, so the side bar's edge line does too. */}
       <div className="hidden lg:block lg:border-r lg:border-line print:hidden">
-        <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto bg-bg">
-          <div className="px-5 pt-[22px] pb-5">
+        {/* In a window that is short only the links scroll: how Ámbar is, the preferences and the
+            way out are always in sight (S54). */}
+        <aside className="sticky top-0 flex h-screen flex-col bg-bg">
+          <div className="px-5 pt-[22px] pb-5 [@media(max-height:800px)]:pt-3.5 [@media(max-height:800px)]:pb-3">
             <Link to="/" className="inline-block rounded-control">
               <Lockup size="rail" lit={lit} />
             </Link>
           </div>
           <RailNav newAlerts={newAlerts} />
-          <RailFoot className="mt-auto border-t border-line px-5 pt-3 pb-4" />
+          <RailFoot className="mt-auto border-t border-line px-5 pt-3 pb-4 [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2" />
         </aside>
       </div>
 

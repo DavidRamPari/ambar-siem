@@ -9,7 +9,7 @@ import {
   DEFAULT_TENANT_ID,
   LEVELS,
   levelSchema,
-  resolutionSchema,
+  caseResolutionSchema,
   utcTimestampSchema,
   weekSchema,
   type Level,
@@ -51,7 +51,7 @@ const caseChangeSchema = z.object({
   by: z.string(),
   /** Who has it now, for `owner`; null when nobody does. */
   to: z.string().nullable(),
-  resolution: resolutionSchema.nullable(),
+  resolution: caseResolutionSchema.nullable(),
   /** The action that somebody asked for (S36). What it is for stays in Ámbar. */
   action: z.string().nullable().default(null),
 });

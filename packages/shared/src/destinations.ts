@@ -338,7 +338,9 @@ const shown = {
   /** What is still to be told, also what waits for the working hours. */
   waiting: z.int().nonnegative(),
   lastSentAt: utcTimestampSchema.nullable(),
-  /** Since when nothing goes out, and why; null when the last message did. */
+  /** Whether it took a message or a test since somebody wrote where it is and how to get in (S54). */
+  proven: z.boolean(),
+  /** Since when nothing goes out, and why; null when the last message or test did. */
   failingSince: utcTimestampSchema.nullable(),
   error: deliveryErrorSchema.nullable(),
   /** When it is tried again. */

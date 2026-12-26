@@ -310,10 +310,15 @@ describe('reports API', () => {
         host: 'web-01',
         raisedAt: '2026-12-10T16:00:00Z',
       });
-      await raise({ rule: RULES.removed, raisedAt: '2026-12-14T04:59:59Z' });
+      const attack = await raise({ rule: RULES.removed, raisedAt: '2026-12-14T04:59:59Z' });
       await raise({ raisedAt: '2026-12-14T05:00:00Z' });
       await close([monday.id], 'true_positive');
       await close([noise.id], 'false_positive');
+      // Somebody works on it still, and knows what it is already (S54).
+      await request(app)
+        .patch(`/api/alerts/${attack.id}`)
+        .send({ status: 'acknowledged', resolution: 'true_positive' })
+        .expect(200);
 
       const report = await week(ASKED);
       expect(report).toMatchObject({
@@ -335,9 +340,9 @@ describe('reports API', () => {
         { day: '2026-12-13', byLevel: { ...none, critical: 1 } },
       ]);
       expect(report.alerts.outcome).toEqual({
-        open: 2,
+        open: 1,
         openSevere: 1,
-        truePositive: 1,
+        truePositive: 2,
         falsePositive: 1,
         benign: 0,
       });

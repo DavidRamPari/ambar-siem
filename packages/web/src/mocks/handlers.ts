@@ -5,10 +5,12 @@
  */
 import {
   alertBulkBodySchema,
+  alertHistogramQuerySchema,
   alertPatchBodySchema,
   alertsQuerySchema,
   attackQuerySchema,
   ingestQuerySchema,
+  inShortQuerySchema,
   playbookQuerySchema,
   ruleIdParamsSchema,
   rulePatchBodySchema,
@@ -17,6 +19,7 @@ import {
   uuidParamsSchema,
   type HealthResponse,
   type IngestSummary,
+  type InShortResponse,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
@@ -44,9 +47,17 @@ import { createReportsHandlers } from '../features/reports/mocks';
 import { createResponseHandlers, resetActionsMock } from '../features/response/mocks';
 import { createThreatsHandlers, resetThreatsMock } from '../features/threats/mocks';
 import { mockPlaybook } from '../features/alerts/playbook/mock';
+import { withStatus } from '../api/optimistic';
 import { createMockDb, type MockDb } from './fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from './respond';
-import { alertDetail, attackMatrix, listAlerts, listRules, overviewStats } from './queries';
+import {
+  alertDetail,
+  alertHistogram,
+  attackMatrix,
+  listAlerts,
+  listRules,
+  overviewStats,
+} from './queries';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -128,6 +139,13 @@ export function createHandlers(getDb: () => MockDb) {
       return HttpResponse.json(listAlerts(getDb(), query.data));
     }),
 
+    // Before the one of an id.
+    http.get('/api/alerts/histogram', ({ request }) => {
+      const query = alertHistogramQuerySchema.safeParse(queryObject(request));
+      if (!query.success) return validationProblem(query.error);
+      return HttpResponse.json(alertHistogram(getDb(), query.data));
+    }),
+
     http.post('/api/alerts/bulk', async ({ request }) => {
       const body = alertBulkBodySchema.safeParse(await jsonBody(request));
       if (!body.success) return validationProblem(body.error);
@@ -135,9 +153,7 @@ export function createHandlers(getDb: () => MockDb) {
       let updated = 0;
       for (const alert of getDb().alerts) {
         if (!body.data.ids.includes(alert.id)) continue;
-        alert.status = body.data.status;
-        alert.resolution = body.data.resolution ?? null;
-        alert.updatedAt = now;
+        Object.assign(alert, withStatus(alert, body.data), { updatedAt: now });
         updated += 1;
       }
       return HttpResponse.json({ updated });
@@ -157,10 +173,8 @@ export function createHandlers(getDb: () => MockDb) {
       if (!body.success) return validationProblem(body.error);
       const alert = getDb().alerts.find((a) => a.id === parsed.data.id);
       if (!alert) return problem(404, 'Not Found', 'No such alert.');
-      alert.status = body.data.status;
-      alert.resolution = body.data.resolution ?? null;
+      Object.assign(alert, withStatus(alert, body.data), { updatedAt: new Date().toISOString() });
       if (body.data.note !== undefined) alert.note = body.data.note;
-      alert.updatedAt = new Date().toISOString();
       return HttpResponse.json(alert);
     }),
 
@@ -195,6 +209,18 @@ export function createHandlers(getDb: () => MockDb) {
       return playbook
         ? HttpResponse.json(playbook)
         : problem(404, 'Not Found', 'No playbook for this rule');
+    }),
+
+    http.get('/api/playbooks/in-short', ({ request }) => {
+      const query = inShortQuerySchema.safeParse(queryObject(request));
+      if (!query.success) return validationProblem(query.error);
+      const items = query.data.rules.flatMap((ruleId) => {
+        const rule = getDb().rules.find(({ id }) => id === ruleId);
+        const playbook = rule && mockPlaybook(rule, query.data.lang);
+        // Its first sentence, as the server gives it. The titles of the mock have no full stop.
+        return playbook ? [{ ruleId, text: `${playbook.playbook.summary.split('. ')[0]}.` }] : [];
+      });
+      return HttpResponse.json({ items } satisfies InShortResponse);
     }),
 
     http.patch('/api/rules/:id', async ({ params, request }) => {

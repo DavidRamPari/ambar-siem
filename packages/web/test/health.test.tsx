@@ -15,6 +15,7 @@ import {
   losesSomething,
 } from '../src/features/health/says';
 import { mockDisk, mockNoCopies, mockProblems, mockStatus } from '../src/features/health/mocks';
+import { mockDestinations } from '../src/features/notifications/mocks';
 import { createI18n, type Language } from '../src/i18n';
 import { createFormatters } from '../src/lib/format';
 import { HOSTILE, withMarkup } from '../src/mocks/fixtures/build';
@@ -255,12 +256,31 @@ describe('the rest of the dashboard', () => {
 
   it('says the first thing that is wrong, and how many more there are', async () => {
     renderApp({ language: 'en' });
-    // What the other pages of the mock show: a silent host, a connector and a destination.
+    // What the other pages of the mock show: a silent host and a connector.
     expect(
-      await within(foot()).findByRole('link', { name: '1 host without data and 2 more' }),
+      await within(foot()).findByRole('link', { name: '1 host without data and 1 more' }),
     ).toHaveAttribute('href', '/health');
     // None of it loses anything, so it does not come before the alerts.
     await screen.findByRole('region', { name: 'Needs your attention' });
+    expect(screen.queryByRole('link', { name: 'See what it is' })).toBeNull();
+  });
+
+  it('says above the alerts that nobody is told of them (S54)', async () => {
+    // A password that is not taken does not pass by itself, as a service that is busy does.
+    const failing = mockDestinations().find(({ failingSince }) => failingSince !== null);
+    if (!failing?.error) throw new Error('the mock has no such destination');
+    failing.error = { ...failing.error, code: 'not_allowed', status: 535 };
+    renderApp({ language: 'en' });
+    await screen.findByRole('region', { name: 'Needs your attention' });
+    const link = await screen.findByRole('link', { name: 'See what it is' });
+    expect(link.closest('[role=alert]')).toHaveTextContent(/^Notifications do not go outSee/);
+  });
+
+  it('says nothing above the alerts of what loses nothing', async () => {
+    mockProblems(ALL.filter((problem) => !losesSomething(problem)));
+    renderApp({ language: 'en' });
+    await screen.findByRole('region', { name: 'Needs your attention' });
+    await within(foot()).findByRole('link', { name: /more$/ });
     expect(screen.queryByRole('link', { name: 'See what it is' })).toBeNull();
   });
 
@@ -268,7 +288,7 @@ describe('the rest of the dashboard', () => {
     mockProblems(ALL);
     renderApp({ language: 'en' });
     const link = await screen.findByRole('link', { name: 'See what it is' });
-    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 6 more');
+    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 7 more');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
   });
@@ -280,7 +300,7 @@ describe('the rest of the dashboard', () => {
       const bar = screen.getByRole('navigation', { name: 'Bottom navigation' });
       await waitFor(() =>
         expect(within(bar).getByRole('link', { name: /More/ })).toHaveAccessibleName(
-          'More, 1 host without data and 2 more',
+          'More, 1 host without data and 1 more',
         ),
       );
     } finally {
@@ -369,6 +389,7 @@ describe('in words', () => {
       'token_spent',
       'ingest_busy',
       'lines_unread',
+      'notices_stuck',
     ]);
   });
 });

@@ -109,26 +109,28 @@ export function createExceptionsRouter({
   });
 
   router.post('/exceptions/reach', allow('analyst'), async (req, res) => {
-    const { ruleId, conditions } = validate(exceptionReachBodySchema, req.body, 'body');
+    const { ruleId, ...asked } = validate(exceptionReachBodySchema, req.body, 'body');
     await rules.ready();
-    const body = { ruleId: checkScope(ruleId, conditions), conditions };
+    const body = { ...asked, ruleId: checkScope(ruleId, asked.conditions) };
     const since = daysAfter(new Date(), -EXCEPTION_REACH_DAYS);
-    const { alerts, looked, covered, open } = await exceptionReach(pool, body, since, (id) =>
+    const { openIds: _, ...reach } = await exceptionReach(pool, body, since, (id) =>
       rules.groupBy(id),
     );
-    const response: ExceptionReach = { alerts, looked, covered, open };
+    const response: ExceptionReach = reach;
     res.json(response);
   });
 
   router.post('/exceptions', allow('analyst'), async (req, res) => {
     const body = validate(exceptionBodySchema, req.body, 'body');
     await rules.ready();
-    const { conditions, reason, days, closeOpen } = body;
+    const { conditions, reason, days, closeOpen, alertId } = body;
     const ruleId = checkScope(body.ruleId, conditions);
     const now = new Date();
     const since = daysAfter(now, -EXCEPTION_REACH_DAYS);
     const { openIds } = closeOpen
-      ? await exceptionReach(pool, { ruleId, conditions }, since, (id) => rules.groupBy(id))
+      ? await exceptionReach(pool, { ruleId, conditions, alertId }, since, (id) =>
+          rules.groupBy(id),
+        )
       : { openIds: [] };
     const actor = authOf(res).session.account.username;
     const until = daysAfter(now, days);

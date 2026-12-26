@@ -6,6 +6,7 @@ import {
   casePeopleSchema,
   caseSummaryDraftSchema,
   caseTimesSchema,
+  looseAlertsSchema,
   type CaseCloseBody,
   type CaseCreateBody,
   type CaseDetail,
@@ -79,6 +80,19 @@ export function useNear(alertId: string | undefined) {
     queryFn: ({ signal }) =>
       apiRequest('/cases/near', caseNearSchema, { params: { alert: alertId }, signal }),
     enabled: alertId !== undefined,
+  });
+}
+
+/** The open alerts of no case, those that name something like `about` when it says something. */
+export function useLooseAlerts(about: string) {
+  return useQuery({
+    queryKey: [...ROOT, 'loose', about],
+    queryFn: ({ signal }) =>
+      apiRequest('/cases/loose-alerts', looseAlertsSchema, {
+        params: { about: about === '' ? undefined : about },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
   });
 }
 

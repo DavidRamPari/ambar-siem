@@ -3,6 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockCaseOf } from '../src/features/cases/mocks';
 import { weekRange } from '../src/features/reports/weeks';
+import { titlesIn } from '../src/features/rules/titles';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 
@@ -102,7 +103,7 @@ const cases: Array<{ name: string; path: () => string; en: () => string; es: () 
     name: 'rule',
     path: () => `/rules/${firstRule().id}`,
     en: () => `${firstRule().title} · Ámbar`,
-    es: () => `${firstRule().title} · Ámbar`,
+    es: () => `${titlesIn('es').ofRule(firstRule())} · Ámbar`,
   },
   {
     name: 'new rule',

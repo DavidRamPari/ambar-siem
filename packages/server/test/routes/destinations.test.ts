@@ -198,6 +198,32 @@ describe('destinations API', () => {
     await request(app).post(`/api/destinations/${UNKNOWN}/test`).expect(404);
   });
 
+  it('is proven once something gets there, and has to be again somewhere else (S54)', async () => {
+    const { destination } = await add(webhook);
+    const { id } = destination;
+    expect(destination).toMatchObject({ proven: false, failingSince: null });
+    const now = async () => (await list()).find((one) => one.id === id);
+    const test = () => request(app).post(`/api/destinations/${id}/test`).expect(200);
+    status = 500;
+    await test();
+    // It does not say that it is on when the only thing that it was sent did not get there.
+    expect(await now()).toMatchObject({
+      proven: false,
+      failingSince: expect.any(String) as string,
+      error: { code: 'failing', status: 500 },
+    });
+    status = 200;
+    await test();
+    // A test is not a message: none has gone out yet.
+    const working = { proven: true, failingSince: null, error: null, lastSentAt: null };
+    expect(await now()).toMatchObject(working);
+    await patch(id, { kind: 'webhook', name: 'Other name' }).expect(200);
+    expect(await now()).toMatchObject(working);
+    const { credentials } = webhook;
+    await patch(id, { kind: 'webhook', credentials }).expect(200);
+    expect(await now()).toMatchObject({ proven: false, failingSince: null });
+  });
+
   it('begins with the next summary, and not with one whose time has passed', async () => {
     const today = () => new Date().toISOString().slice(0, 10);
     const lastOf = async (id: string) => {

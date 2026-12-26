@@ -72,8 +72,11 @@ describe('the report of a case', () => {
     expect(
       within(found).getByRole('heading', { level: 3, name: detection?.title }),
     ).toBeInTheDocument();
-    // DRL 1.1: who wrote the rule, and under which terms.
-    expect(found).toHaveTextContent(`Rule by ${detection?.author}.`);
+    // DRL 1.1: who wrote each rule, and under which terms. It goes at the end, all together.
+    const last = within(paper).getAllByRole('region').at(-1);
+    if (last === undefined) throw new Error('the report is empty');
+    expect(last).toHaveAccessibleName('Who wrote the rules');
+    expect(last).toHaveTextContent(`${detection?.title}, by ${detection?.author}. License: `);
 
     const evidence = await section('Evidence');
     expect(evidence).toHaveTextContent(`case-${number}-evidence.ndjson`);
@@ -87,9 +90,17 @@ describe('the report of a case', () => {
 
   it('says of one that is open that it goes on', async () => {
     renderApp({ path: pathOf('open'), language: 'es' });
-    expect(await section('Resumen')).toHaveTextContent(
+    const summary = await section('Resumen');
+    expect(summary).toHaveTextContent(
       'El caso sigue abierto. Este informe dice lo que se sabe hasta ahora.',
     );
+    // What is known, for whoever was not told anything else (S54).
+    const { alerts, detections } = await readCase('open', 'es');
+    expect(summary).toHaveTextContent(
+      new RegExp(`${alerts.length} alertas sobre bastion-01 y web-01, desde el .* hasta el `),
+    );
+    expect(detections[0]).toMatchObject({ level: 'high' });
+    expect(summary).toHaveTextContent(`Lo más grave, de nivel alto: ${detections[0]?.title}.`);
     expect(screen.getByRole('article')).toHaveTextContent('Todavía abierto');
     // What somebody wrote, with its lines.
     expect(await section('Cronología')).toHaveTextContent('I called whoever uses deploy');
@@ -276,6 +287,7 @@ describe('what happened in a case, on paper', () => {
         make(20, 'a', 'web-01'),
       ],
       [{ ...entry, at: at(10) }],
+      ({ ruleTitle }) => ruleTitle,
     );
     expect(steps).toMatchObject([
       {
@@ -395,15 +407,23 @@ describe('the summary of a week', () => {
     const days = within(within(alerts).getByRole('list', { name: 'Alerts of each day' }));
     expect(days.getAllByRole('listitem')).toHaveLength(7);
     expect(days.getByText(/16 Wednesday: 1,003 alerts, 3 of level high or critical/)).toBeVisible();
-    expect(alerts).toHaveTextContent('Still open2');
+    expect(alerts).toHaveTextContent('Nobody has said yet2');
     expect(alerts).toHaveTextContent('false alarm990');
 
     const found = await section('What was found');
     expect(found).toHaveTextContent('Somebody is guessing passwords.');
     expect(found).toHaveTextContent('12 alerts on 3 machines');
     expect(found).toHaveTextContent('1 was a false alarm');
-    expect(found).toHaveTextContent('Rule by Somebody Else. License: Detection Rule License');
     expect(found).toHaveTextContent('1 more rule raised alerts');
+    expect(await section('Who wrote the rules')).toHaveTextContent(
+      'SSH brute force, by Somebody Else. License: Detection Rule License',
+    );
+    // Which week each column is of, and not "this week" of one that is over (S54).
+    expect(
+      within(alerts)
+        .getAllByRole('columnheader')
+        .map(({ textContent }) => textContent.replace(/\s/gu, ' ')),
+    ).toEqual(['Level', 'Dec 14 – 20', 'Dec 7 – 13']);
 
     const pending = await section('What is left to do');
     expect(pending).toHaveTextContent('5 alerts that nobody has looked at1 critical, 4 low');
@@ -431,6 +451,65 @@ describe('the summary of a week', () => {
     // Nobody asks today what there was to do then.
     expect(screen.queryByRole('region', { name: 'Qué queda por hacer' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Qué se detectó' })).toBeNull();
+  });
+
+  it('begins with the last one that is over, or with this one when nothing happened in it (S54)', async () => {
+    const [last, current] = [lastWeek(new Date()), thisWeek(new Date())];
+    const [quiet, busy] = [await readWeek(last), await readWeek(current)];
+    const none = { informational: 0, low: 0, medium: 0, high: 0, critical: 0 };
+    const answer = (weeks: Record<string, WeekReport>) =>
+      server.use(
+        http.get('/api/reports/week', ({ request }) => {
+          const week = new URL(request.url).searchParams.get('week') ?? '';
+          return HttpResponse.json(weeks[week]);
+        }),
+      );
+    const withAlerts = (report: WeekReport, critical: number): WeekReport => ({
+      ...report,
+      alerts: { ...report.alerts, byLevel: { ...none, critical } },
+    });
+    const title = async (week: string) => {
+      const name = weekRange(week, 'en-US');
+      expect(await screen.findByRole('heading', { level: 2, name })).toBeInTheDocument();
+    };
+
+    answer({ [last]: withAlerts(quiet, 0), [current]: withAlerts(busy, 2) });
+    const first = renderApp({ path: '/reports', language: 'en' });
+    await title(current);
+    expect(screen.queryByRole('link', { name: 'See this week' })).toBeNull();
+    first.unmount();
+
+    answer({ [last]: withAlerts(quiet, 3), [current]: withAlerts(busy, 2) });
+    const second = renderApp({ path: '/reports', language: 'en' });
+    await title(last);
+    await userEvent.setup().click(screen.getByRole('link', { name: 'See this week' }));
+    await title(current);
+    second.unmount();
+
+    // With nothing in either, the one that is over is the one that says something.
+    answer({ [last]: withAlerts(quiet, 0), [current]: withAlerts(busy, 0) });
+    renderApp({ path: '/reports', language: 'en' });
+    await title(last);
+  });
+
+  it('prints some lines of whoever hands it over, and stores them nowhere (S54)', async () => {
+    const user = userEvent.setup();
+    const sent: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method !== 'GET') sent.push(request.url);
+    });
+    const { router } = renderApp({ path: '/reports?week=2026-12-14', language: 'es' });
+    const field = await screen.findByLabelText('Algo tuyo para quien lo lea (opcional)');
+    await user.type(field, 'Todo en orden, salvo web-02.');
+    const [printed] = screen
+      .getAllByText('Todo en orden, salvo web-02.')
+      .filter((node) => node.tagName === 'P');
+    expect(printed).toHaveClass('print:block');
+    await act(() => router.navigate('/reports?week=2026-12-07'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Algo tuyo para quien lo lea (opcional)')).toHaveValue(''),
+    );
+    expect(sent).toEqual([]);
   });
 
   it('offers to try again when it cannot be made', async () => {
@@ -540,7 +619,7 @@ describe('a week in a few sentences', () => {
       'Hoy no queda nada pendiente.',
     ]);
     expect(says(report({}, {}, {}, { cases: { ...cases, opened: 4 } }))[1]).toContain(
-      'la mitad en 20 min o menos desde su primera alerta.',
+      'En la mitad, alguien se hizo cargo en 20 min o menos desde la primera alerta.',
     );
     expect(says(report({}, {}, {}, { pending: { ...pending, openCases: 1 } }))).toHaveLength(1);
   });

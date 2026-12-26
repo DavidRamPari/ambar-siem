@@ -65,6 +65,8 @@ import {
 export const HEALTH_INTERVAL_MS = 60_000;
 /** What fails for less than this may only be somebody who is starting it again. */
 const STUCK_AFTER_MS = 10 * 60_000;
+/** The same for a destination of notifications that worked and does not answer now (S54). */
+const UNTOLD_AFTER_MS = 2 * 60_000;
 /** Samples between two times that the old ones are deleted. */
 const FORGET_EVERY = 60;
 /** What is wrong with each of a thousand hosts is one thing, and does not go in every sample. */
@@ -231,8 +233,9 @@ export function createHealth(options: HealthOptions): Health {
     const lost = unread.hosts(pipeline.senders);
     const late = lateHosts(streams, pipeline.senders, at);
     const stuck = stuckSince(options.archive.failingSince(), at);
+    // An alert that nobody is told of is said at once, but for what passes by itself.
     const untold = (await failingDestinations(pool))
-      .filter(({ since }) => stuckSince(since, at) !== null)
+      .filter(({ since, passing }) => !passing || at.getTime() - since.getTime() >= UNTOLD_AFTER_MS)
       .map(({ name }) => name);
     const unheard = (await failingConnectors(pool, options.connectors?.available ?? false))
       .filter(({ since }) => stuckSince(since, at) !== null)

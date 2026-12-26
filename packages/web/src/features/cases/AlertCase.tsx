@@ -17,7 +17,16 @@ import { caseProblem } from './problem';
 
 const LINK = 'text-link underline decoration-transparent underline-offset-3 hover:decoration-link';
 
-export function AlertCase({ alert, inCase }: { alert: Alert; inCase: CaseLink | null }) {
+export function AlertCase({
+  alert,
+  inCase,
+  real = alert.resolution === 'true_positive',
+}: {
+  alert: Alert;
+  inCase: CaseLink | null;
+  /** Whether somebody says that it is an incident: chosen already, although not saved yet. */
+  real?: boolean;
+}) {
   const { t } = useTranslation();
   const can = useCan('analyst');
   if (inCase !== null) {
@@ -32,12 +41,13 @@ export function AlertCase({ alert, inCase }: { alert: Alert; inCase: CaseLink | 
       </Panel>
     );
   }
-  // An alert that is closed is not worked on any more.
-  if (!can || alert.status === 'closed') return null;
-  return <NoCase alert={alert} />;
+  // An alert that is closed is not worked on any more, unless it was an attack: what an attack
+  // needs begins there (S54-02).
+  if (!can || (alert.status === 'closed' && !real)) return null;
+  return <NoCase alert={alert} real={real} />;
 }
 
-function NoCase({ alert }: { alert: Alert }) {
+function NoCase({ alert, real }: { alert: Alert; real: boolean }) {
   const { t } = useTranslation();
   const { push } = useToasts();
   const near = useNear(alert.id).data;
@@ -56,7 +66,7 @@ function NoCase({ alert }: { alert: Alert }) {
       push({ title: t('cases.ofAlert.added', { number }) });
     });
   return (
-    <Panel title={t('cases.ofAlert.title')}>
+    <Panel title={t(real ? 'cases.ofAlert.realTitle' : 'cases.ofAlert.title')}>
       <p className="text-fg">
         {near && near.alerts.length > 0
           ? t('cases.ofAlert.near', { count: near.alerts.length })
@@ -84,7 +94,12 @@ function NoCase({ alert }: { alert: Alert }) {
           ))}
         </ul>
       ) : null}
-      <Button icon={FolderPlus} className="mt-3 w-fit" onClick={() => setOpening(true)}>
+      <Button
+        icon={FolderPlus}
+        variant={real ? 'primary' : undefined}
+        className="mt-3 w-fit"
+        onClick={() => setOpening(true)}
+      >
         {t('cases.open.title')}
       </Button>
       {opening ? <OpenCaseDrawer alerts={[alert]} onClose={() => setOpening(false)} /> : null}

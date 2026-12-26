@@ -199,8 +199,9 @@ export const weekReportSchema = z.object({
     byDay: z.array(z.object({ day: z.iso.date(), byLevel: levelCountsSchema })).length(7),
     /** How those of the week are now. */
     outcome: z.object({
+      /** Those of which nobody has said what they are: with the next three, all of them. */
       open: count,
-      /** Of the open ones, those of level high or critical. */
+      /** Those of level high or critical that are not closed, whatever they are. */
       openSevere: count,
       truePositive: count,
       falsePositive: count,

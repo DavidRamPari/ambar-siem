@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { useFormat } from '../../lib/format';
 import { PRESET_MS, RANGE_PRESETS } from '../../lib/time-range';
 import { useCan } from '../auth/hooks';
+import { useTitles } from '../rules/titles';
 
 const TITLE =
   'font-bold text-fg underline decoration-transparent underline-offset-3 hover:decoration-line-strong';
@@ -18,6 +19,7 @@ const LINK = 'text-link underline decoration-transparent underline-offset-3 hove
 
 export function NoiseTable({ noise, onAdd }: { noise: Noise; onAdd: (rule: NoiseRule) => void }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const can = useCan('analyst');
   return (
     <div className="@container">
@@ -34,7 +36,7 @@ export function NoiseTable({ noise, onAdd }: { noise: Noise; onAdd: (rule: Noise
               <Button size="sm" icon={Plus} className="w-fit" onClick={() => onAdd(rule)}>
                 {t('exceptions.add')}{' '}
                 <span className="sr-only">
-                  {t('exceptions.noise.forRule', { rule: rule.title })}
+                  {t('exceptions.noise.forRule', { rule: titles.ofRule(rule) })}
                 </span>
               </Button>
             )}
@@ -53,13 +55,14 @@ const periodOf = ({ days, from }: Noise): Record<string, string> => {
 
 function NoisyRule({ rule, noise }: { rule: NoiseRule; noise: Noise }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   const share = Math.round((100 * rule.alerts) / Math.max(noise.alerts, 1));
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <Link to={`/rules/${rule.id}`} className={TITLE}>
-          {rule.title}
+          {titles.ofRule(rule)}
         </Link>
         {rule.level === null ? null : <SeverityBadge level={rule.level} />}
       </span>

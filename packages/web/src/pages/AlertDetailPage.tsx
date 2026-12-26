@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { ApiError } from '../api/client';
 import { useAlert } from '../api/hooks';
@@ -33,7 +33,7 @@ import { Panel } from '../components/ui/Panel';
 import { LoadingRegion, Skeleton, SkeletonLines, SkeletonText } from '../components/ui/Skeleton';
 import { EmptyState, ErrorState, RefreshFailed } from '../components/ui/States';
 import { AlertSummary } from '../features/alerts/AlertSummary';
-import { userDomains } from '../features/alerts/entities';
+import { addressRole, userDomains } from '../features/alerts/entities';
 import { MonitorNext, MonitorPanel } from '../features/alerts/MonitorPanel';
 import { OnThisHost } from '../features/alerts/OnThisHost';
 import { RulePanel } from '../features/alerts/RulePanel';
@@ -43,6 +43,7 @@ import { NamesOf } from '../features/entities/NamesOf';
 import { CountryCredit } from '../features/entities/parts';
 import { AlertCase } from '../features/cases/AlertCase';
 import { AlertException } from '../features/exceptions/AlertException';
+import { EventDrawer } from '../features/events/EventDrawer';
 import { KnownThreats } from '../features/threats/KnownThreats';
 import { AcknowledgeButton, TriagePanel } from '../features/alerts/TriagePanel';
 import { WhyPanel } from '../features/alerts/WhyPanel';
@@ -53,6 +54,8 @@ import { isLanguage } from '../i18n';
 import { useFormat } from '../lib/format';
 import { usePhone } from '../lib/media';
 import { useDocumentTitle } from '../lib/document-title';
+import { useParamUpdater } from '../lib/search-params';
+import { useTitles } from '../features/rules/titles';
 
 const idSchema = z.uuid();
 
@@ -117,10 +120,11 @@ function Breadcrumb({ host }: { host?: string | null }) {
  */
 function AlertDetail({ id }: { id: string }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const detail = useAlert(id);
   // The tab names the rule once the alert is here; "Alert" (or "not found") until then.
   useDocumentTitle(
-    detail.data?.alert.ruleTitle ??
+    (detail.data && titles.ofAlert(detail.data.alert)) ??
       (detail.error instanceof ApiError && detail.error.status === 404
         ? t('alertDetail.notFound')
         : t('tabTitles.alert')),
@@ -160,18 +164,22 @@ function AlertView({
   onRetry: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const titles = useTitles();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const phone = usePhone();
   const { alert, rule, monitor, events, why, about, countries, threats, inCase } = data;
   const system = alert.ruleType === 'system';
   const triage = useTriage(alert);
   const can = useCan('analyst');
+  // Who says that it is an attack is offered what an attack needs, and not a way to stop
+  // hearing of it (S54-02).
+  const real = triage.resolution === 'true_positive';
 
   return (
     <section>
       <PageHeader
         eyebrow={<Breadcrumb host={alert.host} />}
-        title={alert.ruleTitle}
+        title={titles.ofAlert(alert)}
         description={<HeaderMeta alert={alert} />}
         // From 1280 px the triage panel, with the same button, is beside the title.
         actions={phone ? undefined : <AcknowledgeButton triage={triage} className="xl:hidden" />}
@@ -213,8 +221,8 @@ function AlertView({
         <div className={BESIDE}>
           <div className="flex flex-col gap-4 xl:sticky xl:top-6">
             <TriagePanel triage={triage} />
-            <AlertCase alert={alert} inCase={inCase} />
-            {rule && can ? <AlertException alert={alert} /> : null}
+            <AlertCase alert={alert} inCase={inCase} real={real} />
+            {rule && can && !real ? <AlertException alert={alert} /> : null}
             {alert.host && !system ? (
               <OnThisHost
                 alert={alert}
@@ -248,8 +256,18 @@ function AlertView({
         )}
         <TechnicalDetails alert={alert} />
       </div>
+      <OpenEvent />
     </section>
   );
+}
+
+/** The event that was opened from the evidence, over the alert (S54). */
+function OpenEvent() {
+  const [params] = useSearchParams();
+  const update = useParamUpdater();
+  const id = idSchema.safeParse(params.get('event'));
+  if (!id.success) return null;
+  return <EventDrawer id={id.data} onClose={() => update({ event: undefined })} />;
 }
 
 /** Level, status, origin and "N times in X" under the title. */
@@ -321,6 +339,13 @@ function WhatHappened({
   const format = useFormat();
   const titleId = useId();
   const domains = userDomains(events);
+  const roleOf = (address: string) => {
+    const role = addressRole(address, events);
+    if (role?.kind !== 'destination') return role && t('alertDetail.entities.roles.command');
+    return role.port === null
+      ? t('alertDetail.entities.roles.destinationAnywhere')
+      : t('alertDetail.entities.roles.destination', { port: role.port });
+  };
   const hosts = [...new Set([alert.host, ...alert.entities.hosts].filter((h) => h !== null))];
   const span = Date.parse(alert.lastSeen) - Date.parse(alert.firstSeen);
   return (
@@ -330,7 +355,9 @@ function WhatHappened({
       </h2>
       <AlertSummary
         alert={alert}
+        events={events}
         description={description}
+        matters
         className="mt-1 max-w-prose text-lead"
       />
       <dl className={FACTS}>
@@ -338,7 +365,7 @@ function WhatHappened({
           <NamesOf kind="host" names={hosts} about={about} />
         </Fact>
         <Fact icon={Globe} term={t('alertDetail.entities.ips')}>
-          <NamesOf kind="address" names={alert.entities.ips} about={about} />
+          <NamesOf kind="address" names={alert.entities.ips} about={about} says={roleOf} />
           <CountryCredit source={countries} className="mt-1" />
         </Fact>
         <Fact icon={User} term={t('alertDetail.entities.users')}>
@@ -451,7 +478,7 @@ const COLUMNS =
 const FIVE_ROWS = 'xl:grid-rows-[repeat(4,auto)_1fr]';
 const SIX_ROWS = 'xl:grid-rows-[repeat(5,auto)_1fr]';
 const BESIDE = 'xl:col-start-2! xl:row-start-1 xl:row-end-[-1]';
-const ALREADY_SAID = ['summary'] as const;
+const ALREADY_SAID = ['summary', 'whyItMatters'] as const;
 const PANEL = 'rounded-panel border border-line bg-raised px-4 py-4';
 const FRAME = 'answer-frame px-4 py-4 sm:px-5 sm:py-5';
 

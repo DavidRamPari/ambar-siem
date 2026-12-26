@@ -6,9 +6,10 @@
 import {
   LEVELS,
   addDays,
+  titleIn,
+  type CaseResolution,
   type Level,
   type MessageLanguage,
-  type Resolution,
 } from '@centinela/shared';
 import { monitorMeta } from '../monitors/index.js';
 import { MAX_NAMED, type Content, type LevelCounts } from './content.js';
@@ -45,7 +46,7 @@ interface Words {
   level: Record<Level, string>;
   /** For several alerts: «3 críticas». */
   levels: Record<Level, string>;
-  resolution: Record<Resolution, string>;
+  resolution: Record<CaseResolution, string>;
   alertOn: (level: Level, host: string | null) => string;
   newAlerts: (total: number) => string;
   /** The highest of them, when it is not all of them. */
@@ -91,6 +92,7 @@ const EN: Words = {
     true_positive: 'true positive',
     false_positive: 'false positive',
     benign: 'benign',
+    mistake: 'opened by mistake',
   },
   alertOn: (level, host) => `${EN.level[level]} alert${host === null ? '' : ` on ${host}`}`,
   newAlerts: (total) => `${total} new alerts`,
@@ -164,6 +166,7 @@ const ES: Words = {
     true_positive: 'verdadero positivo',
     false_positive: 'falso positivo',
     benign: 'benigno',
+    mistake: 'abierto por error',
   },
   alertOn: (level, host) =>
     `Alerta ${ES.level[level].toLowerCase()}${host === null ? '' : ` en ${host}`}`,
@@ -302,7 +305,7 @@ export function textOf(content: Content, { language, timeZone, dashboardUrl }: R
     case 'alerts': {
       const { total, alerts, levels } = content;
       const titleOf = (alert: (typeof alerts)[number]) =>
-        monitorMeta(alert.ruleId)?.title[language] ?? oneLine(alert.title);
+        monitorMeta(alert.ruleId)?.title[language] ?? oneLine(titleIn(language, alert));
       // A name that is only what nobody sees is no name.
       const hostOf = ({ host }: (typeof alerts)[number]) =>
         host === null ? null : oneLine(host) || null;

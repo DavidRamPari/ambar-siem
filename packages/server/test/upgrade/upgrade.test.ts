@@ -108,6 +108,10 @@ describe.each(versions)('from %s', (version) => {
     }
     await asAdministrator(newDatabase(name));
     pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    // The end of the pool does not wait for PostgreSQL to close each connection, and dropping the
+    // database cuts the ones that are left. Nobody waits for that error, and without somebody who
+    // hears it the whole run ends in failure with every test passed.
+    pool.on('error', () => undefined);
     // The file sets where names are looked for, so its connection is not used again.
     const client = await pool.connect();
     await client.query(await file(DATABASE_FILE)).finally(() => client.release(true));

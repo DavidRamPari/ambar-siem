@@ -15,6 +15,7 @@ import {
   CSRF_HEADER,
   LOCAL_CSRF_COOKIE,
   alertBulkResponseSchema,
+  alertHistogramSchema,
   alertDetailResponseSchema,
   alertSchema,
   alertsPageSchema,
@@ -189,6 +190,8 @@ export const api = {
     apiRequest(`/events/${enc(id)}`, normalizedEventSchema, { signal }),
   listAlerts: (params?: QueryParams, signal?: AbortSignal) =>
     apiRequest('/alerts', alertsPageSchema, { params, signal }),
+  alertHistogram: (params?: QueryParams, signal?: AbortSignal) =>
+    apiRequest('/alerts/histogram', alertHistogramSchema, { params, signal }),
   getAlert: (id: string, signal?: AbortSignal) =>
     apiRequest(`/alerts/${enc(id)}`, alertDetailResponseSchema, { signal }),
   updateAlert: (id: string, body: AlertPatchBody) =>

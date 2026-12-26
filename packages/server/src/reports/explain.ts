@@ -3,13 +3,13 @@
  * of the rule, which AI wrote; what the company wrote of a rule of its own; or what Ámbar says of
  * one of its monitors.
  */
-import type { Explanation, PlaybookLanguage } from '@centinela/shared';
+import { titleIn, type Explanation, type PlaybookLanguage } from '@centinela/shared';
 import { loadContentPack } from '../content/pack.js';
 import type { AppDeps } from '../deps.js';
 import { monitorMeta } from '../monitors/index.js';
 
 export interface Explained {
-  /** In the language that was asked for, when Ámbar has it. The names of the rules are in English. */
+  /** In the language that was asked for, when Ámbar has it. Those of SigmaHQ are in English. */
   title: string;
   explained: Explanation | null;
 }
@@ -20,7 +20,8 @@ export function createExplain(
   { config, rules }: Pick<AppDeps, 'config' | 'rules'>,
   lang: PlaybookLanguage,
 ): Explain {
-  return ({ ruleId, title }) => {
+  return ({ ruleId, title: written }) => {
+    const title = titleIn(lang, { ruleId, title: written });
     const monitor = monitorMeta(ruleId);
     if (monitor !== undefined) {
       const text = monitor.description[lang];

@@ -34,12 +34,13 @@ export function useCaseReport(id: string) {
 /** Where the browser follows a link to the file. */
 export const evidenceUrl = (id: string): string => `${API_BASE}/cases/${id}/evidence`;
 
-export function useWeekReport(week: string, timeZone: string) {
+export function useWeekReport(week: string, timeZone: string, enabled = true) {
   const lang = useReportLanguage();
   return useQuery({
     queryKey: ['reports', 'week', week, timeZone, lang],
     queryFn: ({ signal }) =>
       apiRequest('/reports/week', weekReportSchema, { params: { week, timeZone, lang }, signal }),
     ...OF_ITS_MOMENT,
+    enabled,
   });
 }

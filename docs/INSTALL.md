@@ -215,7 +215,7 @@ Begin with `sudo ./deploy/ambar check`. It says what is wrong, and where to look
 | An empty page, or an error of the certificate, with another name | It answers only to the name that you gave it. Change `AMBAR_HOST` and run `apply` |
 | The link says that its code is not the one | Copy the whole link again, from `sudo ./deploy/ambar check` |
 | The copy is not good | `sudo ./deploy/ambar compose logs backup` has the reason. The most common ones are a disk that is not mounted and one that is full |
-| A machine does not appear | In that machine, `curl --cacert /var/lib/fluent-bit/centinela/centinela-ca.crt https://siem.company.lan/api/health` has to answer `ok`, without `--cacert` when it was not the installation that signed the certificate. If it does, look at the log of Fluent Bit |
+| A machine does not appear | In that machine, `sudo curl --cacert /var/lib/fluent-bit/ambar/ambar-ca.crt https://siem.company.lan/api/health` has to answer `ok`, without `--cacert` when it was not the installation that signed the certificate. If it does, look at the log of Fluent Bit |
 | Events with another hour | The clock or the time zone of that machine. The page Health says which one |
 
 For anything else, `sudo ./deploy/ambar compose logs server` and [an issue](https://github.com/DavidRamPari/ambar-siem/issues). Read what you paste before you send it: the log can have names and addresses of your network. A security problem goes [in private](SECURITY.md#reporting-a-vulnerability).

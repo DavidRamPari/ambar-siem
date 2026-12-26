@@ -1353,3 +1353,46 @@ describe('migration 028: the chain of what was done (S41)', () => {
     expect(records.last()).toMatchObject({ entries: 1, total: 0 });
   });
 });
+
+describe('migration 033: what the first use asked for (S54)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('knows which destinations worked, and lets a case end as opened by mistake', async () => {
+    await downPast(db, '033_first-use');
+    const at = '2026-12-24T10:00:00.000Z';
+    const add = (name: string, sent: string | null, failing: string | null) =>
+      db.pool.query(
+        `INSERT INTO destinations (id, kind, name, settings, credentials, host, language, rules,
+                                   last_sent_at, failing_since, error_code, error_at, created_at,
+                                   updated_at)
+         VALUES ($1, 'slack', $2, '{}', $3, 'hooks.slack.com', 'en', '{}', $4, $5::timestamptz,
+                 CASE WHEN $5 IS NOT NULL THEN 'gone' END, $5, now(), now())`,
+        [randomUUID(), name, Buffer.alloc(40), sent, failing],
+      );
+    await add('works', at, null);
+    await add('fails', at, at);
+    await add('new', null, null);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['033_first-use']);
+    const { rows } = await db.pool.query(
+      `SELECT name FROM destinations WHERE worked_at IS NOT NULL`,
+    );
+    expect(rows).toEqual([{ name: 'works' }]);
+
+    const end = (resolution: string) =>
+      db.pool.query(
+        `INSERT INTO cases (id, number, title, opened_at, opened_by, updated_at, closed_at,
+                            closed_by, resolution, summary)
+         VALUES ($1, 1, 'Twice', now(), 'ana', now(), now(), 'ana', $2, 'It was opened twice')`,
+        [randomUUID(), resolution],
+      );
+    await expect(end('who knows')).rejects.toMatchObject({ code: '23514' });
+    await end('mistake');
+    await downPast(db, '033_first-use');
+    const before = await db.pool.query('SELECT resolution FROM cases');
+    expect(before.rows).toEqual([{ resolution: 'benign' }]);
+  });
+});

@@ -16,7 +16,9 @@ import { byUrgency } from './urgency';
 import { EmptyState } from '../../components/ui/States';
 import { useFormat } from '../../lib/format';
 import { usePhone } from '../../lib/media';
+import { useInShort } from '../alerts/use-in-short';
 import { useFreshAlerts } from '../live/live-context';
+import { useTitles } from '../rules/titles';
 
 interface AttentionProps {
   newAlerts: readonly Alert[];
@@ -43,6 +45,7 @@ export function AttentionScoreboard({
   const top = byUrgency(newAlerts).slice(0, 5);
   const fresh = useFreshAlerts();
   const phone = usePhone();
+  const inShort = useInShort(top);
   // On a phone the four figures share one row, so the alerts to start with are on the first
   // screen: smaller numerals and one-word labels.
   const label = (key: 'new' | 'critical' | 'high' | 'acknowledged') =>
@@ -95,7 +98,12 @@ export function AttentionScoreboard({
             <h3 className="mb-2 font-semibold text-fg">{t('overview.attention.startHere')}</h3>
             <ul className="flex flex-col">
               {top.map((alert) => (
-                <AttentionRow key={alert.id} alert={alert} fresh={fresh.has(alert.id)} />
+                <AttentionRow
+                  key={alert.id}
+                  alert={alert}
+                  inShort={inShort.get(alert.ruleId)}
+                  fresh={fresh.has(alert.id)}
+                />
               ))}
             </ul>
           </>
@@ -210,8 +218,18 @@ function Score({
   );
 }
 
-function AttentionRow({ alert, fresh }: { alert: Alert; fresh: boolean }) {
+function AttentionRow({
+  alert,
+  inShort,
+  fresh,
+}: {
+  alert: Alert;
+  /** What its rule alerts of, in a sentence. */
+  inShort: string | undefined;
+  fresh: boolean;
+}) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   const technique = alert.techniques[0];
   return (
@@ -231,8 +249,11 @@ function AttentionRow({ alert, fresh }: { alert: Alert; fresh: boolean }) {
             {t(`levels.${alert.level}`)}
           </span>
         </span>
-        <span className="min-w-0 font-bold text-fg [grid-area:title] group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-3">
-          {alert.ruleTitle}
+        <span className="flex min-w-0 flex-col [grid-area:title]">
+          <span className="font-bold text-fg group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-3">
+            {titles.ofAlert(alert)}
+          </span>
+          {inShort ? <span className="text-small text-muted">{inShort}</span> : null}
         </span>
         <span className="flex min-w-0 items-center gap-3 [grid-area:meta]">
           {technique ? <TechniqueChip id={technique} /> : null}

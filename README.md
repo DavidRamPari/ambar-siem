@@ -204,9 +204,8 @@ Known gaps, from the session decision records:
 - **Upload history** on the Ingest page is kept per browser, in local storage ([S3](docs/decisions/S3.md)).
 - **Overview counts** stop at "200+" new alerts; an exact count needs an API change ([S7b-15](docs/decisions/S7b.md)).
 - **Chart axis width** is estimated from the label length, not measured ([S7b-15](docs/decisions/S7b.md)).
-- **The address that a machine connected to** is in its event and not among the addresses of the alert, so neither the filter of Alerts nor Risk has it. In Events it is `destination.ip:` ([review](docs/decisions/docs-review.md#left-open)).
 - **Windows users** appear without their domain in the alerts table; the alert page shows `DOMAIN\name` ([S7b-15](docs/decisions/S7b.md)).
-- **A Windows host that writes many events at once** can lose some. Fluent Bit reads its log at the default rate, and in the lab a burst of 830 events a second lost 50,250 ([notes of 0.2](docs/releases/0.2.0.md#checked-with-real-data)).
+- **A Windows host that writes many events at once** can lose some: Fluent Bit reads some 700 of Sysmon a second at most, and what it does not read in time is lost ([SECURITY.md](docs/SECURITY.md#hosts-and-their-fluent-bit-configuration)).
 - **Firefox and Safari** were not looked at with the design of today, only Chromium ([S50-11](docs/decisions/S50.md)).
 - Detection state is in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
 
