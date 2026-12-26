@@ -554,6 +554,45 @@ Everything that the dashboard asks for, over the 80 days that were left:
 - **What has to read many events takes seconds.** A part of a word reads its day, 345,000 events. Counting thirty days of something that nearly every event says reads ten million, which are 10 GB, from the disk. The Overview of thirty days counts them too, by their indexes.
 - **PostgreSQL needs more shared memory than Docker gives,** or the Overview of thirty days fails ([S18-06](decisions/S18.md#s18-06--ninety-days-of-35-hosts-on-a-laptop-2026-12-24-s18)).
 
+## Many hosts at once (S48)
+
+Everywhere else in this document one program sends the events as fast as it can. An organization is something else: many machines that send a little each, all day long. `npm run soak` does that ([decisions/S48.md](decisions/S48.md)). Every host has its own token and sends what the demo's generator writes for it when the hour of each line comes, every five seconds, as Fluent Bit does with the configuration that Ámbar writes.
+
+### A thousand hosts for a quarter of an hour
+
+994 of them, twenty-eight times what Ámbar was made for, on the two cores of the other tables, where PostgreSQL and the program that sends were too. In the middle the server was stopped for a minute, as in an upgrade.
+
+| | |
+| --- | ---: |
+| Time | 18 minutes |
+| Events sent, and events stored | 142,372 and 142,372 |
+| Requests that brought them | 38,849 |
+| A request: median, 95 %, the longest | 6.9 ms, 40 ms, 1.06 s |
+| Part of the time that the server was working | 11 to 14 % |
+| Told to wait | 40 before the stop, 2,920 after it |
+| Memory of the server: at the start, the most | 242 MB, 395 MB |
+| The longest that an event waited for the rules | 12 s, ten of them for those of slower machines |
+
+When the server came back everybody sent at once what they had kept. It takes 16 requests at the same time and tells the others to come back in five seconds, so in less than two minutes everything was as before. No attack of the generator begins and ends in those minutes, so the rules had nothing to find.
+
+### What machine to ask for
+
+A request costs 2.9 ms of processor, 1.65 in the server and 1.25 in PostgreSQL, and each line after the first in it 0.09 ms more. In the demo's company each host sends one every 28 seconds, with three lines. In its busiest minute there are five times as many.
+
+| Hosts | Events a day | Requests a second | Of one core, in the busiest minute | Disk for 90 days |
+| ---: | ---: | ---: | ---: | ---: |
+| 35 | 345,000 | 1.3 | 2 % | 30 GB |
+| 100 | 980,000 | 3.6 | 6 % | 85 GB |
+| 350 | 3.4 million | 13 | 21 % | 300 GB |
+| 1,000 | 9.8 million | 36 | 60 % | 840 GB |
+
+The disk of 35 hosts was [measured](#ninety-days-of-35-hosts-s18), and the rest is worked out from the numbers above. Two of every seven hosts are busy web servers here. With others the number to look at is the one of events a day: the home lab, which is a handful of machines, wrote 38,000 on two days and 323,000 on another ([notes of 0.3](releases/0.3.0.md#checked-with-real-data)).
+
+- **Up to a hundred hosts, 2 cores, 4 GB of memory and an SSD.** Ninety days of 35 hosts were searched with less than that.
+- **For more, 4 cores and 8 GB, and 16 GB for a thousand.** It is not for those who send, who fit in one core. It is for whoever searches: what they ask about most is the last day, which with a thousand hosts is 9 GB, and what is in memory answers at once.
+- **What takes long is to count a month.** The Overview of the last thirty days goes over each of their events. It takes 4 seconds with 35 hosts, so some 11 with a hundred. The other pages, and a search for anything that an index knows, take the same with many hosts as with few.
+- **One server is enough**, and one process of it.
+
 ## The target of the phase
 
 - **Size.** 35 hosts like the demo's with 90 days to search: 31 million events.
@@ -566,6 +605,7 @@ Everything that the dashboard asks for, over the 80 days that were left:
 
 - **100 million events.** They ask for 100 GB of disk. The command needs only `--days` and `--sites`.
 - **A disk that spins.** Where the events do not fit in memory, they come from an SSD.
+- **A whole day of many hosts.** The longest was 107 minutes with 70, twelve times as fast, until the machine was turned off: 619,000 events, with the memory of the server between 211 and 300 MB from the first minute to the last. `npm run soak -- --hours 24` needs a machine that is only for that.
 - **Several people at once in the rest of the dashboard.** Searches were measured while events arrive; the Overview and Hosts were not.
 - **A real organization.** The lab's own installation can be measured with `--reuse` on a copy of its database.
 
@@ -575,5 +615,13 @@ Everything that the dashboard asks for, over the 80 days that were left:
 docker compose exec postgres createdb -U centinela capacity
 npm run capacity -- --database-url postgres://centinela:centinela@localhost:5432/capacity --days 30
 ```
+
+Many hosts at once are sent to a server that is running and is only for this, since its events stay:
+
+```bash
+AMBAR_USER=admin AMBAR_PASSWORD=… npm run soak -- --url http://localhost:3000 --hours 1
+```
+
+`--sites 142` are 994 hosts, and `--speed 12` twelve hours of logs in one. At the end it says whether every line is stored and whether every attack has its alerts.
 
 Thirty days of one site take about six minutes to load and need 5 GB free. A database from before migration 010 can be measured with `--reuse` after it migrates. `--sites 5` gives the 35 hosts. `--reuse` measures the same events again without loading any, for example after changing an index. The database is only for this: drop it afterwards.
