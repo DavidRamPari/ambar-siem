@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   ingestTokenCreatedSchema,
   ingestTokenListSchema,
@@ -9,7 +9,7 @@ import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
-import { MAX_ACTIVE_TOKENS } from '../../src/auth/ingest-tokens.js';
+import { MAX_ACTIVE_TOKENS, MAX_LISTED_REVOKED } from '../../src/auth/ingest-tokens.js';
 import { createTestApp } from '../helpers/app.js';
 import { TEST_USERNAME } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -152,13 +152,49 @@ describe('ingest tokens API', () => {
     await request(app).post('/api/tokens/not-a-uuid/revoke').expect(400);
   });
 
+  /** Tokens that nobody will send with, one second apart from `at` on. */
+  async function fill(label: string, count: number, at: string, revokedAt: string | null = null) {
+    const n = Array.from({ length: count }, (_, i) => i);
+    await db.pool.query(
+      `INSERT INTO ingest_tokens (id, label, token_hash, prefix, created_by, created_at, revoked_at)
+       SELECT id, $1 || ' ' || n, hash, 'cnt_filler00', $2, $3::timestamptz + n * interval '1 second',
+              $4::timestamptz + n * interval '1 second'
+         FROM unnest($5::int[], $6::uuid[], $7::bytea[]) AS filler (n, id, hash)`,
+      [label, TEST_USERNAME, at, revokedAt, n, n.map(() => uuidv7()), n.map(() => randomBytes(32))],
+    );
+  }
+  const listed = async () =>
+    ingestTokenListSchema.parse((await request(app).get('/api/tokens').expect(200)).body).items;
+
+  it('lists every active token however old it is, and of the revoked ones the last', async () => {
+    await fill('old and active', 3, '2026-01-01T00:00:00Z');
+    await fill('revoked', MAX_LISTED_REVOKED + 5, '2026-02-01T00:00:00Z', '2026-03-01T00:00:00Z');
+    const items = await listed();
+    expect(items.filter(({ label }) => label.startsWith('old and active'))).toHaveLength(3);
+    const revoked = items.filter(({ revokedAt }) => revokedAt !== null);
+    expect(revoked).toHaveLength(MAX_LISTED_REVOKED);
+    // The token that a test above revoked is later than all of them, so five and one are left out.
+    expect(revoked.map(({ label }) => label)).toContain('to revoke');
+    expect(revoked.map(({ label }) => label)).not.toContain('revoked 5');
+    expect(revoked.map(({ label }) => label)).toContain('revoked 6');
+    expect(items.map(({ createdAt }) => createdAt)).toEqual(
+      items.map(({ createdAt }) => createdAt).toSorted((a, b) => b.localeCompare(a)),
+    );
+  });
+
   it(`allows at most ${MAX_ACTIVE_TOKENS} active tokens`, async () => {
     const { rows } = await db.pool.query<{ count: string }>(
       'SELECT count(*) AS count FROM ingest_tokens WHERE revoked_at IS NULL',
     );
-    const missing = MAX_ACTIVE_TOKENS - Number(rows[0]?.count);
-    for (let i = 0; i < missing; i += 1) await create(`bulk ${i}`);
+    await fill('bulk', MAX_ACTIVE_TOKENS - 1 - Number(rows[0]?.count), '2026-04-01T00:00:00Z');
+    const last = await create('the last one');
     const res = await request(app).post('/api/tokens').send({ label: 'one too many' }).expect(409);
     expect(problemSchema.parse(res.body).detail).toContain(String(MAX_ACTIVE_TOKENS));
+    expect((await listed()).filter(({ revokedAt }) => revokedAt === null)).toHaveLength(
+      MAX_ACTIVE_TOKENS,
+    );
+    // Revoking one makes room for another.
+    await request(app).post(`/api/tokens/${last.token.id}/revoke`).expect(200);
+    await create('in its place');
   });
 });
