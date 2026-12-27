@@ -258,6 +258,15 @@ interface FortigateVpnInput {
   peer: string;
 }
 
+interface MikrotikLoginInput {
+  ts: number;
+  host: string;
+  user: string;
+  ip: string;
+  service: string;
+  peer: string;
+}
+
 interface SysmonLinuxProcessInput {
   ts: number;
   host: string;
@@ -800,6 +809,43 @@ class EventFactory {
           'log.syslog.facility.name': 'local7',
           'log.syslog.severity.code': 1,
           'log.syslog.severity.name': 'alert',
+          'syslog.transport': 'udp',
+          'syslog.peer': input.peer,
+        }),
+      },
+      input.ts,
+    );
+  }
+
+  /** Somebody who does not get into the administration of a MikroTik (S66). */
+  mikrotikLoginFail(input: MikrotikLoginInput): NormalizedEvent {
+    return this.push(
+      {
+        ts: new Date(input.ts).toISOString(),
+        source: 'mikrotik',
+        host: input.host,
+        logsources: [{ product: 'mikrotik', service: 'system' }],
+        category: 'authentication',
+        action: 'admin_login',
+        outcome: 'failure',
+        user: input.user,
+        srcIp: input.ip,
+        message: truncate(
+          `system,error,critical login failure for user ${input.user} from ${input.ip} ` +
+            `via ${input.service}`,
+        ),
+        fields: compact({
+          'event.action': 'admin_login',
+          'event.outcome': 'failure',
+          'event.category': 'authentication',
+          'host.name': input.host,
+          'user.name': input.user,
+          'source.ip': input.ip,
+          'mikrotik.topics': 'system,error,critical',
+          'mikrotik.service': input.service,
+          'log.level': 'critical',
+          'observer.vendor': 'MikroTik',
+          'observer.product': 'RouterOS',
           'syslog.transport': 'udp',
           'syslog.peer': input.peer,
         }),
@@ -1572,6 +1618,17 @@ export function createMockDb({
     connector: 'm365-andes',
     user: 'ana@example.org',
     ip: '203.0.113.88',
+  });
+
+  // A MikroTik (S66): a failed sign-in through WinBox. Built after the others, so every
+  // earlier event keeps its id.
+  f.mikrotikLoginFail({
+    ts: ago(140),
+    host: 'rb-01',
+    user: 'admin',
+    ip: '203.0.113.90',
+    service: 'winbox',
+    peer: '10.20.0.2',
   });
 
   // A host that stopped sending (S14): a system alert from a monitor, with no events.
