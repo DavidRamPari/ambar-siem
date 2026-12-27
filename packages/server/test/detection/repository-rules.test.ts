@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ruleMetaSchema } from '@centinela/shared';
+import { SOURCE_TYPES, ruleMetaSchema } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { CONTENT_FOLDERS } from '../../src/content/validate.js';
 import { fixtureView, readContentDir } from '../../src/content/validate.js';
@@ -543,6 +543,20 @@ describe('what the documents say of them', () => {
     const total = number(ruleSet.rules.length);
     expect(text).toMatch(new RegExp(`(with|con) ${total} (Sigma rules|reglas Sigma)`));
     expect(text).toMatch(new RegExp(`(Ámbar's ${own} own rules|${own} reglas propias)`));
+  });
+
+  it.each([
+    ['README.md', 'of', { 10: 'ten', 11: 'eleven', 12: 'twelve' }, 'kinds of log'],
+    ['README.es.md', 'de', { 10: 'diez', 11: 'once', 12: 'doce' }, 'tipos de log'],
+  ])('%s has what the reports count, and how many logs are read', (path, of, words, kinds) => {
+    const text = read(path);
+    for (const report of ['docs/content-pack-report.md', 'content/centinela-report.md']) {
+      const [, passed, all] =
+        /\*\*Fixtures passing\*\* \| \*\*([\d,]+) \/ ([\d,]+)/.exec(read(report)) ?? [];
+      expect(text, report).toContain(`${passed} ${of} ${all}`);
+    }
+    const word = Object.entries(words).find(([count]) => count === `${SOURCE_TYPES.length}`)?.[1];
+    expect(text).toContain(`${word} ${kinds}`);
   });
 
   it('and so has DETECTION.md, by folder', () => {

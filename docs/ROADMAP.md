@@ -44,7 +44,7 @@ Each phase ends with a version tag and its release notes.
 | 0.9 | Phase 6 | Install and operate it without help |
 | 1.0 | Phase 6 and a stable pilot | Run it in production with backups, upgrades and a security review |
 
-What a phase builds can come in a version before the one that closes it. Version 0.3 has all of phase 3. Version 0.4 closes none: what is left of the phases that are built is a real network and people from outside, and what it fixes could not wait for them ([R04](decisions/R04.md)).
+What a phase builds can come in a version before the one that closes it. Version 0.3 has all of phase 3. Version 0.4 closes none: what is left of the phases that are built is a real network and people from outside, and what it fixes could not wait for them ([R04](decisions/R04.md)). Version 0.4.1 has what a second reading of it found, and the firewall and the router of a small organization ([notes](releases/0.4.1.md)).
 
 ## Phase 1 — real ingestion (0.2)
 
