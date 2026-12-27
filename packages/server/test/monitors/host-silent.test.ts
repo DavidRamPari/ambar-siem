@@ -464,6 +464,8 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
       lagSeconds: 180,
       eventsLast24h: 0,
       linesRejected: 5,
+      // Nobody noted the lines themselves here, as in a server that comes from before S59.
+      lastRejectedAt: null,
       silentAfterSeconds: 86_400,
       note: null,
       declared: false,
