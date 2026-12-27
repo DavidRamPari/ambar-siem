@@ -59,6 +59,7 @@ const failures = (count: number, user = 'ana@example.org', everySeconds = 20) =>
 describe('Microsoft 365 rules: metadata', () => {
   const base: Array<[string, string, boolean, string[]]> = [
     ['centinela-m365-signin-failure', 'low', true, ['T1110']],
+    ['centinela-m365-password-failure', 'low', true, ['T1110']],
     ['centinela-m365-signin-success', 'informational', true, ['T1078.004']],
     ['centinela-m365-mail-forwarding-external', 'high', false, ['T1114.003']],
     ['centinela-m365-admin-role-granted', 'high', false, ['T1098.003']],
@@ -180,6 +181,40 @@ describe('many accounts tried from one address (S63)', () => {
     expect(alerting(tries(4, one))).toEqual([]);
     expect(alerting(tries(5, one, 80))).toEqual([]);
     expect(alerting(tries(30, (i) => `203.0.113.${i + 1}`))).toEqual([]);
+  });
+
+  /** The same sign-ins, refused for another reason. */
+  const because = (records: AuditRecordJson[], reason: Record<string, string>) =>
+    records.map(({ ErrorNumber: _number, LogonError: _text, ...record }) => ({
+      ...record,
+      ...reason,
+    }));
+
+  it('is not an office that begins its day, with a second factor to give each', () => {
+    // Microsoft writes each of these as a UserLoginFailed. The password was right in all of them.
+    for (const [number, text] of [
+      ['50074', 'UserStrongAuthClientAuthNRequiredInterrupt'],
+      ['50076', 'UserStrongAuthClientAuthNRequired'],
+      ['500121', 'AuthenticationFailedSasError'],
+      ['50140', 'KmsiInterrupt'],
+    ] as const) {
+      const office = because(tries(20, one, 5), { ErrorNumber: number, LogonError: text });
+      expect(alerting(office), text).toEqual([]);
+    }
+  });
+
+  it('is names that do not exist, accounts that are locked and wrong passwords, as each says it', () => {
+    const reasons: Array<Record<string, string>> = [
+      { ErrorNumber: '50034', LogonError: 'UserAccountNotFound' },
+      { ErrorNumber: '50053' },
+      { ErrorCode: '50126' },
+      { LogonError: 'InvalidUserNameOrPassword' },
+    ];
+    for (const reason of reasons) {
+      expect(alerting(because(tries(5, one), reason)), JSON.stringify(reason)).toEqual([
+        'centinela-m365-password-spraying',
+      ]);
+    }
   });
 
   it('counts accounts and not the ways to write one', () => {

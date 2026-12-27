@@ -20,6 +20,8 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
     'Correo de Microsoft 365 reenviado fuera de la organización',
   '205f5be8-62bc-42ad-9f09-c0cf08d96798': 'Segundo factor de Microsoft 365 desactivado o quitado',
   '26fb768e-e289-4897-a052-6270830cbbd1': 'Inicio de sesión fallido en Microsoft 365',
+  'c03a665c-c149-45e0-8269-5e81996ff83f':
+    'Inicio de sesión en Microsoft 365 con una cuenta o contraseña equivocada',
   '34659748-f598-4738-9862-0bd73b044dab': 'Inicio de sesión correcto en Microsoft 365',
   '27c6a65f-e0ef-46cb-b373-3a694f3ad3ba': 'Conexión a una dirección de una lista de amenazas',
   'b2f6bd1f-c672-4e77-9c14-1913aa53faa2': 'Consulta de un nombre de una lista de amenazas',

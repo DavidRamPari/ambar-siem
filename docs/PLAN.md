@@ -1734,7 +1734,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Depends on.** S13, whose table of Windows events it extends, S17, S24, S54 and S62 ([decisions/S63.md](decisions/S63.md)).
 
-**Owns.** `packages/server/src/parsers/windows/security.ts`, `rules/centinela/windows/win_kerberos_*.yml`, `win_ntlm_failure.yml` and `win_logon_failure_*.yml`, `rules/correlation/win_kerberos_*.yml`, `win_password_spraying*.yml` and `m365_password_spraying.yml` with their guides in `content/centinela/`, and `docs/decisions/S63.md`.
+**Owns.** `packages/server/src/parsers/windows/security.ts`, `rules/centinela/windows/win_kerberos_*.yml`, `win_ntlm_failure.yml` and `win_logon_failure_*.yml`, `rules/correlation/win_kerberos_*.yml`, `win_password_spraying*.yml` and `m365_password_spraying.yml`, and `rules/centinela/m365/m365_password_failure.yml`, with their guides in `content/centinela/`, and `docs/decisions/S63.md`.
 
 **Goal.** Somebody who tries the accounts of an organization is seen where the passwords are checked: on the domain controller and in Microsoft 365.
 
@@ -1752,8 +1752,9 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - The seven accounts and the nine of two public captures of a spraying each raise an alert.
 - Thirty people who mistype at their own machines when the day begins raise none.
 - Whoever works on the machine that a password is guessed from does not raise the entry after it.
+- Twenty people of an office who begin their day in Microsoft 365, with a second factor to give each, raise none.
 - A brute force is one, however whoever does it writes the name of the account.
-- The nine rules have their guide in both languages, read next to them.
+- The ten rules have their guide in both languages, read next to them.
 - No gate drops.
 
 **Not in S63.** A spraying of Microsoft 365 from many addresses, and trying any of it on a domain controller of our own.
