@@ -82,6 +82,40 @@ describe('plain values', () => {
     expect(fieldMatches('ParentUser', '', { fields: { ParentUser: null } })).toBe(false);
   });
 
+  it('null is only an absent field in a rule that has the empty text apart (S57)', () => {
+    // As `win_firewall_as_add_rule.yml` does: with an empty path, only two programs are left out.
+    const detection = {
+      selection: { EventID: 2004 },
+      filter_null: { ApplicationPath: null },
+      filter_no_path: { ApplicationPath: '', ModifyingApplication: 'svchost.exe' },
+      condition: 'selection and not 1 of filter_*',
+    };
+    const raises = (fields: Record<string, string | null>) =>
+      matches(detection, { fields: { EventID: 2004, ...fields } });
+    expect(raises({ ModifyingApplication: 'evil.exe' })).toBe(false);
+    expect(raises({ ApplicationPath: null, ModifyingApplication: 'evil.exe' })).toBe(false);
+    expect(raises({ ApplicationPath: '', ModifyingApplication: 'evil.exe' })).toBe(true);
+    expect(raises({ ApplicationPath: '', ModifyingApplication: 'svchost.exe' })).toBe(false);
+    expect(raises({ ApplicationPath: 'C:\\evil.exe' })).toBe(true);
+    // The empty text of another field says nothing of this one, and a list has both in one.
+    const other = { ...detection, filter_no_path: { ModifyingApplication: '' } };
+    expect(matches(other, { fields: { EventID: 2004, ApplicationPath: '' } })).toBe(false);
+    const both = { s: { ParentUser: [null, ''] }, condition: 's' };
+    expect(matches(both, { fields: {} })).toBe(true);
+    expect(matches(both, { fields: { ParentUser: '' } })).toBe(true);
+    // Whatever the case in which the rule writes the field.
+    const cased = {
+      a: { parentuser: null },
+      b: { ParentUser: '', User: 'x' },
+      condition: 'a or b',
+    };
+    expect(matches(cased, { fields: { ParentUser: '' } })).toBe(false);
+    // Also in a selection that is a list of maps.
+    const maps = { s: [{ ParentUser: null }, { User: '', ParentUser: '' }], condition: 's' };
+    expect(matches(maps, { fields: { ParentUser: '', User: 'ana' } })).toBe(false);
+    expect(matches(maps, { fields: { User: 'ana' } })).toBe(true);
+  });
+
   it('mix null with other values in a list', () => {
     expect(fieldMatches('LogonId', ['0x3e7', null], { fields: {} })).toBe(true);
     expect(fieldMatches('LogonId', ['0x3e7', null], { fields: { LogonId: '0x3E7' } })).toBe(true);
@@ -376,6 +410,34 @@ describe('cidr', () => {
     expect(
       fieldMatches('source.ip|cidr', '2001:DB8::/32', { fields: { 'source.ip': '2001:db8::1' } }),
     ).toBe(true);
+  });
+
+  it('an address alone is the network that has only that one (S57)', () => {
+    const isIn = (network: string | string[], address: string) =>
+      fieldMatches('source.ip|cidr', network, { fields: { 'source.ip': address } });
+    expect(isIn('10.20.1.5', '10.20.1.5')).toBe(true);
+    expect(isIn('10.20.1.5', '10.20.1.50')).toBe(false);
+    expect(isIn('2001:DB8::1', '2001:db8:0::1')).toBe(true);
+    expect(isIn('2001:db8::1', '2001:db8::2')).toBe(false);
+    expect(isIn(['10.0.0.0/8', '192.0.2.7'], '192.0.2.7')).toBe(true);
+    expect(reasonOf('source.ip|cidr', '10.20.1')).toBe('modifier:cidr-value');
+    expect(reasonOf('source.ip|cidr', 'gateway')).toBe('modifier:cidr-value');
+  });
+
+  it('a network of IPv4 that is written as IPv6 has the same addresses (S57)', () => {
+    const isIn = (network: string, address: string) =>
+      fieldMatches('source.ip|cidr', network, { fields: { 'source.ip': address } });
+    for (const network of ['::ffff:10.0.0.0/104', '::ffff:a00:0/104', '10.0.0.0/8']) {
+      expect(isIn(network, '10.1.2.3'), network).toBe(true);
+      expect(isIn(network, '::ffff:10.1.2.3'), network).toBe(true);
+      expect(isIn(network, '11.1.2.3'), network).toBe(false);
+      expect(isIn(network, '2001:db8::1'), network).toBe(false);
+    }
+    expect(isIn('::ffff:10.1.2.3', '10.1.2.3')).toBe(true);
+    // All of IPv4, and a network that is wider than that is one of IPv6.
+    expect(isIn('::ffff:0:0/96', '203.0.113.9')).toBe(true);
+    expect(isIn('::/0', '203.0.113.9')).toBe(false);
+    expect(isIn('::/0', '2001:db8::1')).toBe(true);
   });
 });
 

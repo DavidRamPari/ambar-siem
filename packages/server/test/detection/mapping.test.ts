@@ -133,6 +133,16 @@ describe('the web filter of a FortiGate', () => {
     expect(read(NEW_WEB, 'dst_port')).toEqual([['443'], ['dstport']]);
   });
 
+  it('has the other names of the taxonomy that the log has something for (S57)', () => {
+    const event = web({ hostname: 'files.example.com', url: '/', sentbyte: 1850, rcvdbyte: 0 });
+    expect(read(event, 'r-dns')).toEqual([['files.example.com'], ['hostname']]);
+    expect(read(event, 'cs-bytes')).toEqual([['1850'], ['sentbyte']]);
+    expect(read(event, 'sc-bytes')).toEqual([['0'], ['rcvdbyte']]);
+    expect(matchesEvent(selection({ 'cs-bytes|gte': 1000, 'sc-bytes|lt': 1 }), event)).toBe(true);
+    expect(matchesEvent(selection({ 'cs-bytes|gte': 1851 }), event)).toBe(false);
+    expect(read(OLD_WEB, 'cs-bytes')).toBeNull();
+  });
+
   it('gives the address as a whole and as a path, whichever the log has', () => {
     const path = '/tools/setup.v2.exe?id=7&next=/a.html#top';
     for (const field of ['c-uri', 'cs-uri']) {
@@ -288,6 +298,18 @@ describe('antivirus', () => {
     ]);
   });
 
+  it('has what the antivirus did about it (S57)', () => {
+    const event = windows(1117, 'Microsoft-Windows-Windows Defender/Operational', {
+      'Threat Name': 'Trojan:Win32/Test',
+      'Action Name': 'Quarantine',
+    });
+    expect(read(event, 'Action')).toEqual([['Quarantine'], ['ActionName']]);
+    expect(read(defender(1116, 'x', 'file:_C:\\a.exe'), 'Action')).toBeNull();
+    // A FortiGate calls it the same.
+    const blocked = virus({ eventtype: 'infected', virus: 'EICAR_TEST_FILE', action: 'blocked' });
+    expect(new EventView(blocked).text('Action')).toBe('blocked');
+  });
+
   it('has each of the places where Defender found it', () => {
     const places = (path: string) => read(defender(1116, 'x', path), 'Filename')?.[0];
     expect(places('file:_C:\\Users\\ana\\a.exe')).toEqual(['C:\\Users\\ana\\a.exe']);
@@ -331,6 +353,15 @@ describe('a firewall', () => {
     expect(matchesEvent(selection({ 'dst_ip|cidr': '198.51.100.0/24' }), event)).toBe(true);
     // The web filter's names are not for this log.
     expect(read(event, 'cs-host')).toBeNull();
+  });
+
+  it('says who it was, when the device knows (S57)', () => {
+    const traffic = (who: Record<string, string>) =>
+      read(fortigate({ type: 'traffic', subtype: 'forward', ...who }), 'username');
+    expect(traffic({ user: 'ANA' })).toEqual([['ANA'], ['user']]);
+    expect(traffic({ user: '', unauthuser: 'ana' })).toEqual([['ana'], ['unauthuser']]);
+    expect(traffic({ user: 'N/A' })).toBeNull();
+    expect(traffic({})).toBeNull();
   });
 });
 

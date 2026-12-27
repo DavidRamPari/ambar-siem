@@ -48,6 +48,8 @@ export const ruleHeaderSchema = z.object({
   logsource: logsourceSchema.optional(),
   detection: z.record(z.string(), z.unknown()).optional(),
   correlation: z.record(z.string(), z.unknown()).optional(),
+  /** Of a correlation. The specification puts it here, and pySigma inside of `correlation`. */
+  generate: z.unknown().optional(),
 });
 export type RuleHeader = z.infer<typeof ruleHeaderSchema>;
 

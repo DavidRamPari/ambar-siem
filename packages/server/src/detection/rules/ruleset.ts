@@ -27,6 +27,7 @@ import type { RuleSource } from './loader.js';
 import { MAX_YAML_VALUES, valuesIn } from './expanded.js';
 import { alertRuleInfo, buildRuleMeta } from './meta.js';
 import { describeIssue, ruleHeaderSchema, type RuleHeader } from './schema.js';
+import { RULE_YAML } from './yaml.js';
 
 export interface RuleRecord {
   readonly meta: RuleMeta;
@@ -77,7 +78,7 @@ function firstLine(text: string): string {
 
 /** One YAML document per file, unique keys (ARCHITECTURE §5.1). */
 export function parseRuleYaml(text: string): ParsedYaml {
-  const docs = parseAllDocuments(text, { uniqueKeys: true, prettyErrors: false });
+  const docs = parseAllDocuments(text, RULE_YAML);
   if (!Array.isArray(docs) || docs.length === 0) return { error: 'yaml:empty' };
   for (const doc of docs) {
     const [error] = doc.errors;
@@ -396,7 +397,10 @@ function compileCorrelations(
   function compileOne(entry: Pending): void {
     const { record, header } = entry;
     if (entry.reason !== null) throw new UnsupportedRuleError(entry.reason);
-    const settings: CorrelationSettings = parseCorrelationSettings(header.correlation);
+    const settings: CorrelationSettings = parseCorrelationSettings(
+      header.correlation,
+      header.generate,
+    );
     const targets = settings.ruleRefs.map((ref) => {
       const target = resolve(ref);
       if (!target) throw new UnsupportedRuleError('correlation:unknown-reference', ref);

@@ -84,6 +84,15 @@ export async function lastVersion(db: Queryable, id: string): Promise<number> {
   return rows[0]?.version ?? 0;
 }
 
+/** How many characters of rules were kept since then, also of those that are deleted by now. */
+export async function textKeptSince(db: Queryable, since: Date): Promise<number> {
+  const { rows } = await db.query<{ length: string }>(
+    'SELECT coalesce(sum(length(source)), 0) AS length FROM own_rules WHERE written_at > $1',
+    [since],
+  );
+  return Number(rows[0]?.length ?? 0);
+}
+
 export interface NewVersion {
   id: string;
   version: number;

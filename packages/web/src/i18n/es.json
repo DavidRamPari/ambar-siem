@@ -2296,6 +2296,8 @@
       "gone": "Alguien la borró mientras la editabas. Para no perder tu texto, pégalo en una regla nueva.",
       "text": "El texto ya no sirve tal como está. Mira abajo qué corregir.",
       "too-many": "Ya hay tantas reglas propias como caben. Borra una que no uses.",
+      "too-long": "Entre todas, las reglas propias ya ocupan lo que cabe. Acorta esta o borra una que no uses.",
+      "too-often": "Se guardaron demasiados cambios en las últimas 24 horas. Tu texto sigue aquí: guárdalo más tarde.",
       "breaks_one": "Esta regla la mira otra, que dejaría de funcionar: {{titles}}.",
       "breaks_other": "Esta regla la miran otras, que dejarían de funcionar: {{titles}}."
     },

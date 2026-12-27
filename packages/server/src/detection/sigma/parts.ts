@@ -6,6 +6,7 @@
  * decides whether a rule matches; this only says how.
  */
 import type { EventView } from '../event-view.js';
+import { absentTest, nullApartIn, type NullApart } from './compile.js';
 import { parseCondition, type ConditionNode } from './condition.js';
 import { compileDetectionItem, splitDetectionKey } from './modifiers.js';
 
@@ -47,20 +48,23 @@ function itemOf(
   return { key, field, modifiers, value, test: (view) => item.test(view) };
 }
 
-const itemsOf = (map: Record<string, unknown>): RuleItem[] =>
+const itemsOf = (map: Record<string, unknown>, apart: NullApart): RuleItem[] =>
   Object.entries(map).map(([key, value]) => {
     const { field, modifiers } = splitDetectionKey(key);
-    return itemOf(key, field, modifiers, value);
+    const test = absentTest(key, value, apart);
+    return test === undefined
+      ? itemOf(key, field, modifiers, value)
+      : { key, field, modifiers, value, test };
   });
 
 const keywords = (values: unknown): RuleItem[] => [itemOf('keywords', null, [], values)];
 
-function selectionOf(name: string, value: unknown): RuleSelection {
-  if (isPlainObject(value)) return { name, alternatives: [itemsOf(value)] };
+function selectionOf(name: string, value: unknown, apart: NullApart): RuleSelection {
+  if (isPlainObject(value)) return { name, alternatives: [itemsOf(value, apart)] };
   if (Array.isArray(value)) {
     const list = value as unknown[];
     const words = list.filter((entry) => !isPlainObject(entry));
-    const maps = list.filter(isPlainObject).map(itemsOf);
+    const maps = list.filter(isPlainObject).map((map) => itemsOf(map, apart));
     return { name, alternatives: words.length > 0 ? [keywords(words), ...maps] : maps };
   }
   return { name, alternatives: [keywords(value)] };
@@ -74,10 +78,11 @@ export function ruleParts(detection: Record<string, unknown>): RuleParts {
   );
   const names = Object.keys(detection).filter((key) => key !== 'condition');
   const trees = conditions.map((text) => parseCondition(text, names));
+  const apart = nullApartIn(detection);
   return {
     condition: conditions.join(' or '),
     tree: trees.length === 1 && trees[0] ? trees[0] : { op: 'or', args: trees },
-    selections: names.map((name) => selectionOf(name, detection[name])),
+    selections: names.map((name) => selectionOf(name, detection[name], apart)),
   };
 }
 

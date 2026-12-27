@@ -231,6 +231,8 @@ function checkHeader(
   const isOwn = ({ meta }: RuleRecord) => meta.id.toLowerCase() === ownId?.toLowerCase();
   for (const key of Object.keys(doc)) {
     if ((KEYS as readonly string[]).includes(key)) continue;
+    // Of a correlation, and it says nothing in any other rule.
+    if (key === 'generate' && doc['correlation'] !== undefined) continue;
     // Any key is allowed, so only one that looks like another is a mistake.
     const meant = suggest(key, KEYS);
     if (meant !== null) findings.warn('key', [key], key, meant);
@@ -548,7 +550,7 @@ function checkCorrelation(
   if (doc['detection'] !== undefined) findings.error('correlation', ['detection'], 'detection');
   const settings = findings.run(
     ['correlation'],
-    () => parseCorrelationSettings(doc['correlation']),
+    () => parseCorrelationSettings(doc['correlation'], doc['generate']),
     CORRELATION_TYPES,
   );
   return (settings?.ruleRefs ?? []).flatMap((ref, i) => {

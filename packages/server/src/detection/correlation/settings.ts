@@ -188,7 +188,15 @@ function aliasesOf({ aliases }: CorrelationBlock): CorrelationSettings['aliases'
   );
 }
 
-export function parseCorrelationSettings(block: unknown): CorrelationSettings {
+/**
+ * `generate` can be in the block, where pySigma and most rules have it, or beside it, where the
+ * specification does. With one in each place, either of them is enough: what it says is that the
+ * rules of the correlation go on alerting, and the mistake that hides alerts is the worse one.
+ */
+export function parseCorrelationSettings(block: unknown, beside?: unknown): CorrelationSettings {
+  if (beside !== undefined && typeof beside !== 'boolean') {
+    throw new UnsupportedRuleError('correlation:invalid', 'generate: true or false');
+  }
   const parsed = correlationBlockSchema.safeParse(block);
   if (!parsed.success) {
     throw new UnsupportedRuleError('correlation:invalid', describeIssue(parsed.error));
@@ -209,6 +217,6 @@ export function parseCorrelationSettings(block: unknown): CorrelationSettings {
     timespanMs: parseTimespan(span),
     ...parseCondition(data, data.type),
     aliases: aliasesOf(data),
-    generate: data.generate ?? false,
+    generate: data.generate === true || beside === true,
   };
 }

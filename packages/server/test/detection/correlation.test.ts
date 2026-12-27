@@ -254,6 +254,78 @@ describe('temporal and temporal_ordered', () => {
   it('keep groups apart', () => {
     expect(run([marker('a', 0, 'ana'), marker('b', 60, 'bob')]).of('a-and-b')).toHaveLength(0);
   });
+
+  describe('with rules that match the same event (S57)', () => {
+    const steps = (type: string, rules: string[], more: object = {}) =>
+      ruleSetFrom({
+        'centinela/any.yml': sigmaRule({
+          name: 'any',
+          detection: { s: { 'event.outcome': 'failure' }, condition: 's' },
+        }),
+        'centinela/root.yml': sigmaRule({
+          name: 'root',
+          detection: { s: { 'event.outcome': 'failure', 'user.name': 'root' }, condition: 's' },
+        }),
+        'correlation/x.yml': correlationRule({
+          name: 'x',
+          correlation: { type, rules, 'group-by': ['source.ip'], timespan: '10m', ...more },
+        }),
+      });
+    /** The events of each alert of the correlation, by their place in the list. */
+    const alertsOf = (ruleSet: ReturnType<typeof ruleSetFrom>, users: string[]) => {
+      const events = users.map((user, i) =>
+        makeEvent({
+          ts: at(i),
+          srcIp: '203.0.113.45',
+          user,
+          fields: { 'event.outcome': 'failure', 'user.name': user },
+        }),
+      );
+      const engine = createEngine(ruleSet);
+      return events
+        .flatMap((event) => engine.process(event))
+        .filter(({ rule }) => rule.type === 'correlation')
+        .map(({ eventIds }) => eventIds.map((id) => events.findIndex((event) => event.id === id)));
+    };
+
+    it('a step is another event than the one before, whichever the rules are', () => {
+      for (const rules of [
+        ['any', 'root'],
+        ['root', 'any'],
+      ]) {
+        const ordered = steps('temporal_ordered', rules);
+        expect(alertsOf(ordered, ['root']), String(rules)).toEqual([]);
+        expect(alertsOf(ordered, ['root', 'root']), String(rules)).toEqual([[0, 1]]);
+        // With a number, the steps that it counts are different events too.
+        const numbered = steps('temporal_ordered', rules, { condition: { gte: 2 } });
+        expect(alertsOf(numbered, ['root']), String(rules)).toEqual([]);
+        expect(alertsOf(numbered, ['root', 'root']), String(rules)).toEqual([[0, 1]]);
+      }
+      expect(alertsOf(steps('temporal_ordered', ['any', 'root']), ['ana', 'root'])).toEqual([
+        [0, 1],
+      ]);
+      expect(alertsOf(steps('temporal_ordered', ['root', 'any']), ['ana', 'root'])).toEqual([]);
+      // Which rules matched is all that the other type asks, and one event has both.
+      expect(alertsOf(steps('temporal', ['any', 'root']), ['root'])).toEqual([[0]]);
+    });
+
+    it('what raised an alert does not begin the next one', () => {
+      // `ana` and then `root`: the second event ends the alert with the first of its two matches
+      // or with the last one, by the order of the rules, and is in it either way.
+      for (const rules of [
+        ['any', 'root'],
+        ['root', 'any'],
+      ]) {
+        const both = steps('temporal', rules);
+        expect(alertsOf(both, ['root', 'ana', 'ana']), String(rules)).toEqual([[0]]);
+        expect(alertsOf(both, ['ana', 'root', 'ana']), String(rules)).toEqual([[0, 1]]);
+        expect(alertsOf(both, ['ana', 'root', 'ana', 'root']), String(rules)).toEqual([
+          [0, 1],
+          [2, 3],
+        ]);
+      }
+    });
+  });
 });
 
 describe('chaining (centinela-ssh-bruteforce-success semantics)', () => {
@@ -319,6 +391,49 @@ describe('generate (D-010)', () => {
     // `fail` feeds brute and spray (generate: false) and brute-gt (no generate).
     expect(ruleSet.rules.find((r) => r.meta.name === 'fail')?.meta.buildingBlock).toBe(true);
     expect(ruleSet.rules.find((r) => r.meta.name === 'a')?.meta.buildingBlock).toBe(false);
+  });
+});
+
+describe('generate beside the correlation, where the specification has it (S57)', () => {
+  const fails = sigmaRule({
+    name: 'fails',
+    detection: { s: { 'event.action': 'fails' }, condition: 's' },
+  });
+  const many = (within?: boolean) =>
+    correlationRule({
+      name: 'many',
+      correlation: {
+        type: 'event_count',
+        rules: ['fails'],
+        'group-by': ['host.name'],
+        timespan: '5m',
+        condition: { gte: 10 },
+        ...(within === undefined ? {} : { generate: within }),
+      },
+    });
+  const load = (correlation: string) => {
+    const { rules } = ruleSetFrom({ 'a/fails.yml': fails, 'a/many.yml': correlation });
+    const named = (name: string) => rules.find(({ meta }) => meta.name === name)?.meta;
+    return { isQuiet: named('fails')?.buildingBlock, many: named('many') };
+  };
+
+  it.each([
+    ['nowhere', undefined, undefined, true],
+    ['beside', undefined, 'true', false],
+    ['inside', true, undefined, false],
+    ['false beside', undefined, 'false', true],
+    ['in both, and only one is true', false, 'true', false],
+    ['in both, and only the other is true', true, 'false', false],
+  ])('is read %s', (_where, inside, beside, isQuiet) => {
+    const text = many(inside) + (beside === undefined ? '' : `generate: ${beside}\n`);
+    expect(load(text)).toMatchObject({ isQuiet, many: { supported: true } });
+  });
+
+  it('makes the rule unsupported when it is neither yes nor no', () => {
+    expect(load(`${many()}generate: sometimes\n`).many).toMatchObject({
+      supported: false,
+      unsupportedReason: 'correlation:invalid (generate: true or false)',
+    });
   });
 });
 

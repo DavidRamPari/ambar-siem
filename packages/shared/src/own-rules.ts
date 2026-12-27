@@ -14,6 +14,13 @@ export const MAX_RULE_LENGTH = 60_000;
 /** The longest that the Sigma specification allows. */
 export const MAX_RULE_TITLE_LENGTH = 256;
 export const MAX_OWN_RULES = 500;
+/**
+ * What the texts of all of them can add up to, in characters. The engine has each one in memory
+ * and reads all of them again when one changes.
+ */
+export const MAX_OWN_RULES_LENGTH = 1_000_000;
+/** What can be kept of them in a day: every text that a rule has had stays, also once deleted. */
+export const MAX_RULE_TEXT_PER_DAY = 10_000_000;
 /** A Sysmon event as XML, and longer ones. */
 export const MAX_TRIED_LINE_LENGTH = 60_000;
 
@@ -236,10 +243,18 @@ export type ChangedRuleBody = z.infer<typeof changedRuleBodySchema>;
 
 /**
  * Why a change is answered with `409`, as the `path` of its errors: the rule is of the
- * repository, somebody changed it meanwhile, there are `MAX_OWN_RULES`, or other rules look at it
- * and could not run any more, with an error for each one and its title.
+ * repository, somebody changed it meanwhile, there are `MAX_OWN_RULES`, their texts would pass
+ * `MAX_OWN_RULES_LENGTH`, or what was kept in a day `MAX_RULE_TEXT_PER_DAY`, or other rules look
+ * at it and could not run any more, with an error for each one and its title.
  */
-export const RULE_REFUSALS = ['not-own', 'changed', 'too-many', 'breaks'] as const;
+export const RULE_REFUSALS = [
+  'not-own',
+  'changed',
+  'too-many',
+  'too-long',
+  'too-often',
+  'breaks',
+] as const;
 export type RuleRefusal = (typeof RULE_REFUSALS)[number];
 
 /** Who wrote a rule, and which of the texts that it has had is the one it has now. */

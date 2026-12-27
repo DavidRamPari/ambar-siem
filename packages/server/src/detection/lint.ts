@@ -32,6 +32,7 @@ import { UnsupportedRuleError } from './errors.js';
 import { asciiLower, EventView } from './event-view.js';
 import { listRuleFiles, RULE_FOLDERS } from './rules/loader.js';
 import { parseRuleYaml } from './rules/ruleset.js';
+import { RULE_YAML } from './rules/yaml.js';
 import {
   compileDetectionItem,
   planModifiers,
@@ -408,7 +409,7 @@ function parseDocuments(text: string): unknown[] | { error: string } {
   const parsed = parseRuleYaml(text);
   if ('error' in parsed) return parsed;
   if (!parsed.multiDocument) return [parsed.doc];
-  return parseAllDocuments(text, { uniqueKeys: true, prettyErrors: false }).map(
+  return parseAllDocuments(text, RULE_YAML).map(
     (doc) => doc.toJS({ maxAliasCount: 100 }) as unknown,
   );
 }

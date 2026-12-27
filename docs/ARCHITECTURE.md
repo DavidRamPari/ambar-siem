@@ -773,6 +773,7 @@ Reference semantics: the Sigma specification (https://github.com/SigmaHQ/sigma-s
 ### 5.1 Loading
 
 - One YAML document per file (`yaml` package, `uniqueKeys: true`); multi-document files are unsupported.
+- YAML 1.2, but for one thing: a number that is written with zeros in front is the text that was written (S57, `rules/yaml.ts`). `00123456` is part of a name, and the version of YAML that pySigma reads keeps it too.
 - Required: `title`, `id` (UUID), `logsource` (not for correlations), `detection` with `condition` (or `correlation`).
 - Skip `status: deprecated` and `status: unsupported`.
 - Metadata per §3.3. The rules of the repository are compiled once, at startup. The ones that are written in the dashboard are added to them then, and again each time that one of them changes (S30, §5.12).
@@ -797,7 +798,7 @@ Strings:
 - Case-insensitive by default. `*` matches any sequence (including empty), `?` exactly one character.
 - Escaping (pySigma `SigmaString`): `\*`, `\?` and `\\` produce a literal `*`, `?` and `\`. A backslash followed by any other character is a literal backslash (so Windows paths need no escaping).
 - Numbers in rules are compared as their decimal string form against the field's string form.
-- `null`: matches when the field is absent, null or the empty string. `''` matches only the empty string.
+- `null`: matches when the field is absent, null or the empty string. `''` matches only the empty string. In a rule that asks for both of the same field, `null` is only a field that is not there (S57).
 - A field missing from the event never matches a non-null value.
 
 | Modifier | Meaning |
@@ -810,7 +811,7 @@ Strings:
 | `base64` | match the standard base64 encoding of the value |
 | `base64offset` | match any of the three offset encodings (pySigma algorithm below); used with `contains` |
 | `utf16le` / `wide`, `utf16be`, `utf16` | encode the value in that encoding before `base64`/`base64offset` (`utf16` adds a BOM) |
-| `cidr` | the field is an IP address inside the given IPv4/IPv6 network |
+| `cidr` | the field is an IP address inside the given IPv4/IPv6 network. An address alone is a network of one (S57) |
 | `exists` | `true`: the event has the field, whatever it says, also nothing; `false`: it does not |
 | `lt` / `lte` / `gt` / `gte` | numeric comparison; non-numeric field values never match |
 | `minute` / `hour` / `day` / `week` / `month` / `year` | that part of a date, as the event has it written, without converting its time zone. Alone it has to be the number; with `lt`, `lte`, `gt` or `gte` after it, it is compared. Weeks are those of ISO 8601. What is not written as `2026-12-23 22:15:19` or `2026-12-23T22:15:19Z` never matches |
@@ -933,15 +934,18 @@ SigmaHQ's rules for a proxy, for DNS, for an antivirus and for a firewall are fo
 | a proxy | FortiGate: web filter and HTTP transactions | `c-uri`, `cs-uri` | `url`. When that is only the path, as in older versions, also the whole address, with `hostname` and the scheme that `service` says |
 | | | `c-uri-stem`, `cs-uri-stem`, `c-uri-query`, `cs-uri-query`, `c-uri-extension` | that part of `url` |
 | | | `cs-host`, `cs-method`, `cs-referrer` | `hostname`, `httpmethod`, `referralurl` |
+| | | `r-dns` | `hostname`, as `cs-host`, which the taxonomy asks to use in its place (S57) |
+| | | `cs-bytes`, `sc-bytes` | `sentbyte`, `rcvdbyte` (S57) |
 | | | `c-useragent` | `agent`, or `useragent` |
 | | | `sc-status` | `statuscode`, which only the HTTP transactions have |
 | DNS | FortiGate: DNS filter | `query`, `record_type` | `qname`, `qtype` |
 | | | `answer` | each address in `ipaddr` |
 | DNS | Sysmon, event 22 | `query` | `QueryName` |
-| an antivirus | FortiGate: antivirus | `Signature`, `Filename` | `virus`, `filename` |
-| an antivirus | Microsoft Defender | `Signature` | `ThreatName` |
+| an antivirus | FortiGate: antivirus | `Signature`, `Filename`, `Action` | `virus`, `filename`, `action` |
+| an antivirus | Microsoft Defender | `Signature`, `Action` | `ThreatName`, `ActionName` |
 | | | `Filename` | each place in `Path`, without the kind in front of it (`file:_`) |
 | a firewall | FortiGate: traffic, and its other three logs | `src_ip`, `src_port`, `dst_ip`, `dst_port` | `srcip`, `srcport`, `dstip`, `dstport` |
+| a firewall | FortiGate: traffic | `username` | `user`, or `unauthuser` (S57) |
 
 - **Only the rules see these names.** An event is stored, searched and shown with those of its log. They are worked out when a rule looks, so what was stored before S25 has them too, and a rule can run over it (§5.7).
 - **Which ones an event has** depends on its source and on the category that its parser gave it (§4). For the names of the table only what the table says counts. No log writes a field with one of them, so an event that has one is of somebody who found how to write in the log, and it would hide the true one.
@@ -987,7 +991,7 @@ Until S30 a rule was a file of the repository, and writing one meant changing th
 
 **Apart from the live engine.** A text is read, compiled and tried in a room of its own (`createRoom`): its field names go in another table, which goes away with it. Each pause of whoever writes leaves nothing behind.
 
-**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character and keep 60,000 numbers in memory. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295. A text can say 30,000 values once its aliases are read, as many as it could write one by one: an alias of YAML is a few characters that stand for a whole list (S25-S30 review).
+**What it may cost.** The rules look at texts that an attacker chooses. What the expressions of a rule ask for is known when they are read (§5.6), and all of them together can ask for 4,000 operations for each character and keep 60,000 numbers in memory. With more than that the rule has an error with its line, and no more of them are compiled. The rule of SigmaHQ that asks for most asks for 295. A text can say 30,000 values once its aliases are read, as many as it could write one by one: an alias of YAML is a few characters that stand for a whole list (S25-S30 review). All the rules of the dashboard together can have 1,000,000 characters, because the engine has each one in memory and reads all of them again when one changes; somebody who already has more can only make them shorter. And 10,000,000 can be kept in a day, since each text that a rule has had stays (S57).
 
 **Keeping one.**
 
@@ -1066,11 +1070,11 @@ Semantics:
 - `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below). An event that several of the listed rules match is one match for a group, here and in every type but the temporal ones, which ask which rules matched.
 - `value_count`: number of distinct values of `condition.field` within the window. Several fields count as one value, all of them together.
 - `value_sum`, `value_avg`, `value_median` and `value_percentile` (S24): of the numbers in `condition.field`. `condition.percentile` is 0 to 100, and the median is the percentile 50; between two numbers it takes the part of the way, as PostgreSQL's `percentile_cont` does. A number is a decimal one, with a sign, a fraction or an exponent; a match whose field says something else does not take part.
-- `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order. With a `condition`, it is about how many different rules did (S24), and `temporal_ordered` counts the steps of the longest run that is in order.
+- `temporal`: every referenced rule matched at least once for the group within the window, in any order. `temporal_ordered`: in the listed order. With a `condition`, it is about how many different rules did (S24), and `temporal_ordered` counts the steps of the longest run that is in order. Each of its steps is another event than the one before (S57); for `temporal`, one event can match several rules.
 - `condition` operators: `gt`, `gte`, `lt`, `lte`, `eq` and `neq`; several combine with AND. A condition that no number meets makes the rule unsupported, and so does an operator that the type cannot use: a rule that would never say anything has to say it when it is loaded.
 - `aliases` (S24): a name for what the events of each rule call differently, usable in `group-by` and in `condition.field`. It has to give a field for every rule that the correlation lists, by `name` or `id`.
-- When a correlation fires, emit one candidate linking the contributing events (at most 100), then clear that group's window so the next alert needs a fresh window.
-- `generate` (default `false`): when false, the Sigma rules it references are building blocks and do not create alerts of their own. A Sigma rule is a building block only if every correlation that references it has `generate: false`. Referenced correlation rules keep alerting either way (Centinela's choice, D-010; pySigma silences them too).
+- When a correlation fires, emit one candidate linking the contributing events (at most 100), then clear that group's window so the next alert needs a fresh window. The event that completed it is in that alert, so what else it matches does not begin the next window (S57).
+- `generate` (default `false`), inside of `correlation` or beside it, where the specification has it (S57): when false, the Sigma rules it references are building blocks and do not create alerts of their own. A Sigma rule is a building block only if every correlation that references it has `generate: false`. Referenced correlation rules keep alerting either way (Centinela's choice, D-010; pySigma silences them too).
 - Event time only: the engine never reads a clock. The pipeline hands it events in order with their detection time (§6.2). An event that still arrives out of order is accepted up to 60 s behind its group's newest match; older ones are stored but ignored by correlation. A group is evicted one `timespan` after it last took a match, counted on the watermark (the newest detection time seen). For events in order that is the match's own time. A late match is evaluated with the watermark already ahead of it, so its group stays open for one `timespan` from that moment: a machine whose clock is behind, or one sending what it held back during an outage, keeps its windows from one request to the next (`docs/decisions/S12.md`, S12-07).
 
 **What decides a correlation (S24).** "Ten or more" is true from the tenth match on, and the match that makes it true can say so. "Fewer than ten" is true of every window when its first match comes, and only its end can tell. So there are three ways (`decidedBy`, worked out when the rule is loaded):
@@ -1769,7 +1773,7 @@ CREATE TABLE own_rules (
 );
 ```
 
-One row for each text that a rule has had, and the last one is the rule. No row is ever changed or deleted, so what a rule looked for when it raised an alert can always be known. Two changes at the same moment ask for the same version, and the primary key lets one in. A rule with the id of one that was deleted goes on from its last version. At most 500 are there at the same time, of 60,000 characters each.
+One row for each text that a rule has had, and the last one is the rule. No row is ever changed or deleted, so what a rule looked for when it raised an alert can always be known. Two changes at the same moment ask for the same version, and the primary key lets one in. A rule with the id of one that was deleted goes on from its last version. At most 500 are there at the same time, of 60,000 characters each and 1,000,000 all together, and what is written in a day has a limit too (§5.12).
 
 Whether it is on and its level are in `rule_state`, as for any other. Going down from migration 019 leaves an installation without these rules. Their alerts stay, and the rows of the audit log too.
 
@@ -2174,7 +2178,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/rules/new` | the text to begin a rule with (S30, §5.12) | `from` (a rule to copy) or `event` (one that it has to match), not both; `language` (`en`, the default, or `es`), for its comments | `{ source }`; `404` when the rule or the event is not there |
 | `POST /api/rules/check` | what is wrong with a text, and what it would do (S30) | body `{ source, id? }`; `id` when it is another text for that rule | `{ problems: [{ severity, code, detail, suggestion, line }], rule: RuleMeta, logs: { arrive, feeds }, silences: [{ id, title }], fields }`; `rule` and `logs` null while there is an error |
 | `POST /api/rules/try` | what a text would find; keeps nothing (S30) | body `{ source, id?, with }`; `with` is `{ kind: 'recent' }`, `{ kind: 'event', id }` or `{ kind: 'line', source, text }` | `{ hours, matched, times, examples: [{ event, matched, otherLogs, parts }] }`, five at most; `400` when the text has an error other than having no title, or the line cannot be read (`with.text`) |
-| `POST /api/rules` | keep a new rule, off (S30) | body `{ source }`, 60,000 characters at most; `400` with each error (`line 7: modifier (contain)`), `409` past the 500 | `201 RuleMeta` |
+| `POST /api/rules` | keep a new rule, off (S30) | body `{ source }`, 60,000 characters at most; `400` with each error (`line 7: modifier (contain)`), `409` below | `201 RuleMeta` |
 | `PUT /api/rules/:id` | another text for a rule of the dashboard (S30) | body `{ source, version }`, the version that was being changed; `409` below | `RuleMeta` |
 | `DELETE /api/rules/:id` | delete a rule of the dashboard (S30) | `409` below | `204` |
 | `GET /api/rules/:id/versions` | the texts that a rule of the dashboard has had (S30) | — | `{ items: [{ version, source, writtenBy, writtenAt }] }`, the newest first; `source` null when it was deleted then |
@@ -2282,7 +2286,7 @@ Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, 
 
 Destinations (S34, §7.4): the `409` of a change says why in the `path` of its errors: `name-taken`, `too-many` or `other-kind`. The `error` of a test, and the one that a destination has while it fails, is a code and the status of the answer, never its text: `unreachable`, `certificate`, `refused`, `not_allowed`, `gone`, `busy`, `failing`, `unreadable` or `internal`. Each change is written in one transaction with its row in the audit log: `destination.create`, `destination.update` and `destination.delete`, with everything but what is used to send; `destination.test` says whether it went out.
 
-Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many`, or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
+Rules of the dashboard (S30, §5.12): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `not-own` (the rule is of the repository), `changed` (somebody else changed it meanwhile), `too-many` (there are 500), `too-long` (all of them together would pass 1,000,000 characters), `too-often` (what was kept in the last 24 hours would pass 10,000,000), or `breaks`, with one error for each rule that could not run any more and its title in `message`. Each change is written in one transaction with its row in the audit log: `rule.create`, `rule.edit` and `rule.delete`, with the title and the version.
 
 Connectors (S17, §2.6): every route is behind the dashboard session, and changes behind CSRF too. `POST` validates the body, seals the credentials with the new connector's id, and in one transaction checks the bound of 20 and the name, inserts the row and records `connector.create` with the kind, name and settings; a name taken by a request at the same moment is `409` too. `PATCH` records `connector.update` with what changed, and `credentials: 'replaced'` for a new secret, never the secret; a different `tenantId` is `409` (S17-12), the name cannot be sent (`400`), and any change makes the connector due at once. `DELETE` records `connector.delete`; the events stay. A stored connector whose kind or settings this version cannot read is not among `items`: `GET` names it in `unreadable` with its id, name, kind as stored and last change, and nothing else of what is stored for it; `PATCH` and the test answer `409` for it, and `DELETE` removes it, by what names it and not through its settings (S17-R16). The test asks for a token and the subscriptions with the stored credentials and records nothing: its answer has `ok`, the error (`code`, a message in Centinela's words, the time) and the subscriptions enabled; a second test of the same connector while one runs is `409`. Without `CONNECTOR_SECRET_KEY`, `GET` answers with `available: false`, while `POST`, the test and a `PATCH` with credentials answer `503` with the reason; `PATCH` without credentials and `DELETE` still work. Validation errors name the field and never repeat the secret. The audit actions are `connector.create`, `connector.update` and `connector.delete`.
 
