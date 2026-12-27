@@ -115,6 +115,9 @@ describe('timeline folding', () => {
     expect(whatKey({ action: 'process_start', outcome: 'unknown' })).toBe('processStart');
     expect(whatKey({ action: 'sudo_command_denied', outcome: 'failure' })).toBe('sudoDenied');
     expect(whatKey({ action: 'group_members_set', outcome: 'success' })).toBe('groupMembersSet');
+    // What a domain controller writes is a sign-in like any other.
+    expect(whatKey({ action: 'kerberos_logon', outcome: 'failure' })).toBe('signInFailure');
+    expect(whatKey({ action: 'ntlm_logon', outcome: 'success' })).toBe('signInSuccess');
     expect(whatKey({ action: 'something_new', outcome: 'unknown' })).toBe('other');
   });
 
@@ -154,6 +157,27 @@ describe('timeline folding', () => {
     expect(
       screen.getByText('3 inicios de sesión fallidos desde 203.0.113.77 para 3 usuarios'),
     ).toBeInTheDocument();
+  });
+
+  it('says which service somebody asked a domain controller for, and from where', () => {
+    const asked = (service: string) =>
+      event({
+        action: 'kerberos_service_ticket',
+        outcome: 'success',
+        user: 'ana.torres',
+        srcIp: '10.0.0.12',
+        fields: { ServiceName: service },
+      });
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MemoryRouter>
+          <Timeline events={[asked('sql-01'), asked('-')]} />
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+    const from = 'from 10.0.0.12 as ana.torres';
+    expect(screen.getByText(`Access to sql-01 requested ${from}`)).toBeInTheDocument();
+    expect(screen.getByText(`Access to a service requested ${from}`)).toBeInTheDocument();
   });
 });
 

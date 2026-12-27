@@ -54,6 +54,10 @@ function said(t: TFunction, event: NormalizedEvent): string | undefined {
         ? undefined
         : t('timeline.said.asked', { by, name });
     }
+    case 'kerberos_service_ticket': {
+      const service = named(event, 'ServiceName');
+      return service === undefined ? undefined : t('timeline.said.ticket', { service });
+    }
     default:
       return undefined;
   }
@@ -72,8 +76,10 @@ function describe(t: TFunction, events: readonly NormalizedEvent[], count: numbe
       : users.length > 1
         ? t('timeline.forUsers', { count: users.length })
         : '';
-  // A sentence with the names of the event says where it went, and it was the machine itself.
-  const from = first.srcIp && own === undefined ? t('timeline.fromIp', { ip: first.srcIp }) : '';
+  // A sentence with the names of the event says where it went, and it was the machine itself. Only
+  // a domain controller says what another one asked for.
+  const itself = own !== undefined && first.action !== 'kerberos_service_ticket';
+  const from = first.srcIp && !itself ? t('timeline.fromIp', { ip: first.srcIp }) : '';
   return [what, from, user].filter(Boolean).join(own?.includes(',') ? ', ' : ' ');
 }
 
