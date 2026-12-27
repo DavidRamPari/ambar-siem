@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { readFacts } from '../detection/rules/facts.js';
 import { readRuleSources } from '../detection/rules/loader.js';
-import { listContentFiles } from './validate.js';
+import { CONTENT_FOLDERS, listContentFiles } from './validate.js';
 
 export const READ_WITH_FILE = 'read-with.json';
 
@@ -48,13 +48,10 @@ export interface Guide {
   read: string | null;
 }
 
-/** The folders of `content/` that have guides. */
-const GUIDE_FOLDERS = ['sigma', 'centinela'] as const;
-
 /** Every guide whose rule is here, by the path of the rule. */
 export function readGuides(contentDir: string, rulesDir: string): Guide[] {
   const ids = new Set(
-    GUIDE_FOLDERS.map((folder) => join(contentDir, folder))
+    CONTENT_FOLDERS.map((folder) => join(contentDir, folder))
       .filter((dir) => existsSync(dir))
       .flatMap(listContentFiles)
       .map((file) => file.replace(/\.json$/, '').toLowerCase()),

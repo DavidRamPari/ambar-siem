@@ -6,7 +6,7 @@
 import { join } from 'node:path';
 import { ruleMetaSchema } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
-import { CONTENT_FOLDERS } from '../../src/content/pack.js';
+import { CONTENT_FOLDERS } from '../../src/content/validate.js';
 import { fixtureView, readContentDir } from '../../src/content/validate.js';
 import { linuxWebEvents, windowsEvents } from '../../src/detection/bench.js';
 import { createEngine } from '../../src/detection/engine.js';

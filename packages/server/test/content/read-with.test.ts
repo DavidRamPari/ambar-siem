@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseReadArgs } from '../../src/content/cli/args.js';
 import { readContentPack } from '../../src/content/pack.js';
 import { behind, READ_WITH_FILE, readGuides, readMarks } from '../../src/content/read-with.js';
+import { CONTENT_FOLDERS } from '../../src/content/validate.js';
 import { repoRoot } from '../../src/paths.js';
 
 const FAILURE = '5ab518e4-b4bf-44a2-9874-a8e86a590287';
@@ -21,6 +22,13 @@ describe('the guides of the repository', () => {
     expect([...readMarks(join(repoRoot, 'content')).keys()].sort()).toEqual(
       guides.map(({ ruleId }) => ruleId).sort(),
     );
+  });
+
+  it('go in the image with their marks', () => {
+    const image = readFileSync(join(repoRoot, 'packages/server/Dockerfile'), 'utf8').split('\n');
+    for (const name of [...CONTENT_FOLDERS, READ_WITH_FILE]) {
+      expect(image).toContain(`COPY content/${name} content/${name}`);
+    }
   });
 });
 

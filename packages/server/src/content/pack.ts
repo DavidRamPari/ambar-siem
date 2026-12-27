@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 import { playbookSchema, type Playbook, type PlaybookLanguage, type PlaybookResponse } from '@centinela/shared';
 import { READ_WITH_FILE, readMarks } from './read-with.js';
 import type { ContentPlaybook } from './schema.js';
-import { readContentDir, type ContentIssue } from './validate.js';
+import { CONTENT_FOLDERS, readContentDir, type ContentIssue } from './validate.js';
 
 export interface StoredPlaybook {
   ruleId: string;
@@ -53,9 +53,6 @@ function isDirectory(path: string): boolean {
     return false;
   }
 }
-
-/** Content folders below `CONTENT_DIR`, in load order. */
-export const CONTENT_FOLDERS = ['sigma', 'centinela'] as const;
 
 /**
  * Read every folder of `CONTENT_FOLDERS`; missing folders are skipped (content is
