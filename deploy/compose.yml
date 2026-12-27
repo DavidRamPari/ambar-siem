@@ -58,6 +58,8 @@ services:
       HTTPS_CA_FILE: ${HTTPS_CA_FILE:-}
       # Where Google or Microsoft send the browser back, when deploy/.env says one of them.
       DASHBOARD_URL: https://${AMBAR_HOST}:${HTTPS_PORT:-443}
+      # Who has the certificate of that name, to say when it is about to end.
+      HTTPS_CHECK_ADDRESS: proxy:443
     volumes:
       - ${EVENT_ARCHIVE_DIR:-archive}:/var/lib/centinela/archive
       - countries:/var/lib/centinela/countries

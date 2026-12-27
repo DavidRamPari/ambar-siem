@@ -120,6 +120,15 @@ The database does not take the alerts, which wait in the memory of the server.
 | `code` | `alerts_held` |  |
 | `alerts` | number |  |
 
+What the server does each minute, and has not ended for five.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `work_stopped` |  |
+| `works` | list of object |  |
+| `works[].work` | `samples`, `monitors`, `notices` or `actions` | What the server does by itself again and again, and nobody would miss at once. |
+| `works[].since` | time |  |
+
 Only the room that is never used for events is left, and no event is taken.
 
 | Field | What it is | |
@@ -151,6 +160,13 @@ More arrives than it can take, and those who send are told to wait.
 | `code` | `lines_unread` |  |
 | `hosts` | list of [Unread](#unread) (20 at most) |  |
 | `more` | number |  |
+
+The certificate that hosts and browsers see ends soon, or did.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `certificate_ending` |  |
+| `endsAt` | time |  |
 
 | Field | What it is | |
 | --- | --- | --- |

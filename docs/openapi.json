@@ -19045,6 +19045,16 @@
     ],
     "additionalProperties": false
    },
+   "ServerWork": {
+    "description": "What the server does by itself again and again, and nobody would miss at once.",
+    "type": "string",
+    "enum": [
+     "samples",
+     "monitors",
+     "notices",
+     "actions"
+    ]
+   },
    "SessionInfo": {
     "description": "The signed-in analyst; answer of `POST /api/auth/login` and `GET /api/auth/me`.",
     "type": "object",
@@ -19846,6 +19856,42 @@
       "properties": {
        "code": {
         "type": "string",
+        "const": "work_stopped"
+       },
+       "works": {
+        "minItems": 1,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "work": {
+           "$ref": "#/components/schemas/ServerWork",
+           "description": "What the server does by itself again and again, and nobody would miss at once."
+          },
+          "since": {
+           "$ref": "#/components/schemas/UtcTimestamp"
+          }
+         },
+         "required": [
+          "work",
+          "since"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "code",
+       "works"
+      ],
+      "additionalProperties": false,
+      "description": "What the server does each minute, and has not ended for five."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
         "const": "disk_full"
        },
        "disk": {
@@ -19947,6 +19993,24 @@
        "more"
       ],
       "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "const": "certificate_ending"
+       },
+       "endsAt": {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       }
+      },
+      "required": [
+       "code",
+       "endsAt"
+      ],
+      "additionalProperties": false,
+      "description": "The certificate that hosts and browsers see ends soon, or did."
      },
      {
       "type": "object",

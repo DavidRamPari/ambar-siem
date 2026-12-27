@@ -16,8 +16,16 @@ import { v7 as uuidv7 } from 'uuid';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import { createEventDay, dayName, startOfDay } from '../../src/db/event-days.js';
+import type { CertificateDates } from '../../src/health/certificate.js';
 import { createHealth, type Health, type HealthOptions } from '../../src/health/index.js';
-import { insertSample, readHistory, growthPerDay, type Sample } from '../../src/health/store.js';
+import { createRounds } from '../../src/health/rounds.js';
+import {
+  growthPerDay,
+  insertSample,
+  readHistory,
+  signsNow,
+  type Sample,
+} from '../../src/health/store.js';
 import type { DiskRoom } from '../../src/health/disk.js';
 import { createTestApp, type TestAppOptions } from '../helpers/app.js';
 import { createTestAccount } from '../helpers/auth.js';
@@ -379,6 +387,10 @@ describe('each thing that goes wrong is said', () => {
       [DEFAULT_TENANT_ID, uuidv7(), Buffer.alloc(40)],
     );
     expect(await ambar.problems()).toEqual([{ code: 'connectors_failing', names: ['office'] }]);
+    // An alert comes of it when it lasts (S58).
+    await ambar.wait(1);
+    const signs = await signsNow(db.pool, new Date(Date.now() + 2 * MINUTE));
+    expect(signs.map(({ sign }) => sign)).toEqual(['connectors_failing']);
   });
 
   it('copies that are not good, or that nobody takes any more (S45)', async () => {
@@ -422,6 +434,69 @@ describe('each thing that goes wrong is said', () => {
     expect((await health.read()).problems).toEqual([
       { code: 'archive_stuck', since: since.toISOString() },
     ]);
+  });
+
+  it('a part of the server that stopped, though nothing fails (S58)', async () => {
+    const { deps } = server();
+    let clock = Date.now();
+    const now = () => new Date(clock);
+    const rounds = createRounds(now);
+    rounds.begin('monitors');
+    rounds.begin('notices');
+    const health = healthOf(deps, { now, rounds, intervalMs: 3_600_000 });
+    // The first sample is taken when it starts.
+    health.start();
+    await health.sampleOnce();
+    const since = now().toISOString();
+    clock += 5 * MINUTE;
+    rounds.done('monitors');
+    expect((await health.read()).problems).toEqual([]);
+    clock += 1;
+    expect((await health.read()).problems).toEqual([
+      {
+        code: 'work_stopped',
+        works: [
+          { work: 'notices', since },
+          { work: 'samples', since },
+        ],
+      },
+    ]);
+    // A round that ends, late, is one.
+    rounds.done('notices');
+    await health.sampleOnce();
+    expect((await health.read()).problems).toEqual([]);
+    await health.stop();
+  });
+
+  it('the certificate that hosts and browsers see, when it is about to end (S58)', async () => {
+    const { deps } = server();
+    let clock = Date.now();
+    const at = (days: number) => new Date(clock + days * DAY);
+    let shown: CertificateDates | null = { from: at(-70), to: at(20) };
+    const health = healthOf(deps, {
+      now: () => new Date(clock),
+      certificate: { host: 'proxy', port: 443, name: 'siem.company.lan' },
+      readDates: () => Promise.resolve(shown),
+    });
+    const said = async () => (await health.read()).problems;
+    await health.sampleOnce();
+    expect(await said()).toEqual([]);
+    const ends = shown.to.toISOString();
+    clock += 6 * DAY;
+    expect(await said()).toEqual([{ code: 'certificate_ending', endsAt: ends }]);
+    // While who has it does not answer, it is the one that it showed; and then it is another one.
+    shown = null;
+    for (let i = 0; i < 10; i += 1) await health.sampleOnce();
+    expect(await said()).toEqual([{ code: 'certificate_ending', endsAt: ends }]);
+    expect(await health.metrics()).toContain(
+      `centinela_certificate_end_timestamp_seconds ${Date.parse(ends) / 1000}`,
+    );
+    expect((await signsNow(db.pool, new Date(clock))).map(({ sign }) => sign)).toEqual([
+      'certificate_ending',
+    ]);
+    shown = { from: at(0), to: at(90) };
+    for (let i = 0; i < 10; i += 1) await health.sampleOnce();
+    expect(await said()).toEqual([]);
   });
 
   it('a secret of before that somebody left in the configuration (S56)', async () => {

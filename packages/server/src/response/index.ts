@@ -65,6 +65,8 @@ export interface ResponderOptions {
   fetch?: Fetch;
   now?: () => Date;
   intervalMs?: number;
+  /** A round ended as it has to. */
+  onRound?: () => void;
 }
 
 export interface Responder {
@@ -269,7 +271,7 @@ export function createResponder(options: ResponderOptions): Responder {
     start() {
       if (timer !== undefined) return;
       timer = setInterval(() => {
-        void watched(runOnce());
+        void watched(runOnce().then(() => options.onRound?.()));
       }, options.intervalMs ?? RESPONDER_INTERVAL_MS);
       timer.unref();
     },

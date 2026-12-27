@@ -7,6 +7,8 @@ import type { Formatters } from '../../lib/format';
 const LOSING: ReadonlySet<StatusProblem['code']> = new Set([
   'records_changed',
   'alerts_held',
+  // Whoever has to be told is not, or a host goes quiet and nobody says it (S58).
+  'work_stopped',
   'disk_full',
   'disk_low',
   'token_spent',

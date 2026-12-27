@@ -613,11 +613,13 @@
     "short": {
       "records_changed": "Registro cambiado",
       "alerts_held": "Alertas sin guardar",
+      "work_stopped": "Una parte se detuvo",
       "disk_full": "El disco está lleno",
       "disk_low": "Queda poco disco",
       "token_spent": "Un token envió demasiado",
       "ingest_busy": "Llega más de lo que cabe",
       "lines_unread": "Líneas que no se leen",
+      "certificate_ending": "Vence el certificado",
       "hosts_silent_one": "{{count}} host sin datos",
       "hosts_silent_other": "{{count}} hosts sin datos",
       "hosts_late": "Eventos con otra hora",
@@ -641,6 +643,14 @@
         "title_other": "{{count}} alertas esperan para guardarse",
         "text_one": "La base de datos no la acepta. Espera en la memoria del servidor y se guarda sola en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio.",
         "text_other": "La base de datos no las acepta. Esperan en la memoria del servidor y se guardan solas en cuanto se pueda. Mira si la base está encendida y si su disco tiene espacio."
+      },
+      "work_stopped": {
+        "title": "Una parte de Ámbar dejó de trabajar",
+        "samples": "Desde hace {{time}} no anota cómo está: los números de esta página son de entonces.",
+        "monitors": "Desde hace {{time}} no mira si un host dejó de enviar.",
+        "notices": "Desde hace {{time}} no manda notificaciones: puede salir una alerta y que nadie se entere.",
+        "actions": "Desde hace {{time}} no hace las acciones que alguien aprobó.",
+        "text": "Reinicia el servidor. Puede que su registro diga qué estaba esperando."
       },
       "disk_full": {
         "title": "Ámbar ya no recibe eventos, porque el disco está lleno",
@@ -670,6 +680,14 @@
         "text": "No hay eventos de ellas, así que ninguna regla las ve. El formato del log pudo cambiar con una actualización, o el token puede no ser para ese host.",
         "lines": "{{unread}} de {{lines}} líneas en la última hora",
         "action": "Ver los hosts"
+      },
+      "certificate_ending": {
+        "title": "El certificado de Ámbar está por vencer",
+        "titleEnded": "El certificado de Ámbar venció",
+        "text": "Vence {{time}}. Desde entonces los hosts dejan de enviar, y el navegador advierte a quien abre el panel.",
+        "textEnded": "Venció {{time}}. Los hosts ya no envían, y el navegador advierte a quien abre el panel.",
+        "what": "Si lo dio tu organización, pon el nuevo en su lugar. Los demás se renuevan solos mucho antes, y a este algo no lo deja: el registro del proxy dice qué.",
+        "action": "Cómo se cambia el certificado"
       },
       "hosts_silent": {
         "title_one": "{{count}} host dejó de enviar",
@@ -705,10 +723,10 @@
         "title": "La última copia de la base de datos no es buena",
         "titleNone": "No hay copia del último día",
         "folder": "No se pudo escribir en la carpeta de las copias. Puede estar llena, o no estar.",
-        "moved": "Las copias de antes no están en su carpeta. Puede que su disco no esté montado.",
+        "moved": "Las copias de antes no están en su carpeta. Puede que su disco no esté montado. Si pusiste otro disco, escribe en BACKUP_DIR una carpeta con otro nombre y las copias empiezan de nuevo ahí.",
         "dump": "No se pudo leer la base de datos entera.",
         "damaged": "Un archivo de las copias ya no es como se escribió. Puede que su disco esté fallando.",
-        "trial": "Se tomó, y no se pudo traer de vuelta.",
+        "trial": "Se tomó, y no se pudo traer de vuelta. Puede que no quepa en el disco de la base de datos, y el registro de las copias dice por qué.",
         "none": "Lo que las toma puede estar detenido.",
         "good": "La última buena es de {{time}}. Si esta máquina se rompe, lo que llegó desde entonces se va con ella.",
         "noGood": "No hay ninguna buena. Si esta máquina se rompe, se va todo con ella.",
