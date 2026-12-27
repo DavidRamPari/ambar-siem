@@ -64,6 +64,10 @@ const WHAT = {
   m365_signin: 'signIn',
   vpn_login: 'signIn',
   admin_login: 'signIn',
+  // What a domain controller checks for every other machine.
+  kerberos_logon: 'signIn',
+  ntlm_logon: 'signIn',
+  kerberos_service_ticket: 'serviceTicket',
   explicit_credentials_logon: 'otherAccount',
   ssh_invalid_user: 'invalidUser',
   ssh_max_auth_exceeded: 'maxAuth',

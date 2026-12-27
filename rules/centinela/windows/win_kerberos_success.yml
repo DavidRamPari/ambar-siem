@@ -1,0 +1,27 @@
+title: Windows domain sign-in success (Kerberos)
+id: c46565b5-8847-40ef-be40-9b2182f5344a
+name: centinela-win-kerberos-success
+status: experimental
+description: A domain controller gave a Kerberos ticket to an account that somebody, or a program, uses (Security event 4768), so its password was right. Machine accounts are left out. Building block for the correlation of a sign-in after a Kerberos brute force; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1078/002/
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.initial-access
+    - attack.t1078.002
+logsource:
+    product: windows
+    service: security
+    definition: 'Requirements: Audit Policy : Account Logon > Kerberos Authentication Service, Success and Failure, on the domain controllers'
+detection:
+    selection:
+        event.action: kerberos_logon
+        event.outcome: success
+    filter_machine:
+        user.name|endswith: '$'
+    condition: selection and not filter_machine
+falsepositives:
+    - Every legitimate sign-in to the domain
+level: informational

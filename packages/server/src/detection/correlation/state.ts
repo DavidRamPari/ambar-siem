@@ -118,8 +118,15 @@ function valuesOf(match: CorrelationMatch, fields: readonly string[]): string[] 
 }
 
 /**
+ * What tells one group from another. Capitals do not, as they do not in a detection: for Windows
+ * `Admin` and `admin` are one account, and whoever guesses its password decides how to write it.
+ */
+export const keyOf = (values: readonly string[]): string => JSON.stringify(values).toLowerCase();
+
+/**
  * What a match says for a correlation: the values of its group and what is counted, one text
- * when several fields make it. Null when it lacks any of them and does not take part.
+ * when several fields make it. Null when it lacks any of them and does not take part. What is
+ * counted comes in lower case, for the reason that `keyOf` gives.
  */
 export function readMatch(
   rule: CompiledCorrelation,
@@ -132,7 +139,8 @@ export function readMatch(
   if (fields.values.length === 0) return { group, value: undefined };
   const values = valuesOf(match, fields.values);
   if (values === null) return null;
-  return { group, value: values.length === 1 ? values[0] : JSON.stringify(values) };
+  const [only = ''] = values;
+  return { group, value: (values.length === 1 ? only : JSON.stringify(values)).toLowerCase() };
 }
 
 export function firingOf(
@@ -284,10 +292,15 @@ export class CorrelationState implements CorrelationWindows {
         if (values.length !== this.rule.groupBy.length || all.length === 0) continue;
         const entries: Entry[] = all
           .slice(-MAX_KEPT)
-          .map(({ ruleId, time, value, events }) => ({ ruleId, time, value, events }))
+          .map(({ ruleId, time, value, events }) => ({
+            ruleId,
+            time,
+            value: value?.toLowerCase(),
+            events,
+          }))
           .sort((a, b) => a.time - b.time);
         const group = { values, newest, seen: Math.max(seen, newest), entries };
-        this.groups.set(JSON.stringify(values), group);
+        this.groups.set(keyOf(values), group);
       }
     };
   }
@@ -298,7 +311,7 @@ export class CorrelationState implements CorrelationWindows {
     if (said === null) return NONE;
     const { group: values, value } = said;
 
-    const key = JSON.stringify(values);
+    const key = keyOf(values);
     const event = eventOf(match);
     if (event !== this.event) {
       this.event = event;

@@ -38,7 +38,7 @@ import {
   nestedEventSchema,
   winlogbeatEventSchema,
 } from './schema.js';
-import { auditFieldAliases, securityParts } from './security.js';
+import { auditFieldAliases, outcomeByStatus, securityParts } from './security.js';
 import { sysmonEcsFields } from './sysmon.js';
 
 export { SECURITY_EVENT_IDS } from './security.js';
@@ -223,7 +223,10 @@ export function parseWindowsEvent(
     eventType: eventTypeOf(record.fields),
   };
   const { family, kind, security, logsources } = classify(source, envelope);
-  const outcome = family === 'security' ? (record.audit ?? kind.outcome) : kind.outcome;
+  const outcome =
+    family === 'security'
+      ? (record.audit ?? outcomeByStatus(security, record.fields) ?? kind.outcome)
+      : kind.outcome;
 
   const fields: Record<string, FieldValue | undefined> = { ...record.fields };
   let user: string | undefined;

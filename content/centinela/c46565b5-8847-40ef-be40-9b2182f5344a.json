@@ -1,0 +1,127 @@
+{
+  "rule": {
+    "id": "c46565b5-8847-40ef-be40-9b2182f5344a",
+    "title": "Windows domain sign-in success (Kerberos)",
+    "level": "informational",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/windows/win_kerberos_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1078.002"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un controlador de dominio le dio un ticket de Kerberos a una cuenta, así que su contraseña era correcta. Es un bloque base: alimenta la correlación de una entrada después de una fuerza bruta por Kerberos y no genera alertas por sí solo.",
+      "what_it_detects": "Eventos 4768 del registro Security de un controlador de dominio con Status 0x0. En Ámbar tienen event.action = kerberos_logon y event.outcome = success. Las cuentas de equipo, que terminan en $, quedan fuera.",
+      "why_it_matters": "Es lo que pasa cada vez que alguien empieza a trabajar. Importa cuando la misma cuenta estaba siendo atacada desde la misma dirección (MITRE ATT&CK T1078.002).",
+      "triage_steps": [
+        "Revíselo solo dentro de una alerta de correlación o de una investigación.",
+        "Anote user.name, source.ip y la hora, y vea si esa cuenta suele entrar desde ese equipo.",
+        "Busque los fallos de la misma cuenta (4771 y 4768 con otro Status) en los 30 minutos anteriores.",
+        "Mire a qué pidió acceso después: los eventos 4769 de la misma cuenta y dirección tienen el servicio en ServiceName.",
+        "Busque inicios de sesión de esa cuenta en otros equipos (4624) desde entonces."
+      ],
+      "false_positives": [
+        "Todo inicio de sesión legítimo en el dominio genera este evento.",
+        "Un equipo que renueva por sí solo el ticket de quien lo usa."
+      ],
+      "response_steps": [
+        "Si el dueño de la cuenta no lo reconoce, deshabilítela mientras lo investiga y cambie su contraseña.",
+        "Cierre sus sesiones en los equipos a los que llegó.",
+        "Revise el equipo de source.ip antes de devolverlo a su uso."
+      ],
+      "severity_rationale": "Nivel informativo: cada ticket que se da es normal. El riesgo está en lo que pasó antes, y eso lo mira la correlación."
+    },
+    "en": {
+      "summary": "A domain controller gave a Kerberos ticket to an account, so its password was right. It is a building block: it feeds the correlation of a sign-in after a Kerberos brute force, and it does not alert on its own.",
+      "what_it_detects": "Events 4768 of the Security log of a domain controller with Status 0x0. In Ámbar they have event.action = kerberos_logon and event.outcome = success. Machine accounts, which end in $, are left out.",
+      "why_it_matters": "It is what happens each time that somebody begins to work. It matters when the same account was under attack from the same address (MITRE ATT&CK T1078.002).",
+      "triage_steps": [
+        "Look at it only inside a correlation alert or an investigation.",
+        "Write down user.name, source.ip and the time, and see whether that account usually signs in from that machine.",
+        "Look for the failures of the same account (4771, and 4768 with another Status) in the 30 minutes before.",
+        "See what it asked for afterwards: the events 4769 of the same account and address have the service in ServiceName.",
+        "Look for sign-ins of that account on other machines (4624) since then."
+      ],
+      "false_positives": [
+        "Every legitimate sign-in to the domain writes this event.",
+        "A machine that renews by itself the ticket of whoever uses it."
+      ],
+      "response_steps": [
+        "If the owner of the account does not recognize it, disable it while you investigate and change its password.",
+        "End its sessions on the machines that it reached.",
+        "Look into the machine of source.ip before you put it back to use."
+      ],
+      "severity_rationale": "Informational: every ticket that is given is normal. The risk is in what happened before, and the correlation looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "Somebody who signs in to the domain (4768)",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "success",
+          "event.code": "4768",
+          "Status": "0x0",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A machine that signs in by itself",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "success",
+          "event.code": "4768",
+          "Status": "0x0",
+          "user.name": "WS-0142$",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "A wrong password (4771)",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "failure",
+          "event.code": "4771",
+          "Status": "0x18",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "Access to a service (4769), which comes after the ticket",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_service_ticket",
+          "event.outcome": "success",
+          "event.code": "4769",
+          "Status": "0x0",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example",
+          "ServiceName": "FILES-01$"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S63",
+    "model": "AI assistant",
+    "at": "2026-12-27T03:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

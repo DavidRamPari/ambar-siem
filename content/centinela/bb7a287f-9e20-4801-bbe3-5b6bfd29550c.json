@@ -1,0 +1,145 @@
+{
+  "rule": {
+    "id": "bb7a287f-9e20-4801-bbe3-5b6bfd29550c",
+    "title": "Windows sign-in failure from another machine",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/windows/win_logon_failure_remote.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Falló un inicio de sesión en Windows que llegó por la red, y el evento dice desde qué dirección. Es un bloque base para contar cuántas cuentas distintas prueba una misma dirección, y no genera alertas por sí solo.",
+      "what_it_detects": "Eventos 4625 del registro Security con IpAddress. En Ámbar tienen event.action = windows_logon, event.outcome = failure y una source.ip. La del propio equipo (127.0.0.1 o ::1) no cuenta: todos escriben la misma, y las personas de muchos equipos parecerían una sola. Las cuentas de equipo tampoco cuentan.",
+      "why_it_matters": "Es lo que queda en un servidor cuando alguien prueba contraseñas contra él por la red (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Anote source.ip, host.name, user.name y el tipo de logon: 3 es red (archivos compartidos, WinRM o Escritorio remoto antes de abrir la pantalla) y 10 es Escritorio remoto.",
+        "Cuente cuántas cuentas distintas fallaron desde esa dirección en los diez minutos anteriores y posteriores, en este host y en los demás.",
+        "Lea el SubStatus: 0xc0000064 es que la cuenta no existe y 0xc000006a que la contraseña no era esa.",
+        "Identifique el equipo que tiene source.ip y quién lo usa.",
+        "Si se repite con la misma cuenta cada cierto tiempo, busque en ese equipo un servicio, una tarea programada o una unidad de red con la contraseña anterior."
+      ],
+      "false_positives": [
+        "Alguien que escribe mal su contraseña.",
+        "Un servicio, una tarea programada o una unidad de red que sigue con la contraseña anterior.",
+        "Un equipo que no es del dominio y prueba primero con la cuenta de su propio usuario."
+      ],
+      "response_steps": [
+        "Si fue un error al escribir, no hay nada que hacer.",
+        "Si es un servicio o una tarea, ponga la contraseña nueva donde la tiene guardada.",
+        "Si nadie reconoce el intento, revise el equipo de source.ip como un equipo comprometido: anote sus procesos y sus conexiones antes de aislarlo."
+      ],
+      "severity_rationale": "Nivel bajo: un fallo suelto es lo normal de cada día. Lo que importa es cuántas cuentas distintas son, y eso lo mira la correlación."
+    },
+    "en": {
+      "summary": "A sign-in to Windows failed that came over the network, and the event says from which address. It is a building block to count how many different accounts one address tries, and it does not alert on its own.",
+      "what_it_detects": "Events 4625 of the Security log with an IpAddress. In Ámbar they have event.action = windows_logon, event.outcome = failure and a source.ip. The one of the machine itself (127.0.0.1 or ::1) does not count: every machine writes the same one, and the people of many would look like one. Machine accounts do not count either.",
+      "why_it_matters": "It is what is left on a server when somebody tries passwords against it over the network (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Write down source.ip, host.name, user.name and the logon type: 3 is network (shared files, WinRM, or Remote Desktop before it opens the screen) and 10 is Remote Desktop.",
+        "Count how many different accounts failed from that address in the ten minutes before and after, on this host and on the others.",
+        "Read the SubStatus: 0xc0000064 is that the account does not exist, and 0xc000006a that the password was not that one.",
+        "Find out which machine has source.ip and who uses it.",
+        "If it repeats with the same account every so often, look on that machine for a service, a scheduled task or a mapped drive with the previous password."
+      ],
+      "false_positives": [
+        "Somebody who mistypes their password.",
+        "A service, a scheduled task or a mapped drive that goes on with the previous password.",
+        "A machine that is not in the domain and tries first with the account of its own user."
+      ],
+      "response_steps": [
+        "If it was a typo, there is nothing to do.",
+        "If it is a service or a task, put the new password where it has the old one saved.",
+        "If nobody recognizes the attempt, look into the machine of source.ip as a compromised one: write down its processes and its connections before you isolate it."
+      ],
+      "severity_rationale": "Low level: a single failure is what happens every day. What matters is how many different accounts there are, and the correlation looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password over the network (4625, logon type 3)",
+        "event": {
+          "@timestamp": "2026-12-26T14:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "3",
+          "SubStatus": "0xc000006a",
+          "user.name": "ana.torres",
+          "host.name": "WS-0142.andes.example",
+          "source.ip": "10.20.10.87"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "At the keyboard of the machine, without an address",
+        "event": {
+          "@timestamp": "2026-12-26T14:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "2",
+          "SubStatus": "0xc000006a",
+          "user.name": "ana.torres",
+          "host.name": "WS-0142.andes.example"
+        }
+      },
+      {
+        "description": "At the keyboard of the machine, with its own address",
+        "event": {
+          "@timestamp": "2026-12-26T14:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "3",
+          "SubStatus": "0xc000006a",
+          "user.name": "ana.torres",
+          "host.name": "WS-0142.andes.example",
+          "source.ip": "127.0.0.1"
+        }
+      },
+      {
+        "description": "A machine by itself",
+        "event": {
+          "@timestamp": "2026-12-26T14:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "3",
+          "SubStatus": "0xc000006a",
+          "user.name": "WS-0142$",
+          "host.name": "WS-0142.andes.example",
+          "source.ip": "10.20.10.87"
+        }
+      },
+      {
+        "description": "Somebody who signs in over the network",
+        "event": {
+          "@timestamp": "2026-12-26T14:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "success",
+          "event.code": "4624",
+          "LogonType": "3",
+          "SubStatus": "0xc000006a",
+          "user.name": "ana.torres",
+          "host.name": "WS-0142.andes.example",
+          "source.ip": "10.20.10.87"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S63",
+    "model": "AI assistant",
+    "at": "2026-12-27T03:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

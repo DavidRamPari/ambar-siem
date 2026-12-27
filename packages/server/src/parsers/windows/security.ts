@@ -4,6 +4,9 @@
  * (`Audit Success`, `Audit Failure`) overrides the outcome, so a failed password change
  * (4723 with `Audit Failure`) is a failure. Every other Security event is `other`.
  *
+ * What a domain controller says of the sign-ins of the whole domain (4768, 4769, 4771 and
+ * 4776) has its result in `Status` too, and that is the one when there are no keywords.
+ *
  * | Event ID | action | category | `user` is |
  * | --- | --- | --- | --- |
  * | 4624, 4625 | `windows_logon` (success, failure) | authentication | the account signed in |
@@ -12,6 +15,9 @@
  * | 4672 | `special_privileges_assigned` | iam | the account signed in |
  * | 4688, 4689 | `process_start`, `process_end` | process | the process's account |
  * | 4697 | `service_installed` | configuration | the account that installed it |
+ * | 4768, 4771 | `kerberos_logon` | authentication | the account that asked for a ticket |
+ * | 4769 | `kerberos_service_ticket` | authentication | the same, without its domain |
+ * | 4776 | `ntlm_logon` | authentication | the account whose password was checked |
  * | 4698–4702 | `scheduled_task_created`, `_deleted`, `_enabled`, `_disabled`, `_updated` | configuration | the account that changed it |
  * | 4719 | `audit_policy_changed` | configuration | the account that changed it |
  * | 4720, 4722–4726, 4738, 4740, 4767 | `user_created`, `user_enabled`, `password_change_attempt`, `password_reset`, `user_disabled`, `user_deleted`, `user_changed`, `user_locked_out`, `user_unlocked` | iam | the account changed |
@@ -41,6 +47,8 @@ export interface SecurityKind extends WindowsKind {
   network: boolean;
   /** `TargetUserName`, `TargetDomainName` and `TargetSid` name a group. */
   group: boolean;
+  /** `Status` is how it ended: 0 when it went well, and otherwise why it did not. */
+  status: boolean;
 }
 
 interface Options {
@@ -49,6 +57,7 @@ interface Options {
   provider?: SecurityKind['provider'];
   network?: boolean;
   group?: boolean;
+  status?: boolean;
 }
 
 function kind(
@@ -66,10 +75,14 @@ function kind(
     user,
     network: options.network ?? false,
     group: options.group ?? false,
+    status: options.status ?? false,
   };
 }
 
 const each = (ids: readonly number[], value: SecurityKind) => ids.map((id) => [id, value] as const);
+
+/** What a domain controller checks: the event is the same when it goes well and when it does not. */
+const CHECKED = { status: true, outcome: 'unknown' } as const;
 
 const SECURITY: ReadonlyMap<number, SecurityKind> = new Map([
   [4624, kind('windows_logon', 'authentication', 'target', { network: true })],
@@ -95,6 +108,13 @@ const SECURITY: ReadonlyMap<number, SecurityKind> = new Map([
   [4738, kind('user_changed', 'iam', 'target')],
   [4740, kind('user_locked_out', 'iam', 'target')],
   [4767, kind('user_unlocked', 'iam', 'target')],
+  [4768, kind('kerberos_logon', 'authentication', 'target', { ...CHECKED, network: true })],
+  [
+    4769,
+    kind('kerberos_service_ticket', 'authentication', 'target', { ...CHECKED, network: true }),
+  ],
+  [4771, kind('kerberos_logon', 'authentication', 'target', { network: true, outcome: 'failure' })],
+  [4776, kind('ntlm_logon', 'authentication', 'target', CHECKED)],
   ...each([4727, 4731, 4754], kind('group_created', 'iam', 'none', { group: true })),
   ...each([4730, 4734, 4758], kind('group_deleted', 'iam', 'none', { group: true })),
   ...each([4735, 4737, 4755], kind('group_changed', 'iam', 'none', { group: true })),
@@ -159,6 +179,16 @@ interface Account {
   id: string | undefined;
 }
 
+/** How something that a domain controller checked ended, as its `Status` says. */
+export function outcomeByStatus(
+  kind: SecurityKind | undefined,
+  fields: Readonly<Record<string, FieldValue>>,
+): Outcome | undefined {
+  const status = kind?.status ? integerOf(fields, 'Status') : undefined;
+  if (status === undefined) return undefined;
+  return status === 0 ? 'success' : 'failure';
+}
+
 function account(fields: Readonly<Record<string, FieldValue>>, prefix: string): Account {
   return {
     name: textOf(fields, `${prefix}UserName`),
@@ -174,10 +204,19 @@ export function commonName(distinguishedName: string | undefined): string | unde
   return match?.[1]?.replaceAll('\\,', ',');
 }
 
+/** Event 4769 writes `ana.torres@CORP.EXAMPLE`, and every other one `ana.torres`. */
+function withoutDomain({ name, domain, id }: Account): Account {
+  const end = `@${domain ?? ''}`;
+  const whole = name !== undefined && name.length > end.length && end.length > 1;
+  return whole && name.toLowerCase().endsWith(end.toLowerCase())
+    ? { name: name.slice(0, -end.length), domain, id }
+    : { name, domain, id };
+}
+
 function userOf(kind: SecurityKind, fields: Readonly<Record<string, FieldValue>>): Account {
   switch (kind.user) {
     case 'target':
-      return account(fields, 'Target');
+      return withoutDomain(account(fields, 'Target'));
     case 'subject':
       return account(fields, 'Subject');
     case 'process': {

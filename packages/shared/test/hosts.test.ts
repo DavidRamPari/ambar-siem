@@ -19,6 +19,7 @@ import {
   ruleMetaSchema,
   sameEventsMessage,
   sourcesWithSameEvents,
+  windowsAuditCommands,
 } from '../src/index.js';
 import { validAlert, validRule } from './fixtures.js';
 
@@ -196,5 +197,43 @@ describe('Fluent Bit setup commands', () => {
         'Start-Service fluent-bit',
       ].join('\n'),
     });
+  });
+});
+
+describe('what a Windows is asked to write down', () => {
+  it('is each thing by its GUID, because the names change with the language', () => {
+    const text = windowsAuditCommands(['security', 'sysmon']) ?? '';
+    expect(text.split('\n').slice(0, 2)).toEqual(['@(', "  '0CCE9215' # Logon"]);
+    expect(text).toContain(
+      ') | ForEach-Object {\n  auditpol /set /subcategory:"{$_-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable\n}',
+    );
+    const asked = [...text.matchAll(/^ {2}'(0CCE92[0-9A-F]{2})' # (.+)$/gm)];
+    expect(asked).toHaveLength(11);
+    expect(new Set(asked.map(([, guid]) => guid)).size).toBe(asked.length);
+    // The sign-ins of a domain, which only its controllers see.
+    expect(asked.map(([, , name]) => name)).toEqual(
+      expect.arrayContaining(['Credential Validation', 'Kerberos Authentication Service']),
+    );
+  });
+
+  it('asks for the programs that start when there is no Sysmon to say it', () => {
+    const text = windowsAuditCommands(['security']) ?? '';
+    expect(text).toContain("  '0CCE922B' # Process Creation");
+    expect(text).toContain(
+      String.raw`reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f`,
+    );
+    expect(windowsAuditCommands(['security', 'sysmon'])).not.toMatch(/Process ?Creation/);
+  });
+
+  it('asks for whole scripts only of a host that sends the log of PowerShell', () => {
+    const scripts = String.raw`reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging" /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f`;
+    expect(windowsAuditCommands(['powershell'])).toBe(scripts);
+    expect(windowsAuditCommands([...WINDOWS_CHANNELS])).toContain(scripts);
+    expect(windowsAuditCommands(['security'])).not.toContain('ScriptBlockLogging');
+  });
+
+  it('is nothing for the channels that Windows writes by itself', () => {
+    expect(windowsAuditCommands(['system', 'defender', 'sysmon'])).toBeNull();
+    expect(windowsAuditCommands([])).toBeNull();
   });
 });

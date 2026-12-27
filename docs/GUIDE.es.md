@@ -168,7 +168,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Parte de lo que envía no se puede leer.** Ninguna regla mira esas líneas y ninguna búsqueda las encuentra. **Hosts** las cuenta, y el número resalta cuando hay alguna de hoy. Abre el host para ver por qué, y las primeras y las últimas tal como llegaron. Muchas veces son la salida de un programa que escribe sus errores en varias líneas, o un log cuyo formato cambió con una actualización. Una sola línea que está casi bien merece una mirada: puede que alguien quisiera que no se leyera.
 
-**Envía, y no hay alertas.** Puede que no haya pasado nada. En **ATT&CK**, mira si las reglas tienen algo que mirar de esa máquina: un Windows sin Sysmon cuenta mucho menos. Después [provoca una](#comprueba-que-funciona).
+**Envía, y no hay alertas.** Puede que no haya pasado nada. En **ATT&CK**, mira si las reglas tienen algo que mirar de esa máquina: un Windows sin Sysmon cuenta mucho menos, y un controlador de dominio puede no decir quién prueba contraseñas hasta que alguien se lo pide, que es el último paso de **Agregar un host**. Después [provoca una](#comprueba-que-funciona).
 
 **Hay demasiadas alertas.** Es lo normal la primera semana. Empieza por **Excepciones**: unas pocas reglas hacen casi todo el ruido.
 

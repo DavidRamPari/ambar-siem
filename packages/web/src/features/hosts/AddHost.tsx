@@ -17,6 +17,7 @@ import {
   WINDOWS_CHANNELS,
   fluentBitCommands,
   hostCreateBodySchema,
+  windowsAuditCommands,
   type HostCreated,
   type ShipperSystem,
   type SourceType,
@@ -81,6 +82,13 @@ function Steps({ current }: { current: 0 | 1 }) {
   );
 }
 
+interface Created {
+  result: HostCreated;
+  system: ShipperSystem;
+  /** The logs of Windows that were chosen; none for Linux. */
+  channels: readonly WindowsChannel[];
+}
+
 /** The add-host assistant: the form, then the one-time configuration and how to install it. */
 export function AddHostDrawer({
   again,
@@ -91,9 +99,7 @@ export function AddHostDrawer({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [created, setCreated] = useState<{ result: HostCreated; system: ShipperSystem } | null>(
-    null,
-  );
+  const [created, setCreated] = useState<Created | null>(null);
   const step = created ? 1 : 0;
   return (
     <Drawer
@@ -104,13 +110,14 @@ export function AddHostDrawer({
       onClose={onClose}
     >
       {created ? (
-        <HostReady created={created.result} system={created.system} onDone={onClose} />
-      ) : (
-        <AddHostForm
-          again={again}
-          onCancel={onClose}
-          onCreated={(result, system) => setCreated({ result, system })}
+        <HostReady
+          created={created.result}
+          system={created.system}
+          channels={created.channels}
+          onDone={onClose}
         />
+      ) : (
+        <AddHostForm again={again} onCancel={onClose} onCreated={setCreated} />
       )}
     </Drawer>
   );
@@ -123,7 +130,7 @@ function AddHostForm({
 }: {
   again: string | undefined;
   onCancel: () => void;
-  onCreated: (created: HostCreated, system: ShipperSystem) => void;
+  onCreated: (created: Created) => void;
 }) {
   const { t } = useTranslation();
   const create = useCreateHost();
@@ -171,7 +178,7 @@ function AddHostForm({
       create.mutateAsync(value, {
         onSuccess: (result) => {
           setName('');
-          onCreated(result, value.system);
+          onCreated({ result, system: value.system, channels: value.channels ?? [] });
         },
       }),
     );
@@ -316,16 +323,19 @@ function Step({
 function HostReady({
   created,
   system,
+  channels,
   onDone,
 }: {
   created: HostCreated;
   system: ShipperSystem;
+  channels: readonly WindowsChannel[];
   onDone: () => void;
 }) {
   const { t } = useTranslation();
   const host = created.host.name;
   const { authority } = created;
   const commands = fluentBitCommands(system);
+  const audit = system === 'windows' ? windowsAuditCommands(channels) : null;
   const made = useRef<HTMLDivElement>(null);
   // The form and its button are gone: focus moves to what replaced them.
   useEffect(() => made.current?.focus(), []);
@@ -380,6 +390,9 @@ function HostReady({
           </p>
         </Step>
         <Step letter="c" title={t('hosts.ready.place')}>
+          {system === 'windows' ? (
+            <p className="text-small text-muted">{t('hosts.ready.asAdministrator')}</p>
+          ) : null}
           <Commands text={commands.place} />
         </Step>
         {authority === null ? null : (
@@ -404,6 +417,23 @@ function HostReady({
         <Step letter={authority === null ? 'e' : 'f'} title={t('hosts.ready.service')}>
           <Commands text={commands.service} />
         </Step>
+        {audit === null ? null : (
+          <Step letter={authority === null ? 'f' : 'g'} title={t('hosts.ready.auditTitle')}>
+            <p className="text-small text-muted">
+              {[
+                channels.includes('security') && t('hosts.ready.auditText'),
+                channels.includes('security') &&
+                  !channels.includes('sysmon') &&
+                  t('hosts.ready.auditPrograms'),
+                channels.includes('powershell') && t('hosts.ready.auditScripts'),
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            </p>
+            <Commands text={audit} />
+            <p className="text-small text-muted">{t('hosts.ready.auditDomain')}</p>
+          </Step>
+        )}
       </ol>
       <Arrival host={host} />
       <DrawerFooter>

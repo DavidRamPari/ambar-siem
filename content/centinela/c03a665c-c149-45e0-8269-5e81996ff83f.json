@@ -1,0 +1,155 @@
+{
+  "rule": {
+    "id": "c03a665c-c149-45e0-8269-5e81996ff83f",
+    "title": "Microsoft 365 sign-in with a wrong account or password",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/m365/m365_password_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Microsoft 365 no dejó entrar a alguien porque la cuenta o la contraseña no eran correctas. Es un bloque base para contar cuántas cuentas prueba una dirección y no genera alertas por sí solo.",
+      "what_it_detects": "Registros con event.action m365_signin y event.outcome failure cuyo motivo, en ErrorNumber, ErrorCode o LogonError, es la cuenta o la contraseña: 50034 (la cuenta no existe), 50053 (está bloqueada, o Microsoft bloquea esa dirección), 50057 (está desactivada), 50126 y 50064 (los datos no son correctos) y 50056 (la cuenta no tiene contraseña).",
+      "why_it_matters": "Microsoft también guarda como fallo el paso en que pide el segundo factor, que lo deja cualquiera que entra bien. Aquí solo está lo que falla cuando alguien no conoce la contraseña, y eso es lo que se cuenta para ver a quien prueba una en todas las cuentas (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Lea el motivo en ErrorNumber: 50126 es una contraseña equivocada, 50034 un nombre que no existe y 50053 una cuenta bloqueada o una dirección que Microsoft bloquea.",
+        "Cuente cuántas cuentas distintas (user.name) probó la misma source.ip en la última hora.",
+        "Busque un inicio de sesión correcto de la misma cuenta después, y desde qué source.ip.",
+        "Mire si los nombres que no existen se parecen a los de la organización: nombre.apellido con un error es una persona, y admin, test o info son una lista."
+      ],
+      "false_positives": [
+        "Usuarios que escriben mal su contraseña o su correo.",
+        "Teléfonos y programas de correo que siguen usando una contraseña que ya cambió."
+      ],
+      "response_steps": [
+        "Con un solo fallo no hay nada que hacer.",
+        "Si una dirección prueba muchas cuentas, bloquéela en el acceso condicional y busque si alguna entró.",
+        "Si una cuenta queda bloqueada una y otra vez, avise a su dueño y compruebe que tiene segundo factor."
+      ],
+      "severity_rationale": "Nivel bajo: pasa todos los días. Lo que importa es cuántas cuentas son y desde dónde, y eso lo mira la regla de correlación."
+    },
+    "en": {
+      "summary": "Microsoft 365 did not let somebody in because the account or the password was not right. It is a building block to count how many accounts an address tries and raises no alert on its own.",
+      "what_it_detects": "Records with event.action m365_signin and event.outcome failure whose reason, in ErrorNumber, ErrorCode or LogonError, is the account or the password: 50034 (the account does not exist), 50053 (it is locked, or Microsoft blocks that address), 50057 (it is disabled), 50126 and 50064 (the credentials are not right) and 50056 (the account has no password).",
+      "why_it_matters": "Microsoft also stores as a failure the step where it asks for the second factor, and anybody who signs in properly leaves one. Here is only what fails when somebody does not know the password, and that is what is counted to see who tries one in all of the accounts (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Read the reason in ErrorNumber: 50126 is a wrong password, 50034 a name that does not exist and 50053 a locked account or an address that Microsoft blocks.",
+        "Count how many different accounts (user.name) the same source.ip tried in the last hour.",
+        "Look for a successful sign-in of the same account afterwards, and from which source.ip.",
+        "See whether the names that do not exist look like those of the organization: name.surname with a typo is a person, and admin, test or info are a list."
+      ],
+      "false_positives": [
+        "Users who mistype their password or their address.",
+        "Phones and mail clients that go on using a password that was changed."
+      ],
+      "response_steps": [
+        "With a single failure there is nothing to do.",
+        "If one address tries many accounts, block it in conditional access and look for any that got in.",
+        "If an account is locked again and again, warn its owner and check that it has a second factor."
+      ],
+      "severity_rationale": "Low: it happens every day. What matters is how many accounts there are and from where, and the correlation rule looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password",
+        "event": {
+          "@timestamp": "2026-12-10T11:20:01Z",
+          "event.action": "m365_signin",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "UserLoginFailed",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "198.51.100.23",
+          "LogonError": "InvalidUserNameOrPassword",
+          "ErrorNumber": "50126",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failed",
+          "message": "UserLoginFailed by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "A name that does not exist",
+        "event": {
+          "@timestamp": "2026-12-10T11:26:12Z",
+          "event.action": "m365_signin",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "UserLoginFailed",
+          "user.name": "info@andes-retail.example",
+          "source.ip": "198.51.100.23",
+          "LogonError": "UserAccountNotFound",
+          "ErrorNumber": "50034",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failed",
+          "message": "UserLoginFailed by info@andes-retail.example"
+        }
+      },
+      {
+        "description": "A locked account",
+        "event": {
+          "@timestamp": "2026-12-10T11:24:37Z",
+          "event.action": "m365_signin",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "UserLoginFailed",
+          "user.name": "sofia.rojas@andes-retail.example",
+          "source.ip": "203.0.113.9",
+          "LogonError": "IdsLocked",
+          "ErrorNumber": "50053",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Failed",
+          "message": "UserLoginFailed by sofia.rojas@andes-retail.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The right password, and a second factor still to be given",
+        "event": {
+          "@timestamp": "2026-12-10T11:28:40Z",
+          "event.action": "m365_signin",
+          "event.outcome": "failure",
+          "host.name": "m365-andes",
+          "Operation": "UserLoginFailed",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "198.51.100.23",
+          "LogonError": "UserStrongAuthClientAuthNRequiredInterrupt",
+          "ErrorNumber": "50074",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "UserLoginFailed by ana.quispe@andes-retail.example"
+        }
+      },
+      {
+        "description": "A sign-in that worked",
+        "event": {
+          "@timestamp": "2026-12-10T11:30:00Z",
+          "event.action": "m365_signin",
+          "event.outcome": "success",
+          "host.name": "m365-andes",
+          "Operation": "UserLoggedIn",
+          "user.name": "ana.quispe@andes-retail.example",
+          "source.ip": "192.0.2.10",
+          "Workload": "AzureActiveDirectory",
+          "ResultStatus": "Success",
+          "message": "UserLoggedIn by ana.quispe@andes-retail.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S63",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:06:32+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

@@ -20,6 +20,7 @@ import { numberOf } from './numbers.js';
 import { meets } from './settings.js';
 import {
   firingOf,
+  keyOf,
   LATE_TOLERANCE_MS,
   makeRoom,
   MAX_GROUPS_PER_CORRELATION,
@@ -100,7 +101,7 @@ export class WindowState implements CorrelationWindows {
     const { time } = match;
     const said = readMatch(rule, match);
     if (said === null || !saysEnough(rule, said.value)) return NONE;
-    const key = JSON.stringify(said.group);
+    const key = keyOf(said.group);
     const fired: CorrelationFiring[] = [];
     let group = this.groups.get(key);
     // The source of the group can be far behind the detector's clock, or catching up with it.
@@ -185,7 +186,7 @@ export class WindowState implements CorrelationWindows {
       this.clear();
       for (const { values, current, next, last } of kept) {
         if (values.length !== this.rule.groupBy.length || (!current && !last)) continue;
-        const key = JSON.stringify(values);
+        const key = keyOf(values);
         this.groups.set(key, {
           values,
           current: current && Window.from(current),
@@ -244,7 +245,7 @@ export class SilenceState implements CorrelationWindows {
     const { time } = match;
     const said = readMatch(this.rule, match);
     if (said === null) return NONE;
-    const key = JSON.stringify(said.group);
+    const key = keyOf(said.group);
     const known = this.groups.get(key);
     const fired = known && time >= this.endOf(known, 'newest') ? this.decide(key, known) : null;
     const group = fired === null ? known : undefined;
@@ -296,7 +297,7 @@ export class SilenceState implements CorrelationWindows {
       this.clear();
       for (const group of kept) {
         if (group.values.length !== this.rule.groupBy.length) continue;
-        const key = JSON.stringify(group.values);
+        const key = keyOf(group.values);
         this.groups.set(key, group);
         this.agenda.note(key);
       }

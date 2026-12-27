@@ -1,0 +1,32 @@
+title: Windows sign-in failure on the machine itself
+id: 3b1df552-018b-4638-b09a-22ab9ea166e4
+name: centinela-win-logon-failure-local
+status: experimental
+description: A failed sign-in to Windows (Security event 4625) that did not come over the network, so it has no address or the one of the machine itself. It is what is written when somebody types a wrong password at the machine, and also when a program that runs on it tries an account. Machine accounts are left out. Building block for a password-spraying correlation; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        event.action: windows_logon
+        event.outcome: failure
+    no_address:
+        source.ip: null
+    own_address:
+        source.ip|cidr:
+            - 127.0.0.0/8
+            - ::1/128
+    filter_machine:
+        user.name|endswith: '$'
+    condition: selection and 1 of *_address and not filter_machine
+falsepositives:
+    - Users mistyping their password at the machine
+level: low

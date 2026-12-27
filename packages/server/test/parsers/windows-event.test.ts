@@ -604,6 +604,151 @@ describe('windows_event: Security log', () => {
   });
 });
 
+describe('windows_event: the sign-ins of a domain, as its controller writes them', () => {
+  const FAILURE = { keywords: '0x8010000000000000' };
+  /** Event 4768. The names, and which of them are empty in each case, are Windows Server's. */
+  const TICKET = {
+    TargetUserName: 'ana.torres',
+    TargetDomainName: 'ANDES',
+    TargetSid: 'S-1-5-21-1-2-3-1121',
+    ServiceName: 'krbtgt',
+    ServiceSid: 'S-1-5-21-1-2-3-502',
+    TicketOptions: '0x40810010',
+    Status: '0x0',
+    TicketEncryptionType: '0x12',
+    PreAuthType: '2',
+    IpAddress: '::ffff:10.0.0.12',
+    IpPort: '49273',
+    CertIssuerName: '',
+    CertSerialNumber: '',
+    CertThumbprint: '',
+  };
+  /** Event 4771, which has no domain. */
+  const WRONG_PASSWORD = {
+    TargetUserName: 'ana.torres',
+    TargetSid: 'S-1-5-21-1-2-3-1121',
+    ServiceName: 'krbtgt/ANDES.EXAMPLE',
+    TicketOptions: '0x40810010',
+    Status: '0x18',
+    PreAuthType: '2',
+    IpAddress: '10.0.0.12',
+    IpPort: '55967',
+    CertIssuerName: '',
+    CertSerialNumber: '',
+    CertThumbprint: '',
+  };
+  const NTLM = {
+    PackageName: 'MICROSOFT_AUTHENTICATION_PACKAGE_V1_0',
+    TargetUserName: 'ana.torres',
+    Workstation: 'WS-0142',
+    Status: '0xc000006a',
+  };
+
+  it('is somebody who asks for a ticket, from where they do it (4768)', () => {
+    const event = parse(nested(4768, TICKET));
+    expect(event).toMatchObject({
+      logsources: [{ product: 'windows', service: 'security' }],
+      category: 'authentication',
+      action: 'kerberos_logon',
+      outcome: 'success',
+      user: 'ana.torres',
+      srcIp: '10.0.0.12',
+      srcPort: 49273,
+    });
+    expect(event.fields).toMatchObject({
+      Status: '0x0',
+      TicketEncryptionType: '0x12',
+      'user.domain': 'ANDES',
+      'user.id': 'S-1-5-21-1-2-3-1121',
+    });
+  });
+
+  it('did not get one, whoever does not exist or has a wrong password (4768, 4771)', () => {
+    const nobody = {
+      ...TICKET,
+      TargetUserName: 'nadie',
+      TargetDomainName: 'ANDES.EXAMPLE',
+      TargetSid: 'S-1-0-0',
+      ServiceName: 'krbtgt/ANDES.EXAMPLE',
+      ServiceSid: 'S-1-0-0',
+      Status: '0x6',
+      TicketEncryptionType: '0xffffffff',
+      PreAuthType: '-',
+    };
+    expect(parse(nested(4768, nobody, FAILURE))).toMatchObject({
+      action: 'kerberos_logon',
+      outcome: 'failure',
+      user: 'nadie',
+      srcIp: '10.0.0.12',
+    });
+    expect(parse(nested(4771, WRONG_PASSWORD, FAILURE))).toMatchObject({
+      action: 'kerberos_logon',
+      outcome: 'failure',
+      user: 'ana.torres',
+      srcIp: '10.0.0.12',
+      srcPort: 55967,
+    });
+  });
+
+  it('is the same account in the ticket for a service, which names its domain too (4769)', () => {
+    const service = {
+      TargetUserName: 'ana.torres@ANDES.EXAMPLE',
+      TargetDomainName: 'ANDES.EXAMPLE',
+      ServiceName: 'FILES-01$',
+      ServiceSid: 'S-1-5-21-1-2-3-1109',
+      TicketOptions: '0x40810000',
+      TicketEncryptionType: '0x12',
+      IpAddress: '::ffff:10.0.0.12',
+      IpPort: '49274',
+      Status: '0x0',
+      LogonGuid: '{2f1e8b0a-0000-0000-0000-000000000000}',
+      TransmittedServices: '-',
+    };
+    expect(parse(nested(4769, service))).toMatchObject({
+      category: 'authentication',
+      action: 'kerberos_service_ticket',
+      outcome: 'success',
+      user: 'ana.torres',
+      srcIp: '10.0.0.12',
+    });
+    const user = (TargetUserName: string, TargetDomainName: string) =>
+      parse(nested(4769, { ...service, TargetUserName, TargetDomainName })).user;
+    expect(user('WS-0142$@ANDES.EXAMPLE', 'andes.example')).toBe('WS-0142$');
+    // The address of another domain is another account, and what is only a domain is left as it is.
+    expect(user('ana.torres@other.example', 'ANDES.EXAMPLE')).toBe('ana.torres@other.example');
+    expect(user('@ANDES.EXAMPLE', 'ANDES.EXAMPLE')).toBe('@ANDES.EXAMPLE');
+    expect(user('ana.torres@', '')).toBe('ana.torres@');
+  });
+
+  it('is a password that was checked by NTLM, which has no address (4776)', () => {
+    const event = parse(nested(4776, NTLM, FAILURE));
+    expect(event).toMatchObject({
+      category: 'authentication',
+      action: 'ntlm_logon',
+      outcome: 'failure',
+      user: 'ana.torres',
+    });
+    expect(event.srcIp).toBeUndefined();
+    expect(event.fields).toMatchObject({ Workstation: 'WS-0142', Status: '0xc000006a' });
+    expect(parse(nested(4776, { ...NTLM, Status: '0x0' })).outcome).toBe('success');
+  });
+
+  it('ended as its status says when nothing else does', () => {
+    const silent = { keywords: '0x8000000000000000' };
+    const outcome = (id: number, data: Record<string, unknown>) =>
+      parse(nested(id, data, silent)).outcome;
+    expect(outcome(4768, TICKET)).toBe('success');
+    expect(outcome(4768, { ...TICKET, Status: '0x12' })).toBe('failure');
+    expect(outcome(4776, NTLM)).toBe('failure');
+    expect(outcome(4776, { ...NTLM, Status: '0x0' })).toBe('success');
+    expect(outcome(4771, { ...WRONG_PASSWORD, Status: '-' })).toBe('failure');
+    expect(outcome(4768, { ...TICKET, Status: '-' })).toBe('unknown');
+    // The status of an event that has its result in its number is only why.
+    expect(outcome(4625, FAILED_LOGON)).toBe('failure');
+    expect(outcome(4624, FAILED_LOGON)).toBe('success');
+  });
+});
+
 describe('windows_event: Sysmon, PowerShell and other channels', () => {
   const data = { UtcTime: '2026-10-22 02:14:07.501', Image: 'C:\\x.exe', User: 'ANDES\\j.mamani' };
 

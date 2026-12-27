@@ -3072,7 +3072,13 @@
       "authorityText": "This installation signed it, and not an authority that machines know. Without it Fluent Bit does not trust the server and sends nothing.",
       "downloadAuthority": "Download {{file}}",
       "place": "Leave it where only administrators can read it:",
+      "asAdministrator": "These commands and the ones after them go in PowerShell, opened as an administrator.",
       "service": "Leave it on, also when the machine starts again:",
+      "auditTitle": "Tell Windows what to write down",
+      "auditText": "By itself it does not write everything that the rules look at. This asks for sign-ins that fail, changes in accounts and groups, and new services and tasks. On a domain controller, also for the sign-ins of the whole domain.",
+      "auditPrograms": "You did not choose Sysmon, so it also asks for the programs that start and how they were called.",
+      "auditScripts": "Of PowerShell it asks for whole scripts, and not only for the ones that look suspicious to it.",
+      "auditDomain": "If the machine is in a domain, ask for it in a group policy: the ones of the domain erase what is asked for here.",
       "copyCommands": "Copy the commands",
       "arrived": "The events of {{host}} are arriving."
     },
@@ -3296,6 +3302,8 @@
       "networkConnection_other": "{{count}} network connections",
       "fileCreate_one": "File created",
       "fileCreate_other": "{{count}} files created",
+      "serviceTicket_one": "Access to a service requested",
+      "serviceTicket_other": "{{count}} requests for access to services",
       "otherAccount_one": "Password of another account used",
       "otherAccount_other": "{{count}} uses of the password of another account",
       "userDeleted_one": "Account deleted",
@@ -3351,7 +3359,8 @@
       "connected": "{{by}} connected to {{address}}, port {{port}}",
       "connectedAnywhere": "{{by}} connected to {{address}}",
       "created": "{{by}} created the file {{file}}",
-      "asked": "{{by}} looked up {{name}}"
+      "asked": "{{by}} looked up {{name}}",
+      "ticket": "Access to {{service}} requested"
     }
   },
   "tabTitles": {

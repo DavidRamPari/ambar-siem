@@ -92,7 +92,7 @@ export class Window {
     window.newest = saved.newest;
     window.matches = saved.matches;
     window.sum = saved.sum;
-    for (const value of saved.distinct) window.distinct.add(value);
+    for (const value of saved.distinct) window.distinct.add(value.toLowerCase());
     window.numbers = saved.numbers && new Numbers(saved.numbers);
     window.refs = [...saved.events];
     return window;

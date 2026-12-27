@@ -1,0 +1,28 @@
+title: Successful domain sign-in after a Kerberos brute force
+id: 80887b71-8022-4b4f-8203-a3ea29da4ec9
+name: centinela-win-kerberos-bruteforce-success
+status: experimental
+description: A domain account that was being tried by Kerberos from one source IP signs in successfully from that same address within thirty minutes. The account is likely compromised. It asks for the same account and not only for the same address, because the machine from which somebody tries is often one where somebody works.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+    - https://attack.mitre.org/techniques/T1078/002/
+author: DavidRamPari
+date: 2026-12-26
+correlation:
+    type: temporal_ordered
+    rules:
+        - centinela-win-kerberos-bruteforce
+        - centinela-win-kerberos-success
+    group-by:
+        - source.ip
+        - user.name
+    timespan: 30m
+    generate: false
+level: critical
+tags:
+    - attack.credential-access
+    - attack.initial-access
+    - attack.t1110.001
+    - attack.t1078.002
+falsepositives:
+    - A service that retried with an old password until somebody gave it the new one

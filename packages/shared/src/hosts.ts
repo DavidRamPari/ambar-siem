@@ -293,6 +293,65 @@ export function fluentBitCommands(system: ShipperSystem): FluentBitCommands {
   };
 }
 
+/**
+ * What a Windows is asked to write in its Security log, by the first part of the GUID of each
+ * subcategory: their names change with the language of Windows.
+ */
+const AUDITED = [
+  ['0CCE9215', 'Logon'],
+  ['0CCE9217', 'Account Lockout'],
+  ['0CCE921B', 'Special Logon'],
+  ['0CCE9235', 'User Account Management'],
+  ['0CCE9237', 'Security Group Management'],
+  ['0CCE9211', 'Security System Extension'],
+  ['0CCE9227', 'Other Object Access Events'],
+  ['0CCE922F', 'Audit Policy Change'],
+  // On a domain controller, the sign-ins of the whole domain.
+  ['0CCE923F', 'Credential Validation'],
+  ['0CCE9242', 'Kerberos Authentication Service'],
+  ['0CCE9240', 'Kerberos Service Ticket Operations'],
+] as const;
+
+const turnOn = (key: string, value: string) =>
+  `reg add "HKLM\\SOFTWARE\\${key}" /v ${value} /t REG_DWORD /d 1 /f`;
+
+/**
+ * The commands that make a Windows write down what the rules look at in the channels that it sends
+ * (S63), for PowerShell run as an administrator. Without Sysmon, that takes in the programs that
+ * start, with how they were called. Null when there is nothing to ask for.
+ */
+export function windowsAuditCommands(channels: readonly WindowsChannel[]): string | null {
+  const lines: string[] = [];
+  const programs = !channels.includes('sysmon');
+  if (channels.includes('security')) {
+    const audited = programs ? [...AUDITED, ['0CCE922B', 'Process Creation'] as const] : AUDITED;
+    lines.push(
+      '@(',
+      ...audited.map(([guid, name]) => `  '${guid}' # ${name}`),
+      ') | ForEach-Object {',
+      '  auditpol /set /subcategory:"{$_-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable',
+      '}',
+    );
+    if (programs) {
+      lines.push(
+        turnOn(
+          'Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit',
+          'ProcessCreationIncludeCmdLine_Enabled',
+        ),
+      );
+    }
+  }
+  if (channels.includes('powershell')) {
+    lines.push(
+      turnOn(
+        'Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging',
+        'EnableScriptBlockLogging',
+      ),
+    );
+  }
+  return lines.length === 0 ? null : lines.join('\n');
+}
+
 export const shipperConfigSchema = z.object({
   filename: z.string().min(1),
   text: z.string().min(1),
