@@ -117,6 +117,23 @@ const otherMachines = (day: string): Delivery[] => [
   },
 ];
 
+/** What 0.4.1 began to read, and lines that nobody can, which it began to keep. */
+const newerMachines = (day: string): Delivery[] => [
+  {
+    host: 'rb-01',
+    source: 'mikrotik',
+    lines: [
+      `<131>${day}T20:10:00Z rb-01 system,error,critical login failure for user admin from 203.0.113.90 via winbox`,
+      `<134>${day}T20:11:00Z rb-01 system,info dns changed by winbox:admin@10.20.0.15 (/ip dns set servers=198.51.100.53)`,
+    ],
+  },
+  {
+    host: 'web-01',
+    source: 'nginx_access',
+    lines: ['Traceback (most recent call last):', '  File "/srv/shop/pay.py", line 12, ñ, 漢'],
+  },
+];
+
 const OWN_RULE = '6f1a2c3d-5b7e-4f80-9a1b-2c3d4e5f6071';
 /** A rule as somebody writes one in the dashboard. */
 const ownRule = (level: string) => `title: Somebody used sudo in the temporary folder
@@ -187,6 +204,13 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     const file = `/indicators/lists/${idOf(list)}/file?apply=true`;
     await api.ask('POST', file, '203.0.113.45\n203.0.113.99\n');
   }
+  if (since('0.4.1')) {
+    const timezone = 'America/Lima';
+    const firewall = { name: 'fw-01', address: '10.20.0.1', kind: 'fortigate', timezone };
+    await api.ask('POST', '/devices', firewall);
+    const router = { name: 'rb-01', address: '10.20.0.2', kind: 'mikrotik', timezone };
+    await api.ask('POST', '/devices', router);
+  }
 
   // ---- what the machines send ------------------------------------------------------------
 
@@ -221,6 +245,7 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
       ),
     ),
     ...(since('0.2.0') ? otherMachines(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
+    ...(since('0.4.1') ? newerMachines(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
     ...deliveries(cut.slice(0, CUT_LINES)),
   ]) {
     await api.deliver(token, delivery);
@@ -354,6 +379,11 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     await api.ask('POST', '/auth/passkeys', passkey.create(String(challenge)));
   }
 
+  if (since('0.4.1')) {
+    // What nobody could read is written down a moment after it arrives.
+    while ((await api.itemsOf('/hosts/web-01/unread')).length === 0) await sleep(200);
+  }
+
   // ---- what it says of all that ----------------------------------------------------------
 
   const at = iso(Date.now());
@@ -390,6 +420,11 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     await asked('/destinations', without('failingSince', 'error', 'nextAttemptAt', 'lastSentAt'));
     for (const path of ['/actions', '/cases', '/auth/keys', '/auth/passkeys']) await asked(path);
     for (const { id } of await api.itemsOf('/cases')) await asked(`/cases/${String(id)}`);
+  }
+  if (since('0.4.1')) {
+    // Whether there is a collector is of each installation.
+    await asked('/devices', ({ items }) => ({ items }));
+    await asked('/hosts/web-01/unread');
   }
   const get = eventsOf(old);
   return {
