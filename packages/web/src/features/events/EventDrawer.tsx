@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import {
+  MAX_MESSAGE_LENGTH,
   PARENT_COMMAND_LINE_LOGGED,
   type NormalizedEvent,
   type SearchEditor,
@@ -73,6 +74,11 @@ function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow
   const toPort = typeof port === 'number' ? port : undefined;
   const says = wholeGist(event);
   const alreadySaid = says === event.message.trim();
+  const { length } = hideAgain(event.message);
+  const lineCut =
+    length < MAX_MESSAGE_LENGTH
+      ? null
+      : t('events.drawer.lineCut', { value: format.number(MAX_MESSAGE_LENGTH) });
   return (
     <div className="flex flex-col gap-7">
       <section>
@@ -84,6 +90,9 @@ function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow
           label={t(alreadySaid ? 'events.drawer.raw' : 'events.drawer.says')}
           className="bg-code"
         />
+        {alreadySaid && lineCut !== null ? (
+          <p className="mt-1.5 text-small text-muted">{lineCut}</p>
+        ) : null}
         {narrow === undefined ? (
           <p className="mt-2 text-small">
             <Link
@@ -207,7 +216,7 @@ function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow
           <h3 className={SECTION_TITLE}>{t('events.drawer.raw')}</h3>
           <CodeBlock text={event.message} label={t('events.drawer.raw')} className="bg-code" />
           <p className="mt-1.5 text-small text-muted">
-            {t('events.drawer.length', { value: format.number(hideAgain(event.message).length) })}
+            {lineCut ?? t('events.drawer.length', { value: format.number(length) })}
           </p>
         </section>
       )}
@@ -224,6 +233,9 @@ function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow
             </Link>
           </Can>
         </p>
+        {event.fields['log.flags'] === 'truncated' ? (
+          <p className="mb-3 text-warn">{t('events.drawer.cut')}</p>
+        ) : null}
         {typeof parentLogged === 'string' ? (
           <p className="mb-3 break-words text-muted">
             {t('events.drawer.parentCompleted', { logged: parentLogged })}
@@ -234,6 +246,9 @@ function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow
     </div>
   );
 }
+
+/** A longer value scrolls in a box of its own: a script has thousands of lines here (S70). */
+const LONG_VALUE = 1_000;
 
 /**
  * The fields and their values. The values are what is read here and some are very long, so
@@ -248,6 +263,7 @@ function FieldsTable({
   narrow: Narrow | undefined;
 }) {
   const { t } = useTranslation();
+  const format = useFormat();
   return (
     <table className="w-full table-fixed text-left text-small">
       <caption className="sr-only">{t('events.drawer.fields')}</caption>
@@ -275,7 +291,23 @@ function FieldsTable({
                 'null'
               ) : (
                 <>
-                  <span className="mr-1">{String(value)}</span>
+                  {String(value).length > LONG_VALUE ? (
+                    <>
+                      <span
+                        role="region"
+                        aria-label={key}
+                        tabIndex={0}
+                        className="relative block max-h-72 overflow-y-auto"
+                      >
+                        {String(value)}
+                      </span>
+                      <span className="mr-1 font-sans text-muted">
+                        {t('events.drawer.length', { value: format.number(String(value).length) })}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="mr-1">{String(value)}</span>
+                  )}
                   <span className="-my-1.5 inline-flex items-center gap-1 align-middle">
                     {narrow ? <ValueButtons field={key} value={value} {...narrow} /> : null}
                     <CopyButton

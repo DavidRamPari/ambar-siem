@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { HOSTILE } from '../src/mocks/fixtures/build';
 import { mockDb } from '../src/mocks/handlers';
+import { violations } from './axe';
 import { renderApp } from './render';
 
 /** No element was created from log content: only the app's own markup exists. */
@@ -47,16 +48,23 @@ describe('attacker-controlled strings render as text', () => {
     expectNoInjectedElements(container);
   });
 
-  it('in an 8,192-character line without breaking the layout', async () => {
+  it('in a request of 40,000 characters without breaking the layout', async () => {
     const event = mockDb().events.find((e) => e.message.length === 8192);
     if (!event) throw new Error('fixture missing');
     renderApp({ path: `/events?event=${event.id}`, language: 'en' });
     const dialog = await screen.findByRole('dialog', { name: 'Event detail' });
-    expect(await within(dialog).findByText('Length: 8,192 characters')).toBeInTheDocument();
+    expect(await within(dialog).findByText(/The first 8,192 characters of the line/)).toBeVisible();
     const raw = within(dialog).getByLabelText('Raw message');
     expect(raw.textContent).toHaveLength(8192);
     // A line with no spaces still breaks inside the box.
     expect(raw).toHaveClass('whitespace-pre-wrap', '[overflow-wrap:anywhere]');
+    // A field has four times that, in a box that scrolls and that a keyboard gets to (S70).
+    const path = within(dialog).getByRole('region', { name: 'cs-uri-stem' });
+    expect(path.textContent).toHaveLength(32_767);
+    expect(path).toHaveAttribute('tabindex', '0');
+    expect(within(dialog).getAllByText('Length: 32,767 characters').length).toBeGreaterThan(0);
+    expect(within(dialog).getByText(/it was too long to be kept whole/)).toBeVisible();
+    expect(await violations()).toEqual([]);
   });
 
   it('in the SQL injection payload of an event', async () => {

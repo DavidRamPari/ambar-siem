@@ -1,7 +1,7 @@
 /**
  * Deterministic mock database for the dashboard (session S3): events, alerts and rules that
  * follow the shared schemas and the "Andes Retail" scenarios of ARCHITECTURE §4.3, plus
- * hostile strings (`<script>`, `' OR 1=1--`, an 8,192-character line) to prove the UI
+ * hostile strings (`<script>`, `' OR 1=1--`, a 40,000-character address) to prove the UI
  * renders log content as text.
  *
  * Content depends only on the seed; timestamps are relative to `now` so the default
@@ -174,14 +174,18 @@ function limaParts(ts: number) {
   };
 }
 
-function truncate(value: string): string {
-  return value.length > MAX_MESSAGE_LENGTH ? value.slice(0, MAX_MESSAGE_LENGTH) : value;
-}
+/** What the server keeps of a field (`parsers/common.ts`). */
+const MAX_FIELD_LENGTH = 32_767;
+
+const truncate = (value: string, max: number = MAX_MESSAGE_LENGTH): string => value.slice(0, max);
 
 function compact(fields: Record<string, FieldValue | undefined>): Record<string, FieldValue> {
   const out: Record<string, FieldValue> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (value !== undefined) out[key] = typeof value === 'string' ? truncate(value) : value;
+    if (value === undefined) continue;
+    out[key] = typeof value === 'string' ? truncate(value, MAX_FIELD_LENGTH) : value;
+    if (typeof value === 'string' && value.length > MAX_FIELD_LENGTH)
+      out['log.flags'] = 'truncated';
   }
   return out;
 }
@@ -1223,7 +1227,7 @@ export function createMockDb({
     note: 'Password typo during maintenance.',
   });
 
-  // web-recon from 192.0.2.10 with scanner user agents (mostly 404), one 8,192-character line.
+  // web-recon from 192.0.2.10 with scanner user agents (mostly 404), one with a very long address.
   const scanUas = ['Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000001)', 'gobuster/3.6'];
   const recon = Array.from({ length: 24 }, (_, i) =>
     f.web({
@@ -1247,7 +1251,7 @@ export function createMockDb({
     ts: ago(238),
     host: 'web-01',
     ip: '192.0.2.10',
-    path: `/${'A'.repeat(9000)}`,
+    path: `/${'A'.repeat(40_000)}`,
     status: 414,
     ua: 'gobuster/3.6',
   });
