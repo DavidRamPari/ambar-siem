@@ -27,7 +27,7 @@
       ],
       "false_positives": [
         "La regla indica que los falsos positivos son poco probables.",
-        "Software interno o de terceros que casualmente use los nombres jpsetup.exe o jpinst.exe, por ejemplo instaladores de paquetes de idioma.",
+        "Software interno o de terceros que casualmente use los nombres jpsetup.exe o jpinst.exe.",
         "Ejecución del binario sin argumentos pero con ruta completa, que no queda excluida por los filtros."
       ],
       "response_steps": [
@@ -53,7 +53,7 @@
       ],
       "false_positives": [
         "The rule states false positives are unlikely.",
-        "Internal or third-party software that happens to use the names jpsetup.exe or jpinst.exe, such as language pack installers.",
+        "Internal or third-party software that happens to use the names jpsetup.exe or jpinst.exe.",
         "Running the binary with no arguments but a full path, which the filters do not exclude."
       ],
       "response_steps": [

@@ -33,7 +33,7 @@
         "Actualizaciones de Windows que reemplazan componentes de drivers de impresión."
       ],
       "response_steps": [
-        "Si la DLL no es un driver conocido, aísle el host de la red y conserve una copia de la DLL recuperada y los logs relacionados.",
+        "Si la DLL no es un driver conocido, capture la memoria de spoolsv.exe si es posible, aísle el host de la red y conserve una copia de la DLL recuperada y los logs relacionados.",
         "Detenga y deshabilite el spooler en hosts que no necesitan imprimir, sobre todo controladores de dominio, tras evaluar el impacto en el negocio.",
         "Aplique los parches de Microsoft para CVE-2021-1675 y fallas relacionadas del spooler, y limite la instalación de drivers Point and Print a administradores.",
         "Busque persistencia y cuentas nuevas creadas como SYSTEM; restablezca credenciales expuestas y reconstruya el host si se confirma el compromiso."
@@ -59,7 +59,7 @@
         "Windows updates that replace print driver components."
       ],
       "response_steps": [
-        "If the DLL is not a known driver, isolate the host from the network and keep a copy of any recovered DLL and related logs.",
+        "If the DLL is not a known driver, capture spoolsv.exe's memory if possible, isolate the host from the network and keep a copy of any recovered DLL and related logs.",
         "Stop and disable the Print Spooler on hosts that do not need printing, especially domain controllers, after confirming business impact.",
         "Apply Microsoft patches for CVE-2021-1675 and related spooler issues, and restrict Point and Print driver installation to administrators.",
         "Hunt for persistence and new accounts created as SYSTEM; reset credentials exposed on the host and rebuild it if compromise is confirmed."

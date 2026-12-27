@@ -32,9 +32,9 @@
         "Navegadores con personalización de fabricante que agregan tokens como 'MANM' al user agent; verifique el proceso y el destino."
       ],
       "response_steps": [
-        "Verifique con EDR y análisis de destino; si se confirma, aísle el endpoint de la red manteniendo la telemetría.",
+        "Verifique con EDR y análisis de destino; si se confirma, capture la memoria del proceso sospechoso si es posible y aísle el endpoint de la red manteniendo la telemetría.",
         "Bloquee la IP y los dominios de destino reales en proxy y firewall, y busque coincidencias en toda la organización.",
-        "Capture memoria del proceso sospechoso antes de terminarlo y extraiga la configuración del beacon si es posible.",
+        "Extraiga de la memoria capturada la configuración del beacon si es posible y después termine el proceso sospechoso.",
         "Elimine la persistencia identificada, restablezca las credenciales del usuario afectado y reconstruya el host si hubo compromiso.",
         "Documente los IOC (hash, IP, user agent, URI) y supervise la reaparición del patrón."
       ],
@@ -59,9 +59,9 @@
         "OEM-customized browsers appending tokens like 'MANM' to the user agent; verify the process and destination."
       ],
       "response_steps": [
-        "Verify with EDR and destination analysis; if confirmed, isolate the endpoint while preserving telemetry.",
+        "Verify with EDR and destination analysis; if confirmed, capture memory of the suspicious process if possible, then isolate the endpoint while preserving telemetry.",
         "Block the real destination IPs and domains at proxy and firewall, and hunt for matches across the organization.",
-        "Capture memory of the suspicious process before terminating it and extract the beacon configuration if possible.",
+        "Extract the beacon configuration from the captured memory if possible, then terminate the suspicious process.",
         "Remove identified persistence, reset the affected user's credentials and rebuild the host if compromise is confirmed.",
         "Record IOCs (hash, IP, user agent, URI) and monitor for the pattern returning."
       ],

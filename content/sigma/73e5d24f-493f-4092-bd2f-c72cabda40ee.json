@@ -37,7 +37,7 @@
         "Verifique la actividad maliciosa: confirme la versión del paquete y las conexiones al C2 antes de tomar medidas drásticas.",
         "Si se confirma, aísle el endpoint o detenga el runner y bloquee los tres dominios y las IP resueltas en DNS, proxy y firewall.",
         "Rote las credenciales expuestas en el equipo: tokens de npm y Git, claves SSH, credenciales de nube y secretos del pipeline.",
-        "Elimine plain-crypto-js, fije axios en una versión legítima, limpie la caché de npm y reconstruya imágenes y artefactos afectados.",
+        "Guarde una copia de plain-crypto-js y después elimínelo, fije axios en una versión legítima, limpie la caché de npm y reconstruya imágenes y artefactos afectados.",
         "Si hay señales de ejecución del RAT, reinstale el sistema desde una imagen confiable y vigile si reaparecen las consultas."
       ],
       "severity_rationale": "El nivel high se justifica porque es una coincidencia exacta con un IOC de C2 conocido, casi sin falsos positivos, y lo más probable es que el dropper ya se haya ejecutado en el host."
@@ -64,7 +64,7 @@
         "Confirm the activity is malicious: check the package version and any C2 connections before taking disruptive action.",
         "If confirmed, isolate the endpoint or stop the runner. Block all three domains and their resolved IPs in DNS, proxy and firewall.",
         "Rotate every credential exposed on the host: npm and Git tokens, SSH keys, cloud credentials and pipeline secrets.",
-        "Remove plain-crypto-js, pin axios to a legitimate version, clear the npm cache, and rebuild any affected images and artifacts.",
+        "Keep a copy of plain-crypto-js, then remove it, pin axios to a legitimate version, clear the npm cache, and rebuild any affected images and artifacts.",
         "If there are signs the RAT ran, reimage the host from a trusted image and watch for the queries to come back."
       ],
       "severity_rationale": "High fits because the rule matches a known C2 indicator exactly, false positives are very unlikely, and the dropper has most likely already run on the host."

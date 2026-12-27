@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "El actualizador de 3CXDesktopApp (update.exe) se ejecutó con --update y una URL de la rama 18.12, asociada al compromiso de cadena de suministro de marzo de 2023. El endpoint probablemente descargó o instaló una versión troyanizada.",
-      "what_it_detects": "Creación de un proceso cuyo Image termina en \\3CXDesktopApp\\app\\update.exe y cuyo CommandLine contiene '--update', 'http' y '/electron/update/win32/18.12', es decir, una actualización hacia una versión 18.12 conocida como comprometida.",
+      "summary": "El actualizador de 3CXDesktopApp (update.exe) se ejecutó con --update y una URL de la rama 18.12, asociada al compromiso de cadena de suministro de marzo de 2023. El endpoint pudo descargar una versión troyanizada; hay que confirmar qué versión recibió.",
+      "what_it_detects": "Creación de un proceso cuyo Image termina en \\3CXDesktopApp\\app\\update.exe y cuyo CommandLine contiene '--update', 'http' y '/electron/update/win32/18.12', es decir, una actualización de la rama 18.12. Esa rama incluye las versiones troyanizadas de Windows (18.12.407 y 18.12.416) y también las limpias que 3CX publicó después (18.12.422 en adelante).",
       "why_it_matters": "La aplicación firmada y legítima se usó para distribuir código malicioso, lo que permite ejecutar código bajo un proceso confiable y evadir controles (T1218, ejecución mediante binario firmado). Un equipo afectado puede contactar infraestructura C2 y recibir cargas adicionales.",
       "triage_steps": [
         "Revise el CommandLine completo: anote la URL y el número de versión 18.12.x solicitado, y confirme que Image está en la ruta esperada del perfil del usuario.",
@@ -28,22 +28,22 @@
         "Verifique la versión instalada actualmente y si el endpoint ya aplicó la versión corregida."
       ],
       "false_positives": [
-        "La regla no documenta falsos positivos conocidos; casi cualquier coincidencia refleja una versión comprometida.",
+        "La regla no documenta falsos positivos conocidos, pero también coincide con la actualización a las versiones limpias que 3CX publicó después del incidente (18.12.422 en adelante).",
         "Laboratorios de análisis o sandboxes que reproducen deliberadamente la actualización comprometida.",
         "Reejecución de telemetría antigua de marzo de 2023 importada a la plataforma."
       ],
       "response_steps": [
-        "Confirme la versión y los hashes; si coinciden con la versión comprometida, aísle el endpoint de la red.",
-        "Desinstale 3CXDesktopApp y elimine sus restos solo tras preservar evidencia (archivos, memoria, logs) para el análisis forense.",
+        "Confirme la versión y los hashes; si coinciden con la versión comprometida, capture la memoria si es posible y aísle el endpoint de la red.",
+        "Desinstale 3CXDesktopApp y elimine sus restos solo tras preservar el resto de la evidencia (archivos y logs) para el análisis forense.",
         "Bloquee en proxy, DNS y firewall los dominios C2 publicados y revise conexiones históricas de toda la flota.",
         "Restablezca credenciales del usuario afectado y revise actividad posterior al compromiso en el host.",
         "Reinstale únicamente la versión corregida o el cliente web recomendado por el proveedor y monitoree el host."
       ],
-      "severity_rationale": "Nivel alto porque la coincidencia es muy específica de una versión comprometida conocida y suele indicar que el endpoint recibió software troyanizado."
+      "severity_rationale": "Nivel alto porque la coincidencia es muy específica de la rama en la que se distribuyeron versiones troyanizadas y puede indicar que el endpoint recibió software troyanizado."
     },
     "en": {
-      "summary": "The 3CXDesktopApp updater (update.exe) ran with --update and a URL for the 18.12 branch, tied to the March 2023 supply-chain compromise. The endpoint likely downloaded or installed a trojanized version.",
-      "what_it_detects": "A process whose Image ends with \\3CXDesktopApp\\app\\update.exe and whose CommandLine contains '--update', 'http' and '/electron/update/win32/18.12', meaning an update to a known compromised 18.12 build.",
+      "summary": "The 3CXDesktopApp updater (update.exe) ran with --update and a URL for the 18.12 branch, tied to the March 2023 supply-chain compromise. The endpoint may have downloaded a trojanized version; confirm which build it received.",
+      "what_it_detects": "A process whose Image ends with \\3CXDesktopApp\\app\\update.exe and whose CommandLine contains '--update', 'http' and '/electron/update/win32/18.12', meaning an update on the 18.12 branch. That branch includes the trojanized Windows builds (18.12.407 and 18.12.416) and also the clean ones 3CX released afterwards (18.12.422 onward).",
       "why_it_matters": "The signed, legitimate app was abused to deliver malicious code, letting it run under a trusted process and evade controls (T1218, signed binary proxy execution). Affected hosts may beacon to C2 and receive further payloads.",
       "triage_steps": [
         "Read the full CommandLine: record the URL and 18.12.x version requested, and confirm the Image sits in the expected user-profile path.",
@@ -55,18 +55,18 @@
         "Check the currently installed version and whether the fixed release has been applied."
       ],
       "false_positives": [
-        "The rule lists no known false positives; nearly every match reflects a compromised build.",
+        "The rule lists no known false positives, but it also matches updates to the clean builds 3CX released after the incident (18.12.422 onward).",
         "Analysis labs or sandboxes deliberately replaying the compromised update.",
         "Old March 2023 telemetry re-ingested into the platform."
       ],
       "response_steps": [
-        "Confirm version and hashes; if they match the compromised build, isolate the endpoint.",
-        "Uninstall 3CXDesktopApp and remove leftovers only after preserving evidence (files, memory, logs) for forensics.",
+        "Confirm version and hashes; if they match the compromised build, capture memory if possible, then isolate the endpoint.",
+        "Uninstall 3CXDesktopApp and remove leftovers only after preserving the rest of the evidence (files and logs) for forensics.",
         "Block published C2 domains at proxy, DNS and firewall, and search historical connections across the fleet.",
         "Reset the affected user's credentials and review post-compromise activity on the host.",
         "Reinstall only the fixed version or vendor-recommended web client, and monitor the host."
       ],
-      "severity_rationale": "High because the match is very specific to a known compromised build and usually means the endpoint received trojanized software."
+      "severity_rationale": "High because the match is very specific to the branch that shipped trojanized builds and may mean the endpoint received trojanized software."
     }
   },
   "fixtures": {

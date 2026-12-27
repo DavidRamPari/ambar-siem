@@ -22,7 +22,7 @@
         "Lea el CommandLine completo: identifique el valor de -Name del puerto. Una ruta local como C:\\Windows\\System32\\*.dll es muy sospechosa; IP_x.x.x.x o un nombre de cola es normal.",
         "Revise si '.exe' coincide solo por 'powershell.exe' dentro del CommandLine; en ese caso, el puerto podría ser legítimo.",
         "Revise ParentImage, el usuario y el IntegrityLevel: ¿lo lanzó un usuario estándar, un script o una herramienta de gestión conocida?",
-        "Busque en el mismo host, +/- 15 minutos, Add-Printer con 'Generic / Text Only', Out-Printer o cambios en la clave HKLM\\...\\Print\\Monitors\\Local Port\\Ports.",
+        "Busque en el mismo host, +/- 15 minutos, Add-Printer con 'Generic / Text Only', Out-Printer o cambios en la clave HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Ports.",
         "Verifique si apareció el archivo de destino del puerto (DLL o EXE) y obtenga su hash, el autor y la firma.",
         "Busque reinicios del servicio Spooler o del host y la carga posterior de la DLL escrita por spoolsv.exe.",
         "Revise si hubo alertas anteriores para el mismo usuario o host y compare el nivel de parches con la actualización de mayo de 2020."
@@ -48,7 +48,7 @@
         "Read the full CommandLine and find the port's -Name value. A local path like C:\\Windows\\System32\\*.dll is highly suspicious; IP_x.x.x.x or a queue name is normal.",
         "Check whether '.exe' matched only because 'powershell.exe' appears in the CommandLine; if so, the port may be benign.",
         "Review ParentImage, user and IntegrityLevel. Was it started by a standard user, a script or a known management tool?",
-        "On the same host within +/- 15 minutes, look for Add-Printer with 'Generic / Text Only', Out-Printer or changes under HKLM\\...\\Print\\Monitors\\Local Port\\Ports.",
+        "On the same host within +/- 15 minutes, look for Add-Printer with 'Generic / Text Only', Out-Printer or changes under HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Ports.",
         "Check whether the port's target file (DLL/EXE) was created; collect its hash, owner and signature.",
         "Look for Spooler service or host restarts and later loading of the written DLL by spoolsv.exe.",
         "Check earlier alerts for the same user or host and confirm the patch level against the May 2020 update."

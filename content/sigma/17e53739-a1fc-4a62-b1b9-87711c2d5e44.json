@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso estableció en 1 el valor de registro de Excel PythonFunctionWarnings, por lo que Excel deja de advertir al usuario antes de ejecutar funciones Python de un libro. Así, los libros con Python pueden ejecutarse sin que el usuario vea ningún aviso.",
       "what_it_detects": "Eventos registry_set en los que TargetObject contiene \\Microsoft\\Office\\ y termina en \\Excel\\Security\\PythonFunctionWarnings, y Details es DWORD (0x00000001). Incluye la ruta de configuración del usuario y la de Policies.",
-      "why_it_matters": "La advertencia de Python en Excel es un control de seguridad que permite al usuario detener código no confiable antes de que se ejecute. Si un atacante la desactiva, un libro malicioso con funciones Python puede ejecutarse sin aviso. Se trata de una evasión de defensas (defense impairment), que la regla etiqueta como ATT&CK T1685.",
+      "why_it_matters": "La advertencia de Python en Excel es un control de seguridad que permite al usuario detener código no confiable antes de que se ejecute. Si un atacante la desactiva, un libro malicioso con funciones Python puede ejecutarse sin aviso. Se trata de un debilitamiento de defensas (defense impairment), que la regla etiqueta como ATT&CK T1685.",
       "triage_steps": [
         "Revise Image y el usuario que escribió el valor. Se esperan instaladores de Office o agentes de gestión; reg.exe, powershell.exe, scripts o un proceso de Office resultan sospechosos.",
         "Revise la colmena de TargetObject. Una ruta Policies apunta a GPO o MDM; una ruta HKCU bajo el SID de un solo usuario apunta a un cambio local o manual.",

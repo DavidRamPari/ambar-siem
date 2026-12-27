@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Una petición web incluyó el parámetro doAs con una comilla invertida (`), patrón de explotación de CVE-2022-33891, la inyección de comandos de shell en Apache Spark UI. Puede tratarse de un escaneo o de un intento real de ejecución remota.",
-      "what_it_detects": "Peticiones HTTP cuyo cs-uri-query contiene '?doAs=`'. En Spark UI con ACL habilitadas (spark.acls.enable), el valor de doAs se pasaba a un comando de shell para resolver grupos de usuario, lo que permite inyectar comandos con comillas invertidas. Nota: la descripción de la regla menciona CVE-2014-6287 por error; la regla corresponde a CVE-2022-33891.",
+      "what_it_detects": "Peticiones HTTP cuyo cs-uri-query contiene '?doAs=`'. En Spark UI con ACL habilitadas (spark.acls.enable), el valor de doAs se pasaba a un comando de shell para resolver grupos de usuario, lo que permite inyectar comandos con comillas invertidas.",
       "why_it_matters": "La explotación exitosa ejecuta comandos en el servidor Spark con los privilegios del proceso Spark (ATT&CK T1190, explotación de una aplicación expuesta al público). Esto da acceso inicial al clúster, a sus datos y a credenciales.",
       "triage_steps": [
         "Revise cs-uri-query completo: identifique el comando dentro de las comillas invertidas (id, whoami, curl, wget, bash, base64) y si descarga o ejecuta un payload.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A web request carried the doAs parameter followed by a backtick, the exploitation pattern for CVE-2022-33891, the Apache Spark UI shell command injection. It may be a scan or a real remote code execution attempt.",
-      "what_it_detects": "HTTP requests whose cs-uri-query contains '?doAs=`'. In Spark UI with ACLs enabled (spark.acls.enable), the doAs value was passed to a shell command for user group lookup, so backticks allow command injection. Note: the rule description wrongly cites CVE-2014-6287; the rule targets CVE-2022-33891.",
+      "what_it_detects": "HTTP requests whose cs-uri-query contains '?doAs=`'. In Spark UI with ACLs enabled (spark.acls.enable), the doAs value was passed to a shell command for user group lookup, so backticks allow command injection.",
       "why_it_matters": "Successful exploitation runs commands on the Spark server as the Spark process user (ATT&CK T1190, Exploit Public-Facing Application), giving initial access to the cluster, its data and credentials.",
       "triage_steps": [
         "Read the full cs-uri-query: identify the command inside the backticks (id, whoami, curl, wget, bash, base64) and whether it fetches or runs a payload.",

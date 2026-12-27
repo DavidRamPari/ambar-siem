@@ -37,7 +37,7 @@
         "Aísle el endpoint de la red con el EDR y conserve los archivos de C:\\temp y la memoria del proceso AutoIt3.exe para su análisis.",
         "Bloquee los hashes y los dominios o IP de C2 que encuentre, y busque los mismos indicadores en toda la flota.",
         "Elimine los archivos maliciosos y la persistencia solo después de recolectar la evidencia, y restablezca las credenciales del usuario y las que estaban guardadas en el navegador.",
-        "Reimagine el equipo si se confirma el compromiso, y restrinja la ejecución desde C:\\temp con AppLocker o WDAC."
+        "Reinstale el equipo si se confirma el compromiso, y restrinja la ejecución desde C:\\temp con AppLocker o WDAC."
       ],
       "severity_rationale": "El nivel medium es adecuado porque usar AutoIt desde C:\\temp casi nunca es legítimo y coincide con la entrega de DarkGate, pero por sí solo no prueba que el payload se haya ejecutado."
     },

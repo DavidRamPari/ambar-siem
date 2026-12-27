@@ -15,8 +15,8 @@
   "playbook": {
     "es": {
       "summary": "Un proceso worker de Apache terminó con una señal de segmentation fault (SIGSEGV) según el error.log. Puede ser un error de software o un intento de explotación o de denegación de servicio contra el servidor web.",
-      "what_it_detects": "Líneas del error.log de Apache que contienen el texto 'exit signal Segmentation Fault', que el proceso padre registra cuando un proceso hijo (worker) se cae por un acceso inválido a memoria.",
-      "why_it_matters": "Un request malformado que provoca fallos de memoria puede servir para tumbar el servicio (ATT&CK T1499.004, denegación de servicio en el endpoint mediante explotación de una aplicación) o ser una señal temprana de explotación de memoria con posible ejecución de código.",
+      "what_it_detects": "Líneas del error.log de Apache que contienen el texto 'exit signal Segmentation fault', que el proceso padre registra cuando un proceso hijo (worker) se cae por un acceso inválido a memoria.",
+      "why_it_matters": "Una solicitud malformada que provoca fallos de memoria puede servir para tumbar el servicio (ATT&CK T1499.004, denegación de servicio en el endpoint mediante explotación de una aplicación) o ser una señal temprana de explotación de memoria con posible ejecución de código. La regla cita además php2shell (CVE-2026-109618 y CVE-2026-109619): en esa explotación el segfault puede ser el único rastro visible, sin ninguna entrada en el log de errores de PHP.",
       "triage_steps": [
         "Revise en el error.log la línea de la alerta, el PID del hijo y la cantidad de segfaults en la última hora. Un fallo aislado no es lo mismo que una ráfaga.",
         "En el access.log del mismo host, busque solicitudes en el rango de +/- 15 minutos: URIs muy largas, encabezados malformados, métodos poco comunes o payloads binarios.",
@@ -42,8 +42,8 @@
     },
     "en": {
       "summary": "Apache's error.log shows that a worker process exited on a segmentation fault (SIGSEGV). The cause may be a software bug, an exploitation attempt or a denial-of-service attempt against the web server.",
-      "what_it_detects": "Apache error.log lines that contain 'exit signal Segmentation Fault'. The parent process logs this message when a child worker crashes on an invalid memory access.",
-      "why_it_matters": "Crafted requests that trigger memory faults can be used to knock the service offline (ATT&CK T1499.004, Endpoint Denial of Service through Application or System Exploitation). They can also be an early sign of memory-corruption exploitation that leads to code execution.",
+      "what_it_detects": "Apache error.log lines that contain 'exit signal Segmentation fault'. The parent process logs this message when a child worker crashes on an invalid memory access.",
+      "why_it_matters": "Crafted requests that trigger memory faults can be used to knock the service offline (ATT&CK T1499.004, Endpoint Denial of Service through Application or System Exploitation). They can also be an early sign of memory-corruption exploitation that leads to code execution. The rule also cites php2shell (CVE-2026-109618 and CVE-2026-109619): there the segfault can be the only visible trace, with no entry in the PHP error log.",
       "triage_steps": [
         "Read the alerting error.log line, note the child PID and count the segfaults in the past hour. One isolated crash is different from a burst.",
         "Search the same host's access.log for requests within +/- 15 minutes: very long URIs, malformed headers, unusual methods or binary payloads.",

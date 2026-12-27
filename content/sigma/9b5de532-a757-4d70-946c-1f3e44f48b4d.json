@@ -16,7 +16,7 @@
     "es": {
       "summary": "Se ejecutó gcc, c89 o c99 con la opción -wrapper apuntando a un shell (/bin/sh, bash, dash, fish o zsh) con -s, una técnica de GTFOBins para obtener un shell interactivo.",
       "what_it_detects": "Eventos de process_creation en Linux donde Image termina en /gcc, /c89 o /c99 y CommandLine contiene '-wrapper' junto con '/bin/<shell>,-s'. Así el compilador lanza el shell en lugar de sus subprocesos y entrega un shell con los privilegios de gcc.",
-      "why_it_matters": "Si gcc corre vía sudo, SUID o dentro de un shell restringido, esta técnica permite escalar privilegios o escapar del entorno y ejecutar comandos sin control. La regla la etiqueta como ATT&CK T1083 (descubrimiento de archivos y directorios), por la exploración que suele venir después.",
+      "why_it_matters": "Si gcc corre vía sudo, SUID o dentro de un shell restringido, esta técnica permite escalar privilegios o escapar del entorno y ejecutar comandos sin control. La regla la etiqueta como ATT&CK T1083 (descubrimiento de archivos y directorios).",
       "triage_steps": [
         "Revise CommandLine completo: confirme el uso de '-wrapper /bin/<shell>,-s' y si se compila algún archivo real o solo se usa '.' como entrada.",
         "Identifique el usuario y si el proceso corrió como root; busque en /var/log/auth.log o journal una entrada sudo con COMMAND= gcc del mismo usuario.",
@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario o su responsable si la actividad estaba autorizada; si no, trate el evento como incidente.",
-        "Contenga: termine la sesión y el shell sospechoso, aísle el host si hubo ejecución como root y bloquee la cuenta afectada.",
+        "Contenga: preserve la evidencia (árbol de procesos, historial de shell) y después termine la sesión y el shell sospechoso, aísle el host si hubo ejecución como root y bloquee la cuenta afectada.",
         "Erradique: retire reglas sudo innecesarias sobre compiladores, quite bits SUID indebidos y revise cron, claves SSH y cuentas nuevas.",
         "Recupere: rote credenciales expuestas, restaure archivos modificados desde fuentes confiables y monitoree el host durante los días siguientes."
       ],
@@ -41,7 +41,7 @@
     "en": {
       "summary": "gcc, c89 or c99 was run with -wrapper pointing at a shell (/bin/sh, bash, dash, fish or zsh) with -s, a GTFOBins technique to spawn an interactive shell.",
       "what_it_detects": "Linux process_creation events where Image ends in /gcc, /c89 or /c99 and CommandLine contains '-wrapper' plus '/bin/<shell>,-s'. The compiler then launches the shell instead of its subprocesses, giving a shell with gcc's privileges.",
-      "why_it_matters": "If gcc runs through sudo, SUID or inside a restricted shell, this allows privilege escalation or breakout and uncontrolled command execution. The rule tags ATT&CK T1083 (file and directory discovery), reflecting the exploration that usually follows.",
+      "why_it_matters": "If gcc runs through sudo, SUID or inside a restricted shell, this allows privilege escalation or breakout and uncontrolled command execution. The rule tags it ATT&CK T1083 (file and directory discovery).",
       "triage_steps": [
         "Read the full CommandLine: confirm '-wrapper /bin/<shell>,-s' and whether a real source file is compiled or just '.' is passed.",
         "Identify the user and whether it ran as root; check auth.log or journal for a sudo COMMAND= gcc entry by the same user.",
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Confirm with the user or their manager whether it was authorized; if not, handle as an incident.",
-        "Contain: kill the session and suspicious shell, isolate the host if root execution occurred, and lock the account.",
+        "Contain: preserve evidence (process tree, shell history), then kill the session and suspicious shell, isolate the host if root execution occurred, and lock the account.",
         "Eradicate: remove unneeded sudo rules for compilers, unexpected SUID bits, and review cron, SSH keys and new accounts.",
         "Recover: rotate exposed credentials, restore modified files from trusted sources and monitor the host closely."
       ],

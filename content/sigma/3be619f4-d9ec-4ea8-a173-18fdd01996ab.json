@@ -19,7 +19,7 @@
       "why_it_matters": "Si un atacante vacía las cadenas del firewall puede abrir el host a todo el tráfico y dejar de generar logs de conexiones. Es debilitamiento de defensas (ATT&CK T1686): suele preceder a conexiones C2, movimiento lateral o la exposición de servicios.",
       "triage_steps": [
         "Revise CommandLine completo: qué cadenas y tablas se afectaron y si hubo -F, -X o -Z sobre varias cadenas UFW o sobre todo el conjunto.",
-        "Identifique ParentImage y el árbol de procesos: el propio ufw (python3 /usr/sbin/ufw) es normal; un shell, cron, curl o un binario en /tmp es sospechoso.",
+        "Identifique ParentImage y el árbol de procesos: lo normal es que el padre sea el script ufw-init (un sh), lanzado por el propio ufw (python3 /usr/sbin/ufw) o por systemd; un shell interactivo, cron, curl o un binario en /tmp es sospechoso.",
         "Determine el usuario y la sesión (SSH, sudo, consola) y valide con el administrador del host si existe un cambio aprobado.",
         "Busque en el mismo host, +/- 15 minutos, otros comandos iptables, ufw disable, systemctl stop ufw o firewalld, y modificaciones de reglas.",
         "Revise si las reglas quedaron vacías (iptables -S, ufw status verbose) y si las políticas por defecto pasaron a ACCEPT.",
@@ -28,7 +28,7 @@
       ],
       "false_positives": [
         "Administradores de red que reinician o depuran la configuración del firewall de forma manual.",
-        "ufw reload, ufw disable o ufw reset, que vacían internamente estas cadenas mediante iptables.",
+        "ufw reload, ufw disable o ufw reset, y la parada del servicio ufw de systemd, también al apagar o reiniciar el equipo: todos pasan por ufw-init, que vacía estas cadenas con iptables.",
         "Herramientas de gestión de configuración (Ansible, Puppet, Chef) o scripts de aprovisionamiento que reconstruyen el firewall."
       ],
       "response_steps": [
@@ -45,7 +45,7 @@
       "why_it_matters": "An attacker who flushes firewall chains can open the host to all traffic and stop connection logging. This is defense impairment (ATT&CK T1686) and often comes before C2 traffic, lateral movement or exposed services.",
       "triage_steps": [
         "Read the full CommandLine: which chains and tables were affected, and whether -F, -X or -Z hit several UFW chains or the whole ruleset.",
-        "Check ParentImage and the process tree: ufw itself (python3 /usr/sbin/ufw) is normal; a shell, cron, curl or a binary in /tmp is suspicious.",
+        "Check ParentImage and the process tree: normally the parent is the ufw-init script (an sh process) started by ufw itself (python3 /usr/sbin/ufw) or by systemd; an interactive shell, cron, curl or a binary in /tmp is suspicious.",
         "Identify the user and session (SSH, sudo, console) and confirm with the host owner whether an approved change exists.",
         "On the same host within +/- 15 minutes, look for other iptables commands, ufw disable, systemctl stop ufw or firewalld, and rule changes.",
         "Check whether rules are now empty (iptables -S, ufw status verbose) and whether default policies changed to ACCEPT.",
@@ -54,7 +54,7 @@
       ],
       "false_positives": [
         "Network administrators manually resetting or debugging the firewall configuration.",
-        "ufw reload, ufw disable or ufw reset, which flush these chains internally through iptables.",
+        "ufw reload, ufw disable or ufw reset, and stops of the ufw systemd service, including at shutdown or reboot: all of them go through ufw-init, which flushes these chains with iptables.",
         "Configuration management tools (Ansible, Puppet, Chef) or provisioning scripts that rebuild the firewall."
       ],
       "response_steps": [

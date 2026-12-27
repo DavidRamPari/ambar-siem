@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique con el dueño del sitio o del sistema si el destino es una aplicación legítima conocida antes de escalar.",
-        "Si no es legítimo, bloquee el dominio y la IP de destino en el proxy y el firewall, y aísle el endpoint mediante el EDR.",
-        "Preserve evidencia: memoria, logs del proxy y artefactos del EDR antes de limpiar el equipo.",
+        "Si no es legítimo, bloquee el dominio y la IP de destino en el proxy y el firewall, capture la memoria del endpoint si es posible y aíslelo mediante el EDR.",
+        "Preserve el resto de la evidencia, logs del proxy y artefactos del EDR, antes de limpiar el equipo.",
         "Escale a respuesta a incidentes; busque persistencia y credenciales comprometidas, y restablezca las contraseñas de las cuentas usadas en el host.",
         "Reinstale el equipo desde una imagen confiable y monitoree el destino y el patrón de URI durante semanas."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Before escalating, check with the site or system owner whether the destination is a known legitimate application.",
-        "If it is not legitimate, block the destination domain and IP on the proxy and firewall, then isolate the endpoint through EDR.",
-        "Preserve memory, proxy logs and EDR artifacts before you remediate.",
+        "If it is not legitimate, block the destination domain and IP on the proxy and firewall, capture the endpoint's memory if possible, then isolate it through EDR.",
+        "Preserve the rest of the evidence, proxy logs and EDR artifacts, before you remediate.",
         "Escalate to incident response. Hunt for persistence and stolen credentials, and reset passwords for accounts used on the host.",
         "Reimage the host from a trusted image. Keep monitoring the destination and the URI pattern for several weeks."
       ],

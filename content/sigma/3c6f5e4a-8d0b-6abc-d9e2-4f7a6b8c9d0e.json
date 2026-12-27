@@ -36,7 +36,7 @@
       "response_steps": [
         "Verifique el paquete y la versión comprometidos; si se confirma, aísle el host o detenga el runner de CI afectado.",
         "Rote todos los secretos expuestos en el host: tokens de npm, GitHub, claves de nube y SSH; revise su uso reciente.",
-        "Elimine las versiones comprometidas, fije versiones conocidas como seguras, limpie cachés de npm/pip y regenere los lockfiles.",
+        "Guarde una copia de las versiones comprometidas y después elimínelas, fije versiones conocidas como seguras, limpie cachés de npm/pip y regenere los lockfiles.",
         "Reconstruya runners o estaciones desde una imagen limpia y monitoree publicaciones no autorizadas de paquetes desde sus cuentas."
       ],
       "severity_rationale": "El nivel high es adecuado porque los indicadores son específicos de una campaña activa de cadena de suministro y es muy improbable que aparezcan en actividad legítima."
@@ -61,7 +61,7 @@
       "response_steps": [
         "Verify the compromised package and version; if confirmed, isolate the host or stop the affected CI runner.",
         "Rotate every secret exposed on the host: npm, GitHub, cloud and SSH keys; review their recent use.",
-        "Remove compromised versions, pin known-good versions, clear npm/pip caches and regenerate lockfiles.",
+        "Keep a copy of the compromised versions, then remove them, pin known-good versions, clear npm/pip caches and regenerate lockfiles.",
         "Rebuild runners or workstations from a clean image and watch for unauthorized package publications from your accounts."
       ],
       "severity_rationale": "High fits because these indicators are specific to an active supply-chain campaign and are very unlikely to appear in legitimate activity."

@@ -28,7 +28,7 @@
       "false_positives": [
         "Administradores que deshabilitan UFW de forma legítima durante diagnóstico de red o mantenimiento.",
         "Herramientas de gestión de configuración (Ansible, Puppet, cloud-init) que reemplazan UFW por otro firewall.",
-        "Paquetes que ejecutan ufw-init stop durante actualizaciones o desinstalación de UFW."
+        "El servicio ufw de systemd, que ejecuta ufw-init stop al apagar o reiniciar el equipo, al reiniciar el servicio y en actualizaciones o desinstalaciones de UFW."
       ],
       "response_steps": [
         "Verifique con el responsable del host y el registro de cambios si la acción fue autorizada.",
@@ -54,7 +54,7 @@
       "false_positives": [
         "Administrators legitimately disabling UFW for network troubleshooting or maintenance.",
         "Configuration management (Ansible, Puppet, cloud-init) replacing UFW with another firewall.",
-        "Package scripts running ufw-init stop during UFW upgrades or removal."
+        "The ufw systemd service, which runs ufw-init stop at shutdown or reboot, on service restarts and during UFW upgrades or removal."
       ],
       "response_steps": [
         "Confirm with the host owner and change records whether the action was authorized.",

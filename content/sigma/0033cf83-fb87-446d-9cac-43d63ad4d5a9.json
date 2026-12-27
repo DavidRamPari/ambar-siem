@@ -30,9 +30,9 @@
         "Ejercicios de red team, sandboxes de análisis de malware o pruebas de detección que reproducen líneas de comandos de Qakbot. Confírmelo con los responsables."
       ],
       "response_steps": [
-        "Confirme que el archivo cargado es malicioso por su hash, su ruta y la cadena de procesos padre. Luego aísle el endpoint de la red.",
+        "Confirme que el archivo cargado es malicioso por su hash, su ruta y la cadena de procesos padre. Luego capture la memoria si es posible y aísle el endpoint de la red.",
         "Deshabilite o restablezca las credenciales del usuario con sesión iniciada. Asuma que se robaron las credenciales del navegador y del correo.",
-        "Recolecte el payload, los artefactos de entrega y, si es posible, la memoria. Luego elimine el archivo y la persistencia que haya creado.",
+        "Recolecte el payload y los artefactos de entrega. Luego elimine el archivo y la persistencia que haya creado.",
         "Bloquee los IOC (hashes e IP o dominios de C2), búsquelos en todos los hosts y revise si hubo movimiento lateral.",
         "Reinstale o restaure el host si se confirma inyección o persistencia. Monitoree al usuario y al host por si se reinfectan."
       ],
@@ -56,9 +56,9 @@
         "Red team, malware analysis sandbox or detection-testing activity that replays Qakbot command lines. Confirm with the owners."
       ],
       "response_steps": [
-        "Confirm the loaded file is malicious from its hash, path and parent chain. Then isolate the endpoint from the network.",
+        "Confirm the loaded file is malicious from its hash, path and parent chain. Then capture memory if possible and isolate the endpoint from the network.",
         "Disable or reset credentials for the logged-on user. Assume browser and email credentials have been stolen.",
-        "Collect the payload, the delivery artifacts and memory if possible. Then remove the file and any persistence it created.",
+        "Collect the payload and the delivery artifacts. Then remove the file and any persistence it created.",
         "Block the IOCs (hashes and C2 IPs or domains), search for them across all hosts, and look for lateral movement.",
         "Reimage or restore the host if injection or persistence is confirmed. Monitor the user and host for reinfection."
       ],

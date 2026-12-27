@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Valide con el usuario si interactuó con la ayuda de 7-Zip o con un archivo .7z de origen externo.",
-        "Si hay actividad maliciosa confirmada, aísle el endpoint y termine la shell y sus procesos hijos.",
+        "Si hay actividad maliciosa confirmada, capture la memoria si es posible, aísle el endpoint y termine la shell y sus procesos hijos.",
         "Conserve el archivo .7z sospechoso, calcule su hash y busque ese hash en otros equipos.",
         "Actualice 7-Zip a una versión posterior a 21.07 en el host y en todo el parque.",
         "Revise las cuentas y los privilegios usados, rote las credenciales expuestas y elimine cualquier persistencia antes de restaurar el equipo."
@@ -59,7 +59,7 @@
       ],
       "response_steps": [
         "Ask the user whether they used 7-Zip Help or opened a .7z file from an external source.",
-        "If malicious activity is confirmed, isolate the endpoint and kill the shell and its child processes.",
+        "If malicious activity is confirmed, capture memory if possible, isolate the endpoint and kill the shell and its child processes.",
         "Preserve the suspicious .7z file, hash it and search for that hash on other hosts.",
         "Upgrade 7-Zip to a version later than 21.07 on this host and across the fleet.",
         "Review the accounts and privileges used, rotate exposed credentials and remove any persistence before restoring the host."

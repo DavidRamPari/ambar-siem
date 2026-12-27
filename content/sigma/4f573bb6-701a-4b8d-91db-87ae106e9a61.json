@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme que el tráfico corresponde a un proceso sospechoso del equipo y no a una prueba autorizada.",
-        "Aísle el endpoint con el EDR y bloquee static.tcplog.com en el proxy, el DNS y el firewall.",
-        "Antes de limpiar, recolecte evidencia: memoria, el binario, sus hashes y los mecanismos de persistencia.",
+        "Capture la memoria si es posible, aísle el endpoint con el EDR y bloquee static.tcplog.com en el proxy, el DNS y el firewall.",
+        "Antes de limpiar, recolecte el resto de la evidencia: el binario, sus hashes y los mecanismos de persistencia.",
         "Elimine el malware y su persistencia, o reinstale el equipo desde una imagen confiable.",
         "Restablezca las credenciales del usuario y las cuentas que se usaron en el equipo, y vigile si el tráfico reaparece."
       ],
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm that a suspicious process on the host made the traffic and that it is not an authorized test.",
-        "Isolate the endpoint with the EDR and block static.tcplog.com at the proxy, DNS and firewall.",
-        "Before cleanup, collect evidence: memory, the binary, its hashes and its persistence mechanisms.",
+        "Capture memory if possible, isolate the endpoint with the EDR and block static.tcplog.com at the proxy, DNS and firewall.",
+        "Before cleanup, collect the rest of the evidence: the binary, its hashes and its persistence mechanisms.",
         "Remove the malware and its persistence, or reimage the host from a trusted image.",
         "Reset the credentials of the user and of any accounts used on the host, then watch for the traffic to come back."
       ],

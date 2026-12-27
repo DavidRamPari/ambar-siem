@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso distinto al servicio Programador de tareas (svchost.exe) o a un actualizador conocido escribió un valor bajo la clave de registro TaskCache. Puede indicar la creación o manipulación de una tarea programada editando el registro directamente.",
-      "what_it_detects": "Eventos de registro donde TargetObject contiene SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\ y Details no está vacío. Se excluyen svchost.exe, services.exe, TiWorker, MoUsoCoreWorker, msiexec, ngen, Office, Edge, OneDrive y Dropbox.",
+      "what_it_detects": "Eventos de registro donde TargetObject contiene SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\ y Details no está vacío. Se excluyen, entre otros, svchost.exe, services.exe, TiWorker, MoUsoCoreWorker, msiexec, ngen, Office, Edge, OneDrive y Dropbox.",
       "why_it_matters": "Las tareas programadas (ATT&CK T1053.005) otorgan persistencia, ejecución y a menudo privilegios SYSTEM. Escribir directamente en Tree o Tasks de TaskCache permite crear u ocultar tareas sin los eventos habituales del Programador.",
       "triage_steps": [
         "Revise Image, TargetObject y Details: identifique el nombre de la tarea bajo Tree\\ o el GUID bajo Tasks\\ y el valor escrito (Actions, Path, SD, Index, Id).",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A process other than the Task Scheduler service (svchost.exe) or a known updater wrote a value under the TaskCache registry key. This can mean someone created or tampered with a scheduled task by editing the registry directly.",
-      "what_it_detects": "Registry set events where TargetObject contains SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\ and Details is not empty. Writes by svchost.exe, services.exe, TiWorker, MoUsoCoreWorker, msiexec, ngen, Office, Edge, OneDrive and Dropbox updaters are excluded.",
+      "what_it_detects": "Registry set events where TargetObject contains SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\ and Details is not empty. Writes by svchost.exe, services.exe, TiWorker, MoUsoCoreWorker, msiexec, ngen, Office, Edge, OneDrive and Dropbox updaters are excluded, among others.",
       "why_it_matters": "Scheduled tasks (ATT&CK T1053.005) give persistence, execution and often SYSTEM privileges. Writing TaskCache Tree or Tasks keys directly can create or hide tasks without the usual Task Scheduler events.",
       "triage_steps": [
         "Read Image, TargetObject and Details: note the task name under Tree\\ or the GUID under Tasks\\, and which value was written (Actions, Path, SD, Index, Id).",

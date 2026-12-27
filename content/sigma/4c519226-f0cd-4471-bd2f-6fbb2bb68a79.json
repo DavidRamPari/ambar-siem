@@ -14,9 +14,9 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se ejecutó en un host Linux una utilidad que enumera conexiones de red o sesiones de usuario (who, w, last, lsof o netstat). Puede tratarse de administración rutinaria o de reconocimiento posterior a un compromiso.",
-      "what_it_detects": "Eventos de creación de procesos cuyo Image termina en /who, /w, /last, /lsof o /netstat. Se excluye who cuando su ParentCommandLine contiene /usr/bin/landscape-sysinfo, el generador del mensaje de bienvenida en Ubuntu.",
-      "why_it_matters": "Con estas herramientas un atacante averigua quién está conectado, qué puertos escuchan y con qué hosts se comunica el equipo. Así planea movimiento lateral o evita que lo detecten. Corresponde a ATT&CK T1049 (System Network Connections Discovery).",
+      "summary": "Se ejecutó en un host Linux una utilidad que enumera conexiones de red y puertos abiertos (netstat, ss, lsof o sockstat). Puede tratarse de administración rutinaria o de reconocimiento posterior a un compromiso.",
+      "what_it_detects": "Eventos de creación de procesos cuyo Image termina en /lsof, /netstat, /sockstat o /ss, sin importar los argumentos.",
+      "why_it_matters": "Con estas herramientas un atacante averigua qué puertos escuchan y con qué hosts se comunica el equipo. Así planea movimiento lateral o evita que lo detecten. Corresponde a ATT&CK T1049 (System Network Connections Discovery).",
       "triage_steps": [
         "Revise Image, CommandLine y User: identifique la herramienta, sus opciones (por ejemplo netstat -antp o lsof -i) y la cuenta que la ejecutó.",
         "Analice ParentImage y ParentCommandLine. Un shell interactivo de SSH, un cron o un agente de monitoreo es normal; un servidor web, una base de datos o un binario en /tmp no lo es.",
@@ -26,9 +26,9 @@
         "Confirme con el responsable del sistema si había mantenimiento, troubleshooting o scripts de inventario programados."
       ],
       "false_positives": [
-        "Administradores que diagnostican la red o revisan sesiones activas con netstat, lsof, who o w.",
-        "Scripts de monitoreo, inventario o hardening que consultan conexiones y logins de forma periódica.",
-        "Herramientas de cumplimiento o auditoría que ejecutan last para revisar el historial de accesos."
+        "Administradores que diagnostican la red con netstat, ss o lsof.",
+        "Scripts de monitoreo, inventario o hardening que consultan conexiones y puertos de forma periódica.",
+        "Herramientas de cumplimiento o auditoría que inventarían los puertos en escucha con ss o netstat."
       ],
       "response_steps": [
         "Si la actividad es legítima, documente la causa y, si se repite, ajuste la regla por usuario o proceso padre concretos.",
@@ -39,9 +39,9 @@
       "severity_rationale": "El nivel bajo es adecuado porque estas utilidades se usan a diario en administración y solo indican riesgo junto con un contexto sospechoso o con otras alertas."
     },
     "en": {
-      "summary": "A Linux host ran a utility that lists network connections or user sessions: who, w, last, lsof or netstat. This may be routine administration or post-compromise reconnaissance.",
-      "what_it_detects": "Process creation events where Image ends with /who, /w, /last, /lsof or /netstat. It excludes who when ParentCommandLine contains /usr/bin/landscape-sysinfo, which builds the Ubuntu login banner.",
-      "why_it_matters": "These tools show an attacker who is logged in, which ports are listening and which hosts the machine talks to. That helps plan lateral movement or avoid being noticed. Maps to ATT&CK T1049 (System Network Connections Discovery).",
+      "summary": "A Linux host ran a utility that lists network connections and open ports: netstat, ss, lsof or sockstat. This may be routine administration or post-compromise reconnaissance.",
+      "what_it_detects": "Process creation events where Image ends with /lsof, /netstat, /sockstat or /ss, whatever the arguments.",
+      "why_it_matters": "These tools show an attacker which ports are listening and which hosts the machine talks to. That helps plan lateral movement or avoid being noticed. Maps to ATT&CK T1049 (System Network Connections Discovery).",
       "triage_steps": [
         "Review Image, CommandLine and User: identify the tool, its options (for example netstat -antp or lsof -i) and the account that ran it.",
         "Inspect ParentImage and ParentCommandLine. An interactive SSH shell, cron job or monitoring agent is normal; a web server, database or binary in /tmp is not.",
@@ -51,9 +51,9 @@
         "Ask the system owner whether maintenance, troubleshooting or scheduled inventory scripts were expected."
       ],
       "false_positives": [
-        "Administrators troubleshooting the network or checking active sessions with netstat, lsof, who or w.",
-        "Monitoring, inventory or hardening scripts that check connections and logins on a schedule.",
-        "Compliance or audit tooling that runs last to review login history."
+        "Administrators troubleshooting the network with netstat, ss or lsof.",
+        "Monitoring, inventory or hardening scripts that check connections and ports on a schedule.",
+        "Compliance or audit tooling that inventories listening ports with ss or netstat."
       ],
       "response_steps": [
         "If the activity is legitimate, document the reason and, if it recurs, tune the rule for that specific user or parent process.",

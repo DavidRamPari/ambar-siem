@@ -32,8 +32,8 @@
         "Pruebas de detección o ejercicios de red team que reproduzcan el script en un entorno controlado y autorizado."
       ],
       "response_steps": [
-        "Valide el contenido del script y aísle el servidor SysAid de la red si se confirma la actividad.",
-        "Preserve evidencia: memoria, logs de Tomcat, eventos 4104 y copias de user.exe y archivos de webapps antes de limpiar.",
+        "Valide el contenido del script. Si se confirma la actividad, capture la memoria si es posible y aísle el servidor SysAid de la red.",
+        "Preserve el resto de la evidencia: logs de Tomcat, eventos 4104 y copias de user.exe y archivos de webapps antes de limpiar.",
         "Elimine artefactos maliciosos solo tras su análisis, aplique la actualización de SysAid que corrige CVE-2023-47246 y rote credenciales expuestas.",
         "Busque los IOC obtenidos en toda la flota y restaure el servicio desde una fuente confiable con monitoreo reforzado."
       ],
@@ -57,8 +57,8 @@
         "Authorized detection tests or red team exercises replaying the script in a controlled environment."
       ],
       "response_steps": [
-        "Validate the script content and isolate the SysAid server from the network if activity is confirmed.",
-        "Preserve evidence: memory, Tomcat logs, 4104 events, and copies of user.exe and webapps files before cleanup.",
+        "Validate the script content. If activity is confirmed, capture memory if possible, then isolate the SysAid server from the network.",
+        "Preserve the rest of the evidence: Tomcat logs, 4104 events, and copies of user.exe and webapps files before cleanup.",
         "Remove malicious artifacts only after analysis, apply the SysAid update fixing CVE-2023-47246, and rotate exposed credentials.",
         "Hunt for derived IOCs across the fleet and restore service from a trusted source with heightened monitoring."
       ],

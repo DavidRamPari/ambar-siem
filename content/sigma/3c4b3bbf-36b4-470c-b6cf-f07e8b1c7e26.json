@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme que el tráfico salió de un endpoint real y no de una herramienta de análisis. Escale a respuesta a incidentes si hay beacon exitoso o una versión vulnerable de 3CX.",
-        "Aísle el host desde el EDR y bloquee todos los dominios de la lista en el proxy, el DNS y el firewall.",
-        "Preserve la evidencia (memoria, binarios de 3CX y DLLs) antes de desinstalar la versión comprometida.",
+        "Capture la memoria si es posible, aísle el host desde el EDR y bloquee todos los dominios de la lista en el proxy, el DNS y el firewall.",
+        "Preserve el resto de la evidencia (binarios de 3CX y DLLs) antes de desinstalar la versión comprometida.",
         "Busque persistencia y payloads de segunda etapa, y rote las credenciales que se usaron en el host.",
         "Reinstale una versión limpia de 3CX o el cliente web recomendado por el proveedor y mantenga el monitoreo del host."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm the traffic came from a real endpoint and not an analysis tool. Escalate to incident response if a beacon succeeded or a vulnerable 3CX build is present.",
-        "Isolate the host through EDR. Block every listed domain at the proxy, DNS and firewall.",
-        "Preserve evidence (memory, 3CX binaries and DLLs) before you uninstall the compromised version.",
+        "Capture memory if possible, then isolate the host through EDR. Block every listed domain at the proxy, DNS and firewall.",
+        "Preserve the rest of the evidence (3CX binaries and DLLs) before you uninstall the compromised version.",
         "Hunt for persistence and second-stage payloads. Rotate any credentials used on the host.",
         "Reinstall a clean 3CX build or the vendor-recommended web client, and keep monitoring the host."
       ],

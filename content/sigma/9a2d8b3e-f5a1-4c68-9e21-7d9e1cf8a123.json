@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Verifique con el equipo responsable que no se trate de una prueba autorizada antes de escalar.",
-        "Aísle el endpoint de la red y bloquee el dominio o IP del servidor WebDAV en proxy, firewall y DNS.",
-        "Preserve evidencia: memoria, el archivo .url o .lnk inicial y, si es posible, una copia del ejecutable remoto con su hash.",
+        "Capture la memoria y, si es posible, una copia del ejecutable remoto con su hash; después aísle el endpoint de la red y bloquee el dominio o IP del servidor WebDAV en proxy, firewall y DNS.",
+        "Preserve también el archivo .url o .lnk inicial.",
         "Termine los procesos maliciosos tras documentarlos, elimine la persistencia identificada y restablezca las credenciales del usuario afectado.",
         "Aplique el parche de CVE-2025-33053 y considere deshabilitar el servicio WebClient donde no sea necesario.",
         "Restaure el equipo a producción solo después de confirmar que no quedan artefactos ni conexiones hacia la infraestructura del atacante."
@@ -63,8 +63,8 @@
       ],
       "response_steps": [
         "Confirm with the responsible team that this is not an authorized test before escalating.",
-        "Isolate the endpoint and block the WebDAV server domain or IP at proxy, firewall and DNS.",
-        "Preserve evidence: memory, the initial .url or .lnk file and, if possible, a copy and hash of the remote executable.",
+        "Capture memory and, if possible, a copy and hash of the remote executable; then isolate the endpoint and block the WebDAV server domain or IP at proxy, firewall and DNS.",
+        "Also preserve the initial .url or .lnk file.",
         "Kill malicious processes after documenting them, remove identified persistence and reset the affected user's credentials.",
         "Apply the CVE-2025-33053 patch and consider disabling the WebClient service where it is not needed.",
         "Return the host to production only after confirming no artifacts or connections to attacker infrastructure remain."

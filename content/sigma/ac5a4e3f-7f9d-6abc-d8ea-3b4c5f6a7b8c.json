@@ -22,7 +22,7 @@
       "triage_steps": [
         "Identifique qué dominio aparece en QueryName y revise Image, ProcessId y User del evento para saber qué proceso hizo la consulta (node.exe, npm, python.exe o un navegador).",
         "Si el dominio es filev2.getsession.org, verifique si el proceso es la aplicación de escritorio de Session Messenger instalada legítimamente.",
-        "Revise la creación de procesos en el mismo host durante +/- 15 minutos: npm install, postinstall scripts, ejecución de node o python y sus procesos padre e hijos.",
+        "Revise la creación de procesos en el mismo host durante +/- 15 minutos: npm install, scripts preinstall, ejecución de node o python y sus procesos padre e hijos.",
         "Busque en el host archivos transformers.pyz u otros archivos .pyz recientes y en los proyectos dependencias de TanStack, mistralai o uipath instaladas recientemente (package-lock.json, node_modules).",
         "Revise QueryResults y las conexiones de red posteriores a las IP resueltas para confirmar si hubo descarga o carga de datos.",
         "Busque consultas a los mismos dominios en otros hosts, sobre todo estaciones de desarrolladores y runners de CI, y alertas previas del mismo usuario."
@@ -35,7 +35,7 @@
         "Confirme que el proceso es un paquete npm o script sospechoso y no Session Messenger legítimo antes de escalar.",
         "Aísle el host y bloquee ambos dominios en DNS y en el proxy si se confirma actividad maliciosa.",
         "Revoque y rote los tokens de npm, GitHub, CI y las credenciales de nube y SSH accesibles desde el host o el usuario.",
-        "Elimine los paquetes comprometidos, limpie la caché de npm, reinstale desde versiones verificadas y revise si se publicaron paquetes o commits no autorizados con las credenciales robadas."
+        "Guarde una copia de los paquetes comprometidos y después elimínelos, limpie la caché de npm, reinstale desde versiones verificadas y revise si se publicaron paquetes o commits no autorizados con las credenciales robadas."
       ],
       "severity_rationale": "El nivel medium es adecuado: el dominio git-tanstack.com es un indicador fuerte, pero filev2.getsession.org también lo usa Session Messenger de forma legítima, así que hay que validar el proceso."
     },
@@ -46,7 +46,7 @@
       "triage_steps": [
         "Note which domain is in QueryName and review Image, ProcessId and User to see which process made the query (node.exe, npm, python.exe or a browser).",
         "If the domain is filev2.getsession.org, check whether the process is a legitimately installed Session Messenger desktop app.",
-        "Review process creation on the same host within +/- 15 minutes: npm install, postinstall scripts, node or python runs, and their parent and child processes.",
+        "Review process creation on the same host within +/- 15 minutes: npm install, preinstall scripts, node or python runs, and their parent and child processes.",
         "Search the host for transformers.pyz or other recent .pyz files, and projects for recently installed TanStack, mistralai or uipath dependencies (package-lock.json, node_modules).",
         "Review QueryResults and later network connections to the resolved IPs to confirm any download or upload.",
         "Hunt for queries to the same domains on other hosts, especially developer workstations and CI runners, and for earlier alerts for the same user."
@@ -59,7 +59,7 @@
         "Confirm the process is a suspicious npm package or script, not legitimate Session Messenger, before escalating.",
         "Isolate the host and block both domains at DNS and proxy if malicious activity is confirmed.",
         "Revoke and rotate npm, GitHub and CI tokens plus cloud and SSH credentials reachable from the host or user.",
-        "Remove compromised packages, clear the npm cache, reinstall verified versions, and check for unauthorized package publishes or commits made with stolen credentials."
+        "Keep a copy of the compromised packages, then remove them, clear the npm cache, reinstall verified versions, and check for unauthorized package publishes or commits made with stolen credentials."
       ],
       "severity_rationale": "Medium fits: git-tanstack.com is a strong indicator, but filev2.getsession.org is also used legitimately by Session Messenger, so the process must be validated."
     }

@@ -12,7 +12,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se ejecutó nohup con una línea de comandos que hace referencia a /tmp/. Esto suele indicar que se lanza en segundo plano y de forma persistente un binario o script colocado en un directorio temporal de escritura global.",
+      "summary": "Se ejecutó nohup con una línea de comandos que hace referencia a /tmp/. Esto suele indicar que un binario o script colocado en un directorio temporal de escritura global se lanza en segundo plano para que siga corriendo al cerrar la sesión.",
       "what_it_detects": "Eventos de creación de procesos en Linux donde Image termina en /nohup y CommandLine contiene la cadena /tmp/, por ejemplo 'nohup /tmp/.x/agent &'.",
       "why_it_matters": "Los atacantes dejan payloads en /tmp y usan nohup para que sigan corriendo después de cerrar la sesión. Es un patrón de ejecución (ATT&CK Execution) visto en malware para Linux como GobRAT, citado en las referencias de la regla.",
       "triage_steps": [

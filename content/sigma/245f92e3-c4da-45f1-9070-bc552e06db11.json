@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa correlacionando el proceso hijo con las solicitudes HTTP sospechosas y la IP de origen.",
-        "Si se confirma, aísle el servidor o restrinja su exposición a Internet y bloquee las IP atacantes en el perímetro.",
-        "Preserve la memoria, los logs de Confluence y los artefactos del disco antes de hacer cambios.",
+        "Si se confirma, capture la memoria si es posible, aísle el servidor o restrinja su exposición a Internet y bloquee las IP atacantes en el perímetro.",
+        "Preserve los logs de Confluence y los artefactos del disco antes de hacer cambios.",
         "Elimine webshells, persistencia y binarios descargados. Rote las credenciales de la cuenta de servicio y los secretos que haya en el servidor.",
         "Aplique el parche de Atlassian o actualice a una versión corregida y monitoree el host para detectar nueva actividad."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Confirm malicious activity by matching the child process to suspicious HTTP requests and their source IP.",
-        "If confirmed, isolate the server or cut its internet exposure, and block the attacking IPs at the perimeter.",
-        "Preserve memory, Confluence logs and disk artifacts before you change anything.",
+        "If confirmed, capture memory if possible, then isolate the server or cut its internet exposure, and block the attacking IPs at the perimeter.",
+        "Preserve Confluence logs and disk artifacts before you change anything.",
         "Remove webshells, persistence and downloaded binaries. Rotate the service account credentials and any secrets stored on the server.",
         "Apply Atlassian's patch or upgrade to a fixed version, then monitor the host for further activity."
       ],

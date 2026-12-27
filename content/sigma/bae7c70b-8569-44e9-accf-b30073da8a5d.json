@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "node.exe ejecutó una instalación de npm (install o i) de un paquete y versión que figuran en la lista de versiones troyanizadas por la campaña de cadena de suministro Shai-Hulud 2.0. Si la instalación terminó, el script de instalación malicioso pudo ejecutarse en el host.",
-      "what_it_detects": "Creación de procesos en Windows donde Image termina en \\node.exe, CommandLine contiene 'install' o ' i ' y además incluye un nombre de paquete con versión exacta (paquete@versión) de la lista de IOC de Shai-Hulud 2.0.",
+      "what_it_detects": "Creación de procesos en Windows donde Image termina en \\node.exe, CommandLine contiene 'install' o ' i ' y además incluye una de las cadenas paquete@versión de la lista de IOC de Shai-Hulud 2.0.",
       "why_it_matters": "Compromiso de la cadena de suministro de software (T1195.002). Las versiones maliciosas ejecutan código durante la instalación para robar secretos de desarrollo y CI (tokens de npm, GitHub y nube) y propagarse a otros paquetes del mantenedor.",
       "triage_steps": [
         "Identifique en CommandLine el paquete y la versión exactos, y confirme que coinciden con una versión maliciosa listada en la regla.",
@@ -35,15 +35,15 @@
       "response_steps": [
         "Aísle el endpoint de la red si se confirma la instalación o hay actividad hija sospechosa, previa coordinación con el dueño del equipo.",
         "Revoque y rote todos los secretos accesibles desde el host o pipeline: tokens de npm y GitHub, llaves SSH, credenciales de nube y variables de CI.",
-        "Elimine node_modules y la caché de npm afectados, fije versiones limpias en el lockfile y reinstale desde una fuente verificada.",
-        "Revise y elimine repositorios, workflows o versiones de paquetes publicados sin autorización con las credenciales comprometidas.",
+        "Guarde una copia del paquete malicioso como evidencia; después elimine node_modules y la caché de npm afectados, fije versiones limpias en el lockfile y reinstale desde una fuente verificada.",
+        "Revise y, después de preservar evidencia, elimine repositorios, workflows o versiones de paquetes publicados sin autorización con las credenciales comprometidas.",
         "Bloquee las versiones maliciosas en el proxy o registro interno de npm y busque el mismo IOC en toda la flota."
       ],
       "severity_rationale": "Nivel high porque la coincidencia exacta con una versión maliciosa conocida casi no tiene usos legítimos y puede implicar robo inmediato de credenciales de desarrollo."
     },
     "en": {
       "summary": "node.exe ran an npm install (install or i) of a package and version listed as trojanized in the Shai-Hulud 2.0 supply chain campaign. If the install completed, the malicious install-time script may have run on the host.",
-      "what_it_detects": "Windows process creation where Image ends with \\node.exe, CommandLine contains 'install' or ' i ', and CommandLine includes an exact package@version from the Shai-Hulud 2.0 IOC list.",
+      "what_it_detects": "Windows process creation where Image ends with \\node.exe, CommandLine contains 'install' or ' i ', and CommandLine includes one of the package@version strings from the Shai-Hulud 2.0 IOC list.",
       "why_it_matters": "Software supply chain compromise (T1195.002). The malicious versions run code during installation to steal developer and CI secrets (npm, GitHub, cloud tokens) and spread to other packages owned by the maintainer.",
       "triage_steps": [
         "Extract the exact package and version from CommandLine and confirm it matches a malicious version listed in the rule.",
@@ -62,8 +62,8 @@
       "response_steps": [
         "Isolate the endpoint if installation is confirmed or suspicious child activity exists, coordinating with the device owner.",
         "Revoke and rotate all secrets reachable from the host or pipeline: npm and GitHub tokens, SSH keys, cloud credentials and CI variables.",
-        "Remove affected node_modules and npm cache, pin clean versions in the lockfile and reinstall from a verified source.",
-        "Review and remove repositories, workflows or package versions published without authorization using the compromised credentials.",
+        "Keep a copy of the malicious package as evidence, then remove affected node_modules and npm cache, pin clean versions in the lockfile and reinstall from a verified source.",
+        "Review and, after preserving evidence, remove repositories, workflows or package versions published without authorization using the compromised credentials.",
         "Block the malicious versions in the internal npm proxy or registry and hunt for the same IOC across the fleet."
       ],
       "severity_rationale": "High fits because an exact match to a known malicious version has almost no legitimate use and may mean immediate theft of developer credentials."

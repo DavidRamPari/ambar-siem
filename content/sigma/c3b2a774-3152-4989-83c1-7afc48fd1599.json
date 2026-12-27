@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un servidor MOVEit Transfer escribió un archivo que coincide con artefactos de explotación de CVE-2023-34362: el web shell human2.aspx, o un archivo comprimido, script o ejecutable dentro de la carpeta wwwroot.",
-      "what_it_detects": "Eventos de creación de archivos (Sysmon EventID 11 o similar) en los que TargetFilename es human2.aspx, _human2.aspx o sus variantes .lnk bajo MOVEit Transfer\\wwwroot, o termina en .7z, .bat, .dll, .exe, .ps1, .rar, .vbe, .vbs o .zip dentro de wwwroot. Una tercera rama busca App_Web_*.dll en Temporary ASP.NET Files creados entre marzo y junio de 2023. Sus prefijos de CreationUtcTime incluyen un espacio final, por lo que esa rama casi nunca se activa. Busque esas DLL manualmente.",
+      "what_it_detects": "Eventos de creación de archivos (Sysmon EventID 11 o similar) en los que TargetFilename es human2.aspx, _human2.aspx o sus variantes .lnk bajo MOVEit Transfer\\wwwroot, o termina en .7z, .bat, .dll, .exe, .ps1, .rar, .vbe, .vbs o .zip dentro de wwwroot. Una tercera rama busca App_Web_*.dll en Temporary ASP.NET Files creados entre marzo y junio de 2023.",
       "why_it_matters": "CVE-2023-34362 es una inyección SQL en MOVEit Transfer que se explotó de forma masiva para instalar un web shell y robar los archivos almacenados (T1190, explotación de aplicación expuesta a Internet). Un web shell en wwwroot le da al atacante acceso remoto al servidor y a sus datos.",
       "triage_steps": [
         "Confirme que el host es un servidor MOVEit Transfer y registre su versión y nivel de parches.",
@@ -43,7 +43,7 @@
     },
     "en": {
       "summary": "A MOVEit Transfer server wrote a file that matches CVE-2023-34362 exploitation artifacts: the human2.aspx web shell, or an archive, script or executable inside the wwwroot folder.",
-      "what_it_detects": "File creation events (Sysmon EventID 11 or similar) where TargetFilename is human2.aspx, _human2.aspx or the .lnk variants under MOVEit Transfer\\wwwroot, or ends in .7z, .bat, .dll, .exe, .ps1, .rar, .vbe, .vbs or .zip inside wwwroot. A third branch looks for App_Web_*.dll in Temporary ASP.NET Files created March–June 2023. Its CreationUtcTime prefixes contain a trailing space, so that branch rarely fires. Hunt for those DLLs by hand.",
+      "what_it_detects": "File creation events (Sysmon EventID 11 or similar) where TargetFilename is human2.aspx, _human2.aspx or the .lnk variants under MOVEit Transfer\\wwwroot, or ends in .7z, .bat, .dll, .exe, .ps1, .rar, .vbe, .vbs or .zip inside wwwroot. A third branch looks for App_Web_*.dll in Temporary ASP.NET Files created March–June 2023.",
       "why_it_matters": "CVE-2023-34362 is a SQL injection in MOVEit Transfer that was mass-exploited to drop a web shell and steal stored files (T1190, Exploit Public-Facing Application). A web shell in wwwroot gives the attacker remote access to the server and its data.",
       "triage_steps": [
         "Confirm the host is a MOVEit Transfer server and record its version and patch level.",

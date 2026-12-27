@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño de la aplicación si el comando es esperado; si lo es, documente una exclusión específica por ParentCommandLine y CommandLine.",
-        "Si es malicioso, aísle el host o restrinja su tráfico saliente y bloquee las IP o dominios usados por curl/wget.",
-        "Preserve evidencia: árbol de procesos, archivos descargados, logs de la aplicación y memoria del proceso Java antes de reiniciar.",
+        "Si es malicioso, capture la memoria del proceso Java si es posible, aísle el host o restrinja su tráfico saliente y bloquee las IP o dominios usados por curl/wget.",
+        "Preserve el resto de la evidencia (árbol de procesos, archivos descargados y logs de la aplicación) antes de reiniciar.",
         "Termine los procesos hijos maliciosos, elimine persistencia (cron, systemd, llaves SSH) y parchee o reconfigure la aplicación Java vulnerable.",
         "Rote credenciales accesibles por la cuenta de servicio y monitoree el host en busca de reincidencia."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the application owner whether the command is expected; if so, add a narrow exclusion on ParentCommandLine and CommandLine.",
-        "If malicious, isolate the host or restrict egress and block the IPs or domains used by curl/wget.",
-        "Preserve evidence: process tree, downloaded files, application logs and Java process memory before restarting anything.",
+        "If malicious, capture the Java process memory if possible, then isolate the host or restrict egress and block the IPs or domains used by curl/wget.",
+        "Preserve the rest of the evidence (process tree, downloaded files and application logs) before restarting anything.",
         "Kill malicious child processes, remove persistence (cron, systemd units, SSH keys) and patch or reconfigure the vulnerable Java application.",
         "Rotate credentials reachable by the service account and monitor the host for recurrence."
       ],

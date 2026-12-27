@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un binario legítimo de Windows copiado a una carpeta no estándar cargó una DLL del mismo directorio con rutas idénticas a las del caso de Lazarus contra una empresa aeroespacial española. Es un indicio fuerte de DLL sideloading con una DLL troyanizada.",
-      "what_it_detects": "Eventos image_load donde Image y ImageLoaded coinciden exactamente con cuatro pares documentados: PresentationHost.exe/mscoree.dll en C:\\ProgramShared, colorcpl.exe/colorui.dll en C:\\ProgramData\\Adobe, fixmapi.exe/mapistub.dll en C:\\ProgramData\\Oracle\\Java y tabcal.exe/HID.dll en C:\\ProgramData\\Adobe\\ARM. Nota: el valor ImageLoaded de mscoree empieza en ':\\' y no tiene comodín, así que esa selección probablemente no coincida en rutas reales.",
+      "what_it_detects": "Eventos image_load donde Image y ImageLoaded coinciden exactamente con cuatro pares documentados: PresentationHost.exe/mscoree.dll en C:\\ProgramShared, colorcpl.exe/colorui.dll en C:\\ProgramData\\Adobe, fixmapi.exe/mapistub.dll en C:\\ProgramData\\Oracle\\Java y tabcal.exe/HID.dll en C:\\ProgramData\\Adobe\\ARM.",
       "why_it_matters": "Lazarus (G0032) usó estos pares para ejecutar su payload dentro de procesos firmados de Microsoft (T1574.001, secuestro del orden de búsqueda de DLL), evadiendo controles y logrando persistencia. Según las referencias, el acceso inicial fue mediante falsos retos de programación en procesos de reclutamiento.",
       "triage_steps": [
         "Confirmar Image e ImageLoaded y revisar firma y hash de la DLL cargada; las DLL legítimas de estos nombres residen en C:\\Windows\\System32.",
@@ -32,8 +32,8 @@
         "Ejercicios de red team o simulaciones de adversario que reproduzcan este caso."
       ],
       "response_steps": [
-        "Tras confirmar la DLL no firmada o desconocida, aislar el endpoint de la red mediante el EDR.",
-        "Adquirir memoria y copias de los archivos del directorio para análisis forense antes de eliminarlos.",
+        "Tras confirmar la DLL no firmada o desconocida, capturar la memoria si es posible y aislar el endpoint de la red mediante el EDR.",
+        "Adquirir copias de los archivos del directorio para análisis forense antes de eliminarlos.",
         "Eliminar la persistencia identificada y los archivos maliciosos, y bloquear sus hashes e infraestructura asociada.",
         "Restablecer credenciales del usuario y revisar accesos a sistemas sensibles desde el host.",
         "Escalar a respuesta a incidentes como posible intrusión de APT y buscar otras víctimas en la organización."
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A legitimate Windows binary copied to a non-standard folder loaded a same-directory DLL, matching exact paths from the Lazarus case against a Spanish aerospace company. This strongly indicates DLL sideloading of a trojanized DLL.",
-      "what_it_detects": "image_load events where Image and ImageLoaded exactly match four documented pairs: PresentationHost.exe/mscoree.dll in C:\\ProgramShared, colorcpl.exe/colorui.dll in C:\\ProgramData\\Adobe, fixmapi.exe/mapistub.dll in C:\\ProgramData\\Oracle\\Java, and tabcal.exe/HID.dll in C:\\ProgramData\\Adobe\\ARM. Note: the mscoree ImageLoaded value starts with ':\\' with no wildcard, so that selection likely never matches real paths.",
+      "what_it_detects": "image_load events where Image and ImageLoaded exactly match four documented pairs: PresentationHost.exe/mscoree.dll in C:\\ProgramShared, colorcpl.exe/colorui.dll in C:\\ProgramData\\Adobe, fixmapi.exe/mapistub.dll in C:\\ProgramData\\Oracle\\Java, and tabcal.exe/HID.dll in C:\\ProgramData\\Adobe\\ARM.",
       "why_it_matters": "Lazarus (G0032) used these pairs to run its payload inside signed Microsoft processes (T1574.001, DLL search order hijacking), evading controls and gaining persistence. Per the references, initial access came through fake coding challenges in recruitment lures.",
       "triage_steps": [
         "Confirm Image and ImageLoaded and check signature and hash of the loaded DLL; legitimate DLLs with these names live in C:\\Windows\\System32.",
@@ -58,8 +58,8 @@
         "Red team exercises or adversary emulations replicating this case."
       ],
       "response_steps": [
-        "After confirming the DLL is unsigned or unknown, isolate the endpoint via EDR.",
-        "Acquire memory and copies of the directory contents for forensics before deleting anything.",
+        "After confirming the DLL is unsigned or unknown, capture memory if possible, then isolate the endpoint via EDR.",
+        "Acquire copies of the directory contents for forensics before deleting anything.",
         "Remove identified persistence and malicious files; block their hashes and related infrastructure.",
         "Reset the user's credentials and review access to sensitive systems from the host.",
         "Escalate to incident response as a possible APT intrusion and hunt for other victims."

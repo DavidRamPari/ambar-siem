@@ -21,7 +21,7 @@
       "triage_steps": [
         "Confirma cs-method, cs-uri-stem y sc-status 200. Revisa sc-bytes: si la respuesta tiene un tamaño considerable, probablemente se entregó el contenido del log.",
         "Identifica la IP de origen (c-ip) y el user agent. Determina si es interna, de un escáner conocido o externa sin relación con la organización.",
-        "Revisa la firmware del router afectado. Las versiones anteriores a 35.3.0.7 son vulnerables.",
+        "Revisa el firmware del router afectado. Las versiones anteriores a 35.3.0.7 son vulnerables.",
         "Busca en los logs del mismo router, +/- 15 minutos, otras peticiones de la misma IP, sobre todo inicios de sesión o accesos a la interfaz de administración.",
         "Revisa si después hubo inicios de sesión exitosos al router desde IP nuevas, cambios de configuración, cuentas nuevas o túneles VPN creados.",
         "Busca alertas anteriores de la misma IP o de este router, y peticiones a /lang/log/ dirigidas a otros routers Milesight de la organización.",
@@ -36,7 +36,7 @@
         "Valida con el responsable del equipo si el acceso fue legítimo antes de tomar acciones.",
         "Restringe el acceso a la interfaz web de administración a redes de gestión de confianza y bloquea la IP de origen en el perímetro.",
         "Cambia las contraseñas de todas las cuentas del router, y también las de cualquier credencial que pudiera aparecer en el log.",
-        "Actualiza la firmware a 35.3.0.7 o superior.",
+        "Actualiza el firmware a 35.3.0.7 o superior.",
         "Revisa la configuración del router (cuentas, reglas, VPN, reenvío de puertos) y revierte los cambios no autorizados usando un respaldo conocido."
       ],
       "severity_rationale": "El nivel high es adecuado porque una respuesta 200 indica que se entregó un archivo sensible que puede contener credenciales, y la regla tiene pocos falsos positivos."

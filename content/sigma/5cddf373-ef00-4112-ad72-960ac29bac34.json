@@ -16,8 +16,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se ejecutó cmd.exe con los parámetros /q, /c y chcp en la línea de comandos, un patrón que el stager JScript de Koadic usa para correr comandos en el equipo comprometido. Puede indicar una sesión activa de post-explotación.",
-      "what_it_detects": "Creación de procesos donde Image termina en \\cmd.exe u OriginalFileName es Cmd.Exe, y CommandLine contiene a la vez '/q', '/c' y 'chcp'. Koadic usa esta forma para fijar la página de códigos antes de ejecutar el comando y redirigir la salida a un archivo temporal.",
+      "summary": "Se ejecutó cmd.exe con /q /c, un chcp encadenado a otro comando y la salida redirigida a un archivo, el patrón que el stager JScript de Koadic usa para correr comandos en el equipo comprometido. Puede indicar una sesión activa de post-explotación.",
+      "what_it_detects": "Creación de procesos donde Image termina en \\cmd.exe u OriginalFileName es Cmd.Exe, y CommandLine contiene a la vez ' /q /c ', 'chcp ', ' & ' y ' 1> ', como en cmd.exe /q /c chcp 437 & whoami 1> archivo.txt 2>&1. Koadic usa esta forma para fijar la página de códigos antes de ejecutar el comando y redirigir la salida a un archivo temporal.",
       "why_it_matters": "Koadic es un framework de comando y control basado en COM que opera mediante JScript/VBScript (mshta, rundll32, regsvr32, wscript). Esta alerta corresponde a ejecución por intérprete de comandos de Windows (T1059.003), VBScript (T1059.005) y JavaScript (T1059.007), e implica control remoto del host.",
       "triage_steps": [
         "Revise el CommandLine completo: identifique el comando después de chcp (por ejemplo whoami, net, reg) y cualquier redirección a archivos en %TEMP%.",
@@ -25,7 +25,7 @@
         "Construya el árbol de procesos del mismo host en +/- 15 minutos: busque otros cmd.exe con el mismo patrón y procesos hijos inesperados.",
         "Busque conexiones de red del proceso padre hacia IP o dominios externos poco comunes, típicas del canal HTTP de Koadic.",
         "Verifique el usuario que ejecutó el proceso y si su actividad es habitual; pivote por ese usuario en otros equipos.",
-        "Revise archivos de salida temporales creados en el directorio Temp del usuario y obtenga sus hash.",
+        "Busque en los eventos de archivos la creación y el borrado de los archivos de salida en el Temp del usuario: Koadic los lee y los borra enseguida, así que en disco ya no suelen estar.",
         "Consulte alertas previas del mismo host o usuario: phishing, adjuntos HTA o ejecución de scripts."
       ],
       "false_positives": [
@@ -39,11 +39,11 @@
         "Restablezca las credenciales del usuario afectado y revise movimiento lateral desde el host.",
         "Restaure el equipo desde una imagen confiable si hay dudas sobre la integridad y monitoree recurrencias."
       ],
-      "severity_rationale": "Nivel alto porque la combinación /q, /c y chcp es característica de Koadic y rara en uso legítimo, e indica ejecución remota de comandos."
+      "severity_rationale": "Nivel alto porque la combinación de /q /c, chcp y la salida redirigida es característica de Koadic y rara en uso legítimo, e indica ejecución remota de comandos."
     },
     "en": {
-      "summary": "cmd.exe ran with /q, /c and chcp on its command line, a pattern the Koadic JScript stager uses to run commands on a compromised host. This may indicate an active post-exploitation session.",
-      "what_it_detects": "Process creation where Image ends with \\cmd.exe or OriginalFileName is Cmd.Exe, and CommandLine contains all of '/q', '/c' and 'chcp'. Koadic uses this form to set the code page before running a command and redirecting output to a temp file.",
+      "summary": "cmd.exe ran with /q /c, a chcp chained to another command and the output redirected to a file, the pattern the Koadic JScript stager uses to run commands on a compromised host. This may indicate an active post-exploitation session.",
+      "what_it_detects": "Process creation where Image ends with \\cmd.exe or OriginalFileName is Cmd.Exe, and CommandLine contains all of ' /q /c ', 'chcp ', ' & ' and ' 1> ', as in cmd.exe /q /c chcp 437 & whoami 1> file.txt 2>&1. Koadic uses this form to set the code page before running a command and redirecting output to a temp file.",
       "why_it_matters": "Koadic is a COM-based command-and-control framework operating through JScript/VBScript (mshta, rundll32, regsvr32, wscript). This maps to Windows command shell (T1059.003), VBScript (T1059.005) and JavaScript (T1059.007) execution and implies remote control of the host.",
       "triage_steps": [
         "Read the full CommandLine: identify the command after chcp (e.g. whoami, net, reg) and any output redirection to files in %TEMP%.",
@@ -51,7 +51,7 @@
         "Build the process tree on the same host within +/- 15 minutes: look for more cmd.exe with this pattern and unexpected children.",
         "Look for network connections from the parent process to uncommon external IPs or domains, typical of Koadic's HTTP channel.",
         "Verify the user who ran the process and whether this is normal for them; pivot on that user across other hosts.",
-        "Inspect temporary output files in the user's Temp directory and collect their hashes.",
+        "Look in file events for the output files being created and deleted in the user's Temp folder: Koadic reads and deletes them right away, so they are usually gone from disk.",
         "Review earlier alerts for the same host or user: phishing, HTA attachments or script execution."
       ],
       "false_positives": [
@@ -65,7 +65,7 @@
         "Reset the affected user's credentials and check for lateral movement from the host.",
         "Reimage from a trusted baseline if integrity is in doubt and monitor for recurrence."
       ],
-      "severity_rationale": "High because the /q, /c and chcp combination is characteristic of Koadic, uncommon in legitimate use, and indicates remote command execution."
+      "severity_rationale": "High because the combination of /q /c, chcp and redirected output is characteristic of Koadic, uncommon in legitimate use, and indicates remote command execution."
     }
   },
   "fixtures": {

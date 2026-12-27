@@ -15,13 +15,13 @@
     "es": {
       "summary": "Se creó un archivo en una ruta que Huntress reportó como usada por actores de amenaza tras explotar la vulnerabilidad \"SlashAndGrab\" de ScreenConnect. El host, sobre todo si es un servidor ScreenConnect, debe considerarse posiblemente comprometido.",
       "what_it_detects": "Eventos de creación de archivos cuyo TargetFilename coincide con indicadores fijos de post-explotación de SlashAndGrab: LB3.exe dentro de C:\\Windows\\Temp\\ScreenConnect\\, y droppers, scripts y binarios disfrazados específicos como mpyutd.msi, C:\\ProgramData\\1.msi, update.dat, spsrv.exe, C:\\Windows\\Temp\\svchost.exe y SentinelUI.exe en C:\\Windows\\Help\\Help.",
-      "why_it_matters": "Estas rutas están ligadas a la entrega de payloads, a la persistencia mediante la carpeta Startup, a scripts de tareas programadas y a binarios que se hacen pasar por agentes de seguridad o procesos del sistema (masquerading/evasión). La referencia cubre CVE-2024-1709 y CVE-2024-1708. Una coincidencia indica actividad manual del atacante a través del software de acceso remoto.",
+      "why_it_matters": "Estas rutas están ligadas a la entrega de payloads, a la persistencia mediante la carpeta Startup, a un script de persistencia por WMI y a binarios que se hacen pasar por agentes de seguridad o procesos del sistema (masquerading/evasión). La referencia cubre CVE-2024-1709 y CVE-2024-1708. Una coincidencia indica actividad manual del atacante a través del software de acceso remoto.",
       "triage_steps": [
         "Registre el TargetFilename exacto, el Image que escribió el archivo y el host. Si lo escribió ScreenConnect.ClientService.exe o ScreenConnect.WindowsClient.exe, apunta a una entrega mediante una sesión ScreenConnect.",
         "Obtenga el hash del archivo y consúltelo en inteligencia de amenazas. Confirme si el archivo sigue existiendo y revise su firmante y su tamaño.",
         "Determine si el host ejecuta servidor o cliente ScreenConnect, qué versión tiene y si se parchó contra las vulnerabilidades de SlashAndGrab.",
         "Busque la creación de procesos del archivo dejado y sus procesos hijo en el mismo host en +/- 15 minutos, incluidos msiexec, powershell y schtasks.",
-        "Revise la persistencia: entradas en Startup, tareas programadas que llamen a RunSchedulerTaskOnce.ps1, servicios nuevos como spsrv.exe y cuentas locales nuevas como oldadmin.",
+        "Revise la persistencia: entradas en Startup, suscripciones WMI como System__Cmr (la que crea RunSchedulerTaskOnce.ps1), agentes RMM como SimpleHelp (spsrv.exe), cuentas locales nuevas y la actividad de la cuenta oldadmin.",
         "En el servidor ScreenConnect, revise los logs web y de auditoría en busca de solicitudes a SetupWizard.aspx, usuarios administradores nuevos y sesiones o transferencias de archivos inesperadas.",
         "Pivotee con las mismas rutas y hashes en todos los endpoints y revise alertas previas del host y de las cuentas involucradas."
       ],
@@ -41,13 +41,13 @@
     "en": {
       "summary": "A file was created at a path that Huntress reported as being used by threat actors after exploiting the ScreenConnect \"SlashAndGrab\" vulnerability. Treat the host, and especially any ScreenConnect server, as possibly compromised.",
       "what_it_detects": "File creation events whose TargetFilename matches hardcoded indicators from SlashAndGrab post-exploitation: LB3.exe under C:\\Windows\\Temp\\ScreenConnect\\, and specific droppers, scripts and masquerading binaries such as mpyutd.msi, C:\\ProgramData\\1.msi, update.dat, spsrv.exe, C:\\Windows\\Temp\\svchost.exe and SentinelUI.exe in C:\\Windows\\Help\\Help.",
-      "why_it_matters": "These paths are tied to payload delivery, persistence through the Startup folder, scheduled task scripts and binaries that pose as security agents or system processes (masquerading/stealth). The reference covers CVE-2024-1709 and CVE-2024-1708. A match points to active hands-on-keyboard activity reached through remote access software.",
+      "why_it_matters": "These paths are tied to payload delivery, persistence through the Startup folder, a WMI persistence script and binaries that pose as security agents or system processes (masquerading/stealth). The reference covers CVE-2024-1709 and CVE-2024-1708. A match points to active hands-on-keyboard activity reached through remote access software.",
       "triage_steps": [
         "Record the exact TargetFilename, the Image that wrote it and the host. Writes by ScreenConnect.ClientService.exe or ScreenConnect.WindowsClient.exe point to delivery through a ScreenConnect session.",
         "Get the file hash and check it against threat intelligence. Confirm whether the file still exists, and check its signer and size.",
         "Find out if the host runs ScreenConnect server or client, which version it has, and whether it was patched for the SlashAndGrab vulnerabilities.",
         "Look for process creation of the dropped file and its child processes on the same host within +/- 15 minutes, including msiexec, powershell and schtasks.",
-        "Check for persistence: Startup folder entries, scheduled tasks that reference RunSchedulerTaskOnce.ps1, new services such as spsrv.exe, and new local accounts like oldadmin.",
+        "Check for persistence: Startup folder entries, WMI subscriptions such as System__Cmr (set up by RunSchedulerTaskOnce.ps1), RMM agents such as SimpleHelp (spsrv.exe), new local accounts, and activity by the oldadmin account.",
         "On the ScreenConnect server, review web and audit logs for SetupWizard.aspx requests, new admin users and unexpected sessions or file transfers.",
         "Pivot on the same file paths and hashes across all endpoints, and review earlier alerts for this host and the accounts involved."
       ],

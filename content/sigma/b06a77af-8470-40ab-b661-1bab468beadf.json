@@ -31,9 +31,9 @@
         "Un memory_limit demasiado bajo para el tráfico que tiene el sitio."
       ],
       "response_steps": [
-        "Actualice PHP a una versión con el arreglo y reinicie todos sus procesos (php-fpm o Apache). Poner session.upload_progress.enabled=0 mientras tanto ayuda con el segundo CVE, pero no con el primero.",
-        "Bloquee las direcciones de donde venían las peticiones.",
         "Si hay señales de que alguien entró, aísle el servidor, guarde sus registros y restáurelo desde una copia anterior.",
+        "Bloquee las direcciones de donde venían las peticiones.",
+        "Actualice PHP a una versión con el arreglo y reinicie todos sus procesos (php-fpm o Apache). Poner session.upload_progress.enabled=0 mientras tanto ayuda con el segundo CVE, pero no con el primero.",
         "Cambie las contraseñas y las llaves que estaban en la configuración del sitio.",
         "Si era falta de memoria, suba memory_limit o limite el tamaño de lo que se puede subir."
       ],
@@ -56,9 +56,9 @@
         "A memory_limit that is too low for the traffic of the site."
       ],
       "response_steps": [
-        "Update PHP to a version with the fix and restart all of its processes (php-fpm or Apache). Setting session.upload_progress.enabled=0 in the meantime helps with the second CVE, but not with the first.",
-        "Block the addresses that the requests came from.",
         "If there are signs that somebody got in, isolate the server, keep its logs and restore it from an earlier copy.",
+        "Block the addresses that the requests came from.",
+        "Update PHP to a version with the fix and restart all of its processes (php-fpm or Apache). Setting session.upload_progress.enabled=0 in the meantime helps with the second CVE, but not with the first.",
         "Change the passwords and the keys that were in the configuration of the site.",
         "If it was a lack of memory, raise memory_limit or limit the size of what can be uploaded."
       ],

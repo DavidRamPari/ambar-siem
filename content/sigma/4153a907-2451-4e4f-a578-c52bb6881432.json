@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del sistema y el inventario de software si el dominio y el proceso son legítimos; documente las excepciones aprobadas.",
-        "Si es malicioso, bloquee el dominio padre en el resolver interno, en el DNS firewall o en el proxy y aísle el host afectado.",
-        "Preserve evidencia: logs DNS, captura de tráfico si la hay, binario y memoria del proceso responsable.",
+        "Si es malicioso, capture la memoria del proceso responsable si es posible, bloquee el dominio padre en el resolver interno, en el DNS firewall o en el proxy y aísle el host afectado.",
+        "Preserve el resto de la evidencia: logs DNS, captura de tráfico si la hay y el binario del proceso responsable.",
         "Determine qué datos salieron decodificando las consultas y, si hay credenciales expuestas, restablézcalas.",
         "Elimine el malware o la persistencia, busque el mismo dominio en toda la flota y restaure el host desde una imagen confiable si es necesario."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner and software inventory whether the domain and process are legitimate; document approved exceptions.",
-        "If malicious, block the parent domain on the internal resolver, DNS firewall or proxy, and isolate the affected host.",
-        "Preserve evidence: DNS logs, packet capture if available, and the responsible process binary and memory.",
+        "If malicious, capture the responsible process's memory if possible, then block the parent domain on the internal resolver, DNS firewall or proxy, and isolate the affected host.",
+        "Preserve the rest of the evidence: DNS logs, packet capture if available, and the responsible process binary.",
         "Determine what data left by decoding the queries; reset any exposed credentials.",
         "Remove malware or persistence, hunt for the same domain across the fleet, and reimage the host from a trusted image if needed."
       ],

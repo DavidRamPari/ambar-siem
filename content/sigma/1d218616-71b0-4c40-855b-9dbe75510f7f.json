@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el hash, la ruta y la telemetría de red antes de actuar.",
-        "Aísle el endpoint de la red y bloquee el hash y los destinos C2 identificados en EDR, proxy y firewall.",
-        "Adquiera memoria y artefactos (binario, claves de registro, persistencia) antes de limpiar para preservar evidencia.",
+        "Capture la memoria si es posible, aísle el endpoint de la red y bloquee el hash y los destinos C2 identificados en EDR, proxy y firewall.",
+        "Adquiera los artefactos (binario, claves de registro, persistencia) antes de limpiar para preservar evidencia.",
         "Restablezca las credenciales del usuario y las usadas en el equipo, dado el riesgo de keylogging y robo de contraseñas.",
         "Elimine la persistencia y el malware o, preferiblemente, reinstale el equipo desde una imagen confiable y vigile si reaparece."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm malicious activity with hash, path and network telemetry before acting.",
-        "Isolate the endpoint and block the hash and identified C2 destinations in EDR, proxy and firewall.",
-        "Acquire memory and artifacts (binary, registry keys, persistence) before cleanup to preserve evidence.",
+        "Capture memory if possible, isolate the endpoint and block the hash and identified C2 destinations in EDR, proxy and firewall.",
+        "Acquire the artifacts (binary, registry keys, persistence) before cleanup to preserve evidence.",
         "Reset the user's credentials and any used on the host, given keylogging and password theft risk.",
         "Remove persistence and malware or, preferably, reimage from a trusted build and monitor for recurrence."
       ],

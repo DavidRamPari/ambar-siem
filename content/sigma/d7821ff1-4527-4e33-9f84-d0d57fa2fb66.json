@@ -16,7 +16,7 @@
     "es": {
       "summary": "Un proceso cat, head, tail o more mostró o redirigió el contenido de un archivo de historial de shell, como .bash_history o .zsh_history. Puede tratarse de reconocimiento o de búsqueda de credenciales en comandos anteriores.",
       "what_it_detects": "Eventos process_creation en Linux donde Image termina en /cat, /head, /tail o /more y CommandLine contiene /.bash_history o /.zsh_history, o termina en _history, .history o zhistory.",
-      "why_it_matters": "Los historiales de shell revelan hosts, rutas, herramientas y a veces contraseñas o tokens escritos en la línea de comandos. La regla está etiquetada como T1592.004 (información de configuración del host) y se relaciona con T1552.003 (credenciales en historial de Bash).",
+      "why_it_matters": "Los historiales de shell revelan hosts, rutas, herramientas y a veces contraseñas o tokens escritos en la línea de comandos. La regla está etiquetada como T1592.004 (información de configuración del host) y se relaciona con T1552.003 (credenciales en el historial de la shell).",
       "triage_steps": [
         "Revise CommandLine: qué historial se leyó, de qué usuario y si la salida se redirigió a un archivo o a un pipe.",
         "Compare el usuario que ejecuta con el dueño del historial; leer el historial de otro usuario o de root es más sospechoso.",
@@ -33,9 +33,9 @@
       ],
       "response_steps": [
         "Confirme con el usuario o su responsable si la actividad fue legítima y quedó documentada.",
-        "Si no es legítima, aísle el host o termine la sesión y bloquee la IP de origen tras verificarla.",
+        "Si no es legítima, preserve la evidencia (historiales, logs de autenticación, archivos de salida) y después aísle el host o termine la sesión y bloquee la IP de origen tras verificarla.",
         "Rote las contraseñas, tokens o claves que aparezcan en el historial leído.",
-        "Preserve evidencia (historiales, logs de autenticación, archivos de salida) antes de limpiar y elimine solo artefactos confirmados como maliciosos.",
+        "Al limpiar, elimine solo los artefactos confirmados como maliciosos.",
         "Busque el mismo patrón en otros hosts y considere configurar HISTIGNORE o limpiar secretos de los historiales."
       ],
       "severity_rationale": "Medium es adecuado porque la acción es común entre administradores, pero en manos de un atacante expone credenciales y contexto útil para moverse lateralmente."
@@ -43,7 +43,7 @@
     "en": {
       "summary": "A cat, head, tail or more process printed or redirected the contents of a shell history file such as .bash_history or .zsh_history. This can indicate reconnaissance or hunting for credentials in past commands.",
       "what_it_detects": "Linux process_creation events where Image ends with /cat, /head, /tail or /more and CommandLine contains /.bash_history or /.zsh_history, or ends with _history, .history or zhistory.",
-      "why_it_matters": "Shell histories reveal hosts, paths, tools and sometimes passwords or tokens typed on the command line. The rule is tagged T1592.004 (host configuration information) and relates to T1552.003 (credentials in Bash history).",
+      "why_it_matters": "Shell histories reveal hosts, paths, tools and sometimes passwords or tokens typed on the command line. The rule is tagged T1592.004 (host configuration information) and relates to T1552.003 (credentials in shell history).",
       "triage_steps": [
         "Review CommandLine: which history file was read, whose it is, and whether output was redirected to a file or pipe.",
         "Compare the executing user with the history file owner; reading another user's or root's history is more suspicious.",
@@ -60,9 +60,9 @@
       ],
       "response_steps": [
         "Confirm with the user or their manager whether the activity was legitimate and documented.",
-        "If not legitimate, isolate the host or kill the session and block the verified source IP.",
+        "If not legitimate, preserve evidence (histories, auth logs, output files), then isolate the host or kill the session and block the verified source IP.",
         "Rotate any passwords, tokens or keys found in the history that was read.",
-        "Preserve evidence (histories, auth logs, output files) before cleanup; remove only artifacts confirmed malicious.",
+        "When cleaning up, remove only artifacts confirmed malicious.",
         "Hunt for the same pattern on other hosts and consider HISTIGNORE or scrubbing secrets from histories."
       ],
       "severity_rationale": "Medium fits because admins do this routinely, but for an attacker it exposes credentials and context useful for lateral movement."

@@ -33,7 +33,7 @@
         "Aísle el endpoint mediante el EDR y preserve memoria, archivos de PhotoTvRHD y el registro para análisis forense.",
         "Bloquee los hashes y los destinos de red identificados. Busque los mismos indicadores en toda la organización.",
         "Tras recolectar la evidencia, elimine la clave Run y los archivos maliciosos. Restablezca las credenciales del usuario afectado.",
-        "Reimagine el equipo si se confirma el compromiso y monitoree el regreso de los indicadores."
+        "Reinstale el equipo si se confirma el compromiso y monitoree el regreso de los indicadores."
       ],
       "severity_rationale": "La severidad alta es adecuada: los indicadores son propios de una campaña de APT y son muy poco frecuentes en actividad legítima."
     },

@@ -35,7 +35,7 @@
         "Si se confirma la actividad, aísle el endpoint de la red y conserve la evidencia (memoria, ZIP, .js y logs) antes de limpiar.",
         "Bloquee en el proxy y DNS el dominio del sitio comprometido y los dominios de C2 que identifique.",
         "Restablezca las credenciales del usuario y revise sesiones activas, sobre todo si hubo reconocimiento de dominio.",
-        "Elimine los artefactos y la persistencia que haya verificado; reimage el equipo si hubo descargas de segunda etapa.",
+        "Elimine los artefactos y la persistencia que haya verificado; reinstale el equipo si hubo descargas de segunda etapa.",
         "Considere asociar los archivos .js con el Bloc de notas por GPO para evitar que wscript los ejecute con doble clic."
       ],
       "severity_rationale": "El nivel high es adecuado porque la combinación de wscript, un .js de actualización falsa dentro de un ZIP en Temp y un intérprete de comandos hijo casi nunca ocurre legítimamente."

@@ -13,12 +13,12 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso creó un archivo llamado dllhost.exe en C:\\Users\\Public\\Documents\\. Algunas variantes del RAT COLDSTEEL dejan su payload en esta ruta, donde Windows no suele colocar dllhost.exe.",
+      "summary": "Un proceso creó un archivo llamado dllhost.exe en C:\\Users\\Public\\Documents\\. Según el NCSC, algunas variantes del RAT COLDSTEEL copian cmd.exe con ese nombre y lo usan para su shell remota; Windows no suele colocar dllhost.exe en esa carpeta.",
       "what_it_detects": "Eventos de creación de archivos (por ejemplo, Sysmon Event ID 11) en los que TargetFilename es exactamente C:\\users\\public\\Documents\\dllhost.exe. La coincidencia no distingue mayúsculas y no usa comodines.",
       "why_it_matters": "El dllhost.exe legítimo (COM Surrogate) se ejecuta desde System32. Una copia con el mismo nombre en una carpeta pública con permisos de escritura es enmascaramiento, una técnica de evasión. El NCSC describe COLDSTEEL como un RAT que establece persistencia y da al atacante control remoto.",
       "triage_steps": [
         "Revise Image y ProcessId del evento para saber qué proceso escribió el archivo. Verifique su ruta, firmante y línea de comandos.",
-        "Obtenga el hash del dllhost.exe creado y compárelo con C:\\Windows\\System32\\dllhost.exe. Revise la firma digital y los metadatos.",
+        "Obtenga el hash del dllhost.exe creado y compárelo con C:\\Windows\\System32\\cmd.exe y con dllhost.exe. Si coincide con cmd.exe, es la copia que usa COLDSTEEL, aunque esté firmada por Microsoft.",
         "Reconstruya el árbol de procesos padre e hijos del proceso que escribió el archivo. Busque intérpretes de scripts, Office, navegadores o binarios desconocidos.",
         "Busque en el mismo host +/- 15 minutos ejecuciones de C:\\Users\\Public\\Documents\\dllhost.exe y nuevos servicios, claves Run o tareas programadas.",
         "Revise conexiones de red del binario creado o de su proceso padre hacia IP o dominios externos poco comunes.",
@@ -28,7 +28,7 @@
         "La regla no indica ninguno. Es muy improbable que un instalador o script administrativo legítimo copie un archivo llamado dllhost.exe a Public Documents. Confírmelo con el dueño del software antes de cerrar."
       ],
       "response_steps": [
-        "Si el archivo no está firmado, no es de Microsoft o lo escribió un proceso sospechoso, aísle el endpoint mediante el EDR.",
+        "Si el archivo es una copia de cmd.exe, no está firmado o lo escribió un proceso sospechoso, aísle el endpoint mediante el EDR.",
         "Adquiera el archivo y su hash para análisis, y luego bloquee el hash y los indicadores de C2 relacionados.",
         "Identifique y elimine la persistencia (servicios, claves Run, tareas programadas) que apunte al archivo, y luego ponga el archivo en cuarentena.",
         "Restablezca las credenciales de los usuarios afectados, busque los mismos indicadores en toda la flota y reinstale el equipo si no puede confirmar que está limpio."
@@ -36,12 +36,12 @@
       "severity_rationale": "Nivel alto, porque se trata de una ruta de despliegue específica de malware que la actividad legítima casi nunca genera."
     },
     "en": {
-      "summary": "A process created a file named dllhost.exe in C:\\Users\\Public\\Documents\\. Some COLDSTEEL RAT variants drop their payload at this path, and Windows does not normally place dllhost.exe there.",
+      "summary": "A process created a file named dllhost.exe in C:\\Users\\Public\\Documents\\. According to the NCSC, some COLDSTEEL RAT variants copy cmd.exe under that name and use it for their remote shell; Windows does not normally place dllhost.exe in that folder.",
       "what_it_detects": "File creation events (for example Sysmon Event ID 11) where TargetFilename is exactly C:\\users\\public\\Documents\\dllhost.exe. The match is case-insensitive and has no wildcards.",
       "why_it_matters": "The real dllhost.exe (COM Surrogate) runs from System32. A copy with the same name in a world-writable public folder is masquerading, a stealth technique. The NCSC describes COLDSTEEL as a RAT that sets up persistence and gives the attacker remote control.",
       "triage_steps": [
         "Look at Image and ProcessId in the event to see which process wrote the file. Check its path, signer and command line.",
-        "Get the hash of the dropped dllhost.exe and compare it with C:\\Windows\\System32\\dllhost.exe. Check the signature and file metadata.",
+        "Hash the dropped dllhost.exe and compare it with C:\\Windows\\System32\\cmd.exe and dllhost.exe. A match with cmd.exe means it is the copy COLDSTEEL uses, even though it is signed by Microsoft.",
         "Build the parent and child process tree for the writing process. Look for script hosts, Office apps, browsers or unknown binaries in the chain.",
         "Search the same host +/- 15 minutes for executions of C:\\Users\\Public\\Documents\\dllhost.exe and for new services, Run keys or scheduled tasks.",
         "Check network connections from the dropped binary or its parent to rare external IPs or domains.",
@@ -51,7 +51,7 @@
         "The rule lists none. A legitimate installer or admin script that copies a file named dllhost.exe to Public Documents is very unlikely. Confirm it with the software owner before closing."
       ],
       "response_steps": [
-        "If the file is unsigned, not Microsoft's, or its writer is suspicious, isolate the endpoint through EDR.",
+        "If the file is a copy of cmd.exe, is unsigned, or its writer is suspicious, isolate the endpoint through EDR.",
         "Acquire the file and its hash for analysis, then block the hash and any related C2 indicators.",
         "Find and remove persistence (services, Run keys, scheduled tasks) that points to the file, then quarantine the file.",
         "Reset credentials for affected users, hunt for the same indicators across the fleet, and reimage if you can't confirm a clean state."

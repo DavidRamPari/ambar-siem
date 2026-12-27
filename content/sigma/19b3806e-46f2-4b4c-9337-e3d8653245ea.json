@@ -35,7 +35,7 @@
         "Si se confirma, aísle el endpoint de la red y conserve la memoria y los artefactos para el análisis forense.",
         "Termine vbc.exe y el cargador. Elimine los archivos maliciosos y la persistencia identificados, y bloquee los hashes y los dominios de C2.",
         "Asuma que hubo robo de credenciales: restablezca las contraseñas del usuario, revoque sesiones y tokens, y notifique el posible compromiso de billeteras.",
-        "Reimagine el equipo si la limpieza no es confiable y monitoree el uso de las cuentas afectadas."
+        "Reinstale el equipo si la limpieza no es confiable y monitoree el uso de las cuentas afectadas."
       ],
       "severity_rationale": "El nivel alto es adecuado porque esta relación padre-hijo casi no tiene uso legítimo y se asocia directamente con la inyección de un infostealer."
     },

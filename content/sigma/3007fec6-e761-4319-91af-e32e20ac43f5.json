@@ -20,7 +20,7 @@
       "why_it_matters": "Se trata de la explotación de una aplicación expuesta a internet (T1190, acceso inicial). Una solicitud exitosa puede exponer archivos del sistema o el código fuente de scripts CGI. Si CGI está habilitado, también puede derivar en ejecución de comandos en el servidor web.",
       "triage_steps": [
         "Lea el cs-uri-query completo para identificar el archivo o binario objetivo (por ejemplo /etc/passwd, archivos de configuración o un shell en /bin).",
-        "Verifique la versión de Apache del host. Solo la 2.4.49 es vulnerable; en otras versiones, un 200 tiene menos probabilidad de indicar una divulgación real.",
+        "Verifique la versión de Apache del host. CVE-2021-41773 solo afecta a la 2.4.49, y su variante con doble codificación (CVE-2021-42013), que la regla también busca, a la 2.4.49 y la 2.4.50; en otras versiones, un 200 tiene menos probabilidad de indicar una divulgación real.",
         "Compare el tamaño de la respuesta y el sc-status con solicitudes normales. Un 200 grande hacia una ruta sensible sugiere que el archivo se divulgó.",
         "Pivote por la IP de origen: liste todas sus solicitudes y los user agents que usó, y busque firmas de escáneres o varias variantes de codificación.",
         "Si la solicitud fue un POST a /cgi-bin/, revise el host en +/- 15 minutos en busca de procesos hijos de httpd, conexiones salientes o archivos nuevos.",
@@ -45,7 +45,7 @@
       "why_it_matters": "This is exploitation of a public-facing application (T1190, initial access). A successful request can expose system files or CGI script source code. If CGI is enabled, it can also lead to command execution on the web server.",
       "triage_steps": [
         "Read the full cs-uri-query to see which file or binary was targeted (for example /etc/passwd, config files or a shell under /bin).",
-        "Check the Apache version on the host. Only 2.4.49 is affected; on other versions a 200 response is less likely to mean real file disclosure.",
+        "Check the Apache version on the host. CVE-2021-41773 only affects 2.4.49, and its double-encoded variant (CVE-2021-42013), which the rule also looks for, affects 2.4.49 and 2.4.50; on other versions a 200 response is less likely to mean real file disclosure.",
         "Compare response size and sc-status with normal requests. A large 200 response to a sensitive path suggests the file was disclosed.",
         "Pivot on the source IP: list all its requests and the user agents it sent, and look for scanner signatures or several encoding variants.",
         "If the request was a POST to /cgi-bin/, check the host within +/- 15 minutes for child processes of httpd, outbound connections or new files.",

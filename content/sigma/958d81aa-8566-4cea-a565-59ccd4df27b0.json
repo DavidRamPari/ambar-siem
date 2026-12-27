@@ -19,7 +19,7 @@
       "what_it_detects": "Creación de un proceso cuyo Image termina en \\schtasks.exe y cuyo CommandLine contiene /delete o /change junto con /TN y la ruta \\Microsoft\\Windows\\Defrag\\ScheduledDefrag, por ejemplo para deshabilitar o borrar la tarea.",
       "why_it_matters": "Modificar tareas programadas del sistema (ATT&CK T1053.005, herramienta schtasks S0111) puede servir para alterar el comportamiento del host. Deshabilitar la desfragmentación puede evitar que se sobrescriban datos ocultos en el disco y suele acompañar a otras acciones con privilegios.",
       "triage_steps": [
-        "Revise el CommandLine completo: si usa /Disable, /Delete o cambia la acción con /TR, lo que indicaría reemplazo del ejecutable de la tarea.",
+        "Revise el CommandLine completo: anote si usa /Disable o /Delete, o si cambia la acción con /TR, lo que indicaría que se reemplazó el ejecutable de la tarea.",
         "Identifique ParentImage y su línea de comandos: un script de despliegue o GPO es esperable; cmd, PowerShell, wscript u Office desde un perfil de usuario es sospechoso.",
         "Valide el usuario que ejecutó el proceso y si tiene privilegios administrativos o es SYSTEM; confirme si esa cuenta suele administrar ese host.",
         "Consulte si el host es una imagen VDI, un golden image o tiene un ticket de cambio u optimización de SSD vigente.",

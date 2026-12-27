@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó un binario cuyo OriginalFileName en el PE es vmnat.exe (servicio NAT de VMware), pero desde un Image con otro nombre. Puede indicar una copia renombrada usada para DLL side-loading.",
-      "what_it_detects": "Eventos de creación de procesos en Windows donde OriginalFileName es 'vmnat.exe' y la ruta de Image no termina en 'vmnat.exe'. Es decir, el ejecutable legítimo de VMware se ejecutó con un nombre distinto.",
+      "what_it_detects": "Eventos de creación de procesos en Windows donde OriginalFileName es 'vmnat.exe' y la ruta de Image no termina en '\\vmnat.exe'. Es decir, el ejecutable legítimo de VMware se ejecutó con un nombre distinto.",
       "why_it_matters": "Los atacantes copian ejecutables firmados y confiables a carpetas que controlan, junto a una DLL maliciosa, para que el binario la cargue (T1574.001, DLL side-loading). Así ejecutan código bajo un proceso confiable, logran persistencia y evaden controles basados en firmas.",
       "triage_steps": [
         "Revise Image: ruta, nombre y carpeta. Las rutas escribibles por usuarios (AppData, Temp, ProgramData, Public) con nombres genéricos aumentan la sospecha.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A binary whose PE OriginalFileName is vmnat.exe (VMware NAT service) ran from an Image with a different name. This may be a renamed copy used for DLL side-loading.",
-      "what_it_detects": "Windows process creation events where OriginalFileName is 'vmnat.exe' and the Image path does not end with 'vmnat.exe', meaning the legitimate VMware executable ran under another name.",
+      "what_it_detects": "Windows process creation events where OriginalFileName is 'vmnat.exe' and the Image path does not end with '\\vmnat.exe', meaning the legitimate VMware executable ran under another name.",
       "why_it_matters": "Attackers copy trusted signed executables into folders they control next to a malicious DLL so the binary loads it (T1574.001, DLL side-loading). This runs code inside a trusted process, provides persistence and evades signature-based controls.",
       "triage_steps": [
         "Inspect Image: path, name and folder. User-writable paths (AppData, Temp, ProgramData, Public) and generic names raise suspicion.",

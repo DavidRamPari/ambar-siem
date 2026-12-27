@@ -14,8 +14,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se ejecutó find.exe o findstr.exe con una línea de comandos que termina en una palabra clave de herramientas de seguridad (virus, defender, sentinel, kaspersky, sec, etc.). Suele indicar que alguien filtra la salida de tasklist, sc o wmic para saber qué antivirus o EDR hay en el equipo.",
-      "what_it_detects": "Eventos process_creation de Windows en los que Image termina en \\find.exe o \\findstr.exe (u OriginalFileName es FIND.EXE/FINDSTR.EXE) y CommandLine termina en una de las palabras clave, con o sin comilla de cierre.",
+      "summary": "Se ejecutó find.exe o findstr.exe con una palabra clave de herramientas de seguridad en la línea de comandos (virus, defender, sentinel, kaspersky, sec, etc.). Suele indicar que alguien filtra la salida de tasklist, sc o wmic para saber qué antivirus o EDR hay en el equipo.",
+      "what_it_detects": "Eventos process_creation de Windows en los que Image termina en \\find.exe o \\findstr.exe (u OriginalFileName es FIND.EXE/FINDSTR.EXE) y CommandLine contiene una de las palabras clave como palabra suelta: entre espacios o comillas, o al final de la línea.",
       "why_it_matters": "Es descubrimiento de software de seguridad (T1518.001). Un atacante con acceso inicial revisa qué protecciones existen antes de desactivarlas, evadirlas o elegir qué herramientas desplegar. Suele ocurrir poco después de comprometer un servicio expuesto.",
       "triage_steps": [
         "Revise CommandLine completo y la palabra clave usada; anote host, usuario y hora del evento.",
@@ -41,8 +41,8 @@
       "severity_rationale": "El nivel medio es adecuado porque es reconocimiento sin daño directo y puede tener usos administrativos, pero suele preceder a la evasión de defensas."
     },
     "en": {
-      "summary": "find.exe or findstr.exe ran with a command line ending in a security-tool keyword (virus, defender, sentinel, kaspersky, sec, etc.). This usually means someone is filtering tasklist, sc or wmic output to learn which antivirus or EDR is present.",
-      "what_it_detects": "Windows process_creation events where Image ends with \\find.exe or \\findstr.exe (or OriginalFileName is FIND.EXE/FINDSTR.EXE) and CommandLine ends with one of the listed keywords, with or without a trailing quote.",
+      "summary": "find.exe or findstr.exe ran with a security-tool keyword on its command line (virus, defender, sentinel, kaspersky, sec, etc.). This usually means someone is filtering tasklist, sc or wmic output to learn which antivirus or EDR is present.",
+      "what_it_detects": "Windows process_creation events where Image ends with \\find.exe or \\findstr.exe (or OriginalFileName is FIND.EXE/FINDSTR.EXE) and CommandLine contains one of the keywords as a separate word: between spaces or quotes, or at the end of the line.",
       "why_it_matters": "This is security software discovery (T1518.001). An intruder checks which protections exist before disabling or evading them or choosing which tools to deploy. It often follows soon after an exposed service is compromised.",
       "triage_steps": [
         "Read the full CommandLine and the matched keyword; note host, user and timestamp.",

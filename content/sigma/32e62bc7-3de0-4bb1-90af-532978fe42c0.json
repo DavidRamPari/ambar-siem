@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del activo o con el equipo de pruebas de seguridad si la actividad estaba autorizada.",
-        "Si no estaba autorizada, aísle el host o bloquee la IP y el puerto de destino en el firewall. Antes, preserve la memoria y los datos de los procesos.",
-        "Termine el árbol de procesos de la reverse shell después de capturar evidencia: línea de comandos, conexiones abiertas y archivos relacionados.",
+        "Si no estaba autorizada, aísle el host o bloquee la IP y el puerto de destino en el firewall. Antes, preserve la memoria, los datos de los procesos y las conexiones abiertas.",
+        "Termine el árbol de procesos de la reverse shell después de capturar el resto de la evidencia: la línea de comandos y los archivos relacionados.",
         "Identifique y corrija el vector de entrada, por ejemplo una aplicación web vulnerable o credenciales comprometidas. Elimine cualquier persistencia que encuentre.",
         "Restablezca las credenciales de las cuentas afectadas y mantenga el monitoreo de los mismos indicadores."
       ],
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm with the asset owner or the security testing team whether the activity was authorized.",
-        "If it was not authorized, isolate the host or block the destination IP and port at the firewall. Preserve memory and process details first.",
-        "Kill the reverse shell process tree after capturing evidence. Collect the command line, open connections and related files.",
+        "If it was not authorized, isolate the host or block the destination IP and port at the firewall. Preserve memory, process details and open connections first.",
+        "Kill the reverse shell process tree after capturing the rest of the evidence: the command line and related files.",
         "Find and fix the entry vector, for example a vulnerable web app or compromised credentials. Remove any persistence you find.",
         "Reset credentials for affected accounts and keep monitoring for the same indicators."
       ],

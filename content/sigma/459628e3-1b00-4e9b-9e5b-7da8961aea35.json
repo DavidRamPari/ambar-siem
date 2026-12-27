@@ -19,7 +19,7 @@
     "es": {
       "summary": "El servicio CrushFTP (crushftpservice.exe) inició un shell o intérprete de scripts de Windows, como cmd.exe, powershell.exe, mshta.exe o wscript.exe. Esto puede indicar ejecución remota de código tras explotar CrushFTP, por ejemplo CVE-2025-31161.",
       "what_it_detects": "Eventos de creación de procesos en Windows cuyo ParentImage termina en \\crushftpservice.exe y cuyo Image es bash.exe, cmd.exe, cscript.exe, mshta.exe, powershell.exe, powershell_ise.exe, pwsh.exe, sh.exe o wscript.exe.",
-      "why_it_matters": "CrushFTP es un servidor de transferencia de archivos expuesto a Internet. Un atacante que explota una vulnerabilidad web (T1190) puede ejecutar comandos mediante PowerShell o cmd (T1059.001, T1059.003) con los privilegios del servicio, que suelen ser altos.",
+      "why_it_matters": "CrushFTP es un servidor de transferencia de archivos expuesto a Internet. Un atacante que explota una vulnerabilidad web (T1190) puede ejecutar comandos mediante PowerShell o cmd (T1059.001, T1059.003) con los privilegios del servicio.",
       "triage_steps": [
         "Revise el CommandLine del proceso hijo: busque comandos codificados (-enc), descargas, whoami, net user, creación de cuentas o conexiones salientes.",
         "Confirme el usuario del proceso y la versión de CrushFTP instalada; compárela con la versión corregida que indica el aviso del fabricante.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "The CrushFTP service (crushftpservice.exe) launched a Windows shell or script host such as cmd.exe, powershell.exe, mshta.exe or wscript.exe. This may indicate remote code execution after a CrushFTP exploit such as CVE-2025-31161.",
       "what_it_detects": "Windows process creation events where ParentImage ends with \\crushftpservice.exe and Image is bash.exe, cmd.exe, cscript.exe, mshta.exe, powershell.exe, powershell_ise.exe, pwsh.exe, sh.exe or wscript.exe.",
-      "why_it_matters": "CrushFTP is an Internet-facing file transfer server. An attacker exploiting a web flaw (T1190) can run commands through PowerShell or cmd (T1059.001, T1059.003) with the service's privileges, which are often high.",
+      "why_it_matters": "CrushFTP is an Internet-facing file transfer server. An attacker exploiting a web flaw (T1190) can run commands through PowerShell or cmd (T1059.001, T1059.003) with the service's privileges.",
       "triage_steps": [
         "Read the child CommandLine: look for encoded commands (-enc), downloads, whoami, net user, account creation or outbound connections.",
         "Confirm the process user and the installed CrushFTP version; compare it with the fixed version in the vendor advisory.",

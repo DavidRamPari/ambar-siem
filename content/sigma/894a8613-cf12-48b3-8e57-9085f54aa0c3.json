@@ -16,7 +16,7 @@
     "es": {
       "summary": "Un cliente envió a través del proxy una solicitud HTTP cuyo user agent termina en '='. Esto puede indicar datos codificados en base64, una técnica que usa malware para enviar información del host a su servidor C2.",
       "what_it_detects": "Eventos de proxy en los que el campo c-useragent termina con el carácter '='. Ese carácter es el relleno típico de base64. La regla no decodifica ni valida el contenido: solo revisa el último carácter.",
-      "why_it_matters": "Algunos implantes, como el que JPCERT describe en el análisis de YamaBot, ocultan datos del host o identificadores de la víctima en el user agent para comunicarse con su C2 por HTTP/HTTPS sin llamar la atención (ATT&CK T1071.001, protocolos web de capa de aplicación).",
+      "why_it_matters": "Algunos implantes codifican en base64 su user agent: según el análisis de JPCERT, YamaBot envía así una cadena de navegador corriente, que termina en el relleno '=='. Lo hacen para comunicarse con su C2 por HTTP/HTTPS sin llamar la atención (ATT&CK T1071.001, protocolos web de capa de aplicación).",
       "triage_steps": [
         "Copie el valor completo de c-useragent y decodifique la parte final en base64 en una herramienta aislada. Busque nombres de host, usuarios, direcciones IP o identificadores.",
         "Revise el destino (cs-host, c-uri, IP de destino): reputación, antigüedad del dominio, categoría del proxy y si la organización ya lo usaba antes.",
@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme la actividad: decodifique el user agent, identifique el proceso emisor y determine si es software autorizado.",
-        "Si es malicioso, aísle el endpoint desde el EDR y bloquee el dominio o la IP de destino en el proxy y el firewall.",
-        "Recolecte el binario, los mecanismos de persistencia y la memoria antes de eliminar nada; luego erradique el malware y restablezca las credenciales expuestas.",
+        "Si es malicioso, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee el dominio o la IP de destino en el proxy y el firewall.",
+        "Recolecte el binario y los mecanismos de persistencia antes de eliminar nada; luego erradique el malware y restablezca las credenciales expuestas.",
         "Si es legítimo, documente la aplicación y cree una exclusión acotada por el user agent exacto y el destino, no una exclusión genérica."
       ],
       "severity_rationale": "La severidad media es adecuada: el patrón es poco común en navegadores y puede indicar C2, pero varias aplicaciones legítimas lo generan y hay que validarlo antes de escalar."
@@ -41,7 +41,7 @@
     "en": {
       "summary": "A client sent an HTTP request through the proxy with a user agent that ends in '='. This may mean the user agent carries base64-encoded data, a technique malware uses to send host details to its C2 server.",
       "what_it_detects": "Proxy events where the c-useragent field ends with the '=' character. That character is typical base64 padding. The rule does not decode or validate the content; it only checks the last character.",
-      "why_it_matters": "Some implants, such as the one in JPCERT's YamaBot analysis, hide host data or victim identifiers in the user agent so they can talk to their C2 over HTTP/HTTPS without standing out (ATT&CK T1071.001, web application-layer protocols).",
+      "why_it_matters": "Some implants base64-encode their user agent: according to JPCERT's analysis, YamaBot sends an ordinary browser string that way, ending in '==' padding. They do it to talk to their C2 over HTTP/HTTPS without standing out (ATT&CK T1071.001, web application-layer protocols).",
       "triage_steps": [
         "Copy the full c-useragent value and base64-decode the trailing part in an isolated tool. Look for hostnames, usernames, IP addresses or identifiers.",
         "Check the destination (cs-host, c-uri, destination IP): reputation, domain age, proxy category and whether the organization has used it before.",
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Verify the activity: decode the user agent, identify the sending process and determine whether it is authorized software.",
-        "If it is malicious, isolate the endpoint through the EDR and block the destination domain or IP at the proxy and firewall.",
-        "Collect the binary, persistence mechanisms and memory before removing anything; then eradicate the malware and reset exposed credentials.",
+        "If it is malicious, capture memory if possible, then isolate the endpoint through the EDR and block the destination domain or IP at the proxy and firewall.",
+        "Collect the binary and persistence mechanisms before removing anything; then eradicate the malware and reset exposed credentials.",
         "If it is legitimate, document the application and add a narrow exclusion for the exact user agent and destination, not a broad one."
       ],
       "severity_rationale": "Medium fits because this pattern is rare in browsers and can indicate C2, but some legitimate applications produce it, so it needs validation before escalation."

@@ -30,7 +30,7 @@
       "false_positives": [
         "Escaneos de seguridad legítimos o pentests autorizados con Burp Suite, Nuclei, interactsh o Goby contra sistemas internos.",
         "Canarytokens desplegados intencionalmente por el equipo de seguridad que se activaron por un acceso legítimo o de prueba.",
-        "Investigadores o desarrolladores que usan requestrepo.com o webhook.site para depurar integraciones."
+        "Investigadores o desarrolladores que usan requestrepo.com o el DNS de webhook.site (dnshook.site) para depurar integraciones."
       ],
       "response_steps": [
         "Confirme con el equipo de seguridad si la actividad corresponde a pruebas autorizadas; si es así, documente y considere una exclusión acotada por host y ventana.",
@@ -57,7 +57,7 @@
       "false_positives": [
         "Legitimate security scanning or authorized pentests using Burp Suite, Nuclei, interactsh or Goby against internal systems.",
         "Canarytokens deployed by the security team that fired on legitimate or test access.",
-        "Researchers or developers using requestrepo.com or webhook.site to debug integrations."
+        "Researchers or developers using requestrepo.com or webhook.site's DNS (dnshook.site) to debug integrations."
       ],
       "response_steps": [
         "Confirm with the security team whether the activity is authorized testing; if so, document it and consider a narrow exclusion by host and time window.",
