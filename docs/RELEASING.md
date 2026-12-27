@@ -2,12 +2,12 @@
 
 What is done for each version, from the number to the page on GitHub. Whoever installs Ámbar reads only the notes and runs one command ([INSTALL.md](INSTALL.md)), so what can go wrong in an upgrade has to be found here.
 
-A version closes a phase of the [roadmap](ROADMAP.md), or brings what has been built when what it fixes cannot wait. The notes say which one, and what is missing. Until 1.0, a second number that grows may change the database, the settings or the API, always with a way to go on from the version before. The third one only repairs.
+A version closes a phase of the [roadmap](ROADMAP.md), or brings what has been built when what it fixes cannot wait. The notes say which one, and what is missing. Until 1.0 the second number is the one of the roadmap: it grows when a version closes a phase or has all that one builds. The third one brings what was repaired and what was added since, without waiting for that. Either can change the database, always with a way to go on from the version before, and the notes say what whoever upgrades has to do. A third number never asks for more than one command, and takes nothing away from the settings nor from the API.
 
 ## 1. Its number
 
 ```bash
-npm version 0.4.0 --workspaces --include-workspace-root --no-git-tag-version --no-workspaces-update
+npm version 0.4.1 --workspaces --include-workspace-root --no-git-tag-version --no-workspaces-update
 ```
 
 That leaves the old one where a package asks for another of ours, and in two files more. A test says each place ([releases.test.ts](../packages/server/test/upgrade/releases.test.ts)). With all of them changed:
@@ -19,9 +19,9 @@ npm run api:reference
 
 ## 2. Its notes
 
-`docs/releases/0.4.0.md`, for somebody who runs the version before and has not read the repository: what is new, what was wrong and is not, what was measured and how, how to upgrade, and what is known to be missing.
+`docs/releases/0.4.1.md`, for somebody who runs the version before and has not read the repository: what is new, what was wrong and is not, what was measured and how, how to upgrade, and what is known to be missing.
 
-"Upgrading from 0.3" says what has to be done by hand, how long the migrations take with a million events, and what looks different afterwards. A setting keeps its name: a test says when one of an earlier version is not there any more.
+"Upgrading from 0.4.0" says what has to be done by hand, how long the migrations take with a million events, and what looks different afterwards. A setting keeps its name: a test says when one of an earlier version is not there any more.
 
 ## 3. What later versions are compared with
 
@@ -43,10 +43,10 @@ In a new clone, on two processors, as `CLAUDE.md` says. Then the installation, f
 
 ## 5. The page on GitHub
 
-After the merge, the tag `v0.4.0` on `main` and a release with the notes. With it go the names and versions of everything that is not ours in the images, in the CycloneDX format, for whoever has to look for a known problem in them:
+After the merge, the tag `v0.4.1` on `main` and a release with the notes. With it go the names and versions of everything that is not ours in the images, in the CycloneDX format, for whoever has to look for a known problem in them:
 
 ```bash
-npm run --silent sbom > ambar-0.4.0.cdx.json
+npm run --silent sbom > ambar-0.4.1.cdx.json
 ```
 
 What comes from the system of each image is not in that list. The base of each one is in the first lines of its Dockerfile.
