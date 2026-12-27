@@ -17,9 +17,10 @@ export const hostNameSchema = z
 
 /**
  * `ok`: a signal within `silentAfterSeconds`; `silent`: none for longer; `waiting`: added
- * but nothing received yet. A host without a limit is never silent.
+ * but nothing received yet; `retired`: somebody said that it is not going to send any more, and
+ * it has not (S67). A host without a limit is never silent.
  */
-export const HOST_STATUSES = ['ok', 'silent', 'waiting'] as const;
+export const HOST_STATUSES = ['ok', 'silent', 'waiting', 'retired'] as const;
 export const hostStatusSchema = z.enum(HOST_STATUSES);
 export type HostStatus = z.infer<typeof hostStatusSchema>;
 
@@ -54,12 +55,38 @@ export const hostSummarySchema = z.object({
   note: z.string().nullable(),
   /** Whether an analyst added it or stated something about it. */
   declared: z.boolean(),
+  /**
+   * When somebody retired it, and who. One that has sent since then says so too, with the status
+   * of any other host (S67).
+   */
+  retiredAt: utcTimestampSchema.nullable(),
+  retiredBy: z.string().nullable(),
   status: hostStatusSchema,
 });
 export type HostSummary = z.infer<typeof hostSummarySchema>;
 
 export const hostListSchema = z.object({ items: z.array(hostSummarySchema) });
 export type HostList = z.infer<typeof hostListSchema>;
+
+/**
+ * What still lets a retired host send, because it is not only of that host (S67): a key that is
+ * also of others, by its label; `INGEST_TOKEN`; or a connector, which goes on asking for its log.
+ */
+export const stillAllowedSchema = z.object({
+  by: z.enum(['token', 'environment', 'connector']),
+  /** The label of the key; null for the others. */
+  label: z.string().nullable(),
+});
+export type StillAllowed = z.infer<typeof stillAllowedSchema>;
+
+/** `POST /api/hosts/:name/retire`: what was done, and what it could not do. */
+export const hostRetiredSchema = z.object({
+  host: hostSummarySchema,
+  /** Keys that were only of this host, and are not valid any more. */
+  revoked: z.number().int().nonnegative(),
+  stillAllowed: z.array(stillAllowedSchema),
+});
+export type HostRetired = z.infer<typeof hostRetiredSchema>;
 
 export const hostNameParamsSchema = z.object({ name: hostNameSchema });
 
@@ -223,6 +250,8 @@ export const FLUENT_BIT_FILE: Readonly<Record<ShipperSystem, string>> = {
  * leaves out the entries this program wrote, its own messages (S14b-R01).
  */
 export const FLUENT_BIT_LINUX_PROGRAM = '/opt/fluent-bit/bin/fluent-bit';
+/** What is told to the service of the package goes in this folder. */
+const FLUENT_BIT_LINUX_UNIT = '/etc/systemd/system/fluent-bit.service.d';
 /** Where its installer for Windows leaves it. Neither of the two is on the PATH. */
 const FLUENT_BIT_WINDOWS_PROGRAM = 'C:\\Program Files\\fluent-bit\\bin\\fluent-bit.exe';
 
@@ -252,7 +281,7 @@ export function fluentBitCommands(system: ShipperSystem): FluentBitCommands {
   const dir = FLUENT_BIT_STATE_DIR[system];
   const file = FLUENT_BIT_FILE[system];
   if (system === 'linux') {
-    const unit = '/etc/systemd/system/fluent-bit.service.d';
+    const unit = FLUENT_BIT_LINUX_UNIT;
     const run = `${FLUENT_BIT_LINUX_PROGRAM} -c ${file}`;
     return {
       place: [
@@ -291,6 +320,27 @@ export function fluentBitCommands(system: ShipperSystem): FluentBitCommands {
       'Start-Service fluent-bit',
     ].join('\n'),
   };
+}
+
+/**
+ * The commands that take out of a machine what the ones above left in it (S67): the service, the
+ * configuration with its key, its place in each log and what waited to be sent. The program
+ * stays: whoever put it there knows whether something else uses it.
+ */
+export function fluentBitRemoval(system: ShipperSystem): string {
+  const file = FLUENT_BIT_FILE[system];
+  return system === 'linux'
+    ? [
+        'sudo systemctl disable --now fluent-bit',
+        `sudo rm -r ${FLUENT_BIT_LINUX_UNIT}/ambar.conf ${file} ${FLUENT_BIT_STATE_DIR.linux}`,
+        'sudo systemctl daemon-reload',
+      ].join('\n')
+    : [
+        'Stop-Service fluent-bit',
+        'sc.exe delete fluent-bit',
+        // The whole folder is of these commands: the program is in another one.
+        `Remove-Item -Recurse -Force "${file.slice(0, file.lastIndexOf('\\'))}"`,
+      ].join('\n');
 }
 
 /**

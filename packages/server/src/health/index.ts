@@ -6,6 +6,7 @@
  * It reads the wall clock and is outside the detection engine: no alert of a rule depends on it.
  */
 import {
+  HOST_STATUSES,
   MAX_STATUS_HOSTS,
   STATUS_PROBLEM_CODES,
   type Disk,
@@ -509,7 +510,7 @@ export function createHealth(options: HealthOptions): Health {
           type: 'gauge',
           value: known && {
             label: 'status',
-            values: (['ok', 'silent', 'waiting'] as const).map((status) => [
+            values: HOST_STATUSES.map((status) => [
               status,
               known.hosts.filter((host) => host.status === status).length,
             ]),

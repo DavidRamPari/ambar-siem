@@ -295,6 +295,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
     },
     'GET /hosts/:name/unread': { path: { name: 'web-99' } },
     'DELETE /hosts/:name': { path: { name: 'web-99' } },
+    'POST /hosts/:name/retire': { path: { name: 'web-01' } },
     'POST /devices': {
       body: { name: 'fw-02', address: '10.20.0.2', kind: 'fortigate', timezone: 'America/Lima' },
       unique: 'name',

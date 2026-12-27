@@ -182,6 +182,7 @@ Where events come from, and who is told.
 | [`PATCH /api/hosts/{name}`](what-is-connected.md#patch-apihostsname) | After how long without sending it raises an alert, and a note | administrators |
 | [`DELETE /api/hosts/{name}`](what-is-connected.md#delete-apihostsname) | Take out one that was added and never sent anything, with its keys | administrators |
 | [`GET /api/hosts/{name}/unread`](what-is-connected.md#get-apihostsnameunread) | What it sent that could not be read, by the reason, with some of the lines | whoever can look |
+| [`POST /api/hosts/{name}/retire`](what-is-connected.md#post-apihostsnameretire) | Say that it is not going to send any more: its keys go, and what it sent stays | administrators |
 | [`GET /api/devices`](what-is-connected.md#get-apidevices) | The devices that send syslog, and whether the collector of the installation works | whoever can look |
 | [`POST /api/devices`](what-is-connected.md#post-apidevices) | Take syslog from one more device: a firewall, a switch | administrators |
 | [`PATCH /api/devices/{name}`](what-is-connected.md#patch-apidevicesname) | Change what a device is, or the address that it sends from | administrators |

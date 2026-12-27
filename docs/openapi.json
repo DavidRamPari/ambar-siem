@@ -5457,6 +5457,54 @@
     }
    }
   },
+  "/hosts/{name}/retire": {
+   "post": {
+    "operationId": "postHostsNameRetire",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "Say that it is not going to send any more: its keys go, and what it sent stays",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "schema": {
+       "$ref": "#/components/schemas/HostName"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HostRetired"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/devices": {
    "get": {
     "operationId": "getDevices",
@@ -8042,7 +8090,7 @@
       "name": "action",
       "in": "query",
       "required": false,
-      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.summary`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `host.delete`, `device.create`, `device.update`, `device.delete`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
+      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.summary`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `host.delete`, `host.retire`, `device.create`, `device.update`, `device.delete`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
       "schema": {
        "anyOf": [
         {
@@ -15136,12 +15184,40 @@
     },
     "additionalProperties": false
    },
+   "HostRetired": {
+    "description": "`POST /api/hosts/:name/retire`: what was done, and what it could not do.",
+    "type": "object",
+    "properties": {
+     "host": {
+      "$ref": "#/components/schemas/HostSummary"
+     },
+     "revoked": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Keys that were only of this host, and are not valid any more."
+     },
+     "stillAllowed": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StillAllowed"
+      }
+     }
+    },
+    "required": [
+     "host",
+     "revoked",
+     "stillAllowed"
+    ],
+    "additionalProperties": false
+   },
    "HostStatus": {
     "type": "string",
     "enum": [
      "ok",
      "silent",
-     "waiting"
+     "waiting",
+     "retired"
     ]
    },
    "HostSummary": {
@@ -15243,6 +15319,23 @@
       "type": "boolean",
       "description": "Whether an analyst added it or stated something about it."
      },
+     "retiredAt": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When somebody retired it, and who. One that has sent since then says so too, with the status of any other host."
+     },
+     "retiredBy": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
      "status": {
       "$ref": "#/components/schemas/HostStatus"
      }
@@ -15260,6 +15353,8 @@
      "silentAfterSeconds",
      "note",
      "declared",
+     "retiredAt",
+     "retiredBy",
      "status"
     ],
     "additionalProperties": false
@@ -20741,6 +20836,32 @@
       "description": "The settings with a secret that was changed, which no start needs any more."
      }
     ]
+   },
+   "StillAllowed": {
+    "description": "What still lets a retired host send, because it is not only of that host: a key that is also of others, by its label; `INGEST_TOKEN`; or a connector, which goes on asking for its log.",
+    "type": "object",
+    "properties": {
+     "by": {
+      "type": "string",
+      "enum": [
+       "token",
+       "environment",
+       "connector"
+      ]
+     },
+     "label": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The label of the key; null for the others."
+     }
+    },
+    "required": [
+     "by",
+     "label"
+    ],
+    "additionalProperties": false
    },
    "StoredAuditAction": {
     "description": "The action of a stored entry: one of `AUDIT_ACTIONS`, or a name this version does not know. Entries are never rewritten, so after a rollback the log holds actions a newer version wrote; they must not stop the log from being read. Writing an entry and filtering the log still take only known actions (`auditActionSchema`).",

@@ -14,6 +14,7 @@ import {
   type HostStatus,
   type HostSummary,
   type SourceType,
+  type StillAllowed,
 } from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
 import { firstIdOf } from '../pipeline/event-ids.js';
@@ -30,6 +31,9 @@ interface HostRow {
   declared: boolean;
   silent_after_seconds: number | null;
   note: string | null;
+  retired_at: Date | null;
+  retired_by: string | null;
+  expected_since: Date | null;
   sources: string[] | null;
   first_seen_at: Date | null;
   last_seen_at: Date | null;
@@ -48,7 +52,8 @@ interface HostRow {
 function hostsSql(counts: boolean): string {
   return `
 WITH declared AS (
-  SELECT name, silent_after_seconds, note FROM hosts WHERE tenant_id = $1
+  SELECT name, silent_after_seconds, note, retired_at, retired_by, expected_since
+    FROM hosts WHERE tenant_id = $1
 ), observed AS (
   SELECT host,
          array_agg(DISTINCT source ORDER BY source) AS sources,
@@ -80,7 +85,7 @@ SELECT coalesce(d.name, o.host) AS name,
        d.name IS NOT NULL AS declared,
        CASE WHEN d.name IS NULL THEN ${DEFAULT_SILENT_AFTER_SECONDS} ELSE d.silent_after_seconds END
          AS silent_after_seconds,
-       d.note,
+       d.note, d.retired_at, d.retired_by, d.expected_since,
        o.sources, o.first_seen_at, o.last_seen_at, o.last_event_ts, o.rejected,
        ${
          counts
@@ -105,15 +110,33 @@ const HOSTS_WITHOUT_COUNTS = hostsSql(false);
 
 const KNOWN_SOURCES: ReadonlySet<string> = new Set(SOURCE_TYPES);
 
-/** `silent` past the limit, `waiting` before the first signal; null limit: never silent. */
+/** What was on its way when a host was retired still arrives, and does not bring it back (S67). */
+const ON_ITS_WAY_MS = 60_000;
+
+/**
+ * `silent` past the limit, `waiting` before the first signal; null limit: never silent. One that
+ * was retired is `retired` until it sends again. One that was added again after that is waited
+ * for since then: its last signal is of before, and says nothing.
+ */
 export function hostStatus(
   lastSeenAt: Date | null,
   silentAfterSeconds: number | null,
   now: Date,
+  { retiredAt = null, expectedSince = null }: HostWord = {},
 ): HostStatus {
-  if (lastSeenAt === null) return 'waiting';
+  const seen = lastSeenAt?.getTime() ?? -Infinity;
+  if (retiredAt !== null && seen <= retiredAt.getTime() + ON_ITS_WAY_MS) return 'retired';
+  if (lastSeenAt === null || (expectedSince !== null && lastSeenAt <= expectedSince)) {
+    return 'waiting';
+  }
   if (silentAfterSeconds === null) return 'ok';
-  return now.getTime() - lastSeenAt.getTime() > silentAfterSeconds * 1000 ? 'silent' : 'ok';
+  return now.getTime() - seen > silentAfterSeconds * 1000 ? 'silent' : 'ok';
+}
+
+/** What somebody said of a host: that it is not going to send, or that it is again. */
+export interface HostWord {
+  retiredAt?: Date | null;
+  expectedSince?: Date | null;
 }
 
 function summary(row: HostRow, now: Date): HostSummary {
@@ -134,7 +157,12 @@ function summary(row: HostRow, now: Date): HostSummary {
     silentAfterSeconds: row.silent_after_seconds,
     note: row.note,
     declared: row.declared,
-    status: hostStatus(row.last_seen_at, row.silent_after_seconds, now),
+    retiredAt: row.retired_at?.toISOString() ?? null,
+    retiredBy: row.retired_by,
+    status: hostStatus(row.last_seen_at, row.silent_after_seconds, now, {
+      retiredAt: row.retired_at,
+      expectedSince: row.expected_since,
+    }),
   };
 }
 
@@ -179,17 +207,70 @@ export async function getHost(
   return (await queryHosts(db, now, { name, limit: 1, counts: true }))[0];
 }
 
-/** Add a host an analyst named, if it is not there yet. */
-export async function declareHost(client: Queryable, name: string): Promise<void> {
+/** Give a host the row where what somebody says of it goes, if it has none yet. */
+async function declareHost(client: Queryable, name: string): Promise<void> {
   await client.query(
     `INSERT INTO hosts (tenant_id, name) VALUES ($1, $2) ON CONFLICT (tenant_id, name) DO NOTHING`,
     [DEFAULT_TENANT_ID, name],
   );
 }
 
-/** Add one that is expected to send: without a limit of silence, nobody would know that it stopped. */
-export async function expectHost(client: Queryable, name: string): Promise<void> {
+/** Add a host that somebody named, or one that they had retired and that is back (S67). */
+export async function addHost(client: Queryable, name: string, at: Date): Promise<void> {
   await declareHost(client, name);
+  await client.query(
+    `UPDATE hosts SET retired_at = NULL, retired_by = NULL, expected_since = $3, updated_at = now()
+      WHERE tenant_id = $1 AND name = $2 AND retired_at IS NOT NULL`,
+    [DEFAULT_TENANT_ID, name, at],
+  );
+}
+
+/** It is not going to send any more (S67). What it sent stays with it. */
+export async function retireHost(
+  client: Queryable,
+  name: string,
+  { by, at }: { by: string; at: Date },
+): Promise<void> {
+  await declareHost(client, name);
+  await client.query(
+    `UPDATE hosts SET retired_at = $3, retired_by = $4, updated_at = now()
+      WHERE tenant_id = $1 AND name = $2`,
+    [DEFAULT_TENANT_ID, name, at, by],
+  );
+}
+
+/**
+ * What may still bring events of a host once its own keys are revoked (S67): the keys that it has
+ * sent with and that are valid for others too, and the connector that asks for its log.
+ */
+export async function stillAllowed(client: Queryable, name: string): Promise<StillAllowed[]> {
+  const { rows } = await client.query<StillAllowed>(
+    `SELECT DISTINCT CASE WHEN s.token_id IS NULL THEN 'environment' ELSE 'token' END AS by, t.label
+       FROM ingest_streams s
+       LEFT JOIN ingest_tokens t ON t.id = s.token_id
+      WHERE s.tenant_id = $1 AND s.host = $2 AND s.kind = 'token' AND t.revoked_at IS NULL
+      UNION ALL
+     SELECT 'connector', NULL FROM connectors WHERE tenant_id = $1 AND name = $2
+      ORDER BY 1 DESC, 2`,
+    [DEFAULT_TENANT_ID, name],
+  );
+  return rows;
+}
+
+/** Whether a host has sent anything in the last day that did not come by the syslog collector. */
+export async function sendsOtherwise(client: Queryable, name: string, now: Date): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM ingest_streams
+      WHERE tenant_id = $1 AND host = $2 AND kind NOT IN ('upload', 'cli', 'collector')
+        AND last_seen_at > $3 LIMIT 1`,
+    [DEFAULT_TENANT_ID, name, new Date(now.getTime() - DAY_MS)],
+  );
+  return rowCount === 1;
+}
+
+/** Add one that is expected to send: without a limit of silence, nobody would know that it stopped. */
+export async function expectHost(client: Queryable, name: string, at: Date): Promise<void> {
+  await addHost(client, name, at);
   await client.query(
     `UPDATE hosts SET silent_after_seconds = DEFAULT, updated_at = now()
       WHERE tenant_id = $1 AND name = $2 AND silent_after_seconds IS NULL`,

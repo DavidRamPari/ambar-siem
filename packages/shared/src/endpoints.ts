@@ -103,6 +103,7 @@ import {
   hostListSchema,
   hostNameParamsSchema,
   hostPatchBodySchema,
+  hostRetiredSchema,
   hostSummarySchema,
   unreadLinesSchema,
   huntBodySchema,
@@ -822,6 +823,12 @@ export const AREAS: readonly Area[] = [
         summary: 'Take out one that was added and never sent anything, with its keys',
         path: hostNameParamsSchema,
         status: 204,
+      },
+      'POST /hosts/:name/retire': {
+        who: 'admin',
+        summary: 'Say that it is not going to send any more: its keys go, and what it sent stays',
+        path: hostNameParamsSchema,
+        answer: hostRetiredSchema,
       },
       'GET /devices': {
         who: 'viewer',

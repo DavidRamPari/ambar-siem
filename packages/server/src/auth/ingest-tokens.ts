@@ -172,6 +172,23 @@ export async function revokeUnused(
   return rows.map(tokenFromRow);
 }
 
+/**
+ * Revokes every key that is of one host and of no other, whoever made it and whether it was used
+ * or not: that host is not going to send any more (S67).
+ */
+export async function revokeOwn(
+  client: Queryable,
+  { host, revokedBy }: { host: string; revokedBy: string },
+): Promise<IngestToken[]> {
+  const { rows } = await client.query<TokenRow>(
+    `UPDATE ingest_tokens SET revoked_at = now(), revoked_by = $2
+      WHERE allowed_hosts = ARRAY[$1]::text[] AND revoked_at IS NULL
+      RETURNING ${TOKEN_COLUMNS}`,
+    [host, revokedBy],
+  );
+  return rows.map(tokenFromRow);
+}
+
 /** Who sent an ingest request, and what it may send. */
 export interface IngestCredential extends TokenScope {
   /** The stored token's id; null for the ones of the environment. */

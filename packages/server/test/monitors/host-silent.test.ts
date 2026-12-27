@@ -10,7 +10,14 @@ import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
-import { hostStates, listHosts, updateHost, type HostState } from '../../src/db/hosts.js';
+import {
+  addHost,
+  hostStates,
+  listHosts,
+  retireHost,
+  updateHost,
+  type HostState,
+} from '../../src/db/hosts.js';
 import {
   HOST_SILENT,
   hostSilentDedupKey,
@@ -298,6 +305,25 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
     ]);
   });
 
+  it('never raises for one that was retired, nor when it is added again until it stops (S67)', async () => {
+    await stream('web-05', at(0));
+    await retireHost(db.pool, 'web-05', { by: 'ana', at: at(HOUR) });
+    const monitor = runner();
+    const statusAt = async (hour: number) => {
+      clock = at(hour * HOUR);
+      const raised = await monitor.runOnce();
+      const [host] = await hostStates(db.pool, clock);
+      return [host?.status, raised];
+    };
+    expect(await statusAt(50)).toEqual(['retired', 0]);
+    // What it had sent is of days before, and nobody has to be told that.
+    await addHost(db.pool, 'web-05', at(60 * HOUR));
+    expect(await statusAt(200)).toEqual(['waiting', 0]);
+    await signal('web-05', at(201 * HOUR));
+    expect(await statusAt(202)).toEqual(['ok', 0]);
+    expect(await statusAt(226)).toEqual(['silent', 1]);
+  });
+
   it('runs one check at a time', async () => {
     await stream('web-04', at(0));
     clock = at(25 * HOUR);
@@ -469,6 +495,8 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
       silentAfterSeconds: 86_400,
       note: null,
       declared: false,
+      retiredAt: null,
+      retiredBy: null,
       status: 'ok',
     });
   });
