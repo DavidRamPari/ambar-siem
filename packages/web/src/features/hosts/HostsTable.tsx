@@ -2,9 +2,9 @@
  * The hosts (S14): each with its status, what it sends, when Centinela last heard from it,
  * how far behind its events arrive, its events of the last 24 hours, the lines refused
  * and how long it may stay quiet. Columns hide by the room the table has, the name and the
- * status last; a row opens a drawer that shows every value, hidden or not, and changes the
- * limit or the note. Notes are typed by analysts and host names come from the network:
- * both render as text.
+ * status last; a row opens a drawer that shows every value, hidden or not, and what it sent that
+ * nobody could read (S59), and where an administrator changes the limit or the note. Notes are
+ * typed by analysts and host names come from the network: both render as text.
  */
 import { MAX_HOST_NOTE_LENGTH, type HostStatus, type HostSummary } from '@centinela/shared';
 import { clsx } from 'clsx';
@@ -23,9 +23,16 @@ import { useToasts } from '../../components/ui/toast-context';
 import { Truncate } from '../../components/ui/Truncate';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { LookOnly } from '../auth/access';
 import { useCan } from '../auth/hooks';
 import { LIMIT_OPTIONS, isOffered, limitValue } from './form';
 import { useRemoveHost, useUpdateHost } from './hooks';
+import { UnreadLines } from './UnreadLines';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** The count of refused lines is of ever: what stands out is a host that has some of today. */
+const isOfToday = (at: string | null, now = Date.now()) =>
+  at !== null && now - Date.parse(at) < DAY_MS;
 
 /**
  * A host's state as direction D draws it: a dot and the state's name, never the colour
@@ -63,16 +70,28 @@ function HostDot({ status }: { status: HostStatus }) {
 
 export function HostsTable({
   hosts,
+  opened,
+  onClosed,
   onAgain,
 }: {
   hosts: HostSummary[] | undefined;
+  /** The one that whoever came here wants to see (S59), and how to say that they closed it. */
+  opened?: string | undefined;
+  onClosed?: (() => void) | undefined;
   /** Shows once more how to install one that has not sent anything (S54). */
   onAgain?: ((name: string) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
   const phone = usePhone();
-  const [editing, setEditing] = useState<HostSummary | null>(null);
+  const admin = useCan('admin');
+  const [editing, setEditing] = useState<HostSummary | null>(
+    () => hosts?.find(({ name }) => name === opened) ?? null,
+  );
+  const close = () => {
+    setEditing(null);
+    onClosed?.();
+  };
 
   const limitText = (seconds: number | null) => {
     if (seconds === null) return t('hosts.noLimit');
@@ -102,14 +121,30 @@ export function HostsTable({
     { term: t('hosts.columns.lastSignal'), value: lastSignal(host) },
     { term: t('hosts.columns.lag'), value: lagText(host) },
     { term: t('hosts.columns.events'), value: format.number(host.eventsLast24h) },
-    { term: t('hosts.columns.rejected'), value: format.number(host.linesRejected) },
+    {
+      term: t('hosts.columns.rejected'),
+      value:
+        host.lastRejectedAt === null
+          ? format.number(host.linesRejected)
+          : t('hosts.rejectedLast', {
+              value: format.number(host.linesRejected),
+              when: format.relative(host.lastRejectedAt),
+            }),
+    },
+    // An administrator has these two in the form.
+    ...(admin
+      ? []
+      : [
+          { term: t('hosts.columns.limit'), value: limitText(host.silentAfterSeconds) },
+          { term: t('hosts.columns.note'), value: host.note ?? <None feminine /> },
+        ]),
   ];
 
   const rejectedText = (host: HostSummary) => (
     <span
       className={clsx(
         'font-mono text-small',
-        host.linesRejected > 0 ? 'font-bold text-warn' : 'text-muted',
+        isOfToday(host.lastRejectedAt) ? 'font-bold text-warn' : 'text-muted',
       )}
     >
       {format.number(host.linesRejected)}
@@ -214,7 +249,7 @@ export function HostsTable({
       ),
     className: 'w-px whitespace-nowrap',
   };
-  const own = useCan('admin') ? [...columns, actions] : columns;
+  const own = admin ? [...columns, actions] : columns;
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -242,11 +277,12 @@ export function HostsTable({
       {/* The cards of a phone leave these two columns to the drawer, which explains them. */}
       {phone ? null : <ColumnHints />}
       {editing ? (
-        <EditHostDrawer
+        <HostDrawer
           host={editing}
           facts={facts(editing)}
+          admin={admin}
           onAgain={onAgain}
-          onClose={() => setEditing(null)}
+          onClose={close}
         />
       ) : null}
     </div>
@@ -354,17 +390,42 @@ function NotYet({
   );
 }
 
-function EditHostDrawer({
+/** Everything about a host, and where an administrator changes what is of a person. */
+function HostDrawer({
   host,
   facts,
+  admin,
   onAgain,
   onClose,
 }: {
   host: HostSummary;
   facts: ReadonlyArray<{ term: string; value: ReactNode }>;
+  admin: boolean;
   onAgain: ((name: string) => void) | undefined;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
+  return (
+    <Drawer
+      narrow
+      eyebrow={t('hosts.title')}
+      title={admin ? t('hosts.changeHost', { host: host.name }) : host.name}
+      onClose={onClose}
+    >
+      <div className="mb-5 flex flex-col gap-3 border-b border-line pb-5">
+        <DescriptionList items={facts} />
+        <ColumnHints />
+      </div>
+      {host.linesRejected > 0 ? <UnreadLines host={host.name} /> : null}
+      {host.status === 'waiting' && onAgain ? (
+        <NotYet host={host} onAgain={onAgain} onClose={onClose} />
+      ) : null}
+      {admin ? <HostForm host={host} onDone={onClose} /> : <LookOnly role="admin" />}
+    </Drawer>
+  );
+}
+
+function HostForm({ host, onDone }: { host: HostSummary; onDone: () => void }) {
   const { t } = useTranslation();
   const format = useFormat();
   const update = useUpdateHost();
@@ -399,55 +460,41 @@ function EditHostDrawer({
             note: trimmed === '' ? null : trimmed,
           },
         },
-        { onSuccess: onClose },
+        { onSuccess: onDone },
       ),
     );
   }
 
   return (
-    <Drawer
-      narrow
-      eyebrow={t('hosts.title')}
-      title={t('hosts.changeHost', { host: host.name })}
-      onClose={onClose}
-    >
-      <div className="mb-5 flex flex-col gap-3 border-b border-line pb-5">
-        <DescriptionList items={facts} />
-        <ColumnHints />
-      </div>
-      {host.status === 'waiting' && onAgain ? (
-        <NotYet host={host} onAgain={onAgain} onClose={onClose} />
-      ) : null}
-      <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-        <div className="flex flex-col gap-1.5">
-          <SelectField
-            label={t('hosts.limitLabel')}
-            value={limit}
-            onChange={(event) => setLimit(event.target.value)}
-            options={options}
-            aria-describedby={limitHintId}
-          />
-          <p id={limitHintId} className="text-small text-muted">
-            {t('hosts.limitHint')}
-          </p>
-        </div>
-        <TextArea
-          label={t('hosts.noteLabel')}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          maxLength={MAX_HOST_NOTE_LENGTH}
-          rows={4}
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
+      <div className="flex flex-col gap-1.5">
+        <SelectField
+          label={t('hosts.limitLabel')}
+          value={limit}
+          onChange={(event) => setLimit(event.target.value)}
+          options={options}
+          aria-describedby={limitHintId}
         />
-        {update.isError ? <ErrorState error={update.error} /> : null}
-        <DrawerFooter>
-          <div className="flex justify-between gap-2">
-            <Button onClick={onClose}>{t('hosts.cancel')}</Button>
-            <Button type="submit" variant="primary" loading={flight.busy}>
-              {flight.busy ? t('hosts.saving') : t('hosts.save')}
-            </Button>
-          </div>
-        </DrawerFooter>
-      </form>
-    </Drawer>
+        <p id={limitHintId} className="text-small text-muted">
+          {t('hosts.limitHint')}
+        </p>
+      </div>
+      <TextArea
+        label={t('hosts.noteLabel')}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        maxLength={MAX_HOST_NOTE_LENGTH}
+        rows={4}
+      />
+      {update.isError ? <ErrorState error={update.error} /> : null}
+      <DrawerFooter>
+        <div className="flex justify-between gap-2">
+          <Button onClick={onDone}>{t('hosts.cancel')}</Button>
+          <Button type="submit" variant="primary" loading={flight.busy}>
+            {flight.busy ? t('hosts.saving') : t('hosts.save')}
+          </Button>
+        </div>
+      </DrawerFooter>
+    </form>
   );
 }

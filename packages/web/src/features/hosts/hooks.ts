@@ -4,7 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authKeys } from '../auth/hooks';
 import { hostsApi } from './api';
 
-export const hostKeys = { list: ['hosts', 'list'] as const };
+export const hostKeys = {
+  list: ['hosts', 'list'] as const,
+  unread: (name: string) => ['hosts', 'unread', name] as const,
+};
 
 /** The hosts are wall-clock state: a minute old is old enough to look again. */
 export const HOSTS_REFRESH_MS = 60_000;
@@ -14,6 +17,15 @@ export function useHosts(every = HOSTS_REFRESH_MS) {
     queryKey: hostKeys.list,
     queryFn: ({ signal }) => hostsApi.list(signal),
     refetchInterval: every,
+  });
+}
+
+/** What a host sent that nobody could read (S59). */
+export function useUnreadLines(name: string) {
+  return useQuery({
+    queryKey: hostKeys.unread(name),
+    queryFn: ({ signal }) => hostsApi.unread(name, signal),
+    refetchInterval: HOSTS_REFRESH_MS,
   });
 }
 

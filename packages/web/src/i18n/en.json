@@ -677,7 +677,7 @@
       },
       "lines_unread": {
         "title": "There are lines that it cannot read",
-        "text": "There are no events of them, so no rule sees them. The format of the log may have changed with an update, or the token may not be for that host.",
+        "text": "There are no events of them, so no rule sees them. The format of the log may have changed with an update, or the token may not be for that host. The page of each host has some of the lines.",
         "lines": "{{unread}} of {{lines}} lines in the last hour",
         "action": "See the hosts"
       },
@@ -1399,6 +1399,9 @@
       "noEvents": "A monitor raised this alert. It looks at Ámbar and at those who send to it, and not at what they say, so there are no events to show.",
       "hostsLink": "Open the hosts page",
       "hostsHint": "Check the host there, or give it no limit if its silence is expected.",
+      "hostLink": "See {{host}} in the hosts page",
+      "linesHint": "Some of the lines are there as they came, with what was wrong with them.",
+      "linesLink": "Open the hosts page",
       "archiveLink": "Open the events page",
       "archiveHint": "What is wrong with the archive is said there. Fix it before the disk of the database fills.",
       "notificationsLink": "Open the notifications page",
@@ -2970,6 +2973,19 @@
     "noLimit": "No limit",
     "lagHint": "Lag is how far behind its events arrive: when Ámbar received the last one, minus the time the event says.",
     "rejectedHint": "Refused counts the lines refused since Ámbar first heard from it: lines it could not read, or for another host name than the one its token allows.",
+    "rejectedLast": "{{value}}, the last one {{when}}",
+    "unread": {
+      "title": "Refused lines",
+      "text": "No rule looked at these lines and no search finds them. Of each reason you see the first ones and the last ones, as they came.",
+      "loading": "Loading the lines…",
+      "gone": "None of them is kept. The last one came more than thirty days ago, or before Ámbar kept them.",
+      "lines_one": "{{source}}: {{value}} line, {{when}}",
+      "lines_other": "{{source}}: {{value}} lines, the last one {{when}}",
+      "between_one": "{{value}} more in between",
+      "between_other": "{{value}} more in between",
+      "blank": "An empty line",
+      "cut": "It goes on. Only its beginning is kept."
+    },
     "change": "Change",
     "changeHost": "Change {{host}}",
     "limitLabel": "Alert when it sends nothing for",

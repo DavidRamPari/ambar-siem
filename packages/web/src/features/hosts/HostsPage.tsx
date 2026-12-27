@@ -2,7 +2,8 @@
  * Hosts (S14): every machine that sends events, and adding one with Fluent Bit. Direction D
  * (S50): how many hosts are in each state, the table, and "Add a host" at the top right,
  * which opens the assistant in a side panel. With many (S48), each figure shows its hosts
- * alone, which the address of the page keeps, and a box finds one by what the table says.
+ * alone, which the address of the page keeps, and a box finds one by what the table says. The
+ * address can also open one host, for whoever comes from the page that says what is wrong (S59).
  */
 import type { HostStatus, HostSummary } from '@centinela/shared';
 import { clsx } from 'clsx';
@@ -99,6 +100,7 @@ export default function HostsPage() {
   const [params, setParams] = useSearchParams();
   const update = useParamUpdater();
   const only = STATES.find((status) => status === params.get('state'));
+  const opened = params.get('host') ?? undefined;
   /** What the table shows of a host, to find it by. */
   const textOf = (host: HostSummary) =>
     [
@@ -166,7 +168,14 @@ export default function HostsPage() {
                 textOf={textOf}
                 label={t('hosts.find')}
               >
-                {(found) => <HostsTable hosts={found} onAgain={admin ? setAgain : undefined} />}
+                {(found) => (
+                  <HostsTable
+                    hosts={found}
+                    opened={opened}
+                    onClosed={() => update({ host: undefined })}
+                    onAgain={admin ? setAgain : undefined}
+                  />
+                )}
               </FindInList>
             </>
           )}

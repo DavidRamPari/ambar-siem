@@ -677,7 +677,7 @@
       },
       "lines_unread": {
         "title": "Hay líneas que no puede leer",
-        "text": "No hay eventos de ellas, así que ninguna regla las ve. El formato del log pudo cambiar con una actualización, o el token puede no ser para ese host.",
+        "text": "No hay eventos de ellas, así que ninguna regla las ve. El formato del log pudo cambiar con una actualización, o el token puede no ser para ese host. La página de cada host tiene algunas de las líneas.",
         "lines": "{{unread}} de {{lines}} líneas en la última hora",
         "action": "Ver los hosts"
       },
@@ -1399,6 +1399,9 @@
       "noEvents": "Esta alerta la levantó un monitor. Mira a Ámbar y a los que le envían, y no lo que dicen, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
       "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal.",
+      "hostLink": "Ver {{host}} en la página de hosts",
+      "linesHint": "Ahí están algunas de las líneas, tal como llegaron, con lo que tenían mal.",
+      "linesLink": "Abrir la página de hosts",
       "archiveLink": "Abrir la página de eventos",
       "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos.",
       "notificationsLink": "Abrir la página de notificaciones",
@@ -2970,6 +2973,19 @@
     "noLimit": "Sin límite",
     "lagHint": "El retraso es cuánto llegan atrasados sus eventos: cuándo Ámbar recibió el último, menos la hora que dice el evento.",
     "rejectedHint": "Rechazadas cuenta las líneas rechazadas desde que Ámbar supo de él por primera vez: líneas que no pudo leer, o de otro nombre de host que el que su token permite.",
+    "rejectedLast": "{{value}}, la última {{when}}",
+    "unread": {
+      "title": "Líneas rechazadas",
+      "text": "Ninguna regla miró estas líneas y ninguna búsqueda las encuentra. De cada motivo ves las primeras y las últimas, tal como llegaron.",
+      "loading": "Cargando las líneas…",
+      "gone": "No queda ninguna guardada. La última llegó hace más de treinta días, o antes de que Ámbar las guardara.",
+      "lines_one": "{{source}}: {{value}} línea, {{when}}",
+      "lines_other": "{{source}}: {{value}} líneas, la última {{when}}",
+      "between_one": "{{value}} más en medio",
+      "between_other": "{{value}} más en medio",
+      "blank": "Una línea vacía",
+      "cut": "Sigue. Solo se guarda su comienzo."
+    },
     "change": "Cambiar",
     "changeHost": "Cambiar {{host}}",
     "limitLabel": "Alertar cuando no envía nada durante",
