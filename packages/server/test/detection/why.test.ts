@@ -209,6 +209,17 @@ describe('whyMatched', () => {
     expect(field('Company', '', '')).toEqual([['Company', 'absent', [], null]]);
   });
 
+  it('tells null and the empty text apart where the rule does (S57)', () => {
+    const detection = {
+      gone: { Company: null, User: 'root' },
+      empty: { Company: '' },
+      condition: 'gone or empty',
+    };
+    const reasons = (fields: Record<string, string>) => why(detection, { fields })?.reasons;
+    expect(reasons({ User: 'root', Company: '' })).toEqual([['Company', 'absent', [], null]]);
+    expect(reasons({ User: 'root' })?.map(([name]) => name)).toEqual(['Company', 'User']);
+  });
+
   it('says that two fields are the same', () => {
     expect(
       why({ selection: { 'User|fieldref': 'Owner' } }, { fields: { User: 'ana', Owner: 'ana' } })

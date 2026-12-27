@@ -148,11 +148,26 @@ function compileItem(
   );
 }
 
-function compileMap(map: Record<string, unknown>, cache: CompileCache | undefined): Compiled {
+/** The fields whose `null` does not take the empty text (`nullApartIn`), in lower case. */
+export type NullApart = ReadonlySet<string>;
+
+/** What `null` asks of a field of those; undefined when it is another item. */
+export function absentTest(key: string, value: unknown, apart: NullApart) {
+  if (value !== null || !apart.has(key.toLowerCase())) return undefined;
+  return (view: EventView) => !view.has(key);
+}
+
+function compileMap(
+  map: Record<string, unknown>,
+  cache: CompileCache | undefined,
+  apart: NullApart,
+): Compiled {
   const entries = Object.entries(map);
   if (entries.length === 0) throw new UnsupportedRuleError('detection:empty-selection');
   return all(
     entries.map(([key, value]) => {
+      const absent = absentTest(key, value, apart);
+      if (absent !== undefined) return { test: absent, requires: null };
       const { field, modifiers } = splitDetectionKey(key);
       return compileItem(field, modifiers, value, cache);
     }),
@@ -160,16 +175,25 @@ function compileMap(map: Record<string, unknown>, cache: CompileCache | undefine
   );
 }
 
-function compileSelection(value: unknown, cache: CompileCache | undefined): Compiled {
+function compileSelection(
+  value: unknown,
+  cache: CompileCache | undefined,
+  apart: NullApart,
+): Compiled {
   return memoized(
     cache,
-    () => `selection:${JSON.stringify(value)}`,
-    () => compileSelectionUncached(value, cache),
+    () =>
+      `selection ${apart.size === 0 ? '' : JSON.stringify([...apart])}:${JSON.stringify(value)}`,
+    () => compileSelectionUncached(value, cache, apart),
   );
 }
 
-function compileSelectionUncached(value: unknown, cache: CompileCache | undefined): Compiled {
-  if (isPlainObject(value)) return compileMap(value, cache);
+function compileSelectionUncached(
+  value: unknown,
+  cache: CompileCache | undefined,
+  apart: NullApart,
+): Compiled {
+  if (isPlainObject(value)) return compileMap(value, cache, apart);
   if (Array.isArray(value)) {
     const list = value as unknown[];
     if (list.length === 0) throw new UnsupportedRuleError('detection:empty-selection');
@@ -180,7 +204,7 @@ function compileSelectionUncached(value: unknown, cache: CompileCache | undefine
     }
     const parts: Compiled[] = [];
     if (keywords.length > 0) parts.push(compileItem(null, [], keywords, cache));
-    for (const map of maps) parts.push(compileMap(map, cache));
+    for (const map of maps) parts.push(compileMap(map, cache, apart));
     return any(parts);
   }
   if (typeof value === 'string' || typeof value === 'number') {
@@ -220,6 +244,27 @@ function fieldsOf(selections: readonly unknown[]): string[] {
   return [...new Set(keys.flatMap((key) => splitDetectionKey(key).field ?? []))];
 }
 
+/** Whether an item is `field: ''`, or has the empty text in its list. */
+const asksForEmpty = (value: unknown): boolean =>
+  value === '' || (Array.isArray(value) && (value as unknown[]).includes(''));
+
+/**
+ * The fields whose `null` and whose empty text are two things in this rule. `null` is a field that
+ * is not there, and most of who write it mean one that says nothing, so it also takes the empty
+ * text (S30b-05). But a rule that has both for one field tells them apart (S57).
+ */
+export function nullApartIn(detection: Record<string, unknown>): NullApart {
+  const maps = Object.values(detection).flatMap(mapsOf);
+  const fieldsWith = (holds: (value: unknown) => boolean) =>
+    maps.flatMap((map) =>
+      Object.keys(map)
+        .filter((key) => holds(map[key]))
+        .map((key) => key.toLowerCase()),
+    );
+  const empty = new Set(fieldsWith(asksForEmpty));
+  return new Set(fieldsWith((value) => value === null).filter((field) => empty.has(field)));
+}
+
 export function compileDetection(
   detection: Record<string, unknown>,
   cache?: CompileCache,
@@ -237,7 +282,10 @@ export function compileDetection(
   const identifiers = Object.keys(detection).filter((key) => key !== 'condition');
   const trees: ConditionNode[] = texts.map((text) => parseCondition(text, identifiers));
   const selections = new Map<string, Compiled>();
-  for (const name of identifiers) selections.set(name, compileSelection(detection[name], cache));
+  const apart = nullApartIn(detection);
+  for (const name of identifiers) {
+    selections.set(name, compileSelection(detection[name], cache, apart));
+  }
 
   const lookup = (name: string): Compiled => {
     const compiled = selections.get(name);
