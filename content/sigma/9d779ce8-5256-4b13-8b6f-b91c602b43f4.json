@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Verifica la legitimidad con el dueño del sistema o del script antes de actuar.",
-        "Si se confirma actividad maliciosa, aísla el host y termina los procesos asociados al FIFO y a la conexión de red.",
+        "Si se confirma actividad maliciosa, preserva la evidencia (árbol de procesos, conexiones de red y el FIFO) y después aísla el host y termina los procesos asociados al FIFO y a la conexión de red.",
         "Bloquea la IP o el dominio remoto involucrado y busca conexiones a ese destino desde otros hosts.",
         "Identifica y corrige el vector de entrada (aplicación vulnerable, credenciales comprometidas). Elimina la persistencia y los artefactos tras preservar la evidencia.",
         "Rota las credenciales expuestas y restaura el servicio desde un estado confiable."
@@ -58,7 +58,7 @@
       ],
       "response_steps": [
         "Confirm legitimacy with the system or script owner before acting.",
-        "If you confirm malicious activity, isolate the host and kill the processes tied to the FIFO and the network connection.",
+        "If you confirm malicious activity, preserve evidence (process tree, network connections and the FIFO), then isolate the host and kill the processes tied to the FIFO and the network connection.",
         "Block the remote IP or domain and hunt for connections to it from other hosts.",
         "Find and fix the entry vector (vulnerable application, compromised credentials). Preserve evidence first, then remove persistence and artifacts.",
         "Rotate exposed credentials and restore the service from a trusted state."
