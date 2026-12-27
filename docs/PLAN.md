@@ -75,6 +75,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S65 | The firewall, connected from the dashboard | S14, S16, S43, S64 | done (PR #109) |
 | S66 | Whoever takes a MikroTik | S16, S64, S65 | done (PR #110) |
 | S67 | Whoever leaves | S14, S54, S65 | done (PR #112) |
+| S68 | The web log that each one has | S1, S14, S54, S67 | done (PR #113) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1878,3 +1879,33 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S67.** Deleting what a machine sent, and removing it from a distance.
+
+## S68 — The web log that each one has
+
+**Depends on.** S1 and S14, whose logs of nginx and Apache these are, and S67, whose panel of a host it adds to ([decisions/S68.md](decisions/S68.md)).
+
+**Owns.** `packages/server/src/parsers/web/`, `packages/server/src/shippers/fluent-bit.ts`, `packages/web/src/features/hosts/`, and `docs/decisions/S68.md`.
+
+**Goal.** Whoever has a web server sees what it writes, whichever it is and wherever its log is. If nothing of it comes, they are told.
+
+**Build.**
+
+1. Where each web log is, asked when a host is added, and every site of the usual folders without being asked.
+2. The two other formats of Apache, and the two of Nginx Proxy Manager.
+3. Caddy and Traefik, with what makes them write their log.
+4. A line that whoever attacks makes too long, or writes to look like another one, read and not refused.
+5. The logs that were chosen for a host and of which nothing has ever come, on the page of the hosts.
+6. What the web servers write when another one stands in front, in the guide.
+
+**Acceptance.**
+
+- What nginx, Apache and Caddy wrote for the same thirty requests, some of them hostile, is read whole.
+- The same attack raises the same alerts through any of them.
+- A request with a header of 600,000 quotes is there, with its address and who asked.
+- No quote, backslash or bracket that a client writes moves the parts of a line, in any format.
+- A path that would be something else in the configuration of Fluent Bit is refused.
+- A host that sends its journal and not its web log says so.
+- Every text in English and Spanish; the panel works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S68.** IIS, HAProxy and the logs that a container writes to its console, and trying it with a real Traefik.

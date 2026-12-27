@@ -9,7 +9,7 @@
 
 [English](README.md) | **Español**
 
-Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, logs de acceso de servidores web, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de firewalls FortiGate, routers MikroTik y otros equipos de red y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 3,135 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con cuatro comandos, o puedes **[abrir la demo](https://davidrampari.github.io/ambar-siem/)**: el panel solo, con datos inventados, en tu navegador y sin instalar nada.
+Ámbar es un SIEM pequeño y de código abierto: ingiere logs de autenticación de Linux, el journal de systemd y Sysmon para Linux, los logs de acceso de nginx, Nginx Proxy Manager, Apache, Caddy y Traefik, el registro de eventos de Windows (Seguridad, Sysmon y PowerShell), syslog de firewalls FortiGate, routers MikroTik y otros equipos de red y, de forma experimental, el registro de auditoría de Microsoft 365, detecta ataques con 3,135 reglas Sigma y de correlación, y muestra cada alerta mapeada a MITRE ATT&CK con una guía de respuesta en español o en inglés. Corre en una computadora portátil con cuatro comandos, o puedes **[abrir la demo](https://davidrampari.github.io/ambar-siem/)**: el panel solo, con datos inventados, en tu navegador y sin instalar nada.
 
 ![El Resumen: alertas nuevas por severidad y las primeras que conviene revisar](docs/screenshots/overview.png)
 
@@ -19,7 +19,7 @@
 
 ## Qué es y qué no es
 
-Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes ni clústeres, y lee once tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas.
+Ámbar es un proyecto de aprendizaje que implementa de punta a punta el núcleo de un SIEM: ingesta, normalización de eventos, detección con Sigma y correlación, clasificación de alertas, mapeo a ATT&CK y guías de respuesta bilingües. No compite con Wazuh, Elastic ni Splunk: no tiene agentes ni clústeres, y lee trece tipos de log. Lo que busca hacer bien es ser correcto, explicable y seguro frente a datos hostiles, y demostrarlo con pruebas.
 
 Un solo comando lo instala en el servidor de una organización ([docs/INSTALL.es.md](docs/INSTALL.es.md)), pero ninguna lo usa todavía. Con eventos reales se comprobó en un laboratorio casero, durante siete días: dos máquinas y una cuenta de prueba de Microsoft 365 ([notas de la 0.2](docs/releases/0.2.0.md#checked-with-real-data)). Los demás números de aquí salen de eventos generados y de las muestras de SigmaHQ, y nadie de afuera ha revisado su seguridad.
 
@@ -141,7 +141,7 @@ npm run dev                            # API en :3000 (modo watch), panel en htt
 | `npm run lint` · `npm run typecheck` · `npm run format` | ESLint y revisión de Prettier · `tsc` en cada paquete · Prettier con escritura |
 | `npm run db:migrate` | aplica las migraciones pendientes a `DATABASE_URL` |
 | `npm run demo` | genera, ingiere y detecta el conjunto de demostración, y lo contrasta con la verdad de referencia |
-| `npm run ingest -- --source <tipo> --host <nombre> --file <ruta>` | ingiere un archivo de log por el pipeline (`linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald`, `m365_audit`) |
+| `npm run ingest -- --source <tipo> --host <nombre> --file <ruta>` | ingiere un archivo de log por el pipeline (`linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald`, `m365_audit`) |
 | `npm run loggen -- [--small] [--seed n] [--out dir]` | escribe los logs de demostración y `ground-truth.json` (por defecto en `samples/`) |
 | `npm run rules:report` · `npm run bench` | informe de carga de reglas ([docs/rules-report.md](docs/rules-report.md)) · benchmark del motor |
 | `npm run content:validate` | pasa cada caso de prueba del paquete de contenido por el motor y escribe el informe |
