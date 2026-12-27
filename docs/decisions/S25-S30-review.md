@@ -48,9 +48,13 @@ Not changed: it needs a decision. A rule is limited and so is their number, and 
 
 Nothing limits how many versions a rule has either: each change keeps its whole text (S30-06), so a program with a session can write as much as the disk takes, 60 KB at a time. A limit of changes for each rule in a day would be enough.
 
+**Resolved** in [S57-07](S57.md), with (a) and a limit of what all of them keep in a day, because a program can also write rules and delete them. (c) is still for when somebody has many rules.
+
 ## S25-S30-R10 — Left open: names of the taxonomy that the logs have and no event answers to (2026-12-25, review)
 
 Not changed: adding them is new behaviour. The taxonomy of Sigma has, for `category: proxy`, `r-dns`, `cs-bytes` and `sc-bytes`; for `firewall`, `username`; for `antivirus`, `Action`. A FortiGate writes the first in `hostname`, as `cs-host`, the next two in `sentbyte` and `rcvdbyte`, and the user in `user`. pySigma's pipeline for Zeek gives `r-dns` the same fields as `cs-host`. No rule of the repository asks for any of them, so nothing is missed today; a rule that somebody writes with `r-dns` finds nothing and is only told that no event has such a field.
+
+**Resolved** in [S57-08](S57.md): events answer to them.
 
 ## S25-S30-R11 — Checked and left as it is (2026-12-25, review)
 

@@ -64,6 +64,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S54 | What the first use found | S33, S34, S35 | done (PR #95) |
 | S55 | When an alert counts, and what a page shows | S27, S28, S33 | done (PR #98) |
 | S56 | Who is still signed in, and what leaves | S32, S34, S36, S37 | done (PR #99) |
+| S57 | What a rule says, as its author wrote it | S25, S30, S31 | done (PR #100) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1577,3 +1578,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S56.** Another signing key for an action or a destination, and checking the address when the connection is made.
+
+## S57 — What a rule says, as its author wrote it
+
+**Depends on.** S24, S25 and S30, whose reviews left this for later ([decisions/second-engine-review.md](decisions/second-engine-review.md#left-open), [decisions/S25-S30-review.md](decisions/S25-S30-review.md), [decisions/S57.md](decisions/S57.md)).
+
+**Owns.** `packages/server/src/detection/rules/yaml.ts`, `correlation/state.ts`, `sigma/compile.ts` and `sigma/modifiers.ts`; and `docs/decisions/S57.md`.
+
+**Goal.** A rule finds what whoever wrote it meant, also where the specification, pySigma and Ámbar did not say the same, and nobody can write so many rules that the server stops.
+
+**Build.**
+
+1. `generate` beside `correlation`, where the specification has it.
+2. A number with zeros in front as the text that was written.
+3. `null` apart from the empty text in a rule that asks for both.
+4. A step of a sequence is another event than the one before, and the event that raised an alert is not the beginning of the next one.
+5. An address alone in `cidr`, and a network of IPv4 that is written as IPv6.
+6. A limit for the texts of all the rules of the dashboard, and for what is kept of them in a day.
+7. The names of the taxonomy that a FortiGate and Microsoft Defender have something for.
+
+**Acceptance.**
+
+- The rules that come with Ámbar give the same alerts for the same events, but for the one that tells `null` and the empty text apart.
+- What a correlation finds does not depend on the names of the files of its rules.
+- No gate drops.
+
+**Not in S57.** A chain whose outer correlation groups by a field that the inner one does not have, and compiling only the rule that changed.
