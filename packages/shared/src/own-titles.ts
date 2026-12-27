@@ -29,6 +29,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   'ed67e6da-84e4-456d-b91f-3b1c13fd9164':
     'Inicio de sesión desde una dirección de una lista de amenazas',
   '8e9fef2b-c4a4-4ce5-845f-d43072dc03b4': 'Solicitud web respondida con 404',
+  'c711f2a0-4117-495f-b61f-a5dbb2b9857f': 'Solicitud web demasiado larga para leerla entera',
   'e47acabd-e3aa-4924-9bf4-c2ef2f1f5850':
     'Archivo escrito por una herramienta de descarga de Windows',
   '503d7fdc-03d9-4353-b376-f3d700b4286a':

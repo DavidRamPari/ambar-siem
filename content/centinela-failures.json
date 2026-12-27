@@ -4,9 +4,9 @@
   "contentDir": "content/centinela",
   "pruned": false,
   "summary": {
-    "rules": 48,
-    "fixtures": 213,
-    "passed": 213,
+    "rules": 49,
+    "fixtures": 217,
+    "passed": 217,
     "failed": 0
   },
   "unsupported": [],

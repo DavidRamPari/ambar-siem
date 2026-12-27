@@ -132,6 +132,8 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
       false,
     ],
     ['centinela-web-not-found', { category: 'webserver' }, 'informational', true],
+    // S70: what was not read to its end.
+    ['centinela-web-request-cut', { category: 'webserver' }, 'medium', false],
     // S13: the Windows Security log.
     ['centinela-win-logon-failure', { product: 'windows', service: 'security' }, 'low', true],
     [

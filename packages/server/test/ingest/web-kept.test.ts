@@ -53,6 +53,18 @@ describe('a web request written so that its line is not kept', () => {
   });
   afterAll(() => db.cleanup());
 
+  /** The titles of the alerts about an address, in their own order. */
+  const raised = async (ip: string) => {
+    const alerts = await request(app).get('/api/alerts').query({ ip }).expect(200);
+    return alertsPageSchema
+      .parse(alerts.body)
+      .items.map(({ ruleTitle }) => ruleTitle)
+      .toSorted();
+  };
+  const TRAVERSAL = 'Path Traversal Exploitation Attempts';
+  /** And that it was not read to its end (S70). */
+  const CUT = 'Web request too long to be read whole';
+
   it.each([
     ['a null character in its query', 'nginx_access', "/products?id=1'%20OR%201=1--%00", '-'],
     ['one in a query that is not well written', 'apache_access', '/products?id=%zz%00', '-'],
@@ -74,10 +86,7 @@ describe('a web request written so that its line is not kept', () => {
     expect(eventsPageSchema.parse(events.body).items).toMatchObject([
       { srcIp: ip, fields: { 'cs-uri-query': target.slice(target.indexOf('?') + 1) } },
     ]);
-    const alerts = await request(app).get('/api/alerts').query({ ip }).expect(200);
-    expect(alertsPageSchema.parse(alerts.body).items).toMatchObject([
-      { ruleTitle: 'Suspicious User-Agents Related To Recon Tools', host: 'web-01' },
-    ]);
+    expect(await raised(ip)).toEqual(['Suspicious User-Agents Related To Recon Tools']);
   });
 
   it.each([
@@ -105,10 +114,7 @@ describe('a web request written so that its line is not kept', () => {
       expect(eventsPageSchema.parse(events.body).items).toMatchObject([
         { srcIp: ip, fields: { 'cs-uri-stem': '/descargar', 'log.flags': 'truncated' } },
       ]);
-      const alerts = await request(app).get('/api/alerts').query({ ip }).expect(200);
-      expect(alertsPageSchema.parse(alerts.body).items).toMatchObject([
-        { ruleTitle: 'Path Traversal Exploitation Attempts', host: 'web-01' },
-      ]);
+      expect(await raised(ip)).toEqual([TRAVERSAL, CUT]);
     },
   );
 
@@ -118,6 +124,7 @@ describe('a web request written so that its line is not kept', () => {
     [
       'a header of 600,000 quotes, to Caddy',
       'caddy_access',
+      [TRAVERSAL, CUT],
       '203.0.113.231',
       (ip: string) =>
         JSON.stringify({
@@ -138,6 +145,7 @@ describe('a web request written so that its line is not kept', () => {
     [
       'a user agent of 200,000 letters, to Traefik that writes JSON',
       'traefik_access',
+      [TRAVERSAL, CUT],
       '203.0.113.232',
       (ip: string) =>
         JSON.stringify({
@@ -152,6 +160,7 @@ describe('a web request written so that its line is not kept', () => {
     [
       'a backslash and a quote, to Traefik that writes text',
       'traefik_access',
+      [TRAVERSAL],
       '203.0.113.233',
       (ip: string) =>
         scan('/descargar?q="&file=../../../etc/passwd', ip, '-').replace(
@@ -159,7 +168,7 @@ describe('a web request written so that its line is not kept', () => {
           '"x\\" 9 "shop@docker" "http://172.18.0.3:80" 1ms',
         ),
     ],
-  ])('is stored and raises its alert: %s', async (_name, source, ip, line) => {
+  ])('is stored and raises its alert: %s', async (_name, source, titles, ip, line) => {
     const res = await request(app)
       .post(`/api/ingest?source=${source}&host=web-01`)
       .set('Authorization', AUTH)
@@ -167,10 +176,7 @@ describe('a web request written so that its line is not kept', () => {
       .send(JSON.stringify({ file: '/var/log/x/access.log', message: line(ip) }));
     expect(res.status).toBe(200);
     expect(ingestSummarySchema.parse(res.body)).toMatchObject({ accepted: 1, rejected: 0 });
-    const alerts = await request(app).get('/api/alerts').query({ ip }).expect(200);
-    expect(alertsPageSchema.parse(alerts.body).items).toMatchObject([
-      { ruleTitle: 'Path Traversal Exploitation Attempts', host: 'web-01' },
-    ]);
+    expect(await raised(ip)).toEqual(titles);
   });
 
   it('says which of the sites it was, by the file of its log or by what the line says', async () => {
