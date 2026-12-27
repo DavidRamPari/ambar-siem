@@ -1076,7 +1076,7 @@ Semantics:
 
 - `rules` reference other rules by `name` (preferred) or `id`. A reference can point to a Sigma rule or to another correlation rule (chaining). Unknown references and cycles make the correlation unsupported.
 - Chaining: when a referenced correlation fires, that firing counts as one match for the outer correlation, at the time of its last contributing event and with the group-by values of its group. The inner rule's `group-by` must contain every field of the outer `group-by`. Evaluate correlations in dependency order.
-- `group-by` values come from `fields`; an event missing a group-by field does not take part in that correlation. Group key format: `field=value` pairs joined by `,` in the declared order.
+- `group-by` values come from `fields`; an event missing a group-by field does not take part in that correlation. What only differs in its capitals is one group, and one value for `value_count` (S63). Group key format: `field=value` pairs joined by `,` in the declared order, each value as it was first seen in that window.
 - `timespan`: integer plus `s`, `m`, `h` or `d`.
 - `event_count`: number of matches for the group within the window, which is `[t − timespan, t]` for a condition that a match decides (below). An event that several of the listed rules match is one match for a group, here and in every type but the temporal ones, which ask which rules matched.
 - `value_count`: number of distinct values of `condition.field` within the window. Several fields count as one value, all of them together.

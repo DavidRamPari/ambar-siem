@@ -159,6 +159,30 @@ describe('engine snapshot', () => {
     expect(second.snapshot().correlations.map((c) => c.id)).toEqual([two.id]);
   });
 
+  it('goes on with a name that was saved in capitals, however it comes now (S63)', () => {
+    const names = ['ANA', 'Luis', 'marta', 'JORGE', 'Rosa', 'pedro', 'ELSA', 'Hugo'];
+    const first = createEngine(ruleSet);
+    names.forEach((name, i) => first.process(failure(at(i), name)));
+    // As it was saved until S63, with each name as its event had it.
+    const written = new Map(names.map((name) => [name.toLowerCase(), name]));
+    const snapshot = JSON.parse(
+      JSON.stringify(first.snapshot(), (key, value: unknown) =>
+        key === 'value' && typeof value === 'string' ? (written.get(value) ?? value) : value,
+      ),
+    ) as unknown;
+    expect(JSON.stringify(snapshot)).toContain('"value":"JORGE"');
+    const titles = (users: readonly string[]) => {
+      const second = createEngine(ruleSet);
+      expect(second.restore(snapshot)).toMatchObject({ dropped: 0 });
+      return users
+        .flatMap((user, i) => second.process(failure(at(10 + i), user)))
+        .map((candidate) => candidate.rule.title);
+    };
+    const spraying = 'SSH password spraying from a single source';
+    expect(titles(names.map((name) => name.toLowerCase()))).not.toContain(spraying);
+    expect(titles(['ana', 'nora', 'olga'])).toContain(spraying);
+  });
+
   it('goes on with what a rule counted before it took one rule more', () => {
     const spraying = ruleSet.correlations.find(
       ({ meta }) => meta.name === 'centinela-ssh-password-spraying',

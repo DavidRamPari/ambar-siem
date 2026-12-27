@@ -293,6 +293,12 @@ describe('the accounts of a domain, as its controller sees them (S63)', () => {
       BRUTE_FORCE,
       GOT_IN,
     ]);
+    // The account is the same however it is written, and whoever tries it writes it.
+    const written = ['soporte', 'SOPORTE', 'Soporte', 'soportE'];
+    const varied = Array.from({ length: 20 }, (_, i) =>
+      ticket(START + i * 5_000, written[i % 4] ?? '', '0x18'),
+    );
+    expect(alerting([...varied, ticket(after, 'Soporte', '0x0')])).toEqual([BRUTE_FORCE, GOT_IN]);
     // Whoever works on the machine that something tries from, and whoever has the account.
     expect(alerting([...tries(20), ticket(after, 'ana.torres', '0x0')])).toEqual([BRUTE_FORCE]);
     expect(alerting([...tries(20), ticket(after, 'soporte', '0x0', '10.20.10.5')])).toEqual([

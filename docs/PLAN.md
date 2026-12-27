@@ -1745,12 +1745,14 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 3. The brute force against one account by Kerberos, and the entry after it.
 4. The spraying of Microsoft 365.
 5. What to ask Windows to write down, as the last step of adding one.
+6. Correlations in which the capitals of a value do not make another one.
 
 **Acceptance.**
 
 - The seven accounts and the nine of two public captures of a spraying each raise an alert.
 - Thirty people who mistype at their own machines when the day begins raise none.
 - Whoever works on the machine that a password is guessed from does not raise the entry after it.
+- A brute force is one, however whoever does it writes the name of the account.
 - The nine rules have their guide in both languages, read next to them.
 - No gate drops.
 

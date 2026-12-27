@@ -13,6 +13,7 @@ import { createArrivalReader, type ArrivalReader } from './arrivals.js';
 import { correlationCandidate, eventRef, sigmaCandidate } from './candidates.js';
 import { windowsOf } from './correlation/index.js';
 import {
+  keyOf,
   readMatch,
   type CorrelationFiring,
   type CorrelationMatch,
@@ -245,7 +246,7 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
     if (correlation.type === 'temporal' || correlation.type === 'temporal_ordered') return false;
     const said = readMatch(correlation, match);
     if (said === null) return false;
-    const group = JSON.stringify(said.group);
+    const group = keyOf(said.group);
     const fields = JSON.stringify(correlation.fieldsOf.get(match.ruleId)?.values);
     return earlier.some(({ meta, consumers }) => {
       if (!consumers.includes(correlation)) return false;
@@ -253,7 +254,7 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
       const before = readMatch(correlation, { ...match, ruleId: meta.id });
       return (
         before !== null &&
-        JSON.stringify(before.group) === group &&
+        keyOf(before.group) === group &&
         JSON.stringify(correlation.fieldsOf.get(meta.id)?.values) === fields
       );
     });

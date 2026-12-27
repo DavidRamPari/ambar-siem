@@ -187,6 +187,17 @@ describe('event_count', () => {
     expect(run(twoHosts).of('brute')).toHaveLength(0);
   });
 
+  it('does not keep apart what only differs in its capitals (S63)', () => {
+    // Whoever tries decides how to write a name, and for Windows all of these are one.
+    const written = ['web-01', 'WEB-01', 'Web-01'];
+    const events = range(10, (i) => failed(i, '203.0.113.45', 'root', written[i % 3]));
+    const [fired, ...others] = run(events).of('brute');
+    expect(others).toEqual([]);
+    // It is named as it was first seen, and with everything that it was called.
+    expect(fired?.groupKey).toBe('source.ip=203.0.113.45,host.name=web-01');
+    expect(fired?.entities.hosts).toEqual(expect.arrayContaining(written));
+  });
+
   it('ignores events missing a group-by field', () => {
     const noIp = range(12, (i) =>
       makeEvent({
@@ -219,6 +230,24 @@ describe('value_count', () => {
 
   it('does not count the same value twice', () => {
     const events = range(50, (i) => failed(i * 5, '198.51.100.23', i % 2 === 0 ? 'root' : 'admin'));
+    expect(run(events).of('spray')).toHaveLength(0);
+  });
+
+  it('counts the ways to write one value as one (S63)', () => {
+    const written = [
+      'root',
+      'ROOT',
+      'Root',
+      'rOOT',
+      'roOt',
+      'rooT',
+      'RoOt',
+      'rOoT',
+      'ROot',
+      'roOT',
+    ];
+    expect(new Set(written).size).toBe(10);
+    const events = range(10, (i) => failed(i, '198.51.100.23', written[i]));
     expect(run(events).of('spray')).toHaveLength(0);
   });
 

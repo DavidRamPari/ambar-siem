@@ -15,6 +15,7 @@ import { numberOf } from './numbers.js';
 import { meets } from './settings.js';
 import {
   firingOf,
+  keyOf,
   LATE_TOLERANCE_MS,
   makeRoom,
   MAX_GROUPS_PER_CORRELATION,
@@ -87,7 +88,7 @@ export class TallyState implements CorrelationWindows {
     const number = sums ? numberOf(said.value) : 0;
     if (number === null) return NONE;
 
-    const key = JSON.stringify(said.group);
+    const key = keyOf(said.group);
     let group = this.groups.get(key);
     if (group === undefined) {
       makeRoom(this.groups);
@@ -141,7 +142,7 @@ export class TallyState implements CorrelationWindows {
       this.clear();
       for (const group of kept) {
         if (group.values.length !== this.rule.groupBy.length) continue;
-        this.groups.set(JSON.stringify(group.values), group);
+        this.groups.set(keyOf(group.values), group);
       }
     };
   }
