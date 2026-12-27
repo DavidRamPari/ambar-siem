@@ -1,0 +1,1 @@
+import{Di as e}from"./client-BYNUrJHg.js";function t(t){let n=e=>`"${e.replaceAll(`"`,`""`)}"`,r=[n(t),`${n(`${t}, `)}*`,`*${n(`, ${t}`)}`,`*${n(`, ${t}, `)}*`];return`${e.list}:(${r.join(` or `)})`}export{t};

@@ -1,1 +1,0 @@
-import{Si as e}from"./client-BqT2E7d2.js";function t(t){let n=e=>`"${e.replaceAll(`"`,`""`)}"`,r=[n(t),`${n(`${t}, `)}*`,`*${n(`, ${t}`)}`,`*${n(`, ${t}, `)}*`];return`${e.list}:(${r.join(` or `)})`}export{t};
