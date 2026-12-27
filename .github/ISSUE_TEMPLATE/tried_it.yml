@@ -12,7 +12,7 @@ body:
     attributes:
       label: Where / Dónde
       description: The version, and how many machines sent their logs. / La versión, y cuántas máquinas enviaban sus registros.
-      placeholder: 0.4.1, 8
+      placeholder: 0.4.2, 8
     validations:
       required: true
   - type: textarea

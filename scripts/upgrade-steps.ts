@@ -134,6 +134,61 @@ const newerMachines = (day: string): Delivery[] => [
   },
 ];
 
+/**
+ * What 0.4.2 began to read: the log of a Caddy, and a text of more than 8,192 characters to its
+ * end, in what somebody asks for and in what somebody runs.
+ */
+const longerTexts = (day: string): Delivery[] => [
+  {
+    host: 'proxy-01',
+    source: 'caddy_access',
+    lines: [
+      JSON.stringify({
+        level: 'info',
+        ts: Date.parse(`${day}T20:20:00Z`) / 1000,
+        logger: 'http.log.access.log0',
+        msg: 'handled request',
+        request: {
+          remote_ip: '203.0.113.120',
+          remote_port: '53750',
+          client_ip: '203.0.113.120',
+          proto: 'HTTP/2.0',
+          method: 'GET',
+          host: 'shop.example.org',
+          uri: `/search?q=${'a'.repeat(9_000)}'+UNION+SELECT+card+FROM+orders--`,
+          headers: { 'User-Agent': ['Mozilla/5.0'] },
+        },
+        bytes_read: 0,
+        user_id: '',
+        duration: 0.002,
+        size: 142,
+        status: 200,
+      }),
+    ],
+  },
+  {
+    host: 'ws-0187',
+    source: 'windows_event',
+    lines: [
+      JSON.stringify({
+        ProviderName: 'Microsoft-Windows-Security-Auditing',
+        EventID: 4688,
+        TimeCreated: `${day} 20:25:00 +0000`,
+        EventRecordID: 98213,
+        Channel: 'Security',
+        Computer: 'ws-0187',
+        EventData: {
+          SubjectUserName: 'ana.quispe',
+          SubjectDomainName: 'ACME',
+          NewProcessName: 'C:\\Windows\\System32\\vssadmin.exe',
+          CommandLine: `vssadmin.exe ${' '.repeat(9_000)}delete shadows /all /quiet`,
+          ParentProcessName: 'C:\\Windows\\System32\\cmd.exe',
+        },
+      }),
+    ],
+  },
+];
+
 const OWN_RULE = '6f1a2c3d-5b7e-4f80-9a1b-2c3d4e5f6071';
 /** A rule as somebody writes one in the dashboard. */
 const ownRule = (level: string) => `title: Somebody used sudo in the temporary folder
@@ -211,6 +266,15 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     const router = { name: 'rb-01', address: '10.20.0.2', kind: 'mikrotik', timezone };
     await api.ask('POST', '/devices', router);
   }
+  if (since('0.4.2')) {
+    // One of the two logs never comes.
+    await api.ask('POST', '/hosts', {
+      name: 'proxy-01',
+      system: 'linux',
+      sources: ['caddy_access', 'traefik_access'],
+      serverUrl: 'https://ambar.example.org',
+    });
+  }
 
   // ---- what the machines send ------------------------------------------------------------
 
@@ -246,6 +310,7 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     ),
     ...(since('0.2.0') ? otherMachines(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
     ...(since('0.4.1') ? newerMachines(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
+    ...(since('0.4.2') ? longerTexts(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
     ...deliveries(cut.slice(0, CUT_LINES)),
   ]) {
     await api.deliver(token, delivery);
@@ -378,6 +443,8 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     const passkey = softPasskey({ origin: 'https://ambar.example.org' });
     await api.ask('POST', '/auth/passkeys', passkey.create(String(challenge)));
   }
+
+  if (since('0.4.2')) await api.ask('POST', '/hosts/printer-02/retire');
 
   if (since('0.4.1')) {
     // What nobody could read is written down a moment after it arrives.

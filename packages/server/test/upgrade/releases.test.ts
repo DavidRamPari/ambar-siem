@@ -32,6 +32,9 @@ describe('a version that is published', () => {
       'what is asked for in a report of a bug': /placeholder: '([\d.]+)'/.exec(
         read('.github/ISSUE_TEMPLATE/bug_report.yml'),
       )?.[1],
+      'what is asked of whoever tried it': /placeholder: ([\d.]+), /.exec(
+        read('.github/ISSUE_TEMPLATE/tried_it.yml'),
+      )?.[1],
     };
     for (const path of globSync('packages/*/package.json', { cwd: repoRoot })) {
       const { version: own, dependencies, devDependencies } = packageJson(path);
