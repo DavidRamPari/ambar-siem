@@ -1,9 +1,9 @@
 /**
  * How a device that sends syslog does it (S65), in the panel of its host: what it is and from
  * which address, for everybody; and for an administrator, the steps again, a change, and to take
- * no more from it.
+ * no more from it, which retires a host that sends in no other way (S67).
  */
-import type { Device } from '@centinela/shared';
+import type { Device, HostSummary, StillAllowed } from '@centinela/shared';
 import { ListChecks, Pencil } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,21 +13,23 @@ import { useToasts } from '../../components/ui/toast-context';
 import { useSingleFlight } from '../../lib/single-flight';
 import { DeviceFields } from './DeviceFields';
 import { draftOfDevice, isAddress, refusalOfDevice } from './device-draft';
-import { useDevices, useRemoveDevice, useUpdateDevice } from './hooks';
+import { useDevices, useRemoveDevice, useRetireHost, useUpdateDevice } from './hooks';
+import { isDevice } from './places';
 
 export function DeviceSection({
   device,
-  waiting,
+  host,
   admin,
   onSteps,
   onRemoved,
+  onRetired,
 }: {
   device: Device;
-  /** Whether it has not sent anything yet. */
-  waiting: boolean;
+  host: HostSummary;
   admin: boolean;
   onSteps: () => void;
   onRemoved: () => void;
+  onRetired: (stillAllowed: readonly StillAllowed[]) => void;
 }) {
   const { t } = useTranslation();
   const [doing, setDoing] = useState<'change' | 'stop' | null>(null);
@@ -48,15 +50,15 @@ export function DeviceSection({
           })}
         </p>
       </div>
-      {waiting ? <p className="text-fg">{t('hosts.device.notYet')}</p> : null}
+      {host.status === 'waiting' ? <p className="text-fg">{t('hosts.device.notYet')}</p> : null}
       {!admin ? null : doing === 'change' ? (
         <ChangeDevice device={device} onDone={() => setDoing(null)} />
       ) : doing === 'stop' ? (
         <StopDevice
-          device={device}
-          waiting={waiting}
+          host={host}
           onNo={() => setDoing(null)}
-          onDone={onRemoved}
+          onRemoved={onRemoved}
+          onRetired={onRetired}
         />
       ) : (
         <div className="flex flex-wrap gap-2">
@@ -127,24 +129,35 @@ function ChangeDevice({ device, onDone }: { device: Device; onDone: () => void }
 }
 
 function StopDevice({
-  device,
-  waiting,
+  host,
   onNo,
-  onDone,
+  onRemoved,
+  onRetired,
 }: {
-  device: Device;
-  waiting: boolean;
+  host: HostSummary;
   onNo: () => void;
-  onDone: () => void;
+  onRemoved: () => void;
+  onRetired: (stillAllowed: readonly StillAllowed[]) => void;
 }) {
   const { t } = useTranslation();
   const { push } = useToasts();
-  const remove = useRemoveDevice(device.name);
+  const remove = useRemoveDevice(host.name);
+  const retire = useRetireHost();
   const flight = useSingleFlight();
+  // One that never sent anything leaves nothing, and one that has Fluent Bit too goes on.
+  const only = isDevice(host.sources);
+  const sent = host.lastSeenAt !== null;
+  const error = remove.error ?? retire.error;
   return (
     <div className="flex flex-col gap-3">
       <p role="alert" className="text-fg">
-        {waiting ? t('hosts.device.stopNothing') : t('hosts.device.stopSure')}
+        {t(
+          !sent
+            ? 'hosts.device.stopNothing'
+            : only
+              ? 'hosts.device.stopSure'
+              : 'hosts.device.stopOther',
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -152,17 +165,23 @@ function StopDevice({
           loading={flight.busy}
           onClick={() =>
             flight.run(async () => {
+              if (sent && only) {
+                onRetired((await retire.mutateAsync(host.name)).stillAllowed);
+                return;
+              }
               await remove.mutateAsync();
-              push({ title: t('hosts.device.stopped', { host: device.name }) });
-              onDone();
+              push({ title: t('hosts.device.stopped', { host: host.name }) });
+              onRemoved();
             })
           }
         >
           {t('hosts.device.stopYes')}
         </Button>
-        <Button onClick={onNo}>{t('hosts.device.stopNo')}</Button>
+        <Button autoFocus onClick={onNo}>
+          {t('hosts.device.stopNo')}
+        </Button>
       </div>
-      {remove.isError ? <ErrorState error={remove.error} /> : null}
+      {error ? <ErrorState error={error} /> : null}
     </div>
   );
 }

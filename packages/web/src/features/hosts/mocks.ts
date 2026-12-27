@@ -16,12 +16,21 @@ import {
   type DeviceCreateBody,
   type DeviceList,
   type HostCreated,
+  type HostRetired,
   type HostSummary,
+  type SourceType,
   type UnreadLines,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES, withMarkup } from '../../mocks/fixtures/build';
-import { addMockToken, audit, mockActor, mockSignedIn, revokeMockTokens } from '../auth/mocks';
+import {
+  addMockToken,
+  audit,
+  mockActor,
+  mockSignedIn,
+  revokeMockTokens,
+  revokeMockTokensOf,
+} from '../auth/mocks';
 
 const MINUTE = 60_000;
 
@@ -38,6 +47,8 @@ function host(overrides: Partial<HostSummary> & { name: string }): HostSummary {
     silentAfterSeconds: DEFAULT_SILENT_AFTER_SECONDS,
     note: null,
     declared: false,
+    retiredAt: null,
+    retiredBy: null,
     status: 'ok',
     ...overrides,
   };
@@ -154,6 +165,9 @@ function initialUnread(now = Date.now()): Readonly<Record<string, UnreadLines['i
   };
 }
 
+/** What a device sends, and nothing that is installed in a machine does. */
+const BY_SYSLOG: readonly SourceType[] = ['syslog', 'fortigate', 'mikrotik'];
+
 let hosts = initialHosts();
 let unread = initialUnread();
 let authority: HostCreated['authority'] = null;
@@ -168,6 +182,7 @@ export function resetHostsMock(): void {
   authority = null;
   devices = [];
   collector = WORKING;
+  others = [];
 }
 
 /** Tests: the collector of the installation is off, does not answer or hears somebody else. */
@@ -190,6 +205,7 @@ export function addMockDevice(body: DeviceCreateBody, events = 0): Device {
     of = host({ name, declared: true, status: 'waiting' });
     hosts.push(of);
   }
+  if (of.status === 'retired') Object.assign(of, back);
   if (events > 0) {
     const now = new Date().toISOString();
     Object.assign(of, {
@@ -203,6 +219,25 @@ export function addMockDevice(body: DeviceCreateBody, events = 0): Device {
   }
   return device;
 }
+
+/** What could still send in the name of a host that is retired: tests say what. */
+let others: HostRetired['stillAllowed'] = [];
+export function mockStillAllowed(them: HostRetired['stillAllowed']): void {
+  others = them;
+}
+
+/** It is not going to send any more (S67). */
+function retire(host: HostSummary): void {
+  Object.assign(host, {
+    declared: true,
+    status: 'retired',
+    retiredAt: new Date().toISOString(),
+    retiredBy: mockActor(),
+  } satisfies Partial<HostSummary>);
+}
+
+/** Somebody adds one that there was: until it sends, it is waited for. */
+const back = { retiredAt: null, retiredBy: null, status: 'waiting' } as const;
 
 /** The hosts the mock lists now (tests read it). */
 export function mockHosts(): readonly HostSummary[] {
@@ -309,6 +344,26 @@ export function createHostsHandlers() {
       return new HttpResponse(null, { status: 204 });
     }),
 
+    http.post('/api/hosts/:name/retire', ({ params }) => {
+      if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
+      const found = hosts.find(({ name }) => name === params.name);
+      if (!found) return problem(404, 'Not Found', 'Host not found');
+      if (found.lastSeenAt === null) {
+        return problem(409, 'Conflict', 'It has never sent anything, so it can be taken out');
+      }
+      const revoked = revokeMockTokensOf(found.name.toLowerCase());
+      devices = devices.filter((device) => device.name !== found.name);
+      retire(found);
+      audit({
+        actor: mockActor(),
+        action: 'host.retire',
+        target: found.name,
+        details: { revoked },
+      });
+      const answer: HostRetired = { host: found, revoked, stillAllowed: others };
+      return HttpResponse.json(answer);
+    }),
+
     http.post('/api/hosts', async ({ request }) => {
       if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
       const body = hostCreateBodySchema.safeParse(await jsonBody(request));
@@ -320,6 +375,7 @@ export function createHostsHandlers() {
         added = host({ name, declared: true, status: 'waiting' });
         hosts.push(added);
       }
+      if (added.status === 'retired') Object.assign(added, back);
       const { token, secret } = addMockToken({
         label: `host ${name}`.slice(0, 100),
         sources,
@@ -408,7 +464,8 @@ export function createHostsHandlers() {
       devices = devices.filter((device) => device !== found);
       const sent = hosts.find(({ name }) => name === found.name);
       if (sent?.lastSeenAt === null) hosts = hosts.filter((one) => one !== sent);
-      else if (sent) sent.silentAfterSeconds = null;
+      // One that has Fluent Bit too goes on.
+      else if (sent?.sources.every((source) => BY_SYSLOG.includes(source))) retire(sent);
       audit({
         actor: mockActor(),
         action: 'device.delete',

@@ -239,8 +239,8 @@ export function SourcesPanel() {
   const { t } = useTranslation();
   const format = useFormat();
   const hosts = useHosts();
-  const items = hosts.data?.items ?? [];
-  const order = { silent: 0, ok: 1, waiting: 2 } as const;
+  const items = (hosts.data?.items ?? []).filter(({ status }) => status !== 'retired');
+  const order = { silent: 0, ok: 1, waiting: 2, retired: 3 } as const;
   const shown = [...items]
     .sort(
       (a, b) =>

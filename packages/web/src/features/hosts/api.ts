@@ -4,6 +4,7 @@ import {
   deviceSchema,
   hostCreatedSchema,
   hostListSchema,
+  hostRetiredSchema,
   hostSummarySchema,
   unreadLinesSchema,
   type DeviceCreateBody,
@@ -25,6 +26,8 @@ export const hostsApi = {
   create: (body: HostCreateBody) =>
     apiRequest('/hosts', hostCreatedSchema, { method: 'POST', json: body }),
   remove: (name: string) => apiRequest(`/hosts/${enc(name)}`, z.undefined(), { method: 'DELETE' }),
+  retire: (name: string) =>
+    apiRequest(`/hosts/${enc(name)}/retire`, hostRetiredSchema, { method: 'POST' }),
 };
 
 export const devicesApi = {

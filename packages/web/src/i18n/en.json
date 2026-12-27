@@ -545,6 +545,7 @@
         "audit_accept": "Changes of the log noted",
         "secret_change": "Secret of the server changed",
         "host_delete": "Host taken out",
+        "host_retire": "Host retired",
         "device_create": "Device added",
         "device_update": "Device changed",
         "device_delete": "Device taken out"
@@ -702,8 +703,8 @@
       "hosts_silent": {
         "title_one": "{{count}} host stopped sending",
         "title_other": "{{count}} hosts stopped sending",
-        "text_one": "It may be off or without network, or somebody may have stopped what sends its logs. If it is one that comes and goes, take the limit away.",
-        "text_other": "They may be off or without network, or somebody may have stopped what sends their logs. For those that come and go, take the limit away.",
+        "text_one": "It may be off or without network, or somebody may have stopped what sends its logs. If it is one that comes and goes, take the limit away. If it is not coming back, retire it.",
+        "text_other": "They may be off or without network, or somebody may have stopped what sends their logs. For those that come and go, take the limit away, and retire those that are not coming back.",
         "action": "See the hosts"
       },
       "hosts_late": {
@@ -1413,7 +1414,7 @@
       "missing": "This monitor is no longer part of Ámbar; the attribution below was stored with the alert.",
       "noEvents": "A monitor raised this alert. It looks at Ámbar and at those who send to it, and not at what they say, so there are no events to show.",
       "hostsLink": "Open the hosts page",
-      "hostsHint": "Check the host there, or give it no limit if its silence is expected.",
+      "hostsHint": "Check the host there. Give it no limit if its silence is expected, or retire it if it is not coming back.",
       "hostLink": "See {{host}} in the hosts page",
       "linesHint": "Some of the lines are there as they came, with what was wrong with them.",
       "linesLink": "Open the hosts page",
@@ -2983,7 +2984,8 @@
     "status": {
       "ok": "Sending",
       "silent": "Silent",
-      "waiting": "Waiting for its first event"
+      "waiting": "Waiting for its first event",
+      "retired": "Retired"
     },
     "never": "Never",
     "noSources": "Nothing yet",
@@ -3105,7 +3107,8 @@
       "label": "Hosts by state",
       "ok": "Sending",
       "silent": "Silent for longer than allowed",
-      "waiting": "Waiting for their first event"
+      "waiting": "Waiting for their first event",
+      "retired": "Retired"
     },
     "again": {
       "title": "Install {{host}}",
@@ -3188,10 +3191,54 @@
       "notYet": "It does not send anything yet. Nobody told it to, or it sends from another address.",
       "stop": "Take no more from it",
       "stopSure": "What it sent stays. From now on nobody is told when it does not send.",
+      "stopOther": "What it sent stays, and what it sends with Fluent Bit goes on arriving.",
       "stopNothing": "It has not sent anything yet, so it leaves the list.",
       "stopYes": "Yes, take no more from it",
       "stopNo": "No",
       "stopped": "Nothing more is taken from {{host}}"
+    },
+    "retire": {
+      "title": "If it is not going to send any more",
+      "text": "For a machine that is not there any more, or that you do not want to go on sending.",
+      "ask": "Retire",
+      "askOf": "Retire {{host}}",
+      "sure": "The key of {{host}} is not valid any more, it leaves the list, and nobody is told that it does not send. What it sent stays, with its alerts.",
+      "yes": "Yes, retire it",
+      "done": "{{host}} is retired",
+      "stays": "What it sent stays, with its alerts.",
+      "when": "Retired",
+      "by": "{{when}}, by {{who}}",
+      "back": "Somebody retired it, and it has sent again since. It does so with a key that is not only its own, or somebody uses its name.",
+      "waiting": "It is back in the list, and has not sent anything new yet.",
+      "stepsOf": "See what to take out of {{host}}",
+      "still": {
+        "token": "The key “{{label}}” is still valid, because it is of others too. If it was in this machine, change it in Security.",
+        "environment": "The key of the server, INGEST_TOKEN, is still valid. If it was in this machine, change it.",
+        "connector": "Its connector still brings events. Remove it in Connectors, or this host will be back in the list."
+      },
+      "left": "What to take out of {{host}}",
+      "gone": "If the machine does not exist any more, there is nothing to do.",
+      "places": {
+        "linux": {
+          "before": "In its terminal. It stops Fluent Bit and deletes its configuration, with the key, and what waited to be sent:",
+          "after": "The program stays. If nothing else uses it there, uninstall the package fluent-bit."
+        },
+        "windows": {
+          "before": "In PowerShell, as an administrator. It removes the service of Fluent Bit and deletes its configuration, with the key, and what waited to be sent:",
+          "after": "The program stays. If nothing else uses it there, uninstall it in Settings, Apps. Windows goes on writing in its own log what it was asked to, and that does no harm."
+        },
+        "fortigate": {
+          "before": "In its console (CLI), to make it stop sending:",
+          "after": "If you wrote syslogd2 when you connected it, write it here too."
+        },
+        "mikrotik": {
+          "before": "In its terminal, to make it stop sending:"
+        },
+        "syslog": {
+          "before": "In its administration page, remove the address of this server. If what sends it is rsyslog:"
+        }
+      },
+      "again": "Add it again"
     }
   },
   "connectors": {
