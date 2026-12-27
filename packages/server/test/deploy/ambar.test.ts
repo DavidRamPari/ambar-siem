@@ -497,6 +497,17 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     expect(asked).not.toContain('--insecure');
   });
 
+  it('says that the last copy is not good, also when there is one of the night before', async () => {
+    await install();
+    await rm(join(fake, 'nobody'));
+    await write('last', '20261225T080000Z\t29\ttrial\n');
+    const { code, out } = await ambar(['check']);
+    expect(code).toBe(1);
+    expect(out).toContain('✗ the last copy is not good, and the page Health says why.');
+    expect(out).toContain('The last good one is of 29 hours ago');
+    expect(out).not.toContain('it was brought back');
+  });
+
   it('says what does not work', async () => {
     await install();
     await rm(join(fake, 'nobody'));
@@ -698,6 +709,18 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
         BACKUP_DIR: copies(),
       });
       expect(await exists('.env.before-restore')).toBe(true);
+      // Another one does not write over the settings of before the first (S58).
+      expect((await ambar(['restore', from, '--replace'])).code).toBe(0);
+      const kept = readdirSync(join(folder, 'deploy')).filter((file) =>
+        file.startsWith('.env.before-restore'),
+      );
+      expect(kept).toHaveLength(2);
+      const first = await readFile(join(folder, 'deploy', '.env.before-restore'), 'utf8');
+      expect(first).toContain(`SESSION_SECRET=${before['SESSION_SECRET']}\n`);
+      expect(first).not.toContain('of-the-copy');
+      for (const file of kept) {
+        expect((await stat(join(folder, 'deploy', file))).mode & 0o077, file).toBe(0);
+      }
       // Nobody writes in the database meanwhile.
       const done = await steps();
       expect(done.indexOf('stop proxy web server backup')).toBeGreaterThan(0);
