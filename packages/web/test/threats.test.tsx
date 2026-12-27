@@ -210,6 +210,33 @@ describe('a list that is there', () => {
     await waitFor(() => expect(requests.at(-1)?.text).toBe(text));
   });
 
+  it('says which lines go in without their date (S61)', async () => {
+    server.use(
+      http.post('/api/indicators/lists/:id/file', () =>
+        HttpResponse.json({
+          found: { address: 2, domain: 0, file: 0 },
+          added: 2,
+          removed: 0,
+          problems: [
+            { code: 'bad-date', lines: 2, examples: [{ line: 2, value: '31/12/2026' }] },
+            { code: 'unknown', lines: 1, examples: [{ line: 9, value: '?' }] },
+          ],
+          applied: false,
+        }),
+      ),
+    );
+    const { user, dialog } = await openList();
+    await user.click(dialog.getByLabelText('Paste it here'));
+    await user.paste('ip,expires');
+    await user.click(dialog.getByRole('button', { name: 'See what it has' }));
+    const undated = (await dialog.findByText('Some lines go in without their date:'))
+      .nextElementSibling!;
+    expect(undated).toHaveTextContent(/^2 lines: its date is not written like.*31\/12\/2026$/);
+    const out = dialog.getByText('Some lines cannot be used and stay out:').nextElementSibling!;
+    expect(out.children).toHaveLength(1);
+    expect(out).toHaveTextContent(/not an address, a name or a hash/);
+  });
+
   it('changes nothing with a file that has nothing, and says why', async () => {
     const { user, dialog } = await openList();
     await user.click(dialog.getByLabelText('Paste it here'));

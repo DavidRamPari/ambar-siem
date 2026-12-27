@@ -219,6 +219,10 @@ describe('URL filters and links', () => {
     expect(safeHref('data:text/html,<script>')).toBeUndefined();
     expect(safeHref('not a url')).toBeUndefined();
     expect(safeHref(null)).toBeUndefined();
+    // Its site is evil.example, whatever comes before.
+    expect(safeHref('https://ambar.example@evil.example/')).toBeUndefined();
+    expect(safeHref('https://:x@evil.example/')).toBeUndefined();
+    expect(safeHref('https://a.example/x@y')).toBe('https://a.example/x@y');
     expect(techniqueUrl('t1110.001')).toBe('https://attack.mitre.org/techniques/T1110/001/');
   });
 });

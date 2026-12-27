@@ -15494,7 +15494,7 @@
     "additionalProperties": false
    },
    "IndicatorProblem": {
-    "description": "Lines of one kind that cannot be used: how many, and the first of them.",
+    "description": "Lines that cannot be used, or not all of them, for one reason: how many, and the first ones.",
     "type": "object",
     "properties": {
      "code": {
@@ -15544,7 +15544,8 @@
      "one-word",
      "empty-file",
      "unknown",
-     "expired"
+     "expired",
+     "bad-date"
     ]
    },
    "IngestSummary": {

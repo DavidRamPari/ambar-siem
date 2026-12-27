@@ -3443,6 +3443,7 @@
       "same": "The list has all of it already.",
       "plan": "New: {{added}}. They leave: {{removed}}.",
       "left": "Some lines cannot be used and stay out:",
+      "undated": "Some lines go in without their date:",
       "lines_one": "{{value}} line:",
       "lines_other": "{{value}} lines:",
       "example": "Line {{line}}:"
@@ -3454,7 +3455,8 @@
       "one-word": "a name of a single word. Those of the internet have a dot.",
       "empty-file": "the hash that every empty file has.",
       "unknown": "not an address, a name or a hash.",
-      "expired": "its date has already passed."
+      "expired": "its date has already passed.",
+      "bad-date": "its date is not written like 2026-12-31, so nobody knows when it ends. It counts until the list ends or you take it out."
     },
     "inside": {
       "title": "What it has",

@@ -148,6 +148,42 @@ describe('what cannot be used', () => {
     expect(problems).toMatchObject([{ code: 'expired', lines: 1 }]);
   });
 
+  it('says that nobody knows when one ends, and keeps it (S61)', () => {
+    const dates = ['31/12/2026', '2026-13-45', '2026-12-31 a las 5', '1798675200'];
+    const rows = dates.map((date, n) => `81.2.69.${n + 1},${date}`);
+    const { entries, problems } = read(['ip,expires', ...rows].join('\n'));
+    expect(entries.map(({ value, expiresAt }) => [value, expiresAt])).toEqual(
+      dates.map((_, n) => [`81.2.69.${n + 1}`, null]),
+    );
+    expect(problems).toEqual([
+      {
+        code: 'bad-date',
+        lines: 4,
+        examples: dates.map((value, n) => ({ line: n + 2, value })),
+      },
+    ]);
+  });
+
+  it('says of a line once that its date cannot be read, and only when something of it goes in', () => {
+    const [one, two] = ['a'.repeat(32), 'b'.repeat(64)];
+    const text = `md5,sha256,expires\n${one},${two},mañana\n10.0.0.1,,mañana`;
+    const { entries, problems } = read(text);
+    expect(entries).toHaveLength(2);
+    expect(problems.map(({ code, lines }) => [code, lines])).toEqual([
+      ['bad-date', 1],
+      ['not-public', 1],
+    ]);
+  });
+
+  it.each(['', '-', '--', '0', 'never', 'None', 'N/A', 'nunca'])(
+    'takes "%s" in the place of a date for no end',
+    (date) => {
+      const { entries, problems } = read(`ip,expires\n81.2.69.1,${date}`);
+      expect(entries).toMatchObject([{ value: '81.2.69.1', expiresAt: null }]);
+      expect(problems).toEqual([]);
+    },
+  );
+
   it('is cut before it is shown, and a line has a limit', () => {
     const { problems } = read(`${'x '.repeat(20_000)}\n${'y'.repeat(20_000)}`);
     expect(problems.map(({ code }) => code)).toEqual(['one-word', 'unknown']);
@@ -162,6 +198,10 @@ describe('what cannot be used', () => {
     expect(link('data:text/html,x')).toBeNull();
     expect(link(`https://a.example/${'x'.repeat(600)}`)).toBeNull();
     expect(link('https://a.example/<b>')).toBe('https://a.example/%3Cb%3E');
+    // It goes to the second name, and whoever reads it sees the first (S61).
+    expect(link('https://ambar.example@evil.example/x')).toBeNull();
+    expect(link('https://ambar.example:443@evil.example/x')).toBeNull();
+    expect(link('https://a.example/x@y')).toBe('https://a.example/x@y');
     expect(notes('evil.example \u0000')).toEqual([null]);
     expect(notes(`evil.example ${'z'.repeat(1_000)}`)[0]).toHaveLength(MAX_INDICATOR_NOTE);
   });

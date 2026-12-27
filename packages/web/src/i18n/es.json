@@ -3443,6 +3443,7 @@
       "same": "La lista ya tiene todo esto.",
       "plan": "Nuevos: {{added}}. Salen: {{removed}}.",
       "left": "Algunas líneas no se pueden usar y quedan fuera:",
+      "undated": "Algunas líneas entran sin su fecha:",
       "lines_one": "{{value}} línea:",
       "lines_other": "{{value}} líneas:",
       "example": "Línea {{line}}:"
@@ -3454,7 +3455,8 @@
       "one-word": "un nombre de una sola palabra. Los de internet llevan un punto.",
       "empty-file": "el hash que tiene todo archivo vacío.",
       "unknown": "no es una dirección, un nombre ni un hash.",
-      "expired": "su fecha ya pasó."
+      "expired": "su fecha ya pasó.",
+      "bad-date": "su fecha no está escrita como 2026-12-31, así que no se sabe cuándo vence. Cuenta hasta que venza la lista o la quites."
     },
     "inside": {
       "title": "Lo que tiene",
