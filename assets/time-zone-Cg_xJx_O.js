@@ -1,0 +1,1 @@
+var e=()=>new Intl.DateTimeFormat().resolvedOptions().timeZone,t=e=>[...new Set([...Intl.supportedValuesOf(`timeZone`),`UTC`,e])].toSorted();export{t as n,e as t};

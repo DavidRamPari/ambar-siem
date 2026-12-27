@@ -1,0 +1,1 @@
+import{M as e}from"./client-BqT2E7d2.js";import{Yt as t}from"./vendor-Dve6jsGz.js";function n(){let{t:n}=t();return t=>{let r=e(t);return r===void 0?t:n(`refusals.${r.key}`,{detail:r.detail})}}export{n as t};
