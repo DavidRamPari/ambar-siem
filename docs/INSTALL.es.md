@@ -88,7 +88,7 @@ sudo ./deploy/ambar install --host siem.empresa.lan \
 
 El certificado va con los intermedios detrás, en PEM, y la llave sin contraseña. `--authority-file` es quien lo firmó, y solo hace falta cuando tus servidores Linux y Windows no lo conocen.
 
-Cuando se renueve, pon los nuevos en `deploy/certificate/certificate.pem` y `deploy/certificate/key.pem`, y ejecuta `sudo ./deploy/ambar apply`.
+Cuando se renueve, pon los nuevos en `deploy/certificate/certificate.pem` y `deploy/certificate/key.pem`, y ejecuta `sudo ./deploy/ambar apply`. La página **Estado** lo dice unas tres semanas antes de que venza, y también una alerta: desde ese día ningún host envía.
 
 ## El primer día
 
@@ -153,12 +153,12 @@ sudo ./deploy/ambar accounts second-factor-off ana.torres
 Cada noche, a las 03:00, Ámbar toma una copia de todo lo que tiene su base de datos, de sus ajustes y de sus certificados: los eventos, las alertas, los casos, las cuentas, las reglas. Después la trae de vuelta a una base de datos aparte, que luego se borra, y cuenta cada tabla. Una copia que nadie ha traído de vuelta es solo una esperanza.
 
 - **Ocupa poco.** Un día de eventos se escribe una vez, y las copias lo comparten. Así, una noche cuesta un día de eventos y uno o dos minutos, tenga lo que tenga el historial, y todas las copias juntas ocupan la décima parte de la base.
-- **Cada noche trae de vuelta** todo menos los eventos, los días de eventos que son nuevos y uno de los otros, distinto cada noche. El resto de los archivos se compara con su SHA-256.
+- **Cada noche trae de vuelta** todo menos los eventos, los días de eventos que son nuevos y uno de los otros, distinto cada noche. El resto de los archivos se compara con su SHA-256. Lo hace en el disco de la base de datos, y solo con lo que cabe: después de una versión que escribe otra vez todos los días, algunos esperan a las noches siguientes.
 - **Dice cómo le fue.** La página **Estado** tiene la última buena. Cuando una no es buena, o no hay ninguna desde hace día y medio, dice por qué, y una hora después sale una alerta, que va a donde van las demás.
 - **Se quedan 14 días,** una de cada día. La última buena no se va nunca.
 - **El archivo va aparte.** Con `EVENT_ARCHIVE_DIR`, los días de eventos que salieron de la base de datos están en esa carpeta y no en las copias. Cópiala también: una base de datos que vuelve sin ella no deja salir ningún otro día hasta que esté.
 
-**Ponlas en otro lugar.** La carpeta que viene sola, `/var/backups/ambar`, es de la misma máquina, y con un disco que se rompe se van las dos. `BACKUP_DIR` puede ser otro disco o una carpeta de la red que esta máquina tenga montada. Cuando no está montada, la copia lo dice, en vez de escribir en la carpeta vacía que queda. Para llevarlas más lejos, copia esa carpeta con lo que usas para lo demás: sus archivos no cambian una vez escritos.
+**Ponlas en otro lugar.** La carpeta que viene sola, `/var/backups/ambar`, es de la misma máquina, y con un disco que se rompe se van las dos. `BACKUP_DIR` puede ser otro disco o una carpeta de la red que esta máquina tenga montada. Cuando no está montada, la copia lo dice, en vez de escribir en la carpeta vacía que queda. Si ese disco se rompió y pusiste otro, escribe en `BACKUP_DIR` una carpeta con otro nombre y las copias empiezan de nuevo ahí. Para llevarlas más lejos, copia esa carpeta con lo que usas para lo demás: sus archivos no cambian una vez escritos.
 
 **Tienen todos los secretos.** Quien puede leer la carpeta tiene los eventos, los hashes de las contraseñas y las llaves de lo que está cifrado. Quien puede escribir en ella elige qué se trae de vuelta. Déjasela a `root`, y cifra lo que salga de tu red.
 
@@ -176,7 +176,7 @@ sudo ./deploy/ambar restore /mnt/nas/ambar
 
 Si había un archivo de eventos, pon antes su carpeta en su sitio. La lista de países tampoco está en las copias, y hay que [traerla otra vez](SECURITY.md#the-inventory-and-the-countries) (en inglés). Todo lo demás queda como estaba esa noche: las mismas cuentas, los mismos ajustes y la misma autoridad, así que las máquinas que envían logs no se enteran, si el nombre de antes lleva a la máquina nueva. Desde entonces las copias van a esa carpeta. Lo que alguien revocó o desactivó después de esa noche vuelve a funcionar, así que mira **Cuentas** y **Seguridad** cuando esté de vuelta.
 
-En la máquina donde está Ámbar, `sudo ./deploy/ambar restore` pone la última copia en el lugar de todo lo que hay ahora, y pregunta antes. `--copy 20261224T080000Z` trae otra, por el nombre de su carpeta en `copies/`.
+En la máquina donde está Ámbar, `sudo ./deploy/ambar restore` pone la última copia en el lugar de todo lo que hay ahora, y pregunta antes. `--copy 20261224T080000Z` trae otra, por el nombre de su carpeta en `copies/`. Los ajustes que había quedan en `deploy/.env.before-restore`.
 
 Cada diez millones de eventos tardan unos minutos. Sin Ámbar, los archivos son de `pg_dump`, y los puede leer el `pg_restore` de PostgreSQL 16.
 

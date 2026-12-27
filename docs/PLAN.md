@@ -65,6 +65,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S55 | When an alert counts, and what a page shows | S27, S28, S33 | done (PR #98) |
 | S56 | Who is still signed in, and what leaves | S32, S34, S36, S37 | done (PR #99) |
 | S57 | What a rule says, as its author wrote it | S25, S30, S31 | done (PR #100) |
+| S58 | What stops without a word | S45, S46 | done (PR #101) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1604,3 +1605,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S57.** A chain whose outer correlation groups by a field that the inner one does not have, and compiling only the rule that changed.
+
+## S58 — What stops without a word
+
+**Depends on.** S43, S45 and S46, whose review left this for later ([decisions/operations-review.md](decisions/operations-review.md#left-open), [decisions/S58.md](decisions/S58.md)).
+
+**Owns.** `packages/server/src/health/rounds.ts` and `certificate.ts`, `monitors/own-signs.ts`, `db/migrate.ts`; `deploy/backup.sh` and `deploy/ambar`; and `docs/decisions/S58.md`.
+
+**Goal.** What an installation needs to go on, its copies, its certificate and the work that it does by itself, does not stop without somebody being told.
+
+**Build.**
+
+1. The trial of a copy in the room that there is, and the days that did not fit, the nights after.
+2. The certificate that is about to end, in Health, in the metrics and as an alert.
+3. The work of the server that has not ended a round for five minutes.
+4. An alert for a connector that cannot read.
+5. A version that does not start on the database of a newer one, in production.
+6. How to begin the copies in another disk, the settings of before the first `restore`, and `check` when the last copy is not good.
+
+**Acceptance.**
+
+- With little room in the disk, no copy is said to be bad for that alone, and every day of events comes back in the nights after.
+- Of a certificate that nobody renewed there is an alert before it ends.
+- With a lock that nobody lets go of, the page says which work stopped.
+- No gate drops.
+
+**Not in S58.** Fewer capabilities for the image of PostgreSQL, the images named by their sum, and the memory in the long run.
