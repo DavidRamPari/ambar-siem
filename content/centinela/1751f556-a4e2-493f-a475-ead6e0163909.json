@@ -35,9 +35,9 @@
         "Una prueba de penetración o auditoría de credenciales autorizada."
       ],
       "response_steps": [
-        "Si el dueño no confirma el acceso, termine las sesiones SSH activas del usuario y deshabilite o bloquee la cuenta.",
+        "Si el dueño no confirma el acceso, anote los procesos y las conexiones de la sesión (con ps y ss), y después termine las sesiones SSH activas del usuario y deshabilite o bloquee la cuenta.",
         "Bloquee la source.ip en el firewall o con fail2ban, salvo que sea una salida interna compartida.",
-        "Si encuentra actividad posterior al acceso, aísle el host y preserve sus logs y datos volátiles antes de cambiar algo.",
+        "Si encuentra actividad posterior al acceso, capture la memoria si es posible, aísle el host y preserve sus logs antes de cambiar algo.",
         "Restablezca las credenciales, elimine entradas no autorizadas de authorized_keys, usuarios, tareas cron o servicios, y revise si la misma contraseña se usa en otros sistemas.",
         "Endurezca SSH: desactive la autenticación por contraseña, exija llaves o MFA, limite las redes de origen y agregue limitación de intentos."
       ],
@@ -64,9 +64,9 @@
         "Authorized penetration test or credential audit."
       ],
       "response_steps": [
-        "If the owner does not confirm the login, kill the user's active SSH sessions and disable or lock the account.",
+        "If the owner does not confirm the login, write down the processes and connections of the session (with ps and ss), then kill the user's active SSH sessions and disable or lock the account.",
         "Block the source.ip at the firewall or with fail2ban, unless it is a shared internal egress.",
-        "If you find post-login activity, isolate the host and preserve its logs and volatile data before you change anything.",
+        "If you find post-login activity, capture memory if possible, isolate the host and preserve its logs before you change anything.",
         "Reset the credentials, remove any unauthorized authorized_keys entries, users, cron jobs or services, and check the same password on other systems.",
         "Harden SSH: turn off password authentication, require keys or MFA, limit source networks and add rate limiting."
       ],

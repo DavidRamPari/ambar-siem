@@ -29,7 +29,7 @@
         "Una lista vieja, con direcciones que cambiaron de dueño."
       ],
       "response_steps": [
-        "Si nadie lo reconoce, cierre la sesión y bloquee la cuenta y la dirección.",
+        "Si nadie lo reconoce, anote qué procesos y conexiones tiene la sesión, ciérrela y bloquee la cuenta y la dirección.",
         "Cambie la contraseña y quite las llaves que el dueño no reconozca.",
         "Busque lo que la sesión dejó: tareas programadas, servicios, cuentas o reglas de buzón.",
         "Busque la misma cuenta y la misma dirección en los demás equipos.",
@@ -53,7 +53,7 @@
         "An old list, with addresses that changed hands."
       ],
       "response_steps": [
-        "If nobody recognizes it, end the session and block the account and the address.",
+        "If nobody recognizes it, write down which processes and connections the session has, end it, and block the account and the address.",
         "Change the password and remove the keys that the owner does not recognize.",
         "Look for what the session left: scheduled tasks, services, accounts or inbox rules.",
         "Look for the same account and the same address in the other machines.",

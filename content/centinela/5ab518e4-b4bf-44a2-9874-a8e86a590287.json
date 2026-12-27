@@ -23,7 +23,7 @@
         "Busque un ssh_login con event.outcome = success desde la misma source.ip o para el mismo user.name después de los fallos.",
         "Verifique si user.name existe en el host; los intentos contra usuarios inválidos o genéricos (root, admin, test) sugieren escaneo automatizado.",
         "Determine si source.ip es interna, de una VPN corporativa o de Internet, y consulte su reputación y alertas previas.",
-        "Revise las alertas de correlación de fuerza bruta o spraying para la misma entidad en Centinela.",
+        "Revise las alertas de correlación de fuerza bruta o spraying para la misma entidad en Ámbar.",
         "Si el origen es interno, identifique el equipo y al responsable, y confirme si hay tareas automatizadas que usen esa cuenta."
       ],
       "false_positives": [
@@ -51,7 +51,7 @@
         "Look for an ssh_login with event.outcome = success from the same source.ip, or for the same user.name, after the failures.",
         "Check whether user.name exists on the host. Attempts on invalid or generic users (root, admin, test) suggest automated scanning.",
         "Classify source.ip as internal, corporate VPN or Internet, and check its reputation and any earlier alerts for it.",
-        "Review Centinela brute-force or spraying correlation alerts for the same entity.",
+        "Review Ámbar brute-force or spraying correlation alerts for the same entity.",
         "If the source is internal, find the machine and its owner, and confirm whether any automated job uses the account."
       ],
       "false_positives": [
