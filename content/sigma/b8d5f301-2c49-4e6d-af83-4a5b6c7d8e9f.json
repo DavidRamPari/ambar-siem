@@ -23,7 +23,7 @@
         "Cuente los POST a rest_route=/batch/v1 desde la misma IP: varias solicitudes seguidas sugieren las fases de sondeo, inyección SQL y creación de admin.",
         "Revise las solicitudes de la misma IP en +/- 15 minutos: wp-login.php, wp-admin, carga de plugins o temas, theme-editor o acceso a archivos PHP nuevos en wp-content.",
         "Si el WAF o el servidor guarda el cuerpo de la solicitud, busque payloads de SQL o llamadas para crear usuarios dentro del lote.",
-        "Confirme la versión de WordPress del sitio; las versiones anteriores a 7.0.2 deben considerarse vulnerables según el aviso de referencia.",
+        "Confirme la versión de WordPress del sitio y compárela con la versión corregida de su rama según el aviso de referencia (7.0.2, 6.9.5 o 6.8.6).",
         "En la base de datos de WordPress, busque usuarios administradores creados recientemente y compare las fechas con la alerta.",
         "Busque alertas previas para el mismo host o la misma IP de origen, como escaneos web o detecciones de webshell."
       ],
@@ -49,7 +49,7 @@
         "Count POSTs to rest_route=/batch/v1 from the same IP; a burst suggests the probe, SQL injection and admin-creation phases.",
         "Review requests from the same IP within +/- 15 minutes: wp-login.php, wp-admin, plugin or theme uploads, theme-editor, or new PHP files under wp-content.",
         "If the WAF or server logs request bodies, look for SQL payloads or user-creation calls inside the batch.",
-        "Confirm the site's WordPress version; versions before 7.0.2 should be treated as vulnerable per the referenced release notes.",
+        "Confirm the site's WordPress version and compare it with the fixed release for its branch in the referenced announcement (7.0.2, 6.9.5 or 6.8.6).",
         "Query the WordPress database for recently created administrator accounts and compare creation times with the alert.",
         "Look for earlier alerts on the same host or source IP, such as web scanning or webshell detections."
       ],

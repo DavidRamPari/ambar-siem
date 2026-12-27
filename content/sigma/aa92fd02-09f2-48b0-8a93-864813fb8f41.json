@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Valide la actividad con el dueño de la cuenta y del equipo; trate el evento como incidente si no hay una justificación documentada.",
-        "Aísle el host de origen y deshabilite o restablezca la cuenta usada; si NTDS estuvo involucrado, active el procedimiento de compromiso de dominio.",
-        "Preserve log.zip, los volcados de memoria y los registros antes de eliminar artefactos.",
+        "Capture la memoria del host de origen si es posible, aíslelo y deshabilite o restablezca la cuenta usada; si NTDS estuvo involucrado, active el procedimiento de compromiso de dominio.",
+        "Preserve log.zip y los registros antes de eliminar artefactos.",
         "Si se confirma la exfiltración de NTDS, restablezca dos veces la contraseña de krbtgt y las cuentas privilegiadas, y busque mecanismos de persistencia."
       ],
       "severity_rationale": "Es nivel high porque el patrón es muy específico de una herramienta de ransomware y apunta al robo de credenciales de todo el dominio, con muy poco ruido legítimo esperado."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Verify the activity with the account and host owners; treat it as an incident unless there is a documented justification.",
-        "Isolate the source host and disable or reset the account used; if NTDS was involved, start the domain compromise procedure.",
-        "Preserve log.zip, memory and logs before removing any artifacts.",
+        "Capture the source host's memory if possible, isolate it and disable or reset the account used; if NTDS was involved, start the domain compromise procedure.",
+        "Preserve log.zip and the logs before removing any artifacts.",
         "If NTDS exfiltration is confirmed, reset krbtgt twice and all privileged accounts, then hunt for persistence."
       ],
       "severity_rationale": "High fits because the pattern is specific to a ransomware playbook and targets domain-wide credential theft, with very little expected legitimate noise."

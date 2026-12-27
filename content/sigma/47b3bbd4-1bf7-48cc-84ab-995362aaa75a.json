@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Confirmar con el usuario y su responsable si la actividad fue legítima; si no hay justificación, tratarla como incidente.",
-        "Contener: terminar la sesión y el shell, bloquear temporalmente la cuenta y aislar el host si hubo acciones como root.",
+        "Contener: preservar la evidencia (árbol de procesos, historial de shell) y después terminar la sesión y el shell, bloquear temporalmente la cuenta y aislar el host si hubo acciones como root.",
         "Erradicar: quitar git de las reglas de sudo o de los entornos restringidos y revertir cambios hechos desde el shell (usuarios, claves SSH, cron).",
         "Recuperar: rotar las credenciales expuestas, verificar la integridad del sistema y vigilar la reincidencia en la cuenta y el host."
       ],
@@ -55,7 +55,7 @@
       ],
       "response_steps": [
         "Ask the user and their manager whether the activity was legitimate. If nobody can justify it, treat it as an incident.",
-        "Contain: end the session and the shell, temporarily lock the account, and isolate the host if anything ran as root.",
+        "Contain: preserve evidence (process tree, shell history), then end the session and the shell, temporarily lock the account, and isolate the host if anything ran as root.",
         "Eradicate: remove git from sudo rules and restricted environments, and revert changes made from the shell (users, SSH keys, cron jobs).",
         "Recover: rotate any exposed credentials, check system integrity, and watch the account and host for a repeat."
       ],

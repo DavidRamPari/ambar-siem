@@ -14,8 +14,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se ejecutó PingCastle, una herramienta de evaluación de seguridad de Active Directory, lanzada por un script o un archivo de acceso directo, a menudo desde una ruta poco común como Temp, AppData o C:\\Users\\Public. Esto puede indicar reconocimiento automatizado del dominio por parte de un atacante.",
-      "what_it_detects": "Eventos de creación de procesos en los que PingCastle aparece en Image, OriginalFileName o Product, o en CommandLine con argumentos como --scanner, --no-enum-limit, --healthcheck --level Full o --healthcheck --server. Además, ParentCommandLine debe hacer referencia a un archivo .ps1, .bat, .cmd, .vbs, .js, .hta, .lnk o similar. Por cómo está escrita la condición, la ruta sospechosa refuerza la alerta, pero no es obligatoria.",
+      "summary": "Se ejecutó PingCastle, una herramienta de evaluación de seguridad de Active Directory, lanzada por un script o un archivo de acceso directo ubicado en una ruta poco común como Temp, AppData o C:\\Users\\Public. Esto puede indicar reconocimiento automatizado del dominio por parte de un atacante.",
+      "what_it_detects": "Eventos de creación de procesos en los que PingCastle aparece en Image, OriginalFileName o Product, o en CommandLine con argumentos como --scanner, --no-enum-limit, --healthcheck --level Full o --healthcheck --server. Además, ParentCommandLine debe hacer referencia a un archivo .ps1, .bat, .cmd, .vbs, .js, .hta, .lnk o similar, y a una ruta sospechosa como Temp, AppData, C:\\Users\\Public o PerfLogs.",
       "why_it_matters": "PingCastle enumera el dominio y busca debilidades como LAPS ausente, Spooler expuesto, Zerologon o permisos ACL débiles. Si lo ejecuta un atacante mediante un script, le sirve para planear la escalada de privilegios y el movimiento lateral (reconocimiento, ATT&CK T1595).",
       "triage_steps": [
         "Revise ParentCommandLine: identifique el script o el archivo .lnk, su ruta y quién lo creó. Si es posible, obtenga el hash del script y su contenido.",
@@ -27,7 +27,7 @@
         "Busque alertas anteriores del mismo usuario y del mismo host, sobre todo herramientas RMM, volcado de credenciales u otras herramientas de enumeración de AD."
       ],
       "false_positives": [
-        "Evaluaciones de seguridad de AD programadas por administradores, que lanzan PingCastle con scripts .ps1 o .bat desde carpetas de trabajo o Temp.",
+        "Evaluaciones de seguridad de AD programadas por administradores, que lanzan PingCastle con scripts .ps1 o .bat guardados en Temp o en AppData.",
         "Tableros de cumplimiento que ejecutan PingCastle con un script de PowerShell para generar informes.",
         "Pruebas de penetración o ejercicios de red team autorizados."
       ],
@@ -37,11 +37,11 @@
         "Busque en todo el entorno el mismo hash, el mismo script padre y otros accesos de la cuenta. Elimine los artefactos solo después de preservar la evidencia.",
         "Corrija las debilidades que pudo haber identificado el informe y vigile si hay intentos de explotación posteriores."
       ],
-      "severity_rationale": "El nivel alto se justifica porque una herramienta de enumeración de AD lanzada por un script, a menudo desde rutas temporales o de usuario, rara vez corresponde a un uso administrativo normal y suele anteceder a la toma del dominio."
+      "severity_rationale": "El nivel alto se justifica porque una herramienta de enumeración de AD lanzada por un script desde rutas temporales o de usuario rara vez corresponde a un uso administrativo normal y suele anteceder a la toma del dominio."
     },
     "en": {
-      "summary": "PingCastle, an Active Directory security assessment tool, was launched by a script or shortcut, often from an unusual path such as Temp, AppData or C:\\Users\\Public. This may be an attacker running automated domain reconnaissance.",
-      "what_it_detects": "Process creation events where PingCastle shows up in Image, OriginalFileName or Product, or where CommandLine has arguments such as --scanner, --no-enum-limit, --healthcheck --level Full or --healthcheck --server. ParentCommandLine must also reference a .ps1, .bat, .cmd, .vbs, .js, .hta, .lnk or similar file. Because of how the condition is written, a suspicious path makes the alert stronger but is not required.",
+      "summary": "PingCastle, an Active Directory security assessment tool, was launched by a script or shortcut in an unusual path such as Temp, AppData or C:\\Users\\Public. This may be an attacker running automated domain reconnaissance.",
+      "what_it_detects": "Process creation events where PingCastle shows up in Image, OriginalFileName or Product, or where CommandLine has arguments such as --scanner, --no-enum-limit, --healthcheck --level Full or --healthcheck --server. ParentCommandLine must also reference a .ps1, .bat, .cmd, .vbs, .js, .hta, .lnk or similar file, and a suspicious path such as Temp, AppData, C:\\Users\\Public or PerfLogs.",
       "why_it_matters": "PingCastle enumerates the domain and finds weaknesses such as missing LAPS, an exposed Spooler service, Zerologon or weak ACLs. An attacker who runs it from a script can use the results to plan privilege escalation and lateral movement (reconnaissance, ATT&CK T1595).",
       "triage_steps": [
         "Review ParentCommandLine: identify the script or .lnk file, its path and who created it. Get its hash and content if you can.",
@@ -53,7 +53,7 @@
         "Look for earlier alerts on the same user and host, especially RMM tools, credential dumping or other AD enumeration tools."
       ],
       "false_positives": [
-        "Scheduled AD security assessments where administrators launch PingCastle from .ps1 or .bat scripts in working folders or Temp.",
+        "Scheduled AD security assessments where administrators launch PingCastle from .ps1 or .bat scripts kept in Temp or AppData.",
         "Compliance dashboards that run PingCastle from a PowerShell script to build reports.",
         "Authorized penetration tests or red team exercises."
       ],
@@ -63,7 +63,7 @@
         "Hunt across the environment for the same hash, the same parent script and other activity by the account. Remove artifacts only after you have preserved the evidence.",
         "Fix the weaknesses the report may have revealed and watch for exploitation attempts that follow."
       ],
-      "severity_rationale": "The level is high because an AD enumeration tool launched from a script, often in temporary or user paths, is rarely normal admin use and often comes before a domain compromise."
+      "severity_rationale": "The level is high because an AD enumeration tool launched from a script in temporary or user paths is rarely normal admin use and often comes before a domain compromise."
     }
   },
   "fixtures": {

@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme que la actividad es maliciosa (proceso, reputación del destino, patrón de tráfico) antes de actuar. Documente los casos benignos y ajústelos con una exclusión acotada.",
-        "Si se confirma, aísle el host mediante el EDR y bloquee el dominio y la IP de destino en el proxy y el firewall.",
-        "Recolecte el binario, la memoria y los artefactos de persistencia. Determine el alcance buscando otros hosts con el mismo user agent, destino o hash.",
+        "Si se confirma, capture la memoria si es posible, aísle el host mediante el EDR y bloquee el dominio y la IP de destino en el proxy y el firewall.",
+        "Recolecte el resto de la evidencia: el binario y los artefactos de persistencia. Determine el alcance buscando otros hosts con el mismo user agent, destino o hash.",
         "Ante stealers o RATs, restablezca las credenciales y revoque las sesiones de los usuarios del host. Reinstale o remedie el equipo y monitoree si reaparece el beaconing."
       ],
       "severity_rationale": "El nivel alto se justifica porque estos user agents están asociados a familias de malware concretas y a tráfico de C2. Aun así, algunas entradas son genéricas y requieren baselining."
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness using the process, destination reputation and traffic pattern before acting. Document benign cases and tune them with a narrow exclusion.",
-        "If confirmed, isolate the host through EDR and block the destination domain and IP at the proxy and firewall.",
-        "Collect the binary, memory and persistence artifacts. Scope other hosts with the same user agent, destination or hash.",
+        "If confirmed, capture memory if possible, then isolate the host through EDR and block the destination domain and IP at the proxy and firewall.",
+        "Collect the rest of the evidence: the binary and persistence artifacts. Scope other hosts with the same user agent, destination or hash.",
         "For stealers or RATs, reset credentials and revoke sessions for users of the host. Reimage the host or remediate it, then monitor for renewed beaconing."
       ],
       "severity_rationale": "High fits because these user agents are tied to specific malware families and C2 traffic. Some entries are generic, so baselining is still needed."

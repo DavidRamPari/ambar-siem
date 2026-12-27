@@ -15,12 +15,12 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un servidor web registró una solicitud exitosa (HTTP 200) a Apache Solr con patrones de explotación de CVE-2021-27905: lectura de archivos vía debug/dump o SSRF vía replicación con masterUrl.",
-      "what_it_detects": "Solicitudes con sc-status 200 cuyo cs-uri-query contiene '/solr/', '/debug/dump?' y 'param=ContentStream', o solicitudes GET a '/solr/' con 'command=fetchindex' y 'masterUrl='. Afecta Apache Solr 8.8.1 y anteriores.",
-      "why_it_matters": "CVE-2021-27905 permite que el ReplicationHandler haga peticiones a un masterUrl arbitrario (SSRF) y, junto con ContentStream, leer archivos o recursos internos. Corresponde a ATT&CK T1190, explotación de una aplicación expuesta a Internet.",
+      "summary": "Un servidor web registró una solicitud exitosa (HTTP 200) a Apache Solr con patrones que la regla asocia a CVE-2021-27905: lectura de archivos vía debug/dump o SSRF vía replicación con masterUrl.",
+      "what_it_detects": "Solicitudes con sc-status 200 cuyo cs-uri-query contiene '/solr/', '/debug/dump?' y 'param=ContentStream', o solicitudes GET a '/solr/' con 'command=fetchindex' y 'masterUrl=', también con sc-status 200. Afecta Apache Solr 8.8.1 y anteriores.",
+      "why_it_matters": "CVE-2021-27905 es un SSRF en el ReplicationHandler de Solr: el servidor hace peticiones a un masterUrl arbitrario. La lectura de archivos con debug/dump y ContentStream es un fallo distinto que se publicó junto a este. Corresponde a ATT&CK T1190, explotación de una aplicación expuesta a Internet.",
       "triage_steps": [
         "Revise el cs-uri-query completo: identifique el core, el valor de masterUrl o de stream.url/stream.file y si apunta a archivos locales, IP internas o dominios externos.",
-        "Confirme la versión de Solr del host destino; si es 8.8.2 o posterior, el riesgo de éxito baja considerablemente.",
+        "Confirme la versión de Solr del host destino; la 8.8.2 o posterior corrige el SSRF de masterUrl.",
         "Valide la IP de origen: reputación, si pertenece a un escáner autorizado y otras solicitudes suyas en +/- 15 minutos.",
         "Revise el tamaño de respuesta (sc-bytes) y el cs-user-agent; respuestas grandes con 200 sugieren contenido devuelto realmente.",
         "Busque conexiones salientes del servidor Solr hacia el host indicado en masterUrl en firewall, proxy o NetFlow.",
@@ -41,12 +41,12 @@
       "severity_rationale": "Es medium porque un 200 indica que la solicitud fue procesada, pero los escáneres y la replicación legítima generan los mismos patrones y el impacto depende de la versión y la exposición."
     },
     "en": {
-      "summary": "A web server logged a successful (HTTP 200) Apache Solr request matching CVE-2021-27905 exploitation patterns: file read via debug/dump or SSRF via replication with masterUrl.",
-      "what_it_detects": "Requests with sc-status 200 whose cs-uri-query contains '/solr/', '/debug/dump?' and 'param=ContentStream', or GET requests to '/solr/' with 'command=fetchindex' and 'masterUrl='. Affects Apache Solr 8.8.1 and earlier.",
-      "why_it_matters": "CVE-2021-27905 lets the ReplicationHandler fetch from an arbitrary masterUrl (SSRF) and, combined with ContentStream, read local files or internal resources. This maps to ATT&CK T1190, exploiting a public-facing application.",
+      "summary": "A web server logged a successful (HTTP 200) Apache Solr request matching patterns that the rule ties to CVE-2021-27905: file read via debug/dump or SSRF via replication with masterUrl.",
+      "what_it_detects": "Requests with sc-status 200 whose cs-uri-query contains '/solr/', '/debug/dump?' and 'param=ContentStream', or GET requests to '/solr/' with 'command=fetchindex' and 'masterUrl=', also returning 200. Affects Apache Solr 8.8.1 and earlier.",
+      "why_it_matters": "CVE-2021-27905 is an SSRF in Solr's ReplicationHandler: the server fetches from an arbitrary masterUrl. The file read through debug/dump and ContentStream is a separate flaw that was disclosed alongside it. This maps to ATT&CK T1190, exploiting a public-facing application.",
       "triage_steps": [
         "Read the full cs-uri-query: note the core, the masterUrl or stream.url/stream.file value, and whether it targets local files, internal IPs or external domains.",
-        "Confirm the Solr version on the target host; 8.8.2 or later greatly lowers the chance of success.",
+        "Confirm the Solr version on the target host; 8.8.2 or later fixes the masterUrl SSRF.",
         "Check the source IP: reputation, whether it is an authorized scanner, and its other requests within +/- 15 minutes.",
         "Review response size (sc-bytes) and cs-user-agent; large 200 responses suggest content was actually returned.",
         "Look for outbound connections from the Solr server to the masterUrl host in firewall, proxy or NetFlow logs.",

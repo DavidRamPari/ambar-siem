@@ -35,9 +35,9 @@
       ],
       "response_steps": [
         "Valide la legitimidad con el usuario y el responsable del sistema antes de actuar.",
-        "Si es malicioso, aísle el host, cierre la sesión RDP y deshabilite o restablezca las credenciales comprometidas.",
+        "Si es malicioso, capture la memoria y los procesos de la sesión si es posible, aísle el host, cierre la sesión RDP y deshabilite o restablezca las credenciales comprometidas.",
         "Bloquee la IP de origen y restrinja RDP expuesto a Internet; exija MFA o acceso mediante VPN o gateway.",
-        "Recolecte evidencia como memoria, logs y artefactos, y elimine la persistencia o las herramientas identificadas.",
+        "Recolecte el resto de la evidencia, como logs y artefactos, y elimine la persistencia o las herramientas identificadas.",
         "Busque en el entorno la misma cadena de procesos y los mismos indicadores, y restaure el sistema desde un estado confiable si fue alterado."
       ],
       "severity_rationale": "El nivel medio es adecuado porque ambas cadenas pueden ser legítimas, aunque son poco comunes y coinciden con una técnica de acceso inicial reportada para FIN7."
@@ -62,9 +62,9 @@
       ],
       "response_steps": [
         "Check with the user and the system owner that the activity is legitimate before you act.",
-        "If it is malicious, isolate the host, end the RDP session, and disable or reset the compromised credentials.",
+        "If it is malicious, capture memory and the session's processes if possible, then isolate the host, end the RDP session, and disable or reset the compromised credentials.",
         "Block the source IP and restrict Internet-exposed RDP. Require MFA or access through a VPN or gateway.",
-        "Collect evidence such as memory, logs and artifacts, then remove any persistence or tools you find.",
+        "Collect the rest of the evidence, such as logs and artifacts, then remove any persistence or tools you find.",
         "Search the environment for the same process chain and indicators. Restore the system from a trusted state if it was changed."
       ],
       "severity_rationale": "Medium fits because both chains can be legitimate, but they are uncommon and match an initial access technique reported for FIN7."

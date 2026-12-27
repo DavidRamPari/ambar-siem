@@ -33,8 +33,8 @@
         "La primera solicitud después de reciclar el pool de aplicaciones o de limpiar Temporary ASP.NET Files, cuando las páginas legítimas se vuelven a compilar."
       ],
       "response_steps": [
-        "Si aparece un ASPX desconocido o tráfico sospechoso, tratarlo como incidente confirmado. Aislar el servidor o bloquear el acceso HTTP/HTTPS desde Internet.",
-        "Preservar la evidencia antes de eliminar nada: archivos ASPX, DLL compiladas, logs de IIS, logs de MOVEit y, si es posible, una imagen de memoria.",
+        "Si aparece un ASPX desconocido o tráfico sospechoso, tratarlo como incidente confirmado. Capturar la memoria si es posible y aislar el servidor o bloquear el acceso HTTP/HTTPS desde Internet.",
+        "Preservar el resto de la evidencia antes de eliminar nada: archivos ASPX, DLL compiladas, logs de IIS y logs de MOVEit.",
         "Eliminar los archivos maliciosos y las cuentas no autorizadas solo después de preservar la evidencia. Aplicar los parches del fabricante para CVE-2023-34362.",
         "Rotar las credenciales y claves almacenadas en MOVEit o usadas por él. Evaluar qué datos quedaron expuestos y avisar a sus responsables.",
         "Restablecer el servicio solo después de verificar la integridad de los archivos y activar el monitoreo de nuevos ASPX y de procesos hijos de w3wp.exe."
@@ -60,8 +60,8 @@
         "The first request after an application pool recycle or a Temporary ASP.NET Files cleanup, when legitimate pages get compiled again."
       ],
       "response_steps": [
-        "If you find an unknown ASPX file or suspicious traffic, treat it as a confirmed incident. Isolate the server or block HTTP/HTTPS access from the internet.",
-        "Preserve evidence before you remove anything: the ASPX files, the compiled DLLs, IIS logs, MOVEit logs and a memory image if you can.",
+        "If you find an unknown ASPX file or suspicious traffic, treat it as a confirmed incident. Capture memory if possible, then isolate the server or block HTTP/HTTPS access from the internet.",
+        "Preserve the rest of the evidence before you remove anything: the ASPX files, the compiled DLLs, IIS logs and MOVEit logs.",
         "Remove malicious files and unauthorized accounts only after preserving evidence. Apply the vendor's patches for CVE-2023-34362.",
         "Rotate the credentials and keys stored on or used by MOVEit. Assess what data was exposed and notify the data owners.",
         "Restore the service only after you check file integrity and enable monitoring for new ASPX files and w3wp.exe child processes."

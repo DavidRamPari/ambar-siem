@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó desde cmd.exe un binario llamado zero.exe o cool.exe con argumentos típicos del PoC público de ZeroLogon (CVE-2020-1472): una cuenta Administrator, la opción -c y un comando posterior con taskkill o powershell.",
-      "what_it_detects": "Eventos de creación de procesos en Windows donde ParentImage termina en \\cmd.exe, Image termina en \\zero.exe o \\cool.exe y CommandLine contiene 'Administrator' y '-c', además de 'taskkill /f /im' o 'powershell'.",
+      "what_it_detects": "Eventos de creación de procesos en Windows donde ParentImage termina en \\cmd.exe, Image termina en \\zero.exe o \\cool.exe y CommandLine contiene 'Administrator' y '-c', además de 'taskkill', '/f' y '/im', o 'powershell'.",
       "why_it_matters": "ZeroLogon abusa del protocolo Netlogon (MS-NRPC) para tomar el control de la cuenta de equipo de un controlador de dominio. Si tiene éxito, permite comprometer el dominio y moverse lateralmente (T1210, explotación de servicios remotos).",
       "triage_steps": [
         "Revise CommandLine: identifique la IP o el nombre del controlador de dominio objetivo, la cuenta y el comando que sigue a -c.",
@@ -28,7 +28,7 @@
         "Verifique si el controlador de dominio presenta fallas de replicación o de autenticación que indiquen un cambio de la contraseña de su cuenta de equipo."
       ],
       "false_positives": [
-        "Las falsas alarmas se desconocen según la regla; podría tratarse de un ejercicio autorizado de red team o de pruebas de penetración con el PoC.",
+        "La regla no documenta falsos positivos conocidos; podría tratarse de un ejercicio autorizado de red team o de pruebas de penetración con el PoC.",
         "Hay validaciones de parches en laboratorio en las que se ejecuta el PoC contra controladores de prueba."
       ],
       "response_steps": [
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A binary named zero.exe or cool.exe ran from cmd.exe with the argument pattern of the public ZeroLogon (CVE-2020-1472) PoC: an Administrator account, the -c option and a follow-up taskkill or powershell command.",
-      "what_it_detects": "Windows process creation where ParentImage ends with \\cmd.exe, Image ends with \\zero.exe or \\cool.exe, and CommandLine contains 'Administrator' and '-c', plus either 'taskkill /f /im' or 'powershell'.",
+      "what_it_detects": "Windows process creation where ParentImage ends with \\cmd.exe, Image ends with \\zero.exe or \\cool.exe, and CommandLine contains 'Administrator' and '-c', plus either 'taskkill', '/f' and '/im', or 'powershell'.",
       "why_it_matters": "ZeroLogon abuses the Netlogon protocol (MS-NRPC) to take over a domain controller's machine account. Success can lead to full domain compromise and lateral movement (T1210, exploitation of remote services).",
       "triage_steps": [
         "Read CommandLine: note the target domain controller IP or name, the account and the command after -c.",

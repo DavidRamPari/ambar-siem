@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Verifique con el usuario y el responsable del host si la ejecución estaba autorizada antes de actuar.",
-        "Si no está autorizada, termine la shell resultante, bloquee la cuenta o la sesión y considere aislar el endpoint.",
+        "Si no está autorizada, preserve la evidencia (árbol de procesos, historial de shell) y después termine la shell resultante, bloquee la cuenta o la sesión y considere aislar el endpoint.",
         "Elimine el permiso sudo de rsync o el bit SUID si no es necesario, y revise persistencia: cron, claves SSH y cuentas nuevas.",
         "Restablezca credenciales comprometidas, documente el incidente y ajuste la regla con exclusiones solo para usos legítimos verificados."
       ],
@@ -59,7 +59,7 @@
       ],
       "response_steps": [
         "Verify with the user and host owner whether the execution was authorized before acting.",
-        "If unauthorized, kill the resulting shell, lock the account or session, and consider isolating the endpoint.",
+        "If unauthorized, preserve evidence (process tree, shell history), then kill the resulting shell, lock the account or session, and consider isolating the endpoint.",
         "Remove unneeded sudo rights for rsync or its SUID bit, and check persistence: cron, SSH keys, new accounts.",
         "Reset compromised credentials, document the incident, and tune the rule only with exclusions for verified legitimate use."
       ],

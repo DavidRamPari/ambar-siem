@@ -29,12 +29,12 @@
         "Ejercicios autorizados de red team o laboratorios de análisis de malware que reproducen las técnicas de COLDSTEEL."
       ],
       "response_steps": [
-        "Valide el servicio y la DLL con el responsable del activo. Si no hay una justificación, trate el host como comprometido y aíslelo de la red.",
-        "Antes de modificar nada, preserve la evidencia: datos volátiles, la DLL de ServiceDll, la clave de registro del servicio y los logs de eventos.",
+        "Valide el servicio y la DLL con el responsable del activo. Si no hay una justificación, trate el host como comprometido, guarde los datos volátiles si es posible y aíslelo de la red.",
+        "Antes de modificar nada, preserve el resto de la evidencia: la DLL de ServiceDll, la clave de registro del servicio y los logs de eventos.",
         "Si se confirma la actividad maliciosa, detenga y deshabilite el servicio, elimine la clave de registro y la DLL, y bloquee el hash y los indicadores de C2.",
         "Restablezca las credenciales usadas en el host y busque los mismos indicadores en otros equipos. Reinstale el host si no puede confirmar que la limpieza está completa."
       ],
-      "severity_rationale": "El nivel alto corresponde porque estos nombres de servicio exactos combinados con el alojamiento en svchost son específicos de COLDSTEEL e indican persistencia con privilegios SYSTEM, con poca probabilidad de coincidencias legítimas."
+      "severity_rationale": "El nivel alto corresponde porque estos nombres de servicio exactos combinados con el alojamiento en svchost son específicos de COLDSTEEL e indican persistencia mediante un servicio, con poca probabilidad de coincidencias legítimas."
     },
     "en": {
       "summary": "Windows logged a new service (Event ID 7045) named Name, msupdate or msupdate2 that runs under svchost.exe. These names and this hosting method match persistence described for the COLDSTEEL RAT.",
@@ -53,12 +53,12 @@
         "Authorized red team or malware-analysis lab activity that reproduces COLDSTEEL tradecraft."
       ],
       "response_steps": [
-        "Verify the service and its DLL with the asset owner. If they can't explain it, treat the host as compromised and isolate it from the network.",
-        "Before changing anything, collect volatile data, the ServiceDll file, the service registry key and the event logs.",
+        "Verify the service and its DLL with the asset owner. If they can't explain it, treat the host as compromised, collect volatile data if possible, then isolate it from the network.",
+        "Before changing anything, collect the rest of the evidence: the ServiceDll file, the service registry key and the event logs.",
         "Once confirmed, stop and disable the service. Remove its registry key and the DLL, and block the hash and any C2 indicators.",
         "Reset credentials used on the host, hunt for the same indicators on other hosts, and reimage the host if you can't confirm the cleanup is complete."
       ],
-      "severity_rationale": "High fits because these exact service names together with svchost hosting are specific to COLDSTEEL, and they show SYSTEM-level persistence with a low chance of benign matches."
+      "severity_rationale": "High fits because these exact service names together with svchost hosting are specific to COLDSTEEL, and they show service-based persistence with a low chance of benign matches."
     }
   },
   "fixtures": {

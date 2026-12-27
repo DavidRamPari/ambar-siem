@@ -13,7 +13,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso en Linux ejecutó un comando que habilita un kprobe llamado myprobe o myretprobe escribiendo '1' en su archivo enable bajo /sys/kernel/debug/tracing/events/kprobes/. Esto activa el tracing de funciones del kernel. Un atacante puede usarlo para espiar o manipular la actividad del sistema.",
-      "what_it_detects": "Eventos process_creation cuyo CommandLine contiene 'echo 1 >' y la ruta '/sys/kernel/debug/tracing/events/kprobes/', y que además terminan en '/myprobe/enable' o '/myretprobe/enable'. Estos son los nombres de ejemplo que aparecen en la documentación del kernel y en guías públicas de BPF ofensivo.",
+      "what_it_detects": "Eventos process_creation cuyo CommandLine contiene 'echo 1 >' y la ruta '/sys/kernel/debug/tracing/events/kprobes/', y que además contienen '/myprobe/enable' o '/myretprobe/enable'. Estos son los nombres de ejemplo que aparecen en la documentación del kernel y en guías públicas de BPF ofensivo.",
       "why_it_matters": "Los kprobes y el tracing basado en BPF permiten instrumentar funciones del kernel con privilegios de root. Con ellos se pueden capturar argumentos de syscalls, como contraseñas o datos leídos por procesos, y observar la actividad sin dejar artefactos comunes en disco. La regla lo asocia con ejecución y evasión (stealth).",
       "triage_steps": [
         "Revise el CommandLine, el Image y el usuario del evento. Escribir en debugfs requiere root, así que confirme quién obtuvo esos privilegios y cómo (sudo, su, SSH directo).",

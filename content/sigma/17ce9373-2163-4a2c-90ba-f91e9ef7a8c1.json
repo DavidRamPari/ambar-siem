@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el usuario y el inventario de software si la aplicación es legítima; si lo es, documente una exclusión por ruta y hash.",
-        "Si hay indicios de escalamiento a SYSTEM o binario desconocido, aísle el endpoint desde el EDR.",
-        "Preserve el binario, memoria y eventos relevantes antes de eliminar nada.",
+        "Si hay indicios de escalamiento a SYSTEM o binario desconocido, capture la memoria si es posible y aísle el endpoint desde el EDR.",
+        "Preserve el binario y los eventos relevantes antes de eliminar nada.",
         "Termine el proceso, elimine artefactos y mecanismos de persistencia verificados y restablezca credenciales expuestas.",
         "Aplique el parche de CVE-2024-35250 en el host y en toda la flota pendiente."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the user and software inventory whether the application is legitimate; if so, document an exclusion by path and hash.",
-        "If there are signs of SYSTEM escalation or the binary is unknown, isolate the endpoint via EDR.",
-        "Preserve the binary, memory and relevant events before removing anything.",
+        "If there are signs of SYSTEM escalation or the binary is unknown, capture memory if possible, then isolate the endpoint via EDR.",
+        "Preserve the binary and relevant events before removing anything.",
         "Kill the process, remove verified artifacts and persistence, and reset exposed credentials.",
         "Apply the CVE-2024-35250 patch on the host and across unpatched systems."
       ],

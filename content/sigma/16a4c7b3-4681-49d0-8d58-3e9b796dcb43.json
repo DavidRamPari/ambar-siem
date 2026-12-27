@@ -34,7 +34,7 @@
       "response_steps": [
         "Confirme con el usuario o con el equipo de TI si el cambio era esperado. Antes de actuar, valide el hash y el árbol de procesos.",
         "Si es malicioso, aísle el endpoint desde el EDR y bloquee el hash y los destinos de red asociados.",
-        "Elimine el binario y los mecanismos de persistencia identificados, y restaure los valores originales de ZoneMap a partir de la línea base o de la GPO.",
+        "Guarde una copia del binario y después elimínelo junto con los mecanismos de persistencia identificados, y restaure los valores originales de ZoneMap a partir de la línea base o de la GPO.",
         "Revise si hay medios USB involucrados, busque el mismo indicador en toda la flota y, tras establecer una línea base, considere subir el nivel de la regla a medium."
       ],
       "severity_rationale": "El nivel low es adecuado porque control.exe y algunos instaladores pueden hacer cambios similares de forma legítima, y la propia regla sugiere subir a medium cuando exista una línea base."
@@ -59,7 +59,7 @@
       "response_steps": [
         "Ask the user or IT whether the change was expected. Check the hash and process tree before taking action.",
         "If it is malicious, isolate the endpoint through EDR and block the hash and related network destinations.",
-        "Remove the binary and any persistence you found, then restore the ZoneMap values from your baseline or GPO.",
+        "Keep a copy of the binary, then remove it and any persistence you found, and restore the ZoneMap values from your baseline or GPO.",
         "Check whether USB media were involved, hunt for the same indicator across the fleet, and consider raising the rule to medium once you have a baseline."
       ],
       "severity_rationale": "Low fits because control.exe and some installers can make similar changes legitimately, and the rule itself suggests raising it to medium once a baseline exists."

@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Verifique con el responsable del host o del usuario si la ejecución era esperada antes de actuar.",
-        "Si hay indicios de reverse shell, aísle el host de la red y bloquee la IP o el dominio remoto en el perímetro.",
-        "Termine el proceso bash y sus hijos solo después de capturar su árbol de procesos, conexiones y memoria si es posible.",
+        "Si hay indicios de reverse shell, capture el árbol de procesos, las conexiones y la memoria si es posible, y después aísle el host de la red y bloquee la IP o el dominio remoto en el perímetro.",
+        "Termine el proceso bash y sus hijos una vez hecha esa captura.",
         "Identifique y corrija el vector de entrada (aplicación vulnerable, credenciales comprometidas) y elimine la persistencia encontrada.",
         "Rote credenciales expuestas en el host y monitoree actividad similar en otros servidores."
       ],
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm with the host or account owner whether the execution was expected before acting.",
-        "If a reverse shell is likely, isolate the host and block the remote IP or domain at the perimeter.",
-        "Kill the bash process and its children only after capturing the process tree, connections and, if possible, memory.",
+        "If a reverse shell is likely, capture the process tree, connections and, if possible, memory, then isolate the host and block the remote IP or domain at the perimeter.",
+        "Kill the bash process and its children once that capture is done.",
         "Find and fix the entry vector (vulnerable app, stolen credentials) and remove any persistence found.",
         "Rotate credentials exposed on the host and hunt for similar activity on other servers."
       ],

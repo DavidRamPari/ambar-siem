@@ -45,7 +45,7 @@
       "what_it_detects": "A process_creation event where Image ends with /amazon-ssm-agent and CommandLine contains all of '-register ', '-code ', '-id ' and '-region '. This is the manual hybrid-activation registration command.",
       "why_it_matters": "Research by Mitiga showed that attackers with root access can re-register the trusted, signed SSM agent to an activation in their own AWS account. The agent then becomes a remote access tool (T1219.002, remote desktop/remote access software) that gives persistent command-and-control through traffic that looks like normal AWS traffic.",
       "triage_steps": [
-        "Pull the activation ID (-id), code owner and -region from CommandLine. Check them against your organization's known hybrid activations, for example with 'aws ssm describe-activations' in each approved account.",
+        "Pull the activation ID (-id) and the region (-region) from CommandLine. Check them against your organization's known hybrid activations, for example with 'aws ssm describe-activations' in each approved account.",
         "Find out whether the host is an EC2 instance. EC2 instances normally register through an instance profile, so a hybrid registration on EC2 is suspicious.",
         "Look at ParentImage, the user and the session. Was the command run from interactive sudo, from a provisioning script or from configuration management?",
         "Check the source IP of the login that started this session, and that user's other activity on the host within +/- 15 minutes.",

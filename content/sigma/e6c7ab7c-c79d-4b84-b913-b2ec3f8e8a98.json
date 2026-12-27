@@ -33,8 +33,8 @@
         "Una aplicación legítima que casualmente use el nombre genérico received_dll.dll en Temp; confírmelo con el hash y la firma."
       ],
       "response_steps": [
-        "Aísle el endpoint de la red mediante el EDR después de confirmar que la DLL y el proceso no son legítimos.",
-        "Recolecte evidencia (DLL, binario padre, memoria del proceso) antes de terminar el proceso y eliminar los artefactos.",
+        "Después de confirmar que la DLL y el proceso no son legítimos, capture la memoria del proceso si es posible y aísle el endpoint de la red mediante el EDR.",
+        "Recolecte el resto de la evidencia (DLL y binario padre) antes de terminar el proceso y eliminar los artefactos.",
         "Resetee las contraseñas e invalide las sesiones y tokens del usuario afectado, incluyendo las credenciales guardadas en navegadores.",
         "Bloquee los hashes e indicadores de red identificados y busque compromisos en otros equipos.",
         "Reinstale el equipo o restáurelo desde una imagen limpia si se confirma la infección, y monitoree las cuentas afectadas."
@@ -60,8 +60,8 @@
         "A legitimate application that happens to use the generic name received_dll.dll in Temp; confirm with hash and signature."
       ],
       "response_steps": [
-        "Isolate the endpoint through the EDR after confirming the DLL and process are not legitimate.",
-        "Collect evidence (DLL, parent binary, process memory) before killing the process and removing artifacts.",
+        "After confirming the DLL and process are not legitimate, capture the process memory if possible, then isolate the endpoint through the EDR.",
+        "Collect the rest of the evidence (DLL and parent binary) before killing the process and removing artifacts.",
         "Reset passwords and revoke sessions and tokens for the affected user, including credentials saved in browsers.",
         "Block identified hashes and network indicators and hunt for compromise on other hosts.",
         "Reimage or restore the host from a clean image if infection is confirmed, and monitor affected accounts."

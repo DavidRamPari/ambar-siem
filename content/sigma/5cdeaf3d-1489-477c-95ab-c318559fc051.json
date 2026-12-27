@@ -34,7 +34,7 @@
         "Bloquee el hash del paquete y el dominio o remitente de origen; busque el mismo artefacto en otros endpoints.",
         "Restablezca las credenciales del usuario si la app se ejecutó y evalúe restringir el sideloading o el protocolo ms-appinstaller por política."
       ],
-      "severity_rationale": "El nivel alto es adecuado porque instalar paquetes desde carpetas de staging es poco común en entornos gestionados y coincide con técnicas documentadas de distribución de malware mediante paquetes de aplicaciones de Windows."
+      "severity_rationale": "El nivel medio es adecuado porque instalar paquetes desde carpetas de staging es poco común en entornos gestionados y coincide con técnicas documentadas de distribución de malware mediante paquetes de aplicaciones de Windows."
     },
     "en": {
       "summary": "An AppX/MSIX package stored in a user-writable staging folder (Downloads, Desktop, Public, Temp, PerfLogs) was queued for installation by the AppX Deployment Service.",
@@ -58,7 +58,7 @@
         "Block the package hash and the delivery domain or sender; hunt for the same artifact on other endpoints.",
         "Reset the user's credentials if the app ran, and consider restricting sideloading or the ms-appinstaller protocol through policy."
       ],
-      "severity_rationale": "High fits because installing app packages from staging folders is uncommon in managed environments and matches documented malware delivery through Windows app packages."
+      "severity_rationale": "Medium fits because installing app packages from staging folders is uncommon in managed environments and matches documented malware delivery through Windows app packages."
     }
   },
   "fixtures": {

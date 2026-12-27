@@ -32,7 +32,7 @@
         "Sesiones de soporte de proveedores programadas y autorizadas."
       ],
       "response_steps": [
-        "Si la sesión no está autorizada, confírmelo con el responsable, termine la sesión y aísle el host de la red.",
+        "Si la sesión no está autorizada, confírmelo con el responsable, guarde el árbol de procesos de TeamViewer_Desktop y después termine la sesión y aísle el host de la red.",
         "Después de preservar los logs, desinstale o deshabilite TeamViewer no aprobado, cambie su contraseña y revoque el acceso desatendido.",
         "Recolecte como evidencia incoming_connections.txt, los logs de TeamViewer y los historiales de shell. Revise la ventana de la sesión en busca de acceso a datos o cambios de persistencia.",
         "Restablezca las credenciales usadas en el host durante la sesión y bloquee por política las herramientas de acceso remoto no aprobadas."
@@ -58,7 +58,7 @@
         "Vendor support sessions that were scheduled and approved."
       ],
       "response_steps": [
-        "If the session is not authorized, confirm with the owner, then end it and isolate the host from the network.",
+        "If the session is not authorized, confirm with the owner, save the TeamViewer_Desktop process tree, then end the session and isolate the host from the network.",
         "Remove or disable unapproved TeamViewer installs, rotate the TeamViewer password and revoke unattended access after preserving logs.",
         "Collect incoming_connections.txt, TeamViewer logs and shell histories as evidence, and review the session window for data access or persistence changes.",
         "Reset credentials used on the host during the session and block unapproved remote access tools by policy."

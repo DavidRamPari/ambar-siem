@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "SystemResetPlatform.exe cargó RjvPlatform.dll desde fuera de su carpeta legítima en System32. Esto apunta a un posible DLL sideloading: se copió un binario firmado de Microsoft junto a una DLL maliciosa.",
-      "what_it_detects": "Eventos de carga de imagen (Sysmon EID 7 o equivalente) donde ImageLoaded termina en \\RjvPlatform.dll y el proceso es SystemResetPlatform.exe fuera de C:\\Windows\\System32\\SystemResetPlatform\\. Nota: el campo Image se compara de forma exacta con '\\SystemResetPlatform.exe', así que conviene revisar cómo su sensor registra Image.",
+      "what_it_detects": "Eventos de carga de imagen (Sysmon EID 7 o equivalente) donde ImageLoaded termina en \\RjvPlatform.dll y el proceso es SystemResetPlatform.exe fuera de C:\\Windows\\System32\\SystemResetPlatform\\.",
       "why_it_matters": "Es secuestro del orden de búsqueda de DLL (T1574.001): un binario confiable de Microsoft ejecuta código del atacante, lo que permite evadir controles, persistir y, si el binario corre con privilegios, escalar.",
       "triage_steps": [
         "Revise Image e ImageLoaded: anote la ruta real del ejecutable y de RjvPlatform.dll, y confirme que no están en C:\\Windows\\System32\\SystemResetPlatform\\.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "SystemResetPlatform.exe loaded RjvPlatform.dll from outside its legitimate System32 folder. This suggests DLL sideloading: a signed Microsoft binary was copied next to a malicious DLL.",
-      "what_it_detects": "Image load events (Sysmon EID 7 or equivalent) where ImageLoaded ends with \\RjvPlatform.dll and the process is SystemResetPlatform.exe outside C:\\Windows\\System32\\SystemResetPlatform\\. Note: Image is matched exactly against '\\SystemResetPlatform.exe', so check how your sensor records Image.",
+      "what_it_detects": "Image load events (Sysmon EID 7 or equivalent) where ImageLoaded ends with \\RjvPlatform.dll and the process is SystemResetPlatform.exe outside C:\\Windows\\System32\\SystemResetPlatform\\.",
       "why_it_matters": "This is DLL search order hijacking (T1574.001): a trusted Microsoft binary runs attacker code, which helps evade defenses, persist and, if the binary runs elevated, escalate privileges.",
       "triage_steps": [
         "Review Image and ImageLoaded: record the real paths of the executable and RjvPlatform.dll, and confirm they are not under C:\\Windows\\System32\\SystemResetPlatform\\.",

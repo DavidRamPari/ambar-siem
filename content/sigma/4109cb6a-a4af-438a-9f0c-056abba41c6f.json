@@ -32,7 +32,7 @@
       "response_steps": [
         "Si no puede vincular el cambio con una acción administrativa conocida, trate el servidor como comprometido y restrinja el acceso desde Internet a la consola.",
         "Actualice ScreenConnect a la versión 23.9.8 o posterior, según el boletín de ConnectWise.",
-        "Una vez confirmadas las cuentas ilegítimas, elimínelas, restablezca las contraseñas de los usuarios legítimos de ScreenConnect y revoque sus sesiones activas.",
+        "Una vez confirmadas las cuentas ilegítimas, guarde una copia de App_Data\\User.xml y después elimínelas, restablezca las contraseñas de los usuarios legítimos de ScreenConnect y revoque sus sesiones activas.",
         "Identifique a qué endpoints llegó el atacante a través de ScreenConnect, investíguelos y elimine payloads o persistencia solo después de confirmar que son maliciosos.",
         "Mantenga la SACL y la auditoría del evento 4663, y documente una línea base de los cambios administrativos esperados."
       ],
@@ -58,7 +58,7 @@
       "response_steps": [
         "If you cannot match the change to a known admin action, treat the server as compromised and limit internet access to the console.",
         "Upgrade ScreenConnect to 23.9.8 or later following the ConnectWise bulletin.",
-        "Once the rogue accounts are confirmed, remove them, reset the passwords of legitimate ScreenConnect users and revoke their active sessions.",
+        "Once the rogue accounts are confirmed, keep a copy of App_Data\\User.xml, then remove them, reset the passwords of legitimate ScreenConnect users and revoke their active sessions.",
         "Find out which endpoints the attacker reached through ScreenConnect, investigate them, and remove any payloads or persistence only after you confirm they are malicious.",
         "Keep the SACL and 4663 auditing in place, and build a baseline of expected admin changes."
       ],

@@ -29,7 +29,7 @@
       "false_positives": [
         "La regla no documenta falsos positivos conocidos.",
         "Herramientas de diagnóstico o scripts de soporte de Microsoft que se lanzan desde Unified Messaging, si existen. Confírmelo con el equipo de Exchange antes de cerrar la alerta.",
-        "Procesos de manejo de fallos distintos de wermgr.exe o WerFault.exe, como conhost.exe. Valide la línea de comandos."
+        "Procesos auxiliares de Windows que el filtro no excluye, como conhost.exe. Valide la línea de comandos."
       ],
       "response_steps": [
         "Valide con el equipo de Exchange si existe actividad administrativa legítima. Si no la hay, trate el caso como un incidente confirmado.",
@@ -54,7 +54,7 @@
       "false_positives": [
         "The rule lists no known false positives.",
         "Microsoft support or diagnostic scripts launched from Unified Messaging, if any exist. Confirm with the Exchange team before closing.",
-        "Crash handling processes other than wermgr.exe or WerFault.exe, such as conhost.exe. Check the command line."
+        "Windows helper processes that the filter does not exclude, such as conhost.exe. Check the command line."
       ],
       "response_steps": [
         "Ask the Exchange team whether there was legitimate admin activity. If there was none, handle this as a confirmed incident.",

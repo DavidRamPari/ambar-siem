@@ -29,8 +29,8 @@
         "Algún instalador de drivers personalizado o heredado, poco común, que copie newdev.dll al perfil del usuario. Confirme el hash y la firma con el fabricante antes de cerrar la alerta."
       ],
       "response_steps": [
-        "Si el archivo no está firmado, es desconocido o lo referencia un servicio, trátelo como compromiso confirmado y aísle el endpoint.",
-        "Preserve la evidencia primero: la DLL, las claves de registro del servicio, los logs de eventos y, si es posible, un volcado de memoria.",
+        "Si el archivo no está firmado, es desconocido o lo referencia un servicio, trátelo como compromiso confirmado, capture la memoria si es posible y aísle el endpoint.",
+        "Preserve el resto de la evidencia: la DLL, las claves de registro del servicio y los logs de eventos.",
         "Tras la verificación, deshabilite y elimine el servicio malicioso y borre la DLL. Bloquee su hash y los indicadores de C2.",
         "Restablezca las credenciales del usuario afectado y de las cuentas usadas en el host, y busque los mismos indicadores en otros equipos.",
         "Reinstale o restaure el host si no es posible determinar el alcance completo del compromiso."
@@ -54,8 +54,8 @@
         "A rare custom or legacy driver installer that copies newdev.dll into the user profile. Confirm the hash and signature against the vendor before closing."
       ],
       "response_steps": [
-        "If the file is unsigned, unknown or referenced by a service, treat it as a confirmed compromise and isolate the endpoint.",
-        "Preserve evidence first: the DLL, the service registry keys, the event logs and a memory capture if possible.",
+        "If the file is unsigned, unknown or referenced by a service, treat it as a confirmed compromise, capture memory if possible, then isolate the endpoint.",
+        "Preserve the rest of the evidence: the DLL, the service registry keys and the event logs.",
         "After verification, disable and remove the malicious service and delete the DLL. Block its hash and any C2 indicators.",
         "Reset credentials for the affected user and any accounts used on the host, then hunt for the same indicators across other hosts.",
         "Reimage or restore the host if the full scope of the compromise cannot be established."

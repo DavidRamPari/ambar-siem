@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un binario del sistema de Windows (por ejemplo lsass.exe, winlogon.exe, rundll32.exe o svchost.exe) escribió un archivo con una extensión de script, ejecutable o imagen de disco. Esto rara vez es legítimo y puede indicar inyección de procesos o suplantación de un proceso del sistema.",
-      "what_it_detects": "Eventos file_event donde Image termina en un proceso crítico (csrss, lsass, RuntimeBroker, sihost, smss, wininit, winlogon) y TargetFilename termina en .bat, .dll, .exe, .hta, .iso, .ps1, .txt, .vbe o .vbs; o dllhost, rundll32 o svchost escribiendo scripts o .iso. Se excluyen las pruebas de política AppLocker, los scripts de inicio de GPO, Clipchamp y PowerShell Preview.",
+      "what_it_detects": "Eventos file_event donde Image termina en un proceso crítico (csrss, lsass, RuntimeBroker, sihost, smss, wininit, winlogon) y TargetFilename termina en .bat, .dll, .exe, .hta, .iso, .ps1, .txt, .vbe o .vbs; o dllhost, rundll32 o svchost escribiendo scripts o .iso. Se excluyen las pruebas de política AppLocker, los scripts de inicio de GPO y lo que svchost escribe en WindowsApps (paquetes de la Store, como Clipchamp o PowerShell Preview) o en SoftwareDistribution\\Download (Windows Update).",
       "why_it_matters": "Los atacantes inyectan código en procesos confiables o imitan sus nombres para dejar payloads sin levantar sospechas (T1036, Masquerading). Un proceso del sistema que escribe scripts o ejecutables sugiere código malicioso en ejecución dentro de él o un binario falso.",
       "triage_steps": [
         "Revise Image: confirme que la ruta sea C:\\Windows\\System32 o SysWOW64. Una ruta distinta indica suplantación; obtenga el hash y la firma.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A Windows system binary (such as lsass.exe, winlogon.exe, rundll32.exe or svchost.exe) wrote a file with a script, executable or disk-image extension. This is rarely legitimate and may indicate process injection or a masquerading binary.",
-      "what_it_detects": "file_event records where Image ends in a core process (csrss, lsass, RuntimeBroker, sihost, smss, wininit, winlogon) and TargetFilename ends in .bat, .dll, .exe, .hta, .iso, .ps1, .txt, .vbe or .vbs; or dllhost, rundll32 or svchost writing scripts or .iso files. AppLocker policy tests, GPO startup scripts, Clipchamp and PowerShell Preview are excluded.",
+      "what_it_detects": "file_event records where Image ends in a core process (csrss, lsass, RuntimeBroker, sihost, smss, wininit, winlogon) and TargetFilename ends in .bat, .dll, .exe, .hta, .iso, .ps1, .txt, .vbe or .vbs; or dllhost, rundll32 or svchost writing scripts or .iso files. AppLocker policy tests, GPO startup scripts and svchost writes under WindowsApps (Store packages such as Clipchamp or PowerShell Preview) or SoftwareDistribution\\Download (Windows Update) are excluded.",
       "why_it_matters": "Attackers inject into trusted processes or copy their names to drop payloads quietly (T1036, Masquerading). A system process writing scripts or executables suggests malicious code running inside it or a fake binary.",
       "triage_steps": [
         "Check Image: confirm the path is C:\\Windows\\System32 or SysWOW64. Any other path means masquerading; collect hash and signature.",

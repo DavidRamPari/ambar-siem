@@ -35,8 +35,8 @@
       "response_steps": [
         "Valide con el dueño del sistema o el equipo de identidades si la eliminación estaba autorizada antes de actuar.",
         "Si no está autorizada, restrinja la cuenta que ejecutó userdel: rote sus credenciales, revoque llaves SSH y privilegios sudo, y considere aislar el host.",
-        "Recupere la cuenta eliminada y sus datos desde respaldos o snapshots si un usuario legítimo perdió el acceso.",
-        "Preserve evidencia (auth.log, journal, historial de shell, /etc/passwd y /etc/shadow) y busque persistencia o cuentas adicionales creadas por el atacante."
+        "Preserve evidencia (auth.log, journal, historial de shell, /etc/passwd y /etc/shadow) y busque persistencia o cuentas adicionales creadas por el atacante.",
+        "Recupere la cuenta eliminada y sus datos desde respaldos o snapshots si un usuario legítimo perdió el acceso."
       ],
       "severity_rationale": "El nivel medio es adecuado porque userdel es una tarea administrativa habitual, pero eliminar cuentas sin autorización afecta la disponibilidad y puede encubrir una intrusión."
     },
@@ -62,8 +62,8 @@
       "response_steps": [
         "Confirm with the system owner or identity team whether the deletion was authorized before acting.",
         "If unauthorized, restrict the account that ran userdel: rotate credentials, revoke SSH keys and sudo rights, and consider isolating the host.",
-        "Restore the deleted account and its data from backups or snapshots if a legitimate user lost access.",
-        "Preserve evidence (auth.log, journal, shell history, /etc/passwd, /etc/shadow) and hunt for persistence or other attacker-created accounts."
+        "Preserve evidence (auth.log, journal, shell history, /etc/passwd, /etc/shadow) and hunt for persistence or other attacker-created accounts.",
+        "Restore the deleted account and its data from backups or snapshots if a legitimate user lost access."
       ],
       "severity_rationale": "Medium fits because userdel is routine administration, yet unauthorized account deletion hurts availability and can hide an intrusion."
     }

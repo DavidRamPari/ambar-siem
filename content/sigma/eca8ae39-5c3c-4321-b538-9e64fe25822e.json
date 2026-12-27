@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó wsl.exe con una opción de instalación (--install o -i) y una línea de comandos que menciona Kali, lo que indica que se está instalando la distribución Kali Linux en WSL en este endpoint.",
-      "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\wsl.exe (u OriginalFileName es 'wsl') y CommandLine contiene ' --install ' o ' -i ' junto con 'kali', por ejemplo 'wsl.exe --install -d kali-linux'.",
+      "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\wsl.exe (u OriginalFileName es 'wsl.exe') y CommandLine contiene ' --install ' o ' -i ' junto con 'kali', por ejemplo 'wsl.exe --install -d kali-linux'.",
       "why_it_matters": "Kali Linux trae herramientas de pruebas de penetración listas para usar. Un atacante puede ejecutarlas dentro de WSL, en un entorno Linux que muchos controles del endpoint ven poco, para hacer reconocimiento, robar credenciales o moverse lateralmente (ATT&CK T1059, intérprete de comandos y scripts).",
       "triage_steps": [
         "Revise CommandLine, Image y ParentImage: confirme la distribución solicitada y si el padre es una consola interactiva (cmd.exe, powershell.exe, WindowsTerminal.exe) o un script, una tarea programada o un proceso de Office.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "wsl.exe ran with an install option (--install or -i) and a command line mentioning Kali, meaning the Kali Linux distribution is being installed into WSL on this endpoint.",
-      "what_it_detects": "Windows process creation events where Image ends with \\wsl.exe (or OriginalFileName is 'wsl') and CommandLine contains ' --install ' or ' -i ' plus 'kali', for example 'wsl.exe --install -d kali-linux'.",
+      "what_it_detects": "Windows process creation events where Image ends with \\wsl.exe (or OriginalFileName is 'wsl.exe') and CommandLine contains ' --install ' or ' -i ' plus 'kali', for example 'wsl.exe --install -d kali-linux'.",
       "why_it_matters": "Kali Linux ships ready-to-use penetration testing tools. An attacker can run them inside WSL, a Linux environment that many endpoint controls see poorly, for reconnaissance, credential theft or lateral movement (ATT&CK T1059, Command and Scripting Interpreter).",
       "triage_steps": [
         "Review CommandLine, Image and ParentImage: confirm the requested distribution and whether the parent is an interactive shell (cmd.exe, powershell.exe, WindowsTerminal.exe) or a script, scheduled task or Office process.",

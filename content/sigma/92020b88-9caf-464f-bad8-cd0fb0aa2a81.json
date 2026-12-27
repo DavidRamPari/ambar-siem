@@ -34,7 +34,7 @@
       "response_steps": [
         "Confirme que el CPL es malicioso mediante el hash, la firma o el análisis en sandbox antes de tomar acciones intrusivas.",
         "Si se confirma, aísle el endpoint y bloquee el hash y los dominios o IPs contactados.",
-        "Elimine el CPL y los mecanismos de persistencia encontrados, y retire los medios USB infectados.",
+        "Guarde una copia del CPL como evidencia y luego elimínelo junto con los mecanismos de persistencia encontrados, y retire los medios USB infectados.",
         "Restablezca las credenciales del usuario si hay señales de robo de credenciales o de movimiento lateral.",
         "Monitoree el host y busque el mismo indicador en toda la flota antes de cerrar el incidente."
       ],
@@ -60,7 +60,7 @@
       "response_steps": [
         "Confirm the CPL is malicious using its hash, signature or a sandbox run before taking intrusive action.",
         "If confirmed, isolate the endpoint and block the hash and any contacted domains or IPs.",
-        "Remove the CPL and any persistence you found, and take infected USB media out of use.",
+        "Keep a copy of the CPL as evidence, then remove it and any persistence you found, and take infected USB media out of use.",
         "Reset the user's credentials if there are signs of credential theft or lateral movement.",
         "Monitor the host and search the whole fleet for the indicator before closing the incident."
       ],

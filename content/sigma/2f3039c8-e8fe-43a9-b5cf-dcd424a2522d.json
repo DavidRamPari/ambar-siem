@@ -31,10 +31,10 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el hash, el árbol de procesos y la red antes de actuar.",
-        "Aísle el endpoint desde el EDR y bloquee el hash y los indicadores de C2 identificados.",
-        "Recolecte evidencia (el .conf, el binario, memoria si es posible) y luego elimine el binario y su persistencia.",
+        "Capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee el hash y los indicadores de C2 identificados.",
+        "Recolecte el resto de la evidencia (el .conf y el binario) y luego elimine el binario y su persistencia.",
         "Restablezca las credenciales del usuario y revoque sesiones, ya que estas familias roban contraseñas y cookies.",
-        "Reimagine el equipo si no puede garantizar la limpieza y monitoree el regreso de los indicadores."
+        "Reinstale el equipo si no puede garantizar la limpieza y monitoree el regreso de los indicadores."
       ],
       "severity_rationale": "El nivel high es adecuado porque los nombres y rutas son muy específicos de RAT conocidos, rara vez los usa software legítimo e indican ejecución de malware activo."
     },
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm malicious activity via hash, process tree and network evidence before acting.",
-        "Isolate the endpoint through EDR and block the hash and identified C2 indicators.",
-        "Collect evidence (the .conf, the binary, memory if possible), then remove the binary and its persistence.",
+        "Capture memory if possible, isolate the endpoint through EDR and block the hash and identified C2 indicators.",
+        "Collect the rest of the evidence (the .conf and the binary), then remove the binary and its persistence.",
         "Reset the user's credentials and revoke sessions, since these families steal passwords and cookies.",
         "Reimage the host if cleanliness cannot be assured and monitor for returning indicators."
       ],

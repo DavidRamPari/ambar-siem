@@ -21,7 +21,7 @@
       "why_it_matters": "Un paquete npm comprometido ejecuta código del atacante en estaciones de desarrollo o runners de CI (T1204.002, ejecución por el usuario; T1059.007, JavaScript). Esta clase de malware suele buscar secretos de desarrollo, como tokens de npm, GitHub o nube, y puede propagarse a otros paquetes.",
       "triage_steps": [
         "Revise CommandLine para obtener la ruta completa de tanstack_runner.js e identifique el proyecto y el directorio node_modules afectado.",
-        "Revise ParentImage y el árbol de procesos: confirme si lo lanzó npm, pnpm, yarn, node o un IDE durante una instalación, por ejemplo con un script postinstall.",
+        "Revise ParentImage y el árbol de procesos: confirme si lo lanzó npm, pnpm, yarn, node o un IDE durante una instalación, por ejemplo con el script preinstall.",
         "Inspeccione package.json y el lockfile del proyecto para identificar versiones de @tanstack, mistralai o uipath y compárelas con las referencias de la regla.",
         "Busque procesos hijos de bun.exe y conexiones de red salientes en el mismo host dentro de +/- 15 minutos.",
         "Verifique si el proceso accedió a archivos de credenciales (.npmrc, .git-credentials, perfiles de la nube, variables de entorno) o creó archivos nuevos.",
@@ -35,7 +35,7 @@
       "response_steps": [
         "Verifique la ejecución con el contenido del script y el árbol de procesos. Si se confirma, aísle el endpoint o detenga el runner de CI.",
         "Revoque y rote todos los secretos accesibles desde el host: tokens de npm y GitHub, claves SSH, credenciales de nube y secretos de CI.",
-        "Elimine las versiones comprometidas, limpie node_modules y la caché del gestor de paquetes, y fije versiones verificadas en el lockfile.",
+        "Guarde una copia de las versiones comprometidas y después elimínelas, limpie node_modules y la caché del gestor de paquetes, y fije versiones verificadas en el lockfile.",
         "Audite paquetes publicados, repositorios y workflows modificados por la cuenta afectada y revierta los cambios no autorizados.",
         "Restaure el host desde una imagen confiable si hay persistencia. Bloquee los indicadores de red y de hash en toda la organización."
       ],
@@ -47,7 +47,7 @@
       "why_it_matters": "A compromised npm package runs attacker code on developer workstations or CI runners (T1204.002 user execution; T1059.007 JavaScript). Malware of this kind typically goes after developer secrets such as npm, GitHub or cloud tokens, and may spread to other packages.",
       "triage_steps": [
         "Read CommandLine to get the full path of tanstack_runner.js and identify the affected project and node_modules directory.",
-        "Check ParentImage and the process tree to confirm whether npm, pnpm, yarn, node or an IDE launched it during an install, such as a postinstall script.",
+        "Check ParentImage and the process tree to confirm whether npm, pnpm, yarn, node or an IDE launched it during an install, such as the preinstall script.",
         "Inspect the project's package.json and lockfile for @tanstack, mistralai or uipath versions and compare them with the rule references.",
         "On the same host within +/- 15 minutes, look for child processes of bun.exe and outbound network connections.",
         "Check whether the process read credential files (.npmrc, .git-credentials, cloud profiles, environment variables) or created new files.",
@@ -61,7 +61,7 @@
       "response_steps": [
         "Confirm the execution from the script contents and the process tree. If it is confirmed, isolate the endpoint or stop the CI runner.",
         "Revoke and rotate every secret the host could reach: npm and GitHub tokens, SSH keys, cloud credentials and CI secrets.",
-        "Remove the compromised versions, clear node_modules and the package manager cache, and pin verified versions in the lockfile.",
+        "Keep a copy of the compromised versions, then remove them, clear node_modules and the package manager cache, and pin verified versions in the lockfile.",
         "Audit packages, repositories and workflows the affected account changed, and revert any unauthorized changes.",
         "If persistence is found, reimage the host from a trusted image. Block the network and hash indicators across the organization."
       ],

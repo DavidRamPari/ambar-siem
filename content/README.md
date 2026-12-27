@@ -54,7 +54,7 @@ Rules that are newer than the generator's runs: of Centinela's own, the five for
 
 ## Read again (2026-12-23 to 26)
 
-2,566 playbooks were read one by one next to their rule, by a program that had not written them, and 501 were corrected: steps that lost the evidence that the next one asked for, places where there was nothing to find, and languages that did not say the same. Every one of a critical rule is among them. The rest, 495 that came with S31 and S52, have not been read again. `generated.review` is still `unreviewed` in all of them, because no person has. What was found, and in what order to go on, is in [docs/decisions/guides-review.md](../docs/decisions/guides-review.md).
+All the playbooks were read one by one next to their rule, by a program that had not written them, and 760 were corrected: steps that lost the evidence that the next one asked for, places where there was nothing to find, and languages that did not say the same. The 92 whose rule changed meanwhile were read twice. `generated.review` is still `unreviewed` in all of them, because no person has read them. What was found is in [docs/decisions/guides-review.md](../docs/decisions/guides-review.md).
 
 ### Rules without content
 

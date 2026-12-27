@@ -14,7 +14,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso que se ejecuta fuera de las carpetas de sistema de Windows creó un archivo .exe en C:\\Windows\\WinSxS\\. El malware puede usar este almacén de componentes para esconder binarios entre miles de archivos legítimos.",
-      "what_it_detects": "Eventos de creación de archivos en los que TargetFilename empieza con C:\\Windows\\WinSxS\\ y termina en .exe, salvo que el proceso que escribe (Image) empiece con C:\\Windows\\SysWOW64\\ o C:\\Windows\\WinSxS\\. La regla también filtra C:\\Windows\\Systems32\\, que es un error de escritura, así que los procesos de C:\\Windows\\System32\\ no quedan excluidos.",
+      "what_it_detects": "Eventos de creación de archivos en los que TargetFilename empieza con C:\\Windows\\WinSxS\\ y termina en .exe, salvo que el proceso que escribe (Image) empiece con C:\\Windows\\System32\\, C:\\Windows\\SysWOW64\\ o C:\\Windows\\WinSxS\\.",
       "why_it_matters": "WinSxS normalmente solo cambia mediante el servicing de Windows. La referencia de la regla, un aviso conjunto sobre el malware Snake, describe malware que esconde binarios ahí. Un ejecutable nuevo escrito por otro proceso puede ser un payload que se hace pasar por archivo del sistema. La regla está etiquetada como Execution de ATT&CK.",
       "triage_steps": [
         "Revise Image, el TargetFilename completo y el usuario. Vea si quien escribe es un instalador, un intérprete de scripts o un binario en una ruta con permisos de escritura del usuario, como Users, ProgramData o Temp.",
@@ -26,7 +26,7 @@
       ],
       "false_positives": [
         "El campo falsepositives de la regla indica Unknown.",
-        "Servicing o actualizaciones de Windows hechos por procesos de C:\\Windows\\System32\\ (msiexec, svchost, DISM), que el error del filtro no excluye.",
+        "Servicing, actualizaciones o instaladores de Windows que escriben en WinSxS desde un proceso que no está en System32, SysWOW64 ni WinSxS.",
         "Herramientas de reparación o de imágenes y agentes de parches de terceros que escriben en el almacén de componentes."
       ],
       "response_steps": [
@@ -35,11 +35,11 @@
         "Después de recolectar evidencia, ubique y elimine la persistencia que haga referencia al archivo, como servicios, tareas o claves Run.",
         "Busque el hash y el binario que escribió el archivo en otros endpoints. Restablezca las credenciales usadas en el equipo y restáurelo a un estado confiable si estuvo comprometido."
       ],
-      "severity_rationale": "El nivel medio es adecuado porque escribir un ejecutable en WinSxS desde un proceso ajeno al servicing es inusual y puede ocultar malware, pero el servicing de Windows también puede causarlo y el error del filtro agrega ruido."
+      "severity_rationale": "El nivel medio es adecuado porque escribir un ejecutable en WinSxS desde un proceso ajeno al servicing es inusual y puede ocultar malware, pero el servicing de Windows también puede causarlo."
     },
     "en": {
       "summary": "A process running outside the Windows system folders created an .exe file under C:\\Windows\\WinSxS\\. Malware can use this component store to hide binaries among thousands of legitimate files.",
-      "what_it_detects": "File creation events where TargetFilename starts with C:\\Windows\\WinSxS\\ and ends with .exe, unless the writing process (Image) starts with C:\\Windows\\SysWOW64\\ or C:\\Windows\\WinSxS\\. The rule also filters C:\\Windows\\Systems32\\, which is a typo, so processes in C:\\Windows\\System32\\ are not excluded.",
+      "what_it_detects": "File creation events where TargetFilename starts with C:\\Windows\\WinSxS\\ and ends with .exe, unless the writing process (Image) starts with C:\\Windows\\System32\\, C:\\Windows\\SysWOW64\\ or C:\\Windows\\WinSxS\\.",
       "why_it_matters": "WinSxS normally changes only through Windows servicing. The rule's reference, a joint advisory on Snake malware, describes malware hiding binaries there. A new executable written by another process may be a dropped payload made to look like a system file. The rule is tagged ATT&CK Execution.",
       "triage_steps": [
         "Check Image, the full TargetFilename and the user. Note whether the writer is an installer, a script host or a binary in a user-writable path such as Users, ProgramData or Temp.",
@@ -51,7 +51,7 @@
       ],
       "false_positives": [
         "The rule's falsepositives field lists Unknown.",
-        "Windows servicing or updates run by processes in C:\\Windows\\System32\\ (msiexec, svchost, DISM), which the typo in the filter does not exclude.",
+        "Windows servicing, updates or installers that write to WinSxS from a process outside System32, SysWOW64 and WinSxS.",
         "Repair or imaging tools and third-party patching agents that write into the component store."
       ],
       "response_steps": [
@@ -60,7 +60,7 @@
         "Find and remove any persistence that refers to the file, such as services, tasks or Run keys, after collecting evidence.",
         "Hunt for the hash and the writer across other endpoints. Reset credentials used on the host and restore it from a known-good state if it was compromised."
       ],
-      "severity_rationale": "Medium fits because writing an executable to WinSxS from a non-servicing process is unusual and can hide malware, but Windows servicing can also cause it and the filter typo adds noise."
+      "severity_rationale": "Medium fits because writing an executable to WinSxS from a non-servicing process is unusual and can hide malware, but Windows servicing can also cause it."
     }
   },
   "fixtures": {

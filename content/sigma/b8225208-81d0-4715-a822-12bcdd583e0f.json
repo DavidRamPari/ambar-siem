@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme que el proceso y el destino no son legítimos antes de actuar, y documente la evidencia.",
-        "Si se confirma la actividad maliciosa, aísle el endpoint desde el EDR y bloquee el dominio o la IP de destino en el proxy y el firewall.",
-        "Recolecte artefactos del endpoint (binario, mecanismos de persistencia, memoria) y busque los mismos indicadores en toda la flota.",
+        "Si se confirma la actividad maliciosa, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee el dominio o la IP de destino en el proxy y el firewall.",
+        "Recolecte el resto de los artefactos del endpoint (binario y mecanismos de persistencia) y busque los mismos indicadores en toda la flota.",
         "Restablezca las credenciales del usuario afectado y revise su actividad reciente.",
         "Elimine la persistencia o reinstale el equipo, y vigile si el beaconing reaparece antes de devolverlo a producción."
       ],
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm that the process and destination are not legitimate before acting, and record the evidence.",
-        "If the activity is confirmed malicious, isolate the endpoint through EDR and block the destination domain or IP at the proxy and firewall.",
-        "Collect endpoint artifacts (binary, persistence mechanisms, memory) and hunt for the same indicators across the fleet.",
+        "If the activity is confirmed malicious, capture memory if possible, then isolate the endpoint through EDR and block the destination domain or IP at the proxy and firewall.",
+        "Collect the rest of the endpoint artifacts (binary and persistence mechanisms) and hunt for the same indicators across the fleet.",
         "Reset the affected user's credentials and review their recent activity.",
         "Remove the persistence or reimage the host, and watch for renewed beaconing before returning it to service."
       ],

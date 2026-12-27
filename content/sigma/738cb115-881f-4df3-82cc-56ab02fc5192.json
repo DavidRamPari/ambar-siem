@@ -35,7 +35,7 @@
         "Si hay indicios de ejecución (respuesta 200, procesos hijo sospechosos o tráfico saliente), aísle el servidor Cacti de la red tras coordinar con su responsable.",
         "Bloquee la IP de origen en el WAF o el firewall y restrinja el acceso a remote_agent.php a los pollers autorizados.",
         "Actualice Cacti a una versión corregida según el advisory del proveedor.",
-        "Busque persistencia (cron, web shells, claves SSH, usuarios nuevos), elimínela tras confirmarla y rote las credenciales que almacena Cacti (SNMP, base de datos)."
+        "Busque persistencia (cron, web shells, claves SSH, usuarios nuevos) y, después de confirmarla y guardar una copia, elimínela. Rote las credenciales que almacena Cacti (SNMP, base de datos)."
       ],
       "severity_rationale": "El nivel alto es adecuado porque la solicitud combina el endpoint vulnerable con comandos inyectados en una aplicación expuesta, aunque muchos casos son escaneos que no tuvieron éxito."
     },
@@ -60,7 +60,7 @@
         "If execution is likely (200 response, suspicious child processes or outbound traffic), isolate the Cacti server after coordinating with its owner.",
         "Block the source IP at the WAF or firewall and restrict remote_agent.php to authorized pollers.",
         "Upgrade Cacti to a fixed release per the vendor advisory.",
-        "Hunt for persistence (cron, web shells, SSH keys, new users), remove it once confirmed, and rotate credentials stored in Cacti (SNMP, database)."
+        "Hunt for persistence (cron, web shells, SSH keys, new users) and remove it once you have confirmed it and kept a copy. Rotate credentials stored in Cacti (SNMP, database)."
       ],
       "severity_rationale": "High fits because the request pairs the vulnerable endpoint with injected commands against an exposed application, though many hits are unsuccessful scans."
     }

@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verifique la actividad: confirme la existencia del webshell y si las solicitudes obtuvieron respuesta exitosa.",
-        "Contenga: restrinja el acceso externo al servidor o aíslelo y bloquee las IP de origen en el perímetro.",
-        "Preserve evidencia (logs web, imagen de disco y memoria) antes de eliminar el webshell u otros archivos.",
+        "Contenga: capture la memoria si es posible, restrinja el acceso externo al servidor o aíslelo y bloquee las IP de origen en el perímetro.",
+        "Preserve el resto de la evidencia (logs web e imagen de disco) antes de eliminar el webshell u otros archivos.",
         "Determine qué archivos se descargaron a partir de los parámetros fn y de los logs, y notifique a legal y a los dueños de los datos.",
         "Erradique y recupere: elimine el webshell, actualice o retire el appliance, rote credenciales y monitoree que no haya reincidencia."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Verify: confirm the webshell exists and whether the requests received successful responses.",
-        "Contain: restrict external access to the server or isolate it, and block the source IPs at the perimeter.",
-        "Preserve evidence (web logs, disk and memory images) before removing the webshell or any files.",
+        "Contain: capture memory if possible, restrict external access to the server or isolate it, and block the source IPs at the perimeter.",
+        "Preserve the rest of the evidence (web logs and a disk image) before removing the webshell or any files.",
         "Determine which files were downloaded from the fn parameters and logs, and notify legal and data owners.",
         "Eradicate and recover: remove the webshell, patch or retire the appliance, rotate credentials and monitor for recurrence."
       ],

@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique con los responsables de SCOM/Azure si la ejecución fue autorizada; documente comando, origen y horario.",
-        "Si no está autorizada, aísle el host o bloquee los puertos de OMI (5985, 5986, 1270) hacia redes no confiables.",
-        "Preserve evidencia: lista de procesos, conexiones, logs de OMI en /var/opt/omi/log e historial de comandos antes de limpiar.",
+        "Si no está autorizada, guarde la lista de procesos y las conexiones activas, y aísle el host o bloquee los puertos de OMI (5985, 5986, 1270) hacia redes no confiables.",
+        "Preserve el resto de la evidencia (logs de OMI en /var/opt/omi/log e historial de comandos) antes de limpiar.",
         "Elimine la persistencia identificada (cron, claves SSH, usuarios, binarios) y rote las credenciales expuestas en el host.",
         "Actualice OMI a una versión corregida en todas las VMs afectadas y restrinja su exposición de red."
       ],
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Confirm with SCOM/Azure owners whether the execution was authorized; record command, source and time.",
-        "If unauthorized, isolate the host or block OMI ports (5985, 5986, 1270) from untrusted networks.",
-        "Preserve evidence first: process list, connections, OMI logs in /var/opt/omi/log and shell history.",
+        "If unauthorized, record the process list and active connections, then isolate the host or block OMI ports (5985, 5986, 1270) from untrusted networks.",
+        "Preserve the rest of the evidence first: OMI logs in /var/opt/omi/log and shell history.",
         "Remove identified persistence (cron, SSH keys, users, binaries) and rotate credentials exposed on the host.",
         "Upgrade OMI to a fixed version on all affected VMs and restrict its network exposure."
       ],

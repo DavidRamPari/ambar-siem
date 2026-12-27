@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Confirme con el dueño del sistema si existe una prueba autorizada; si no la hay, escale como incidente de compromiso con privilegios root.",
-        "Aísle el host de la red manteniéndolo encendido para preservar memoria y evidencia volátil.",
-        "Adquiera memoria y disco desde medios confiables; liste programas eBPF cargados con herramientas externas, sin confiar solo en la vista del sistema.",
+        "Capture la memoria con herramientas confiables y después aísle el host de la red, manteniéndolo encendido para preservar el resto de la evidencia volátil.",
+        "Adquiera el disco desde medios confiables; liste programas eBPF cargados con herramientas externas, sin confiar solo en la vista del sistema.",
         "Rote las credenciales del usuario afectado y las de cuentas privilegiadas usadas en el host.",
         "Reinstale el sistema desde una imagen conocida y limpia; no confíe en la limpieza manual de un rootkit a nivel kernel.",
         "Agregue los hashes, rutas y patrones encontrados a la búsqueda en toda la flota."
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with the system owner whether an authorized test exists; if not, escalate as a root-level compromise.",
-        "Isolate the host from the network while keeping it powered on to preserve memory and volatile evidence.",
-        "Acquire memory and disk with trusted tooling; enumerate loaded eBPF programs without relying solely on the host's own view.",
+        "Capture memory with trusted tooling, then isolate the host from the network while keeping it powered on to preserve the rest of the volatile evidence.",
+        "Acquire the disk with trusted tooling; enumerate loaded eBPF programs without relying solely on the host's own view.",
         "Rotate credentials of the affected user and privileged accounts used on the host.",
         "Rebuild the system from a known-good image; do not trust manual cleanup of a kernel-level rootkit.",
         "Add discovered hashes, paths and patterns to fleet-wide hunting."

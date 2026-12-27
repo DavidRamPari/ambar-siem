@@ -35,7 +35,7 @@
         "Si se confirma, aísle el endpoint de la red y suspenda la sesión del usuario afectado.",
         "Conserve el .lnk, el .vbs y cualquier DLL descargada como evidencia antes de eliminarlos; bloquee sus hashes y los dominios contactados.",
         "Elimine el correo de phishing de todos los buzones y bloquee el remitente.",
-        "Elimine la persistencia identificada, restablezca las credenciales del usuario y reimagine el equipo si se ejecutó el payload.",
+        "Elimine la persistencia identificada, restablezca las credenciales del usuario y reinstale el equipo si se ejecutó el payload.",
         "Revise otros hosts con los mismos indicadores y documente el incidente."
       ],
       "severity_rationale": "Nivel alto porque la combinación findstr + .lnk + .vbs es muy específica del loader de Emotet y casi no tiene usos legítimos."

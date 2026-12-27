@@ -14,7 +14,7 @@
   "playbook": {
     "es": {
       "summary": "Se configuró un valor de registro bajo una clave Classes\\.<extensión> con 'exefile', por lo que los archivos con esa extensión ahora se ejecutan como programas al abrirse. Los atacantes lo usan para ejecutar payloads con extensiones que los controles de seguridad no consideran ejecutables.",
-      "what_it_detects": "Eventos de modificación de registro donde TargetObject contiene 'Classes\\.' (clave de extensión en HKLM o en HKCU/HKU Classes) y Details es exactamente 'exefile', el ProgID de los ejecutables de Windows.",
+      "what_it_detects": "Eventos de modificación de registro donde TargetObject contiene 'Classes\\.' (clave de extensión en HKLM o en HKCU/HKU Classes) y Details es exactamente 'exefile', el ProgID de los ejecutables de Windows. Se excluye la asociación normal de .exe (Classes\\.exe\\(Default)).",
       "why_it_matters": "Asociar una extensión inusual (por ejemplo .foo o .pdfx) a exefile permite que un PE renombrado se ejecute con doble clic o mediante shell open, evadiendo filtros que bloquean .exe por extensión. Es evasión de defensas que también puede apoyar persistencia mediante asociaciones de archivo.",
       "triage_steps": [
         "Revise TargetObject para identificar la extensión y el hive (HKLM para todo el equipo, HKU/HKCU por usuario). Determine si es una extensión no estándar.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A registry value under a Classes\\.<extension> key was set to 'exefile', so files with that extension now run as executables when opened. Attackers use this to run payloads under extensions that security controls do not treat as executable.",
-      "what_it_detects": "Registry set events where TargetObject contains 'Classes\\.' (a file extension key in HKLM or HKCU/HKU Classes) and Details is exactly 'exefile', the ProgID for Windows executables.",
+      "what_it_detects": "Registry set events where TargetObject contains 'Classes\\.' (a file extension key in HKLM or HKCU/HKU Classes) and Details is exactly 'exefile', the ProgID for Windows executables. The normal .exe association (Classes\\.exe\\(Default)) is excluded.",
       "why_it_matters": "Mapping an unusual extension (for example .foo or .pdfx) to exefile lets a renamed PE execute on double-click or via shell open, bypassing filters that block .exe by extension. This is defense evasion that can also support persistence through changed file associations.",
       "triage_steps": [
         "Read TargetObject to identify the extension and hive (HKLM machine-wide vs HKU/HKCU per-user). Note whether it is a non-standard extension.",

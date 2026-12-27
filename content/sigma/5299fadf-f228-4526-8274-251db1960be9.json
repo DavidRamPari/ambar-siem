@@ -34,9 +34,9 @@
       ],
       "response_steps": [
         "Valide con el dueño del proyecto si el paquete y el script son legítimos antes de tomar acciones.",
-        "Si se confirma, aísle el endpoint o detenga el agente de CI y termine los procesos bun.exe y node.exe relacionados.",
+        "Si se confirma, capture la memoria y una copia del paquete si es posible, aísle el endpoint o detenga el agente de CI y termine los procesos bun.exe y node.exe relacionados.",
         "Revoque y rote todos los tokens de npm, GitHub y nube, y las llaves SSH expuestas en el host o pipeline.",
-        "En GitHub, revise y elimine los runners autoalojados, workflows y repositorios creados sin autorización; revise los paquetes npm publicados con sus cuentas.",
+        "En GitHub, revise y, después de preservar evidencia, elimine los runners autoalojados, workflows y repositorios creados sin autorización; revise los paquetes npm publicados con sus cuentas.",
         "Elimine el paquete comprometido, limpie la caché de npm, fije versiones seguras en los lockfiles y reconstruya los agentes de CI afectados."
       ],
       "severity_rationale": "El nivel alto es adecuado: la combinación node.exe → bun.exe con este payload o con la URL del runner es muy específica de la campaña y apunta a un robo activo de credenciales."
@@ -60,9 +60,9 @@
       ],
       "response_steps": [
         "Check with the project owner whether the package and script are legitimate before you act.",
-        "If malicious, isolate the endpoint or stop the CI agent, then kill the related bun.exe and node.exe processes.",
+        "If malicious, capture memory and a copy of the package if possible, isolate the endpoint or stop the CI agent, then kill the related bun.exe and node.exe processes.",
         "Revoke and rotate every npm, GitHub and cloud token and every SSH key exposed on the host or pipeline.",
-        "In GitHub, review and remove unauthorized self-hosted runners, workflows and repositories. Review npm packages published from the affected accounts.",
+        "In GitHub, review and, after preserving evidence, remove unauthorized self-hosted runners, workflows and repositories. Review npm packages published from the affected accounts.",
         "Remove the compromised package, clear the npm cache, pin safe versions in lockfiles and rebuild affected CI agents."
       ],
       "severity_rationale": "High fits because a node.exe → bun.exe chain that runs this payload or fetches this runner URL is very specific to the campaign and points to active credential theft."

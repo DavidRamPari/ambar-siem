@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del sistema si la actividad es esperada. Si es legítima, documéntela y ajuste la regla por proceso padre o usuario.",
-        "Si confirma una reverse shell, aísle el host o bloquee la IP remota. Termine los procesos de shell y de red después de preservar la evidencia.",
         "Recolecte evidencia volátil: árbol de procesos, sockets abiertos, la FIFO, el historial de shell y el contenido de /tmp.",
+        "Si confirma una reverse shell, aísle el host o bloquee la IP remota. Termine los procesos de shell y de red después de preservar la evidencia.",
         "Identifique y corrija el vector de acceso inicial, por ejemplo una aplicación web vulnerable o credenciales robadas, y busque mecanismos de persistencia.",
         "Rote las credenciales usadas en el host y mantenga el monitoreo ante posibles reingresos."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Verify with the system owner whether the activity is expected. Document it if it is benign, and tune the rule by parent or user.",
-        "If you confirm a reverse shell, isolate the host or block the remote IP, then kill the shell and network-tool processes once evidence is captured.",
         "Collect volatile evidence: the process tree, open sockets, the FIFO and shell history, and the contents of /tmp.",
+        "If you confirm a reverse shell, isolate the host or block the remote IP, then kill the shell and network-tool processes once evidence is captured.",
         "Find and fix the initial access vector, for example a vulnerable web app or stolen credentials, and look for persistence.",
         "Rotate credentials used on the host and keep monitoring for re-entry."
       ],

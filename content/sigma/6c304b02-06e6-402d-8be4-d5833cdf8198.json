@@ -14,7 +14,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso modificó el comando de la opción \"Scan\" de SentinelOne en el menú contextual del Explorador, y el nuevo valor no apunta a SentinelScanFromContextMenu.exe dentro de la carpeta Sentinel Agent de SentinelOne. Es posible que un atacante haya configurado la opción para ejecutar su propio programa cuando un usuario elige escanear.",
-      "what_it_detects": "Escrituras en el registro cuyo TargetObject contiene \\shell\\SentinelOneScan\\command\\. La regla excluye los valores cuyo Details empieza por la ruta de instalación de SentinelOne Sentinel Agent y contiene \\SentinelScanFromContextMenu.exe. El filtro por Image solo coincide con rutas que terminan en la carpeta de SentinelOne con barra final, así que en la práctica casi no excluye nada.",
+      "what_it_detects": "Escrituras en el registro cuyo TargetObject contiene \\shell\\SentinelOneScan\\command\\. La regla excluye los valores cuyo Details empieza por la ruta de instalación de SentinelOne Sentinel Agent y contiene \\SentinelScanFromContextMenu.exe. También excluye las escrituras de procesos que están en la carpeta de SentinelOne, en Program Files o Program Files (x86).",
       "why_it_matters": "Es una técnica de persistencia que secuestra una extensión de shell de confianza. Si un usuario hace clic derecho sobre un archivo y elige escanear con SentinelOne, ejecuta el comando del atacante con sus propios privilegios. El usuario ve una opción conocida de su herramienta de seguridad, así que no tiene motivos para sospechar.",
       "triage_steps": [
         "Revise Details. ¿Sigue apuntando a SentinelScanFromContextMenu.exe en una ruta de SentinelOne, o a otro binario, script, LOLBin (cmd, powershell, rundll32) o carpeta escribible por usuarios?",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A process changed the command behind the SentinelOne \"Scan\" Explorer context menu entry, and the new value does not point to SentinelScanFromContextMenu.exe under the SentinelOne Sentinel Agent folder. An attacker may have set the entry to run their own program whenever a user picks the scan option.",
-      "what_it_detects": "Registry value writes whose TargetObject contains \\shell\\SentinelOneScan\\command\\. The rule excludes writes whose Details starts with the SentinelOne Sentinel Agent install path and contains \\SentinelScanFromContextMenu.exe. Note that the Image filter matches only paths ending in the SentinelOne folder with a trailing backslash, so in practice it excludes almost nothing.",
+      "what_it_detects": "Registry value writes whose TargetObject contains \\shell\\SentinelOneScan\\command\\. The rule excludes writes whose Details starts with the SentinelOne Sentinel Agent install path and contains \\SentinelScanFromContextMenu.exe. It also excludes writes by processes in the SentinelOne folder under Program Files or Program Files (x86).",
       "why_it_matters": "This is persistence by hijacking a trusted shell extension. A user who right-clicks a file and chooses the SentinelOne scan option runs the attacker's command with their own rights. Users see a familiar security-tool menu entry, so they have no reason to suspect it.",
       "triage_steps": [
         "Read Details. Is it still SentinelScanFromContextMenu.exe in a SentinelOne path, or does it point to another binary, script, LOLBin (cmd, powershell, rundll32) or user-writable folder?",
