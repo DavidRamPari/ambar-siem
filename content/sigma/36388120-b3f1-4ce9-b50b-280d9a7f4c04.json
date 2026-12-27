@@ -35,7 +35,7 @@
         "Contacte al usuario o responsable del host para confirmar la legitimidad; si no hay justificación, trate el evento como incidente.",
         "Si es malicioso, aísle el host de la red y bloquee o restablezca las credenciales de la cuenta usada.",
         "Reinicie el servicio kesl, ejecute un análisis completo y revise que la configuración del agente no haya sido alterada.",
-        "Elimine la persistencia o herramientas encontradas y restaure el host desde una imagen confiable si hay compromiso confirmado.",
+        "Guarde una copia de la persistencia y las herramientas que encuentre, y después elimínelas; restaure el host desde una imagen confiable si hay compromiso confirmado.",
         "Restrinja quién puede detener kesl (sudoers) y active la protección por contraseña del agente si está disponible."
       ],
       "severity_rationale": "Nivel alto porque detener el antivirus elimina un control clave y es un paso común previo a actividad maliciosa, aunque puede ser administrativo."
@@ -62,7 +62,7 @@
         "Contact the user or host owner to confirm legitimacy; if unjustified, handle it as an incident.",
         "If malicious, isolate the host from the network and disable or reset the credentials of the account used.",
         "Restart the kesl service, run a full scan and verify the agent configuration was not altered.",
-        "Remove discovered persistence or tools and rebuild from a trusted image if compromise is confirmed.",
+        "Keep a copy of any persistence or tools you find, then remove them; rebuild from a trusted image if compromise is confirmed.",
         "Restrict who can stop kesl via sudoers and enable agent password protection if available."
       ],
       "severity_rationale": "High because stopping the antivirus removes a key control and often precedes malicious activity, even though administrators may do it legitimately."

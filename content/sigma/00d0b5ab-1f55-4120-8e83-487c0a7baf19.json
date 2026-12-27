@@ -29,7 +29,7 @@
         "Si hay hash del archivo (EDR o sandbox del proxy), compárelo con inteligencia de amenazas."
       ],
       "false_positives": [
-        "Descargas legítimas de software o actualizaciones de proveedores alojados en estos TLD (.io no, pero .me, .tv, .info, .tech o .online son comunes).",
+        "Descargas legítimas de software o actualizaciones de proveedores alojados en estos TLD (.me, .tv, .info, .tech o .online son comunes).",
         "Documentos o comprimidos compartidos por socios o servicios legítimos con dominios .info, .biz o códigos de país como .ro o .ph.",
         "Herramientas de administración o desarrolladores que descargan scripts desde proyectos alojados en dominios .xyz o .tech."
       ],

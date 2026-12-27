@@ -35,8 +35,8 @@
         "Investigadores o equipos de seguridad que reproducen la muestra a propósito en un sandbox o laboratorio controlado."
       ],
       "response_steps": [
-        "Confirme la ejecución y aísle el host o el runner de CI. Bloquee sfrclak.com en DNS, proxy y firewall.",
-        "Termine los procesos python3 maliciosos. Conserve /tmp/ld.py y la memoria si es posible, y luego elimine los artefactos.",
+        "Confirme la ejecución, capture la memoria si es posible y aísle el host o el runner de CI. Bloquee sfrclak.com en DNS, proxy y firewall.",
+        "Conserve /tmp/ld.py, termine los procesos python3 maliciosos y luego elimine los artefactos.",
         "Rote todos los secretos accesibles desde el host: tokens npm, claves SSH, credenciales cloud y variables de CI.",
         "Fije axios en una versión legítima, elimine plain-crypto-js, regenere los lockfiles y reconstruya desde una imagen limpia."
       ],
@@ -60,8 +60,8 @@
         "Security researchers deliberately detonating the sample in a controlled sandbox or lab."
       ],
       "response_steps": [
-        "Confirm the execution, then isolate the host or CI runner. Block sfrclak.com at DNS, proxy and firewall.",
-        "Kill the malicious python3 processes. Preserve /tmp/ld.py and memory if possible, then remove the artifacts.",
+        "Confirm the execution, capture memory if possible, then isolate the host or CI runner. Block sfrclak.com at DNS, proxy and firewall.",
+        "Preserve /tmp/ld.py, kill the malicious python3 processes, then remove the artifacts.",
         "Rotate every secret reachable from the host: npm tokens, SSH keys, cloud credentials and CI variables.",
         "Pin axios to a legitimate version, remove plain-crypto-js, regenerate the lockfiles and rebuild from a clean image."
       ],

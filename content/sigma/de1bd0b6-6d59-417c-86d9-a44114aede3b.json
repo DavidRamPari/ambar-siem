@@ -29,9 +29,9 @@
         "Pruebas de red team o validaciones de detección que reproducen estos comandos de forma autorizada; confirme con el equipo responsable."
       ],
       "response_steps": [
-        "Valide la actividad con el dueño del servidor; si no está autorizada, aísle el host de la red manteniendo la evidencia.",
+        "Valide la actividad con el dueño del servidor; si no está autorizada, capture la memoria si es posible y aísle el host de la red manteniendo la evidencia.",
         "Bloquee la URL, el dominio y la IP de descarga en el proxy y el firewall; busque los mismos indicadores en otros endpoints.",
-        "Recolecte el MSI, la memoria y los logs; luego desinstale el agente remoto no autorizado y elimine la persistencia identificada.",
+        "Recolecte el MSI y los logs; luego desinstale el agente remoto no autorizado y elimine la persistencia identificada.",
         "Actualice PaperCut a una versión corregida, rote las credenciales de administración y restrinja el acceso a la consola antes de reconectar el servidor."
       ],
       "severity_rationale": "El nivel high es adecuado porque los indicadores son exclusivos de una cadena de explotación conocida y casi no generan falsos positivos."
@@ -53,9 +53,9 @@
         "Authorized red team exercises or detection validation that replay these commands; confirm with the responsible team."
       ],
       "response_steps": [
-        "Check with the server owner whether the activity was authorized. If it was not, isolate the host and preserve the evidence.",
+        "Check with the server owner whether the activity was authorized. If it was not, capture memory if possible, then isolate the host and preserve the evidence.",
         "Block the download URL, domain and IP at the proxy and firewall, and hunt for the same indicators on other endpoints.",
-        "Collect the MSI, memory and logs. Then uninstall the unauthorized remote agent and remove any persistence you find.",
+        "Collect the MSI and logs. Then uninstall the unauthorized remote agent and remove any persistence you find.",
         "Before reconnecting the server, patch PaperCut to a fixed version, rotate admin credentials and restrict console access."
       ],
       "severity_rationale": "High fits because these indicators belong to a known exploitation chain and almost never fire on legitimate activity."

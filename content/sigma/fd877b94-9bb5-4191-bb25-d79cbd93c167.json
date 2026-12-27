@@ -17,10 +17,10 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó reg.exe con save o export sobre HKLM y una ruta que contiene SAM, SYSTEM o SECURITY. Esto suele indicar un intento de copiar hives sensibles para extraer credenciales sin conexión.",
-      "what_it_detects": "Procesos cuyo Image termina en \\reg.exe u OriginalFileName es reg.exe, con CommandLine que incluye ' save ' o ' export ', una referencia a HKLM y \\sam, \\system o \\security, incluidas variantes ofuscadas con caracteres Unicode parecidos (ˢ, ˣ, ˪).",
+      "what_it_detects": "Procesos cuyo Image termina en \\reg.exe u OriginalFileName es reg.exe, con CommandLine que incluye ' save ' o ' export ' y HKLM\\SAM, HKLM\\SYSTEM o HKLM\\SECURITY (la colmena tiene que ir justo después de HKLM o HKEY_LOCAL_MACHINE), incluidas variantes ofuscadas con caracteres Unicode parecidos (ˢ, ˣ, ˪).",
       "why_it_matters": "Con los hives SAM y SYSTEM un atacante obtiene hashes NTLM locales; con SECURITY, secretos LSA y credenciales de dominio en caché (ATT&CK T1003.002, T1003.004, T1003.005). Esto permite pass-the-hash y movimiento lateral.",
       "triage_steps": [
-        "Lea el CommandLine completo: confirme qué hive se exportó y la ruta de destino. Ojo: '\\system' también coincide con C:\\Windows\\System32 en la ruta del ejecutable.",
+        "Lea el CommandLine completo: confirme qué hive se exportó y la ruta de destino.",
         "Revise ParentImage y la cadena de procesos: cmd.exe o powershell.exe lanzados desde una sesión remota, WMI, PsExec o una web shell son muy sospechosos.",
         "Verifique el usuario y el tipo de sesión; exportar estos hives requiere privilegios de administrador o SYSTEM.",
         "Compare Image con OriginalFileName: si reg.exe fue renombrado o copiado fuera de System32, trátelo como malicioso.",
@@ -43,10 +43,10 @@
     },
     "en": {
       "summary": "reg.exe was run with save or export against HKLM and a path containing SAM, SYSTEM or SECURITY. This usually means someone is copying sensitive hives to extract credentials offline.",
-      "what_it_detects": "Processes whose Image ends in \\reg.exe or whose OriginalFileName is reg.exe, with a CommandLine containing ' save ' or ' export ', an HKLM reference and \\sam, \\system or \\security, including Unicode look-alike obfuscation (ˢ, ˣ, ˪).",
+      "what_it_detects": "Processes whose Image ends in \\reg.exe or whose OriginalFileName is reg.exe, with a CommandLine containing ' save ' or ' export ' and HKLM\\SAM, HKLM\\SYSTEM or HKLM\\SECURITY (the hive has to come right after HKLM or HKEY_LOCAL_MACHINE), including Unicode look-alike obfuscation (ˢ, ˣ, ˪).",
       "why_it_matters": "SAM plus SYSTEM give local NTLM hashes; SECURITY gives LSA secrets and cached domain credentials (ATT&CK T1003.002, T1003.004, T1003.005). That enables pass-the-hash and lateral movement.",
       "triage_steps": [
-        "Read the full CommandLine: confirm which hive was exported and the output path. Note that '\\system' also matches C:\\Windows\\System32 in the executable path.",
+        "Read the full CommandLine: confirm which hive was exported and the output path.",
         "Check ParentImage and the process chain: cmd.exe or powershell.exe spawned by remote sessions, WMI, PsExec or a web shell is highly suspicious.",
         "Verify the user and logon type; exporting these hives needs administrator or SYSTEM rights.",
         "Compare Image with OriginalFileName: a renamed reg.exe or one running outside System32 should be treated as malicious.",

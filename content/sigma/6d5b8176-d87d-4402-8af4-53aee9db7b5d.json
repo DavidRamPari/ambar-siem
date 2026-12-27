@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Escale de inmediato al equipo de respuesta a incidentes, ya que el servidor DHCP es infraestructura crítica.",
-        "Si hay actividad de procesos hijos sospechosos, aísle el servidor de la red y coordine un servidor DHCP de respaldo o failover para no interrumpir el servicio.",
-        "Capture la memoria y una imagen del disco antes de reiniciar o terminar procesos.",
+        "Si hay actividad de procesos hijos sospechosos, capture la memoria si es posible, aísle el servidor de la red y coordine un servidor DHCP de respaldo o failover para no interrumpir el servicio.",
+        "Capture una imagen del disco antes de reiniciar o terminar procesos.",
         "Elimine la persistencia identificada, aplique las actualizaciones de seguridad vigentes y restrinja el acceso de red al servicio DHCP.",
         "Restaure el servicio desde una configuración verificada y vigile el host durante los días siguientes."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Escalate to incident response immediately; DHCP servers are critical infrastructure.",
-        "If suspicious child activity exists, isolate the server and fail over to a backup DHCP server to avoid an outage.",
-        "Capture memory and a disk image before restarting or killing processes.",
+        "If suspicious child activity exists, capture memory if possible, isolate the server and fail over to a backup DHCP server to avoid an outage.",
+        "Capture a disk image before restarting or killing processes.",
         "Remove identified persistence, apply current security updates and restrict network access to the DHCP service.",
         "Restore service from a verified configuration and monitor the host closely for several days."
       ],

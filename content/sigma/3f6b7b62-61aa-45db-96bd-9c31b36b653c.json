@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Se modificó un valor del registro que controla aspectos sensibles de Escritorio remoto (RDP) o Terminal Services. Por ejemplo: shadowing, Asistencia remota no solicitada, InitialProgram, ServiceDll de TermService o SecurityLayer de RDP.",
-      "what_it_detects": "Eventos registry_set bajo claves Terminal Server o Terminal Services que cumplen uno de tres casos. Caso 1: Shadow con valor 1 a 4. Caso 2: DisableRemoteDesktopAntiAlias, DisableSecuritySettings, fAllowUnsolicited o fAllowUnsolicitedFullControl con valor 1. Caso 3: cualquier cambio en InitialProgram, ServiceDll de TermService o SecurityLayer de RDP-Tcp, salvo SecurityLayer con valor 2 (TLS).",
+      "what_it_detects": "Eventos registry_set bajo claves Terminal Server o Terminal Services que cumplen uno de tres casos. Caso 1: Shadow con valor 1 a 4. Caso 2: DisableRemoteDesktopAntiAlias, DisableSecuritySettings, fAllowUnsolicited o fAllowUnsolicitedFullControl con valor 1. Caso 3: cualquier cambio en InitialProgram, ServiceDll de TermService o SecurityLayer de RDP-Tcp, salvo SecurityLayer con valor 2 (TLS), ServiceDll con la ruta legítima de termsrv.dll e InitialProgram vacío.",
       "why_it_matters": "Los atacantes modifican el registro (T1112) para mantener acceso por RDP, ver o controlar sesiones sin consentimiento, debilitar la seguridad de RDP, ejecutar un programa en cada inicio de sesión RDP o cargar una DLL maliciosa en Terminal Services.",
       "triage_steps": [
         "Revise TargetObject y Details para saber qué valor cambió y a qué. Trate como crítico un ServiceDll distinto de %SystemRoot%\\System32\\termsrv.dll.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A registry value that controls sensitive Remote Desktop (RDP) or Terminal Services behavior was changed. Examples are shadowing, unsolicited Remote Assistance, InitialProgram, the TermService ServiceDll and the RDP SecurityLayer.",
-      "what_it_detects": "Registry set events under Terminal Server or Terminal Services keys that match one of three cases. Case 1: Shadow is set to 1-4. Case 2: DisableRemoteDesktopAntiAlias, DisableSecuritySettings, fAllowUnsolicited or fAllowUnsolicitedFullControl is set to 1. Case 3: InitialProgram, TermService ServiceDll or RDP-Tcp SecurityLayer is changed at all, except SecurityLayer set to 2 (TLS).",
+      "what_it_detects": "Registry set events under Terminal Server or Terminal Services keys that match one of three cases. Case 1: Shadow is set to 1-4. Case 2: DisableRemoteDesktopAntiAlias, DisableSecuritySettings, fAllowUnsolicited or fAllowUnsolicitedFullControl is set to 1. Case 3: InitialProgram, TermService ServiceDll or RDP-Tcp SecurityLayer is changed at all, except SecurityLayer set to 2 (TLS), ServiceDll set to the legitimate termsrv.dll path and an empty InitialProgram.",
       "why_it_matters": "Attackers modify the registry (T1112) to keep RDP access, watch or control user sessions without consent, weaken RDP security, start a program at every RDP logon, or load a malicious DLL into the Terminal Services service.",
       "triage_steps": [
         "Read TargetObject and Details to see which value changed and to what. Treat a ServiceDll value other than %SystemRoot%\\System32\\termsrv.dll as critical.",

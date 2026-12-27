@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Se modificó el valor predeterminado de InProcServer32 del CLSID PSFactoryBuffer {c90250f3-4d7d-4991-9b69-a5c5bc1c2ae6} para que apunte a una DLL distinta de ActXPrxy.dll. Puede tratarse de un secuestro COM con fines de persistencia.",
-      "what_it_detects": "Eventos registry_set en los que TargetObject termina en \\CLSID\\{c90250f3-4d7d-4991-9b69-a5c5bc1c2ae6}\\InProcServer32\\(Default) y Details no es la ruta legítima %windir%\\System32\\ActXPrxy.dll ni C:\\Windows\\System32\\ActXPrxy.dll.",
+      "what_it_detects": "Eventos registry_set en los que TargetObject termina en \\CLSID\\{c90250f3-4d7d-4991-9b69-a5c5bc1c2ae6}\\InProcServer32\\(Default) y Details no es una de las rutas legítimas de ActXPrxy.dll (System32 o SysWOW64, con %windir%, %SystemRoot% o C:\\Windows).",
       "why_it_matters": "El secuestro de objetos COM (ATT&CK T1546.015) hace que los procesos que cargan este CLSID ejecuten una DLL maliciosa, lo que da persistencia y posible escalamiento de privilegios. Según las referencias de la regla, RomCom usó esta técnica.",
       "triage_steps": [
         "Revise TargetObject: confirme si la clave está en HKCU\\Software\\Classes (por usuario) o en HKLM (todo el sistema, requiere privilegios de administrador).",
@@ -28,7 +28,7 @@
       ],
       "false_positives": [
         "La regla no documenta falsos positivos conocidos.",
-        "Una reparación del sistema operativo o un software de virtualización o empaquetado de aplicaciones podría escribir una ruta equivalente con otro formato, por ejemplo una ruta corta o con mayúsculas distintas en la variable de entorno."
+        "Una reparación del sistema operativo o un software de virtualización o empaquetado de aplicaciones podría escribir una ruta equivalente con otro formato, por ejemplo una ruta corta (8.3)."
       ],
       "response_steps": [
         "Verifique que la DLL no sea legítima antes de actuar; preserve una copia del archivo y la exportación de la clave de registro.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "The default InProcServer32 value of the PSFactoryBuffer CLSID {c90250f3-4d7d-4991-9b69-a5c5bc1c2ae6} was set to a DLL other than ActXPrxy.dll. This may be COM hijacking for persistence.",
-      "what_it_detects": "registry_set events where TargetObject ends with \\CLSID\\{c90250f3-4d7d-4991-9b69-a5c5bc1c2ae6}\\InProcServer32\\(Default) and Details is neither %windir%\\System32\\ActXPrxy.dll nor C:\\Windows\\System32\\ActXPrxy.dll.",
+      "what_it_detects": "registry_set events where TargetObject ends with \\CLSID\\{c90250f3-4d7d-4991-9b69-a5c5bc1c2ae6}\\InProcServer32\\(Default) and Details is not one of the legitimate ActXPrxy.dll paths (System32 or SysWOW64, with %windir%, %SystemRoot% or C:\\Windows).",
       "why_it_matters": "COM hijacking (ATT&CK T1546.015) makes any process that loads this CLSID run a malicious DLL, which gives persistence and possibly privilege escalation. The rule's references say RomCom used this technique.",
       "triage_steps": [
         "Check TargetObject: a key under HKCU\\Software\\Classes affects one user, while a key under HKLM affects the whole system and needs admin rights.",
@@ -53,7 +53,7 @@
       ],
       "false_positives": [
         "The rule lists no known false positives.",
-        "OS repair, application virtualization or packaging tools might write an equivalent path in a different format, such as a short path or different casing in the environment variable."
+        "OS repair, application virtualization or packaging tools might write an equivalent path in a different format, such as a short (8.3) path."
       ],
       "response_steps": [
         "Before acting, confirm the DLL is not legitimate. Preserve the file and an export of the registry key.",

@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Antes de contener, confirme la actividad maliciosa con los datos de procesos del EDR y la reputación del destino. Si corresponde a una prueba aprobada, cierre la alerta como benigna.",
-        "Si se confirma, aísle el endpoint y bloquee el dominio y la IP de destino en el proxy y el firewall.",
-        "Recolecte evidencia volátil (memoria, procesos, conexiones de red) y el binario del implante para su análisis.",
+        "Si se confirma, recolecte la evidencia volátil (memoria, procesos, conexiones de red) y después aísle el endpoint y bloquee el dominio y la IP de destino en el proxy y el firewall.",
+        "Recolecte también el binario del implante para su análisis.",
         "Restablezca las credenciales de los usuarios activos en el host. Busque en toda la flota el mismo destino, user agent o hash.",
         "Elimine el implante y su persistencia, o reinstale el equipo. Restáurelo solo después de verificar con monitoreo que está limpio.",
         "Ajuste la regla con exclusiones acotadas para los clientes heredados identificados en la línea base."
@@ -65,8 +65,8 @@
       ],
       "response_steps": [
         "Before containing, confirm malicious activity using EDR process data and the destination's reputation. Close as benign if the activity matches an approved test.",
-        "If confirmed, isolate the endpoint and block the destination domain and IP on the proxy and firewall.",
-        "Collect volatile evidence (memory, process list, network connections) and the implant binary for analysis.",
+        "If confirmed, collect volatile evidence (memory, process list, network connections), then isolate the endpoint and block the destination domain and IP on the proxy and firewall.",
+        "Also collect the implant binary for analysis.",
         "Reset credentials of the users active on the host, and search the whole fleet for the same destination, user agent or hash.",
         "Remove the implant and persistence, or reimage the host. Restore it only after monitoring shows it is clean.",
         "Tune the rule with narrow exclusions for known legacy clients you have baselined."

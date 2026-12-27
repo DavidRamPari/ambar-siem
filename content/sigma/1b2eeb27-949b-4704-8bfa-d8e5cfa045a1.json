@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un servidor web registró un POST a /login/index.php cuyo parámetro login contiene sintaxis de inyección de comandos o indicios de reverse shell, compatible con la explotación de CVE-2022-44877 en Centos Web Panel 7 (CWP).",
       "what_it_detects": "Peticiones POST cuyo cs-uri-query incluye '/login/index.php' y 'login=', junto con 'login=$(', '${IFS}', 'base64', 'subprocess', 'socket' o la palabra 'python' codificada en base64 (cHl0aG9u, B5dGhvb, weXRob2).",
-      "why_it_matters": "CVE-2022-44877 permite ejecutar comandos sin autenticación en CWP 7 a través del parámetro login (T1190, explotación de aplicación expuesta a Internet). Si funciona, el atacante obtiene una shell en el servidor, normalmente con privilegios altos.",
+      "why_it_matters": "CVE-2022-44877 permite ejecutar comandos sin autenticación en CWP 7 a través del parámetro login (T1190, explotación de aplicación expuesta a Internet). Si funciona, el atacante obtiene una shell en el servidor.",
       "triage_steps": [
         "Revise cs-uri-query completo: decodifique la URL y cualquier cadena base64 para identificar el comando, la IP o el dominio de callback y el puerto de la reverse shell.",
         "Confirme que el host destino ejecuta CWP 7 y verifique su versión; las versiones anteriores a 0.9.8.1147 son vulnerables.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "A web server logged a POST to /login/index.php whose login parameter carries command-injection syntax or reverse-shell indicators, consistent with exploitation of CVE-2022-44877 in Centos Web Panel 7 (CWP).",
       "what_it_detects": "POST requests whose cs-uri-query includes '/login/index.php' and 'login=' plus 'login=$(', '${IFS}', 'base64', 'subprocess', 'socket', or 'python' base64-encoded (cHl0aG9u, B5dGhvb, weXRob2).",
-      "why_it_matters": "CVE-2022-44877 lets unauthenticated attackers run commands on CWP 7 through the login parameter (T1190, Exploit Public-Facing Application). If it works, the attacker gets a shell on the server, usually with high privileges.",
+      "why_it_matters": "CVE-2022-44877 lets unauthenticated attackers run commands on CWP 7 through the login parameter (T1190, Exploit Public-Facing Application). If it works, the attacker gets a shell on the server.",
       "triage_steps": [
         "Review the full cs-uri-query: URL-decode it and decode any base64 to find the command, the callback IP or domain, and the reverse-shell port.",
         "Confirm the target host runs CWP 7 and check its version; versions before 0.9.8.1147 are vulnerable.",

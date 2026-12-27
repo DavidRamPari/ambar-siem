@@ -14,8 +14,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se ejecutó un proceso llamado msiexec.exe desde una ruta fuera de C:\\Windows\\System32, SysWOW64 o WinSxS. Puede tratarse de un binario malicioso que se hace pasar por Windows Installer.",
-      "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\msiexec.exe (u OriginalFileName coincide con \\msiexec.exe) y la ruta de Image no comienza con C:\\Windows\\System32\\, C:\\Windows\\SysWOW64\\ ni C:\\Windows\\WinSxS\\.",
+      "summary": "Se ejecutó msiexec.exe, o una copia renombrada según su OriginalFileName, desde una ruta fuera de C:\\Windows\\System32, SysWOW64 o WinSxS. Puede tratarse de un binario malicioso que se hace pasar por Windows Installer.",
+      "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\msiexec.exe (u OriginalFileName es msiexec.exe) y la ruta de Image no comienza con C:\\Windows\\System32\\, C:\\Windows\\SysWOW64\\ ni C:\\Windows\\WinSxS\\.",
       "why_it_matters": "Los atacantes nombran su malware como binarios de confianza y lo colocan en otras carpetas para evadir la revisión de analistas y controles basados en nombres (ATT&CK T1036.005, Masquerading: Match Legitimate Name or Location).",
       "triage_steps": [
         "Revise la ruta completa de Image: carpetas como Users, Public, ProgramData, Temp o AppData son muy sospechosas.",
@@ -41,8 +41,8 @@
       "severity_rationale": "El nivel alto es adecuado porque msiexec.exe legítimo casi nunca se ejecuta fuera de las carpetas del sistema, por lo que la alerta suele indicar suplantación deliberada."
     },
     "en": {
-      "summary": "A process named msiexec.exe ran from a path outside C:\\Windows\\System32, SysWOW64 or WinSxS. It may be a malicious binary posing as Windows Installer.",
-      "what_it_detects": "Windows process creation events where Image ends with \\msiexec.exe (or OriginalFileName equals \\msiexec.exe) and Image does not start with C:\\Windows\\System32\\, C:\\Windows\\SysWOW64\\ or C:\\Windows\\WinSxS\\.",
+      "summary": "msiexec.exe, or a renamed copy by its OriginalFileName, ran from a path outside C:\\Windows\\System32, SysWOW64 or WinSxS. It may be a malicious binary posing as Windows Installer.",
+      "what_it_detects": "Windows process creation events where Image ends with \\msiexec.exe (or OriginalFileName is msiexec.exe) and Image does not start with C:\\Windows\\System32\\, C:\\Windows\\SysWOW64\\ or C:\\Windows\\WinSxS\\.",
       "why_it_matters": "Attackers name malware after trusted binaries and drop it in other folders to evade analysts and name-based controls (ATT&CK T1036.005, Masquerading: Match Legitimate Name or Location).",
       "triage_steps": [
         "Review the full Image path; Users, Public, ProgramData, Temp or AppData folders are highly suspicious.",

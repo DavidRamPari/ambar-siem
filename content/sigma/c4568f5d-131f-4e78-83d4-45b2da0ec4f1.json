@@ -25,7 +25,7 @@
         "Reconstruya el árbol de procesos: proceso padre, línea de comandos, token o puertos locales expuestos y la sesión (SSH, cron, systemd) desde la que se lanzó.",
         "Busque persistencia: unidades systemd, crontab, ~/.bashrc o servicios nuevos que ejecuten el cliente del túnel; calcule el hash del binario y compárelo con su inventario.",
         "Revise el mismo host +/- 15 minutos: inicios de sesión, descargas con curl o wget, nuevos usuarios, cambios de sudoers y otras conexiones salientes.",
-        "Determine qué servicio local quedó expuesto (SSH, RDP, web, base de datos) y revise si hubo accesos entrantes a ese puerto a través del túnel.",
+        "Determine qué servicio local quedó expuesto (SSH, web, base de datos) y revise si hubo accesos entrantes a ese puerto a través del túnel.",
         "Consulte alertas previas del mismo host y usuario, y si otros endpoints contactan subdominios de LocaltoNet."
       ],
       "false_positives": [

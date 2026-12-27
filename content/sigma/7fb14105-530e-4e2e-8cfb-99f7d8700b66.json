@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el árbol de procesos y los access logs antes de actuar.",
-        "Si se confirma, aísle el servidor o bloquee su acceso desde Internet. Bloquee también las IP de origen y los destinos de descarga.",
-        "Preserve la evidencia: memoria, logs y archivos descargados. Calcule sus hash.",
+        "Si se confirma, capture la memoria si es posible y aísle el servidor o bloquee su acceso desde Internet. Bloquee también las IP de origen y los destinos de descarga.",
+        "Preserve el resto de la evidencia: logs y archivos descargados. Calcule sus hash.",
         "Elimine webshells, persistencia y cuentas creadas. Rote las credenciales de la cuenta de servicio y de la base de datos.",
         "Aplique el parche oficial de Atlassian y restaure desde un estado confiable si hay dudas sobre su integridad."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm the activity is malicious using the process tree and access logs before you act.",
-        "If confirmed, isolate the server or cut its internet exposure. Block the source IPs and the download destinations.",
-        "Preserve evidence: memory, logs and any downloaded files. Record their hashes.",
+        "If confirmed, capture memory if possible, then isolate the server or cut its internet exposure. Block the source IPs and the download destinations.",
+        "Preserve the rest of the evidence: logs and any downloaded files. Record their hashes.",
         "Remove webshells, persistence and any accounts the attacker created. Rotate the service account and database credentials.",
         "Apply Atlassian's official patch. If you cannot trust the server's integrity, rebuild it from a known-good state."
       ],

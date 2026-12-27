@@ -21,7 +21,7 @@
       "triage_steps": [
         "Revise cs-uri-stem y cs-uri-query completos: confirme la ruta de upload/indexing preview, el nombre del archivo .xsl en input.path y el código sc-status.",
         "Identifique la IP de origen y el usuario autenticado (cs-username o logs de Splunk _internal/_audit); valide si es un administrador conocido y desde una red esperada.",
-        "Busque en +/- 15 minutos, desde la misma IP, peticiones posteriores a /search/jobs o búsquedas con el comando xslt que referencien el archivo subido.",
+        "Busque en +/- 15 minutos, desde la misma IP, peticiones posteriores a /search/jobs que usen el id de dispatch devuelto por la subida y búsquedas que ejecuten el comando runshellscript.",
         "En el host Splunk, revise procesos hijos de splunkd o python en esa ventana (shells, curl, wget, nc) y archivos nuevos en directorios de dispatch o apps.",
         "Verifique la versión de Splunk Enterprise frente al aviso SVD-2023-1104 para saber si el servidor es vulnerable.",
         "Consulte alertas previas para la misma IP, usuario o servidor, incluidos intentos de login fallidos o escaneos."
@@ -32,9 +32,9 @@
       ],
       "response_steps": [
         "Confirme con el dueño del servidor si la actividad fue autorizada; si no lo fue, trate el evento como incidente.",
-        "Aísle el servidor Splunk o restrinja el acceso a la interfaz web, y bloquee la IP de origen si es externa o no esperada.",
+        "Guarde la lista de procesos si es posible y después aísle el servidor Splunk o restrinja el acceso a la interfaz web; bloquee la IP de origen si es externa o no esperada.",
         "Restablezca las credenciales de la cuenta usada y revise otras cuentas con privilegios en Splunk.",
-        "Elimine archivos XSL y artefactos maliciosos después de preservar evidencia (copias, logs, lista de procesos).",
+        "Elimine archivos XSL y artefactos maliciosos después de preservar evidencia (copias y logs).",
         "Actualice Splunk Enterprise a una versión corregida según SVD-2023-1104 y vigile actividad de seguimiento."
       ],
       "severity_rationale": "Medium es adecuado porque el patrón es muy específico del exploit pero requiere autenticación y una respuesta exitosa no confirma por sí sola la ejecución de código."
@@ -46,7 +46,7 @@
       "triage_steps": [
         "Review the full cs-uri-stem and cs-uri-query: confirm the upload/indexing preview path, the .xsl filename in input.path and the sc-status code.",
         "Identify the source IP and authenticated user (cs-username or Splunk _internal/_audit logs); check whether it is a known admin from an expected network.",
-        "Search +/- 15 minutes from the same IP for follow-up requests to /search/jobs or searches using the xslt command that reference the uploaded file.",
+        "Search +/- 15 minutes from the same IP for follow-up requests to /search/jobs that use the dispatch ID returned by the upload, and for searches that run the runshellscript command.",
         "On the Splunk host, review child processes of splunkd or python in that window (shells, curl, wget, nc) and new files in dispatch or app directories.",
         "Check the Splunk Enterprise version against advisory SVD-2023-1104 to see whether the server is vulnerable.",
         "Look for earlier alerts for the same IP, user or server, including failed logins or scanning."
@@ -57,9 +57,9 @@
       ],
       "response_steps": [
         "Confirm with the server owner whether the activity was authorized; if not, handle it as an incident.",
-        "Isolate the Splunk server or restrict web UI access, and block the source IP if external or unexpected.",
+        "Save the process list if possible, then isolate the Splunk server or restrict web UI access; block the source IP if external or unexpected.",
         "Reset credentials of the account used and review other privileged Splunk accounts.",
-        "Remove malicious XSL files and artifacts after preserving evidence (copies, logs, process lists).",
+        "Remove malicious XSL files and artifacts after preserving evidence (copies and logs).",
         "Upgrade Splunk Enterprise to a fixed version per SVD-2023-1104 and monitor for follow-up activity."
       ],
       "severity_rationale": "Medium fits because the pattern is highly specific to the exploit, but it requires authentication and a successful response alone does not prove code execution."

@@ -23,7 +23,7 @@
         "Identifique el proceso padre (ParentImage, ParentCommandLine) y el usuario. Un shell lanzado por un servicio de red, un MTA o un script web es muy sospechoso.",
         "Busque en el mismo host, en una ventana de +/- 15 minutos, procesos tar, sh, bash, chmod o perl que extraigan o ejecuten el archivo descargado.",
         "Consulte la reputación de la IP de destino y búsquela en los logs de proxy, firewall y DNS de toda la organización para ver si otros hosts se conectaron a ella.",
-        "Si el archivo sigue en disco, obtenga su hash, lista el contenido con tar -tvf sin extraerlo y compárelo con inteligencia de amenazas.",
+        "Si el archivo sigue en disco, obtenga su hash, liste el contenido con tar -tvf sin extraerlo y compárelo con inteligencia de amenazas.",
         "Revise alertas anteriores del host y del usuario, cambios en crontab, servicios nuevos y conexiones salientes persistentes."
       ],
       "false_positives": [
@@ -31,8 +31,8 @@
         "Administradores que hacen pruebas manuales contra servidores de proveedores o laboratorios sin DNS ni certificado válido."
       ],
       "response_steps": [
-        "Verifique con el dueño del sistema si la descarga fue legítima. Si no lo fue, aísle el host o restrinja su tráfico saliente.",
-        "Bloquee la IP de destino en el firewall y el proxy, y preserve el .tar, los logs y la memoria para el análisis forense.",
+        "Verifique con el dueño del sistema si la descarga fue legítima. Si no lo fue, capture la memoria si es posible y aísle el host o restrinja su tráfico saliente.",
+        "Bloquee la IP de destino en el firewall y el proxy, y preserve el .tar y los logs para el análisis forense.",
         "Elimine los artefactos extraídos y la persistencia identificada. En appliances comprometidos, siga la guía del fabricante; puede requerir reemplazo o reinstalación.",
         "Rote las credenciales expuestas en el host y monitoree la reaparición de la IP o el hash."
       ],
@@ -55,8 +55,8 @@
         "Administrators testing manually against vendor or lab servers that have no DNS name or valid certificate."
       ],
       "response_steps": [
-        "Confirm with the system owner whether the download was legitimate. If it was not, isolate the host or restrict its egress.",
-        "Block the destination IP at the firewall and proxy. Preserve the .tar file, the logs and memory for forensics.",
+        "Confirm with the system owner whether the download was legitimate. If it was not, capture memory if possible, then isolate the host or restrict its egress.",
+        "Block the destination IP at the firewall and proxy. Preserve the .tar file and the logs for forensics.",
         "Remove the extracted artifacts and any persistence you found. For compromised appliances, follow vendor guidance, which may require replacement or a rebuild.",
         "Rotate credentials exposed on the host and watch for the IP or hash to reappear."
       ],

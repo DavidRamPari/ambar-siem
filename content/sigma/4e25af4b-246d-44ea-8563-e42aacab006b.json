@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Valide con el dueño del sistema o el usuario si la ejecución estaba prevista. Documente el destino y el proceso padre.",
-        "Si no está autorizada, aísle el host o bloquee la salida hacia la IP destino y el puerto 6001. Luego termine el proceso xterm y sus hijos.",
+        "Si no está autorizada, preserve la evidencia (árbol de procesos, conexiones de red) y después aísle el host o bloquee la salida hacia la IP destino y el puerto 6001. Luego termine el proceso xterm y sus hijos.",
         "Determine el vector inicial (servicio web, credenciales comprometidas) y elimine la persistencia que encuentre: cron, claves SSH, servicios o binarios nuevos.",
         "Rote las credenciales del usuario afectado, aplique parches al servicio vulnerable y bloquee el tráfico X11 saliente (TCP 6000-6063) en el perímetro."
       ],
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Ask the system owner or the user whether the run was expected. Record the destination and the parent process.",
-        "If it was not authorized, isolate the host or block outbound traffic to the destination IP and port 6001. Then kill xterm and its children.",
+        "If it was not authorized, preserve evidence (process tree, network connections), then isolate the host or block outbound traffic to the destination IP and port 6001. Then kill xterm and its children.",
         "Find the initial vector, such as a web service or stolen credentials. Remove any persistence you find: cron jobs, SSH keys, services or new binaries.",
         "Rotate the affected user's credentials, patch the vulnerable service and block outbound X11 (TCP 6000-6063) at the perimeter."
       ],

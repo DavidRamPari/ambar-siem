@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso cargó roboform.dll o roboform-x64.dll, las DLL del gestor de contraseñas RoboForm, y no se reconoció como el binario legítimo de RoboForm. Puede indicar DLL sideloading: un ejecutable de confianza que carga una DLL maliciosa con ese nombre.",
-      "what_it_detects": "Eventos image_load (Sysmon EID 7) con ImageLoaded que termina en \\roboform.dll o \\roboform-x64.dll. Excluye robotaskbaricon(-x64).exe en Siber Systems\\AI RoboForm, pero el filtro de la regla tiene un espacio inicial (' C:\\...') y en la práctica no excluye las rutas reales.",
+      "what_it_detects": "Eventos image_load (Sysmon EID 7) con ImageLoaded que termina en \\roboform.dll o \\roboform-x64.dll. Excluye robotaskbaricon(-x64).exe en Siber Systems\\AI RoboForm, dentro de Program Files o Program Files (x86).",
       "why_it_matters": "El DLL sideloading (ATT&CK T1574.001) permite ejecutar código malicioso dentro de un proceso firmado y aparentemente legítimo para lograr persistencia, escalar privilegios o evadir controles.",
       "triage_steps": [
         "Revise Image e ImageLoaded: ¿están ambos en Program Files\\Siber Systems\\AI RoboForm o en rutas escribibles como AppData, Temp, ProgramData o Downloads?",
@@ -28,11 +28,10 @@
       ],
       "false_positives": [
         "Instalaciones por usuario de RoboForm en AppData\\Local que la regla no excluye.",
-        "Binarios legítimos de RoboForm (robotaskbaricon.exe) en la ruta estándar, porque el filtro con espacio inicial no coincide.",
         "Actualizaciones o instaladores de RoboForm que cargan la DLL desde carpetas temporales."
       ],
       "response_steps": [
-        "Si la DLL está firmada por Siber Systems y la ruta es la estándar, documente y ajuste el filtro de la regla (quitar el espacio inicial, añadir AppData\\Local).",
+        "Si la DLL está firmada por Siber Systems y la ruta es la estándar, documente y ajuste el filtro de la regla (por ejemplo, añadir AppData\\Local para las instalaciones por usuario).",
         "Si la DLL no está firmada o está en ruta inusual, aísle el endpoint y conserve el ejecutable y la DLL para análisis.",
         "Termine el proceso sospechoso tras recolectar evidencia y elimine los artefactos y la persistencia confirmados.",
         "Restablezca credenciales del usuario afectado, en especial las guardadas en gestores de contraseñas, y busque el hash en toda la flota."
@@ -41,7 +40,7 @@
     },
     "en": {
       "summary": "A process loaded roboform.dll or roboform-x64.dll, the RoboForm password manager DLLs, and was not recognized as the legitimate RoboForm binary. This may be DLL sideloading: a trusted executable loading a malicious DLL with that name.",
-      "what_it_detects": "image_load events (Sysmon EID 7) where ImageLoaded ends with \\roboform.dll or \\roboform-x64.dll. It excludes robotaskbaricon(-x64).exe under Siber Systems\\AI RoboForm, but the filter values start with a space (' C:\\...'), so real paths are not actually excluded.",
+      "what_it_detects": "image_load events (Sysmon EID 7) where ImageLoaded ends with \\roboform.dll or \\roboform-x64.dll. It excludes robotaskbaricon(-x64).exe under Siber Systems\\AI RoboForm in Program Files or Program Files (x86).",
       "why_it_matters": "DLL sideloading (ATT&CK T1574.001) runs malicious code inside a signed, legitimate-looking process to gain persistence, escalate privileges or evade defenses.",
       "triage_steps": [
         "Check Image and ImageLoaded: are both under Program Files\\Siber Systems\\AI RoboForm, or in writable paths such as AppData, Temp, ProgramData or Downloads?",
@@ -53,11 +52,10 @@
       ],
       "false_positives": [
         "Per-user RoboForm installs in AppData\\Local, which the rule does not exclude.",
-        "Legitimate RoboForm binaries (robotaskbaricon.exe) in the standard path, because the leading-space filter never matches.",
         "RoboForm updaters or installers loading the DLL from temporary folders."
       ],
       "response_steps": [
-        "If the DLL is signed by Siber Systems and the path is standard, document it and fix the filter (remove the leading space, add AppData\\Local).",
+        "If the DLL is signed by Siber Systems and the path is standard, document it and fix the filter (for example, add AppData\\Local for per-user installs).",
         "If the DLL is unsigned or in an unusual path, isolate the endpoint and preserve the executable and DLL for analysis.",
         "Kill the suspicious process after collecting evidence, then remove confirmed artifacts and persistence.",
         "Reset the affected user's credentials, especially those stored in password managers, and hunt for the hash fleet-wide."

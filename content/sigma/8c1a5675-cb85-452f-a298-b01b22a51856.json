@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Confirme con el responsable del host o del usuario si la ejecución estaba autorizada antes de tomar medidas.",
-        "Si no estaba autorizada, aísle el endpoint y termine el shell y sus procesos hijos después de preservar la evidencia.",
+        "Si no estaba autorizada, preserve primero la evidencia y después aísle el endpoint y termine el shell y sus procesos hijos.",
         "Retire de sudoers los permisos que permiten ejecutar awk o sus variantes como root y revise los binarios con SUID.",
         "Restablezca las credenciales de la cuenta implicada y busque mecanismos de persistencia: cron, claves SSH y servicios systemd.",
         "Restaure el sistema desde una fuente confiable si se confirma que hubo compromiso con privilegios de root."
@@ -45,7 +45,7 @@
       "triage_steps": [
         "Read the full CommandLine. Confirm which shell is spawned and whether it uses arguments such as -i or -p, or redirections to sockets.",
         "Identify the user and the ParentImage. A sudo, web server, cron or script interpreter parent changes the risk considerably.",
-        "Check whether awk ran as root through sudo, and review the sudoers entries that allow it.",
+        "Compare the effective user with the real one. Check whether awk ran as root through sudo, and review the sudoers entries that allow it.",
         "Look for child processes of the spawned shell on the same host within +/- 15 minutes: downloads, account changes, persistence or outbound connections.",
         "Review authentication logs (auth.log, secure) to see how the user logged in and from which source IP.",
         "Search for earlier alerts on the same host or user, especially other GTFOBins abuse or reconnaissance."

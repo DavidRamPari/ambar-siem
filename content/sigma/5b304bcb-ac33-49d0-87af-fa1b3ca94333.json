@@ -32,8 +32,8 @@
         "Scripts de monitoreo o mantenimiento legítimos que se ejecutan con la cuenta del servicio SAP. Verifique que estén documentados."
       ],
       "response_steps": [
-        "Si se confirma actividad maliciosa, aísle el servidor de la red. Coordine con el equipo SAP para evitar daños en las bases de datos de negocio.",
-        "Guarde evidencia: los archivos JSP sospechosos, la memoria de los procesos, los logs HTTP y los de seguridad de Windows.",
+        "Si se confirma actividad maliciosa, capture la memoria de los procesos si es posible y aísle el servidor de la red. Coordine con el equipo SAP para evitar daños en las bases de datos de negocio.",
+        "Guarde el resto de la evidencia: los archivos JSP sospechosos, los logs HTTP y los de seguridad de Windows.",
         "Retire los webshells después de verificarlos. Aplique el parche de SAP para CVE-2025-31324 y restrinja el acceso al Metadata Uploader.",
         "Cambie las credenciales de las cuentas de servicio SAP y de las cuentas expuestas. Busque persistencia y movimiento lateral antes de devolver el servidor a producción."
       ],
@@ -56,8 +56,8 @@
         "Documented monitoring or maintenance scripts that run under the SAP service account."
       ],
       "response_steps": [
-        "If you confirm malicious activity, isolate the server from the network. Coordinate with the SAP team to avoid corrupting business databases.",
-        "Preserve evidence: suspicious JSP files, process memory, HTTP logs and Windows Security logs.",
+        "If you confirm malicious activity, capture process memory if possible, then isolate the server from the network. Coordinate with the SAP team to avoid corrupting business databases.",
+        "Preserve the rest of the evidence: suspicious JSP files, HTTP logs and Windows Security logs.",
         "After verifying the webshells, remove them. Apply SAP's fix for CVE-2025-31324 and restrict access to the Metadata Uploader.",
         "Rotate the SAP service account credentials and any other exposed credentials. Hunt for persistence and lateral movement before returning the server to production."
       ],

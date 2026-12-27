@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Windows registró un Application Error (Event ID 1000) en el que lsass.exe falló dentro de WLDAP32.dll. Este patrón de falla coincide con intentos de explotación de CVE-2024-49113 (LDAP Nightmare).",
-      "what_it_detects": "Eventos del log Application del proveedor Application Error con EventID 1000 cuyo campo Data contiene tanto 'lsass.exe' (aplicación con error) como 'WLDAP32.dll' (módulo con error).",
+      "what_it_detects": "Eventos del log Application del proveedor Application Error con EventID 1000 en los que lsass.exe es la aplicación con error y WLDAP32.dll el módulo con error, ya sea en los campos AppName y ModuleName o dentro del campo Data.",
       "why_it_matters": "CVE-2024-49113 es una vulnerabilidad de denegación de servicio en el cliente LDAP de Windows. Una respuesta LDAP malformada puede hacer fallar a LSASS y Windows fuerza un reinicio. En controladores de dominio esto interrumpe la autenticación de todo el dominio (ATT&CK T1499, denegación de servicio del endpoint).",
       "triage_steps": [
         "Revise el Data completo del evento: confirme que la ruta con error es C:\\Windows\\System32\\lsass.exe y anote la versión de WLDAP32.dll, el código de excepción y el offset.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "Windows logged an Application Error (Event ID 1000) in which lsass.exe crashed inside WLDAP32.dll. This matches the crash pattern of CVE-2024-49113 (LDAP Nightmare) exploitation attempts.",
-      "what_it_detects": "Application log events from the Application Error provider with EventID 1000 whose Data field contains both 'lsass.exe' (faulting application) and 'WLDAP32.dll' (faulting module).",
+      "what_it_detects": "Application log events from the Application Error provider with EventID 1000 where lsass.exe is the faulting application and WLDAP32.dll the faulting module, either in the AppName and ModuleName fields or inside the Data field.",
       "why_it_matters": "CVE-2024-49113 is a denial-of-service flaw in the Windows LDAP client. A malformed LDAP response can crash LSASS, and Windows then forces a reboot. On domain controllers this disrupts authentication across the domain (ATT&CK T1499, Endpoint Denial of Service).",
       "triage_steps": [
         "Read the full event Data: confirm the faulting path is C:\\Windows\\System32\\lsass.exe, then record the WLDAP32.dll version, exception code and fault offset.",

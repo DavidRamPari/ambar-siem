@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario o con el responsable del host si la ejecución estaba autorizada antes de actuar.",
-        "Si no está autorizada, termine la shell y aísle el host o bloquee la sesión SSH. Desactive o restablezca las credenciales de la cuenta.",
+        "Si no está autorizada, preserve la evidencia (árbol de procesos, historial de shell) y después termine la shell y aísle el host o bloquee la sesión SSH. Desactive o restablezca las credenciales de la cuenta.",
         "Elimine flock de las reglas de sudoers, retire el bit SUID si existe y revise otras entradas de sudo abusables.",
         "Revise la persistencia (cron, systemd, authorized_keys, usuarios nuevos) y restaure desde un estado confiable si hubo cambios."
       ],
@@ -59,7 +59,7 @@
       ],
       "response_steps": [
         "Confirm with the user or the host owner whether the run was authorized before you act.",
-        "If it was not authorized, kill the shell and isolate the host or block the SSH session. Disable the account or reset its credentials.",
+        "If it was not authorized, preserve evidence (process tree, shell history), then kill the shell and isolate the host or block the SSH session. Disable the account or reset its credentials.",
         "Remove flock from sudoers rules, remove any SUID bit, and review other sudo entries that could be abused.",
         "Check for persistence (cron, systemd, authorized_keys, new users) and restore from a trusted state if anything changed."
       ],

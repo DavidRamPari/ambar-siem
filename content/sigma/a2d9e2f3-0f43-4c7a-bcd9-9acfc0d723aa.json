@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un shell lanzado con 'sh -c' (o 'bash -c') ejecutó una línea de comandos que llama a curl o wget por ruta y usa /tmp/ o /dev/shm/. Esto suele indicar que se descargó un script a un directorio temporal y se ejecutó de inmediato.",
       "what_it_detects": "Eventos de process_creation en Linux cuyo CommandLine incluye las tres cadenas: '/curl' o '/wget', '/tmp/' o '/dev/shm/', y 'sh -c'. Las tres deben aparecer en la misma línea de comandos.",
-      "why_it_matters": "Descargar y ejecutar en un solo paso es la forma habitual en que los stagers y droppers instalan cargas de segunda etapa, como mineros, bots o backdoors. Corresponde a la ejecución mediante Unix shell (T1059.004) y puede venir de la explotación de un servicio expuesto (T1203). /dev/shm reside en memoria y deja pocos rastros en disco.",
+      "why_it_matters": "Descargar y ejecutar en un solo paso es la forma habitual en que los stagers y droppers instalan cargas de segunda etapa, como mineros, bots o backdoors. Corresponde a la ejecución mediante Unix shell (T1059.004) y puede venir de la explotación de un servicio expuesto; la regla la etiqueta además como T1203 (explotación para la ejecución en el cliente). /dev/shm reside en memoria y deja pocos rastros en disco.",
       "triage_steps": [
         "Lea el CommandLine completo y anote la URL, el dominio o IP de origen, la ruta de destino en /tmp o /dev/shm y lo que se ejecuta después de la descarga.",
         "Revise ParentImage y la cadena de procesos padres. Que el padre sea un servidor web, una base de datos o java es muy sospechoso; un gestor de paquetes o cloud-init es menos preocupante.",
@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el responsable del sistema si la ejecución estaba prevista y si el dominio de origen es de confianza.",
-        "Si es maliciosa, aísle el host de la red y bloquee la URL y la IP en el proxy o el firewall.",
-        "Conserve evidencia: copie el archivo descargado, la lista de procesos y las conexiones antes de terminar los procesos.",
+        "Si es maliciosa, guarde la lista de procesos y las conexiones activas, aísle el host de la red y bloquee la URL y la IP en el proxy o el firewall.",
+        "Conserve el resto de la evidencia: copie el archivo descargado antes de terminar los procesos.",
         "Elimine los mecanismos de persistencia confirmados, como cron, servicios systemd o authorized_keys, y corrija la vulnerabilidad que se usó para entrar.",
         "Rote las credenciales expuestas en el host y vigile si el indicador reaparece en otros equipos."
       ],
@@ -44,7 +44,7 @@
     "en": {
       "summary": "A shell started with 'sh -c' (or 'bash -c') ran a command line that calls curl or wget by path and uses /tmp/ or /dev/shm/. This usually means a script was downloaded to a temporary directory and run immediately.",
       "what_it_detects": "Linux process_creation events whose CommandLine contains all three strings: '/curl' or '/wget', '/tmp/' or '/dev/shm/', and 'sh -c'. All three must appear in the same command line.",
-      "why_it_matters": "Downloading and running a file in one step is how stagers and droppers usually install second-stage payloads such as miners, bots or backdoors. This is Unix shell execution (T1059.004) and may follow exploitation of an exposed service (T1203). /dev/shm is memory-backed, so it leaves little on disk.",
+      "why_it_matters": "Downloading and running a file in one step is how stagers and droppers usually install second-stage payloads such as miners, bots or backdoors. This is Unix shell execution (T1059.004) and may follow exploitation of an exposed service; the rule also tags it T1203 (Exploitation for Client Execution). /dev/shm is memory-backed, so it leaves little on disk.",
       "triage_steps": [
         "Read the full CommandLine and note the URL, the source domain or IP, the destination path in /tmp or /dev/shm, and what runs after the download.",
         "Check ParentImage and the parent process chain. A web server, database or java parent is highly suspicious; a package manager or cloud-init parent is less worrying.",
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Ask the system owner whether the run was expected and whether the source domain is trusted.",
-        "If it is malicious, isolate the host from the network and block the URL and IP at the proxy or firewall.",
-        "Preserve evidence before killing processes: copy the downloaded file and capture the process list and network connections.",
+        "If it is malicious, record the process list and active connections, then isolate the host from the network and block the URL and IP at the proxy or firewall.",
+        "Preserve the rest of the evidence before killing processes: copy the downloaded file.",
         "Remove the persistence you confirm, such as cron jobs, systemd units or authorized_keys entries, and fix the vulnerability used to get in.",
         "Rotate credentials exposed on the host and watch other hosts for the same indicators."
       ],

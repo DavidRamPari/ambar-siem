@@ -18,7 +18,7 @@
     "es": {
       "summary": "Un proceso modificó un valor del registro de LSA que controla la fortaleza de la autenticación NTLM, ya sea a un nivel débil o tocando la restricción de NTLM saliente. Puede tratarse de un downgrade de NetNTLM que facilita crackear o retransmitir credenciales.",
       "what_it_detects": "Escrituras en HKLM\\SYSTEM\\*ControlSet*\\Control\\Lsa que fijan LmCompatibilityLevel en 0-2, NtlmMinClientSec en 0x0, 0x10, 0x20 o 0x30, o cambian RestrictSendingNTLMTraffic a cualquier valor.",
-      "why_it_matters": "Debilitar estos valores hace que el equipo envíe respuestas LM/NTLMv1 o pierda seguridad de sesión, permitiendo capturar hashes débiles para crackearlos o retransmitirlos. Corresponde a Modify Registry (T1112) y a evasión de defensas (T1685), con efecto persistente.",
+      "why_it_matters": "Debilitar estos valores hace que el equipo envíe respuestas LM/NTLMv1 o pierda seguridad de sesión, permitiendo capturar hashes débiles para crackearlos o retransmitirlos. Corresponde a Modify Registry (T1112) y al debilitamiento de defensas (T1685), con efecto persistente.",
       "triage_steps": [
         "Revise TargetObject y Details para confirmar qué valor cambió y a qué; determine si la configuración anterior era más segura.",
         "Identifique Image y User; reg.exe, powershell.exe o un binario desconocido es más sospechoso que un proceso de GPO (svchost.exe, gpupdate).",

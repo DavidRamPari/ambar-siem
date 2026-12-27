@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa con el hash, la firma y las conexiones de red antes de actuar.",
-        "Si se confirma, aísle el endpoint desde el EDR y bloquee las IP o dominios de C2 identificados.",
-        "Preserve memoria y el archivo .tmp para análisis forense; luego elimine el binario y cualquier mecanismo de persistencia.",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee las IP o dominios de C2 identificados.",
+        "Preserve el archivo .tmp para análisis forense; luego elimine el binario y cualquier mecanismo de persistencia.",
         "Restablezca las credenciales del usuario afectado y revise cuentas privilegiadas usadas desde el host.",
         "Revise otros hosts en busca de indicadores iguales y restaure desde una imagen limpia si hay compromiso profundo."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm malicious activity via hash, signature and network connections before acting.",
-        "If confirmed, isolate the endpoint through EDR and block identified C2 IPs or domains.",
-        "Preserve memory and the .tmp file for forensics, then remove the binary and any persistence.",
+        "If confirmed, capture memory if possible, isolate the endpoint through EDR and block identified C2 IPs or domains.",
+        "Preserve the .tmp file for forensics, then remove the binary and any persistence.",
         "Reset the affected user's credentials and review privileged accounts used from the host.",
         "Hunt for the same indicators on other hosts; reimage if compromise is deep."
       ],

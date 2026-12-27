@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique con el usuario y con TI si la ejecución es esperada; si no hay justificación, trátelo como compromiso probable.",
-        "Aísle el endpoint de la red y bloquee los IPs o dominios de C2 identificados en el proxy y el firewall.",
-        "Preserve evidencia (memoria, script, MSI, binario) antes de eliminar artefactos y de quitar la persistencia encontrada.",
+        "Capture la memoria si es posible, aísle el endpoint de la red y bloquee las IP o los dominios de C2 identificados en el proxy y el firewall.",
+        "Preserve el resto de la evidencia (script, MSI y binario) antes de eliminar artefactos y de quitar la persistencia encontrada.",
         "Restablezca las credenciales del usuario y revise las sesiones del navegador, ya que DarkGate puede robar credenciales.",
         "Busque los IOC en toda la flota y restaure el equipo desde una imagen limpia si se confirma la infección."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the user and IT whether the execution is expected; without justification, treat it as a likely compromise.",
-        "Isolate the endpoint and block identified C2 IPs or domains at the proxy and firewall.",
-        "Preserve evidence (memory, script, MSI, binary) before removing artifacts and the persistence you found.",
+        "Capture memory if possible, isolate the endpoint and block identified C2 IPs or domains at the proxy and firewall.",
+        "Preserve the rest of the evidence (script, MSI and binary) before removing artifacts and the persistence you found.",
         "Reset the user's credentials and review browser sessions, since DarkGate can steal credentials.",
         "Sweep the fleet for the IOCs and reimage the host from a clean image if infection is confirmed."
       ],

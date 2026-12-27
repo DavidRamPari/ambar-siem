@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Confirme con el proceso de origen y el tráfico observado si la consulta vino de un usuario o herramienta legítima o de un binario sospechoso.",
-        "Si hay indicios de compromiso, aísle el host con el EDR y bloquee los dominios y las IP resueltas en el DNS, el proxy y el firewall.",
-        "Recolecte memoria, artefactos de persistencia y el binario de origen antes de limpiar el host. Rote las credenciales que se usaron en él.",
+        "Si hay indicios de compromiso, capture la memoria del host si es posible, aíslelo con el EDR y bloquee los dominios y las IP resueltas en el DNS, el proxy y el firewall.",
+        "Recolecte los artefactos de persistencia y el binario de origen antes de limpiar el host. Rote las credenciales que se usaron en él.",
         "Busque los mismos indicadores en todo el entorno, elimine la persistencia y reconstruya el host si no puede asegurar que quedó limpio."
       ],
       "severity_rationale": "El nivel alto se justifica porque la regla compara de forma exacta dominios de C2 atribuidos a un grupo dirigido, aunque la antigüedad de los indicadores exige verificar antes de escalar."
@@ -60,8 +60,8 @@
       ],
       "response_steps": [
         "Use the source process and observed traffic to confirm whether the query came from a legitimate user or tool or from a suspicious binary.",
-        "If there are signs of compromise, isolate the host with the EDR and block the domains and resolved IPs at DNS, proxy and firewall.",
-        "Collect memory, persistence artefacts and the source binary before cleaning the host. Rotate the credentials used on it.",
+        "If there are signs of compromise, capture the host's memory if possible, isolate it with the EDR and block the domains and resolved IPs at DNS, proxy and firewall.",
+        "Collect the persistence artefacts and the source binary before cleaning the host. Rotate the credentials used on it.",
         "Hunt for the same indicators across the environment, remove persistence, and rebuild the host if you cannot confirm it is clean."
       ],
       "severity_rationale": "High fits because the rule exactly matches C2 domains attributed to a targeted group, though the indicators' age means you should verify before escalating."

@@ -20,7 +20,7 @@
         "Revise el campo User. Determine si es una cuenta local o de dominio llamada literalmente ANONYMOUS, o la identidad integrada NT AUTHORITY\\ANONYMOUS LOGON.",
         "Revise ParentImage e Image. Si el padre está en System32, valide la ruta y la firma. Trate como sospechoso cualquier binario en AppData y obtenga su hash.",
         "Revise el CommandLine del proceso hijo y del padre. Busque shells, scripts, herramientas de red o comandos de reconocimiento.",
-        "Compruebe si existe una cuenta ANONYMOUS en el host (net user, SAM, evento de seguridad 4720). Averigüe cuándo se creó y quién la creó.",
+        "Compruebe si se creó una cuenta ANONYMOUS en el host (evento 4720) y si se borró después (evento 4726): según el NCSC, esta variante la elimina y deja el proceso en ejecución.",
         "Busque servicios o claves Run nuevos o modificados en el mismo host en una ventana de +/- 15 minutos, ya que COLDSTEEL persiste como servicio.",
         "Revise las conexiones de red salientes del árbol de procesos. Busque destinos inusuales o beaconing periódico.",
         "Busque otras alertas y procesos ejecutados como ANONYMOUS en otros endpoints."
@@ -33,7 +33,7 @@
       "response_steps": [
         "Confirme que la cuenta y los binarios son maliciosos: verifique hashes y firmas, y pregunte al responsable del activo si la cuenta ANONYMOUS está autorizada.",
         "Si son maliciosos, aísle el endpoint de la red. Preserve la memoria y los artefactos de disco antes de hacer cambios.",
-        "Deshabilite la cuenta ANONYMOUS. Elimine servicios, claves Run y binarios maliciosos en AppData solo después de recolectarlos como evidencia.",
+        "Deshabilite la cuenta ANONYMOUS si todavía existe. Elimine servicios, claves Run y binarios maliciosos en AppData solo después de recolectarlos como evidencia.",
         "Bloquee los destinos de C2 y los hashes identificados, y búsquelos en todos los endpoints.",
         "Restablezca las credenciales usadas en el host. Reconstrúyalo o restáurelo desde una imagen confiable si no puede confirmar que está limpio."
       ],
@@ -47,7 +47,7 @@
         "Read the User field. Is it a local or domain account literally named ANONYMOUS, or the built-in NT AUTHORITY\\ANONYMOUS LOGON?",
         "Check ParentImage and Image. For a System32 parent, confirm the path and signature. Treat any binary in AppData as suspect and collect its hash.",
         "Look at the CommandLine of the child and parent processes for shells, scripts, network tools or reconnaissance commands.",
-        "Check whether an account named ANONYMOUS exists on the host (net user, SAM, security event 4720). Find out when it was created and who created it.",
+        "Check whether an account named ANONYMOUS was created on the host (event 4720) and later deleted (event 4726): according to the NCSC, this variant deletes it and leaves the process running.",
         "Look for new or changed services and Run keys on the same host within +/- 15 minutes, since COLDSTEEL persists as a service.",
         "Look at outbound network connections from the process tree for unusual destinations or regular beaconing.",
         "Search for other alerts and for processes running as ANONYMOUS on other endpoints."
@@ -60,7 +60,7 @@
       "response_steps": [
         "Check that the account and binaries are malicious: verify their hashes and signatures, and ask the asset owner whether the ANONYMOUS account is approved.",
         "If they are malicious, isolate the endpoint from the network. Preserve memory and disk artifacts before you change anything.",
-        "Disable the ANONYMOUS account. Remove the malicious services, Run keys and AppData binaries only after you have collected them as evidence.",
+        "Disable the ANONYMOUS account if it still exists. Remove the malicious services, Run keys and AppData binaries only after you have collected them as evidence.",
         "Block the identified C2 destinations and hashes, then search all endpoints for them.",
         "Reset credentials used on the host. Rebuild it or restore it from a known-good image if you cannot confirm it is clean."
       ],

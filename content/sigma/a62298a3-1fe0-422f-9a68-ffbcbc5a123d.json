@@ -17,7 +17,7 @@
     "es": {
       "summary": "Se ejecutó PowerShell con evasión de política, ventana oculta y un comando codificado en Base64 que empieza con Start-Job -ScriptBlock {(saps (\"p, un patrón atribuido a MERCURY. Es muy probable que se trate de ejecución maliciosa en segundo plano.",
       "what_it_detects": "Eventos de creación de procesos en Windows cuyo CommandLine contiene a la vez '-exec bypass -w 1 -enc' y el fragmento Base64 (UTF-16LE) de 'Start-Job -ScriptBlock {(saps (\"p', es decir, un job que lanza un proceso con Start-Process.",
-      "why_it_matters": "MERCURY (G0069) usó este patrón tras explotar Log4j 2 en sistemas sin parches, según la referencia de Microsoft. Corresponde a T1059.001 (PowerShell): da ejecución de código y persistencia ligera mediante jobs en segundo plano.",
+      "why_it_matters": "MERCURY (G0069) usó este patrón tras explotar Log4j 2 en sistemas sin parches, según la referencia de Microsoft. Corresponde a T1059.001 (PowerShell): da ejecución de código que se oculta en jobs en segundo plano.",
       "triage_steps": [
         "Decodifique el valor que sigue a -enc en CommandLine (Base64, UTF-16LE) y revise qué proceso arranca saps y con qué argumentos.",
         "Revise ParentImage: un padre java.exe, un servicio web o un servidor de aplicaciones indica explotación remota, como Log4j.",

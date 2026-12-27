@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso en Windows ejecutó un comando de descubrimiento de la configuración de red (ipconfig /all, arp -a, route print, nbtstat -n, net config o netsh interface show interface). Puede ser soporte técnico legítimo o reconocimiento posterior a un compromiso.",
-      "what_it_detects": "Eventos de creación de procesos cuyo CommandLine coincide con expresiones regulares de comandos de red comunes: ipconfig /all, netsh interface show interface, arp -a, nbtstat -n, net config y route print. La coincidencia distingue mayúsculas de minúsculas.",
+      "what_it_detects": "Eventos de creación de procesos cuyo CommandLine coincide con expresiones regulares de comandos de red comunes: ipconfig /all, netsh interface show interface, arp -a, nbtstat -n, net config y route print. La coincidencia no distingue mayúsculas de minúsculas.",
       "why_it_matters": "Los atacantes enumeran interfaces, rutas, tabla ARP y nombres NetBIOS para ubicar el equipo en la red y elegir objetivos de movimiento lateral (ATT&CK T1016, System Network Configuration Discovery). Por sí solo tiene poco impacto, pero suele ser una etapa temprana de una intrusión.",
       "triage_steps": [
         "Revise CommandLine, Image y User: identifique qué comando se ejecutó, desde qué ruta y con qué cuenta.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A Windows process ran a network configuration discovery command (ipconfig /all, arp -a, route print, nbtstat -n, net config or netsh interface show interface). This may be legitimate support work or post-compromise reconnaissance.",
-      "what_it_detects": "Process creation events whose CommandLine matches regular expressions for common network commands: ipconfig /all, netsh interface show interface, arp -a, nbtstat -n, net config and route print. Matching is case-sensitive.",
+      "what_it_detects": "Process creation events whose CommandLine matches regular expressions for common network commands: ipconfig /all, netsh interface show interface, arp -a, nbtstat -n, net config and route print. Matching is case-insensitive.",
       "why_it_matters": "Attackers enumerate interfaces, routes, the ARP table and NetBIOS names to understand where the host sits and pick lateral movement targets (ATT&CK T1016, System Network Configuration Discovery). Low impact alone, but often an early intrusion stage.",
       "triage_steps": [
         "Review CommandLine, Image and User: which command ran, from which path, under which account.",

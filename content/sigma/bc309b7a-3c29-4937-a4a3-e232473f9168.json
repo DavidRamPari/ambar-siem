@@ -31,8 +31,8 @@
         "Pruebas autorizadas de detección que reproducen el binario o su nombre."
       ],
       "response_steps": [
-        "Verifique el evento y, si no hay una prueba autorizada, trate el host como comprometido y aíslelo de la red.",
-        "Recolecte evidencia forense (memoria, triage de disco y logs) antes de cualquier limpieza.",
+        "Verifique el evento y, si no hay una prueba autorizada, trate el host como comprometido, capture la memoria si es posible y aíslelo de la red.",
+        "Recolecte el resto de la evidencia forense (triage de disco y logs) antes de cualquier limpieza.",
         "Restablezca las credenciales de los usuarios que iniciaron sesión en el host y revise el uso de esas cuentas en otros sistemas.",
         "Busque actividad posterior a la infección, como herramientas de acceso remoto, movimiento lateral y exfiltración, en el host y en la red.",
         "Reinstale el equipo desde una imagen confiable una vez concluida la investigación, y documente el incidente."
@@ -58,8 +58,8 @@
         "Authorized detection tests that reproduce the binary or its file name."
       ],
       "response_steps": [
-        "Verify the event. Unless a test was authorized, treat the host as compromised and isolate it.",
-        "Collect forensic evidence (memory, disk triage, logs) before any cleanup.",
+        "Verify the event. Unless a test was authorized, treat the host as compromised, capture memory if possible, then isolate it.",
+        "Collect the rest of the forensic evidence (disk triage and logs) before any cleanup.",
         "Reset credentials for users who logged on to the host, and review how those accounts were used elsewhere.",
         "Hunt for post-infection activity on the host and network: remote access tools, lateral movement and exfiltration.",
         "After the investigation, reimage the host from a trusted image and document the incident."

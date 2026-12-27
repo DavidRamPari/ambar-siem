@@ -14,7 +14,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso de servidor web (IIS, Apache, Nginx, Caddy, PHP-CGI o Tomcat) ejecutó un comando que verifica si existen perl, python o wget mediante sus opciones de ayuda. Este patrón suele provenir de un webshell automatizado que sondea el host.",
+      "summary": "Un proceso de servidor web (como IIS, Apache, Nginx, Caddy, PHP o Tomcat) ejecutó un comando que verifica si existen perl, python o wget mediante sus opciones de ayuda. Este patrón suele provenir de un webshell automatizado o de un exploit que sondea el host.",
       "what_it_detects": "Creación de procesos donde ParentImage es un servidor web o un proceso Java de Tomcat y CommandLine contiene opciones de ayuda como 'perl -h', 'python --help', 'python3 -h' o 'wget --help'.",
       "why_it_matters": "Los servidores web casi nunca ejecutan intérpretes con opciones de ayuda. Sugiere un webshell (ATT&CK T1505.003, componente de software de servidor: web shell) que evalúa qué herramientas puede usar para descargas, reverse shells o payloads posteriores.",
       "triage_steps": [
@@ -38,7 +38,7 @@
       "severity_rationale": "El nivel alto se justifica porque un servidor web que ejecuta comandos de ayuda de intérpretes rara vez es benigno e indica con fuerza un webshell activo en un sistema expuesto a Internet."
     },
     "en": {
-      "summary": "A web server process (IIS, Apache, Nginx, Caddy, PHP-CGI or Tomcat) spawned a command that checks whether perl, python or wget exist via their help options. This pattern typically comes from an automated webshell probing the host.",
+      "summary": "A web server process (such as IIS, Apache, Nginx, Caddy, PHP or Tomcat) spawned a command that checks whether perl, python or wget exist via their help options. This pattern typically comes from an automated webshell or exploit probing the host.",
       "what_it_detects": "Process creation where ParentImage is a web server or Tomcat Java process and CommandLine contains help switches such as 'perl -h', 'python --help', 'python3 -h' or 'wget --help'.",
       "why_it_matters": "Web servers rarely run interpreters with help flags. This suggests a webshell (ATT&CK T1505.003, Server Software Component: Web Shell) is checking which tools it can use for downloads, reverse shells or follow-on payloads.",
       "triage_steps": [

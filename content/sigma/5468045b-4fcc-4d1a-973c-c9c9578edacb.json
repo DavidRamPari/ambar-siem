@@ -36,8 +36,8 @@
       ],
       "response_steps": [
         "Verifique el proceso iniciador y el contenido del paste antes de actuar; documente URL, hash del contenido y línea de tiempo.",
-        "Si se confirma actividad maliciosa, aísle el endpoint desde el EDR y bloquee la URL o el dominio de pastes en el proxy.",
-        "Termine los procesos maliciosos, elimine los archivos descargados y revise mecanismos de persistencia en el host.",
+        "Si se confirma actividad maliciosa, capture la memoria de los procesos implicados si es posible, aísle el endpoint desde el EDR y bloquee la URL o el dominio de pastes en el proxy.",
+        "Guarde una copia de los archivos descargados y después termine los procesos maliciosos, elimine esos archivos y revise mecanismos de persistencia en el host.",
         "Busque el mismo indicador en todo el entorno, restablezca las credenciales expuestas y reincorpore el host tras validar su limpieza."
       ],
       "severity_rationale": "El nivel high es adecuado porque el acceso raw a pastes desde endpoints corporativos es poco común y es un mecanismo frecuente de descarga de segundas etapas, aunque existe uso legítimo por desarrolladores."
@@ -63,8 +63,8 @@
       ],
       "response_steps": [
         "Verify the initiating process and paste content before acting; document URL, content hash and timeline.",
-        "If malicious, isolate the endpoint via EDR and block the URL or paste domain at the proxy.",
-        "Kill malicious processes, remove downloaded files and check the host for persistence mechanisms.",
+        "If malicious, capture memory of the processes involved if possible, then isolate the endpoint via EDR and block the URL or paste domain at the proxy.",
+        "Keep a copy of the downloaded files, then kill malicious processes, remove those files and check the host for persistence mechanisms.",
         "Hunt for the same indicator environment-wide, reset exposed credentials and return the host after validating it is clean."
       ],
       "severity_rationale": "High fits because raw paste access from corporate endpoints is uncommon and a frequent second-stage delivery method, although developers occasionally use it legitimately."

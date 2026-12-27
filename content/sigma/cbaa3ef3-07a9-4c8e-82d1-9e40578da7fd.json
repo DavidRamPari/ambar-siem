@@ -15,7 +15,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso escribió un valor llamado \"Seed\" con contenido no vacío bajo una subclave GUID de HKLM\\SOFTWARE\\Microsoft\\Cryptography\\Providers\\. El backdoor Kapeka usa esta ubicación para guardar su configuración cifrada de forma persistente.",
+      "summary": "Un proceso escribió un valor llamado \"Seed\" con contenido no vacío bajo una subclave GUID de SOFTWARE\\Microsoft\\Cryptography\\Providers\\, en HKLM o en la rama de un usuario. El backdoor Kapeka usa esta ubicación para guardar su configuración cifrada de forma persistente.",
       "what_it_detects": "Eventos registry_set (por ejemplo, Sysmon EventID 13) cuyo TargetObject contiene '\\SOFTWARE\\Microsoft\\Cryptography\\Providers\\{' y termina en '\\Seed', excepto cuando Details es '(Empty)'.",
       "why_it_matters": "Según las referencias, Kapeka registra en esta ruta un proveedor SIP falso para ocultar y conservar su configuración. Esto corresponde a ATT&CK T1553.003 (secuestro de proveedores SIP y de confianza): el atacante abusa de componentes criptográficos de Windows para persistir y debilitar los controles de confianza.",
       "triage_steps": [
@@ -39,7 +39,7 @@
       "severity_rationale": "El nivel medio es adecuado porque es un indicador específico de Kapeka con pocos usos legítimos, aunque una escritura aislada en el registro requiere corroboración antes de escalar."
     },
     "en": {
-      "summary": "A process wrote a non-empty value named \"Seed\" under a GUID subkey of HKLM\\SOFTWARE\\Microsoft\\Cryptography\\Providers\\. The Kapeka backdoor uses this location to keep its encrypted configuration persistent.",
+      "summary": "A process wrote a non-empty value named \"Seed\" under a GUID subkey of SOFTWARE\\Microsoft\\Cryptography\\Providers\\, in HKLM or in a user's hive. The Kapeka backdoor uses this location to keep its encrypted configuration persistent.",
       "what_it_detects": "registry_set events (for example Sysmon EventID 13) where TargetObject contains '\\SOFTWARE\\Microsoft\\Cryptography\\Providers\\{' and ends with '\\Seed', unless Details is '(Empty)'.",
       "why_it_matters": "According to the references, Kapeka registers a fake SIP provider at this path to hide and persist its configuration. This maps to ATT&CK T1553.003 (SIP and Trust Provider Hijacking): abusing Windows cryptographic components for persistence and to weaken trust controls.",
       "triage_steps": [

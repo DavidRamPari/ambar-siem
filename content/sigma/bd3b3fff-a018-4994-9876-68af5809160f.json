@@ -33,8 +33,8 @@
         "Soporte del fabricante o un pentest interno que reproduce CVE-2025-57790. Confírmelo con un ticket o una autorización por escrito."
       ],
       "response_steps": [
-        "Si se confirma el .jsp o actividad posterior, aísle el servidor Commvault de la red o restrinja el acceso a su interfaz web.",
-        "Preserve la evidencia (el .jsp, el XML, los logs web, la memoria y los procesos) antes de eliminar la webshell.",
+        "Si se confirma el .jsp o actividad posterior, capture la memoria si es posible y aísle el servidor Commvault de la red o restrinja el acceso a su interfaz web.",
+        "Preserve el resto de la evidencia (el .jsp, el XML, los logs web y los procesos) antes de eliminar la webshell.",
         "Rote las credenciales de administración de Commvault y las credenciales almacenadas en el servidor o accesibles desde él. Revise las cuentas creadas recientemente.",
         "Aplique los parches de Commvault para CVE-2025-57790 y las fallas relacionadas. Busque otros JSP en la raíz web y señales de movimiento lateral.",
         "Restablezca el servicio solo después de verificar que la raíz web está limpia y que los parches están aplicados."
@@ -60,8 +60,8 @@
         "Vendor support or an internal penetration test reproducing CVE-2025-57790. Confirm with a ticket or written authorization."
       ],
       "response_steps": [
-        "If a dropped .jsp or follow-up activity is confirmed, isolate the Commvault server from the network or restrict access to its web interface.",
-        "Preserve evidence first: the .jsp, the XML file, web logs, memory and process data. Then remove the webshell.",
+        "If a dropped .jsp or follow-up activity is confirmed, capture memory if possible, then isolate the Commvault server from the network or restrict access to its web interface.",
+        "Preserve the rest of the evidence first: the .jsp, the XML file, web logs and process data. Then remove the webshell.",
         "Rotate the Commvault admin credentials and the credentials stored in or reachable from the server. Review accounts created recently.",
         "Apply the Commvault fixes for CVE-2025-57790 and the related issues. Hunt for other JSP files in the webroot and for lateral movement.",
         "Restore service only after the webroot is confirmed clean and the patches are verified."

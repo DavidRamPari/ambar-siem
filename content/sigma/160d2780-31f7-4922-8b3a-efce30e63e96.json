@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se modificó el valor predeterminado de InProcServer32 del CLSID del proveedor COM de AMSI con un valor distinto de %windir%\\system32\\amsi.dll. Esto puede indicar un intento de deshabilitar el escaneo de AMSI mediante COM hijacking.",
-      "what_it_detects": "Eventos registry_set cuyo TargetObject termina en \\CLSID\\{fdb00e52-a214-4aa1-8fba-4357bb0072ec}\\InProcServer32\\(Default) y cuyo Details no es exactamente '%windir%\\system32\\amsi.dll'. Esto incluye escrituras en HKCU/HKU\\...\\Software\\Classes, que tienen prioridad sobre HKLM.",
+      "summary": "Se modificó el valor predeterminado de InProcServer32 del CLSID del proveedor COM de AMSI con un valor que no es la ruta legítima de amsi.dll. Esto puede indicar un intento de deshabilitar el escaneo de AMSI mediante COM hijacking.",
+      "what_it_detects": "Eventos registry_set cuyo TargetObject termina en \\CLSID\\{fdb00e52-a214-4aa1-8fba-4357bb0072ec}\\InProcServer32\\(Default) y cuyo Details no es una de las rutas legítimas de amsi.dll (System32 o SysWOW64, escritas con %windir%, %SystemRoot% o C:\\Windows). Esto incluye escrituras en HKCU/HKU\\...\\Software\\Classes, que tienen prioridad sobre HKLM.",
       "why_it_matters": "Si el CLSID apunta a una DLL inexistente o falsa, AMSI no carga su componente y PowerShell, los scripts y las macros dejan de escanearse. Corresponde a la técnica de ATT&CK T1685 (debilitamiento de defensas) y suele preceder a la ejecución de payloads en memoria.",
       "triage_steps": [
         "Revise TargetObject: una ruta en HKU\\<SID>\\Software\\Classes o HKCU indica un override por usuario, que es el patrón de este bypass.",
@@ -28,7 +28,6 @@
       ],
       "false_positives": [
         "El campo falsepositives de la regla indica 'Unknown'.",
-        "Algunos sensores registran el valor expandido (C:\\Windows\\System32\\amsi.dll) durante actualizaciones de Windows o reparaciones; valide la ruta y que el proceso sea TrustedInstaller o un instalador firmado.",
         "Herramientas de seguridad o pruebas de red team autorizadas que reregistran o prueban AMSI."
       ],
       "response_steps": [
@@ -41,8 +40,8 @@
       "severity_rationale": "El nivel alto es adecuado porque se trata de un cambio raro en una clave crítica de seguridad, cuyo único fin práctico es inutilizar AMSI."
     },
     "en": {
-      "summary": "The default value of the AMSI COM provider CLSID's InProcServer32 key was set to something other than %windir%\\system32\\amsi.dll. This may be an attempt to disable AMSI scanning via COM server hijacking.",
-      "what_it_detects": "registry_set events where TargetObject ends with \\CLSID\\{fdb00e52-a214-4aa1-8fba-4357bb0072ec}\\InProcServer32\\(Default) and Details is not exactly '%windir%\\system32\\amsi.dll', including per-user writes under HKCU/HKU\\...\\Software\\Classes, which override HKLM.",
+      "summary": "The default value of the AMSI COM provider CLSID's InProcServer32 key was set to something other than the legitimate amsi.dll path. This may be an attempt to disable AMSI scanning via COM server hijacking.",
+      "what_it_detects": "registry_set events where TargetObject ends with \\CLSID\\{fdb00e52-a214-4aa1-8fba-4357bb0072ec}\\InProcServer32\\(Default) and Details is not one of the legitimate amsi.dll paths (System32 or SysWOW64, written with %windir%, %SystemRoot% or C:\\Windows), including per-user writes under HKCU/HKU\\...\\Software\\Classes, which override HKLM.",
       "why_it_matters": "If the CLSID points to a missing or fake DLL, AMSI fails to load its component and PowerShell, scripts and macros are no longer scanned. This maps to ATT&CK T1685 (defense impairment) and often precedes in-memory payload execution.",
       "triage_steps": [
         "Check TargetObject: a path under HKU\\<SID>\\Software\\Classes or HKCU means a per-user override, which is the pattern of this bypass.",
@@ -54,7 +53,6 @@
       ],
       "false_positives": [
         "The rule's falsepositives field lists 'Unknown'.",
-        "Some sensors log the expanded value (C:\\Windows\\System32\\amsi.dll) during Windows updates or repairs; verify the path and that the writer is TrustedInstaller or a signed installer.",
         "Authorized security tools or red team exercises that re-register or test AMSI."
       ],
       "response_steps": [

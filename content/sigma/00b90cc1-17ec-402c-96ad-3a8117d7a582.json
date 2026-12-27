@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique con el dueño del host o del script si la carga fue legítima antes de actuar.",
-        "Si es sospechosa, aísle el host y bloquee el dominio o IP de destino en proxy y firewall.",
-        "Preserve evidencia: historial de shell, archivo enviado, árbol de procesos y conexiones de red.",
+        "Si es sospechosa, guarde el árbol de procesos y las conexiones de red, y después aísle el host y bloquee el dominio o IP de destino en proxy y firewall.",
+        "Preserve el resto de la evidencia: historial de shell y archivo enviado.",
         "Determine qué datos salieron y rote credenciales o claves expuestas; elimine persistencia o scripts maliciosos identificados.",
         "Restaure el servicio tras confirmar la limpieza y documente exclusiones afinadas para scripts legítimos verificados."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Confirm with the host or script owner whether the upload was legitimate before acting.",
-        "If suspicious, isolate the host and block the destination domain or IP at proxy and firewall.",
-        "Preserve evidence: shell history, the uploaded file, process tree and network connections.",
+        "If suspicious, capture the process tree and network connections, then isolate the host and block the destination domain or IP at proxy and firewall.",
+        "Preserve the rest of the evidence: shell history and the uploaded file.",
         "Determine what data left, rotate exposed credentials or keys, and remove identified persistence or malicious scripts.",
         "Restore service once clean and document tuned exclusions for verified legitimate scripts."
       ],

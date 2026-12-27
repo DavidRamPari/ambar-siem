@@ -15,9 +15,9 @@
   },
   "playbook": {
     "es": {
-      "summary": "networkd-dispatcher registró un error al procesar una notificación de interfaz cuyos datos contienen una secuencia de path traversal ('../../'). Esto coincide con intentos de explotar Nimbuspwn (CVE-2022-29799 / CVE-2022-27800) para obtener privilegios de root.",
+      "summary": "networkd-dispatcher registró un error al procesar una notificación de interfaz cuyos datos contienen una secuencia de path traversal ('../../'). Esto coincide con intentos de explotar Nimbuspwn (CVE-2022-29799 / CVE-2022-29800) para obtener privilegios de root.",
       "what_it_detects": "Una línea de log de Linux que contiene las tres cadenas: 'networkd-dispatcher', 'Error handling notification for interface' y '../../'. La secuencia de traversal en el valor de estado de una interfaz coincide con el directory traversal de Nimbuspwn: una señal D-Bus manipulada dirige networkd-dispatcher a un directorio de scripts que controla el atacante.",
-      "why_it_matters": "networkd-dispatcher se ejecuta como root. Con CVE-2022-29799 (directory traversal) y CVE-2022-27800 (race condition con symlinks), un atacante local que puede emitir señales como org.freedesktop.network1 logra que ejecute sus scripts como root. Es una escalada de privilegios mediante explotación (T1068).",
+      "why_it_matters": "networkd-dispatcher se ejecuta como root. Con CVE-2022-29799 (directory traversal) y CVE-2022-29800 (una condición de carrera TOCTOU), un atacante local que puede emitir señales como org.freedesktop.network1 logra que ejecute sus scripts como root. Es una escalada de privilegios mediante explotación (T1068). La regla cita la segunda como CVE-2022-27800, pero Microsoft la publicó como CVE-2022-29800.",
       "triage_steps": [
         "Lea el mensaje completo y extraiga la ruta destino del traversal, por ejemplo /tmp/<dir>, del valor de estado operational o administrative.",
         "Verifique si esa ruta existe. Revise sus scripts, propietarios, fechas y symlinks, y obtenga el hash de los archivos y presérvelos antes de modificar nada.",
@@ -40,9 +40,9 @@
       "severity_rationale": "El nivel high es adecuado porque una coincidencia indica un intento de escalada local a root mediante una vulnerabilidad conocida, y la operación normal no genera este patrón de traversal."
     },
     "en": {
-      "summary": "networkd-dispatcher logged an error while handling an interface notification whose data contains a path traversal sequence ('../../'). This matches attempts to exploit Nimbuspwn (CVE-2022-29799 / CVE-2022-27800) and gain root.",
+      "summary": "networkd-dispatcher logged an error while handling an interface notification whose data contains a path traversal sequence ('../../'). This matches attempts to exploit Nimbuspwn (CVE-2022-29799 / CVE-2022-29800) and gain root.",
       "what_it_detects": "A single Linux log line that contains all three strings: 'networkd-dispatcher', 'Error handling notification for interface' and '../../'. The traversal sequence in an interface state value matches the Nimbuspwn directory traversal, where a crafted D-Bus signal points networkd-dispatcher at a script directory the attacker controls.",
-      "why_it_matters": "networkd-dispatcher runs as root. CVE-2022-29799 (directory traversal) and CVE-2022-27800 (a symlink race condition) let a local attacker who can send signals as org.freedesktop.network1 make it run their scripts as root. This is privilege escalation through exploitation (T1068).",
+      "why_it_matters": "networkd-dispatcher runs as root. CVE-2022-29799 (directory traversal) and CVE-2022-29800 (a TOCTOU race condition) let a local attacker who can send signals as org.freedesktop.network1 make it run their scripts as root. This is privilege escalation through exploitation (T1068). The rule cites the second one as CVE-2022-27800, but Microsoft published it as CVE-2022-29800.",
       "triage_steps": [
         "Read the full message and pull out the traversal target path, for example /tmp/<dir>, from the operational or administrative state value.",
         "Check whether that path exists. List its scripts, owners, timestamps and any symlinks, then hash and preserve the files before you touch anything.",

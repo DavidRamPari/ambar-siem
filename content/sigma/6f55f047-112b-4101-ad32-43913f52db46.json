@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Verifique con el equipo de vulnerabilidades si la IP de origen pertenece a un escaneo autorizado antes de escalar.",
-        "Si la respuesta fue exitosa o no hay certeza, aísle o restrinja el acceso administrativo y web al appliance, y bloquee la IP de origen en el perímetro.",
+        "Si la respuesta fue exitosa o no hay certeza, restrinja el acceso administrativo y web al appliance, y bloquee la IP de origen en el perímetro.",
         "Preserve los registros del appliance y, si es posible, una imagen o volcado para análisis forense antes de hacer cambios.",
         "Actualice el firmware a una versión soportada o retire el appliance si ya está fuera de soporte. Luego restablezca las credenciales VPN y administrativas.",
         "Busque movimiento lateral desde la IP interna del appliance y monitoree los indicadores del payload."

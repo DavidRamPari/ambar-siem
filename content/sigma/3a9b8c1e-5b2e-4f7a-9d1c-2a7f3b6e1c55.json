@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se eliminó la clave de registro RunMRU de un usuario, que guarda el historial de comandos ejecutados desde el cuadro Ejecutar (Win + R). Puede indicar que alguien borró rastros después de un señuelo tipo ClickFix.",
-      "what_it_detects": "Eventos registry_delete (por ejemplo Sysmon EventID 12, DeleteKey) cuyo TargetObject termina en \\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU.",
+      "summary": "Se eliminó la clave de registro RunMRU de un usuario, o uno de sus valores. Esa clave guarda el historial de comandos ejecutados desde el cuadro Ejecutar (Win + R). Puede indicar que alguien borró rastros después de un señuelo tipo ClickFix.",
+      "what_it_detects": "Eventos registry_delete (por ejemplo Sysmon EventID 12, DeleteKey o DeleteValue) sobre la clave \\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU o sobre sus valores y subclaves.",
       "why_it_matters": "En las campañas ClickFix se convence al usuario de pegar y ejecutar comandos maliciosos en el cuadro Ejecutar. Al borrar RunMRU se elimina la evidencia de ese comando (ATT&CK T1070.003, borrado del historial de comandos).",
       "triage_steps": [
         "Identifique el host, el SID en TargetObject y el usuario dueño de esa sesión.",
@@ -40,8 +40,8 @@
       "severity_rationale": "Es nivel alto porque borrar RunMRU casi nunca ocurre en uso normal y suele seguir a la ejecución de comandos maliciosos para ocultarlos."
     },
     "en": {
-      "summary": "A user's RunMRU registry key, which stores the history of commands typed into the Run dialog (Win + R), was deleted. This may mean someone cleared their tracks after a ClickFix-style lure.",
-      "what_it_detects": "registry_delete events (for example Sysmon EventID 12, DeleteKey) whose TargetObject ends with \\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU.",
+      "summary": "A user's RunMRU registry key, or one of its values, was deleted. The key stores the history of commands typed into the Run dialog (Win + R). This may mean someone cleared their tracks after a ClickFix-style lure.",
+      "what_it_detects": "registry_delete events (for example Sysmon EventID 12, DeleteKey or DeleteValue) on the \\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU key or on its values and subkeys.",
       "why_it_matters": "ClickFix campaigns trick users into pasting and running malicious commands in the Run dialog. Deleting RunMRU removes evidence of that command (ATT&CK T1070.003, Clear Command History).",
       "triage_steps": [
         "Identify the host, the SID in TargetObject and the user who owns that session.",

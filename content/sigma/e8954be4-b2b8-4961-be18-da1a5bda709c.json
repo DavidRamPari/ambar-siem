@@ -37,7 +37,7 @@
         "Bloquee el hash del script y los indicadores de red relacionados. Busque esos indicadores en el resto de la flota.",
         "Elimine el script, los archivos de salida y los mecanismos de persistencia una vez documentados. Restaure el equipo desde una imagen confiable si hay dudas."
       ],
-      "severity_rationale": "Es alta porque juntar un script de wscript, comandos de reconocimiento y la redirección a %APPDATA%\\Microsoft\\ es muy específico de esta malware y rara vez tiene una explicación legítima."
+      "severity_rationale": "Es alta porque juntar un script de wscript, comandos de reconocimiento y la redirección a %APPDATA%\\Microsoft\\ es muy específico de este malware y rara vez tiene una explicación legítima."
     },
     "en": {
       "summary": "A script run by wscript.exe launched cmd.exe to run reconnaissance commands (ipconfig /all, systeminfo, tasklist or dir) and append the output to a .txt or .xml file under %APPDATA%\\Microsoft\\. Devil Bait samples described by the NCSC show this same behavior.",

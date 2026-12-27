@@ -33,9 +33,9 @@
         "Investigadores de seguridad o escáneres de Internet que solo envían sondeos; aun así, verifique si el destino devolvió el resultado evaluado."
       ],
       "response_steps": [
-        "Si el intento funcionó o el resultado no está claro, aísle el appliance EPMM o restrinja su exposición, sin apagarlo, para no perder evidencia.",
+        "Si el intento funcionó o el resultado no está claro, capture la memoria si es posible y aísle el appliance EPMM o restrinja su exposición, sin apagarlo, para no perder evidencia.",
         "Bloquee la IP de origen en el perímetro y agregue el patrón del payload a las reglas del WAF.",
-        "Recolecte logs web, historial de procesos y una imagen de disco y memoria antes de hacer cambios.",
+        "Recolecte logs web, historial de procesos y una imagen de disco antes de hacer cambios.",
         "Aplique la versión corregida y las mitigaciones de Ivanti; rote las credenciales y secretos almacenados o usados por EPMM.",
         "Si se confirma el compromiso, busque persistencia y movimiento lateral, y luego reconstruya desde una imagen confiable."
       ],
@@ -59,9 +59,9 @@
         "Security researchers or internet-wide scanners sending probes only; still check whether the target responded with evaluated output."
       ],
       "response_steps": [
-        "If the attempt worked or the result is unclear, isolate the EPMM appliance or restrict its exposure, but keep it running so evidence survives.",
+        "If the attempt worked or the result is unclear, capture memory if possible, then isolate the EPMM appliance or restrict its exposure, but keep it running so evidence survives.",
         "Block the source IP at the perimeter and add the payload pattern to WAF rules.",
-        "Collect web logs, process history and a disk/memory image before any changes.",
+        "Collect web logs, process history and a disk image before any changes.",
         "Apply Ivanti's fixed release and mitigations; rotate credentials and secrets stored on or used by EPMM.",
         "If compromise is confirmed, hunt for persistence and lateral movement, then rebuild from a known-good image."
       ],

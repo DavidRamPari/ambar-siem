@@ -29,7 +29,7 @@
       ],
       "false_positives": [
         "Correos legítimos de marketing, boletines o facturación con un veredicto erróneo de spam o phishing.",
-        "Campañas de simulación de phishing internas o de un proveedor autorizado que no están configuradas como simulación avanzada.",
+        "Campañas de simulación de phishing internas o de un proveedor autorizado que no están configuradas en la directiva de entrega avanzada.",
         "Remitentes incluidos en listas de permitidos o reglas de transporte que fuerzan la entrega de correo clasificado como sospechoso."
       ],
       "response_steps": [

@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó Inveigh, una herramienta .NET/PowerShell de machine-in-the-middle para IPv4/IPv6. Su uso casi siempre indica captura de credenciales en la red interna por parte de un atacante o de un pentest.",
-      "what_it_detects": "Creación de procesos donde Image termina en \\Inveigh.exe, OriginalFileName es \\Inveigh.exe o \\Inveigh.dll, Description es 'Inveigh', o el CommandLine contiene parámetros propios de la herramienta: -SpooferIP, -ReplyToIPs, -ReplyToDomains, -ReplyToMACs o -SnifferIP.",
+      "what_it_detects": "Creación de procesos donde Image termina en \\Inveigh.exe, OriginalFileName es Inveigh.exe o Inveigh.dll, Description es 'Inveigh', o el CommandLine contiene parámetros propios de la herramienta: -SpooferIP, -ReplyToIPs, -ReplyToDomains, -ReplyToMACs o -SnifferIP.",
       "why_it_matters": "Inveigh responde de forma falsa a consultas LLMNR, NBT-NS, mDNS o DNS y monta listeners SMB/HTTP para capturar hashes NetNTLM que luego se crackean o se usan en relay. La regla lo etiqueta como acceso a credenciales (T1003.001); el comportamiento corresponde a envenenamiento de resolución de nombres.",
       "triage_steps": [
         "Revise Image, OriginalFileName, Description y CommandLine para confirmar qué condición coincidió y qué parámetros se usaron (IPs de spoofing, dominios o MACs objetivo).",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "Inveigh, a .NET/PowerShell IPv4/IPv6 machine-in-the-middle tool, was executed. This almost always means someone is harvesting credentials on the internal network, either an attacker or a pentester.",
-      "what_it_detects": "Process creation where Image ends with \\Inveigh.exe, OriginalFileName is \\Inveigh.exe or \\Inveigh.dll, Description is 'Inveigh', or CommandLine contains tool-specific options: -SpooferIP, -ReplyToIPs, -ReplyToDomains, -ReplyToMACs or -SnifferIP.",
+      "what_it_detects": "Process creation where Image ends with \\Inveigh.exe, OriginalFileName is Inveigh.exe or Inveigh.dll, Description is 'Inveigh', or CommandLine contains tool-specific options: -SpooferIP, -ReplyToIPs, -ReplyToDomains, -ReplyToMACs or -SnifferIP.",
       "why_it_matters": "Inveigh answers LLMNR, NBT-NS, mDNS or DNS queries with spoofed replies and runs SMB/HTTP listeners that capture NetNTLM hashes for cracking or relay. The rule tags it as credential access (T1003.001). What it actually does is name-resolution poisoning.",
       "triage_steps": [
         "Check Image, OriginalFileName, Description and CommandLine to see which condition matched and which options were used (spoofer IPs, targeted domains or MACs).",

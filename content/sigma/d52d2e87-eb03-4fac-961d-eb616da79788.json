@@ -34,7 +34,7 @@
         "Confirme la actividad maliciosa revisando la DLL y el linaje del proceso. Descarte un ejercicio autorizado consultando con el equipo responsable.",
         "Aísle el endpoint desde el EDR y bloquee el hash de la DLL y los destinos de red que haya observado.",
         "Elimine la DLL, las claves de registro de ms-settings y la persistencia que haya encontrado. Recolecte evidencia antes de borrar cualquier cosa.",
-        "Restablezca las credenciales del usuario afectado, revise los dispositivos USB conectados y reimagine el equipo si la remediación no es concluyente."
+        "Restablezca las credenciales del usuario afectado, revise los dispositivos USB conectados y reinstale el equipo si la remediación no es concluyente."
       ],
       "severity_rationale": "El nivel alto se justifica porque la combinación de evasión de UAC, proxies firmados y registro de una DLL vía odbcconf es muy específica de malware y tiene pocos falsos positivos."
     },

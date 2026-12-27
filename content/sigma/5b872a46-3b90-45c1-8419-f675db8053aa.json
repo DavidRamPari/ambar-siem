@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Se escribió un valor de registro que sirve para secuestrar sdclt.exe y evadir el UAC. Un proceso podría estar intentando ejecutar código con privilegios elevados sin mostrar el aviso de UAC.",
-      "what_it_detects": "Escrituras en el registro donde TargetObject termina en Software\\Classes\\exefile\\shell\\runas\\command\\isolatedCommand, o en Software\\Classes\\Folder\\shell\\open\\command\\SymbolicLinkValue con un Details que apunta a una ruta del hive del usuario (-1xxx\\Software\\Classes\\). Ambos patrones corresponden a evasiones de UAC conocidas con sdclt.exe, entre ellas el método 53 de UACMe.",
+      "what_it_detects": "Escrituras en el registro donde TargetObject termina en Software\\Classes\\exefile\\shell\\runas\\command\\isolatedCommand, o en Software\\Classes\\Folder\\shell\\open\\command\\SymbolicLinkValue con un Details que apunta a una ruta del hive del usuario (-1xxx\\Software\\Classes\\). Ambos patrones corresponden a evasiones de UAC conocidas con sdclt.exe, entre ellas el método 53 de UACMe. Se excluye el valor por defecto de IsolatedCommand (\"%1\" %*).",
       "why_it_matters": "sdclt.exe se autoeleva y lee las claves de clases de HKCU de cada usuario. Quien controle esas claves puede ejecutar cualquier comando con integridad alta sin aviso de UAC (T1548.002, evasión del control de cuentas de usuario). Suele ocurrir después del acceso inicial.",
       "triage_steps": [
         "Revise TargetObject y Details: anote el comando o el destino del enlace simbólico que se escribió y el SID de usuario en la ruta de la clave.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A registry value used to hijack sdclt.exe for a UAC bypass was written. A process may be trying to run code with elevated privileges without a UAC prompt.",
-      "what_it_detects": "Registry writes where TargetObject ends with Software\\Classes\\exefile\\shell\\runas\\command\\isolatedCommand, or with Software\\Classes\\Folder\\shell\\open\\command\\SymbolicLinkValue and Details points to a user hive path (-1xxx\\Software\\Classes\\). Both patterns are known sdclt.exe UAC bypasses, including UACMe method 53.",
+      "what_it_detects": "Registry writes where TargetObject ends with Software\\Classes\\exefile\\shell\\runas\\command\\isolatedCommand, or with Software\\Classes\\Folder\\shell\\open\\command\\SymbolicLinkValue and Details points to a user hive path (-1xxx\\Software\\Classes\\). Both patterns are known sdclt.exe UAC bypasses, including UACMe method 53. The default IsolatedCommand value (\"%1\" %*) is excluded.",
       "why_it_matters": "sdclt.exe auto-elevates and reads per-user HKCU class keys. An attacker who controls those keys can run any command with high integrity without a UAC prompt (T1548.002, Bypass User Account Control). This usually follows initial access.",
       "triage_steps": [
         "Read TargetObject and Details: note the command or symbolic link target written and the user SID in the key path.",

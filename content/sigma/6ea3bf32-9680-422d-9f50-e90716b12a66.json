@@ -15,11 +15,11 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso creó o modificó la clave de registro AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command, que WSReset.exe consulta al iniciar. Los atacantes escriben ahí un comando para que WSReset.exe, que se autoeleva, lo ejecute con integridad alta y sin aviso de UAC.",
-      "what_it_detects": "Eventos de registro cuyo TargetObject termina en \\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command. Normalmente la clave está en HKCU\\Software\\Classes, una rama donde un usuario estándar puede escribir.",
+      "summary": "Un proceso escribió el valor (Default) de la clave de registro AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command, que WSReset.exe consulta al iniciar. Los atacantes escriben ahí un comando para que WSReset.exe, que se autoeleva, lo ejecute con integridad alta y sin aviso de UAC.",
+      "what_it_detects": "Escrituras de valores en el registro (registry_set) cuyo TargetObject termina en \\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command\\(Default). Normalmente la clave está en HKCU\\Software\\Classes, una rama donde un usuario estándar puede escribir.",
       "why_it_matters": "Es una evasión de UAC (ATT&CK T1548.002). Un acceso con privilegios de usuario pasa a ejecutar código como administrador sin aviso, lo que abre la puerta a evasión de defensas, persistencia y robo de credenciales.",
       "triage_steps": [
-        "Revise TargetObject, el SID de la rama de usuario, Image y EventType. Determine si se creó la clave o se escribió un valor, y qué proceso lo hizo (reg.exe, powershell.exe, un binario desconocido).",
+        "Revise TargetObject, el SID de la rama de usuario, Image y Details. Anote qué comando se escribió y qué proceso lo hizo (reg.exe, powershell.exe, un binario desconocido).",
         "Obtenga los valores (Default) y DelegateExecute de la clave desde el registro o desde eventos SetValue. El comando que contienen es el payload.",
         "Busque la ejecución de WSReset.exe en el mismo host en +/- 15 minutos. Luego revise sus procesos hijos y su nivel de integridad.",
         "Reconstruya la cadena de procesos padre del proceso que escribió la clave: documento, script, tarea programada o sesión remota.",
@@ -40,11 +40,11 @@
       "severity_rationale": "El nivel alto es adecuado porque escribir esta clave específica indica de forma fiable un intento de escalamiento de privilegios, y no tiene usos legítimos conocidos."
     },
     "en": {
-      "summary": "A process created or modified the registry key AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command, which WSReset.exe reads when it starts. Attackers write a command there so that WSReset.exe, which auto-elevates, runs it with high integrity without a UAC prompt.",
-      "what_it_detects": "Registry events where TargetObject ends with \\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command. This is usually under HKCU\\Software\\Classes, a hive that standard users can write to.",
+      "summary": "A process set the (Default) value of the registry key AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command, which WSReset.exe reads when it starts. Attackers write a command there so that WSReset.exe, which auto-elevates, runs it with high integrity without a UAC prompt.",
+      "what_it_detects": "Registry value writes (registry_set) where TargetObject ends with \\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command\\(Default). This is usually under HKCU\\Software\\Classes, a hive that standard users can write to.",
       "why_it_matters": "This is UAC bypass (ATT&CK T1548.002). A user-level foothold becomes administrator-level execution without a prompt, which opens the way to defense evasion, persistence and credential theft.",
       "triage_steps": [
-        "Review TargetObject, the user hive SID, Image and EventType. Check whether the key was created or a value was set, and which process did it (reg.exe, powershell.exe, an unknown binary).",
+        "Review TargetObject, the user hive SID, Image and Details. Note which command was written and which process wrote it (reg.exe, powershell.exe, an unknown binary).",
         "Get the (Default) value and DelegateExecute of the key from the registry or from SetValue events. The command there is the payload.",
         "Look for WSReset.exe process creation on the same host within +/- 15 minutes. Then check its child processes and their integrity level.",
         "Build the parent chain of the process that wrote the key: document, script, scheduled task or remote session.",

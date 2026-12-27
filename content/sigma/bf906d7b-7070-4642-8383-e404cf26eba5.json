@@ -31,9 +31,9 @@
         "Un ejercicio de red team o un sandbox de análisis de malware que reproduce el comportamiento de DarkGate. Confírmelo con el equipo responsable del ejercicio antes de cerrar."
       ],
       "response_steps": [
-        "Trate la alerta como un compromiso probable. Aísle el endpoint con la contención de red del EDR y conserve la evidencia.",
+        "Trate la alerta como un compromiso probable. Recolecte los datos volátiles si es posible, aísle el endpoint con la contención de red del EDR y conserve la evidencia.",
         "Tras confirmar que la cuenta es maliciosa, deshabilítela, exporte sus datos y luego elimínela. Quítela de los grupos a los que fue agregada.",
-        "Recolecte datos volátiles y el payload padre, y luego busque persistencia de DarkGate como elementos de inicio, tareas programadas y archivos AutoIt o scripts dejados en disco.",
+        "Recolecte el payload padre y luego busque persistencia de DarkGate como elementos de inicio, tareas programadas y archivos AutoIt o scripts dejados en disco.",
         "Restablezca las credenciales de los usuarios que iniciaron sesión en el host y bloquee los dominios e IPs de C2 relacionados.",
         "Reinstale el host o restáurelo a un estado confiable, y luego vigile si la cuenta SafeMode vuelve a aparecer."
       ],
@@ -56,9 +56,9 @@
         "A red team or malware analysis sandbox replaying DarkGate behavior. Confirm with the team that owns the exercise before closing."
       ],
       "response_steps": [
-        "Treat the alert as a likely compromise. Isolate the endpoint with EDR network containment and keep the evidence.",
+        "Treat the alert as a likely compromise. Collect volatile data if possible, isolate the endpoint with EDR network containment and keep the evidence.",
         "After confirming the account is malicious, disable it, export its details, then delete it. Remove any group memberships it was added to.",
-        "Collect volatile data and the parent payload, then hunt for DarkGate persistence such as startup items, scheduled tasks and dropped AutoIt or script files.",
+        "Collect the parent payload, then hunt for DarkGate persistence such as startup items, scheduled tasks and dropped AutoIt or script files.",
         "Reset credentials for users who logged on to the host and block the related C2 domains and IPs.",
         "Reimage the host or restore it from a known-good state, then watch for the SafeMode account appearing again."
       ],

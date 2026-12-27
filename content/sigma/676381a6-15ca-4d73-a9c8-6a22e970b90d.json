@@ -14,8 +14,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso en un host Linux enumeró los grupos locales, ya sea ejecutando el binario groups o leyendo /etc/group con un visor o editor. Puede ser administración rutinaria o reconocimiento posterior a un acceso inicial.",
-      "what_it_detects": "Eventos process_creation donde Image termina en /groups, o donde Image es cat, ed, head, less, more, nano, tail, vi o vim y CommandLine contiene /etc/group.",
+      "summary": "Un proceso en un host Linux enumeró los grupos locales, ya sea ejecutando groups o getent group, o leyendo /etc/group con un visor o editor. Puede ser administración rutinaria o reconocimiento posterior a un acceso inicial.",
+      "what_it_detects": "Eventos process_creation donde Image termina en /groups; o donde Image es cat, ed, emacs, head, less, makemap, more, nano, sqlite3, tail, vi o vim y CommandLine contiene 'group' o 'gshadow' en cualquier parte, no solo en /etc/group; o getent con ' group' o ' gshadow', o ypcat con 'group'.",
       "why_it_matters": "Conocer los grupos locales (sudo, wheel, docker, adm) permite a un atacante identificar cuentas privilegiadas y rutas de escalamiento. Corresponde a ATT&CK T1069.001, descubrimiento de grupos de permisos locales.",
       "triage_steps": [
         "Revise Image, CommandLine, el usuario y el host para identificar quién ejecutó la enumeración y con qué argumentos.",
@@ -30,7 +30,8 @@
         "Administradores revisando membresías de grupos durante tareas legítimas de soporte o auditoría.",
         "Scripts de configuración, inventario o cumplimiento (Ansible, Puppet, herramientas de hardening) que leen /etc/group.",
         "Usuarios que ejecutan groups para verificar sus propios permisos tras un cambio de membresía.",
-        "Procesos de instalación de paquetes o scripts de inicio de sesión que consultan grupos."
+        "Procesos de instalación de paquetes o scripts de inicio de sesión que consultan grupos.",
+        "Lecturas de cualquier archivo cuyo nombre contiene «group», como /proc/1/cgroup, que muchos scripts leen para saber si corren en un contenedor."
       ],
       "response_steps": [
         "Valide con el dueño del host o el usuario si la actividad fue planificada; documente y ajuste la exclusión si es recurrente y legítima.",
@@ -42,8 +43,8 @@
       "severity_rationale": "El nivel low es adecuado porque la enumeración de grupos es común en administración legítima y solo cobra relevancia junto con otra actividad sospechosa."
     },
     "en": {
-      "summary": "A process on a Linux host enumerated local groups, either by running the groups binary or by reading /etc/group with a viewer or editor. This may be routine administration or post-compromise reconnaissance.",
-      "what_it_detects": "process_creation events where Image ends with /groups, or Image is cat, ed, head, less, more, nano, tail, vi or vim and CommandLine contains /etc/group.",
+      "summary": "A process on a Linux host enumerated local groups, either by running groups or getent group, or by reading /etc/group with a viewer or editor. This may be routine administration or post-compromise reconnaissance.",
+      "what_it_detects": "process_creation events where Image ends with /groups; or Image is cat, ed, emacs, head, less, makemap, more, nano, sqlite3, tail, vi or vim and CommandLine contains 'group' or 'gshadow' anywhere, not just in /etc/group; or getent with ' group' or ' gshadow', or ypcat with 'group'.",
       "why_it_matters": "Knowing local groups (sudo, wheel, docker, adm) helps an attacker find privileged accounts and privilege escalation paths. This maps to ATT&CK T1069.001, local permission groups discovery.",
       "triage_steps": [
         "Review Image, CommandLine, user and host to establish who ran the enumeration and with which arguments.",
@@ -58,7 +59,8 @@
         "Administrators checking group membership during legitimate support or audit work.",
         "Configuration, inventory or compliance tooling (Ansible, Puppet, hardening scripts) reading /etc/group.",
         "Users running groups to confirm their own permissions after a membership change.",
-        "Package installation or login scripts querying groups."
+        "Package installation or login scripts querying groups.",
+        "Reads of any file whose name contains \"group\", such as /proc/1/cgroup, which many scripts read to tell whether they run in a container."
       ],
       "response_steps": [
         "Confirm with the host owner or user whether the activity was planned; document and tune an exclusion if recurring and legitimate.",

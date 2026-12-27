@@ -30,8 +30,8 @@
         "No se esperan; la regla indica Unknown. JetBrains no instala ninguna tarea con este nombre. Trate la alerta como maliciosa hasta confirmar que se trata de una prueba autorizada de red team o de detección."
       ],
       "response_steps": [
-        "Verifique la tarea y su payload. Luego aísle el host de la red y conserve el acceso de administración para el análisis forense.",
-        "Antes de eliminar nada, recolecte el XML de la tarea, el binario del payload, la memoria y los logs de TeamCity.",
+        "Verifique la tarea y su payload. Luego capture la memoria si es posible, aísle el host de la red y conserve el acceso de administración para el análisis forense.",
+        "Antes de eliminar nada, recolecte el XML de la tarea, el binario del payload y los logs de TeamCity.",
         "Deshabilite y elimine la tarea, borre el payload y revoque los tokens y credenciales de TeamCity que estuvieron expuestos en el servidor.",
         "Parchee TeamCity y, si hace falta, reconstruya el servidor desde un estado confiable. Antes de volver a producción, revise si los artefactos de build fueron alterados."
       ],
@@ -53,8 +53,8 @@
         "None are expected; the rule lists Unknown. JetBrains does not ship a task by this name. Treat a hit as malicious until you can show it was an authorized red-team or detection test."
       ],
       "response_steps": [
-        "Verify the task and its payload. Then isolate the host from the network, keeping management access for forensics.",
-        "Collect the task XML, the payload binary, memory and the TeamCity logs before you remove anything.",
+        "Verify the task and its payload. Then capture memory if possible and isolate the host from the network, keeping management access for forensics.",
+        "Collect the task XML, the payload binary and the TeamCity logs before you remove anything.",
         "Disable and delete the task, remove the payload, and revoke TeamCity tokens and credentials that were exposed on the server.",
         "Patch TeamCity, rebuild the server from a known-good state if needed, and review build artifacts for tampering before going back into service."
       ],

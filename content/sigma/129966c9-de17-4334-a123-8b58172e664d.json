@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó un binario llamado dump64.exe desde la carpeta de Microsoft Visual Studio que en realidad es ProcDump o usa sus opciones de volcado completo (-ma) o mini plus (-mp). Es probable que alguien intente volcar memoria de procesos, como LSASS, sin que Defender lo bloquee.",
-      "what_it_detects": "Eventos de creación de procesos donde Image está bajo Program Files, contiene \\Microsoft Visual Studio\\ y termina en \\dump64.exe, y además OriginalFileName es 'procdump' o CommandLine contiene ' -ma ' o ' -mp '. Nota: tal como está escrito, Image|startswith ':\\Program Files' no incluye la letra de unidad. Revise si su backend admite rutas tipo C:\\.",
+      "what_it_detects": "Eventos de creación de procesos donde Image está bajo Program Files, contiene \\Microsoft Visual Studio\\ y termina en \\dump64.exe, y además OriginalFileName es 'procdump' o CommandLine contiene ' -ma ' o ' -mp '.",
       "why_it_matters": "dump64.exe es un binario legítimo de Visual Studio y Defender confía en él. Si se renombra ProcDump con ese nombre, es posible volcar la memoria de LSASS sin que salten alertas y robar credenciales (T1003.001, OS Credential Dumping: LSASS Memory).",
       "triage_steps": [
         "Revise Image, OriginalFileName, CommandLine y el hash. Confirme si los metadatos del PE corresponden a ProcDump de Sysinternals y no al dump64.exe firmado de Visual Studio.",
@@ -42,7 +42,7 @@
     },
     "en": {
       "summary": "A binary named dump64.exe ran from the Microsoft Visual Studio folder, but it is actually ProcDump or uses its full (-ma) or mini plus (-mp) dump options. Someone is likely dumping process memory, such as LSASS, while trying to avoid Defender blocks.",
-      "what_it_detects": "Process creation events where Image sits under Program Files, contains \\Microsoft Visual Studio\\ and ends with \\dump64.exe, and either OriginalFileName is 'procdump' or CommandLine contains ' -ma ' or ' -mp '. Note: as written, Image|startswith ':\\Program Files' leaves out the drive letter. Check whether your backend matches paths like C:\\.",
+      "what_it_detects": "Process creation events where Image sits under Program Files, contains \\Microsoft Visual Studio\\ and ends with \\dump64.exe, and either OriginalFileName is 'procdump' or CommandLine contains ' -ma ' or ' -mp '.",
       "why_it_matters": "dump64.exe is a legitimate Visual Studio binary that Defender trusts. If ProcDump is renamed to that name, attackers can dump LSASS memory without alerts and steal credentials (T1003.001, OS Credential Dumping: LSASS Memory).",
       "triage_steps": [
         "Review Image, OriginalFileName, CommandLine and the hash. Check whether the PE metadata matches Sysinternals ProcDump rather than the signed Visual Studio dump64.exe.",

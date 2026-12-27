@@ -21,7 +21,7 @@
       "triage_steps": [
         "Revise c-uri: anote el buzón o la cuenta que aparece antes de '/powershell' y compruebe si existe y si le pertenece a la organización.",
         "Analice c-useragent y la IP de origen (c-ip): ¿es externa, aparece en listas de reputación o pertenece a un escáner autorizado?",
-        "Busque más solicitudes de la misma IP de origen en las +/- 15 minutos, como POST repetidos, autodiscover o rutas /owa/ inusuales.",
+        "Busque más solicitudes de la misma IP de origen en +/- 15 minutos, como POST repetidos, autodiscover o rutas /owa/ inusuales.",
         "En el servidor Exchange de destino, revise los logs de IIS y HttpProxy (PowerShell) para confirmar que la solicitud llegó al backend y qué cuenta se autenticó.",
         "Busque procesos hijos de w3wp.exe (MSExchangePowerShellAppPool), como cmd.exe o powershell.exe, en el mismo intervalo de +/- 15 minutos.",
         "Busque archivos .aspx nuevos o modificados en los directorios web de Exchange y tareas programadas o servicios creados recientemente.",

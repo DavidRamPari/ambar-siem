@@ -23,20 +23,20 @@
         "Confirme ParentImage y la línea de comandos del rsync padre: ¿es rsyncd en modo --daemon expuesto en red o un rsync de cliente ejecutado por un usuario o un cron?",
         "Identifique el usuario y el UID del shell; un shell hijo de rsyncd con root es especialmente grave.",
         "Revise los procesos hijos del shell y toda la actividad del mismo host en +/- 15 minutos: conexiones salientes, archivos nuevos, cambios en crontab o authorized_keys.",
-        "Correlacione las conexiones entrantes al puerto 873/TCP o vía SSH con la IP de origen en el momento del alerta y busque esa IP en otros hosts.",
+        "Correlacione las conexiones entrantes al puerto 873/TCP o vía SSH con la IP de origen en el momento de la alerta y busque esa IP en otros hosts.",
         "Verifique la versión de rsync instalada y si está parcheada contra CVE-2024-12084.",
-        "Revise rsyncd.conf para directivas pre-xfer exec o post-xfer exec que expliquen el shell legítimamente.",
+        "Busque en rsyncd.conf directivas pre-xfer exec o post-xfer exec que expliquen el shell de forma legítima.",
         "Busque alertas previas para el mismo host, usuario o IP de origen."
       ],
       "false_positives": [
         "Scripts pre-xfer exec o post-xfer exec configurados en rsyncd.conf, que el daemon ejecuta mediante un shell.",
-        "Shell remoto definido con --rsh=, la variable RSYNC_RSH o un wrapper, sin la cadena literal \" -e \".",
+        "Un shell que rsync lanza como transporte remoto, ya sea con -e, con --rsh= o con RSYNC_RSH: el filtro mira la línea de comandos del shell y no la de rsync, así que casi nunca lo excluye.",
         "Herramientas de respaldo o sincronización que envuelven rsync y lanzan scripts de shell auxiliares."
       ],
       "response_steps": [
         "Valide con el responsable del sistema si el comando ejecutado corresponde a una configuración o tarea conocida antes de actuar.",
-        "Si no hay justificación, aísle el host de la red y bloquee la IP de origen; detenga el servicio rsyncd si está expuesto.",
-        "Preserve evidencia: árbol de procesos, conexiones activas, logs de rsyncd y archivos creados, antes de terminar procesos.",
+        "Si no hay justificación, guarde el árbol de procesos y las conexiones activas, aísle el host de la red y bloquee la IP de origen; detenga el servicio rsyncd si está expuesto.",
+        "Preserve el resto de la evidencia (logs de rsyncd y archivos creados) antes de terminar procesos.",
         "Elimine la persistencia identificada, rote las credenciales accesibles desde el host y actualice rsync a una versión corregida.",
         "Restrinja el acceso al puerto 873 a orígenes autorizados y monitoree el host tras restablecerlo."
       ],
@@ -58,13 +58,13 @@
       ],
       "false_positives": [
         "pre-xfer exec or post-xfer exec scripts configured in rsyncd.conf, which the daemon runs through a shell.",
-        "Remote shell set via --rsh=, the RSYNC_RSH variable or a wrapper, without the literal \" -e \" string.",
+        "A shell that rsync launches as its remote transport, whether set with -e, --rsh= or RSYNC_RSH: the filter checks the shell's command line, not rsync's, so it almost never excludes it.",
         "Backup or sync tools that wrap rsync and launch helper shell scripts."
       ],
       "response_steps": [
         "Confirm with the system owner whether the command matches a known configuration or job before acting.",
-        "If unexplained, isolate the host and block the source IP; stop rsyncd if it is network-exposed.",
-        "Preserve evidence first: process tree, active connections, rsyncd logs and created files, then terminate malicious processes.",
+        "If unexplained, record the process tree and active connections, then isolate the host and block the source IP; stop rsyncd if it is network-exposed.",
+        "Preserve the rest of the evidence first (rsyncd logs and created files), then terminate malicious processes.",
         "Remove identified persistence, rotate credentials reachable from the host and upgrade rsync to a fixed version.",
         "Restrict port 873 to authorized sources and monitor the host after restoring service."
       ],

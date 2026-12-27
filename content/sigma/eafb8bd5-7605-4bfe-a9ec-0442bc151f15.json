@@ -14,7 +14,7 @@
   "playbook": {
     "es": {
       "summary": "Se detectó una petición GET a /access/set con param=enableapi y value=1 que lleva un header Authorization Basic con credenciales codificadas en base64 que empiezan con un carácter poco común. Este patrón coincide con intentos de explotar CVE-2024-1212 en Progress Kemp LoadMaster.",
-      "what_it_detects": "La regla busca peticiones GET cuyo cs-uri-stem contenga '/access/set', 'param=enableapi' y 'value=1', junto con una de las cadenas 'Basic Jz', 'Basic c7', 'Basic nO' o \"Basic ';\". Estas cadenas indican credenciales Basic que empiezan con una comilla simple o con otros caracteres que se usan para inyectar comandos.",
+      "what_it_detects": "La regla busca peticiones GET cuyo cs-uri-stem contenga '/access/set', 'param=enableapi' y 'value=1', junto con una de las cadenas 'Basic Jz', 'Basic c7', 'Basic nO' o \"Basic ';\". 'Basic Jz' es el comienzo en base64 de unas credenciales que empiezan con comilla simple, el carácter con el que, según Rhino Security Labs, se sale del comando; \"Basic ';\" es esa comilla sin codificar.",
       "why_it_matters": "CVE-2024-1212 es una inyección de comandos sin autenticación en la interfaz de administración de LoadMaster. Si la explotación funciona, el atacante ejecuta comandos en el balanceador (Initial Access, explotación de una aplicación expuesta) y obtiene una posición privilegiada en el perímetro.",
       "triage_steps": [
         "Revise cs-uri-stem, cs-method y el header Authorization del evento. Decodifique el valor base64 para confirmar si contiene comillas, punto y coma u otros comandos de shell.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A GET request reached /access/set with param=enableapi and value=1. It carried a Basic Authorization header whose base64-encoded credentials begin with an unusual character, which matches attempts to exploit CVE-2024-1212 in Progress Kemp LoadMaster.",
-      "what_it_detects": "The rule matches GET requests whose cs-uri-stem contains '/access/set', 'param=enableapi' and 'value=1', along with one of 'Basic Jz', 'Basic c7', 'Basic nO' or \"Basic ';\". These strings point to Basic credentials that start with a single quote or another character used for command injection.",
+      "what_it_detects": "The rule matches GET requests whose cs-uri-stem contains '/access/set', 'param=enableapi' and 'value=1', along with one of 'Basic Jz', 'Basic c7', 'Basic nO' or \"Basic ';\". 'Basic Jz' is the base64 start of credentials that begin with a single quote, the character that, per Rhino Security Labs, breaks out of the command; \"Basic ';\" is that quote unencoded.",
       "why_it_matters": "CVE-2024-1212 is an unauthenticated command injection in the LoadMaster management interface. A successful exploit lets an attacker run commands on the load balancer (Initial Access through exploitation of a public-facing application) and gain a privileged foothold at the network edge.",
       "triage_steps": [
         "Look at cs-uri-stem, cs-method and the Authorization header. Decode the base64 value to see whether it contains quotes, semicolons or shell commands.",

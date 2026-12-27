@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Verifique con el usuario o el dueño del sistema si la ejecución estaba autorizada y documente el comando invocado.",
-        "Si no estaba autorizada, termine las shells hijas y las sesiones del usuario y considere aislar el host si se obtuvo root.",
+        "Si no estaba autorizada, preserve la evidencia (árbol de procesos, historial de shell) y después termine las shells hijas y las sesiones del usuario, y considere aislar el host si se obtuvo root.",
         "Restrinja las reglas de sudoers que permiten apt/apt-get sin control y rote las credenciales de la cuenta involucrada.",
         "Busque persistencia (cron, systemd, llaves SSH, usuarios nuevos, hooks en apt.conf.d) y elimínela solo después de preservar la evidencia.",
         "Restaure desde una configuración conocida y monitoree el host y la cuenta en los días siguientes."
@@ -60,7 +60,7 @@
       ],
       "response_steps": [
         "Ask the user or system owner whether the run was authorized, and record the invoked command.",
-        "If it was not authorized, kill the child shells and the user's sessions. Consider isolating the host if root was obtained.",
+        "If it was not authorized, preserve evidence (process tree, shell history), then kill the child shells and the user's sessions. Consider isolating the host if root was obtained.",
         "Tighten sudoers rules that allow apt/apt-get and rotate the credentials of the account involved.",
         "Hunt for persistence (cron, systemd, SSH keys, new users, apt.conf.d hooks). Preserve evidence before you remove anything.",
         "Restore a known-good configuration and monitor the host and account over the following days."
