@@ -1213,6 +1213,8 @@ Eight more are about Ámbar itself (S46, S45, S41), and look at the signs of §7
 | `centinela-lines-unread` | medium | more than half of what a host sends of a log cannot be read, for half an hour. Its dedup key has the log and the host, and the alert is of that host |
 | `centinela-host-late` | medium | the events of a host say an hour that is not the one at which they come, for an hour. Its dedup key is like the one before |
 | `centinela-copies-failing` | medium | the last copy of the database is not good, or there is none for a day and a half, for an hour (S45) |
+| `centinela-connectors-failing` | medium | a connector has read nothing for half an hour, because it cannot (S58) |
+| `centinela-certificate-ending` | high | the certificate of the dashboard is about to end, or did, for twenty minutes (S58) |
 
 T1562 (Impair Defenses), which a silent log shipper is usually filed under, is not in the ATT&CK data the repository ships (Enterprise, 2026-07-31); T1685 is its technique there for stopping or reconfiguring a security tool.
 
@@ -1337,21 +1339,23 @@ The program answers `2xx` when it did it, and the case says then that it was don
 
 ### 7.7 How Ámbar itself is (S46)
 
-Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and eight of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
+Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and ten of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
 
 **What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
 
-**What can be wrong**, in the order in which it is said. While one of the first seven lasts something is lost, or the alerts come late, and the Overview says it above what needs attention. It says the same when nobody can be told of them (`notices_stuck`, S54):
+**What can be wrong**, in the order in which it is said. While one of the first eight lasts something is lost, or the alerts come late, and the Overview says it above what needs attention. It says the same when nobody can be told of them (`notices_stuck`, S54):
 
 | Code | What it is |
 | --- | --- |
 | `records_changed` | entries of the audit log or of the history of the cases that are not as they were written (S41, §8.19), and that nobody took note of |
 | `alerts_held` | the database does not take the alerts, which wait in the memory of the server (S12-R08) |
+| `work_stopped` | what the server does each minute has not ended a round for five, with which and since when: to write down how it is (`samples`), its monitors (`monitors`), the notices (`notices`) or the actions (`actions`). None begins one while the one before goes on, so nothing fails (S58, `health/rounds.ts`) |
 | `disk_full` | less than `DISK_RESERVE_GB` is left, so no event is taken (S41) |
 | `disk_low` | less than 5% of the disk is left, or less than 1 GB, or less than three times `DISK_RESERVE_GB`, or it will fill in less than a week |
 | `token_spent` | tokens that brought `INGEST_TOKEN_GB_PER_DAY` today, by their label (S41) |
 | `ingest_busy` | in half of the last ten minutes, somebody who sends with a valid token was told to wait (`429` or `503`) |
 | `lines_unread` | more than half of the lines that a host sent of a log in the last hour, and twenty at least, are not events. With the reason of the last one |
+| `certificate_ending` | the certificate of the dashboard has less than a sixth of its time left, or three weeks, or it ended (S58, `health/certificate.ts`) |
 | `hosts_silent` | hosts past their limit (§8.3) |
 | `hosts_late` | the newest event of the last call of a host says more than fifteen minutes before it came, or after |
 | `connectors_failing` | a connector that is on and has read nothing for ten minutes, because it cannot |
@@ -1366,6 +1370,7 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 - **The disk** is the one of `DATABASE_DISK`, a folder, and without it the one where the server is. PostgreSQL does not say how much room its disk has, so with the database in another machine that number is of the wrong one.
 - **Lines that are not events** are counted for each stream (§8.1), also those of a body that is not the NDJSON that it says. A host that only sends those is not silent, and without this nothing would say that no rule sees it. What somebody uploads does not count.
 - **A host whose events are late** may be sending what it kept, and then it catches up, or its clock or its time zone is wrong, and then the difference does not change. The page says how much it is. What a connector reads is always late, because the other side writes it late, and is not looked at.
+- **The certificate** is the one that somebody shows for the name of `DASHBOARD_URL`, there or where `HTTPS_CHECK_ADDRESS` says that the server finds who has it. It is asked for each ten minutes, nothing is sent, and who signed it is not checked: a host does that. The ones that renew by themselves do it with a third of their time left, so with a sixth something does not let them (S58).
 
 **Metrics.** `GET /api/metrics` gives the same to Prometheus as text, to whoever has `METRICS_TOKEN`. Without that variable there are none. While the database cannot be used it still answers, with `centinela_database_up 0` and what is in the memory of the server.
 
@@ -1384,6 +1389,7 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 | `centinela_rules_enabled`, `centinela_hosts{status}` | rules that are on, and hosts by how they are |
 | `centinela_database_bytes`, `centinela_disk_free_bytes`, `centinela_disk_size_bytes` | the database and its disk |
 | `centinela_copy_timestamp_seconds` | when the last good copy of the database was taken; it is not there while there is none |
+| `centinela_certificate_end_timestamp_seconds` | when the certificate of the dashboard ends; it is not there while nobody shows one (S58) |
 | `centinela_problem{code}` | 1 while the page says that it is wrong, with the codes above |
 | `process_resident_memory_bytes`, `process_cpu_seconds_total`, `process_start_time_seconds` | of the server, with the names that Prometheus uses for any program |
 
@@ -2014,9 +2020,9 @@ CREATE TABLE backups (
 
 - **All of a copy is of the same moment.** One transaction holds a snapshot, and each `pg_dump` and each count reads with it, whatever arrives meanwhile. Each program lets go of its tables when it ends, so a day of events can leave while the others are being read.
 - **A day of events is a file, and the copies share it.** `database.dump` has everything but the rows of `events`, and each of its tables (§8.5) goes to `events/events_20261224.<key>.dump`. The key is a hash of how many rows it has, of the sum of the transactions that wrote them (`xmin`) and of the last migration. The number of a transaction only grows, so with as many rows the sum is the same only if none is another one. A day that did not change is there already and is not read again but for that sum.
-- **A copy is good when it came back.** The script makes a PostgreSQL in a volume of its own, without network, and puts in it the tables, the rows and then the indexes, as it does when the copy is needed: it is the same code. Every table has to have the rows that it had. Of the events go the days that this copy wrote and one of the others, which is another one each night. The rest are compared with their SHA-256, and so is every other file.
+- **A copy is good when it came back.** The script makes a PostgreSQL in a volume of its own, without network, and puts in it the tables, the rows and then the indexes, as it does when the copy is needed: it is the same code. Every table has to have the rows that it had. Of the events go the days that nobody brought back yet, which are the ones that this copy wrote, and one of the others, which is another one each night. As many go as fit in the disk, by what each table takes (`sizes.tsv`), and the rest wait in `events/untried` for the nights after (S58). The rest are compared with their SHA-256, and so is every other file.
 - **Nothing has its name before it is whole.** A copy is written in `.partial` and renamed at the end. One that is not good stays with the reason in its name (`20261225T080000Z-trial`), and nobody brings it back by mistake.
-- **An empty folder is not the one of the copies,** as with the archive (§8.8): when the last good one that was written in that folder is not in it, and no other copy is, the script says so and writes nothing. With other copies there it goes on, and its log says which one is missing: a database that was brought back knows only of the copies of before.
+- **An empty folder is not the one of the copies,** as with the archive (§8.8): when the last good one that was written in that folder is not in it, and no other copy is, the script says so and writes nothing. With other copies there it goes on, and its log says which one is missing: a database that was brought back knows only of the copies of before. With another disk in the place of one that broke, a folder with another name in `BACKUP_DIR` begins again.
 - **A file that changed by itself** (`damaged`) is put aside, and the next copy writes that day again if the database still has it.
 - **What stays:** the last one of each day for `BACKUP_KEEP_DAYS` days, those of today, and the last good one always. A file of events goes when no copy has it.
 - **One at a time,** the one of the night or the one that somebody asks for: an advisory lock of the database keeps the turn.
@@ -2483,7 +2489,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | `120`, `12` | S6; idle and absolute session lifetime (at most 168 hours) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES` | `5`, `15` | S6; failed sign-ins of an address as one account before both wait, four times as many as any account, and wrong codes of an account (§12.1) |
 | `REQUIRE_SECOND_FACTOR` | `nobody` | S32; whose accounts have to have a second factor: `nobody`, `administrators` or `everybody` (§12.1) |
-| `DASHBOARD_URL` | none | S40; how people open the dashboard, such as `https://siem.company.lan`; needed for a provider, and written by the installer |
+| `DASHBOARD_URL` | none | S40; how people open the dashboard, such as `https://siem.company.lan`; needed for a provider, and written by the installer. With `https`, the server says when the certificate of that name is about to end (§7.7) |
+| `HTTPS_CHECK_ADDRESS` | the one of `DASHBOARD_URL` | S58; where the server finds who has that certificate, such as `proxy:443`, which is what the installer writes |
 | `SIGN_IN_ISSUER`, `SIGN_IN_CLIENT_ID`, `SIGN_IN_CLIENT_SECRET` | none | S40; the provider of OpenID Connect with which people sign in, all three or none (§12.4). With Microsoft the issuer has the id of the tenant |
 | `SIGN_IN_DOMAIN` | none | S40; with Google, the domain of the only Workspace whose accounts are taken |
 | `SIGN_IN_NAME` | `Google`, `Microsoft` or the host of the issuer | S40; what the button says |

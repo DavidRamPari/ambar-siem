@@ -599,7 +599,7 @@ leave_known_settings() {
 
 # Everything as it was when the copy was taken: the database, the settings and the certificates.
 restore_ambar() {
-  local folder='' name='' replace='' installed='' copy password='' copies='' port odd readable newer='' archive
+  local folder='' name='' replace='' installed='' copy password='' copies='' port odd readable newer='' archive before
   while [ $# -gt 0 ]; do
     case $1 in
       --copy)
@@ -670,7 +670,10 @@ restore_ambar() {
     password=$(setting DATABASE_PASSWORD)
     copies=$(setting BACKUP_DIR)
     compose stop proxy web server backup
-    cp -p "$ENV_FILE" "$ENV_FILE.before-restore"
+    # After one that failed, .env has what that copy left: the settings of before the first stay.
+    before=$ENV_FILE.before-restore
+    [ ! -e "$before" ] || before=$before-$(date -u +%Y%m%dT%H%M%SZ)
+    cp -p "$ENV_FILE" "$before"
   else
     if docker volume inspect ambar_database >/dev/null 2>&1; then
       fail \
@@ -798,12 +801,15 @@ check_https() {
 
 # There is one each night, which says itself whether it is good.
 check_copies() {
-  local folder last hours
+  local folder last hours problem
   folder=$(setting BACKUP_DIR)
   last=$(compose exec -T backup bash /ambar/backup.sh last 2>/dev/null) || true
-  hours=${last#*$'\t'}
+  IFS=$'\t' read -r last hours problem <<<"$last" || true
   if [ -z "$last" ]; then
     wrong "there is no good copy yet: ./deploy/ambar backup" "todavía no hay una copia buena: ./deploy/ambar backup"
+  elif [ -n "$problem" ]; then
+    wrong "the last copy is not good, and the page Health says why. The last good one is of $hours hours ago: ./deploy/ambar compose logs backup" \
+      "la última copia no es buena, y la página Estado dice por qué. La última buena es de hace $hours horas: ./deploy/ambar compose logs backup"
   elif [ "$hours" -gt 36 ]; then
     wrong "the last good copy is of $hours hours ago: ./deploy/ambar compose logs backup" \
       "la última copia buena es de hace $hours horas: ./deploy/ambar compose logs backup"

@@ -59,6 +59,8 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   'centinela-lines-unread': 'No se puede leer la mayoría de lo que envía un host',
   'centinela-host-late': 'Los eventos de un host dicen otra hora',
   'centinela-copies-failing': 'No hay una copia buena del último día',
+  'centinela-certificate-ending': 'El certificado de Ámbar está por vencer',
+  'centinela-connectors-failing': 'Un conector no puede leer',
 };
 
 /** The ids of what has a title in Spanish, for the test that keeps them all here. */

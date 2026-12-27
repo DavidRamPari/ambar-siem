@@ -90,6 +90,8 @@ export interface MonitorRunnerOptions {
   /** Default `MONITOR_MAX_GAP_MS`. */
   maxGapMs?: number;
   onError?: (err: unknown) => void;
+  /** A run ended as it has to. */
+  onRound?: () => void;
   /** Two runs were `gapMs` apart, more than `maxGapMs`: the wait starts again. */
   onGap?: (gapMs: number) => void;
 }
@@ -190,7 +192,10 @@ export function createMonitorRunner(options: MonitorRunnerOptions): MonitorRunne
     start() {
       if (timer !== undefined) return;
       timer = setInterval(() => {
-        runOnce().catch((err: unknown) => options.onError?.(err));
+        runOnce().then(
+          () => options.onRound?.(),
+          (err: unknown) => options.onError?.(err),
+        );
       }, options.intervalMs ?? MONITOR_INTERVAL_MS);
       timer.unref();
     },

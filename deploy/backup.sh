@@ -5,7 +5,8 @@
 #
 #   backup.sh daily            a copy each day at BACKUP_TIME, without end
 #   backup.sh now              one now
-#   backup.sh last             the last one that was good, and how many hours ago
+#   backup.sh last             the last one that was good, how many hours ago, and what is wrong
+#                              with the one that was tried after it, if there is one
 #   backup.sh restore <copy>   puts a copy in the place of what the database has
 #
 # In the folder:
@@ -15,12 +16,14 @@
 #     settings.tar             deploy/.env and the certificates that somebody gave
 #     certificates.tar         the authority and the certificates of the proxy
 #     counts.tsv               how many rows each table has
+#     sizes.tsv                what each table takes in the disk of the database
 #     migration                the last change of the database that this version of Ámbar has
 #     files.sha256             of all of these, and of the events that go with them
 #   events/events_20261224.<what it has>.dump
 #
 # A day of events that did not change since the last copy is not written again: the copies share
-# its file. So each night costs one day, whatever the history has.
+# its file. So each night costs one day, whatever the history has. events/untried has the days that
+# were never brought back, because there was no room to try all of them in one night.
 set -euo pipefail
 # It has every secret of the installation.
 umask 077
@@ -31,6 +34,8 @@ TRIAL=${BACKUP_TRIAL:-/trial}
 SETTINGS=${BACKUP_SETTINGS:-/ambar}
 PROXY=${BACKUP_PROXY:-/proxy}
 KEEP_DAYS=${BACKUP_KEEP_DAYS:-14}
+# What the server never uses for events (packages/server/src/health/room.ts).
+RESERVE_GB=${DISK_RESERVE_GB:-1}
 TIME=${BACKUP_TIME:-03:00}
 DATABASE=${PGDATABASE:-ambar}
 export PGDATABASE=$DATABASE
@@ -67,6 +72,10 @@ EVENT_TABLES="SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.i
 COUNTS="SELECT format('SELECT %L, count(*) FROM public.%I;', c.relname, c.relname) FROM pg_class c
   WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname !~ '^loading_'
   ORDER BY c.relname \\gexec"
+# What each of them takes, with its indexes.
+SIZES="SELECT c.relname, pg_total_relation_size(c.oid) FROM pg_class c
+  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname !~ '^loading_'
+  ORDER BY c.relname"
 
 # in_snapshot "queries": what the database had when the copy began, whatever arrives meanwhile.
 in_snapshot() {
@@ -103,6 +112,7 @@ take() {
   migration=$(in_snapshot 'SELECT name FROM public.pgmigrations ORDER BY run_on DESC, id DESC LIMIT 1')
   printf '%s\n' "$migration" >"$partial/migration"
   in_snapshot "$COUNTS" >"$partial/counts.tsv"
+  in_snapshot "$SIZES" >"$partial/sizes.tsv"
   pg_dump --snapshot="$SNAPSHOT" --format=custom --compress=zstd:3 --no-owner --no-privileges \
     --exclude-table='public.loading_*' --exclude-table-data='public.events_*' \
     --file="$partial/database.dump" || not_dumped "pg_dump failed"
@@ -221,8 +231,12 @@ as_postgres() { if [ "$(id -u)" = 0 ]; then setpriv --reuid=postgres --regid=pos
 # try <copy>: each file is as it was written, and the copy comes back in a database that is made
 # for that and goes away. With it come the days of events that this copy wrote, and one of the
 # others, another each night. The same steps bring back a copy when it is needed.
+#
+# After a version that changes the database every day is written again, and all of them would come
+# back in one night, in the disk that the database is filling. So as many as there is room for are
+# tried, and the rest wait for the nights after.
 try() {
-  local copy=$FOLDER/copies/$1 others status=0
+  local copy=$FOLDER/copies/$1 others status=0 waiting=0
   whole "$copy" || {
     # The next copy writes that day again, if the database still has it.
     while read -r others; do mv "$FOLDER/$others" "$FOLDER/$others.damaged" 2>/dev/null || true; done \
@@ -233,24 +247,67 @@ try() {
   stop_trial
   # PostgreSQL does not run as root, and its user has to get to its folder.
   { mkdir -p "$TRIAL" && chmod 711 "$TRIAL" && mkdir "$TRIAL/work"; } || die trial "cannot write in $TRIAL"
-  cat "$copy/.new" 2>/dev/null >"$TRIAL/work/days" || true
-  others=$(grep -vxF -f "$TRIAL/work/days" "$copy/events" || true)
-  [ -z "$others" ] || other <<<"$others" >>"$TRIAL/work/days"
+  # The ones of this night and those that wait since another one, the newest first, and then one of
+  # the others.
+  cat "$copy/.new" "$FOLDER/events/untried" 2>/dev/null | sort -ru | grep -xF -f "$copy/events" >"$TRIAL/work/asked" || true
+  cp "$TRIAL/work/asked" "$FOLDER/events/untried" 2>/dev/null || die folder "cannot write in the folder of the copies"
+  others=$(grep -vxF -f "$TRIAL/work/asked" "$copy/events" || true)
+  { cat "$TRIAL/work/asked" && { [ -z "$others" ] || other <<<"$others"; }; } |
+    that_fit "$copy" >"$TRIAL/work/days" || die trial "there is no room to bring the copy back in the disk of the database"
+  grep -vxF -f "$TRIAL/work/days" "$TRIAL/work/asked" >"$TRIAL/work/waiting" || true
+  waiting=$(wc -l <"$TRIAL/work/waiting")
+  [ "$waiting" = 0 ] || log "days of events that wait for another night, because there is no room for all: $waiting"
   # From here on, the database of Ámbar is another one.
   export PGHOST=$TRIAL/work/socket PGPORT=5432 PGUSER=trial
   unset PGPASSWORD
   [ "$(id -u)" != 0 ] || chown postgres:postgres "$TRIAL/work"
   as_postgres mkdir "$PGHOST"
   as_postgres initdb --pgdata="$TRIAL/work/data" --username=trial --auth=trust --encoding=UTF8 --locale=C --no-sync >/dev/null
-  # It is thrown away, so it does not wait for the disk.
+  # It is thrown away, so it does not wait for the disk and keeps little to go back to (TRIAL_WAL).
   as_postgres pg_ctl --pgdata="$TRIAL/work/data" --log="$TRIAL/work/log" --wait --timeout=120 --silent start -o "-k $PGHOST -c listen_addresses='' \
-    -c fsync=off -c full_page_writes=off -c max_locks_per_transaction=512 -c max_wal_size=4GB"
+    -c fsync=off -c full_page_writes=off -c max_locks_per_transaction=512 -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=${TRIAL_WAL}MB"
   createdb "$DATABASE"
   bash "$0" bring "$copy" "$TRIAL/work/days" || status=$?
   [ "$status" = 0 ] || tail -n 5 "$TRIAL/work/log" >&2 2>/dev/null || true
   wc -l <"$TRIAL/work/days"
+  [ "$status" != 0 ] || cp "$TRIAL/work/waiting" "$FOLDER/events/untried" || true
   stop_trial
   [ "$status" = 0 ] || die trial "the copy could not be brought back"
+}
+# Megabytes that the database of the trial writes before it forgets what it wrote.
+TRIAL_WAL=512
+# that_fit <copy>: of the days that it is given, one file in each line, those that can be brought
+# back with the rest of the copy, in their order. It ends with an error when not even the rest can.
+#
+# The days leave free what the page Health asks of the disk (isDiskLow in health/signs.ts), so that
+# no night raises an alert, or half of what there is when that is already less. The rest is always
+# tried while it does not fill the disk: a copy that nobody tried is no copy.
+that_fit() {
+  local free='' size=''
+  if [ ! -f "$1/sizes.tsv" ]; then
+    cat
+    return
+  fi
+  read -r free size < <(df --block-size=1 --output=avail,size "$TRIAL" 2>/dev/null | tail -n 1) || true
+  awk -F'\t' -v reserve="$RESERVE_GB" -v wal="$((TRIAL_WAL * 1048576))" \
+    -v free="${BACKUP_TRIAL_FREE:-${free:-1e18}}" -v size="${size:-0}" '
+    # What comes back while its indexes are made, what it writes down, and any new database.
+    function takes(bytes) { return bytes * 1.3 + min(bytes, wal) + 64e6 }
+    function min(a, b) { return a < b ? a : b }
+    function max(a, b) { return a > b ? a : b }
+    # Everything but the days has been counted.
+    function begin() {
+      begun = 1
+      low = max(size * 0.05, 1e9 * max(1, 3 * reserve))
+      room = max(free - low, min(free / 2, free - 1.5e9 * reserve))
+      if (takes(all) > free - 2e8) exit 1
+    }
+    FILENAME != "-" { bytes[$1] = $2; if ($1 !~ /^events_([0-9]+|other)$/) all += $2; next }
+    !begun { begin() }
+    { table = $1; sub(/\..*/, "", table) }
+    takes(all + bytes[table]) <= room { all += bytes[table]; print }
+    END { if (!begun) begin() }
+  ' "$1/sizes.tsv" -
 }
 whole() { (cd "$1" && sha256sum --check --quiet files.sha256) >&2; }
 # other: of the days that a copy did not write, one in each line and the oldest first, the one in
@@ -387,8 +444,9 @@ forget() {
 }
 
 last() {
-  sql "SELECT name, floor(extract(epoch FROM now() - finished_at) / 3600)::int FROM backups
-    WHERE problem IS NULL ORDER BY started_at DESC LIMIT 1"
+  sql "SELECT name, floor(extract(epoch FROM now() - finished_at) / 3600)::int,
+      (SELECT problem FROM backups ORDER BY started_at DESC LIMIT 1)
+    FROM backups WHERE problem IS NULL ORDER BY started_at DESC LIMIT 1"
 }
 
 restore() {
@@ -501,8 +559,9 @@ case ${1:-} in
   bring) bring "$2" "$3" ;;
   forget) forget "$2" ;;
   other) other ;;
+  fit) that_fit "$2" ;;
   *)
-    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2
     ;;
 esac

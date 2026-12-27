@@ -1,7 +1,8 @@
 /**
- * The six monitors about Ámbar itself (S46, S45, S41, ARCHITECTURE §7.1) with an injected clock:
+ * The monitors about Ámbar itself (S46, S45, S41, S58, ARCHITECTURE §7.1) with an injected clock:
  * a log that somebody changed, a disk about to fill, more than it can take, hosts that send what
- * nobody can read or date, and no good copy of the database.
+ * nobody can read or date, a connector that cannot read, a certificate that ends and no good copy
+ * of the database.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
@@ -48,6 +49,18 @@ describe('candidates', () => {
       unread,
       'centinela-host-late|linux_auth|db-01',
       'centinela-copies-failing',
+    ]);
+  });
+
+  it('of a connector that cannot read, and of the certificate, after twenty minutes', () => {
+    const both = ['connectors_failing', 'certificate_ending'].map((sign) => ({
+      sign,
+      since: at(0),
+    }));
+    expect(keys(both, none, at(19))).toEqual([]);
+    expect(ownSignCandidates(both, none, at(20))).toMatchObject([
+      { rule: { id: 'centinela-connectors-failing', level: 'medium' }, host: null },
+      { rule: { id: 'centinela-certificate-ending', level: 'high' }, host: null },
     ]);
   });
 

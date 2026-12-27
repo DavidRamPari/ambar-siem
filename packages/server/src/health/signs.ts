@@ -223,6 +223,8 @@ export const INGEST_BUSY_SIGN = 'ingest_busy';
 export const UNREAD_SIGN = 'lines_unread';
 export const LATE_SIGN = 'hosts_late';
 export const COPIES_SIGN = 'copies_failing';
+export const CERTIFICATE_SIGN = 'certificate_ending';
+export const CONNECTORS_SIGN = 'connectors_failing';
 
 /** One log of one host. */
 type Log = Pick<Unread, 'host' | 'source'>;

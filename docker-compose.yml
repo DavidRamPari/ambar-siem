@@ -47,6 +47,8 @@ services:
       REQUIRE_SECOND_FACTOR: ${REQUIRE_SECOND_FACTOR:-nobody}
       # Empty means that nobody signs in with Google or Microsoft (S40, see .env.example).
       DASHBOARD_URL: ${DASHBOARD_URL:-}
+      # Where the server finds who has the certificate of that name (S58, see .env.example).
+      HTTPS_CHECK_ADDRESS: ${HTTPS_CHECK_ADDRESS:-}
       SIGN_IN_ISSUER: ${SIGN_IN_ISSUER:-}
       SIGN_IN_CLIENT_ID: ${SIGN_IN_CLIENT_ID:-}
       SIGN_IN_CLIENT_SECRET: ${SIGN_IN_CLIENT_SECRET:-}

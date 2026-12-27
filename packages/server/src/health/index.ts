@@ -26,10 +26,19 @@ import type { Pipeline } from '../pipeline/orchestrator.js';
 import type { RuleCatalog } from '../pipeline/rule-catalog.js';
 import type { Records } from '../records/index.js';
 import { version } from '../version.js';
+import {
+  endsSoon,
+  readCertificate,
+  type CertificateDates,
+  type CertificatePlace,
+} from './certificate.js';
 import { diskRoom, type DiskRoom } from './disk.js';
 import { metricsText, type Metric } from './metrics.js';
 import { isDiskFull, type Room } from './room.js';
+import type { Rounds } from './rounds.js';
 import {
+  CERTIFICATE_SIGN,
+  CONNECTORS_SIGN,
   copiesProblem,
   COPIES_SIGN,
   createRefusals,
@@ -69,6 +78,8 @@ const STUCK_AFTER_MS = 10 * 60_000;
 const UNTOLD_AFTER_MS = 2 * 60_000;
 /** Samples between two times that the old ones are deleted. */
 const FORGET_EVERY = 60;
+/** Samples between two times that the certificate is looked at. */
+const CERTIFICATE_EVERY = 10;
 /** What is wrong with each of a thousand hosts is one thing, and does not go in every sample. */
 const MAX_SIGNS = 100;
 
@@ -96,6 +107,10 @@ export interface HealthOptions {
   room: Pick<Room, 'spent'>;
   /** The settings that still have the secret of before another one (docs/SECURITY.md). */
   secretsBefore?: readonly string[];
+  /** What the server does again and again, to say when it stops. */
+  rounds?: Pick<Rounds, 'begin' | 'done' | 'stopped'>;
+  /** Who has the certificate that hosts and browsers see; null when nobody said. */
+  certificate?: CertificatePlace | null;
   retention: RetentionPolicy;
   /** What an event waits on purpose for those of slower machines. */
   reorderWindowMs: number;
@@ -106,6 +121,7 @@ export interface HealthOptions {
   now?: () => Date;
   intervalMs?: number;
   readDisk?: (path: string) => Promise<DiskRoom | null>;
+  readDates?: (place: CertificatePlace) => Promise<CertificateDates | null>;
 }
 
 /** The last sample with what is only in the memory of the server. */
@@ -117,8 +133,10 @@ interface Reading {
 
 export function createHealth(options: HealthOptions): Health {
   const { pool, pipeline, retention, reserveBytes, room, log, secretsBefore = [] } = options;
+  const { certificate = null, rounds } = options;
   const now = options.now ?? (() => new Date());
   const readDisk = options.readDisk ?? diskRoom;
+  const readDates = options.readDates ?? readCertificate;
   const startedAt = now();
   const refusals = createRefusals();
   const unread = createUnread();
@@ -129,6 +147,7 @@ export function createHealth(options: HealthOptions): Health {
   let busyMs = 0;
   let before = pipeline.stats();
   let samples = 0;
+  let dates: CertificateDates | null = null;
   let latest: Reading | undefined;
   let running: Promise<void> | undefined;
   let timer: NodeJS.Timeout | undefined;
@@ -155,6 +174,11 @@ export function createHealth(options: HealthOptions): Health {
         ? null
         : { ...left, daysLeft: daysLeft(left.free, { bytes, perDay, days }, retention) };
     const copies = await lastCopies(pool);
+    const unheard = await unheardConnectors(at);
+    if (certificate !== null && samples % CERTIFICATE_EVERY === 0) {
+      // Who does not answer now may be starting: what it showed before is still so.
+      dates = (await readDates(certificate)) ?? dates;
+    }
     // What was counted is taken only now that nothing before it can fail, and is lost with a
     // sample that the database does not take: the minutes that it was down have none.
     const stats = pipeline.stats();
@@ -169,6 +193,8 @@ export function createHealth(options: HealthOptions): Health {
       ...(refusals.sustained() > 0 ? [INGEST_BUSY_SIGN] : []),
       ...unread.hosts(pipeline.senders).map(signOfUnread),
       ...(copiesProblem(copies, at) !== null ? [COPIES_SIGN] : []),
+      ...(dates !== null && endsSoon(dates, at) ? [CERTIFICATE_SIGN] : []),
+      ...(unheard.length > 0 ? [CONNECTORS_SIGN] : []),
       ...lateHosts(streams, pipeline.senders, at).map(signOfLate),
     ].slice(0, MAX_SIGNS);
     const sample: Sample = {
@@ -195,6 +221,7 @@ export function createHealth(options: HealthOptions): Health {
       await forgetSamples(pool, at);
     }
     samples += 1;
+    rounds?.done('samples');
   }
 
   // One at a time: a slow database must not have two that count the same minute.
@@ -223,6 +250,12 @@ export function createHealth(options: HealthOptions): Health {
   const stuckSince = (since: Date | null, at: Date): Date | null =>
     since !== null && at.getTime() - since.getTime() >= STUCK_AFTER_MS ? since : null;
 
+  /** The connectors that have not been able to read for longer than what passes by itself. */
+  const unheardConnectors = async (at: Date): Promise<string[]> =>
+    (await failingConnectors(pool, options.connectors?.available ?? false))
+      .filter(({ since }) => stuckSince(since, at) !== null)
+      .map(({ name }) => name);
+
   /** What is wrong now, what loses something first. */
   async function problemsAt(
     at: Date,
@@ -239,9 +272,8 @@ export function createHealth(options: HealthOptions): Health {
     const untold = (await failingDestinations(pool))
       .filter(({ since, passing }) => !passing || at.getTime() - since.getTime() >= UNTOLD_AFTER_MS)
       .map(({ name }) => name);
-    const unheard = (await failingConnectors(pool, options.connectors?.available ?? false))
-      .filter(({ since }) => stuckSince(since, at) !== null)
-      .map(({ name }) => name);
+    const unheard = await unheardConnectors(at);
+    const stopped = rounds?.stopped(at) ?? [];
     const silent = hosts.filter(({ status }) => status === 'silent').length;
     const copy = copiesProblem(copies, at);
     const { total: wrong } = options.records.last();
@@ -249,10 +281,21 @@ export function createHealth(options: HealthOptions): Health {
     return [
       ...(wrong > 0 ? [{ code: 'records_changed' as const, entries: wrong }] : []),
       ...(held > 0 ? [{ code: 'alerts_held' as const, alerts: held }] : []),
+      ...(stopped.length > 0
+        ? [
+            {
+              code: 'work_stopped' as const,
+              works: stopped.map(({ work, since }) => ({ work, since: since.toISOString() })),
+            },
+          ]
+        : []),
       ...(disk === null ? [] : signsOfDisk(disk).map((code) => ({ code, disk }))),
       ...(spent.length > 0 ? [{ code: 'token_spent' as const, names: spent }] : []),
       ...(waits > 0 ? [{ code: 'ingest_busy' as const, refused: waits }] : []),
       ...(lost.length > 0 ? [{ code: 'lines_unread' as const, ...some(lost) }] : []),
+      ...(dates !== null && endsSoon(dates, at)
+        ? [{ code: 'certificate_ending' as const, endsAt: dates.to.toISOString() }]
+        : []),
       ...(silent > 0 ? [{ code: 'hosts_silent' as const, hosts: silent }] : []),
       ...(late.length > 0 ? [{ code: 'hosts_late' as const, ...some(late) }] : []),
       ...(unheard.length > 0 ? [{ code: 'connectors_failing' as const, names: unheard }] : []),
@@ -468,6 +511,12 @@ export function createHealth(options: HealthOptions): Health {
           value: known?.copies.good ? known.copies.good.at.getTime() / 1000 : null,
         },
         {
+          name: 'centinela_certificate_end_timestamp_seconds',
+          help: 'When the certificate ends that hosts and browsers see.',
+          type: 'gauge',
+          value: dates === null ? null : dates.to.getTime() / 1000,
+        },
+        {
           name: 'centinela_disk_free_bytes',
           help: 'Room that is left in the disk.',
           type: 'gauge',
@@ -518,6 +567,7 @@ export function createHealth(options: HealthOptions): Health {
       const run = () => {
         void watched(sampleOnce());
       };
+      rounds?.begin('samples');
       run();
       timer = setInterval(run, options.intervalMs ?? HEALTH_INTERVAL_MS);
       timer.unref();

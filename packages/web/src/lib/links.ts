@@ -29,6 +29,10 @@ export const SOURCE_URL = 'https://github.com/DavidRamPari/ambar-siem';
 export const copiesGuide = (language: string | undefined): string =>
   `${SOURCE_URL}/blob/main/docs/${language === 'es' ? 'INSTALL.es.md#copias' : 'INSTALL.md#copies'}`;
 
+/** What the guide says of the certificate that an organization gave (S43, S58), as those above. */
+export const certificateGuide = (language: string | undefined): string =>
+  `${SOURCE_URL}/blob/main/docs/${language === 'es' ? 'INSTALL.es.md#su-certificado' : 'INSTALL.md#its-certificate'}`;
+
 /** What the guide says of changing a setting (S43, S54), in the language of the page. */
 export const settingsGuide = (language: string | undefined): string =>
   `${SOURCE_URL}/blob/main/docs/${language === 'es' ? 'INSTALL.es.md#cuidarlo' : 'INSTALL.md#look-after-it'}`;

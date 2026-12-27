@@ -14,7 +14,13 @@ import { getEvent, listEvents } from '../../src/db/events-read.js';
 import { createEventStore } from '../../src/db/events-write.js';
 import { createException, exceptionsInForce } from '../../src/db/exceptions.js';
 import { readHunt, writeNewHunt } from '../../src/db/hunts.js';
-import { MIGRATIONS_TABLE, migrationsDir, runMigrations } from '../../src/db/migrate.js';
+import {
+  MIGRATIONS_TABLE,
+  migrationsDir,
+  NewerDatabaseError,
+  newerMigrations,
+  runMigrations,
+} from '../../src/db/migrate.js';
 import { ownRules, versionsOf, writeVersion } from '../../src/db/own-rules.js';
 import { loadRuleState, saveRuleState } from '../../src/db/rule-state.js';
 import { withTransaction } from '../../src/db/sql.js';
@@ -39,6 +45,25 @@ describe('migrations', () => {
     );
     return Object.fromEntries(rows.map((r) => [r.column_name, r.data_type]));
   }
+
+  it('knows a database that a newer version left (S58)', async () => {
+    const { databaseUrl, schema } = db;
+    expect(await newerMigrations({ databaseUrl, schema })).toEqual([]);
+    // One where Ámbar never was has nothing newer.
+    expect(await newerMigrations({ databaseUrl, schema: 'nobody_made_it' })).toEqual([]);
+    const next = '999_what-comes-later';
+    await db.pool.query(`INSERT INTO ${MIGRATIONS_TABLE} (name, run_on) VALUES ($1, now())`, [
+      next,
+    ]);
+    try {
+      expect(await newerMigrations({ databaseUrl, schema })).toEqual([next]);
+      expect(new NewerDatabaseError([next]).message).toContain(`does not know: ${next}. Start`);
+      // What there was before: it goes on as if nothing had happened.
+      expect(await runMigrations({ databaseUrl, schema })).toEqual([]);
+    } finally {
+      await db.pool.query(`DELETE FROM ${MIGRATIONS_TABLE} WHERE name = $1`, [next]);
+    }
+  });
 
   it('creates every table from ARCHITECTURE §8 (and S6) in the target schema', async () => {
     const { rows } = await db.pool.query<{ table_name: string }>(

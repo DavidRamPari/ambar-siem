@@ -8,6 +8,7 @@ import ipaddr from 'ipaddr.js';
 import { z } from 'zod';
 import { MIN_PRODUCTION_ARGON2, parseArgon2idHash } from './auth/phc.js';
 import { readProvider, type ProviderSettings } from './auth/provider-settings.js';
+import type { CertificatePlace } from './health/certificate.js';
 import { repoRoot } from './paths.js';
 import { readSummaries, type SummarySettings } from './summary/settings.js';
 
@@ -121,6 +122,30 @@ export function parseConnectorKey(text: string): Buffer | undefined {
   return key.every((byte) => byte === key[0]) ? undefined : key;
 }
 
+/** `proxy:443`, or `[2001:db8::1]:443`, taken apart. */
+function addressOf(text: string): { host: string; port: number } | undefined {
+  const [, six, name, port] = /^(?:\[([0-9a-f:.]+)\]|([a-z0-9._-]+)):(\d{1,5})$/i.exec(text) ?? [];
+  const host = six ?? name;
+  return host === undefined || Number(port) < 1 || Number(port) > 65535
+    ? undefined
+    : { host, port: Number(port) };
+}
+
+/**
+ * Where to look at the certificate that browsers and hosts see (S58): in the dashboard, or where
+ * `HTTPS_CHECK_ADDRESS` says that the server finds who has it. Null without HTTPS.
+ */
+function certificatePlace(
+  dashboard: string | undefined,
+  address: string | undefined,
+): CertificatePlace | null {
+  const url = dashboard === undefined ? null : new URL(dashboard);
+  if (url?.protocol !== 'https:') return null;
+  const name = url.hostname.replace(/^\[|\]$/g, '');
+  const own = { host: name, port: Number(url.port || 443) };
+  return { name, ...(address === undefined ? own : (addressOf(address) ?? own)) };
+}
+
 const connectorKey = (text: string | undefined): Buffer | null =>
   text === undefined ? null : (parseConnectorKey(text) ?? null);
 
@@ -211,6 +236,12 @@ const envSchema = z
     METRICS_TOKEN: optionalString,
     DATABASE_DISK: optionalString,
     HTTPS_CA_FILE: optionalString,
+    HTTPS_CHECK_ADDRESS: optionalString.pipe(
+      z
+        .string()
+        .refine((text) => addressOf(text) !== undefined, { message: 'must be as proxy:443' })
+        .optional(),
+    ),
     CONNECTOR_SECRET_KEY: connectorKeyVar,
     CONNECTOR_SECRET_KEY_PREVIOUS: connectorKeyVar,
     AI_URL: optionalString,
@@ -232,6 +263,13 @@ const envSchema = z
         code: 'custom',
         path: ['SESSION_IDLE_MINUTES'],
         message: 'must not be longer than SESSION_MAX_HOURS',
+      });
+    }
+    if (env.HTTPS_CHECK_ADDRESS !== undefined && !env.DASHBOARD_URL?.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['HTTPS_CHECK_ADDRESS'],
+        message: 'needs DASHBOARD_URL, with https, which has the name of the certificate',
       });
     }
     const isProduction = env.NODE_ENV === 'production';
@@ -439,6 +477,8 @@ export interface Config {
    * carries it. Null when the authority is one of those that everybody knows.
    */
   httpsCaFile: string | null;
+  /** Who has the certificate that browsers and hosts see, to say when it ends (S58). */
+  certificate: CertificatePlace | null;
   /**
    * Connectors (S17): the key that encrypts their credentials, or null when
    * `CONNECTOR_SECRET_KEY` is unset. Without it no connector runs and none can be added;
@@ -545,6 +585,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     metricsToken: parsed.METRICS_TOKEN ?? null,
     databaseDisk: resolveDir(parsed.DATABASE_DISK ?? '.'),
     httpsCaFile: parsed.HTTPS_CA_FILE === undefined ? null : resolveDir(parsed.HTTPS_CA_FILE),
+    certificate: certificatePlace(parsed.DASHBOARD_URL, parsed.HTTPS_CHECK_ADDRESS),
     connectors: { secretKey: connectorKey(parsed.CONNECTOR_SECRET_KEY) },
     previous: {
       sessionSecret: parsed.SESSION_SECRET_PREVIOUS ?? null,
