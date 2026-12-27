@@ -180,7 +180,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 **A name has something like `‹U+202E›` in it.** It is a character that is not seen, or that turns around the letters that come after it, and Ámbar writes it out so that you know that it is there. A name does not have one by accident: somebody wanted it to look like another.
 
-**A machine is not there any more.** A host cannot be deleted from the page yet. Revoke its token in **Security**, and put **Alert after** in never, so that it raises no alert for being silent. A device that sends syslog has no token: **Take no more from it**, in its page, does both things.
+**A machine is not there any more.** Open it in **Hosts** and choose **Retire**. Its key is not valid any more, it leaves the list, and nobody is told that it does not send. What it sent stays, with its alerts. Then the panel says what to delete in it, for when the machine goes on in other hands. If it comes back, add it again with the same name.
 
 **Somebody cannot sign in.** An administrator gives them another password for the first time, in **Accounts**. If it is the only administrator, `sudo ./deploy/ambar accounts temporary-password <user name>` does it from the machine.
 

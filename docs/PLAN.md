@@ -74,6 +74,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S64 | Who comes in by the firewall | S16, S24, S27 | done (PR #108) |
 | S65 | The firewall, connected from the dashboard | S14, S16, S43, S64 | done (PR #109) |
 | S66 | Whoever takes a MikroTik | S16, S64, S65 | done (PR #110) |
+| S67 | Whoever leaves | S14, S54, S65 | done (PR #112) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1847,3 +1848,33 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S66.** Its CEF, a copy of the traffic that is sent elsewhere, and trying it with a real one.
+
+## S67 — Whoever leaves
+
+**Depends on.** S14 and S54, whose hosts it takes out, and S65, whose devices leave in the same way ([decisions/S67.md](decisions/S67.md)).
+
+**Owns.** `packages/shared/src/hosts.ts`, `packages/server/src/db/hosts.ts` and `routes/hosts.ts`, `packages/web/src/features/hosts/`, migration 039, `docs/PILOT.md` and its Spanish, and `docs/decisions/S67.md`.
+
+**Goal.** A machine that is not there any more is out of the list with one button, and whoever tried Ámbar can remove all of it.
+
+**Build.**
+
+1. A host is retired: its keys are revoked, nobody is told that it is silent, and what it sent stays.
+2. What else could still send in its name, told to whoever retires it.
+3. What to delete in a Linux and in a Windows, and what to write in a FortiGate, a MikroTik or an rsyslog.
+4. One that comes back by itself, and one that is added again.
+5. How to remove the whole installation, in the order that helps.
+6. A page for whoever wants to try Ámbar for two weeks in a real network, and a form to tell how it went.
+
+**Acceptance.**
+
+- The key of a retired host is not valid a moment later, and no alert says that it went silent.
+- Its events and its alerts are the same before and after.
+- What the steps to install leave in a machine is what the commands take out, on a real service.
+- One that is added again is waited for, whatever it had sent before.
+- Installing, upgrading and removing with real containers leaves no container, network nor volume.
+- Every link of the documents to another part of the repository goes somewhere.
+- Every text in English and Spanish; the panel works with a keyboard, with a screen reader and on a phone.
+- No gate drops.
+
+**Not in S67.** Deleting what a machine sent, and removing it from a distance.
