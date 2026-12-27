@@ -47,6 +47,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   'c2e85b17-90d4-4f6a-8b3e-15d7a4c60f29': 'Entrada por SSH después de probar muchos usuarios',
   '63558a21-d346-4bf6-9f99-5ea7bc5fb1b8': 'Escaneo web desde una dirección',
   '7fcb564b-6713-4021-8c07-7ae4de506a95': 'Fuerza bruta en Windows desde una dirección',
+  '9b3f6a52-7d1e-4c08-a4f7-2e6d90b1c835': 'Muchos usuarios probados en Windows desde una dirección',
   '797f4576-7a02-437a-aece-007457bcba8c': 'Entrada en Windows después de una fuerza bruta',
   // The monitors (ARCHITECTURE §7.1)
   'centinela-archive-stuck': 'El archivo de eventos no funciona',

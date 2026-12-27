@@ -105,6 +105,22 @@ describe('Windows sign-in family', () => {
     expect(fired.filter((name) => name.startsWith('centinela-win-'))).toEqual([]);
   });
 
+  it('many users from one address, slowly and on any host, are a spraying (S62)', () => {
+    const spraying = 'centinela-win-password-spraying';
+    const tries = (count: number, everyMs: number, ip = '10.20.10.87') =>
+      Array.from({ length: count }, (_, i) =>
+        logon(4625, START + i * everyMs, ip, `persona${i + 1}`),
+      );
+    // One a minute: the ten in five minutes of a brute force never come.
+    const slow = alerting(tries(10, 60_000));
+    expect(slow).toContain(spraying);
+    expect(slow).not.toContain('centinela-win-bruteforce');
+    expect(alerting(tries(9, 60_000))).not.toContain(spraying);
+    // Neither one user many times, nor what has no address.
+    expect(alerting(failures(30, '10.20.10.87', 15_000))).not.toContain(spraying);
+    expect(alerting(tries(30, 5_000, '-'))).not.toContain(spraying);
+  });
+
   it('failures at the console carry no address and never add up', () => {
     expect(alerting(failures(30, '-'))).not.toContain('centinela-win-bruteforce');
   });

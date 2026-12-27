@@ -267,6 +267,18 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
       ['T1110.001'],
     ],
     [
+      'centinela-win-password-spraying',
+      'value_count',
+      ['centinela-win-logon-failure'],
+      ['source.ip'],
+      10,
+      10,
+      'user.name',
+      false,
+      'high',
+      ['T1110.003'],
+    ],
+    [
       'centinela-win-bruteforce-success',
       'temporal_ordered',
       ['centinela-win-bruteforce', 'centinela-win-logon-success'],
