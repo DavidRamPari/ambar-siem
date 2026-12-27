@@ -1,0 +1,26 @@
+title: MikroTik found signs of an attack in itself
+id: 0c96fd0e-9d49-4dd0-b711-8651845e40ba
+name: centinela-mikrotik-flagged
+status: experimental
+description: RouterOS looks in its own configuration for what the known attacks leave each time that it starts. When it finds something it turns it off, writes "configuration flagged" and does not let anybody turn some things on until a person looks at it. It does not know all of the attacks, so a router that does not write it is not a clean one for that.
+references:
+    - https://attack.mitre.org/techniques/T1053/
+    - https://mikrotik.com/supportsec/september-2026-vulnerability/
+    - https://cert.pl/en/posts/2026/09/vulnerabilities-in-mikrotik-routeros-actively-exploited/
+    - https://forum.mikrotik.com/t/important-security-update/272851/46
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.persistence
+    - attack.command-and-control
+    - attack.t1053
+    - attack.t1090
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: config_flagged
+    condition: selection
+falsepositives:
+    - A task or a proxy of the organization itself that looks like the ones of an attack, such as a script that downloads another
+level: high

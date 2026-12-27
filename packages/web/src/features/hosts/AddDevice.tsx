@@ -27,6 +27,7 @@ import {
   SYSLOG_CHECK,
   SYSLOG_ON,
   fortigateCommands,
+  mikrotikCommands,
   ownServer,
   rsyslogConfiguration,
 } from './device-commands';
@@ -218,6 +219,15 @@ function HowToSend({ device, port }: { device: Device; port: number }) {
         <Commands text={fortigateCommands(target, address)} />
         {onlyHere}
         <p className="text-small text-warn">{t('hosts.device.inConsoleOther')}</p>
+      </>
+    );
+  }
+  if (kind === 'mikrotik') {
+    return (
+      <>
+        <p className="text-small text-muted">{t('hosts.device.inTerminal')}</p>
+        <Commands text={mikrotikCommands(target, address)} />
+        {onlyHere}
       </>
     );
   }

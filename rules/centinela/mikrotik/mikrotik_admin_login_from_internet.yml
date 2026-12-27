@@ -1,0 +1,37 @@
+title: Administrator sign-in on a MikroTik from the Internet
+id: 94fb39f0-9b66-4ebd-a3da-e4b8ee2d57b0
+name: centinela-mikrotik-admin-login-from-internet
+status: experimental
+description: Somebody got into the administration of a MikroTik from an address of the Internet. The routers that were taken in 2018 through WinBox, with CVE-2018-14847, left this message and nothing before it but a failure, because whoever came already had the password. A router that is only managed from inside never writes it.
+references:
+    - https://attack.mitre.org/techniques/T1133/
+    - https://nvd.nist.gov/vuln/detail/CVE-2018-14847
+    - https://sysportal.carnet.hr/node/1818
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.initial-access
+    - attack.t1133
+    - attack.t1078
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: admin_login
+        event.outcome: success
+        source.ip|exists: true
+    filter_inside:
+        source.ip|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '127.0.0.0/8'
+            - '169.254.0.0/16'
+            - '::1/128'
+            - 'fc00::/7'
+            - 'fe80::/10'
+    condition: selection and not filter_inside
+falsepositives:
+    - A provider that manages the router from its own office; an exception takes its address out
+level: high

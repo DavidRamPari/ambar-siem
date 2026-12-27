@@ -285,7 +285,7 @@ describe('the collector of an installation', () => {
   });
 
   it('reads a kind that it does not know as plain syslog', async () => {
-    server.devices = { items: [{ ...FIREWALL, kind: 'mikrotik', more: true }], total: 1 };
+    server.devices = { items: [{ ...FIREWALL, kind: 'sonicwall', more: true }], total: 1 };
     await collector.start();
     await udpFrom('127.0.0.1', '<13>1 - fw-01 - - - - hello');
     await until(() => server.stored.length === 1, 8_000, 'the message');

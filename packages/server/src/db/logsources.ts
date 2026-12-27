@@ -11,6 +11,7 @@ import {
   journaldLogsources,
   linuxAuthLogsources,
   m365Logsources,
+  mikrotikLogsources,
   syslogLogsources,
   sysmonLinuxLogsources,
   windowsLogsources,
@@ -28,6 +29,7 @@ const PRODUCTS: Readonly<Record<SourceType, string | null | undefined>> = {
   windows_event: 'windows',
   syslog: undefined,
   fortigate: 'fortigate',
+  mikrotik: 'mikrotik',
   sysmon_linux: 'linux',
   journald: 'linux',
   m365_audit: 'm365',
@@ -93,6 +95,8 @@ function ownLogsources(
         subtype: text(fields.subtype),
         virus: text(fields.virus),
       });
+    case 'mikrotik':
+      return mikrotikLogsources(text(fields['mikrotik.topics']));
     case 'sysmon_linux':
       return sysmonLinuxLogsources(fields);
     case 'journald':

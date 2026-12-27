@@ -188,7 +188,7 @@ export const CONFIG_TOKEN_CREDENTIAL: IngestCredential = Object.freeze({
 });
 
 /** What a collector sends: plain syslog, and the products that have a parser of their own. */
-const COLLECTOR_SOURCES: readonly SourceType[] = ['syslog', 'fortigate'];
+const COLLECTOR_SOURCES: readonly SourceType[] = ['syslog', 'fortigate', 'mikrotik'];
 
 /**
  * What the collector may send now: for the devices that there are. An empty list would allow every

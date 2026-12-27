@@ -1,0 +1,32 @@
+title: Logging of a MikroTik changed
+id: 6249d93b-ff4f-4b40-ba98-9998ed4a6ea7
+name: centinela-mikrotik-log-changed
+status: experimental
+description: Somebody took out or changed what a MikroTik writes down, or where it sends it, or added a rule for it that is turned off. From then on what is done in the router may leave no trace here. The attack that was published in October 2026 began with one.
+references:
+    - https://attack.mitre.org/techniques/T1562/008/
+    - https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/log/
+    - https://tvi.al/mikrotrick-routeros-ssh-exploit-caught-live/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.defense-evasion
+    - attack.t1562
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: config_change
+        mikrotik.change|startswith: 'log '
+    selection_less:
+        mikrotik.change|endswith:
+            - ' changed'
+            - ' removed'
+            - ' disabled'
+    selection_off:
+        mikrotik.change|endswith: ' added'
+        mikrotik.command|contains: 'disabled=yes'
+    condition: selection and (selection_less or selection_off)
+falsepositives:
+    - An administrator who connects the router to another program, or who has it write less
+level: medium

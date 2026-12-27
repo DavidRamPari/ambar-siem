@@ -73,7 +73,7 @@ centinela/
       src/
         config.ts  logger.ts  app.ts  index.ts
         pipeline/              interfaces and orchestrator (S0, finalized in S4)
-        parsers/               linux_auth, nginx/apache access, windows/ (sysmon, windows_event; S1, S5, S13), syslog/, fortigate/ (S16), sysmon-linux/, journald (S15), m365/ (S17)
+        parsers/               linux_auth, nginx/apache access, windows/ (sysmon, windows_event; S1, S5, S13), syslog/, fortigate/ (S16), sysmon-linux/, journald (S15), m365/ (S17), mikrotik/ (S66)
         ingest/                HTTP router and CLI (S1)
         detection/             loader, compiler, matcher, correlation, alerts (S2); vendor/, what is taken from SigmaHQ (S31)
         db/                    migration runner, events-write (S1), queries and alert sink (S4)
@@ -258,10 +258,10 @@ The ingest router and CLI (S1) and every test call `createPipeline()`, so S1 and
 `packages/collector` runs as its own process, on the Centinela machine or closer to the senders. It is the only part of Centinela that listens to the network for logs: it receives syslog, keeps it on disk until the server has stored it, and sends it to `POST /api/ingest` like any shipper, with its own token (§9).
 
 - Listeners (`listeners.ts`): TLS (RFC 5425), plain TCP and UDP (RFC 5426), each with the networks allowed to send to it. Plain TCP and UDP exist only when the configuration lists them, and a UDP listener cannot allow every address. A TLS listener with a client CA accepts only a certificate that CA signed and that is its sender's own (below). Frames are read by `framing.ts`: octet-counted or ended by LF (RFC 6587), both in one connection.
-- Senders: an address is matched to the most specific `senders[].match`, which gives the source type (`syslog` or `fortigate`), the product of a `syslog` sender, the host recorded for messages that name none, the hosts its messages may name, the names of its certificate, and the time zone of timestamps without an offset. Each sender is one stream on the server (§8.1).
+- Senders: an address is matched to the most specific `senders[].match`, which gives the source type (`syslog`, `fortigate` or `mikrotik`), the product of a `syslog` sender, the host recorded for messages that name none, the hosts its messages may name, the names of its certificate, and the time zone of timestamps without an offset. Each sender is one stream on the server (§8.1).
 - Hosts (S16-R08): all senders share the collector's token, so its scope cannot keep them apart. Each sender has `hosts`, exact names or prefixes ending in `*`, at most 32; without the key, only its own `host`; any name must be written as `['*']`. The collector writes the list into every envelope and the server's parsers reject a message that names a host outside it (§4.5). A sender controls only the text of its message, which is one JSON string of the envelope: it cannot add or change a key.
 - Certificates (`certificates.ts`, S16-R08): a sender's `certificate_names` say which client certificates are its own. A certificate carries a name when the name equals one of its subject alternative names of type DNS, without regard to ASCII case, or of type IP for an address, or its subject's common name when it has no DNS name there (RFC 6125); a wildcard in a certificate stands for nothing. The comparison is OpenSSL's (`X509Certificate.checkHost` and `checkIP`); the collector never parses a certificate's text. On a listener with a client CA a connection is kept only when its verified certificate carries one of its sender's names; a sender that states none is refused there, and `['*']` takes any certificate of the CA. A sender that states names is refused on every listener where it can show no certificate: plain TCP, UDP, TLS without a client CA.
-- Checks, in order: the address is in the listener's networks, a sender matches it, the sender's certificate names allow this listener and, after the handshake, this certificate, the connection limits hold, each frame ends within its deadline, each message starts with a priority (`<0>` to `<191>`), the address is within its rate. What fails is dropped and counted, never forwarded; a refused certificate is also logged with its fingerprint, at most once a minute per sender.
+- Checks, in order: the address is in the listener's networks, a sender matches it, the sender's certificate names allow this listener and, after the handshake, this certificate, the connection limits hold, each frame ends within its deadline, each message starts with a priority (`<0>` to `<191>`) or, from a sender that is one host (`single_host`), is any line of text without control characters (RFC 3164 §4.3.3, S66), the address is within its rate. What fails is dropped and counted, never forwarded; a refused certificate is also logged with its fingerprint, at most once a minute per sender.
 - Envelope: each message becomes one NDJSON object, `{message, product?, transport, peer, received, hosts, host?}` (§4.5).
 - Spool (`spool.ts`): per sender, append-only segment files and a cursor. A batch is committed when the server answers `200` to `ack=stored`, so delivery is at least once: a crash between that answer and the commit sends the batch again. Past `spool.max_bytes` the oldest segment is deleted and its unsent messages are counted.
 - Forwarder (`forwarder.ts`): one loop per sender, gzip NDJSON. `429` and `503` are waited out with `Retry-After`; network errors and other `5xx` are retried with a backoff from one to thirty seconds; `400`, `401`, `403`, `413` and `415` keep the batch and try again every minute, so fixing the configuration loses nothing. The status decides: a `200` commits the batch even when the connection breaks before its summary arrives (S16-R05). Messages the server rejects in a `200` (a host outside the sender's list or the token's, a line it cannot read, an event the database refuses) are counted in `rejectedByServer`, logged with the server's reasons and not sent again.
@@ -273,8 +273,8 @@ The keys of one entry of `senders`:
 | --- | --- | --- |
 | `name` | required | Lower-case letters, digits and `-`, at most 32; names the sender in logs and its folder in the spool |
 | `match` | required | One address or a network; the most specific sender that contains an address takes it |
-| `source` | required | `syslog` or `fortigate` |
-| `product` | none | The Sigma product of a `syslog` sender (`linux`); not for `fortigate` |
+| `source` | required | `syslog`, `fortigate` or `mikrotik` |
+| `product` | none | The Sigma product of a `syslog` sender (`linux`); not for the other two |
 | `host` | required | The request's host, and so the stream's; the host of a message that names none |
 | `hosts` | `[host]` | The hosts its messages may name: exact names or prefixes ending in `*`, without regard to ASCII case, never a regex; at most 32 of at most 256 characters. `['*']` allows any name the token allows |
 | `single_host` | `false` | The sender is `host` and no other, whatever name its messages give (S65); it goes without `hosts` |
@@ -286,7 +286,7 @@ The keys of one entry of `senders`:
 
 - It asks the server every fifteen seconds (`POST /api/collector/devices`, §9), listens over TCP and over UDP in one port, and only to the addresses of the devices. With none it listens to nobody. When the list changes the listeners start again; what waits for the server stays, but for what waited of a device that was taken out.
 - **An address is one host.** What comes from a device is of that host whatever name its messages give (`single_host`): a switch often writes its address there, or nothing, and whoever adds it should not have to know. What the message says stays in its fields. Two devices cannot have one address, and a machine that passes on what others send needs a collector with its own configuration, where each message can keep the name that it has.
-- Its token opens two doors: that question, and `POST /api/ingest` for the devices that there are, with `syslog` and `fortigate` for a source. Each device has its own limits there (requests, places and room of the day), so that one that writes without end does not use what is of the others.
+- Its token opens two doors: that question, and `POST /api/ingest` for the devices that there are, with `syslog`, `fortigate` and `mikrotik` for a source. Each device has its own limits there (requests, places and room of the day), so that one that writes without end does not use what is of the others.
 - **While the server does not answer** it goes on with the devices that it knew, which it keeps next to its spool, and begins with them if it is started then. What they send waits on its disk, 1 GiB at most; then the oldest goes.
 - **Who else sends.** With each question it tells the last twenty addresses that sent something in the last hour and are of no device, and the dashboard shows them to whoever waits for the first events of one: a firewall has many addresses and sends from the one that is nearest. Nothing of what they sent is kept, and they are what somebody wrote in a datagram, so they are only shown.
 - There is no TLS: it would need a certificate in each device. Whoever wants it writes a configuration ([SECURITY.md](SECURITY.md)).
@@ -339,7 +339,8 @@ All types are inferred from zod schemas so the server validates and the web clie
 export type SourceType = 'linux_auth' | 'nginx_access' | 'apache_access' | 'sysmon' | 'windows_event'
   | 'syslog' | 'fortigate'           // S16
   | 'sysmon_linux' | 'journald'      // S15
-  | 'm365_audit';                    // S17
+  | 'm365_audit'                     // S17
+  | 'mikrotik';                      // S66
 export type EventCategory = 'authentication' | 'iam' | 'session' | 'process' | 'web' | 'network' | 'file'
   | 'configuration' | 'registry' | 'driver' | 'library' | 'other';  // ECS values; the last four came with S13
 export type Outcome = 'success' | 'failure' | 'unknown';
@@ -375,8 +376,9 @@ export interface NormalizedEvent {
 | Sigma Windows | `Image`, `CommandLine`, `OriginalFileName`, `ParentImage`, `ParentCommandLine`, `User`, `IntegrityLevel`, `Hashes`, `TargetObject`, `TargetFilename`, `QueryName`, `ScriptBlockText`, ...; the Security log's own (`TargetUserName`, `LogonType`, `IpAddress`, `SubjectUserName`, `NewProcessName`, `ServiceName`, `TaskName`, ...); `EventID`, `Provider_Name`, `Channel`, `Computer` from the envelope | `sysmon`, `windows_event` |
 | ECS Windows | `event.code`, `event.provider`, `winlog.channel` (the envelope), `user.domain`, `user.id`, `user.target.*`, `group.*`, `process.*`, `dll.*`, `registry.path`, `dns.question.name`, `file.*`, `destination.*` | `sysmon`, `windows_event` |
 | ECS syslog | `log.syslog.priority`, `log.syslog.facility.code`, `log.syslog.facility.name`, `log.syslog.severity.code`, `log.syslog.severity.name`, `log.syslog.version`, `log.syslog.hostname`, `log.syslog.appname`, `log.syslog.procid`, `log.syslog.msgid`, `log.syslog.structured_data` | `syslog`, `fortigate` |
-| Collector | `syslog.product`, `syslog.transport` (`udp`, `tcp`, `tls`, `mtls`), `syslog.peer` (the sender's address) | `syslog`, `fortigate` received by the collector |
+| Collector | `syslog.product`, `syslog.transport` (`udp`, `tcp`, `tls`, `mtls`), `syslog.peer` (the sender's address) | `syslog`, `fortigate`, `mikrotik` received by the collector |
 | FortiGate | every pair under FortiOS's name (`type`, `subtype`, `logid`, `action`, `cfgpath`, `srcip`, `dstport`, `user`, `msg`, ...); `observer.*`, `destination.ip`, `destination.port`, `network.transport` | `fortigate` |
+| MikroTik (S66) | `mikrotik.topics`, `mikrotik.service`, `mikrotik.change`, `mikrotik.command` and the rest of §4.10; `client.address`, `observer.*`, and what goes through its firewall as in the row above | `mikrotik` |
 | Sigma Linux (Sysmon for Linux) | the event data under Sysmon's names (`Image`, `CommandLine`, `CurrentDirectory`, `User`, `LogonId`, `ParentImage`, `ParentCommandLine`, `ParentUser`, `DestinationIp`, `DestinationPort`, `Initiated`, `TargetFilename`, ...); `EventID`, `Provider_Name`, `Channel`, `Computer` from the envelope; `event.code`, `event.provider`, and the ECS keys of Sysmon on Windows (`process.*`, `process.parent.*`, `destination.*`, `network.*`, `file.*`) | `sysmon_linux`; `journald` entries of Sysmon |
 | journald | `journald.cursor`, `journald.pid`, `journald.uid`, `journald.gid`, `journald.process.name`, `journald.process.executable`, `journald.process.command_line` (what journald knows about the program that logged), `systemd.unit`, `systemd.transport`, `log.syslog.facility.*`, `log.syslog.severity.*` | `journald` |
 | Microsoft 365 | the record's scalar properties under their own names (`Operation`, `Workload`, `ResultStatus`, `UserId`, `ApplicationId`, ...), the pairs of `ExtendedProperties` and `Parameters` (`RequestType`, `ForwardTo`), `ModifiedProperties.<Name>.NewValue` and `.OldValue`; `event.provider`, `event.code`, `organization.id`, `user.target.name`, `m365.role`, `m365.forward_to`, `m365.forward_external` (§4.7) | `m365_audit` |
@@ -456,7 +458,7 @@ The SigmaHQ commit is the one recorded in `rules/sigma/README.md`.
 
 ## 4. Log sources and parsers
 
-Each parser says what it reads (`Parser.input`, S11): `line` for `linux_auth`, `nginx_access`, `apache_access` and `sysmon_linux`, a log line; `object` for `sysmon`, `windows_event`, `journald` and every later source whose events are JSON objects, the JSON text of one event. It decides what an NDJSON line becomes (§9). `syslog` and `fortigate` are `object` too, so the collector's envelope reaches them whole; a line of plain text still reaches them as text (§4.5). So is `m365_audit` (S17), one audit record of Microsoft 365 per line (§4.9).
+Each parser says what it reads (`Parser.input`, S11): `line` for `linux_auth`, `nginx_access`, `apache_access` and `sysmon_linux`, a log line; `object` for `sysmon`, `windows_event`, `journald` and every later source whose events are JSON objects, the JSON text of one event. It decides what an NDJSON line becomes (§9). `syslog`, `fortigate` and `mikrotik` are `object` too, so the collector's envelope reaches them whole; a line of plain text still reaches them as text (§4.5). So is `m365_audit` (S17), one audit record of Microsoft 365 per line (§4.9).
 
 Rule routing uses `logsources` (§5.2). Each parser sets them as follows:
 
@@ -474,6 +476,7 @@ Rule routing uses `logsources` (§5.2). Each parser sets them as follows:
 | `sysmon` | as `windows_event` for Sysmon; an event from another provider `{product: windows}`; an event that names neither provider nor channel is taken for Sysmon |
 | `syslog` | `{product: <configured for the sender>, service: <program>}`; for `linux`, then `{product: linux, service: auth}` for the `auth` and `authpriv` facilities and `{product: linux, service: syslog}` for the others (§4.5); without a product, `{service: <program>}` |
 | `fortigate` | `{product: fortigate, service: <type>}` for `traffic`, `event` and `utm`; `{product: fortigate}` for anything else; then `{product: fortigate, category: <c>}` for the web filter, DNS, the antivirus and the traffic (S25, §4.6) |
+| `mikrotik` | `{product: mikrotik, service: <its first topic>}`, or `{product: mikrotik}` when it does not say its topics (§4.10) |
 | `sysmon_linux` | `{product: linux, category: <c>}` for each Sigma category of the event ID (§4.4, §4.7), then `{product: linux, service: sysmon}` |
 | `journald` | Sysmon's entries as `sysmon_linux`; any other entry `{product: linux, service: <program>}`, then `{product: linux, service: auth}` for the `auth` and `authpriv` facilities and `{product: linux, service: syslog}` for the others, as a `linux` syslog sender (§4.5, §4.8) |
 | `m365_audit` | `{product: m365, service: audit}` for every record type (§4.9) |
@@ -791,6 +794,33 @@ Operations are compared without regard to case, spaces around them or a final pe
 
 `ResultStatus` gives `success` for `Succeeded`, `Success` and `True` (Exchange administration), `failure` for `Failed`, `Failure` and `False`, and `unknown` for anything else, `PartiallySucceeded` included. Logsources are `{product: m365, service: audit}` for every record: SigmaHQ's `m365` rules under `service: audit` test these records' own field names, while its `exchange`, `threat_detection` and `threat_management` rules test another collector's shape (`eventSource`, `eventName`, `status`), so routing records there would only look like coverage (S17-10). `db/logsources.ts` gives stored `m365_audit` events the same.
 
+### 4.10 MikroTik (S66)
+
+`packages/server/src/parsers/mikrotik/`: the log of RouterOS. As it comes (`remote-log-format=default`, which is also what version 6 sends unless `bsd-syslog` is on), each datagram is the topics of the entry and its message, `system,error,critical login failure for user admin from 198.51.100.7 via ssh`, with no priority, time nor name. With `syslog` there is a header of RFC 3164 before the message (§4.5), with the time in either of its forms, and the topics only with `add-topics-string=yes`. RouterOS writes no tag, so what looks like one (`input: in:ether1 ...`) is of the message. CEF is rejected with a reason that says to use the default format.
+
+Topics: two to ten words with commas between them at the start, one of them a level (`critical`, `error`, `warning`, `info`, `debug`, `packet` or `raw`). When they are there, a message is only read as one of the forms below if it has the topic of the form, because what a machine says of itself is in other messages too, as its name is in those of DHCP.
+
+Time: the header's, else when it was received. Host: the one of the envelope, else the header's, else the request's.
+
+| Message | Topic | action | category | outcome |
+| --- | --- | --- | --- | --- |
+| `login failure for user <user> from <address> via <service>` | `system` | `admin_login` | authentication | failure |
+| `user <user> logged in from <address> via <service>` | `system` | `admin_login` | authentication | success |
+| `user <user> logged out from <address> via <service>` | `system` | `admin_logout` | session | success |
+| `<what> by <who> (<command>)`, where `<what>` says added, changed, removed, moved, scheduled, enabled or disabled | `system` | `config_change` | configuration | success |
+| `configuration flagged, ...` | `system` | `config_flagged` | configuration | unknown |
+| `user <user> authentication failed`, with `<number>: ` before it or not | `ppp` with `l2tp`, `pptp`, `sstp` or `ovpn` | `vpn_login` | authentication | failure |
+| `<user> logged in, <address inside> from <address>` | the same | `vpn_tunnel_up` | authentication | success |
+| `<user> logged out, <seconds> ...` | the same | `vpn_tunnel_down` | session | success |
+| the last three | `ppp` with anything else, such as `pppoe` | `ppp_login`, `ppp_logout` | the same | the same |
+| `first L2TP UDP packet received from <address>`, `TCP connection established from <address>`, `connection established from <address>, port: ...` | `l2tp`, `pptp`, `sstp` or `ovpn` | `vpn_connection` | network | unknown |
+| `<prefix> <chain>: in:<interface> out:<interface>, ... proto <protocol>, <address>:<port>-><address>:<port>, len <bytes>` | `firewall` | `firewall_traffic` | network | unknown, since RouterOS does not write what the rule did |
+| anything else | | `router_event` | other | unknown |
+
+Each form is read from its end, where the router writes the address, because whoever tries a name chooses what is in its place. In a change, `<who>` is a user (`admin`), a user with the way in and the address (`ssh:admin@192.0.2.7`) or a task of the router (`scheduler:nightly`), which is not a user. `source.ip` is the address when it is one; somebody of the same network can get in by the MAC, which goes to `source.address`.
+
+Fields: `mikrotik.topics`, `log.level`, `mikrotik.service` (the way in), `mikrotik.change` and `mikrotik.command`, `mikrotik.task`, `mikrotik.tunnel`, `client.address` (the one inside of the VPN), and of what goes through `mikrotik.chain`, `mikrotik.prefix`, `mikrotik.connection_state`, `mikrotik.in`, `mikrotik.out`, `source.mac`, `network.transport`, `destination.ip` and `destination.port`; and `observer.vendor`, `observer.product` and `observer.name`.
+
 ## 5. Sigma engine (`packages/server/src/detection`)
 
 Reference semantics: the Sigma specification (https://github.com/SigmaHQ/sigma-specification) and pySigma's behavior. When this section and pySigma disagree, follow pySigma and record it in your session's `docs/decisions/S<N>.md` — except where this document states a deliberate deviation (D-010 in §6).
@@ -993,9 +1023,9 @@ A rule finds nothing when no log of the kind that it asks for arrives, and nothi
 | `windows_channels` | Its other logs: System, Application, Microsoft Defender and the rest |
 | `linux_sysmon` | Sysmon for Linux, by syslog or the journal |
 | `linux_logs` | The other programs of Linux |
-| `web_access`, `fortigate`, `m365` | The access log of nginx and Apache, a FortiGate, Microsoft 365 |
+| `web_access`, `fortigate`, `mikrotik`, `m365` | The access log of nginx and Apache, a FortiGate, a MikroTik, Microsoft 365 |
 
-- **What is written down.** Of each event that is accepted, the logsources of the rules that it has, with its feed: `windows_sysmon windows||dns_query` (`detection/arrivals.ts`). They are kept for each stream with the last day that something like it arrived (`ingest_streams.arrivals`, §8.1), once a day each. The logsources of the event itself are not kept: a line can say that it is of any program, and the rules ask for 81.
+- **What is written down.** Of each event that is accepted, the logsources of the rules that it has, with its feed: `windows_sysmon windows||dns_query` (`detection/arrivals.ts`). They are kept for each stream with the last day that something like it arrived (`ingest_streams.arrivals`, §8.1), once a day each. The logsources of the event itself are not kept: a line can say that it is of any program, and the rules ask for some eighty.
 - **When a rule has something to look at.** Somebody who has sent anything in the last 7 days has sent a log of its kind in the last 30. Some kinds are rare, and a laptop that has been off for a week sees nothing. A correlation that counts needs one of its rules to have logs, one that waits for all of them to match, all, and one that waits for some of them (`temporal` with `gte: 2`), that many.
 - **Logs that come only when something is wrong.** The rules for an antivirus look at the threats that Microsoft Defender found. They are ready when its log arrives, which has something every day, and not when it finds the first one.
 - **What it does not say.** That something arrives is not that all of it does: a configuration of Sysmon that leaves out a folder sends processes all the same.
@@ -1162,6 +1192,19 @@ Base rules (`rules/centinela/`, Sigma format, ECS-style fields from §3.1):
 | `centinela-fortigate-admin-login-success` | `product: fortigate`, `service: event` | `event.action: admin_login` and `event.outcome: success` (S64) | informational | firewall-admin-bruteforce-success (building block) |
 | `centinela-fortigate-admin-login-from-internet` | `product: fortigate`, `service: event` | the same with a `source.ip` outside of the private ranges, that of the VPNs and the machine itself (S64) | high | alerts on its own |
 | `centinela-fortigate-config-downloaded` | `product: fortigate`, `service: event` | `event.action: config_download`, not `event.outcome: failure` (S64) | medium | alerts on its own |
+| `centinela-mikrotik-admin-login-failure` | `product: mikrotik` | `event.action: admin_login` and `event.outcome: failure` (S66, `rules/centinela/mikrotik/`) | low | firewall-admin-bruteforce (building block) |
+| `centinela-mikrotik-admin-login-success` | `product: mikrotik` | `event.action: admin_login` and `event.outcome: success` (S66) | informational | mikrotik-admin-bruteforce-success (building block) |
+| `centinela-mikrotik-admin-login-from-internet` | `product: mikrotik` | the same with a `source.ip` outside of the private ranges, that of the VPNs and the machine itself (S66) | high | alerts on its own |
+| `centinela-mikrotik-ssh-bypass-attempt` | `product: mikrotik` | `event.action: admin_login`, `event.outcome: failure` and a `user.name` that begins with `-` (S66) | medium | alerts on its own |
+| `centinela-mikrotik-ssh-bypass` | `product: mikrotik` | a `user.name` that begins with `-`, in an `admin_login` that worked or in a `config_change` (S66) | critical | alerts on its own |
+| `centinela-mikrotik-flagged` | `product: mikrotik` | `event.action: config_flagged` (S66) | high | alerts on its own |
+| `centinela-mikrotik-user-added` | `product: mikrotik` | `event.action: config_change` and a `mikrotik.change` from `user ` to ` added` (S66) | medium | alerts on its own |
+| `centinela-mikrotik-script-scheduled` | `product: mikrotik` | `event.action: config_change` and `scheduled` in `mikrotik.change` (S66) | medium | alerts on its own |
+| `centinela-mikrotik-way-in-opened` | `product: mikrotik` | `event.action: config_change` of SOCKS, of a server of VPN, of a new `ppp secret` or of a new client of VPN, not with `enabled=no` (S66) | medium | alerts on its own |
+| `centinela-mikrotik-dns-changed` | `product: mikrotik` | `event.action: config_change` and `mikrotik.change: dns changed` (S66) | medium | alerts on its own |
+| `centinela-mikrotik-log-changed` | `product: mikrotik` | `event.action: config_change` and a `mikrotik.change` that begins with `log ` and ends in `changed`, `removed` or `disabled`, or in `added` with `disabled=yes` in the command (S66) | medium | alerts on its own |
+| `centinela-mikrotik-vpn-login-failure` | `product: mikrotik` | `event.action: vpn_login` and `event.outcome: failure` (S66) | low | vpn-password-spraying-distributed, vpn-bruteforce (building block) |
+| `centinela-mikrotik-vpn-login-success` | `product: mikrotik` | `event.action: vpn_tunnel_up` and `event.category: authentication` (S66) | informational | mikrotik-vpn-bruteforce-success (building block) |
 
 Correlation rules (`rules/correlation/`):
 
@@ -1184,11 +1227,13 @@ Correlation rules (`rules/correlation/`):
 | `centinela-m365-bruteforce-success` | `temporal_ordered` | `centinela-m365-bruteforce`, `centinela-m365-signin-success` | `user.name`, `host.name` | 30m | — | false | high | T1110.001, T1078.004 |
 | `centinela-vpn-password-spraying` | `value_count` (`field: user.name`) | `centinela-fortigate-vpn-login-failure` | `source.ip` | 30m | `gte: 5` | false | high | T1110.003 |
 | `centinela-vpn-password-spraying-success` | `temporal_ordered` | `centinela-vpn-password-spraying`, `centinela-fortigate-vpn-login-success` | `source.ip` | 1h | — | false | critical | T1110.003, T1133, T1078 |
-| `centinela-vpn-password-spraying-distributed` | `value_count` (`field: user.name`) | `centinela-fortigate-vpn-login-failure` | `host.name` | 1h | `gte: 20` | false | medium | T1110.003 |
-| `centinela-vpn-bruteforce` | `event_count` | `centinela-fortigate-vpn-login-failure` | `user.name`, `host.name` | 30m | `gte: 10` | false | high | T1110.001 |
+| `centinela-vpn-password-spraying-distributed` | `value_count` (`field: user.name`) | `centinela-fortigate-vpn-login-failure`, `centinela-mikrotik-vpn-login-failure` | `host.name` | 1h | `gte: 20` | false | medium | T1110.003 |
+| `centinela-vpn-bruteforce` | `event_count` | `centinela-fortigate-vpn-login-failure`, `centinela-mikrotik-vpn-login-failure` | `user.name`, `host.name` | 30m | `gte: 10` | false | high | T1110.001 |
 | `centinela-vpn-bruteforce-success` | `temporal_ordered` | `centinela-vpn-bruteforce`, `centinela-fortigate-vpn-login-success` | `user.name`, `host.name` | 1h | — | false | high | T1110.001, T1133, T1078 |
-| `centinela-firewall-admin-bruteforce` | `event_count` | `centinela-fortigate-admin-login-failure` | `source.ip`, `host.name` | 10m | `gte: 10` | false | high | T1110.001 |
+| `centinela-firewall-admin-bruteforce` | `event_count` | `centinela-fortigate-admin-login-failure`, `centinela-mikrotik-admin-login-failure` | `source.ip`, `host.name` | 10m | `gte: 10` | false | high | T1110.001 |
 | `centinela-firewall-admin-bruteforce-success` | `temporal_ordered` | `centinela-firewall-admin-bruteforce`, `centinela-fortigate-admin-login-success` | `source.ip` | 30m | — | false | critical | T1110.001, T1078 |
+| `centinela-mikrotik-admin-bruteforce-success` | `temporal_ordered` | `centinela-firewall-admin-bruteforce`, `centinela-mikrotik-admin-login-success` | `source.ip` | 30m | — | false | critical | T1110.001, T1078 |
+| `centinela-mikrotik-vpn-bruteforce-success` | `temporal_ordered` | `centinela-vpn-bruteforce`, `centinela-mikrotik-vpn-login-success` | `user.name`, `host.name` | 1h | — | false | high | T1110.001, T1133, T1078 |
 
 A staff member who mistypes a password twice and then logs in never reaches `centinela-ssh-bruteforce`, so `centinela-ssh-bruteforce-success` (which chains on it) cannot fire on background traffic. The pair of the spraying is for whoever goes slowly, and a hurried one raises both. A server that only takes keys never asks for a password, so all that it writes of a name that it does not have is `Invalid user`. From inside of the network those count as names that were tried. From the Internet they do not: they come all day, and none can get in (S62). The Windows pair works the same way; a sign-in at the console carries no source address or that of the machine itself (Windows logs `-` or `127.0.0.1`), and the brute force counts by host, so the typos of many machines never add up. The spraying counts one address over all the hosts, so it leaves that one out, and what has no address is counted by host (S63). A domain controller sees the sign-ins of the whole domain: by Kerberos with the address of whoever asks, and by NTLM without it. The Kerberos brute force and the entry after it go by address and account, because somebody usually works on the machine that a password is tried from. The Microsoft 365 pair (S17) groups by account and connector instead of address: attacks on cloud accounts come from many addresses, and the host is the connector, so the same account name in two organizations is two groups. Its success is `high`, not `critical`: without the device or the address, a sign-in after failures says less than a shell on a server ([decisions/S17.md](decisions/S17.md), S17-11). The ones of the VPN and of the administration of a firewall (S64) have longer windows, because a FortiGate stops taking tries from an address for a minute after two failures in the VPN and after three in the administration, or for as long as it is told.
 
@@ -2210,14 +2255,14 @@ No rule sees a line that is refused and no search finds it, and the one who is t
 
 The page of a host has them, for every account, as every account can read the events. The alert of a host whose lines cannot be read, and the list of Health, open it. A page says each reason in the language of whoever reads: `refusalOf` gives the key of its words, and a test reads the answers in the code of the parsers, so a new one needs its words in both languages.
 
-### 8.25 The devices that send syslog (S65, migration 037)
+### 8.25 The devices that send syslog (S65, migrations 037 and 038)
 
 ```sql
 CREATE TABLE devices (
   tenant_id  uuid REFERENCES tenants (id),
   name       text,                            -- the host that it is, in every event of it
   address    inet NOT NULL,                   -- the one that it sends from
-  kind       text NOT NULL CHECK (kind IN ('fortigate', 'linux', 'other')),
+  kind       text NOT NULL CHECK (kind IN ('fortigate', 'mikrotik', 'linux', 'other')),
   timezone   text NOT NULL,                   -- for the messages that do not say theirs
   created_at timestamptz, created_by text,
   PRIMARY KEY (tenant_id, name),
@@ -2226,7 +2271,7 @@ CREATE TABLE devices (
 CREATE UNIQUE INDEX devices_name_key ON devices (tenant_id, lower(name));
 ```
 
-A firewall, a switch or any machine on which nothing of Ámbar's can be installed. `kind` says which parser reads what it sends: that of a FortiGate (§4.6), that of syslog with the messages of a Linux (§4.5), or plain syslog. There are 200 at most.
+A firewall, a switch or any machine on which nothing of Ámbar's can be installed. `kind` says which parser reads what it sends: that of a FortiGate (§4.6), that of a MikroTik (§4.10, S66), that of syslog with the messages of a Linux (§4.5), or plain syslog. There are 200 at most.
 
 Adding one also declares its host (§8.3), so its page waits for it and says when it stops sending. Taking one out leaves what it sent. A host that sent nothing goes with it, and one that did has no limit of silence any more, so that nobody is told of what somebody decided.
 
@@ -2355,7 +2400,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `DELETE /api/hosts/:name` | take out a host that was added and never sent anything, and revoke the tokens made for it that nobody used (S54) | `404` for a host Centinela does not know, `409` for one that sent something | `204` |
 | `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl, again?: true (the tokens made for it before and never used are revoked, S54) }`; `503` with `authority` in the `path` of its errors when the file of `HTTPS_CA_FILE` cannot be read | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text }, authority: { filename, text, fingerprint } or null }` (secret shown once, inside the configuration too; `authority` is the certificate that the host needs to know this server, S43) |
 | `GET /api/devices` | the devices that send syslog (S65, §8.25) | — | `{ items: Device[], collector: { on, working, lastSeenAt, port, refused: [{ address, lastSeenAt }] } }`, by name; `on` is whether the installation has a collector, `working` whether it asked in the last minute, `lastSeenAt` when it did, since this server started, and `refused` who else sends |
-| `POST /api/devices` | take syslog from one more | body `{ name, address, kind: 'fortigate', 'linux' or 'other', timezone }`; `409` with `name` or `address` in the `path` of its errors when another device has it, and past 200 | `201 Device` |
+| `POST /api/devices` | take syslog from one more | body `{ name, address, kind: 'fortigate', 'mikrotik', 'linux' or 'other', timezone }`; `409` with `name` or `address` in the `path` of its errors when another device has it, and past 200 | `201 Device` |
 | `PATCH /api/devices/:name` | it sends from another address, or is something else | body `{ address?, kind?, timezone? }`; `404`; `409` as above | `Device` |
 | `DELETE /api/devices/:name` | take no more from it; what it sent stays | `404` | `204` |
 | `GET /api/entities` | who the alerts are about, with their points of risk (S28, §7.2) | `kind` (`host`, the default, `user` or `address`), `q` (part of the name, the owner or the note), `show` (`risk`, the default, or `all`: the inventory too), `offset`, `limit` (50, at most 200) | `EntityList`: `{ items: Entity[], total, atRisk: { host, user, address }, full, countries }`, those with more points first |

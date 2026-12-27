@@ -1,0 +1,23 @@
+title: Administrator sign-in on a MikroTik
+id: 181f0b2a-8cc7-433c-9c22-70fccb910b08
+name: centinela-mikrotik-admin-login-success
+status: experimental
+description: Somebody got into the administration of a MikroTik, by WinBox, SSH, its page or its API. Building block for centinela-mikrotik-admin-bruteforce-success; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1078/
+    - https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/log/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.initial-access
+    - attack.t1078
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: admin_login
+        event.outcome: success
+    condition: selection
+falsepositives:
+    - Every legitimate sign-in; it alerts only through the correlation
+level: informational

@@ -123,6 +123,19 @@ describe('message', () => {
     expect(readMessage(Buffer.from('<1a>x'))).toBeUndefined();
   });
 
+  it('takes any line of text from an address that is one device, and no noise (S66)', () => {
+    const line = 'system,info,account user admin logged in from 10.20.0.15 via winbox';
+    expect(readMessage(Buffer.from(`${line}\r\n`), true)).toBe(line);
+    // With what WinBox writes in the code page of Windows, and the colors of a console.
+    expect(readMessage(Buffer.from('comment=\xf1and\xfa', 'latin1'), true)).toBe(
+      'comment=\uFFFDand\uFFFD',
+    );
+    expect(readMessage(Buffer.from('\u001b[31merror\u001b[0m\tdisk'), true)).toContain('disk');
+    expect(readMessage(Buffer.from([0x16, 0x03, 0x01, 0x02, 0x00, 0x01]), true)).toBeUndefined();
+    expect(readMessage(Buffer.from('  \r\n'), true)).toBeUndefined();
+    expect(readMessage(Buffer.from('<192>x'), true)).toBeUndefined();
+  });
+
   it('replaces invalid UTF-8 instead of failing', () => {
     expect(readMessage(Buffer.from([0x3c, 0x31, 0x33, 0x3e, 0xff, 0x41]))).toBe('<13>�A');
   });

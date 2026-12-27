@@ -1,0 +1,129 @@
+{
+  "rule": {
+    "id": "4b27d7d9-2f42-4186-bfa5-910952c53e81",
+    "title": "DNS servers of a MikroTik changed",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_dns_changed.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1557"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien cambió los servidores DNS que usa un MikroTik. Quien los elige decide a dónde llega cada equipo de la red cuando escribe un nombre.",
+      "what_it_detects": "El mensaje dns changed by <usuario>. En Ámbar: event.action = config_change con mikrotik.change = dns changed. Los nombres que se agregan a mano son otro mensaje (static dns entry) y no están aquí.",
+      "why_it_matters": "Con un servidor DNS ajeno, la página del banco puede ser una copia, y nadie en la red nota nada. En 2018, GhostDNS cambió el de más de cien mil routers de unos setenta modelos, casi nueve de cada diez en Brasil, para llevarse contraseñas de bancos (MITRE ATT&CK T1557).",
+      "triage_steps": [
+        "En el router, /ip dns print dice qué servidores tiene ahora. Compárelos con los de su proveedor, o con los que eligió la organización.",
+        "Mire si la orden está en mikrotik.command: las versiones nuevas la escriben entera.",
+        "Anote user.name y source.ip, y pregunte a esa persona. Si no hay source.ip, está en su último admin_login.",
+        "Vea si en los mismos minutos hubo una regla de NAT nueva: también se desvía así lo que va al puerto 53."
+      ],
+      "false_positives": [
+        "Un administrador que cambió de proveedor, o que puso un filtro de nombres."
+      ],
+      "response_steps": [
+        "Si nadie lo reconoce, vuelva a poner los servidores de antes y vacíe lo que el router recuerda (/ip dns cache flush).",
+        "Vacíe también lo que recuerdan los equipos, o reinícielos.",
+        "Pida que cambien sus contraseñas a quienes entraron en el banco, el correo u otra cuenta desde esa red mientras duró.",
+        "Siga la guía de la entrada de un administrador desde Internet."
+      ],
+      "severity_rationale": "Nivel medio: se cambia pocas veces, y mirarlo es cosa de un minuto."
+    },
+    "en": {
+      "summary": "Somebody changed the DNS servers that a MikroTik uses. Whoever chooses them decides where each machine of the network ends up when it writes a name.",
+      "what_it_detects": "The message dns changed by <user>. In Ámbar: event.action = config_change with mikrotik.change = dns changed. The names that are added by hand are another message (static dns entry) and are not here.",
+      "why_it_matters": "With the DNS server of somebody else the page of the bank can be a copy, and nobody in the network notices. In 2018, GhostDNS changed the one of more than a hundred thousand routers of some seventy models, almost nine in ten of them in Brazil, to take passwords of banks (MITRE ATT&CK T1557).",
+      "triage_steps": [
+        "On the router, /ip dns print says which servers it has now. Compare them with those of your provider, or with the ones that the organization chose.",
+        "See whether the command is in mikrotik.command: the newer versions write all of it.",
+        "Write down user.name and source.ip, and ask that person. Without a source.ip, it is in their last admin_login.",
+        "See whether there was a new rule of NAT in the same minutes: what goes to the port 53 is sent elsewhere like that too."
+      ],
+      "false_positives": [
+        "An administrator who changed the provider, or put a filter of names."
+      ],
+      "response_steps": [
+        "If nobody recognizes it, put back the servers from before and empty what the router remembers (/ip dns cache flush).",
+        "Empty what the machines remember too, or restart them.",
+        "Ask whoever got into the bank, the mail or another account from that network meanwhile to change their passwords.",
+        "Follow the guide of the sign-in of an administrator from the Internet."
+      ],
+      "severity_rationale": "Medium level: it is changed seldom, and looking at it takes a minute."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "As the older versions say it",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "dns changed"
+        }
+      },
+      {
+        "description": "With the command",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "winbox",
+          "mikrotik.change": "dns changed",
+          "mikrotik.command": "/ip dns set servers=198.51.100.53"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A name that is added by hand",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox",
+          "mikrotik.change": "static dns entry added"
+        }
+      },
+      {
+        "description": "What the DHCP server gives",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "dhcp network changed"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

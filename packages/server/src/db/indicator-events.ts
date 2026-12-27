@@ -29,6 +29,7 @@ export const SOURCES_WITH_VALUES: readonly SourceType[] = [
   'sysmon_linux',
   'journald',
   'fortigate',
+  'mikrotik',
 ];
 /** The address of who asked, which is a column of the table. */
 const SOURCE_IP = 'source.ip';

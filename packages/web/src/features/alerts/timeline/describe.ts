@@ -62,6 +62,9 @@ function said(t: TFunction, event: NormalizedEvent): string | undefined {
       return service === undefined ? undefined : t('timeline.said.ticket', { service });
     }
     case 'config_change': {
+      // A MikroTik says it in a sentence of its own.
+      const change = named(event, 'mikrotik.change');
+      if (change !== undefined) return t('timeline.said.routerChanged', { change });
       // Where in the configuration, and which of the things that are there.
       const path = named(event, 'cfgpath');
       const object = named(event, 'cfgobj');

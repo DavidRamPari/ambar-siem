@@ -1,0 +1,27 @@
+title: Try to skip the SSH sign-in of a MikroTik
+id: d5fb0da1-2ffd-4ee0-be64-314be05e4c9f
+name: centinela-mikrotik-ssh-bypass-attempt
+status: experimental
+description: Somebody asked for the SSH of a MikroTik with a name that begins with a dash. No account is called like that. It is how the attack that CERT Polska named MikroTrick begins (CVE-2026-67279 with CVE-2026-86060), which gets into a router without a password, and it is written whether or not it works. When it works, centinela-mikrotik-ssh-bypass says so.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://cert.pl/en/posts/2026/09/vulnerabilities-in-mikrotik-routeros-actively-exploited/
+    - https://tvi.al/mikrotrick-routeros-ssh-exploit-caught-live/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - cve.2026-67279
+    - cve.2026-86060
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: admin_login
+        event.outcome: failure
+        user.name|startswith: '-'
+    condition: selection
+falsepositives:
+    - A scanner of the organization itself that looks for this flaw
+level: medium

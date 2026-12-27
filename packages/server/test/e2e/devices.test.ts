@@ -5,6 +5,7 @@
  * listens to it.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createSocket } from 'node:dgram';
 import type { Server } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -104,4 +105,46 @@ it('a firewall that is added in the dashboard is seen, and one that is taken out
   await collector.ask();
   expect(collector.running()).toBeUndefined();
   socket.destroy();
+});
+
+it('a MikroTik is seen as it comes, without a priority, a time nor a name (S66)', async () => {
+  await db.pool.query('TRUNCATE alerts, events CASCADE');
+  await request(app)
+    .post('/api/devices')
+    .send({ name: 'rb-01', address: '127.0.0.1', kind: 'mikrotik', timezone: 'America/Lima' })
+    .expect(201);
+  await collector.ask();
+  const port = collector
+    .running()
+    ?.listeners()
+    .find(({ protocol }) => protocol === 'udp')?.port;
+  const socket = createSocket('udp4');
+  for (const line of [
+    'system,error,critical login failure for user -2 from 203.0.113.77 via ssh',
+    'system,info user ops added by ssh:-2@203.0.113.77 (/user add name=ops group=full)',
+  ]) {
+    await new Promise<void>((resolve, reject) =>
+      socket.send(line, port ?? 0, '127.0.0.1', (err) => (err ? reject(err) : resolve())),
+    );
+  }
+  socket.close();
+  const alerts = async () => {
+    const { rows } = await db.pool.query<{ rule_title: string; host: string }>(
+      'SELECT rule_title, host FROM alerts ORDER BY rule_title',
+    );
+    return rows;
+  };
+  await until(async () => (await alerts()).length >= 3, 'the alerts');
+  expect(await alerts()).toEqual([
+    { rule_title: 'Account added on a MikroTik', host: 'rb-01' },
+    { rule_title: 'MikroTik taken over without a password', host: 'rb-01' },
+    { rule_title: 'Try to skip the SSH sign-in of a MikroTik', host: 'rb-01' },
+  ]);
+  const { items } = hostListSchema.parse((await request(app).get('/api/hosts')).body);
+  expect(items.find(({ name }) => name === 'rb-01')).toMatchObject({
+    status: 'ok',
+    sources: ['mikrotik'],
+  });
+  await request(app).delete('/api/devices/rb-01').expect(204);
+  await collector.ask();
 });

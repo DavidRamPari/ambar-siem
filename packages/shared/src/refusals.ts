@@ -30,6 +30,7 @@ const WHOLE = {
   fortigate: 'not a FortiGate log line',
   fortigateCef: 'FortiGate CEF format is not supported; use the default format',
   fortigateCsv: 'FortiGate CSV format is not supported; use the default format',
+  mikrotikCef: 'MikroTik CEF format is not supported; use the default format',
   m365Envelope: 'invalid Microsoft 365 envelope',
   m365: 'not a Microsoft 365 audit record',
 } as const;

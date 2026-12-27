@@ -69,7 +69,11 @@ const WHAT = {
   admin_logout: 'sessionClosed',
   vpn_tunnel_up: 'vpnOpened',
   vpn_tunnel_down: 'vpnClosed',
+  vpn_connection: 'vpnReached',
+  ppp_login: 'signIn',
+  ppp_logout: 'sessionClosed',
   config_change: 'configChanged',
+  config_flagged: 'configFlagged',
   config_download: 'configDownloaded',
   // What a domain controller checks for every other machine.
   kerberos_logon: 'signIn',

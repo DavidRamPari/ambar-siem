@@ -13796,6 +13796,7 @@
     "type": "string",
     "enum": [
      "fortigate",
+     "mikrotik",
      "linux",
      "other"
     ]
@@ -14833,6 +14834,7 @@
      "linux_logs",
      "web_access",
      "fortigate",
+     "mikrotik",
      "m365",
      "threat_lists"
     ]
@@ -16150,7 +16152,7 @@
      },
      "sources": {
       "default": [],
-      "maxItems": 10,
+      "maxItems": 11,
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/SourceType",
@@ -19829,6 +19831,7 @@
      "windows_event",
      "syslog",
      "fortigate",
+     "mikrotik",
      "sysmon_linux",
      "journald",
      "m365_audit"

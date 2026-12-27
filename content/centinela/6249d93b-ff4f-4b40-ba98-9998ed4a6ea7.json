@@ -1,0 +1,143 @@
+{
+  "rule": {
+    "id": "6249d93b-ff4f-4b40-ba98-9998ed4a6ea7",
+    "title": "Logging of a MikroTik changed",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_log_changed.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1562"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien cambió lo que un MikroTik anota, o a dónde lo envía. Puede que desde ahora no llegue todo.",
+      "what_it_detects": "Los mensajes log rule … y log action … que terminan en changed, removed o disabled, y una regla nueva que se agrega apagada (disabled=yes). En Ámbar: event.action = config_change con ese texto en mikrotik.change.",
+      "why_it_matters": "El registro del router vive en su memoria y se pierde al reiniciarlo, así que lo que llega aquí es lo único que queda. El ataque que se publicó en octubre de 2026 empezó por una de estas reglas (MITRE ATT&CK T1562).",
+      "triage_steps": [
+        "Vea en la página Hosts si el router sigue enviando, y cuándo fue lo último.",
+        "En el router, /system logging print y /system logging action print dicen qué anota y a dónde lo envía. Tienen que estar las cuatro reglas de Ámbar: critical, error, warning e info.",
+        "Anote user.name y source.ip, y pregunte a esa persona.",
+        "Mire qué hizo justo antes y justo después."
+      ],
+      "false_positives": [
+        "Un administrador que lo conecta a otro programa, o que hace que anote menos."
+      ],
+      "response_steps": [
+        "Si nadie lo reconoce, guarde lo que el router tenga en su memoria (/log print) antes de tocar nada: lo que falta aquí es lo que querían esconder.",
+        "Vuelva a poner las reglas. Los pasos están en la página Hosts, al abrir el router.",
+        "Siga la guía de la entrada de un administrador desde Internet."
+      ],
+      "severity_rationale": "Nivel medio: a menudo es un ajuste, y el que no lo es solo se ve aquí."
+    },
+    "en": {
+      "summary": "Somebody changed what a MikroTik writes down, or where it sends it. From now on it may be that not everything arrives.",
+      "what_it_detects": "The messages log rule … and log action … that end in changed, removed or disabled, and a new rule that is added turned off (disabled=yes). In Ámbar: event.action = config_change with that text in mikrotik.change.",
+      "why_it_matters": "The log of the router lives in its memory and is lost when it restarts, so what arrives here is all that is left. The attack that was published in October 2026 began with one of these rules (MITRE ATT&CK T1562).",
+      "triage_steps": [
+        "See in the page Hosts whether the router goes on sending, and when the last thing was.",
+        "On the router, /system logging print and /system logging action print say what it writes down and where it sends it. The four rules of Ámbar have to be there: critical, error, warning and info.",
+        "Write down user.name and source.ip, and ask that person.",
+        "See what they did just before and just after."
+      ],
+      "false_positives": [
+        "An administrator who connects it to another program, or who has it write less."
+      ],
+      "response_steps": [
+        "If nobody recognizes it, save what the router has in its memory (/log print) before you touch anything: what is missing here is what they wanted to hide.",
+        "Put the rules back. The steps are in the page Hosts, when you open the router.",
+        "Follow the guide of the sign-in of an administrator from the Internet."
+      ],
+      "severity_rationale": "Medium level: it is often an adjustment, and the one that is not is only seen here."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A rule that is taken out",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox",
+          "mikrotik.change": "log rule removed"
+        }
+      },
+      {
+        "description": "One that is added turned off, as in the attack that was published",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "-2",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh",
+          "mikrotik.change": "log rule added",
+          "mikrotik.command": "/system logging add action=disk disabled=yes topics=account"
+        }
+      },
+      {
+        "description": "Where it sends it",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "log action changed"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "One of the rules that Ámbar asks for",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox",
+          "mikrotik.change": "log rule added",
+          "mikrotik.command": "/system logging add action=ambar topics=info"
+        }
+      },
+      {
+        "description": "A rule of the firewall",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "filter rule removed"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

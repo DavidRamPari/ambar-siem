@@ -1,0 +1,126 @@
+{
+  "rule": {
+    "id": "d5fb0da1-2ffd-4ee0-be64-314be05e4c9f",
+    "title": "Try to skip the SSH sign-in of a MikroTik",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_ssh_bypass_attempt.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1190"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien pidió entrar por SSH en un MikroTik con un nombre que empieza por un guion. Así comienza un ataque de 2026 que se salta la contraseña. Que haya comenzado no quiere decir que funcionara.",
+      "what_it_detects": "El mensaje login failure for user -2 from <dirección> via ssh, o con otro nombre que empiece por un guion. En Ámbar: event.action = admin_login, event.outcome = failure y un user.name que empieza por «-».",
+      "why_it_matters": "CERT Polska llamó MikroTrick a la unión de dos fallas de RouterOS, CVE-2026-67279 y CVE-2026-86060. Le da el control del router a cualquiera que llegue a su SSH, sin contraseña. Se usa desde septiembre de 2026, y CISA tiene las dos en su lista de fallas que se explotan (MITRE ATT&CK T1190).",
+      "triage_steps": [
+        "Mire si el mismo router tiene la alerta «MikroTik tomado sin contraseña». Si la tiene, siga esa guía.",
+        "Si no la tiene, busque en ese router los config_change de esa hora, y mire en él los usuarios que hay (/user print).",
+        "Compruebe su versión (/system resource print). Está corregido en 6.49.21, 7.23.4 y 7.24.2, y en las que vinieron después.",
+        "Vea si la source.ip es de Internet. Entonces el SSH del router está a la vista de cualquiera."
+      ],
+      "false_positives": [
+        "Un escáner de la propia organización que busca esta falla. Haga una excepción con su dirección."
+      ],
+      "response_steps": [
+        "Si la versión es anterior a las corregidas, trate el router como tomado aunque no vea nada más, y siga la guía de «MikroTik tomado sin contraseña».",
+        "Quite el SSH de Internet: en IP > Services, apáguelo o limítelo a las direcciones que lo usan.",
+        "Actualice RouterOS. MikroTik pide 7.24.3, 7.23.6 o 6.49.21 como mínimo, porque una de las correcciones que dio antes estaba incompleta."
+      ],
+      "severity_rationale": "Nivel medio: se prueba contra cualquier router que esté en Internet, y uno corregido solo dice que no. Si funciona, la otra alerta es crítica."
+    },
+    "en": {
+      "summary": "Somebody asked to get into a MikroTik by SSH with a name that begins with a dash. That is how an attack of 2026 that skips the password begins. That it began does not mean that it worked.",
+      "what_it_detects": "The message login failure for user -2 from <address> via ssh, or with another name that begins with a dash. In Ámbar: event.action = admin_login, event.outcome = failure and a user.name that begins with \"-\".",
+      "why_it_matters": "CERT Polska gave the name MikroTrick to two flaws of RouterOS together, CVE-2026-67279 and CVE-2026-86060. They give the control of the router to anybody who reaches its SSH, without a password. It is in use since September 2026, and CISA has both in its list of flaws that are exploited (MITRE ATT&CK T1190).",
+      "triage_steps": [
+        "See whether the same router has the alert \"MikroTik taken over without a password\". If it has, follow that guide.",
+        "If it has not, look for the config_change events of that router in that hour, and see on it which users there are (/user print).",
+        "Check its version (/system resource print). It is corrected in 6.49.21, 7.23.4 and 7.24.2, and in the ones that came after.",
+        "See whether the source.ip is of the Internet. Then the SSH of the router is in sight of anybody."
+      ],
+      "false_positives": [
+        "A scanner of the organization itself that looks for this flaw. Make an exception with its address."
+      ],
+      "response_steps": [
+        "If the version is from before the corrected ones, treat the router as taken even if you see nothing else, and follow the guide of \"MikroTik taken over without a password\".",
+        "Take the SSH off the Internet: in IP > Services, turn it off or limit it to the addresses that use it.",
+        "Update RouterOS. MikroTik asks for 7.24.3, 7.23.6 or 6.49.21 at least, because one of the corrections that it gave before was incomplete."
+      ],
+      "severity_rationale": "Medium level: it is tried against any router that is on the Internet, and a corrected one only says no. When it works, the other alert is critical."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "As CERT Polska published it",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "-2",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh"
+        }
+      },
+      {
+        "description": "With another name of the same kind",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "-f",
+          "source.ip": "203.0.113.40",
+          "mikrotik.service": "ssh"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A name with a dash inside",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "ana-maria",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "ssh"
+        }
+      },
+      {
+        "description": "When it works, which has a rule of its own",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "-2",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

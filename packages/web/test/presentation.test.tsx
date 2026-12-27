@@ -223,6 +223,41 @@ describe('timeline folding', () => {
   });
 });
 
+describe('a MikroTik', () => {
+  it('says what somebody changed in it with its own words (S66)', () => {
+    const changed = event({
+      action: 'config_change',
+      outcome: 'success',
+      user: 'ana.torres',
+      fields: { 'mikrotik.change': 'user soporte added' },
+    });
+    const flagged = event({ action: 'config_flagged', outcome: 'unknown' });
+    for (const [language, change, sign] of [
+      [
+        'es',
+        'Cambio en el router («user soporte added») desde 203.0.113.77 como ana.torres',
+        /^El router encontró en sí mismo señales de un ataque/,
+      ],
+      [
+        'en',
+        'Change in the router (“user soporte added”) from 203.0.113.77 as ana.torres',
+        /^The router found signs of an attack in itself/,
+      ],
+    ] as const) {
+      const { unmount } = render(
+        <I18nextProvider i18n={createI18n(language)}>
+          <MemoryRouter>
+            <Timeline events={[changed, flagged]} />
+          </MemoryRouter>
+        </I18nextProvider>,
+      );
+      expect(screen.getByText(change)).toBeInTheDocument();
+      expect(screen.getByText(sign)).toBeInTheDocument();
+      unmount();
+    }
+  });
+});
+
 describe('user names', () => {
   it('shows Windows users as DOMAIN\\name and others as the bare name', () => {
     expect(displayUser({ user: 'm.condori', fields: { 'user.domain': 'ANDES' } })).toBe(

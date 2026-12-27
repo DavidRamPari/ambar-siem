@@ -1,0 +1,24 @@
+title: VPN sign-in on a MikroTik
+id: 559e398c-2726-4202-a1fa-eae5ff6339da
+name: centinela-mikrotik-vpn-login-success
+status: experimental
+description: Somebody got into the VPN of a MikroTik, by L2TP, PPTP, SSTP or OpenVPN. Building block for centinela-mikrotik-vpn-bruteforce-success; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1133/
+    - https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/log/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.initial-access
+    - attack.t1133
+    - attack.t1078
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: vpn_tunnel_up
+        event.category: authentication
+    condition: selection
+falsepositives:
+    - Everybody who works from outside, and the routers of other offices; it alerts only through the correlation
+level: informational

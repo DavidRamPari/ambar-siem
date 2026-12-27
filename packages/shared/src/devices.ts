@@ -12,7 +12,7 @@ import { hostNameSchema } from './hosts.js';
  * What a device is, which says how its messages are read: a FortiGate by its own parser, a Linux
  * by the one of its log, and anything else as plain syslog.
  */
-export const DEVICE_KINDS = ['fortigate', 'linux', 'other'] as const;
+export const DEVICE_KINDS = ['fortigate', 'mikrotik', 'linux', 'other'] as const;
 export const deviceKindSchema = z.enum(DEVICE_KINDS);
 export type DeviceKind = z.infer<typeof deviceKindSchema>;
 

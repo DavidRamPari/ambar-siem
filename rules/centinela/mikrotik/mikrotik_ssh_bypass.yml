@@ -1,0 +1,32 @@
+title: MikroTik taken over without a password
+id: cfa918c2-ecd2-4bcd-b0bc-45d23e5d2f41
+name: centinela-mikrotik-ssh-bypass
+status: experimental
+description: Somebody whose name begins with a dash is inside of a MikroTik, or changed its configuration. No account is called like that, so the sign-in was skipped with the attack that CERT Polska named MikroTrick (CVE-2026-67279 with CVE-2026-86060). In the one that was published in October the attacker had a password for the VPN, its server turned on and a rule of the firewall in nine seconds. MikroTik corrected it in RouterOS 6.49.21, 7.23.4 and 7.24.2.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://cert.pl/en/posts/2026/09/vulnerabilities-in-mikrotik-routeros-actively-exploited/
+    - https://mikrotik.com/supportsec/september-2026-vulnerability/
+    - https://tvi.al/mikrotrick-routeros-ssh-exploit-caught-live/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.initial-access
+    - attack.persistence
+    - attack.t1190
+    - cve.2026-67279
+    - cve.2026-86060
+logsource:
+    product: mikrotik
+detection:
+    selection_name:
+        user.name|startswith: '-'
+    selection_inside:
+        event.action: admin_login
+        event.outcome: success
+    selection_change:
+        event.action: config_change
+    condition: selection_name and (selection_inside or selection_change)
+falsepositives:
+    - None known
+level: critical

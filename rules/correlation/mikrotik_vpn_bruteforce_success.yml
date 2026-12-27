@@ -1,0 +1,30 @@
+title: MikroTik VPN sign-in after a brute force against the account
+id: c68cf4af-41dc-4362-a132-e5c2a88406f6
+name: centinela-mikrotik-vpn-bruteforce-success
+status: experimental
+description: An account of the VPN of a MikroTik that had ten or more failed sign-ins gets in within an hour. It can be its owner, who remembered the password at last, or whoever was guessing it. RouterOS writes the address of who gets in and not the one of who fails.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+    - https://attack.mitre.org/techniques/T1133/
+author: DavidRamPari
+date: 2026-12-27
+correlation:
+    type: temporal_ordered
+    rules:
+        - centinela-vpn-bruteforce
+        - centinela-mikrotik-vpn-login-success
+    group-by:
+        - user.name
+        - host.name
+    timespan: 1h
+    generate: false
+level: high
+tags:
+    - attack.credential-access
+    - attack.initial-access
+    - attack.t1110.001
+    - attack.t1133
+    - attack.t1078
+falsepositives:
+    - A user who forgot a new password and got in at last
+    - A VPN client that went on with an old password until somebody gave it the new one

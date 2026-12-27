@@ -4,7 +4,7 @@
 #   COLLECTOR_TOKEN=<ingest token> npx centinela-collector --config collector.yml
 #
 # Create the token in Centinela (Security > Ingest tokens), limited to the sources
-# `syslog` and `fortigate` and to the host names of the senders: the `host` of each sender
+# `syslog`, `fortigate` and `mikrotik` that there are and to the host names of the senders: the `host` of each sender
 # below and every name in their `hosts` (the token takes the same patterns, `web-*`, and
 # the IPv6 address of a device that names itself by it, `2001:db8::7`). The server checks
 # the host each message names twice, against its sender's `hosts` and against the token,
@@ -66,7 +66,8 @@ senders:
     # CA signed, and so lets every holder of one pass for this sender.
     # certificate_names: [fw-01.example.internal]
     # For a device that writes its address for a name, or none: all that it sends is of `host`,
-    # whatever name its messages give, and `hosts` is not given.
+    # whatever name its messages give, and `hosts` is not given. A message is then taken without
+    # the priority that syslog begins with, which a MikroTik (`source: mikrotik`) does not write.
     # single_host: true
     # For timestamps without an offset.
     timezone: America/Lima

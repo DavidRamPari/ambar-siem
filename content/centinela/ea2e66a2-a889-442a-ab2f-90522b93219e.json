@@ -1,0 +1,67 @@
+{
+  "rule": {
+    "id": "ea2e66a2-a889-442a-ab2f-90522b93219e",
+    "title": "MikroTik administrator sign-in after a brute force",
+    "level": "critical",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/mikrotik_admin_bruteforce_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una dirección que probaba contraseñas en la administración de un MikroTik entró. Lo más probable es que haya acertado.",
+      "what_it_detects": "Correlación temporal_ordered agrupada por source.ip: primero centinela-firewall-admin-bruteforce (diez fallos en diez minutos) y después, dentro de media hora, un admin_login correcto en un MikroTik desde la misma dirección.",
+      "why_it_matters": "Quien administra el router puede escuchar lo que pasa por él, abrir la red y usar su dirección para atacar a otros (MITRE ATT&CK T1110.001 y T1078).",
+      "triage_steps": [
+        "Llame a la persona del user.name que entró y pregúntele si fue ella.",
+        "Vea los nombres que se probaron antes: muchos distintos son un programa, y el de una sola persona puede ser ella misma.",
+        "Busque los config_change de ese user.name desde esa hora: mikrotik.change dice qué tocó.",
+        "Mire si entró también en otros routers: la contraseña suele ser la misma."
+      ],
+      "false_positives": [
+        "Un administrador que falló muchas veces y al final entró."
+      ],
+      "response_steps": [
+        "Si no fue ella, cierre su sesión, cambie la contraseña de la cuenta en todos los routers y bloquee la dirección.",
+        "Guarde la configuración (/export) y el registro (/log print) antes de reiniciar nada.",
+        "Deshaga lo que cambió. Si no está seguro de haberlo visto todo, reinstale el router con Netinstall y ponga una configuración anterior.",
+        "Limite la administración a las direcciones que la usan, en IP > Services."
+      ],
+      "severity_rationale": "Nivel crítico: los fallos y la entrada vienen de la misma dirección, y con el router se tiene la red."
+    },
+    "en": {
+      "summary": "An address that was trying passwords in the administration of a MikroTik got in. Most likely it guessed one.",
+      "what_it_detects": "A temporal_ordered correlation grouped by source.ip: first centinela-firewall-admin-bruteforce (ten failures within ten minutes) and then, within half an hour, an admin_login that works on a MikroTik from the same address.",
+      "why_it_matters": "Whoever manages the router can listen to what goes through it, open the network and use its address to attack others (MITRE ATT&CK T1110.001 and T1078).",
+      "triage_steps": [
+        "Call the person of the user.name that got in and ask whether it was them.",
+        "See the names that were tried before: many different ones are a program, and the one of a single person can be themselves.",
+        "Look for the config_change events of that user.name since then: mikrotik.change says what they touched.",
+        "See whether they got into other routers too: the password is often the same."
+      ],
+      "false_positives": [
+        "An administrator who failed many times and got in at last."
+      ],
+      "response_steps": [
+        "If it was not them, end the session, change the password of the account on every router and block the address.",
+        "Save the configuration (/export) and the log (/log print) before you restart anything.",
+        "Undo what they changed. If you are not sure that you saw all of it, install the router again with Netinstall and put back an earlier configuration.",
+        "Limit the administration to the addresses that use it, in IP > Services."
+      ],
+      "severity_rationale": "Critical level: the failures and the sign-in come from the same address, and whoever has the router has the network."
+    }
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

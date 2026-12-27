@@ -7,10 +7,15 @@ import { THREAT_INDICATOR_CATEGORY, type Feed, type LogSource } from '@centinela
 import type { FortigateKind } from './fortigate/index.js';
 import { classify, DEFENDER_THREAT_IDS } from './windows/classify.js';
 import { DEFENDER_CHANNEL, knownServices, SECURITY_CHANNEL } from './windows/channels.js';
-import { fortigateLogsources, m365Logsources, sysmonLinuxLogsources } from './index.js';
+import {
+  fortigateLogsources,
+  m365Logsources,
+  mikrotikLogsources,
+  sysmonLinuxLogsources,
+} from './index.js';
 import { SECURITY_EVENT_IDS, SYSMON_EVENT_IDS } from './windows/index.js';
 
-/** The program of a syslog line or of an entry of the journal, whatever it is called. */
+/** The program of a syslog line or of an entry of the journal, or a topic of RouterOS. */
 const ANY = '*';
 
 /**
@@ -67,6 +72,7 @@ export function feedOf(logsources: readonly LogSource[]): Feed | null {
         feed = 'linux_logs';
         break;
       case 'fortigate':
+      case 'mikrotik':
       case 'm365':
         return product;
       case undefined:
@@ -118,6 +124,8 @@ function all(): readonly Given[] {
       ...linux(),
       ...windows(),
       ...FORTIGATE_LOGS.map(fortigateLogsources),
+      // The topic of an entry is its service, and RouterOS has some eighty.
+      mikrotikLogsources(ANY),
       m365Logsources(),
       // Any event, when it has something of a list (S27).
       [{ category: THREAT_INDICATOR_CATEGORY }],

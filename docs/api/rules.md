@@ -260,7 +260,7 @@ Answers `200`: [CoverageResponse](#coverageresponse).
 
 | Field | What it is | |
 | --- | --- | --- |
-| `feed` | `windows_sysmon`, `windows_security`, `windows_powershell`, `windows_channels`, `linux_sysmon`, `linux_logs`, `web_access`, `fortigate`, `m365` or `threat_lists` |  |
+| `feed` | `windows_sysmon`, `windows_security`, `windows_powershell`, `windows_channels`, `linux_sysmon`, `linux_logs`, `web_access`, `fortigate`, `mikrotik`, `m365` or `threat_lists` |  |
 | `rules` | number | Enabled rules that look at its logs. |
 | `waiting` | number | Those of them that have nothing to look at, neither from this feed nor from another. |
 | `techniques` | number | Techniques that no rule can see today, and that one of the rules that wait would. |

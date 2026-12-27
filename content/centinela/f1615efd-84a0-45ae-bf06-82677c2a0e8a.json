@@ -1,0 +1,125 @@
+{
+  "rule": {
+    "id": "f1615efd-84a0-45ae-bf06-82677c2a0e8a",
+    "title": "Administrator sign-in failure on a MikroTik",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_admin_login_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien no pudo entrar en la administración de un MikroTik. Es un bloque base para contar intentos por dirección, y no genera alertas por sí solo.",
+      "what_it_detects": "El mensaje login failure for user <usuario> from <dirección> via <por dónde>, que RouterOS escribe con los topics system,error,critical. En Ámbar es event.action = admin_login con event.outcome = failure, y mikrotik.service dice por dónde fue: winbox, ssh, web, api, telnet o ftp.",
+      "why_it_matters": "Quien administra el router puede escuchar lo que pasa por él, abrir la red y usar su dirección para atacar a otros. Por eso se prueban contraseñas en su WinBox y en su SSH en cuanto se ven desde Internet (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Anote source.ip, user.name y mikrotik.service.",
+        "Vea si la dirección es de la organización, de quien le da soporte o de Internet. Si no hay source.ip, puede haber una MAC en source.address: es de un equipo de la misma red.",
+        "Si el nombre empieza por un guion no es un error al escribir: tiene su propia alerta.",
+        "Busque un admin_login correcto desde la misma dirección después."
+      ],
+      "false_positives": [
+        "Un administrador que escribe mal su contraseña.",
+        "Un programa que vigila el router o guarda sus copias y tiene una contraseña vieja."
+      ],
+      "response_steps": [
+        "Con un solo fallo de una dirección conocida no hay nada que hacer.",
+        "Si la dirección es de Internet, la administración está a la vista de cualquiera: en IP > Services apague lo que no use y limite lo demás a las direcciones que lo usan (Available From)."
+      ],
+      "severity_rationale": "Nivel bajo: un fallo suelto es un error al escribir. Lo que importa es cuántos son desde la misma dirección, y eso lo mira la correlación."
+    },
+    "en": {
+      "summary": "Somebody did not get into the administration of a MikroTik. It is a building block to count tries by address, and it does not alert on its own.",
+      "what_it_detects": "The message login failure for user <user> from <address> via <way in>, which RouterOS writes with the topics system,error,critical. In Ámbar it is event.action = admin_login with event.outcome = failure, and mikrotik.service says which way it was: winbox, ssh, web, api, telnet or ftp.",
+      "why_it_matters": "Whoever manages the router can listen to what goes through it, open the network and use its address to attack others. That is why passwords are tried on its WinBox and on its SSH as soon as they can be seen from the Internet (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Write down source.ip, user.name and mikrotik.service.",
+        "See whether the address is of the organization, of whoever gives it support or of the Internet. Without a source.ip there can be a MAC in source.address: it is of a machine in the same network.",
+        "If the name begins with a dash it is not a typo: it has an alert of its own.",
+        "Look for an admin_login that worked from the same address afterwards."
+      ],
+      "false_positives": [
+        "An administrator who mistypes their password.",
+        "A program that watches the router or keeps its copies and has an old password."
+      ],
+      "response_steps": [
+        "With a single failure from a known address there is nothing to do.",
+        "If the address is of the Internet, the administration is in sight of anybody: in IP > Services turn off what is not used and limit the rest to the addresses that use it (Available From)."
+      ],
+      "severity_rationale": "Low level: a single failure is a typo. What matters is how many there are from the same address, and the correlation looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password in WinBox",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "winbox"
+        }
+      },
+      {
+        "description": "By SSH, with the name of nobody",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "guest",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Somebody who gets in",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox"
+        }
+      },
+      {
+        "description": "Somebody who fails in the VPN",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "vpn_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "l2tp,ppp,error",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "mikrotik.tunnel": "l2tp"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

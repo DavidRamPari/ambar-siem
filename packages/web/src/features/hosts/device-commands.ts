@@ -34,6 +34,24 @@ export function fortigateCommands({ server, port }: SyslogTarget, address: strin
   ].join('\n');
 }
 
+const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+/**
+ * For the terminal of a MikroTik, in the words that RouterOS 6 and 7 share. Before 7.18 it only
+ * sends over UDP, and `remote` takes an address, so a name is looked up when it is pasted. The
+ * format is the one that comes: it is the only one that has the topics in every version. The rule
+ * of `info` goes last, or adding the others would be the first thing that it sends.
+ */
+export function mikrotikCommands({ server, port }: SyslogTarget, address: string): string {
+  const remote = IPV4.test(server) || server.includes(':') ? server : `[:resolve "${server}"]`;
+  return [
+    `/system logging action add name=ambar target=remote remote=${remote} remote-port=${port} src-address=${address}`,
+    ...['critical', 'error', 'warning', 'info'].map(
+      (topic) => `/system logging add action=ambar topics=${topic}`,
+    ),
+  ].join('\n');
+}
+
 export const RSYSLOG_FILE = '/etc/rsyslog.d/90-ambar.conf';
 
 /** For a Linux with rsyslog: over TCP, and what does not get there waits in its memory. */

@@ -1,0 +1,25 @@
+title: Account added on a MikroTik
+id: 749d6a9d-2e43-4d08-b35f-a714ce021f63
+name: centinela-mikrotik-user-added
+status: experimental
+description: Somebody added an account, or a group of them, that can get into the administration of a MikroTik. Whoever takes a router leaves one to come back after its password is changed or its flaw is corrected. In the attacks of September 2026 it was called ops.
+references:
+    - https://attack.mitre.org/techniques/T1136/001/
+    - https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/log/
+    - https://cert.pl/en/posts/2026/09/vulnerabilities-in-mikrotik-routeros-actively-exploited/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: config_change
+        mikrotik.change|startswith: 'user '
+        mikrotik.change|endswith: ' added'
+    condition: selection
+falsepositives:
+    - An administrator who gives an account to somebody
+level: medium

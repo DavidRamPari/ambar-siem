@@ -1,0 +1,24 @@
+title: Administrator sign-in failure on a MikroTik
+id: f1615efd-84a0-45ae-bf06-82677c2a0e8a
+name: centinela-mikrotik-admin-login-failure
+status: experimental
+description: Somebody did not get into the administration of a MikroTik, by WinBox, SSH, its page or its API. RouterOS writes "login failure for user" with the name, the address and the way in. Building block for centinela-firewall-admin-bruteforce; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/log/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: admin_login
+        event.outcome: failure
+    condition: selection
+falsepositives:
+    - Administrators mistyping their password
+    - A program that watches the router and has an old password
+level: low

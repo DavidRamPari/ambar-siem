@@ -1,0 +1,148 @@
+{
+  "rule": {
+    "id": "cfa918c2-ecd2-4bcd-b0bc-45d23e5d2f41",
+    "title": "MikroTik taken over without a password",
+    "level": "critical",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_ssh_bypass.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1190"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien está dentro de un MikroTik sin haber dado una contraseña. Trate el router como tomado.",
+      "what_it_detects": "Una entrada (admin_login con event.outcome = success) o un cambio de la configuración (config_change) cuyo user.name empieza por un guion, como en user ops added by ssh:-2@<dirección>. RouterOS no tiene cuentas que se llamen así: es la huella del ataque que CERT Polska llamó MikroTrick (CVE-2026-67279 con CVE-2026-86060).",
+      "why_it_matters": "Quien entra así lo puede todo: crear su propia cuenta, abrir una VPN, desviar el tráfico y apagar el registro. En el caso que se publicó en octubre de 2026 dejó lista en nueve segundos una VPN para volver (MITRE ATT&CK T1190).",
+      "triage_steps": [
+        "Anote la source.ip y la hora, y busque todos los config_change de ese user.name: mikrotik.change dice qué tocó y mikrotik.command, en las versiones nuevas, la orden entera.",
+        "Haga una lista de lo que agregó: usuarios (en los primeros ataques, ops), ppp secret, servidores de VPN, tareas, reglas de NAT, DNS y reglas del registro.",
+        "Busque la misma source.ip en los demás routers y servidores.",
+        "Busque lo que salió del router o de sus VPN hacia los equipos de dentro desde esa hora: quien lo tomó pudo seguir hacia la red."
+      ],
+      "false_positives": [
+        "No se conoce ninguno."
+      ],
+      "response_steps": [
+        "Guarde primero la configuración (/export) y el registro (/log print), que se pierde al reiniciar.",
+        "Córtele el acceso: desconecte el router de Internet o bloquee la source.ip, y apague el SSH en IP > Services.",
+        "No lo limpie a mano. Reinstale RouterOS con Netinstall en una versión corregida (6.49.21, 7.23.6, 7.24.3 o posterior), y vuelva a poner una configuración anterior al ataque, leída línea por línea.",
+        "Cambie todas las contraseñas y claves que estaban en él: las de sus administradores, la VPN, el Wi-Fi, los túneles y la del proveedor de Internet.",
+        "Revise los equipos a los que el router llega, y avise a quien se conecta por su VPN."
+      ],
+      "severity_rationale": "Nivel crítico: no tiene una explicación inocente, y quien entró ya lo puede todo."
+    },
+    "en": {
+      "summary": "Somebody is inside of a MikroTik without having given a password. Treat the router as taken.",
+      "what_it_detects": "A sign-in (admin_login with event.outcome = success) or a change of the configuration (config_change) whose user.name begins with a dash, as in user ops added by ssh:-2@<address>. RouterOS has no accounts that are called like that: it is the trace of the attack that CERT Polska named MikroTrick (CVE-2026-67279 with CVE-2026-86060).",
+      "why_it_matters": "Whoever gets in like that can do everything: make an account of their own, open a VPN, send the traffic elsewhere and turn the logging off. In the case that was published in October 2026 they had a VPN to come back ready in nine seconds (MITRE ATT&CK T1190).",
+      "triage_steps": [
+        "Write down the source.ip and the time, and look for all the config_change events of that user.name: mikrotik.change says what they touched and mikrotik.command, in the newer versions, the whole command.",
+        "Make a list of what they added: users (in the first attacks, ops), ppp secret, servers of VPN, tasks, rules of NAT, DNS and rules of the logging.",
+        "Look for the same source.ip in the other routers and servers.",
+        "Look for what went from the router or from its VPNs to the machines inside since that time: whoever took it could go on into the network."
+      ],
+      "false_positives": [
+        "None is known."
+      ],
+      "response_steps": [
+        "Save first the configuration (/export) and the log (/log print), which is lost when it restarts.",
+        "Cut their way in: take the router off the Internet or block the source.ip, and turn the SSH off in IP > Services.",
+        "Do not clean it by hand. Install RouterOS again with Netinstall in a corrected version (6.49.21, 7.23.6, 7.24.3 or later), and put back a configuration from before the attack, read line by line.",
+        "Change all the passwords and keys that were in it: those of its administrators, the VPN, the Wi-Fi, the tunnels and the one of the Internet provider.",
+        "Look over the machines that the router reaches, and warn whoever connects by its VPN."
+      ],
+      "severity_rationale": "Critical level: it has no innocent explanation, and whoever got in can do everything already."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "The account that the first attacks left",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "-2",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh",
+          "mikrotik.change": "user ops added"
+        }
+      },
+      {
+        "description": "A password for the VPN, with its command",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "-2",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh",
+          "mikrotik.change": "ppp secret <wtn> added",
+          "mikrotik.command": "/ppp secret add name=wtn service=pptp"
+        }
+      },
+      {
+        "description": "The session itself",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "-2",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Only the try",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "-2",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh"
+        }
+      },
+      {
+        "description": "Somebody whose name has a dash inside",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "ana-maria",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "ssh",
+          "mikrotik.change": "user ops added"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

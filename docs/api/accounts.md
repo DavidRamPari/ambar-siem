@@ -545,7 +545,7 @@ Those that work, and those that ended in the last days, the newest first.
 | Field | What it is | |
 | --- | --- | --- |
 | `label` | text (100 characters at most) |  |
-| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` (10 at most) | Leave empty to allow every source. `[]` when it is not said. |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` (11 at most) | Leave empty to allow every source. `[]` when it is not said. |
 | `hosts` | list of text (256 characters at most) (100 at most) | Leave empty to allow every host. `[]` when it is not said. |
 
 ### IngestTokenCreated

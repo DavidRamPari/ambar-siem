@@ -141,6 +141,7 @@ const VERSION_1: Rules = {
   journald: LINUX,
   syslog: SYSLOG,
   fortigate: FORTIGATE,
+  mikrotik: EVERY,
   m365_audit: EVERY,
 };
 

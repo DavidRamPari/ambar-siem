@@ -943,6 +943,7 @@
     "windows_event": "Windows event log",
     "syslog": "Syslog",
     "fortigate": "FortiGate firewall",
+    "mikrotik": "MikroTik router",
     "sysmon_linux": "Sysmon for Linux",
     "journald": "journald (systemd journal)",
     "m365_audit": "Microsoft 365 audit log"
@@ -979,6 +980,10 @@
     "fortigate": {
       "name": "FortiGate firewall",
       "what": "Web filter, DNS, antivirus and traffic."
+    },
+    "mikrotik": {
+      "name": "MikroTik router",
+      "what": "Who gets in to manage it or into the VPN, what is changed and what its firewall writes down."
     },
     "m365": {
       "name": "Microsoft 365",
@@ -2948,6 +2953,7 @@
     "fortigate": "It is not a line of FortiGate",
     "fortigateCef": "It is in CEF, which Ámbar does not read: set the default format in FortiGate",
     "fortigateCsv": "It is in CSV, which Ámbar does not read: set the default format in FortiGate",
+    "mikrotikCef": "It is in CEF, which Ámbar does not read: set the default format in the MikroTik",
     "m365Envelope": "The record of Microsoft 365 did not come as Ámbar expects",
     "m365": "It is not an audit record of Microsoft 365",
     "sysmonXml": "Its XML is not right ({{detail}})",
@@ -3120,11 +3126,13 @@
       "kind": "What it is",
       "kinds": {
         "fortigate": "FortiGate",
+        "mikrotik": "MikroTik",
         "linux": "NAS or other Linux",
         "other": "Other"
       },
       "kindHints": {
         "fortigate": "Ámbar reads its messages and has rules for them: who tries passwords in the VPN, who gets in to manage it and what they change.",
+        "mikrotik": "Ámbar reads its messages and has rules for them: who tries passwords, who gets in to manage it and what they leave open.",
         "linux": "A NAS, or a machine on which nothing can be installed. When it can, choose “Linux” above: it brings more, and what it sends is encrypted.",
         "other": "A switch, an access point or another firewall. What it sends is kept and can be searched, but none of the rules that Ámbar brings looks at it."
       },
@@ -3155,6 +3163,7 @@
       "sendTitle": "Tell {{host}} to send",
       "inConsole": "In its console (CLI), with an administrator account:",
       "inConsoleOther": "If it sends its logs to another server already, write syslogd2 instead of syslogd. With syslogd it would stop sending them there.",
+      "inTerminal": "In its terminal, which in WinBox is “New Terminal”, with an account that can change the configuration:",
       "inItsPage": "In its administration page look for “syslog”, “remote logging” or “log server”, and write:",
       "server": "Server",
       "port": "Port",
@@ -3346,8 +3355,12 @@
       "vpnOpened_other": "{{count}} VPN connections opened",
       "vpnClosed_one": "VPN connection closed",
       "vpnClosed_other": "{{count}} VPN connections closed",
-      "configChanged_one": "Configuration of the firewall changed",
-      "configChanged_other": "{{count}} changes to the configuration of the firewall",
+      "vpnReached_one": "Connection that reaches the VPN",
+      "vpnReached_other": "{{count}} connections that reach the VPN",
+      "configChanged_one": "Configuration of the device changed",
+      "configChanged_other": "{{count}} changes to the configuration of the device",
+      "configFlagged_one": "The router found signs of an attack in itself",
+      "configFlagged_other": "{{count}} times that the router found signs of an attack in itself",
       "configDownloaded_one": "Configuration of the firewall downloaded",
       "configDownloaded_other": "{{count}} downloads of the configuration of the firewall",
       "invalidUser_one": "Sign-in attempt with an unknown user",
@@ -3458,7 +3471,8 @@
       "configured": "{{path}} changed in the firewall",
       "configAdded": "{{object}} added to {{path}} in the firewall",
       "configEdited": "{{object}} changed in {{path}} of the firewall",
-      "configDeleted": "{{object}} deleted from {{path}} in the firewall"
+      "configDeleted": "{{object}} deleted from {{path}} in the firewall",
+      "routerChanged": "Change in the router (“{{change}}”)"
     }
   },
   "tabTitles": {

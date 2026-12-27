@@ -15,6 +15,7 @@ export const FEEDS = [
   'linux_logs',
   'web_access',
   'fortigate',
+  'mikrotik',
   'm365',
   /** Not a log: the lists of threat indicators that events are compared with (S27). */
   'threat_lists',

@@ -1,0 +1,106 @@
+{
+  "rule": {
+    "id": "0c96fd0e-9d49-4dd0-b711-8651845e40ba",
+    "title": "MikroTik found signs of an attack in itself",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_flagged.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1053",
+      "T1090"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un MikroTik encontró en su propia configuración señales de un ataque. RouterOS las busca cada vez que arranca.",
+      "what_it_detects": "El mensaje configuration flagged, check all router configuration for unauthorized changes and update device-mode, con los topics system,error,critical. En Ámbar es event.action = config_flagged.",
+      "why_it_matters": "RouterOS busca lo que dejan los ataques que conoce, y apaga lo que encuentra. No sabe por dónde entraron ni qué más hicieron, así que lo que falta por mirar es casi todo (MITRE ATT&CK T1053 y T1090).",
+      "triage_steps": [
+        "En el router, /system device-mode print dice flagged: yes.",
+        "Mire lo que está desactivado y nadie desactivó: tareas y scripts (/system scheduler print, /system script print), /ip socks print, /user print y /ppp secret print.",
+        "Busque aquí los admin_login y config_change de ese router en las semanas de antes: el aviso sale al arrancar, y la entrada pudo ser mucho antes."
+      ],
+      "false_positives": [
+        "Una tarea o un proxy de la propia organización que se parece a los de un ataque, como un script que baja otro."
+      ],
+      "response_steps": [
+        "Si nadie reconoce lo que apagó, trátelo como tomado y siga la guía de «MikroTik tomado sin contraseña».",
+        "No quite la marca (flagged=no) hasta saber qué era. Mientras está, RouterOS no deja encender algunas cosas, y eso también frena a quien lo tomó.",
+        "Actualice RouterOS."
+      ],
+      "severity_rationale": "Nivel alto: lo dice el propio router, de cosas que no aparecen solas. No es crítico porque alguna configuración legítima se les parece."
+    },
+    "en": {
+      "summary": "A MikroTik found signs of an attack in its own configuration. RouterOS looks for them each time that it starts.",
+      "what_it_detects": "The message configuration flagged, check all router configuration for unauthorized changes and update device-mode, with the topics system,error,critical. In Ámbar it is event.action = config_flagged.",
+      "why_it_matters": "RouterOS looks for what the attacks that it knows leave, and turns off what it finds. It does not know which way they got in nor what else they did, so nearly everything is left to look at (MITRE ATT&CK T1053 and T1090).",
+      "triage_steps": [
+        "On the router, /system device-mode print says flagged: yes.",
+        "Look at what is disabled and nobody disabled: tasks and scripts (/system scheduler print, /system script print), /ip socks print, /user print and /ppp secret print.",
+        "Look here for the admin_login and config_change events of that router in the weeks before: the message comes when it starts, and the way in could be long before."
+      ],
+      "false_positives": [
+        "A task or a proxy of the organization itself that looks like the ones of an attack, such as a script that downloads another."
+      ],
+      "response_steps": [
+        "If nobody recognizes what it turned off, treat it as taken and follow the guide of \"MikroTik taken over without a password\".",
+        "Do not take the mark away (flagged=no) until you know what it was. While it is there RouterOS does not let some things be turned on, and that slows whoever took it too.",
+        "Update RouterOS."
+      ],
+      "severity_rationale": "High level: the router itself says it, of things that do not appear on their own. It is not critical because some legitimate configuration looks like them."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "When it starts",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_flagged",
+          "event.outcome": "unknown",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A change that somebody makes",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox",
+          "mikrotik.change": "filter rule added"
+        }
+      },
+      {
+        "description": "Another message of the router",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "router_event",
+          "event.outcome": "unknown",
+          "event.category": "other",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

@@ -1483,3 +1483,31 @@ describe('migration 035: when an alert was matched (S55)', () => {
     expect(await at()).toEqual([['2026-10-21T03:00:00.000Z', '2026-10-21T03:00:00.000Z']]);
   });
 });
+
+describe('migration 038: a device can be a MikroTik (S66)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('leaves it as any other device for the version before', async () => {
+    const add = (name: string, address: string, kind: string) =>
+      db.pool.query(
+        `INSERT INTO devices (name, address, kind, timezone, created_by)
+         VALUES ($1, $2, $3, 'UTC', 'ana')`,
+        [name, address, kind],
+      );
+    await add('fw-01', '10.20.0.1', 'fortigate');
+    await add('rb-01', '10.20.0.2', 'mikrotik');
+    await downPast(db, '038_mikrotik');
+    const { rows } = await db.pool.query('SELECT name, kind FROM devices ORDER BY name');
+    expect(rows).toEqual([
+      { name: 'fw-01', kind: 'fortigate' },
+      { name: 'rb-01', kind: 'other' },
+    ]);
+    await expect(add('rb-02', '10.20.0.3', 'mikrotik')).rejects.toMatchObject({ code: '23514' });
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['038_mikrotik']);
+    await add('rb-02', '10.20.0.3', 'mikrotik');
+  });
+});
