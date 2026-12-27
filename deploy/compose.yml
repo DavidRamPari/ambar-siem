@@ -163,7 +163,8 @@ services:
     <<: *service
     image: postgres:16
     read_only: true
-    tmpfs: ['/tmp']
+    # The image asks for a volume in the second one, which nobody uses here and each version left.
+    tmpfs: ['/tmp', '/var/lib/postgresql/data']
     cap_drop: [ALL]
     # It reads and writes what is of others, and PostgreSQL does not run as root.
     cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
