@@ -134,6 +134,7 @@ const facts = (more: Partial<CaseFacts> = {}): CaseFacts => ({
     countries: null,
     threats: [],
   },
+  people: [],
   explain: ({ title }) => ({ title, explained: { text: 'It means it.', byAi: true } }),
   ours: () => true,
   attack: {

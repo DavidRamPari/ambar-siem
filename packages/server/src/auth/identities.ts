@@ -40,6 +40,11 @@ export async function linkIdentity(
   account: { id: string; passwordVersion: number },
   { issuer, subject, shownAs }: Identity,
 ): Promise<boolean> {
+  // One account at a time for each person: of two that come at once, the second one has to see
+  // what the first one did, and be told that it is of another account.
+  await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+    JSON.stringify(['centinela.identity', issuer, subject]),
+  ]);
   // One that ended with a change of password is of nobody.
   await client.query(
     `DELETE FROM account_identities i USING accounts a

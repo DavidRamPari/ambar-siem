@@ -93,6 +93,8 @@ export const statusProblemSchema = z.discriminatedUnion('code', [
     /** When the last good one was taken; null when there is none. */
     goodAt: utcTimestampSchema.nullable(),
   }),
+  /** The settings with a secret that was changed, which no start needs any more (S56). */
+  z.object({ code: z.literal('secret_before'), names: z.array(z.string()).min(1) }),
 ]);
 export type StatusProblem = z.infer<typeof statusProblemSchema>;
 

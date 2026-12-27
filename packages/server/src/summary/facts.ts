@@ -15,6 +15,7 @@ import type {
 } from '@centinela/shared';
 import { detectionsOf } from '../reports/case-report.js';
 import type { Explain } from '../reports/explain.js';
+import { cut } from './index.js';
 import { createLabels, type LabelKind, type Labels } from './labels.js';
 import { WORDS } from './words.js';
 
@@ -36,6 +37,8 @@ export interface CaseFacts {
   entries: readonly CaseEntry[];
   tasks: readonly CaseTask[];
   involved: CaseReport['involved'];
+  /** The whole names of everybody with an account: somebody can write them in a comment. */
+  people: readonly string[];
   explain: Explain;
   /** Whether a rule came with Ámbar, and with it what it is called and what it says. */
   ours: (ruleId: string) => boolean;
@@ -57,7 +60,7 @@ const when = (iso: string) => `${dayOf(iso)} ${hourOf(iso)}`;
 const hostsOf = ({ host, entities }: Alert) => [host ?? [], entities.hosts].flat();
 
 /** Whoever the case names is known before anything is told, so that no text has a name left. */
-function labelsFor({ found, alerts, entries, involved }: CaseFacts): Labels {
+function labelsFor({ found, alerts, entries, involved, people: everybody }: CaseFacts): Labels {
   const labels = createLabels();
   for (const { kind, name } of involved.items) labels.know(LABEL_OF[kind], name);
   for (const alert of alerts) {
@@ -66,6 +69,7 @@ function labelsFor({ found, alerts, entries, involved }: CaseFacts): Labels {
     for (const name of alert.entities.ips) labels.know('IP', name);
   }
   const people = [found.openedBy, found.closedBy, found.owner?.username, found.owner?.name];
+  people.push(...everybody);
   for (const { by, action } of entries) {
     // What came of an action is written down by Ámbar, and not by a person.
     if (action?.kind === 'ran') continue;
@@ -83,7 +87,8 @@ export function tellCase(facts: CaseFacts): { text: string; labels: Labels } {
   /** In one line and between marks that it cannot close. */
   const quoted = (text: string) => {
     const line = labels.hide(text).replace(/[«»]/g, '"').replace(/\s+/g, ' ').trim();
-    return `«${line.length > MAX_WRITTEN ? `${line.slice(0, MAX_WRITTEN)}…` : line}»`;
+    // Never in the middle of a label: `HOST-1` is another machine than `HOST-12`.
+    return `«${cut(line, MAX_WRITTEN)}»`;
   };
   const list = (kind: LabelKind, names: readonly string[]) => {
     const each = new Map(names.map((name) => [name.toLowerCase(), name]));

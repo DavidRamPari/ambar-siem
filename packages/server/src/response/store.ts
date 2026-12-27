@@ -171,7 +171,7 @@ export async function deleteAction(client: PoolClient, id: string): Promise<bool
 // ---------------------------------------------------------------------------
 
 /** All that is stored of one, but for what depends on the case and on the inventory. */
-export type StoredRun = Omit<ActionRun, 'named' | 'about'> & {
+export type StoredRun = Omit<ActionRun, 'named' | 'about' | 'signedIn'> & {
   caseId: string;
   actionVersion: number;
   /** The account of whoever asked. */
@@ -212,7 +212,7 @@ const RUN_COLUMNS = `r.id, r.case_id, r.action_id, r.action_version, r.action, r
   r.target, r.reason, r.state, r.asked_at, r.asked_by, r.asked_by_id, r.expires_at, r.decided_at,
   r.decided_by, r.note, r.body, r.attempts, r.next_attempt_at, r.error_code, r.error_status, r.error_at, r.ended_at`;
 
-const storedRunSchema = actionRunSchema.omit({ named: true, about: true });
+const storedRunSchema = actionRunSchema.omit({ named: true, about: true, signedIn: true });
 
 function errorOf({ error_code, error_status: status, error_at }: RunRow): RunError | null {
   if (error_code === null || error_at === null) return null;

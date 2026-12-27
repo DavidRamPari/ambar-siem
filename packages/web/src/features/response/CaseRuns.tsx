@@ -73,6 +73,7 @@ function Run({ run }: { run: ActionRun }) {
         <RunStateLine state={state} />
       </div>
       <Facts run={run} />
+      <Ours run={run} />
       {state === 'waiting' && action.description !== '' ? (
         <p className="break-words text-fg">{action.description}</p>
       ) : null}
@@ -122,6 +123,21 @@ function Facts({ run: { target, named, about } }: { run: ActionRun }) {
     ...(named ? [] : [t('cases.runs.unnamed')]),
   ];
   return facts.length === 0 ? null : <p className="text-small text-muted">{facts.join(', ')}</p>;
+}
+
+/** Said while there is time: the address is the one that people of the team come from (S56). */
+function Ours({ run: { state, signedIn } }: { run: ActionRun }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  if (state !== 'waiting' || signedIn === null) return null;
+  return (
+    <p className="border-l-2 border-warn py-1 pl-3 text-fg">
+      {t('cases.runs.ours', {
+        count: signedIn.people,
+        time: format.relative(signedIn.lastAt),
+      })}
+    </p>
+  );
 }
 
 /** Yes or no. Whoever asked can only take it back, when somebody else has to approve it. */

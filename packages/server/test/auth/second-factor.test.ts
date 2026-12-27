@@ -7,9 +7,12 @@ import {
 } from '@centinela/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { writePassword } from '../../src/auth/accounts.js';
+import { withTransaction } from '../../src/db/sql.js';
 import { createTestApp } from '../helpers/app.js';
 import {
   TEST_PASSWORD,
+  TEST_PASSWORD_HASH,
   createSignedInSession,
   createTestAccount,
   signIn,
@@ -147,14 +150,40 @@ describe('the second factor', () => {
     const again = await login(username, appCode(secret)).expect(429);
     expect(Number(again.headers['retry-after'])).toBeGreaterThan(29 * 60);
 
-    // The right code clears the count.
+    // The right code opens the account, and takes one wrong one off the count and not all of them:
+    // whoever knows the password would have four more after each time that its owner enters.
+    const failures = async () => {
+      const { rows } = await db.pool.query<{ code_failures: number }>(
+        'SELECT code_failures FROM accounts WHERE id = $1',
+        [id],
+      );
+      return rows[0]?.code_failures;
+    };
     await db.pool.query('UPDATE accounts SET code_locked_until = now() WHERE id = $1', [id]);
     await login(username, appCode(secret)).expect(200);
-    const { rows } = await db.pool.query('SELECT code_failures FROM accounts WHERE id = $1', [id]);
-    expect(rows).toEqual([{ code_failures: 0 }]);
+    expect(await failures()).toBe(9);
     const failed = (await auditOf(username)).filter((row) => row.action === 'auth.login_failed');
     expect(failed).toHaveLength(10);
     expect(failed[0]?.details).toEqual({ reason: 'code-wrong' });
+    await login(username, wrong).expect(401);
+    const once = await login(username, appCode(secret, 1)).expect(429);
+    expect(Number(once.headers['retry-after'])).toBeGreaterThan(29 * 60);
+
+    // Whoever tried them knew the password, so with another one the account begins anew.
+    await withTransaction(db.pool, (client) =>
+      writePassword(client, id, { passwordHash: TEST_PASSWORD_HASH, temporary: false }),
+    );
+    expect(await failures()).toBe(0);
+    await login(username, appCode(secret, 1)).expect(200);
+  });
+
+  it('forgets the few mistakes of whoever goes on signing in', async () => {
+    const { id, username, session } = await somebody();
+    const { secret } = await turnOn(session, -1);
+    await login(username, appCode(secret, 500)).expect(401);
+    await login(username, appCode(secret)).expect(200);
+    const { rows } = await db.pool.query('SELECT code_failures FROM accounts WHERE id = $1', [id]);
+    expect(rows).toEqual([{ code_failures: 0 }]);
   });
 
   it('takes as many codes from whoever sends them all at once', async () => {

@@ -77,6 +77,8 @@ export interface SessionStore {
   listOf(accountId: string, current: Buffer): Promise<OwnSession[]>;
   /** Whether the one with this hash is of the account and good now. */
   isOpen(accountId: string, idHash: Buffer): Promise<boolean>;
+  /** Which of these are good now, whatever the process that ended the others. */
+  openAmong(idHashes: readonly Buffer[]): Promise<Buffer[]>;
   /**
    * Ends the one with this id, or all but `except`. The hashes of those that ended, whose live
    * streams end too.
@@ -125,6 +127,11 @@ interface ListedRow {
   last_seen_at: Date;
   expires_at: Date;
 }
+
+/** Whether the session `s` of the account `a` is good now; `$2` is `idleMs`. */
+const IS_OPEN = `s.expires_at > now()
+  AND s.last_seen_at > now() - $2::double precision * interval '1 millisecond'
+  AND s.password_version = a.password_version AND a.disabled_at IS NULL`;
 
 /** The columns of `accounts a` that a session carries. */
 const ACCOUNT = `a.id, a.username, a.name, a.role, a.origin,
@@ -215,11 +222,7 @@ export function createSessionStore({
            SELECT s.id_hash, s.last_seen_at, ${ACCOUNT}, s.created_at, s.expires_at
              FROM sessions s
              JOIN accounts a ON a.tenant_id = s.tenant_id AND a.id = s.account_id
-            WHERE s.id_hash = $1
-              AND s.expires_at > now()
-              AND s.last_seen_at > now() - $2::double precision * interval '1 millisecond'
-              AND s.password_version = a.password_version
-              AND a.disabled_at IS NULL
+            WHERE s.id_hash = $1 AND ${IS_OPEN}
          ), touched AS (
            UPDATE sessions s SET last_seen_at = now()
              FROM live
@@ -270,6 +273,16 @@ export function createSessionStore({
         [DEFAULT_TENANT_ID, accountId, hash, idleMs],
       );
       return rowCount === 1;
+    },
+
+    async openAmong(idHashes) {
+      const { rows } = await pool.query<{ id_hash: Buffer }>(
+        `SELECT s.id_hash FROM sessions s
+           JOIN accounts a ON a.tenant_id = s.tenant_id AND a.id = s.account_id
+          WHERE s.id_hash = ANY($1::bytea[]) AND ${IS_OPEN}`,
+        [idHashes, idleMs],
+      );
+      return rows.map((row) => row.id_hash);
     },
 
     async end(client, accountId, which) {

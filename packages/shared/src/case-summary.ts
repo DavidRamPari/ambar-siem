@@ -43,6 +43,11 @@ export const caseSummaryDraftSchema = z.object({
   facts: z.string().min(1),
   /** How many names have a label. */
   labels: z.int().nonnegative(),
+  /**
+   * The words that somebody wrote which are in it, and how many of them are a label now. Whoever
+   * tries passwords tries `admin` and `mail`, so a name of the case can also be a word.
+   */
+  written: z.object({ words: z.int().nonnegative(), labels: z.int().nonnegative() }),
   /** Of the instructions and the facts: by it, what is sent is what somebody saw. */
   sha256: sha256Schema,
 });

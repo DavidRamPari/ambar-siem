@@ -626,6 +626,7 @@
       "notices_stuck": "Notifications do not go out",
       "archive_stuck": "The archive does not work",
       "copies_failing": "No good copy",
+      "secret_before": "An old secret is still there",
       "empty": "Nothing has arrived yet"
     },
     "problems": {
@@ -712,6 +713,13 @@
         "good": "The last good one is from {{time}}. If this machine breaks, what arrived since then goes with it.",
         "noGood": "There is no good one. If this machine breaks, everything goes with it.",
         "action": "How the copies work"
+      },
+      "secret_before": {
+        "title_one": "A secret of before is still in the configuration",
+        "title_other": "{{count}} secrets of before are still in the configuration",
+        "text_one": "{{names}} has done its work: what it sealed is sealed with the new one. While it is there, what somebody seals with the old one is taken for good at each start. Take it out of the configuration.",
+        "text_other": "{{names}} have done their work: what they sealed is sealed with the new ones. While they are there, what somebody seals with the old ones is taken for good at each start. Take them out of the configuration.",
+        "action": "How a secret is changed"
       }
     },
     "figures": {
@@ -1534,6 +1542,8 @@
       "sent": "This is all that is sent",
       "labels_one": "{{count}} name has a label in its place. It is put back in what comes back.",
       "labels_other": "{{count}} names have a label in their place. They are put back in what comes back.",
+      "inWritten_one": "In what people wrote, {{count}} word of {{words}} is a label. A name such as admin or mail is also a word: if too much is hidden, the summary will be worse.",
+      "inWritten_other": "In what people wrote, {{count}} of {{words}} words are labels. A name such as admin or mail is also a word: if too much is hidden, the summary will be worse.",
       "instructions": "What the AI is told to do",
       "send": "Send it and ask",
       "waiting": "Writing, a minute at most…",
@@ -1621,6 +1631,8 @@
       "whyHint": "It is optional, and stays in the case.",
       "cancel": "Cancel",
       "unnamed": "not in the alerts of this case",
+      "ours_one": "{{count}} person of your team signs in to Ámbar from this address, the last time {{time}}. If you block it, they may be left out.",
+      "ours_other": "{{count}} people of your team sign in to Ámbar from this address, the last time {{time}}. If you block it, they may be left out.",
       "byHand": "Do it by hand, or ask for it again.",
       "again": "It is tried again for a couple of minutes.",
       "new": {

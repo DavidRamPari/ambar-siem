@@ -110,7 +110,8 @@ export async function writeConfigurationAccount(
      ON CONFLICT (tenant_id) WHERE origin = 'configuration' DO UPDATE
        SET username = EXCLUDED.username,
            configuration_mark = EXCLUDED.configuration_mark,
-           password_version = accounts.password_version + 1
+           password_version = accounts.password_version + 1,
+           code_failures = 0, code_locked_until = NULL
      WHERE accounts.username <> EXCLUDED.username
         OR accounts.configuration_mark <> EXCLUDED.configuration_mark`,
     [DEFAULT_TENANT_ID, uuidv7(), username, mark],
@@ -361,8 +362,9 @@ export async function updateAccount(
 }
 
 /**
- * Another password: its sessions are over. A temporary one is for the first sign-in; the
- * account of the configuration takes none, because its own is in the configuration.
+ * Another password: its sessions are over, and so are the wrong codes, since whoever tried them
+ * knew the one of before. A temporary one is for the first sign-in; the account of the
+ * configuration takes none, because its own is in the configuration.
  */
 export async function writePassword(
   client: Queryable,
@@ -375,6 +377,7 @@ export async function writePassword(
   const { rows } = await client.query<AccountRow>(
     `UPDATE accounts
         SET password_hash = $3, password_version = password_version + 1,
+            code_failures = 0, code_locked_until = NULL,
             temporary_until = CASE WHEN $4::boolean
               THEN now() + $5::double precision * interval '1 millisecond' END
       WHERE tenant_id = $1 AND id = $2
@@ -465,10 +468,17 @@ export async function takeRecoveryCode(db: Queryable, id: string, hash: Buffer):
   return rowCount === 1;
 }
 
-/** Spends the code of `step`. False when that one, or a later one, was used already. */
+/**
+ * Spends the code of `step`. False when that one, or a later one, was used already.
+ *
+ * A right one gives back its own try, and takes one wrong try off the count (S56-01). If it
+ * forgave all of them, whoever knows the password would have four more after each time that the
+ * owner enters, and nobody would see it.
+ */
 export async function takeStep(db: Queryable, id: string, step: number): Promise<boolean> {
   const { rowCount } = await db.query(
-    `UPDATE accounts SET second_factor_step = $3, code_failures = 0, code_locked_until = NULL
+    `UPDATE accounts SET second_factor_step = $3, code_failures = greatest(code_failures - 2, 0),
+            code_locked_until = NULL
       WHERE tenant_id = $1 AND id = $2 AND second_factor_step < $3`,
     [DEFAULT_TENANT_ID, id, step],
   );
@@ -507,6 +517,15 @@ export async function spendCodeTry(
     [DEFAULT_TENANT_ID, id],
   );
   return Math.max(0, rows[0]?.ms ?? 0);
+}
+
+/** What each person is called, those whose account is disabled too. */
+export async function namesOfPeople(db: Queryable): Promise<string[]> {
+  const { rows } = await db.query<{ name: string }>(
+    `SELECT DISTINCT name FROM accounts WHERE tenant_id = $1 AND name <> '' ORDER BY name`,
+    [DEFAULT_TENANT_ID],
+  );
+  return rows.map(({ name }) => name);
 }
 
 export async function recordSignIn(db: Queryable, id: string): Promise<void> {

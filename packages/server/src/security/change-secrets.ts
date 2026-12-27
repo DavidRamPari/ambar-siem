@@ -82,7 +82,20 @@ async function change(
   });
   const said = { ...done, remove: `${name}_PREVIOUS` };
   if (done.unreadable > 0) log.warn(said, 'some secrets cannot be opened with the one before');
-  else log.info(said, 'everything is sealed with the new secret; the one before is not needed');
+  else if (done.sealed + done.links > 0) {
+    log.info(said, 'everything is sealed with the new secret; the one before is not needed');
+  } else {
+    // What anybody seals with it is taken for good at each start (S56-03).
+    log.warn(said, 'the secret of before is still in the configuration, and nothing needs it');
+  }
+}
+
+/** The settings that have a secret of before. */
+export function secretsBeforeOf({ previous }: Pick<Config, 'previous'>): string[] {
+  return [
+    ...(previous.sessionSecret === null ? [] : ['SESSION_SECRET_PREVIOUS']),
+    ...(previous.connectorKey === null ? [] : ['CONNECTOR_SECRET_KEY_PREVIOUS']),
+  ];
 }
 
 /**

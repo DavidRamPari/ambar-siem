@@ -144,3 +144,34 @@ export async function listAudit(pool: Pool, filter: AuditFilter): Promise<Page<A
     nextCursor: rows.length > filter.limit && last ? encodeAuditCursor(last.seq) : null,
   };
 }
+
+export interface SignInsFrom {
+  /** Accounts, and when the last of them came in. */
+  people: number;
+  lastAt: string;
+}
+
+/**
+ * Who signed in from some addresses since then, so that nobody blocks the way in of their own
+ * team without knowing it (S56-07). An address that nobody came from is not there.
+ */
+export async function signInsFrom(
+  db: Queryable,
+  addresses: readonly string[],
+  since: Date,
+): Promise<Map<string, SignInsFrom>> {
+  if (addresses.length === 0) return new Map();
+  const { rows } = await db.query<{ address: string; people: number; last_at: Date }>(
+    `SELECT asked.address, count(DISTINCT actor)::int AS people, max(at) AS last_at
+       FROM audit_log JOIN unnest($2::text[]) AS asked(address) ON ip = asked.address::inet
+      WHERE tenant_id = $1 AND action = 'auth.login' AND at >= $3
+      GROUP BY asked.address`,
+    [DEFAULT_TENANT_ID, addresses, since],
+  );
+  return new Map(
+    rows.map(({ address, people, last_at }) => [
+      address,
+      { people, lastAt: last_at.toISOString() },
+    ]),
+  );
+}

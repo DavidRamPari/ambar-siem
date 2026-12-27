@@ -17,8 +17,10 @@ import {
 } from '@centinela/shared';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { recordAudit } from '../../src/auth/audit.js';
 import type { Fetch } from '../../src/connectors/http.js';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
+import { withTransaction } from '../../src/db/sql.js';
 import { signatureOf } from '../../src/notify/webhook.js';
 import type { AlertRuleInfo } from '../../src/pipeline/types.js';
 import { createTestApp } from '../helpers/app.js';
@@ -491,6 +493,39 @@ describe('actions', () => {
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     const body = actionBodySchema.parse(JSON.parse(sent[0]?.body ?? ''));
     expect(body.data.target).toEqual({ kind: 'address', name: ATTACKER });
+  });
+
+  it('say when the address is one that people of the team sign in from', async () => {
+    const signedIn = (actor: string, ip: string, daysAgo: number) =>
+      withTransaction(db.pool, async (client) => {
+        await recordAudit(client, { actor, action: 'auth.login', origin: { ip, key: null } });
+        // Only for the test: a row of the audit log is never changed.
+        await client.query(
+          `UPDATE audit_log SET at = now() - make_interval(days => $1)
+            WHERE seq = (SELECT max(seq) FROM audit_log)`,
+          [daysAgo],
+        );
+      });
+    await signedIn('ana', '198.51.100.7', 2);
+    await signedIn('ana', '198.51.100.7', 1);
+    await signedIn('luis', '198.51.100.7', 29);
+    await signedIn('eva', '198.51.100.7', 31);
+    await signedIn('eva', '198.51.100.8', 31);
+    const { action } = await add({ approvers: 'other' });
+    const { action: isolate } = await add({ name: 'Isolate', target: 'host' });
+    const id = await open([await alert()]);
+    for (const target of ['198.51.100.7', '198.51.100.8', ATTACKER]) {
+      await ask(id, action, { target }).expect(200);
+    }
+    await ask(id, isolate, { target: 'bastion-01' }).expect(200);
+    const said = new Map(
+      (await read(id)).runs.map(({ target, signedIn: from }) => [target.name, from]),
+    );
+    expect(said.get('198.51.100.7')?.people).toBe(2);
+    const since = Date.now() - Date.parse(said.get('198.51.100.7')?.lastAt ?? '');
+    expect(Math.round(since / (24 * HOUR))).toBe(1);
+    // Nobody in a month, somebody who attacks, and what is not an address.
+    expect([...said.values()].filter((from) => from === null)).toHaveLength(3);
   });
 
   it('are of whoever works on the case, and not of whoever looks', async () => {

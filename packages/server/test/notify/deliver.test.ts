@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { webhookBodySchema, type DeliveryErrorCode } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import type { Fetch } from '../../src/connectors/http.js';
-import type { Content } from '../../src/notify/content.js';
+import { withoutNames, type Content } from '../../src/notify/content.js';
 import { deliver, type Credentials } from '../../src/notify/deliver.js';
 import { DeliveryFailure } from '../../src/notify/failure.js';
 import { post } from '../../src/notify/http.js';
@@ -201,8 +201,47 @@ describe('Telegram', () => {
     expect(JSON.parse(body)).toEqual({
       chat_id: '-100123',
       text: `2 new alerts\n\n${line}\n${line}\n\nSee the alerts: https://ambar.example.org/alerts?status=new`,
+      entities: expect.any(Array) as unknown[],
       link_preview_options: { is_disabled: true },
     });
+  });
+
+  /** What Telegram is told to take as it is, and to make no link nor mention of. */
+  const code = async (more: { host?: string | null; title?: string }, times = 1) => {
+    const [first] = content.alerts;
+    if (first === undefined) throw new Error('no alert');
+    const alerts = Array.from({ length: times }, () => ({ ...first, ...more }));
+    const said: Content = { ...content, total: times, levels: { critical: times }, alerts };
+    const { body } = await send(DESTINATIONS.telegram, undefined, { content: said });
+    const { text, entities } = JSON.parse(body) as {
+      text: string;
+      entities: { type: string; offset: number; length: number }[];
+    };
+    for (const { type, offset, length } of entities) {
+      expect(type).toBe('code');
+      expect(length).toBeGreaterThan(0);
+      expect(offset + length).toBeLessThanOrEqual(text.length);
+    }
+    return { text, names: entities.map((e) => text.slice(e.offset, e.offset + e.length)) };
+  };
+
+  it('is told that the names are names, so that it makes no link nor mention of them', async () => {
+    const host = '@support 🏰 login.evil.example';
+    expect(await code({ host })).toMatchObject({ names: [host, 'Reverse shell'] });
+    // Those that a rule is named after are written by others too.
+    const title = 'Connection to login.evil.example';
+    expect((await code({ host: null, title })).names).toEqual([title]);
+    // A name cannot end its own marks, and one that nobody sees is none.
+    const { text, names } = await code({ host: 'a\ue001evil.example\ue000b' });
+    expect(names[0]).toBe('a evil.example b');
+    expect(text).not.toMatch(/[\ue000\ue001]/);
+    expect((await code({ host: '\u200b\ue000' })).names).toEqual(['Reverse shell']);
+  });
+
+  it('is told so of what is left of them when the text is cut', async () => {
+    const { text, names } = await code({ host: 'h'.repeat(700) }, 10);
+    expect(text).toHaveLength(4096);
+    expect(names.at(-1)).toMatch(/^h+…$/);
   });
 
   it.each<[number, object | string, DeliveryErrorCode, number | undefined]>([
@@ -246,12 +285,69 @@ describe('a webhook', () => {
     expect(headers['webhook-signature']).toBe(`v1,${expected}`);
   });
 
-  it('gets the same facts when the message is short, because it reads no words', async () => {
+  it('gets the facts without a name when it refused them as they were', async () => {
     const { body } = await send(DESTINATIONS.webhook, undefined, { short: true });
-    expect(JSON.parse(body)).toMatchObject({ type: 'alerts.new', data: { total: 2 } });
+    const [first, second] = content.alerts.map(({ id, ruleId, level, at }) => {
+      return { id, ruleId, level, at };
+    });
+    // It is the same message, so whoever reads it has the same type and the same numbers.
+    expect(webhookBodySchema.parse(JSON.parse(body))).toEqual({
+      type: 'alerts.new',
+      timestamp: NOW.toISOString(),
+      data: {
+        total: 2,
+        levels: { critical: 2 },
+        alerts: [first, second],
+        namesLeftOut: true,
+        dashboardUrl: 'https://ambar.example.org',
+      },
+    });
     const { body: slack } = await send(DESTINATIONS.slack, undefined, { short: true });
     expect(JSON.parse(slack)).toMatchObject({ text: 'There is something new in Ámbar' });
     expect(slack).not.toContain('evil');
+  });
+
+  it('has no word of others in what is said without names, whatever the message is about', () => {
+    const others = 'written-by-others';
+    const at = NOW.toISOString();
+    const numbers = { total: 1, levels: {}, unseen: 1, openCases: 1, casesWithoutOwner: 1 };
+    const all: Content[] = [
+      {
+        kind: 'alerts',
+        total: 1,
+        levels: {},
+        alerts: [{ id: ID, ruleId: ID, title: others, level: 'low', host: others, at }],
+      },
+      {
+        kind: 'cases',
+        total: 1,
+        changes: [
+          {
+            id: ID,
+            number: 7,
+            title: others,
+            what: 'closed',
+            by: others,
+            to: others,
+            resolution: 'benign',
+            action: others,
+          },
+        ],
+      },
+      {
+        kind: 'summary',
+        from: at,
+        to: at,
+        ...numbers,
+        silentHosts: 1,
+        hosts: [{ name: others, points: 80 }],
+      },
+    ];
+    for (const one of all) {
+      expect(JSON.stringify(one)).toContain(others);
+      expect(JSON.stringify(withoutNames(one))).not.toContain(others);
+      expect(withoutNames(one)).toMatchObject({ kind: one.kind, total: 1 });
+    }
   });
 });
 

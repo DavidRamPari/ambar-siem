@@ -186,6 +186,13 @@ The last copy is not good, or there is none for longer than a day and a half.
 | `why` | `folder`, `moved`, `dump`, `damaged`, `trial` or `null` | Null when nobody tried to take one. |
 | `goodAt` | time or `null` | When the last good one was taken; null when there is none. |
 
+The settings with a secret that was changed, which no start needs any more.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `secret_before` |  |
+| `names` | list of text |  |
+
 ### Unread
 
 A host that sends, and most of whose lines nobody can read.

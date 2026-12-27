@@ -3,8 +3,9 @@ import { get, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { CSRF_COOKIE, SESSION_COOKIE, problemSchema, sessionInfoSchema } from '@centinela/shared';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { sessionStoreFor } from '../../src/auth/index.js';
+import { STREAM_LOOK_MS } from '../../src/auth/streams.js';
 import { HOST_COOKIES, LOCAL_COOKIES } from '../../src/security/cookies.js';
 import { createTestApp } from '../helpers/app.js';
 import {
@@ -412,6 +413,45 @@ describe('sign-in, session and sign-out', () => {
         await ended;
       },
     );
+
+    // `npm run accounts` is another process: all that it can do is write in the database.
+    it.each([
+      ['somebody took it out of the database', 'DELETE FROM sessions WHERE id_hash = $1'],
+      [
+        'nobody has used it for too long',
+        `UPDATE sessions SET last_seen_at = now() - interval '3 hours' WHERE id_hash = $1`,
+      ],
+    ])('ends within a minute when %s', async (_why, statement) => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      try {
+        const session = await signIn(server);
+        const { rows } = await db.pool.query<{ id_hash: Buffer }>(
+          'SELECT id_hash FROM sessions ORDER BY created_at DESC LIMIT 1',
+        );
+        const other = await signIn(server);
+        const [stream, otherStream] = [
+          await openStream(session.cookie),
+          await openStream(other.cookie),
+        ];
+        stream.resume();
+        otherStream.resume();
+        let otherEnded = false;
+        otherStream.once('end', () => {
+          otherEnded = true;
+        });
+        const ended = new Promise<void>((resolve) => stream.once('end', resolve));
+
+        await db.pool.query(statement, [rows[0]?.id_hash]);
+        await vi.advanceTimersByTimeAsync(STREAM_LOOK_MS);
+        await ended;
+        expect(otherEnded).toBe(false);
+        const closed = new Promise<void>((resolve) => otherStream.once('close', resolve));
+        otherStream.destroy();
+        await closed;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('builds the expected headers for a signed-in browser', () => {

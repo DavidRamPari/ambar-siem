@@ -94,6 +94,8 @@ export interface HealthOptions {
   connectors?: Pick<Connectors, 'available'> | undefined;
   records: Pick<Records, 'last'>;
   room: Pick<Room, 'spent'>;
+  /** The settings that still have the secret of before another one (docs/SECURITY.md). */
+  secretsBefore?: readonly string[];
   retention: RetentionPolicy;
   /** What an event waits on purpose for those of slower machines. */
   reorderWindowMs: number;
@@ -114,7 +116,7 @@ interface Reading {
 }
 
 export function createHealth(options: HealthOptions): Health {
-  const { pool, pipeline, retention, reserveBytes, room, log } = options;
+  const { pool, pipeline, retention, reserveBytes, room, log, secretsBefore = [] } = options;
   const now = options.now ?? (() => new Date());
   const readDisk = options.readDisk ?? diskRoom;
   const startedAt = now();
@@ -265,6 +267,9 @@ export function createHealth(options: HealthOptions): Health {
               goodAt: copy.goodAt?.toISOString() ?? null,
             },
           ]),
+      ...(secretsBefore.length > 0
+        ? [{ code: 'secret_before' as const, names: [...secretsBefore] }]
+        : []),
     ];
   }
 

@@ -7,6 +7,10 @@
  *
  * Those of a key end the same way (S41), and it has a few at once: one program that opens more
  * and more would leave everybody without live alerts.
+ *
+ * What another process ends, as `npm run accounts` does, is only in the database, and so is a
+ * session that nobody has used for too long. While there are streams the database is asked once a
+ * minute, for all of them at once, which of their owners are still there (S56-02).
  */
 import type { RequestHandler, Response } from 'express';
 import { HttpError } from '../http/problem.js';
@@ -14,6 +18,8 @@ import { HttpError } from '../http/problem.js';
 export const MAX_STREAMS_PER_KEY = 4;
 /** The longest that a timer waits, 24 days. A key can last longer, and its program asks again. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
+/** How long a stream can outlive what opened it. */
+export const STREAM_LOOK_MS = 60_000;
 
 export interface SessionStreams {
   /**
@@ -39,21 +45,69 @@ export interface StreamOwner {
   isKey: boolean;
 }
 
+/** What the streams of one session, or of one key, are of. */
+export interface StreamsOwner {
+  idHash: Buffer;
+  isKey: boolean;
+}
+
+export interface SessionStreamsOptions {
+  /** The hashes of the owners that still open something. */
+  stillOpen: (owners: readonly StreamsOwner[]) => Promise<readonly Buffer[]>;
+  lookMs?: number;
+  now?: () => number;
+}
+
 export function createSessionStreams(
   ownerOf: (res: Response) => StreamOwner,
-  now: () => number = Date.now,
+  { stillOpen, lookMs = STREAM_LOOK_MS, now = Date.now }: SessionStreamsOptions,
 ): SessionStreams {
-  const bySession = new Map<string, { accountId: string; streams: Set<Response> }>();
+  const bySession = new Map<string, StreamsOwner & { accountId: string; streams: Set<Response> }>();
   let size = 0;
+  let timer: NodeJS.Timeout | undefined;
+  let isLooking = false;
 
   function end(res: Response): void {
     if (!res.writableEnded) res.end();
   }
 
+  async function look(): Promise<void> {
+    if (isLooking) return;
+    isLooking = true;
+    const owners = [...bySession.values()];
+    try {
+      const open = new Set((await stillOpen(owners)).map((hash) => hash.toString('hex')));
+      for (const { idHash, streams } of owners) {
+        if (open.has(idHash.toString('hex'))) continue;
+        for (const res of streams) end(res);
+      }
+    } catch {
+      // Without its database the server has no alerts to send either. The next look says it.
+    } finally {
+      isLooking = false;
+    }
+  }
+
+  /** There is nothing to ask when nobody has a stream. */
+  function lookWhileOpen(): void {
+    if (size === 0) {
+      clearInterval(timer);
+      timer = undefined;
+    } else if (timer === undefined) {
+      timer = setInterval(() => void look(), lookMs);
+      timer.unref();
+    }
+  }
+
   const track: RequestHandler = (_req, res, next) => {
     const { idHash, account, expiresAt, isKey } = ownerOf(res);
     const key = idHash.toString('hex');
-    const own = bySession.get(key) ?? { accountId: account.id, streams: new Set<Response>() };
+    const own = bySession.get(key) ?? {
+      idHash,
+      isKey,
+      accountId: account.id,
+      streams: new Set<Response>(),
+    };
     const set = own.streams;
     if (isKey && set.size >= MAX_STREAMS_PER_KEY) {
       throw new HttpError(429, 'This key has too many live connections; close one first');
@@ -61,13 +115,15 @@ export function createSessionStreams(
     bySession.set(key, own);
     set.add(res);
     size += 1;
+    lookWhileOpen();
     const left = Math.min(Math.max(0, expiresAt.getTime() - now()), MAX_TIMER_MS);
-    const timer = setTimeout(() => end(res), left);
-    timer.unref();
+    const last = setTimeout(() => end(res), left);
+    last.unref();
     res.once('close', () => {
-      clearTimeout(timer);
+      clearTimeout(last);
       if (set.delete(res)) size -= 1;
       if (set.size === 0 && bySession.get(key) === own) bySession.delete(key);
+      lookWhileOpen();
     });
     next();
   };
