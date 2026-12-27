@@ -1,4 +1,9 @@
 # Rendered by the nginx image's envsubst step (API_UPSTREAM) at container start.
+
+# What the image writes of each request, without what its address has after the question mark.
+log_format without_question '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" '
+                            '$status $body_bytes_sent "-" "$http_user_agent" "$http_x_forwarded_for"';
+
 server {
     listen 8080;
     server_name _;
@@ -21,6 +26,13 @@ server {
 
     # The API sets its own security headers (helmet, strict CSP, no-store).
     location /api/ {
+        proxy_pass ${API_UPSTREAM};
+    }
+
+    # A provider sends the browser back here with a code (S40). It is good once and only for who has
+    # the secret of the client, and it has nothing to do in a log all the same (S61).
+    location = /api/auth/login/provider/return {
+        access_log /var/log/nginx/access.log without_question;
         proxy_pass ${API_UPSTREAM};
     }
 

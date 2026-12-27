@@ -28,9 +28,19 @@ describe('nginx', () => {
     }
   });
 
-  it('tells the API who asks in both, because neither has headers of its own', () => {
+  it('writes that a provider sent somebody back, and not with which code (S61)', () => {
+    const back = location('= /api/auth/login/provider/return ');
+    expect(back).toContain('access_log /var/log/nginx/access.log without_question;');
+    const [, format = ''] = /^log_format without_question ([^;]+);/m.exec(server) ?? [];
+    expect(format).toContain('$request_method $uri $server_protocol');
+    // `$request` and `$request_uri` have the question, and `$http_referer` can have one.
+    expect(format).not.toMatch(/\$request[^_]|\$request_uri|\$args|\$query_string|\$http_referer/);
+  });
+
+  it('tells the API who asks in all of them, because none has headers of its own', () => {
     expect(server).toContain('proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;');
-    for (const text of [location('/api/'), location('~ ^/api/indicators')]) {
+    for (const start of ['/api/', '= /api/auth/login/provider/return ', '~ ^/api/indicators']) {
+      const text = location(start);
       expect(text).toContain('proxy_pass ${API_UPSTREAM};');
       expect(text).not.toContain('proxy_set_header');
     }
