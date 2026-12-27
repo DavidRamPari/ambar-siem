@@ -2128,6 +2128,31 @@ The Overview says how many events there are in each hour or day of its range, an
 - **How many addresses there are is chosen by whoever attacks.** Of a day with more than 50,000, or with as many users, that list is not kept, and only its events are read as before.
 - **It can be lost.** All of it comes from `events`. The migration leaves the tables empty, and they fill in some hours.
 
+### 8.24 The lines that are no event (S59, migration 036)
+
+```sql
+CREATE TABLE unread_lines (
+  tenant_id uuid REFERENCES tenants (id),
+  stream_id uuid REFERENCES ingest_streams (id) ON DELETE CASCADE,
+  reason    text,                             -- as whoever sent them was told
+  lines     bigint CHECK (lines > 0),
+  first_at  timestamptz, last_at timestamptz, -- when they came
+  samples   jsonb,                            -- [{ "at", "text", "cut" }], the oldest first
+  PRIMARY KEY (tenant_id, stream_id, reason)
+);
+```
+
+No rule sees a line that is refused and no search finds it, and the one who is told is the shipper, which throws the answer away. So a way to have a line refused is a place to hide. Of what a machine sends by itself (a token, the collector or a connector), each stream has one row for each reason: how many lines were refused for it and, as they came, the first three and the last three, cut at 1,000 characters. Whoever uploads a file reads the reasons in the answer, and nothing of it is kept here.
+
+`pipeline/unread.ts` keeps what each call lost in memory, for fifteen seconds at most, and writes all of it with one statement, which joins it to what each row had. Who asks for the lines of a host has what is in memory written first. The ingest does not wait for the database: what this one does not take is of the next time, and when the server stops it writes what is left.
+
+- **Whoever sends chooses how many there are and what they say.** What is kept does not grow with them. A row is of a stream that exists and of one of the reasons in `packages/shared/src/refusals.ts`, and 2,000 rows wait in memory at most; past them the lines are only counted, as before.
+- **One line among many.** With the ones of both ends, whoever wants one of theirs not to be seen has to send three of the same reason before it and three after, and how many there were stays.
+- **As they came**, but for what PostgreSQL does not take: a null character is written `␀`, and half of a character is the one that UTF-8 puts in its place. A page shows them as text, with the characters that are not seen written out (S55).
+- **Thirty days** after the last line of a reason its row leaves, with the work of each hour. The count of `ingest_streams` stays.
+
+The page of a host has them, for every account, as every account can read the events. The alert of a host whose lines cannot be read, and the list of Health, open it. A page says each reason in the language of whoever reads: `refusalOf` gives the key of its words, and a test reads the answers in the code of the parsers, so a new one needs its words in both languages.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. A text with a null character, or with half of another one, is a `400` wherever it comes, since PostgreSQL keeps neither. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -2248,6 +2273,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `POST /api/audit/accept` | take note of what was found (S41): it is not said again, and the audit log has it | body `{ reason }`; `409` when there is nothing, or more than 5,000 things | `RecordCheck` |
 | `GET /api/hosts` | hosts (S14, §8.3) | — | `{ items: HostSummary[] }` (at most 1,000, by name) |
 | `PATCH /api/hosts/:name` | state a host's limit or note (S14) | body `{ silentAfterSeconds?: 60 to 31,536,000 or null, note?: ≤ 1,000 characters or null }`; `404` for a host Centinela does not know | `HostSummary` |
+| `GET /api/hosts/:name/unread` | what a host sent that nobody could read (S59, §8.24) | — ; no items for a host that Centinela does not know | `{ items: [{ source, reason, lines, firstAt, lastAt, samples: [{ at, text, cut }] }] }`, the last ones first, 50 at most |
 | `DELETE /api/hosts/:name` | take out a host that was added and never sent anything, and revoke the tokens made for it that nobody used (S54) | `404` for a host Centinela does not know, `409` for one that sent something | `204` |
 | `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl, again?: true (the tokens made for it before and never used are revoked, S54) }`; `503` with `authority` in the `path` of its errors when the file of `HTTPS_CA_FILE` cannot be read | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text }, authority: { filename, text, fingerprint } or null }` (secret shown once, inside the configuration too; `authority` is the certificate that the host needs to know this server, S43) |
 | `GET /api/entities` | who the alerts are about, with their points of risk (S28, §7.2) | `kind` (`host`, the default, `user` or `address`), `q` (part of the name, the owner or the note), `show` (`risk`, the default, or `all`: the inventory too), `offset`, `limit` (50, at most 200) | `EntityList`: `{ items: Entity[], total, atRisk: { host, user, address }, full, countries }`, those with more points first |

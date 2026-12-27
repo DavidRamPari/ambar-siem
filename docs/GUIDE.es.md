@@ -156,6 +156,8 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Un host no envía nada.** En **Hosts**, mira cuándo se supo de él por última vez. Si es nunca, **Ver los pasos** enseña otra vez cómo instalarlo, con otra clave, y el servicio de Fluent Bit de esa máquina dice en su propio log qué falla: la dirección, el certificado o el token. Si dejó de enviar, puede estar apagado, o alguien lo detuvo, y eso conviene saberlo.
 
+**Parte de lo que envía no se puede leer.** Ninguna regla mira esas líneas y ninguna búsqueda las encuentra. **Hosts** las cuenta, y el número resalta cuando hay alguna de hoy. Abre el host para ver por qué, y las primeras y las últimas tal como llegaron. Muchas veces son la salida de un programa que escribe sus errores en varias líneas, o un log cuyo formato cambió con una actualización. Una sola línea que está casi bien merece una mirada: puede que alguien quisiera que no se leyera.
+
 **Envía, y no hay alertas.** Puede que no haya pasado nada. En **ATT&CK**, mira si las reglas tienen algo que mirar de esa máquina: un Windows sin Sysmon cuenta mucho menos. Después [provoca una](#comprueba-que-funciona).
 
 **Hay demasiadas alertas.** Es lo normal la primera semana. Empieza por **Excepciones**: unas pocas reglas hacen casi todo el ruido.

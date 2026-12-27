@@ -85,13 +85,13 @@ Whether the cell is still blank is now kept as the cell grows. The two million c
 - **An alert names a hundred users, the first ones, and does not say that there were more.** Whoever tries passwords chooses the order. Of 130 names from one address, the alerts of the spray and of the brute force had the first hundred, which nobody uses. The 101st was an account that is known: the filter by user does not find those alerts for it, and they add nothing to its risk, while each of the hundred has 80 points. **Resolved** in [S55-05](S55.md): those that the inventory knows are kept first, and the alert says that there were more.
 - **A line that the shipper finds too long does not arrive.** The configuration of Fluent Bit that Ámbar gives has `skip_long_lines: on` and no `buffer_max_size`, which is 32 KB unless it is said. nginx wrote 31,683 characters for a request with one header of 7,900 quotes, and the 94,885 of CASES-R03 with three. What Fluent Bit does with them was not measured: there is none in the machine of this review. **Resolved** in [S54-13](S54.md): 256 KB.
 - **Letters that are read backwards, and characters that are not seen, are shown as their writer wants.** A user whose name is `factura`, the character U+202E and `fdp.exe` is shown as `facturaexe.pdf` in the alert, in its events and in the page of its risk, and its command line is shown in another order than it was written. The alert of the rule that looks for that character shows the name that it warns about. A host whose name is U+202E and `tsoh` is shown as `host`, and one called `ws-0142` with U+200B after it is a second `ws-0142` in the list of the risk, with its own points. How to show them is a decision about every page. **Resolved** in [S55-04](S55.md).
-- **A line that is rejected leaves no trace that an analyst sees.** The three first findings are of one kind, and there will be a fourth.
+- **A line that is rejected leaves no trace that an analyst sees.** The three first findings are of one kind, and there will be a fourth. **Resolved** in [S59](S59.md).
 
 ## What could be better
 
 In the order of how much they would help.
 
-1. A line that is rejected could leave something that an analyst sees: a count for each host and source in Health, or an alert. Each way to have a line rejected is a place to hide.
+1. A line that is rejected could leave something that an analyst sees: a count for each host and source in Health, or an alert. Each way to have a line rejected is a place to hide. **Done** in [S59](S59.md).
 2. A list that finds too much is still compared with what arrives. The page could say so, and say how many events a list would mark before it is brought.
 3. The page of the risk takes 1.2 s with 20,000 open alerts.
 4. A link of a list with a user before its host (`https://ambar.local@evil.example/x`) is kept as it is.

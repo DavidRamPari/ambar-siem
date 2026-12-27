@@ -66,6 +66,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S56 | Who is still signed in, and what leaves | S32, S34, S36, S37 | done (PR #99) |
 | S57 | What a rule says, as its author wrote it | S25, S30, S31 | done (PR #100) |
 | S58 | What stops without a word | S45, S46 | done (PR #101) |
+| S59 | The lines that nobody could read | S11, S14, S46 | done (PR #103) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1631,3 +1632,26 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S58.** Fewer capabilities for the image of PostgreSQL, the images named by their sum, and the memory in the long run.
+
+## S59 — The lines that nobody could read
+
+**Depends on.** S11, S14 and S46. The review of the cases left it for later ([decisions/cases-review.md](decisions/cases-review.md#left-open), [decisions/S59.md](decisions/S59.md)).
+
+**Owns.** `packages/server/src/pipeline/unread.ts` and `db/unread-lines.ts`, migration 036; `packages/shared/src/refusals.ts`; `features/hosts/` and `lib/refusal.ts` in `packages/web/src/`; and `docs/decisions/S59.md`.
+
+**Goal.** Somebody can see what a machine sent that no rule looked at, and why.
+
+**Build.**
+
+1. Of the lines that a machine sends and that are no event, for each log and each reason, how many there were and some of them as they came.
+2. They are on the page of the host, and the alert of a host whose lines cannot be read and the page of Health lead there.
+3. Each reason in the language of whoever reads, there and wherever a page says one.
+
+**Acceptance.**
+
+- A line that is refused is on the page of its host as it was written, and as text.
+- What is kept does not grow with how many lines somebody sends.
+- To take in a call takes as long as before.
+- No gate drops.
+
+**Not in S59.** An alert for one line alone, and the lines that never reach the server.
