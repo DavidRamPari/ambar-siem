@@ -1,8 +1,8 @@
 /**
  * Parser registry (ARCHITECTURE §2.3, §4): `linux_auth`, `nginx_access`, `apache_access`,
- * `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald`
- * and `m365_audit`. Sources without a parser are rejected by the orchestrator with
- * `unknown source`.
+ * `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`,
+ * `mikrotik`, `sysmon_linux`, `journald` and `m365_audit`. Sources without a parser are rejected
+ * by the orchestrator with `unknown source`.
  */
 import type { SourceType } from '@centinela/shared';
 import type { Parser, ParserInput, ParserRegistry } from '../pipeline/types.js';
@@ -15,7 +15,13 @@ import { mikrotikParser } from './mikrotik/index.js';
 import { sysmonLinuxParser } from './sysmon-linux/index.js';
 import { syslogParser } from './syslog/index.js';
 import { sysmonParser, windowsEventParser } from './windows/index.js';
-import { apacheAccessParser, nginxAccessParser } from './web-access.js';
+import {
+  apacheAccessParser,
+  caddyAccessParser,
+  MAX_JSON_LINE_LENGTH,
+  nginxAccessParser,
+  traefikAccessParser,
+} from './web/index.js';
 
 export { fortigateLogsources } from './fortigate/index.js';
 export { journaldLogsources } from './journald.js';
@@ -24,16 +30,25 @@ export { m365Logsources } from './m365/index.js';
 export { mikrotikLogsources } from './mikrotik/index.js';
 export { sysmonLinuxLogsources } from './sysmon-linux/index.js';
 export { syslogLogsources } from './syslog/index.js';
+export { webLogsources } from './web/index.js';
 export { windowsLogsources } from './windows/index.js';
 export { MAX_LINE_LENGTH } from './common.js';
+
+/** The sources whose lines are JSON, and longer than a line of text may be. */
+const LONGER: Readonly<Partial<Record<SourceType, number>>> = {
+  journald: MAX_JOURNAL_ENTRY_LENGTH,
+  caddy_access: MAX_JSON_LINE_LENGTH,
+  traefik_access: MAX_JSON_LINE_LENGTH,
+};
 
 /**
  * The longest line of a source a file reader should hand to its parser. A journal entry
  * holds its message inside JSON and may be longer than the message read from it: cut at
- * the length of a line it would no longer be JSON (S15-R01).
+ * the length of a line it would no longer be JSON (S15-R01). A request of Caddy or of Traefik
+ * has its headers in it (S68).
  */
 export function maxLineLength(source: SourceType): number {
-  return source === 'journald' ? MAX_JOURNAL_ENTRY_LENGTH : MAX_LINE_LENGTH;
+  return LONGER[source] ?? MAX_LINE_LENGTH;
 }
 
 export function createParserRegistry(): ParserRegistry {
@@ -41,6 +56,8 @@ export function createParserRegistry(): ParserRegistry {
     linuxAuthParser,
     nginxAccessParser,
     apacheAccessParser,
+    caddyAccessParser,
+    traefikAccessParser,
     sysmonParser,
     windowsEventParser,
     syslogParser,

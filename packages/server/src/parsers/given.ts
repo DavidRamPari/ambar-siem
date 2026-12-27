@@ -3,7 +3,12 @@
  * connect for it to arrive. A rule for any other logsource can never match here, so this decides
  * which rules of SigmaHQ are taken (S31) and what a rule without logs is waiting for (S29).
  */
-import { THREAT_INDICATOR_CATEGORY, type Feed, type LogSource } from '@centinela/shared';
+import {
+  THREAT_INDICATOR_CATEGORY,
+  WEB_LOG_SOURCES,
+  type Feed,
+  type LogSource,
+} from '@centinela/shared';
 import type { FortigateKind } from './fortigate/index.js';
 import { classify, DEFENDER_THREAT_IDS } from './windows/classify.js';
 import { DEFENDER_CHANNEL, knownServices, SECURITY_CHANNEL } from './windows/channels.js';
@@ -12,6 +17,7 @@ import {
   m365Logsources,
   mikrotikLogsources,
   sysmonLinuxLogsources,
+  webLogsources,
 } from './index.js';
 import { SECURITY_EVENT_IDS, SYSMON_EVENT_IDS } from './windows/index.js';
 
@@ -119,8 +125,7 @@ let given: readonly Given[] | undefined;
 function all(): readonly Given[] {
   if (given === undefined) {
     const events: LogSource[][] = [
-      [{ category: 'webserver' }, { service: 'nginx' }],
-      [{ category: 'webserver' }, { service: 'apache' }],
+      ...WEB_LOG_SOURCES.map(webLogsources),
       ...linux(),
       ...windows(),
       ...FORTIGATE_LOGS.map(fortigateLogsources),

@@ -546,8 +546,8 @@ describe('what the documents say of them', () => {
   });
 
   it.each([
-    ['README.md', 'of', { 10: 'ten', 11: 'eleven', 12: 'twelve' }, 'kinds of log'],
-    ['README.es.md', 'de', { 10: 'diez', 11: 'once', 12: 'doce' }, 'tipos de log'],
+    ['README.md', 'of', { 12: 'twelve', 13: 'thirteen', 14: 'fourteen' }, 'kinds of log'],
+    ['README.es.md', 'de', { 12: 'doce', 13: 'trece', 14: 'catorce' }, 'tipos de log'],
   ])('%s has what the reports count, and how many logs are read', (path, of, words, kinds) => {
     const text = read(path);
     for (const report of ['docs/content-pack-report.md', 'content/centinela-report.md']) {

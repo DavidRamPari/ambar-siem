@@ -1,0 +1,1 @@
+[27/Dec/2026:04:44:22 -0500] 301 - GET http vieja.example "/" [Client 127.0.0.1] [Length 178] [Gzip -] "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" "-"

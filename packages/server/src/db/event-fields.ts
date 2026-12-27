@@ -135,6 +135,8 @@ const VERSION_1: Rules = {
   linux_auth: [...EVERY, ['source.address', 'same', '@srcIp']],
   nginx_access: WEB,
   apache_access: WEB,
+  caddy_access: EVERY,
+  traefik_access: EVERY,
   sysmon: WINDOWS,
   windows_event: WINDOWS,
   sysmon_linux: LINUX,
