@@ -65,7 +65,7 @@ describe('decodeBody', () => {
       if (reasons.has(expected)) {
         expect(decoded, input).toEqual({
           lines: [''],
-          rejections: [{ line: 1, reason: expected }],
+          rejections: [{ line: 1, reason: expected, text: value }],
         });
       } else {
         expect(decoded, input).toEqual({ lines: [expected], rejections: [] });

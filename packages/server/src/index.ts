@@ -11,6 +11,7 @@ import { createPgAlertSink } from './db/alert-sink.js';
 import { createEntityDirectory } from './db/entity-directory.js';
 import { createEventDays } from './db/event-days.js';
 import { createPool } from './db/pool.js';
+import { noteUnread } from './db/unread-lines.js';
 import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
 import { createFailureLog } from './failure-log.js';
@@ -23,6 +24,7 @@ import { createLogger } from './logger.js';
 import { MONITOR_GRACE_MS, createMonitorRunner } from './monitors/index.js';
 import { BACKGROUND_WORK_FAILED, createPipeline } from './pipeline/index.js';
 import { createRuleCatalog } from './pipeline/rule-catalog.js';
+import { createUnreadLines } from './pipeline/unread.js';
 import { createNotifier } from './notify/index.js';
 import { createSseHub } from './realtime/hub.js';
 import { createRecords } from './records/index.js';
@@ -88,9 +90,12 @@ const indicators = createIndicators({
   pool,
   onError: (err) => logger.error({ err }, BACKGROUND_WORK_FAILED.indicators),
 });
+// The lines that are no event (ARCHITECTURE §8.24): some of them, for somebody to look at.
+const unread = createUnreadLines({ write: (notes) => noteUnread(pool, notes), log: logger });
 const pipeline = createPipeline({
   pool,
   directory,
+  unread,
   indicators,
   detector,
   rules,
@@ -205,6 +210,7 @@ const app = createApp({
   hub,
   connectors,
   countries,
+  unread,
   indicators: {
     changed: () => indicatorRunner.changed(),
     known: (values) => indicators.known(values),
@@ -266,6 +272,7 @@ notifier.start();
 rounds.begin('actions');
 responder.start();
 health.start();
+unread.start();
 
 // The days `events` is divided into (ARCHITECTURE §8.5): made before they begin and removed
 // past the retention, never in the first ten minutes.
@@ -322,6 +329,7 @@ const shutdown = createShutdown({
     await retention.stop();
     await archive.stop();
     pipeline.stop();
+    await unread.stop();
     if (await pipeline.checkpoint()) logger.info('detector state saved');
   },
 });

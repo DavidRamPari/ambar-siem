@@ -8,6 +8,7 @@ import { loadConfig, type Config } from '../../src/config.js';
 import { createConnectors } from '../../src/connectors/index.js';
 import type { Countries } from '../../src/context/countries.js';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
+import { noteUnread } from '../../src/db/unread-lines.js';
 import type { Fetch } from '../../src/connectors/http.js';
 import type { SearchLimits } from '../../src/db/search-reader.js';
 import type { AppDeps } from '../../src/deps.js';
@@ -21,6 +22,7 @@ import { createIndicatorRunner, createIndicators } from '../../src/indicators/in
 import { createLogger } from '../../src/logger.js';
 import { DeliveryFailure } from '../../src/notify/failure.js';
 import { createNotifier, type NotifierOptions } from '../../src/notify/index.js';
+import { createUnreadLines } from '../../src/pipeline/unread.js';
 import { createPipeline, type PipelineOptions } from '../../src/pipeline/index.js';
 import { createRuleCatalog } from '../../src/pipeline/rule-catalog.js';
 import { repoRoot } from '../../src/paths.js';
@@ -107,8 +109,13 @@ export function createTestApp(options: TestAppOptions) {
   const hub = createSseHub(options.hub);
   const logger = createLogger(config, options.logStream);
   const indicators = createIndicators({ pool: options.pool });
+  const unread = createUnreadLines({
+    write: (notes) => noteUnread(options.pool, notes),
+    log: logger,
+  });
   const pipeline = createPipeline({
     pool: options.pool,
+    unread,
     detector,
     rules,
     publisher: hub,
@@ -179,6 +186,7 @@ export function createTestApp(options: TestAppOptions) {
       ...options.responder,
     }),
     pipeline,
+    unread,
     rules,
     hunts: createHunts({
       pool: options.pool,

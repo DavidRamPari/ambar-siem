@@ -19,6 +19,7 @@ import type { Connectors } from '../connectors/index.js';
 import { isDatabaseAway } from '../db/away.js';
 import { dayName, readEventDays, type RetentionPolicy } from '../db/event-days.js';
 import { hostStates, type HostState } from '../db/hosts.js';
+import { forgetUnread } from '../db/unread-lines.js';
 import { createFailureLog } from '../failure-log.js';
 import type { Logger } from '../logger.js';
 import { failingDestinations } from '../notify/store.js';
@@ -219,6 +220,7 @@ export function createHealth(options: HealthOptions): Health {
     await insertSample(pool, sample);
     if (samples % FORGET_EVERY === 0) {
       await forgetSamples(pool, at);
+      await forgetUnread(pool, at);
     }
     samples += 1;
     rounds?.done('samples');

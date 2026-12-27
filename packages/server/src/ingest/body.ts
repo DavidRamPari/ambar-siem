@@ -24,7 +24,7 @@ export const NO_MESSAGE_REASON = 'no message in object';
 export interface DecodedBody {
   /** One entry per input line; rejected NDJSON lines are blank so line numbers stay put. */
   lines: string[];
-  rejections: Array<{ line: number; reason: string }>;
+  rejections: Array<{ line: number; reason: string; text: string }>;
 }
 
 export function splitLines(body: string): string[] {
@@ -70,7 +70,7 @@ export function decodeBody(body: string, format: BodyFormat, input: ParserInput)
     if (text.trim() === '') return '';
     const decoded = decodeNdjsonLine(text, input);
     if (!decoded.ok) {
-      rejections.push({ line: index + 1, reason: decoded.reason });
+      rejections.push({ line: index + 1, reason: decoded.reason, text });
       return '';
     }
     return decoded.text;
@@ -81,11 +81,13 @@ export function decodeBody(body: string, format: BodyFormat, input: ParserInput)
 /** Add rejections found before the pipeline to its summary (samples stay in line order). */
 export function mergeRejections(
   summary: IngestSummary,
-  extra: DecodedBody['rejections'],
+  extra: ReadonlyArray<{ line: number; reason: string }>,
   maxSamples: number,
 ): IngestSummary {
   if (extra.length === 0) return summary;
-  const rejections = [...summary.rejections, ...extra]
+  // Whoever sent them has the lines, and is told which ones they are.
+  const lost = extra.map(({ line, reason }) => ({ line, reason }));
+  const rejections = [...summary.rejections, ...lost]
     .sort((a, b) => a.line - b.line)
     .slice(0, maxSamples);
   return { ...summary, rejected: summary.rejected + extra.length, rejections };

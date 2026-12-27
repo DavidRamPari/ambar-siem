@@ -3,6 +3,8 @@
  *
  * - `GET /api/hosts`: every host Centinela knows, added by an analyst or seen sending,
  *   with its sources, last signal, lag, events of the last 24 hours and status.
+ * - `GET /api/hosts/:name/unread`: what it sent that nobody could read, with some of the lines
+ *   (S59, §8.24).
  * - `PATCH /api/hosts/:name` `{ silentAfterSeconds?, note? }`: state how long the host may
  *   stay quiet (null: it comes and goes and is never silent) or a note.
  * - `POST /api/hosts` `{ name, system, sources, channels?, serverUrl }`: add a host. It
@@ -24,6 +26,7 @@ import {
   type HostCreated,
   type HostList,
   type HostSummary,
+  type UnreadLines,
 } from '@centinela/shared';
 import { Router } from 'express';
 import type { PoolClient } from 'pg';
@@ -33,6 +36,7 @@ import { MAX_ACTIVE_TOKENS, createToken, revokeUnused } from '../auth/ingest-tok
 import { allow } from '../auth/roles.js';
 import { declareHost, forgetHost, getHost, listHosts, updateHost } from '../db/hosts.js';
 import { withTransaction } from '../db/sql.js';
+import { unreadOf } from '../db/unread-lines.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
@@ -79,7 +83,12 @@ function checkedServerUrl(text: string): ServerTarget {
   }
 }
 
-export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: AppDeps): Router {
+export function createHostsRouter({
+  pool,
+  config: { httpsCaFile },
+  logger,
+  unread,
+}: AppDeps): Router {
   const router = Router();
 
   /** The authority that a host needs to send to `target`, or null when it knows it already. */
@@ -97,6 +106,14 @@ export function createHostsRouter({ pool, config: { httpsCaFile }, logger }: App
 
   router.get('/hosts', allow('viewer'), async (_req, res) => {
     const response: HostList = { items: await listHosts(pool, new Date()) };
+    res.json(response);
+  });
+
+  router.get('/hosts/:name/unread', allow('viewer'), async (req, res) => {
+    const { name } = validate(hostNameParamsSchema, req.params, 'path');
+    // With what came a moment ago, which waits some seconds to be written.
+    await unread?.flush();
+    const response: UnreadLines = { items: await unreadOf(pool, name) };
     res.json(response);
   });
 

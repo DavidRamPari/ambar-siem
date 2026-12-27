@@ -116,6 +116,7 @@ describe('migrations', () => {
       'sessions',
       'spent_challenges',
       'tenants',
+      'unread_lines',
     ]);
   });
 

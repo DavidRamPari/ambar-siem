@@ -23,6 +23,7 @@ function manyHosts(count: number): HostSummary[] {
     lagSeconds: 1,
     eventsLast24h: 10,
     linesRejected: 0,
+    lastRejectedAt: null,
     silentAfterSeconds: 86_400,
     note: i === 7 ? 'The one at the Front Desk' : null,
     declared: true,
