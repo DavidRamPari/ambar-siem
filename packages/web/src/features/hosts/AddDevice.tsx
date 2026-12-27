@@ -103,7 +103,7 @@ export function AddDeviceForm({
       )}
       {create.isError && refusal === undefined ? <ErrorState error={create.error} /> : null}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onCancel}>{t('hosts.cancel')}</Button>
           <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
             {flight.busy ? t('hosts.device.adding') : t('hosts.device.submit')}

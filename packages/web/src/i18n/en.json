@@ -940,6 +940,8 @@
     "linux_auth": "Linux auth.log",
     "nginx_access": "nginx access log",
     "apache_access": "Apache access log",
+    "caddy_access": "Caddy access log",
+    "traefik_access": "Traefik access log",
     "sysmon": "Windows Sysmon",
     "windows_event": "Windows event log",
     "syslog": "Syslog",
@@ -976,7 +978,7 @@
     },
     "web_access": {
       "name": "Web access log",
-      "what": "The requests that nginx or Apache receives."
+      "what": "The requests that nginx, Apache, Caddy or Traefik receives."
     },
     "fortigate": {
       "name": "FortiGate firewall",
@@ -2945,6 +2947,8 @@
     "syslogEnvelope": "The collector did not send it as Ámbar expects",
     "syslogPriority": "Its syslog priority is not valid",
     "accessLog": "It is not a line of an access log",
+    "caddy": "It is not a line of the access log of Caddy",
+    "traefik": "It is not a line of the access log of Traefik",
     "journalNoMessage": "It is not an entry of the journal: it has no message",
     "journalField": "It is not an entry of the journal: a field is of another type",
     "journalLeftOut": "journalctl left its message out, because it is over 4,096 bytes: export with --all",
@@ -3046,6 +3050,14 @@
       "sources": "What to collect",
       "sourcesHint": "Choose one of the two, the systemd journal or auth.log. Nearly any Linux of today has the journal, and it brings the same, with the events of Sysmon for Linux where it is installed. auth.log is for a machine without systemd. With both, every sign-in would be stored and counted twice.",
       "sourcesInvalid": "Choose at least one.",
+      "places": {
+        "title": "Where each web log is",
+        "hint": "A whole path in each line. A * stands for part of a name, so these take the log of every site. When the server runs in a container, its log has to stay in a folder of the machine, and the path is the one of the machine.",
+        "proxyManager": "Nginx Proxy Manager is nginx too: its logs are in its folder data/logs, such as /opt/npm/data/logs/*_access.log",
+        "caddy": "Caddy does not write this log until you ask for it. This goes in the Caddyfile, inside each site, and needs Fluent Bit 4.2 or newer:",
+        "traefik": "Traefik does not write this log until you ask for it, and never deletes what is old: add it to logrotate. This goes in its static configuration, and needs Fluent Bit 4.2 or newer:",
+        "invalid": "Check the paths: each one begins with / and may have letters, digits and . _ - @ + ~ = : * ?"
+      },
       "channels": "Windows logs",
       "channelNames": {
         "security": "Security log",
@@ -3099,7 +3111,13 @@
       "auditScripts": "Of PowerShell it asks for whole scripts, and not only for the ones that look suspicious to it.",
       "auditDomain": "If the machine is in a domain, ask for it in a group policy: the ones of the domain erase what is asked for here.",
       "copyCommands": "Copy the commands",
-      "arrived": "The events of {{host}} are arriving."
+      "arrived": "The events of {{host}} are arriving.",
+      "partly": "Events of {{host}} are arriving, and none yet of: {{logs}}. Maybe nobody has visited its sites yet, or that log is in another place."
+    },
+    "awaited": {
+      "missing": "Missing: {{logs}}",
+      "title": "Nothing has come yet of: {{logs}}",
+      "text": "It was chosen when this host was added, and not one line of it has ever come. Most often that log is in another place, or the server does not write it until it is asked to. The path is in path, in {{file}}. Change it there and start Fluent Bit again:"
     },
     "eventsInDay": "{{value}} in 24 h",
     "find": "Find a host",

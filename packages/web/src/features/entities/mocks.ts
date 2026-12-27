@@ -9,6 +9,7 @@ import {
   RISK_AGES,
   RISK_IMPORTANCE,
   RISK_POINTS,
+  WEB_LOG_SOURCES,
   entitiesQuerySchema,
   entityParamsSchema,
   entityPatchBodySchema,
@@ -126,7 +127,7 @@ function reasonsOf(alerts: readonly Alert[], now: number): RiskReason[] {
 
 /** An account that did something, which is more than somebody who tried its name. */
 const gotIn = ({ outcome, source }: NormalizedEvent): boolean =>
-  outcome === 'success' && source !== 'nginx_access';
+  outcome === 'success' && !(WEB_LOG_SOURCES as readonly string[]).includes(source);
 
 /** When something of it arrived, or an account got in. */
 function seenIn(

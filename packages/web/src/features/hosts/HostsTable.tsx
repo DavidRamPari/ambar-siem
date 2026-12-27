@@ -8,6 +8,7 @@
  * network: both render as text.
  */
 import {
+  FLUENT_BIT_FILE,
   MAX_HOST_NOTE_LENGTH,
   type HostStatus,
   type HostSummary,
@@ -19,6 +20,7 @@ import { usePhone } from '../../lib/media';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
+import { CodeBlock } from '../../components/ui/CodeBlock';
 import { DataTable, TableSkeleton, type Column } from '../../components/ui/DataTable';
 import { None } from '../../components/ui/None';
 import { DescriptionList } from '../../components/ui/DescriptionList';
@@ -112,7 +114,10 @@ export function HostsTable({
     host.sources.length === 0 ? (
       <span className="text-muted">{t('hosts.noSources')}</span>
     ) : (
-      host.sources.map((source) => t(`sources.${source}`)).join(', ')
+      <>
+        {host.sources.map((source) => t(`sources.${source}`)).join(', ')}
+        <Missing host={host} />
+      </>
     );
   const lastSignal = (host: HostSummary) =>
     host.lastSeenAt ? (
@@ -320,6 +325,45 @@ export function HostsTable({
   );
 }
 
+/** The logs that were chosen for a host that sends, and of which nothing has ever come (S68). */
+const missingOf = (host: HostSummary) =>
+  host.status === 'ok' || host.status === 'silent' ? host.awaited : [];
+
+function Missing({ host }: { host: HostSummary }) {
+  const { t } = useTranslation();
+  const missing = missingOf(host);
+  return missing.length === 0 ? null : (
+    <span className="block font-bold text-warn">
+      {t('hosts.awaited.missing', {
+        logs: missing.map((source) => t(`sources.${source}`)).join(', '),
+      })}
+    </span>
+  );
+}
+
+/** What there is to do about them, in the panel of the host. */
+function Awaited({ host }: { host: HostSummary }) {
+  const { t } = useTranslation();
+  const missing = missingOf(host);
+  if (missing.length === 0) return null;
+  const title = t('hosts.awaited.title', {
+    logs: missing.map((source) => t(`sources.${source}`)).join(', '),
+  });
+  return (
+    <section
+      aria-label={title}
+      className="mb-5 flex flex-col gap-2 border-b border-line pb-5 text-small"
+    >
+      <p className="font-bold text-fg">{title}</p>
+      <p className="text-muted">{t('hosts.awaited.text', { file: FLUENT_BIT_FILE.linux })}</p>
+      <CodeBlock
+        text={`sudoedit ${FLUENT_BIT_FILE.linux}\nsudo systemctl restart fluent-bit`}
+        className="bg-code! text-caption!"
+      />
+    </section>
+  );
+}
+
 /** What the lag and the rejected lines count, in one paragraph. */
 function ColumnHints() {
   const { t } = useTranslation();
@@ -362,6 +406,7 @@ function HostCard({ host, lastSignal }: { host: HostSummary; lastSignal: ReactNo
           {host.sources.length === 0
             ? t('hosts.noSources')
             : host.sources.map((source) => t(`sources.${source}`)).join(', ')}
+          <Missing host={host} />
         </span>
         <span className="shrink-0 text-fg">
           {t('hosts.eventsInDay', { value: format.number(host.eventsLast24h) })}
@@ -472,6 +517,7 @@ function HostDrawer({
         {back ? <p className="text-small text-warn">{t('hosts.retire.back')}</p> : null}
         <ColumnHints />
       </div>
+      <Awaited host={host} />
       {host.linesRejected > 0 ? <UnreadLines host={host.name} /> : null}
       {device ? (
         <DeviceSection
@@ -587,7 +633,7 @@ function HostForm({
       {update.isError ? <ErrorState error={update.error} /> : null}
       {children}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onDone}>{t('hosts.cancel')}</Button>
           <Button type="submit" variant="primary" loading={flight.busy}>
             {flight.busy ? t('hosts.saving') : t('hosts.save')}

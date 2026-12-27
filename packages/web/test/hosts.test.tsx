@@ -347,6 +347,9 @@ describe('hosts page', () => {
     await user.tab();
     expect(within(group).getByRole('checkbox', { name: 'Apache access log' })).toHaveFocus();
     await user.tab();
+    await user.tab();
+    expect(within(group).getByRole('checkbox', { name: 'Traefik access log' })).toHaveFocus();
+    await user.tab();
     expect(name).toHaveFocus();
     // So the command read when the name is typed is already the journal's: where the
     // machine has a full name, `hostname -s` would print one every journal entry is

@@ -1,5 +1,13 @@
 /** Helpers of the hosts page's forms, apart from the components (S14). */
-import { SAME_EVENTS_SOURCES, type ShipperSystem, type SourceType } from '@centinela/shared';
+import {
+  SAME_EVENTS_SOURCES,
+  WEB_LOG_PATHS,
+  WEB_LOG_SOURCES,
+  splitPaths,
+  type ShipperSystem,
+  type SourceType,
+  type WebLogSource,
+} from '@centinela/shared';
 
 /**
  * What prints a machine's name as its logs carry it. A host's token sends for that exact
@@ -38,6 +46,23 @@ export function withSource(
     a === source ? [b] : b === source ? [a] : [],
   );
   return [...sources.filter((item) => item !== source && !same.includes(item)), source];
+}
+
+/**
+ * Where the web logs that were chosen are, for the ones that are not where they usually are (S68):
+ * what the server does not need to be told, it is not.
+ */
+export function pathsOf(
+  sources: readonly SourceType[],
+  places: Partial<Record<WebLogSource, string>>,
+): Partial<Record<WebLogSource, string[]>> | undefined {
+  const said = WEB_LOG_SOURCES.flatMap((source) => {
+    const place = places[source];
+    if (place === undefined || !sources.includes(source)) return [];
+    const paths = splitPaths(place);
+    return paths.join() === WEB_LOG_PATHS[source].join() ? [] : [[source, paths] as const];
+  });
+  return said.length === 0 ? undefined : Object.fromEntries(said);
 }
 
 /** Limits offered in the drawer, in seconds; `none` is a host that comes and goes. */

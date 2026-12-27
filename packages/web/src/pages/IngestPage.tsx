@@ -28,6 +28,8 @@ const DEFAULT_HOST: Readonly<Record<SourceType, string>> = {
   linux_auth: 'bastion-01',
   nginx_access: 'web-01',
   apache_access: 'intranet-01',
+  caddy_access: 'web-01',
+  traefik_access: 'web-01',
   sysmon: 'ws-0142',
   windows_event: 'ws-0142',
   syslog: 'db-01',

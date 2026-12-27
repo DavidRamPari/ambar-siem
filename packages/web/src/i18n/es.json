@@ -940,6 +940,8 @@
     "linux_auth": "auth.log de Linux",
     "nginx_access": "Log de acceso de nginx",
     "apache_access": "Log de acceso de Apache",
+    "caddy_access": "Log de acceso de Caddy",
+    "traefik_access": "Log de acceso de Traefik",
     "sysmon": "Sysmon de Windows",
     "windows_event": "Registro de eventos de Windows",
     "syslog": "Syslog",
@@ -976,7 +978,7 @@
     },
     "web_access": {
       "name": "Log de acceso web",
-      "what": "Las peticiones que reciben nginx o Apache."
+      "what": "Las peticiones que reciben nginx, Apache, Caddy o Traefik."
     },
     "fortigate": {
       "name": "Firewall FortiGate",
@@ -2945,6 +2947,8 @@
     "syslogEnvelope": "El recolector no la envió como Ámbar la espera",
     "syslogPriority": "Su prioridad de syslog no es válida",
     "accessLog": "No es una línea de un log de acceso",
+    "caddy": "No es una línea del log de acceso de Caddy",
+    "traefik": "No es una línea del log de acceso de Traefik",
     "journalNoMessage": "No es una entrada del diario: no trae un mensaje",
     "journalField": "No es una entrada del diario: un campo es de otro tipo",
     "journalLeftOut": "journalctl dejó fuera su mensaje porque pasa de 4096 bytes: exporta con --all",
@@ -3046,6 +3050,14 @@
       "sources": "Qué recolectar",
       "sourcesHint": "Elige uno de los dos, el diario de systemd o auth.log. El diario está en casi cualquier Linux de hoy y trae lo mismo, más los eventos de Sysmon para Linux donde está instalado. auth.log es para una máquina sin systemd. Con ambos, cada inicio de sesión quedaría guardado y contado dos veces.",
       "sourcesInvalid": "Elige al menos uno.",
+      "places": {
+        "title": "Dónde está cada log de la web",
+        "hint": "Una ruta completa en cada línea. Un * vale por una parte del nombre, así que estas toman el log de cada sitio. Si el servidor corre en un contenedor, su log tiene que quedar en una carpeta de la máquina, y la ruta es la de la máquina.",
+        "proxyManager": "Nginx Proxy Manager también es nginx: sus logs están en su carpeta data/logs, como /opt/npm/data/logs/*_access.log",
+        "caddy": "Caddy no escribe este log hasta que se lo pides. Va en el Caddyfile, dentro de cada sitio, y necesita Fluent Bit 4.2 o más nuevo:",
+        "traefik": "Traefik no escribe este log hasta que se lo pides, y no borra lo viejo: agrégalo a logrotate. Va en su configuración estática, y necesita Fluent Bit 4.2 o más nuevo:",
+        "invalid": "Revisa las rutas: cada una empieza con / y puede tener letras, dígitos y . _ - @ + ~ = : * ?"
+      },
       "channels": "Logs de Windows",
       "channelNames": {
         "security": "Registro de seguridad",
@@ -3099,7 +3111,13 @@
       "auditScripts": "De PowerShell pide los scripts enteros, y no solo los que le parecen sospechosos.",
       "auditDomain": "Si el equipo es de un dominio, pídelo en una directiva de grupo: las del dominio borran lo que se pide aquí.",
       "copyCommands": "Copiar los comandos",
-      "arrived": "Ya llegan los eventos de {{host}}."
+      "arrived": "Ya llegan los eventos de {{host}}.",
+      "partly": "Ya llegan eventos de {{host}}, y todavía ninguno de: {{logs}}. Puede que nadie haya entrado todavía a sus sitios, o que ese log esté en otro lugar."
+    },
+    "awaited": {
+      "missing": "Falta: {{logs}}",
+      "title": "Todavía no llega nada de: {{logs}}",
+      "text": "Se eligió al agregar este host y nunca ha llegado una línea. Lo más común es que ese log esté en otro lugar, o que el servidor no lo escriba hasta que se lo pidan. La ruta está en path, en {{file}}. Cámbiala ahí y reinicia Fluent Bit:"
     },
     "eventsInDay": "{{value}} en 24 h",
     "find": "Buscar un host",
