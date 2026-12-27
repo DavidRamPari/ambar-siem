@@ -381,7 +381,7 @@ Who wrote a rule, and which of the texts that it has had is the one it has now.
 | `generated.at` | text |  |
 | `generated.review` | text | `unreviewed` until a person checks the content. |
 | `generated.notice` | text |  |
-| `ruleChanged` | day or `null` | The day the rule was changed, when that was after the playbook was written. |
+| `ruleChanged` | day or `null` | The day the rule was changed, when nobody has read the playbook with it since. |
 
 ### RuleCheck
 
