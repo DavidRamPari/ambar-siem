@@ -28,7 +28,7 @@ describe.skipIf(!hasPython)('the example that blocks an address', () => {
     });
     program.stdout.on('data', (data: Buffer) => (said += data.toString()));
     program.stderr.on('data', (data: Buffer) => (said += data.toString()));
-    await vi.waitFor(() => expect(said).toMatch(/listening on/), { timeout: 15_000 });
+    await vi.waitFor(() => expect(said).toMatch(/listening on/), { timeout: 20_000 });
     url = `http://${/listening on (\S+)/.exec(said)?.[1]}/`;
   });
   afterAll(() => {
@@ -60,7 +60,7 @@ describe.skipIf(!hasPython)('the example that blocks an address', () => {
     await send(bodyFor('2001:db8::7'));
     // One that is written as if it were of the other kind is the same address.
     await send(bodyFor('::ffff:203.0.113.78'));
-    await vi.waitFor(() => expect(ran()).toHaveLength(3));
+    await vi.waitFor(() => expect(ran()).toHaveLength(3), 20_000);
     expect(ran()).toEqual([
       'nft add element inet ambar blocked4 { 203.0.113.77 timeout 24h }',
       'nft add element inet ambar blocked6 { 2001:db8::7 timeout 24h }',

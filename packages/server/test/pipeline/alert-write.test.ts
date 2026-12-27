@@ -99,7 +99,7 @@ describe('a failed alert write on the demo data, delivered live', () => {
       small: true,
     });
     reference = await referenceRun(sample);
-  }, 120_000);
+  });
 
   async function deliverWith(fails: (call: number) => unknown) {
     const random = seeded(7);
@@ -128,7 +128,7 @@ describe('a failed alert write on the demo data, delivered live', () => {
     expect(stored).toBe(sample.lines.length);
     expect(run.pipeline.stats().heldAlerts).toBe(0);
     expect(alerts).toEqual(reference);
-  }, 120_000);
+  });
 
   it('fails for several requests in a row: the alerts are written once it recovers', async () => {
     const { alerts, failures, stored, calls } = await deliverWith((call) =>
@@ -141,7 +141,7 @@ describe('a failed alert write on the demo data, delivered live', () => {
     expect(calls).toBeGreaterThan(40);
     expect(stored).toBe(sample.lines.length);
     expect(alerts).toEqual(reference);
-  }, 120_000);
+  });
 });
 
 describe('the pipeline around a failed write', () => {

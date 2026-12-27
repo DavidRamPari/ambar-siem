@@ -418,7 +418,7 @@ describe('checking a rule', () => {
       return runs === meta.supported && said ? [] : [meta.path];
     });
     expect(differ).toEqual([]);
-  }, 60_000);
+  });
 });
 
 describe('the logs of a rule', () => {

@@ -118,7 +118,7 @@ describe('drafts', () => {
       );
     });
     expect(wrong).toEqual([]);
-  }, 60_000);
+  });
 
   it('says whose rule it was, as the licence of SigmaHQ asks', () => {
     const record = ruleSet.rules.find(
@@ -185,5 +185,5 @@ describe('drafts', () => {
     }
     expect(tried).toBeGreaterThan(200);
     expect(wrong).toEqual([]);
-  }, 60_000);
+  });
 });

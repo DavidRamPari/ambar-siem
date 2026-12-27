@@ -138,7 +138,7 @@ describe('golden: SigmaHQ regression samples through parse → detect (sysmon pa
   beforeAll(async () => {
     nested = await runThroughPipeline(samples, (object) => object);
     flat = await runThroughPipeline(samples, flatten);
-  }, 120_000);
+  });
 
   it('reads every sample file and parses every event', () => {
     expect(new Set(samples.map((s) => s.path)).size).toBe(267);

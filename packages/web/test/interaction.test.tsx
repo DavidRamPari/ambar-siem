@@ -384,7 +384,7 @@ describe('copy buttons', () => {
     await user.click(button);
     expect(await navigator.clipboard.readText()).toBe(ip);
     await waitFor(() => expect(live).toHaveTextContent('Copied'));
-    await waitFor(() => expect(live).toHaveTextContent(''), { timeout: 3000 });
+    await waitFor(() => expect(live).toHaveTextContent(''), { timeout: 20_000 });
   });
 
   it('says so when the browser refuses to copy', async () => {

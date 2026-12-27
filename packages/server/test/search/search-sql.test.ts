@@ -214,7 +214,7 @@ describe('a search in SQL and in memory', () => {
       'SELECT count(*)::int AS n FROM events GROUP BY fields_version',
     );
     expect(rows.map(({ n }) => n > 100)).toEqual([true, true, true]);
-  }, 60_000);
+  });
   afterAll(() => db.cleanup());
 
   async function inDatabase(search: Search) {

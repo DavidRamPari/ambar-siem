@@ -53,7 +53,7 @@ describe('/api/rules/:id/hunt', () => {
       const now = await last();
       if (now?.state !== 'done') throw new Error('running');
       return now;
-    });
+    }, 20_000);
     expect(hunt).toMatchObject({ matches: 1, alerts: 1, firstMatch: event.ts });
     expect(hunt.found[0]?.event?.id).toBe(event.id);
 

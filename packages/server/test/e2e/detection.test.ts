@@ -82,7 +82,7 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
       })),
     );
     results = await checkScenarios(db.pool, sample.groundTruth.scenarios, rules.list());
-  }, 120_000);
+  });
   afterAll(() => db.cleanup());
 
   it('stores every generated line as an event', async () => {

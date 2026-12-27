@@ -186,7 +186,7 @@ describe('Fluent Bit end to end', () => {
     });
     expect(nested.length).toBeGreaterThan(3);
     expect(fromFluentBit).toEqual(nested);
-  }, 60_000);
+  });
 
   it('raises the rules of the System, PowerShell and Defender logs', async () => {
     const sample = (path: string) =>
@@ -254,7 +254,7 @@ describe('Fluent Bit end to end', () => {
       'Windows Defender Threat Detected ×1',
       'Windows Screen Capture with CopyFromScreen ×1',
     ]);
-  }, 60_000);
+  });
 
   it('raises the same alerts from Fluent Bit tail records as from plain auth log lines', async () => {
     const auth = file('bastion-01/auth.log');
@@ -282,5 +282,5 @@ describe('Fluent Bit end to end', () => {
     });
     expect(plain.length).toBeGreaterThan(2);
     expect(fromFluentBit).toEqual(plain);
-  }, 60_000);
+  });
 });

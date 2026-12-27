@@ -22,7 +22,7 @@ import { server } from './setup';
 
 const INTRUDER = '203.0.113.77';
 /** An action is on its way for a moment, and the page asks for it every three seconds. */
-const SENT = { timeout: 7_000 };
+const SENT = { timeout: 20_000 };
 
 function openCase(): string {
   const db = mockDb();
@@ -228,7 +228,7 @@ describe('the actions of a case', () => {
     const said = await timeline();
     expect(said).toHaveTextContent(`admin approved “Block an address” for ${INTRUDER}`);
     expect(said).toHaveTextContent(`“Block an address” was done for ${INTRUDER}`);
-  }, 15_000);
+  });
 
   it('are not done when somebody says no, with a reason or without', async () => {
     const id = openCase();

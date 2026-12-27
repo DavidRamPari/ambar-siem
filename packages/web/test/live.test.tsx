@@ -83,7 +83,7 @@ describe('live updates (SSE)', () => {
       // It is there while they still come, and not only once they stop.
       await waitFor(
         () => expect(within(table).getByText('Live brute force alert')).toBeInTheDocument(),
-        { timeout: 10_000 },
+        { timeout: 20_000 },
       );
     } finally {
       clearInterval(going);

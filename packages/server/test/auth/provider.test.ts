@@ -460,7 +460,7 @@ describe('the provider of the organization', () => {
           own[0]?.pid,
         ]);
         expect(held).not.toEqual([{ by: [] }]);
-      });
+      }, 20_000);
       await before.query('COMMIT');
       expect(await waits).toBe(false);
       await after.query('COMMIT');

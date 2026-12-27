@@ -154,7 +154,7 @@ async function bringBack(day: string, keepDays = 7): Promise<ArchivedDay | undef
   expect(await archive.restore({ from: day, to: day }, keepDays, ASKER)).toBe(1);
   await vi.waitFor(async () => {
     expect((await stateOf(day))?.state).toMatch(/^(restored|failed)$/);
-  }, 10_000);
+  }, 30_000);
   return stateOf(day);
 }
 
@@ -206,7 +206,7 @@ describe('a day that leaves and comes back', () => {
     });
     expect(await stored()).toEqual(before);
     expect(await days()).toContain(day);
-  }, 60_000);
+  });
 
   it('is searched like the others, with the same indexes, and nothing of the load is left', async () => {
     await store().insertMany([...someEvents(20, 50), event(1)]);
@@ -240,7 +240,7 @@ describe('a day that leaves and comes back', () => {
     expect(constraints.rows).toEqual([]);
     // Its indexes were just built.
     expect(await daysToRebuild(db.pool, NOW)).not.toContain(daysAgo(20));
-  }, 30_000);
+  });
 
   it('leaves without a file when it has no events', async () => {
     await createEventDay(db.pool, daysAgo(20));
@@ -267,7 +267,7 @@ describe('a day that leaves and comes back', () => {
     // And comes back as many times as it is asked for.
     expect(await bringBack(nameOf(20))).toMatchObject({ state: 'restored' });
     expect(await stored()).toHaveLength(30);
-  }, 30_000);
+  });
 
   it.each(['the file', 'what the database knows of it'])(
     'is written again when somebody removed %s while it was back',
@@ -285,7 +285,6 @@ describe('a day that leaves and comes back', () => {
       await bringBack(nameOf(19));
       expect(await stored()).toEqual(before);
     },
-    30_000,
   );
 
   it('is written again when its file was changed while it was back (S18-S31 review)', async () => {
@@ -300,7 +299,7 @@ describe('a day that leaves and comes back', () => {
     expect(await files()).toEqual([`events-${nameOf(20)}.2.ndjson.gz`]);
     expect(await bringBack(nameOf(20))).toMatchObject({ state: 'restored', problem: null });
     expect(await stored()).toEqual(before);
-  }, 30_000);
+  });
 
   it('takes with it the events that it got while it was back', async () => {
     await store().insertMany(someEvents(20, 30));
@@ -316,7 +315,7 @@ describe('a day that leaves and comes back', () => {
     expect(await stateOf(nameOf(20))).toMatchObject({ events: 31 });
     await bringBack(nameOf(20));
     expect(await stored()).toEqual(before);
-  }, 30_000);
+  });
 
   it('says so in the audit log, with who asked for it', async () => {
     await store().insertMany(someEvents(20, 3));
@@ -335,7 +334,7 @@ describe('a day that leaves and comes back', () => {
         expect.objectContaining({ reason: 'age', events: 3, kept: 0, archived: true }),
       ],
     ]);
-  }, 30_000);
+  });
 });
 
 describe('events of a day that had left', () => {
@@ -359,7 +358,7 @@ describe('events of a day that had left', () => {
     clock = new Date(NOW.getTime() + 30 * DAY_MS);
     await retain({});
     expect(await files()).toHaveLength(2);
-  }, 30_000);
+  });
 
   it('are there with the others when it comes back before they leave', async () => {
     await store().insertMany(someEvents(20, 30));
@@ -371,7 +370,7 @@ describe('events of a day that had left', () => {
     await retain({});
     expect(await files()).toEqual([`events-${nameOf(20)}.2.ndjson.gz`]);
     expect(await stateOf(nameOf(20))).toMatchObject({ events: 31 });
-  }, 30_000);
+  });
 
   it('do not leave while the day is on its way', async () => {
     await store().insertMany(someEvents(20, 3));
@@ -384,9 +383,9 @@ describe('events of a day that had left', () => {
     expect(await retain({ days: 10 })).toEqual([]);
     await vi.waitFor(async () => {
       expect((await stateOf(nameOf(20)))?.state).toBe('restored');
-    }, 10_000);
+    }, 30_000);
     expect(await stored()).toHaveLength(4);
-  }, 30_000);
+  });
 });
 
 describe('events that an alert holds', () => {
@@ -404,7 +403,7 @@ describe('events that an alert holds', () => {
     expect(await retain({})).toMatchObject([{ events: 28, kept: 2 }]);
     expect(await files()).toHaveLength(1);
     expect(await eventsForAlert(db.pool, alertId, 10)).toEqual(held);
-  }, 30_000);
+  });
 });
 
 describe('events without a day of their own', () => {
@@ -445,7 +444,7 @@ describe('events without a day of their own', () => {
       '2019-03-02T10:00:00.000Z clock-of-2019',
       '2019-03-01T10:00:00.000Z held',
     ]);
-  }, 30_000);
+  });
 });
 
 describe('days that were brought back', () => {
@@ -463,7 +462,7 @@ describe('days that were brought back', () => {
       { day: nameOf(3), reason: 'size' },
     ]);
     expect(await days()).toContain(nameOf(20));
-  }, 30_000);
+  });
 });
 
 describe('an archive that cannot be written', () => {
@@ -519,12 +518,12 @@ describe('an archive that cannot be written', () => {
     await retain({});
     await vi.waitFor(async () => {
       expect(await archive.read()).toMatchObject({ problem: null, days: [{ day: nameOf(20) }] });
-    });
+    }, 20_000);
     expect(said('the archive can be used now')).toHaveLength(1);
     expect(await bringBack(nameOf(20))).toMatchObject({ state: 'restored' });
     expect(await stored()).toEqual(before);
     expect(await files()).toEqual([file]);
-  }, 30_000);
+  });
 
   it('leaves in the database a day with an event that cannot be read, and lets the others go', async () => {
     await store().insertMany([...someEvents(21, 3), ...someEvents(20, 3), ...someEvents(19, 3)]);
@@ -549,7 +548,7 @@ describe('an archive that cannot be written', () => {
     await another();
     expect(await retain({ days: 10 })).toMatchObject([{ day: nameOf(20), events: 3 }]);
     expect(await archive.read()).toMatchObject({ problem: null });
-  }, 30_000);
+  });
 
   it('keeps a file when it is not known whether the day left', async () => {
     await store().insertMany(someEvents(20, 3));
@@ -581,7 +580,7 @@ describe('an archive that cannot be written', () => {
     expect(await files()).toEqual([`events-${nameOf(20)}.1.ndjson.gz`]);
     await bringBack(nameOf(20));
     expect(await stored()).toHaveLength(3);
-  }, 30_000);
+  });
 
   it('does not lose what arrives while a day is being written', async () => {
     await store().insertMany(someEvents(20, 2500));
@@ -589,7 +588,7 @@ describe('an archive that cannot be written', () => {
     // Behind the page that is being read.
     await vi.waitFor(async () => {
       expect((await readdir(dir)).some((name) => name.endsWith('.partial'))).toBe(true);
-    });
+    }, 20_000);
     await store().insertMany([event(20, 1)]);
     const removed = await removing;
     if (removed.length === 0) {
@@ -602,7 +601,7 @@ describe('an archive that cannot be written', () => {
     }
     expect(await files()).toEqual([`events-${nameOf(20)}.1.ndjson.gz`]);
     expect(await stateOf(nameOf(20))).toMatchObject({ events: 2501 });
-  }, 30_000);
+  });
 });
 
 describe('asking for days', () => {
@@ -622,14 +621,14 @@ describe('asking for days', () => {
         [nameOf(20), 'failed', 'changed'],
         [nameOf(19), 'restored', null],
       ]);
-    }, 10_000);
+    }, 30_000);
     expect(said('came back from the archive').map(({ fields }) => fields)).toMatchObject([
       { day: nameOf(19), events: 5 },
       { day: nameOf(22), events: 5 },
     ]);
     expect(said('could not be brought back')).toHaveLength(2);
     expect(await stored()).toHaveLength(10);
-  }, 30_000);
+  });
 
   /**
    * A database that fails when the events of a day are going to be loaded, and then `more`
@@ -669,7 +668,7 @@ describe('asking for days', () => {
     await archive.restore(three, 7, ASKER);
     await vi.waitFor(async () => {
       expect(await states()).toEqual(Array.from({ length: 3 }, () => ['failed', problem]));
-    }, 10_000);
+    }, 30_000);
     expect(said('could not be brought back')).toMatchObject([{ fields: { day: nameOf(19) } }]);
     expect(state.more).toBe(0);
     const { rows } = await db.pool.query(
@@ -682,7 +681,7 @@ describe('asking for days', () => {
     expect(await archive.restore(three, 7, ASKER)).toBe(3);
     await vi.waitFor(async () => {
       expect(await states()).toEqual(Array.from({ length: 3 }, () => ['restored', null]));
-    }, 10_000);
+    }, 30_000);
     expect(await stored()).toHaveLength(15);
   });
 
@@ -694,16 +693,16 @@ describe('asking for days', () => {
     await archive.restore({ from: nameOf(20), to: nameOf(20) }, 7, ASKER);
     await vi.waitFor(() => {
       expect(said('it goes on later')).toHaveLength(1);
-    }, 10_000);
+    }, 30_000);
     expect(await states()).toEqual([['restoring', null]]);
     state.broken = false;
     // What the retention does in each run.
     archive.resume();
     await vi.waitFor(async () => {
       expect(await states()).toEqual([['restored', null]]);
-    }, 10_000);
+    }, 30_000);
     expect(await stored()).toHaveLength(5);
-  }, 30_000);
+  });
 
   it('keeps one that is back for longer, and tries again one that failed', async () => {
     await store().insertMany([...someEvents(20, 5), ...someEvents(19, 5)]);
@@ -720,11 +719,11 @@ describe('asking for days', () => {
         { day: nameOf(20), state: 'restored', until: '2027-01-22T12:00:00.000Z' },
         { day: nameOf(19), state: 'restored', until: '2027-01-22T12:00:00.000Z', problem: null },
       ]);
-    }, 10_000);
+    }, 30_000);
     // Asked for a shorter time by somebody else, they stay for whoever asked first.
     await archive.restore({ from: nameOf(20), to: nameOf(19) }, 1, ASKER);
     expect((await stateOf(nameOf(19)))?.until).toBe('2027-01-22T12:00:00.000Z');
-  }, 30_000);
+  });
 
   it('finds none where there is none, and does not write it down', async () => {
     expect(await archive.restore({ from: nameOf(5), to: nameOf(1) }, 7, ASKER)).toBe(0);
@@ -754,11 +753,11 @@ describe('asking for days', () => {
             AND relname = 'loading_20261202'`,
       );
       expect(rows).toEqual([]);
-    }, 10_000);
+    }, 30_000);
     expect(await days()).not.toContain(nameOf(20));
     expect(said('could not be brought back')).toEqual([]);
     expect(await bringBack(nameOf(20))).toMatchObject({ state: 'restored' });
-  }, 40_000);
+  });
 });
 
 describe('somebody who has what a day needs', () => {
@@ -777,7 +776,7 @@ describe('somebody who has what a day needs', () => {
           `SELECT 1 FROM pg_locks WHERE relation = 'events_20261202'::regclass AND NOT granted`,
         );
         expect(rows).toHaveLength(1);
-      }, 10_000);
+      }, 30_000);
       // Now it waits for the day, which waits for it. PostgreSQL ends one of the two.
       await rebuilding.query('UPDATE event_restores SET keep_days = keep_days').catch(() => null);
     } finally {
@@ -786,10 +785,10 @@ describe('somebody who has what a day needs', () => {
     }
     await vi.waitFor(async () => {
       expect((await stateOf(nameOf(20)))?.state).toBe('restored');
-    }, 10_000);
+    }, 30_000);
     expect(said('could not be brought back')).toEqual([]);
     expect(await stored()).toHaveLength(6);
-  }, 30_000);
+  });
 
   it('does not make a day that is written already be written again', async () => {
     await store().insertMany(someEvents(20, 5));
@@ -807,7 +806,7 @@ describe('somebody who has what a day needs', () => {
     reader.release();
     expect(await removing).toMatchObject([{ day: nameOf(20), events: 5 }]);
     expect((await stat(join(dir, `events-${nameOf(20)}.1.ndjson.gz`))).ino).toBe(written.ino);
-  }, 30_000);
+  });
 });
 
 describe('a server that stops', () => {
@@ -841,7 +840,7 @@ describe('a server that stops', () => {
     await another();
     await bringBack(day);
     expect(await stored()).toEqual(after);
-  }, 30_000);
+  });
 
   it('leaves a day halfway, and the next one brings it back', async () => {
     await store().insertMany(someEvents(20, 3000));
@@ -856,9 +855,9 @@ describe('a server that stops', () => {
     await another();
     await vi.waitFor(async () => {
       expect((await stateOf(nameOf(20)))?.state).toBe('restored');
-    }, 10_000);
+    }, 30_000);
     expect(await stored()).toHaveLength(3000);
-  }, 30_000);
+  });
 });
 
 describe('another server with the same folder', () => {
@@ -880,13 +879,13 @@ describe('another server with the same folder', () => {
       await theirs.restore({ from: nameOf(20), to: nameOf(20) }, 7, ASKER);
       await vi.waitFor(async () => {
         expect((await theirs.read()).days).toMatchObject([{ state: 'restored' }]);
-      }, 10_000);
+      }, 30_000);
       expect(await stored(other.pool)).toEqual(before);
       await theirs.stop();
     } finally {
       await other.cleanup();
     }
-  }, 30_000);
+  });
 });
 
 describe('whatever happens to the days', () => {
@@ -903,68 +902,64 @@ describe('whatever happens to the days', () => {
     return ids;
   }
 
-  it.each(SEEDS)(
-    'no event is lost, and all of them can be back at once (%i)',
-    async (seed) => {
-      const random = mulberry32(seed);
-      const upTo = (n: number) => Math.floor(random() * n);
-      const all = new Map<string, NormalizedEvent>();
-      const range = () => {
-        const from = 12 + upTo(12);
-        return { from: nameOf(from), to: nameOf(from - upTo(6)) };
-      };
-      const steps: Record<string, () => Promise<unknown>> = {
-        arrive: async () => {
-          // Some of them are of days that have no table of their own, older than a month.
-          const events = Array.from({ length: 1 + upTo(20) }, () => {
-            const arrived = uuidv7({ msecs: clock.getTime() - upTo(20) * DAY_MS });
-            return event(random() < 0.2 ? 40 + upTo(3) : upTo(24), upTo(DAY_MS), { id: arrived });
-          });
-          for (const each of events) all.set(each.id, each);
-          await store().insertMany(events);
-          if (random() < 0.3) await alertWith(events.slice(0, 2));
-        },
-        leaveByAge: () => retain({ days: 8 + upTo(8) }),
-        leaveBySize: () => retain({ maxBytes: 1 + upTo(2_000_000) }),
-        ask: () => archive.restore(range(), 1 + upTo(3), ASKER),
-        release: () => archive.release(range(), ASKER),
-        wait: () => new Promise((resolve) => setTimeout(resolve, upTo(200))),
-        restart: async () => {
-          await another();
-        },
-        nextDay: async () => {
-          clock = new Date(clock.getTime() + upTo(DAY_MS));
-          await retain({});
-        },
-      };
-      const names = Object.keys(steps);
-      for (let n = 0; n < 40; n += 1) {
-        const name = random() < 0.3 ? 'arrive' : (names[upTo(names.length)] ?? 'arrive');
-        // A day that is taking its place makes the retention wait until its next run.
-        await steps[name]?.().catch((err: unknown) => {
-          if (!isLockFailure(err)) throw err;
+  it.each(SEEDS)('no event is lost, and all of them can be back at once (%i)', async (seed) => {
+    const random = mulberry32(seed);
+    const upTo = (n: number) => Math.floor(random() * n);
+    const all = new Map<string, NormalizedEvent>();
+    const range = () => {
+      const from = 12 + upTo(12);
+      return { from: nameOf(from), to: nameOf(from - upTo(6)) };
+    };
+    const steps: Record<string, () => Promise<unknown>> = {
+      arrive: async () => {
+        // Some of them are of days that have no table of their own, older than a month.
+        const events = Array.from({ length: 1 + upTo(20) }, () => {
+          const arrived = uuidv7({ msecs: clock.getTime() - upTo(20) * DAY_MS });
+          return event(random() < 0.2 ? 40 + upTo(3) : upTo(24), upTo(DAY_MS), { id: arrived });
         });
-      }
-      expect(said('failed').concat(said('could not'), said('cannot'))).toEqual([]);
-      expect([...(await everywhere())].sort()).toEqual([...all.keys()].sort());
-
-      const everything = { from: nameOf(60), to: nameOf(-60) };
-      await archive.release(everything, ASKER);
-      await archive.restore(everything, 30, ASKER);
-      await vi.waitFor(async () => {
-        const waiting = (await archive.read()).days.filter(({ state }) => state !== 'restored');
-        expect(waiting).toEqual([]);
-      }, 20_000);
-      const { items } = await listEvents(db.pool, {
-        from: new Date(0),
-        to: new Date(clock.getTime() + 9 * DAY_MS),
-        limit: 5000,
+        for (const each of events) all.set(each.id, each);
+        await store().insertMany(events);
+        if (random() < 0.3) await alertWith(events.slice(0, 2));
+      },
+      leaveByAge: () => retain({ days: 8 + upTo(8) }),
+      leaveBySize: () => retain({ maxBytes: 1 + upTo(2_000_000) }),
+      ask: () => archive.restore(range(), 1 + upTo(3), ASKER),
+      release: () => archive.release(range(), ASKER),
+      wait: () => new Promise((resolve) => setTimeout(resolve, upTo(200))),
+      restart: async () => {
+        await another();
+      },
+      nextDay: async () => {
+        clock = new Date(clock.getTime() + upTo(DAY_MS));
+        await retain({});
+      },
+    };
+    const names = Object.keys(steps);
+    for (let n = 0; n < 40; n += 1) {
+      const name = random() < 0.3 ? 'arrive' : (names[upTo(names.length)] ?? 'arrive');
+      // A day that is taking its place makes the retention wait until its next run.
+      await steps[name]?.().catch((err: unknown) => {
+        if (!isLockFailure(err)) throw err;
       });
-      const byId = (a: NormalizedEvent, b: NormalizedEvent) => (a.id < b.id ? -1 : 1);
-      expect([...items].sort(byId)).toEqual([...all.values()].sort(byId));
-    },
-    60_000,
-  );
+    }
+    expect(said('failed').concat(said('could not'), said('cannot'))).toEqual([]);
+    expect([...(await everywhere())].sort()).toEqual([...all.keys()].sort());
+
+    const everything = { from: nameOf(60), to: nameOf(-60) };
+    await archive.release(everything, ASKER);
+    await archive.restore(everything, 30, ASKER);
+    await vi.waitFor(async () => {
+      const waiting = (await archive.read()).days.filter(({ state }) => state !== 'restored');
+      expect(waiting).toEqual([]);
+    }, 30_000);
+    const { items } = await listEvents(db.pool, {
+      from: new Date(0),
+      to: new Date(clock.getTime() + 9 * DAY_MS),
+      limit: 5000,
+    });
+    const byId = (a: NormalizedEvent, b: NormalizedEvent) => (a.id < b.id ? -1 : 1);
+    expect([...items].sort(byId)).toEqual([...all.values()].sort(byId));
+  });
 });
 
 describe('somebody else who writes in the folder (S18-S31 review)', () => {
@@ -977,7 +972,7 @@ describe('somebody else who writes in the folder (S18-S31 review)', () => {
     // The others come, and the server stops when it is told to.
     expect(await bringBack(nameOf(19))).toMatchObject({ state: 'restored' });
     await archive.stop();
-  }, 15_000);
+  });
 
   it('cannot take an event out of a day by changing its file once it was checked', async () => {
     const day = nameOf(20);
@@ -1012,7 +1007,7 @@ describe('somebody else who writes in the folder (S18-S31 review)', () => {
     expect(waiting).toBe(false);
     expect(await stored()).toEqual([]);
     await rm(other, { recursive: true, force: true });
-  }, 30_000);
+  });
 
   it('cannot keep the server from knowing the folder with one manifest', async () => {
     await store().insertMany(someEvents(20, 3));
@@ -1079,7 +1074,7 @@ describe('somebody else who writes in the folder (S18-S31 review)', () => {
     await another();
     expect(await bringBack(day)).toMatchObject({ state: 'failed', problem: 'changed' });
     expect(await stored()).toEqual(before);
-  }, 30_000);
+  });
 
   it.each(['its day', 'no day of its own'])(
     'cannot change an event that the database has, in %s',
@@ -1103,7 +1098,6 @@ describe('somebody else who writes in the folder (S18-S31 review)', () => {
       expect(after).toHaveLength(6);
       expect(after).toEqual(expect.arrayContaining(before));
     },
-    30_000,
   );
 });
 

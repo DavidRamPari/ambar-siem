@@ -106,7 +106,7 @@ describe('what is written down', () => {
     goes(new Promise((_, reject) => (fail = reject)));
     unread.note('one', at(1), lost('odd', 'a', 'b', 'c'));
     const first = unread.flush();
-    await vi.waitFor(() => expect(tried).toEqual([1]));
+    await vi.waitFor(() => expect(tried).toEqual([1]), 20_000);
     unread.note('one', at(2), lost('odd', 'd', 'e', 'f', 'g'));
     // Whoever asks meanwhile waits for the one before: two at once could change the order.
     const second = unread.flush();

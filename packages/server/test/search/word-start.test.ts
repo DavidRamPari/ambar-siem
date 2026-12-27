@@ -31,7 +31,7 @@ describe('where a word begins', () => {
       [`${WORD_START}b`],
     );
     expect(rows.map(({ point }) => point.toString(16))).toEqual([]);
-  }, 60_000);
+  });
 
   it.each([
     ['a soft hyphen', '\u00ad'],

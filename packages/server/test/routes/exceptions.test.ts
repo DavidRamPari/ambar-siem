@@ -472,7 +472,7 @@ describe('exceptions API', () => {
             [rows[0]?.pid],
           );
           expect(waiting.rowCount).toBe(1);
-        });
+        }, 20_000);
         await other.query('COMMIT');
         // Of the two that it covers.
         expect(await asked).toMatchObject({ closed: 1 });

@@ -117,7 +117,7 @@ describe('a loaded database', () => {
       onProgress: (stored) => progress.push(stored),
     });
     await db.pool.query('ANALYZE');
-  }, 120_000);
+  });
   afterAll(() => db.cleanup());
 
   it('holds every line, with the ids and arrival times of the day it was delivered', async () => {
@@ -176,5 +176,5 @@ describe('a loaded database', () => {
       expect(result.statements.length, search.id).toBeLessThanOrEqual(most);
       expect(result.statements.every((plan) => plan.scans.length > 0)).toBe(true);
     }
-  }, 60_000);
+  });
 });

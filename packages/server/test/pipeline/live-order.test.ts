@@ -42,7 +42,7 @@ describe('live detection: delivery order does not change the alerts (small demo)
       small: true,
     });
     reference = await referenceRun(sample);
-  }, 120_000);
+  });
 
   it('the reference run raises alerts for the demo scenarios', () => {
     expect(reference.length).toBeGreaterThan(19);
@@ -59,7 +59,7 @@ describe('live detection: delivery order does not change the alerts (small demo)
     }
     reversed.lines = [...groups.values()].reverse().flat();
     expect(await referenceRun(reversed)).toEqual(reference);
-  }, 120_000);
+  });
 
   it.each(SEEDS)(
     'seed %i: shuffled batches give exactly the alerts of the reference run',
@@ -76,14 +76,13 @@ describe('live detection: delivery order does not change the alerts (small demo)
       expect(stats.evaluated).toBe(sample.lines.length);
       expect(alerts).toEqual(reference);
     },
-    120_000,
   );
 
   it('answers a shipper before its events are evaluated (ack=stored)', async () => {
     const { pending } = await shuffledRun(sample, 1);
     // The last batch delivered is still inside the window when its call returns.
     expect(pending).toBeGreaterThan(0);
-  }, 120_000);
+  });
 });
 
 describe('live detection: delivery order does not change the alerts (full demo)', () => {

@@ -138,7 +138,7 @@ describe('the way of a search', () => {
     expect(await createEventStore(db.pool).insertMany(events)).toBeUndefined();
     // The index keeps the newest entries in a list, until a vacuum puts them in their place.
     await db.pool.query('VACUUM ANALYZE events');
-  }, 60_000);
+  });
   afterAll(() => db.cleanup());
 
   /** Runs a search and says what each of its statements read. */

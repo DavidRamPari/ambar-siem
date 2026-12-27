@@ -1,15 +1,13 @@
 import { defineProject } from 'vitest/config';
-import { nodeSourceResolve, testWorkers } from '../../vitest.shared.js';
+import { nodeSourceResolve, testRun } from '../../vitest.shared.js';
 
 export default defineProject({
   ...nodeSourceResolve,
   test: {
-    ...testWorkers,
+    ...testRun,
     name: 'server',
     environment: 'node',
-    include: ['test/**/*.test.ts'],
     // Database tests create their own schema (test/helpers/db.ts) and may run in parallel.
-    testTimeout: 20_000,
-    hookTimeout: 30_000,
+    include: ['test/**/*.test.ts'],
   },
 });

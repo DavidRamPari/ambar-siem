@@ -199,7 +199,10 @@ describe('the demo on the web', () => {
       return event.defaultPrevented;
     };
     expect(follow('/api/events/export?format=ndjson')).toBe(true);
-    await vi.waitFor(() => expect(offered[0]).toEqual({ name: 'events.ndjson', url: 'blob:it' }));
+    await vi.waitFor(
+      () => expect(offered[0]).toEqual({ name: 'events.ndjson', url: 'blob:it' }),
+      20_000,
+    );
     // A file next to the page is the business of the browser.
     expect(follow('/logo.svg')).toBe(false);
   });

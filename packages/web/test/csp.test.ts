@@ -124,7 +124,7 @@ describe('Vite dev server', () => {
     });
     await server.listen();
     base = server.resolvedUrls?.local[0] ?? '';
-  }, 30_000);
+  });
   afterAll(() => server.close());
 
   it('serves every dashboard route with the development policy', async () => {
@@ -175,7 +175,7 @@ describe('vite preview', () => {
       logLevel: 'silent',
       preview: { port: 0, strictPort: false },
     });
-  }, 30_000);
+  });
   afterAll(() => new Promise<void>((resolve) => server.httpServer.close(() => resolve())));
 
   it('sends the production headers on every response', async () => {

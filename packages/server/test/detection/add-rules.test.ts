@@ -238,7 +238,7 @@ describe('with every rule of the repository', () => {
       text: source,
     }));
     together = buildRuleSet([...sources, ...extra], repository.options);
-  }, 60_000);
+  });
 
   it('is as if all of them had been read together', () => {
     expect(added.rules.map(({ meta }) => meta)).toEqual(together.rules.map(({ meta }) => meta));

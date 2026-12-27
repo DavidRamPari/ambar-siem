@@ -46,7 +46,7 @@ beforeAll(() => {
   events.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
   byId = new Map(events.map((event) => [event.id, event]));
   alone = run([]).raised;
-}, 120_000);
+});
 
 /** What an exception looks at for an alert, worked out apart from the engine. */
 function saidOf(alert: AlertCandidate): Said {

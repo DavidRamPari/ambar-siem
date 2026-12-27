@@ -47,7 +47,7 @@ describe.each(PACKS)('content/$name fixtures (regression)', ({ name, rules, minF
     baseline = failuresFileSchema.parse(
       JSON.parse(readFileSync(join(repoRoot, failuresFile), 'utf8')) as unknown,
     );
-  }, 30_000);
+  });
 
   it.skipIf(!present)('every content file is valid and belongs to a rule', () => {
     expect(validation.malformed).toEqual([]);

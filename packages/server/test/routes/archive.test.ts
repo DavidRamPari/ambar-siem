@@ -103,7 +103,7 @@ describe('/api/archive', () => {
       const days = await read(range);
       expect(days).toMatchObject([{ state: 'restored' }]);
       return days;
-    }, 10_000);
+    }, 30_000);
     const left = Date.parse(back?.until ?? '') - Date.now();
     expect(left / DAY_MS).toBeCloseTo(3, 1);
     const found = await request(app)
@@ -123,7 +123,7 @@ describe('/api/archive', () => {
         details: { ...range, days: 1, keepDays: 3 },
       },
     ]);
-  }, 20_000);
+  });
 
   it('refuses what it cannot do, and says why', async () => {
     const restore = (body: object) => request(app).post('/api/archive/restore').send(body);

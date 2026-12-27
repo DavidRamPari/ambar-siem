@@ -70,7 +70,7 @@ describe('a rule over the stored events', () => {
         live.set(rule.id, [...(live.get(rule.id) ?? []), eventIds]);
       }
     }
-  }, 120_000);
+  });
   afterAll(() => db.cleanup());
 
   /** The matches of a rule over what is stored, and how many events it was given. */

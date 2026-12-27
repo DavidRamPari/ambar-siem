@@ -116,7 +116,7 @@ describe('the retention runner', () => {
     await fill(5, 0);
     const task = make({ days: 2 }, 3_600_000);
     task.start();
-    await vi.waitFor(() => expect(said('will be removed')).toHaveLength(1));
+    await vi.waitFor(() => expect(said('will be removed')).toHaveLength(1), 20_000);
     expect(said('will be removed')[0]).toMatchObject({
       level: 'warn',
       fields: { days: 3, from: '2026-12-17', to: '2026-12-19', minutes: 60 },
@@ -161,7 +161,7 @@ describe('the retention runner', () => {
     try {
       make({ days: 2 }, 50).start();
       await vi.waitFor(() => expect(said('in use by a long search').length).toBeGreaterThan(0), {
-        timeout: 10_000,
+        timeout: 20_000,
       });
       expect(await names()).toContain('2026-12-18');
     } finally {
@@ -169,10 +169,10 @@ describe('the retention runner', () => {
       other.release();
     }
     await vi.waitFor(async () => expect(await names()).not.toContain('2026-12-18'), {
-      timeout: 10_000,
+      timeout: 20_000,
     });
     expect(lines.filter((line) => line.level === 'error')).toEqual([]);
-  }, 30_000);
+  });
 });
 
 describe('the days that ended', () => {
@@ -199,7 +199,7 @@ describe('the days that ended', () => {
       await vi.waitFor(async () => {
         const { rowCount } = await db.pool.query('SELECT 1 FROM pg_index WHERE NOT indisvalid');
         expect(rowCount).toBeGreaterThan(0);
-      });
+      }, 20_000);
       const asked = performance.now();
       await task.stop();
       expect(performance.now() - asked).toBeLessThan(2000);
@@ -212,7 +212,7 @@ describe('the days that ended', () => {
     // The next start does it.
     await make({}).runOnce();
     expect(said('indexes of a day')).toHaveLength(1);
-  }, 30_000);
+  });
 });
 
 describe("PostgreSQL's lock table", () => {

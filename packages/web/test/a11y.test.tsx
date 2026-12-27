@@ -73,7 +73,7 @@ describe('accessibility (axe-core, WCAG 2.2 A and AA)', () => {
         } finally {
           restore();
         }
-      }, 60_000);
+      });
     }
   }
 });

@@ -1,5 +1,5 @@
 import { defineProject, mergeConfig } from 'vitest/config';
-import { nodeSourceResolve, testWorkers } from '../../vitest.shared.js';
+import { nodeSourceResolve, testRun } from '../../vitest.shared.js';
 import viteConfig from './vite.config.js';
 
 export default mergeConfig(
@@ -11,13 +11,11 @@ export default mergeConfig(
     // `dist/`, which does not exist before `npm run build` (fresh checkouts, CI).
     ssr: nodeSourceResolve.ssr,
     test: {
-      ...testWorkers,
+      ...testRun,
       name: 'web',
       environment: 'jsdom',
       setupFiles: ['./test/setup.ts'],
       include: ['test/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
-      // Room for the longer waits of test/setup.ts; the default is five seconds.
-      testTimeout: 20_000,
       // Without this, CSS imports (also `?raw`) are empty; test/theme.test.ts reads the tokens.
       css: { include: [/index\.css/] },
     },
