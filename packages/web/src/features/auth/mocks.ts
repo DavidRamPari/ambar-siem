@@ -173,6 +173,15 @@ export function revokeMockTokens(label: string): void {
   }
 }
 
+/** Every one that only a host may use, which is not going to send any more (S67). */
+export function revokeMockTokensOf(host: string): number {
+  const own = state.tokens.filter(
+    ({ hosts, revokedAt }) => revokedAt === null && hosts.length === 1 && hosts[0] === host,
+  );
+  for (const token of own) token.revokedAt = new Date().toISOString();
+  return own.length;
+}
+
 export function createAuthHandlers() {
   return [
     ...createAccountHandlers(audit, (username, why) => {

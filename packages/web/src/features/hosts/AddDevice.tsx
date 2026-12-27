@@ -36,10 +36,13 @@ import { openedOnlyHere } from './form';
 import { useCreateDevice, useDevices, useHosts, useUpdateDevice } from './hooks';
 
 export function AddDeviceForm({
+  again = '',
   choice,
   onCancel,
   onAdded,
 }: {
+  /** The name of one that was retired and is back (S67). */
+  again?: string | undefined;
   /** What is above in both forms: which system it is. */
   choice: ReactNode;
   onCancel: () => void;
@@ -49,7 +52,7 @@ export function AddDeviceForm({
   const create = useCreateDevice();
   const devices = useDevices();
   const flight = useSingleFlight();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(again);
   const [draft, setDraft] = useState(newDevice);
   const [invalid, setInvalid] = useState<'name' | 'address' | null>(null);
 
@@ -118,7 +121,8 @@ export function DeviceSteps({ device, onDone }: { device: Device; onDone: () => 
   // It may get another address right here.
   const now = known?.items.find(({ name }) => name === device.name) ?? device;
   const sends = useHosts(ARRIVAL_MS).data?.items.some(
-    ({ name, eventsLast24h }) => name === device.name && eventsLast24h > 0,
+    ({ name, status, eventsLast24h }) =>
+      name === device.name && status !== 'waiting' && eventsLast24h > 0,
   );
   const made = useRef<HTMLDivElement>(null);
   // The form and its button are gone: focus moves to what replaced them.

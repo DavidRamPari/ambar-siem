@@ -27,6 +27,8 @@ function manyHosts(count: number): HostSummary[] {
     silentAfterSeconds: 86_400,
     note: i === 7 ? 'The one at the Front Desk' : null,
     declared: true,
+    retiredAt: null,
+    retiredBy: null,
     status: i % 40 === 3 ? 'silent' : 'ok',
   }));
 }

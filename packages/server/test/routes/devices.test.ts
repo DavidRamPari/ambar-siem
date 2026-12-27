@@ -12,6 +12,7 @@ import {
   deviceSchema,
   eventsPageSchema,
   hostListSchema,
+  hostRetiredSchema,
   ingestSummarySchema,
   problemSchema,
 } from '@centinela/shared';
@@ -338,11 +339,37 @@ describe('the devices that send syslog', () => {
       await request(app).delete('/api/devices/FW-01').expect(204);
       await send('fortigate', 'FW-01', envelope('FW-01')).expect(403);
       const [host] = hostListSchema.parse((await request(app).get('/api/hosts')).body).items;
-      expect(host).toMatchObject({ name: 'FW-01', silentAfterSeconds: null, eventsLast24h: 1 });
+      expect(host).toMatchObject({ name: 'FW-01', status: 'retired', eventsLast24h: 1 });
       // When it comes back, somebody is told when it stops.
       await add().expect(201);
       const [back] = hostListSchema.parse((await request(app).get('/api/hosts')).body).items;
-      expect(back?.silentAfterSeconds).toBe(DEFAULT_SILENT_AFTER_SECONDS);
+      expect(back).toMatchObject({
+        status: 'waiting',
+        silentAfterSeconds: DEFAULT_SILENT_AFTER_SECONDS,
+      });
+    });
+
+    it('does not retire one that sends with Fluent Bit now (S67)', async () => {
+      await add().expect(201);
+      await send('fortigate', 'FW-01', envelope('FW-01')).expect(200);
+      await db.pool.query(
+        `INSERT INTO ingest_streams (id, kind, source, host)
+         VALUES (gen_random_uuid(), 'token', 'journald', 'FW-01')`,
+      );
+      await request(app).delete('/api/devices/FW-01').expect(204);
+      const [host] = hostListSchema.parse((await request(app).get('/api/hosts')).body).items;
+      expect(host).toMatchObject({ status: 'ok', retiredAt: null });
+    });
+
+    it('goes with its host when somebody retires it (S67)', async () => {
+      await add().expect(201);
+      await send('fortigate', 'FW-01', envelope('FW-01')).expect(200);
+      const retired = hostRetiredSchema.parse(
+        (await request(app).post('/api/hosts/FW-01/retire').expect(200)).body,
+      );
+      expect(retired).toMatchObject({ host: { status: 'retired' }, stillAllowed: [] });
+      expect((await list()).items).toEqual([]);
+      await send('fortigate', 'FW-01', envelope('FW-01')).expect(403);
     });
   });
 

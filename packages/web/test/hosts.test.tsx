@@ -480,7 +480,7 @@ describe('hosts page', () => {
     expect(screen.getByText(/Waiting for its first events/)).toHaveAttribute('role', 'status');
     const host = mockHosts().find(({ name }) => name === 'web-03');
     if (!host) throw new Error('it is not among the hosts');
-    host.linesRejected = 12;
+    Object.assign(host, { status: 'ok', linesRejected: 12 });
     expect(
       await screen.findByText(/Ámbar refuses them: the machine uses another name/, undefined, {
         timeout: 8_000,

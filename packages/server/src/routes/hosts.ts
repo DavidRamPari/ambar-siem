@@ -13,6 +13,9 @@
  *   HTTPS_CA_FILE it carries that certificate too, without which Fluent Bit trusts nobody (S43).
  *   With `again`, the tokens made for it before and never used are revoked (S54).
  * - `DELETE /api/hosts/:name`: take out a host that was added and never sent anything (S54).
+ * - `POST /api/hosts/:name/retire`: one that did, and is not going to any more (S67). Its keys
+ *   are revoked, nobody is told that it is silent, and what it sent stays. The answer says what
+ *   else could still send in its name.
  *
  * Hosts are wall-clock state (when a machine last sent), so these routes read the clock;
  * detection never does.
@@ -25,16 +28,27 @@ import {
   hostPatchBodySchema,
   type HostCreated,
   type HostList,
+  type HostRetired,
   type HostSummary,
+  type IngestToken,
+  type StillAllowed,
   type UnreadLines,
 } from '@centinela/shared';
 import { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { recordAudit } from '../auth/audit.js';
 import { authOf, originOf } from '../auth/guard.js';
-import { MAX_ACTIVE_TOKENS, createToken, revokeUnused } from '../auth/ingest-tokens.js';
+import { MAX_ACTIVE_TOKENS, createToken, revokeOwn, revokeUnused } from '../auth/ingest-tokens.js';
 import { allow } from '../auth/roles.js';
-import { declareHost, forgetHost, getHost, listHosts, updateHost } from '../db/hosts.js';
+import {
+  addHost,
+  forgetHost,
+  getHost,
+  listHosts,
+  retireHost,
+  stillAllowed,
+  updateHost,
+} from '../db/hosts.js';
 import { withTransaction } from '../db/sql.js';
 import { unreadOf } from '../db/unread-lines.js';
 import type { AppDeps } from '../deps.js';
@@ -74,6 +88,9 @@ export function hostTokenLabel(name: string): string {
 export function hostTokenScope(name: string): string[] {
   return [name.replace(/[A-Z]+/g, (run) => run.toLowerCase())];
 }
+
+/** For the audit log: the label of a key, or what else it is. */
+const nameOfAllowed = ({ by, label }: StillAllowed): string => label ?? by;
 
 function checkedServerUrl(text: string): ServerTarget {
   try {
@@ -145,23 +162,34 @@ export function createHostsRouter({
     res.json(host);
   });
 
-  /** The keys that were made for a host and that it never used, with their rows in the audit log. */
-  async function revokeKeysOf(client: PoolClient, name: string, by: Who): Promise<void> {
-    const label = hostTokenLabel(name);
+  /**
+   * The keys of a host, with their rows in the audit log: the ones that were made for it and that
+   * it never used, or every one that is only its own.
+   */
+  async function revokeKeysOf(
+    client: PoolClient,
+    name: string,
+    by: Who,
+    which: 'unused' | 'own',
+  ): Promise<IngestToken[]> {
+    const revoked: IngestToken[] = [];
     for (const host of hostTokenScope(name)) {
-      for (const { id, prefix } of await revokeUnused(client, {
-        label,
-        host,
-        revokedBy: by.actor,
-      })) {
-        await recordAudit(client, {
-          ...by,
-          action: 'token.revoke',
-          target: id,
-          details: { label, prefix },
-        });
-      }
+      const those = { host, revokedBy: by.actor };
+      revoked.push(
+        ...(which === 'own'
+          ? await revokeOwn(client, those)
+          : await revokeUnused(client, { ...those, label: hostTokenLabel(name) })),
+      );
     }
+    for (const { id, label, prefix } of revoked) {
+      await recordAudit(client, {
+        ...by,
+        action: 'token.revoke',
+        target: id,
+        details: { label, prefix },
+      });
+    }
+    return revoked;
   }
 
   router.delete('/hosts/:name', allow('admin'), async (req, res) => {
@@ -176,11 +204,44 @@ export function createHostsRouter({
         throw new HttpError(409, 'It has sent something, so it stays');
       }
       await recordAudit(client, { ...by, action: 'host.delete', target: name });
-      await revokeKeysOf(client, name, by);
+      await revokeKeysOf(client, name, by, 'unused');
       // One that sends syslog is in the list of the collector, and goes from there too (S65).
       await takeOutDevice(client, name, by);
     });
     res.status(204).end();
+  });
+
+  router.post('/hosts/:name/retire', allow('admin'), async (req, res) => {
+    const { name } = validate(hostNameParamsSchema, req.params, 'path');
+    const by = { actor: authOf(res).session.account.username, origin: originOf(req, res) };
+    const now = new Date();
+    const response = await withTransaction(pool, async (client): Promise<HostRetired> => {
+      const found = await getHost(client, name, now);
+      if (found === undefined) throw new HttpError(404, 'Host not found');
+      if (found.lastSeenAt === null) {
+        throw new HttpError(409, 'It has never sent anything, so it can be taken out');
+      }
+      const revoked = await revokeKeysOf(client, name, by, 'own');
+      await takeOutDevice(client, name, by);
+      const others = await stillAllowed(client, name);
+      // Asked again of one that is retired already, it is still of when it was.
+      if (found.status !== 'retired') {
+        await retireHost(client, name, { by: by.actor, at: now });
+        await recordAudit(client, {
+          ...by,
+          action: 'host.retire',
+          target: name,
+          details: {
+            revoked: revoked.length,
+            ...(others.length === 0 ? {} : { stillAllowed: others.map(nameOfAllowed) }),
+          },
+        });
+      }
+      const host = await getHost(client, name, now);
+      if (host === undefined) throw new Error('a retired host is not there');
+      return { host, revoked: revoked.length, stillAllowed: others };
+    });
+    res.json(response);
   });
 
   router.post('/hosts', allow('admin'), async (req, res) => {
@@ -193,7 +254,7 @@ export function createHostsRouter({
     const result = await withTransaction(pool, async (client) => {
       const label = hostTokenLabel(body.name);
       const hosts = hostTokenScope(body.name);
-      if (body.again === true) await revokeKeysOf(client, body.name, { actor, origin });
+      if (body.again === true) await revokeKeysOf(client, body.name, { actor, origin }, 'unused');
       const created = await createToken(client, {
         label,
         createdBy: actor,
@@ -202,7 +263,7 @@ export function createHostsRouter({
       });
       // A refused token commits nothing: the host is declared only with its token.
       if (!created.ok) return created;
-      await declareHost(client, body.name);
+      await addHost(client, body.name, now);
       await recordAudit(client, {
         actor,
         action: 'host.create',

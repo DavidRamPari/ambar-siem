@@ -401,6 +401,8 @@ export const AUDIT_ACTIONS = [
   'host.update',
   /** One that never sent anything (S54). */
   'host.delete',
+  /** One that is not going to send any more (S67). */
+  'host.retire',
   /** A firewall or another device that sends syslog (S65). */
   'device.create',
   'device.update',

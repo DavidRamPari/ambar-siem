@@ -70,6 +70,12 @@ export function useRemoveHost() {
   return useMutation({ mutationFn: hostsApi.remove, onSuccess: invalidate });
 }
 
+/** It is not going to send any more (S67). */
+export function useRetireHost() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: hostsApi.retire, onSuccess: invalidate });
+}
+
 export function useCreateDevice() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: devicesApi.create, onSuccess: invalidate });

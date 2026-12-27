@@ -180,7 +180,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Un nombre tiene algo como `‹U+202E›`.** Es un carácter que no se ve, o que da la vuelta a las letras que le siguen, y Ámbar lo escribe para que sepas que está ahí. Un nombre no lo tiene por casualidad: alguien quería que pareciera otro.
 
-**Una máquina ya no está.** Un host todavía no se puede borrar desde la página. Revoca su token en **Seguridad**, y pon **Alertar tras** en nunca, para que no dé una alerta por no enviar. Un equipo que envía por syslog no tiene token: **Dejar de recibirlo**, en su página, hace las dos cosas.
+**Una máquina ya no está.** Ábrela en **Hosts** y elige **Dar de baja**. Su clave deja de servir, sale de la lista y nadie recibe un aviso porque no envía. Lo que envió se queda, con sus alertas. Después el panel dice qué borrar en ella, para cuando la máquina sigue en otras manos. Si vuelve, agrégala otra vez con el mismo nombre.
 
 **Alguien no puede entrar.** Un administrador le da otra contraseña para la primera vez, en **Cuentas**. Si es el único administrador, `sudo ./deploy/ambar accounts temporary-password <usuario>` lo hace desde la máquina.
 

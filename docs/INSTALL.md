@@ -164,8 +164,6 @@ sudo ./deploy/ambar accounts second-factor-off ana.torres
 
 **Stop it and start it.** `sudo ./deploy/ambar compose stop` and `sudo ./deploy/ambar compose start`. When the machine restarts, Ámbar starts by itself.
 
-**Remove it.** `sudo ./deploy/ambar compose down` takes it away and leaves the data. With `--volumes` after `down` the data goes too, for ever. The copies stay in their folder, with every secret, until you delete them.
-
 ## Copies
 
 Each night, at 03:00, Ámbar takes a copy of all that its database has, of its settings and of its certificates: the events, the alerts, the cases, the accounts, the rules. Then it brings it back in a database of its own, which goes away, and counts every table. A copy that nobody has brought back is only a hope.
@@ -238,3 +236,23 @@ Begin with `sudo ./deploy/ambar check`. It says what is wrong, and where to look
 | Events with another hour | The clock or the time zone of that machine. The page Health says which one |
 
 For anything else, `sudo ./deploy/ambar compose logs server` and [an issue](https://github.com/DavidRamPari/ambar-siem/issues). Read what you paste before you send it: the log can have names and addresses of your network. A security problem goes [in private](SECURITY.md#reporting-a-vulnerability).
+
+## Removing it
+
+Begin with the machines, while the dashboard is still there to help. In **Hosts**, choose **Retire** in each one: right there it says what to delete in it, or what to write in the firewall to make it stop sending. Then, on the server:
+
+```bash
+cd /opt/ambar
+sudo ./deploy/ambar compose down                          # takes it away, and leaves the data
+sudo ./deploy/ambar compose down --volumes --rmi local    # takes the data away too, for ever
+```
+
+What is outside of Docker stays, with every secret: the folder of Ámbar and the one of the copies. Delete them when you are sure:
+
+```bash
+sudo rm -r /opt/ambar /var/backups/ambar
+```
+
+Docker also keeps what it downloaded and what it saved while it built, around 2 GB, with nothing of yours in it. If that machine has nothing else with Docker, `sudo docker system prune --all` takes it away. If it has, look first: that also takes the containers, the images and the networks of whatever is stopped.
+
+If the copies or the archived days went to another place, they are there (`BACKUP_DIR` and `EVENT_ARCHIVE_DIR`, in `deploy/.env`). And if the installation signed its own certificate, take out of the computers that opened the dashboard the authority that you added to them, which is called “Caddy Local Authority”: nobody is going to renew it nor look after its key.

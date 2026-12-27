@@ -7,7 +7,7 @@
  * - `PATCH /api/devices/:name` `{ address?, kind?, timezone? }`: it sends from another address,
  *   or is something else than what somebody said.
  * - `DELETE /api/devices/:name`: no more messages are taken from it. What it sent stays, and
- *   nobody is told that it is silent.
+ *   nobody is told that it is silent: unless it sends in another way too, it is retired (S67).
  *
  * And for the collector, with `SYSLOG_TOKEN`:
  *
@@ -31,7 +31,7 @@ import { recordAudit } from '../auth/audit.js';
 import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { addDevice, changeDevice, listDevices, removeDevice } from '../db/devices.js';
-import { expectHost, forgetHost, updateHost } from '../db/hosts.js';
+import { expectHost, forgetHost, retireHost, sendsOtherwise } from '../db/hosts.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
@@ -96,7 +96,7 @@ export function createDevicesRouter({ pool, config, collector }: AppDeps): Route
             throw addressTaken(added.by);
         }
       }
-      await expectHost(client, added.device.name);
+      await expectHost(client, added.device.name, new Date());
       const { name, address, kind, timezone } = added.device;
       await recordAudit(client, {
         actor,
@@ -138,10 +138,12 @@ export function createDevicesRouter({ pool, config, collector }: AppDeps): Route
       const device = await takeOutDevice(client, name, by);
       if (device === undefined) throw new HttpError(404, 'Device not found');
       // One that never sent anything leaves no host behind. The others stay with what they sent,
-      // and from now on nobody expects anything of them.
-      if (!(await forgetHost(client, device.name))) {
-        await updateHost(client, device.name, { silentAfterSeconds: null });
-      }
+      // and from now on nobody expects anything of them, but for one that has Fluent Bit too.
+      if (await forgetHost(client, device.name)) return;
+      const now = new Date();
+      if (await sendsOtherwise(client, device.name, now)) return;
+      await retireHost(client, device.name, { by: by.actor, at: now });
+      await recordAudit(client, { ...by, action: 'host.retire', target: device.name });
     });
     res.status(204).end();
   });

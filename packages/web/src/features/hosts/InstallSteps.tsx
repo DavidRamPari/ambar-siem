@@ -65,8 +65,10 @@ export function Arrival({
   const seen = useHosts(ARRIVAL_MS).data?.items.find(
     ({ name }) => name.toLowerCase() === host.toLowerCase(),
   );
-  const arrived = seen !== undefined && seen.eventsLast24h > 0;
-  const allRefused = !arrived && (seen?.linesRejected ?? 0) > 0;
+  // One that was retired and is added again has events of before, which say nothing (S67).
+  const sends = seen !== undefined && seen.status !== 'waiting';
+  const arrived = sends && seen.eventsLast24h > 0;
+  const allRefused = sends && !arrived && seen.linesRejected > 0;
   return (
     <>
       <p

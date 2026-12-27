@@ -276,7 +276,7 @@ describe('adding a device that sends syslog', () => {
     await within(dialog).findByText(/^Waiting for its first messages/);
     const host = mockHosts().find(({ name }) => name === 'fw-lima');
     if (!host) throw new Error('it is not among the hosts');
-    host.linesRejected = 3;
+    Object.assign(host, { status: 'ok', linesRejected: 3 });
     expect(
       await within(dialog).findByText(/Ámbar cannot read them/, undefined, { timeout: 8_000 }),
     ).toBeInTheDocument();
@@ -380,9 +380,31 @@ describe('a device that sends syslog, among the hosts', () => {
     expect(mockDevices()).toHaveLength(2);
     await user.click(within(drawer).getByRole('button', { name: 'Take no more from it' }));
     await user.click(within(drawer).getByRole('button', { name: 'Yes, take no more from it' }));
-    expect(await screen.findByText('Nothing more is taken from fw-lima')).toBeInTheDocument();
+    // Nothing of Ámbar's is in it, so somebody has to tell it to stop.
+    const left = await screen.findByRole('region', { name: 'What to take out of fw-lima' });
+    expect(screen.getByText('fw-lima is retired').closest('[role="status"]')).toHaveFocus();
+    expect(left).toHaveTextContent('config log syslogd setting');
+    expect(left).toHaveTextContent('set status disable');
     expect(mockDevices().map(({ name }) => name)).toEqual(['sw-floor-2']);
-    expect(mockHosts().find(({ name }) => name === 'fw-lima')?.silentAfterSeconds).toBeNull();
+    expect(mockHosts().find(({ name }) => name === 'fw-lima')?.status).toBe('retired');
+  });
+
+  it('goes on being a host when it has Fluent Bit too (S67)', async () => {
+    const user = userEvent.setup();
+    thereAre();
+    mockHosts()
+      .find(({ name }) => name === 'fw-lima')
+      ?.sources.push('journald');
+    renderApp({ path: '/hosts', language: 'en' });
+    const drawer = await openHost(user, 'fw-lima');
+    await user.click(await within(drawer).findByRole('button', { name: 'Take no more from it' }));
+    expect(within(drawer).getByRole('alert')).toHaveTextContent(
+      'what it sends with Fluent Bit goes on arriving',
+    );
+    await user.click(within(drawer).getByRole('button', { name: 'Yes, take no more from it' }));
+    expect(await screen.findByText('Nothing more is taken from fw-lima')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockHosts().find(({ name }) => name === 'fw-lima')?.status).toBe('ok');
   });
 
   it('leaves the list when it never sent anything', async () => {

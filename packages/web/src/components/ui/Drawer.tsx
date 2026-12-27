@@ -107,7 +107,8 @@ export function Drawer({ title, onClose, children, eyebrow, head, narrow = false
         <div
           className={clsx(
             'relative flex-1 overflow-y-auto',
-            eyebrow === undefined ? 'px-5 py-5' : 'px-[18px] py-4',
+            // What takes the focus is brought into view above the footer, and not under it.
+            eyebrow === undefined ? 'px-5 py-5' : 'scroll-pb-20 px-[18px] py-4',
           )}
         >
           {eyebrow === undefined ? (

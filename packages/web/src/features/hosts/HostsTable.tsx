@@ -3,10 +3,16 @@
  * how far behind its events arrive, its events of the last 24 hours, the lines refused
  * and how long it may stay quiet. Columns hide by the room the table has, the name and the
  * status last; a row opens a drawer that shows every value, hidden or not, and what it sent that
- * nobody could read (S59), and where an administrator changes the limit or the note. Notes are
- * typed by analysts and host names come from the network: both render as text.
+ * nobody could read (S59), and where an administrator changes the limit or the note, or says that
+ * it is not going to send any more (S67). Notes are typed by analysts and host names come from the
+ * network: both render as text.
  */
-import { MAX_HOST_NOTE_LENGTH, type HostStatus, type HostSummary } from '@centinela/shared';
+import {
+  MAX_HOST_NOTE_LENGTH,
+  type HostStatus,
+  type HostSummary,
+  type StillAllowed,
+} from '@centinela/shared';
 import { clsx } from 'clsx';
 import { ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { usePhone } from '../../lib/media';
@@ -28,6 +34,7 @@ import { useCan } from '../auth/hooks';
 import { DeviceSection } from './DeviceSection';
 import { LIMIT_OPTIONS, isOffered, limitValue } from './form';
 import { useDevices, useRemoveHost, useUpdateHost } from './hooks';
+import { LeftToDo, RetireSection } from './Retire';
 import { UnreadLines } from './UnreadLines';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -37,7 +44,8 @@ const isOfToday = (at: string | null, now = Date.now()) =>
 
 /**
  * A host's state as direction D draws it: a dot and the state's name, never the colour
- * alone. Sending is a teal dot, silent a red one with red text, waiting a hollow ring.
+ * alone. Sending is a teal dot, silent a red one with red text, waiting a hollow ring, and one
+ * that was retired a grey dot.
  */
 export function HostStatusLine({ status }: { status: HostStatus }) {
   const { t } = useTranslation();
@@ -46,7 +54,7 @@ export function HostStatusLine({ status }: { status: HostStatus }) {
       data-status={status}
       className={clsx(
         'inline-flex items-center gap-2 font-bold',
-        status === 'silent' ? 'text-danger' : status === 'waiting' ? 'text-muted' : 'text-fg',
+        status === 'silent' ? 'text-danger' : status === 'ok' ? 'text-fg' : 'text-muted',
       )}
     >
       <HostDot status={status} />
@@ -64,6 +72,7 @@ function HostDot({ status }: { status: HostStatus }) {
         status === 'ok' && 'bg-ok',
         status === 'silent' && 'bg-danger',
         status === 'waiting' && 'border-2 border-faint',
+        status === 'retired' && 'bg-faint',
       )}
     />
   );
@@ -132,8 +141,19 @@ export function HostsTable({
               when: format.relative(host.lastRejectedAt),
             }),
     },
+    ...(host.retiredAt === null || host.retiredBy === null
+      ? []
+      : [
+          {
+            term: t('hosts.retire.when'),
+            value: t('hosts.retire.by', {
+              when: format.dateTime(host.retiredAt),
+              who: host.retiredBy,
+            }),
+          },
+        ]),
     // An administrator has these two in the form.
-    ...(admin
+    ...(admin && host.status !== 'retired'
       ? []
       : [
           { term: t('hosts.columns.limit'), value: limitText(host.silentAfterSeconds) },
@@ -234,6 +254,16 @@ export function HostsTable({
           icon={ListChecks}
           aria-label={t('hosts.again.stepsOf', { host: host.name })}
           onClick={() => onAgain(host.name)}
+        >
+          {t('hosts.again.steps')}
+        </Button>
+      ) : host.status === 'retired' ? (
+        <Button
+          size="sm"
+          variant="quiet"
+          icon={ListChecks}
+          aria-label={t('hosts.retire.stepsOf', { host: host.name })}
+          onClick={() => setEditing(host)}
         >
           {t('hosts.again.steps')}
         </Button>
@@ -341,7 +371,10 @@ function HostCard({ host, lastSignal }: { host: HostSummary; lastSignal: ReactNo
   );
 }
 
-/** What there is to do with a host that was added and has not sent anything (S54). */
+/**
+ * What there is to do with a host that was added and has not sent anything (S54). One that was
+ * retired and is waited for again has (S67), so it is not taken out as if it had never been.
+ */
 function NotYet({
   host,
   onAgain,
@@ -360,7 +393,9 @@ function NotYet({
       aria-label={t('hosts.again.notYet')}
       className="mb-5 flex flex-col gap-3 border-b border-line pb-5"
     >
-      <p className="text-fg">{t('hosts.again.hint')}</p>
+      <p className="text-fg">
+        {t(host.lastSeenAt === null ? 'hosts.again.hint' : 'hosts.retire.waiting')}
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button
           icon={ListChecks}
@@ -371,20 +406,22 @@ function NotYet({
         >
           {t('hosts.again.steps')}
         </Button>
-        <Button
-          variant="danger"
-          icon={Trash2}
-          loading={flight.busy}
-          onClick={() =>
-            flight.run(async () => {
-              await remove.mutateAsync(host.name);
-              push({ title: t('hosts.again.removed', { host: host.name }) });
-              onClose();
-            })
-          }
-        >
-          {t('hosts.again.remove')}
-        </Button>
+        {host.lastSeenAt === null ? (
+          <Button
+            variant="danger"
+            icon={Trash2}
+            loading={flight.busy}
+            onClick={() =>
+              flight.run(async () => {
+                await remove.mutateAsync(host.name);
+                push({ title: t('hosts.again.removed', { host: host.name }) });
+                onClose();
+              })
+            }
+          >
+            {t('hosts.again.remove')}
+          </Button>
+        ) : null}
       </div>
       {remove.isError ? <ErrorState error={remove.error} /> : null}
     </section>
@@ -407,38 +444,86 @@ function HostDrawer({
 }) {
   const { t } = useTranslation();
   const device = useDevices().data?.items.find(({ name }) => name === host.name);
+  /** It has just been retired: what could still send in its name. */
+  const [left, setLeft] = useState<readonly StillAllowed[]>();
+  if (left !== undefined) {
+    return (
+      <Drawer narrow eyebrow={t('hosts.title')} title={host.name} onClose={onClose}>
+        <LeftToDo justNow host={host.name} sources={host.sources} stillAllowed={left} />
+        <DrawerFooter>
+          <div className="flex justify-end">
+            <Button onClick={onClose}>{t('hosts.ready.done')}</Button>
+          </div>
+        </DrawerFooter>
+      </Drawer>
+    );
+  }
+  const retired = host.status === 'retired';
+  const back = host.retiredAt !== null && !retired;
   return (
     <Drawer
       narrow
       eyebrow={t('hosts.title')}
-      title={admin ? t('hosts.changeHost', { host: host.name }) : host.name}
+      title={admin && !retired ? t('hosts.changeHost', { host: host.name }) : host.name}
       onClose={onClose}
     >
       <div className="mb-5 flex flex-col gap-3 border-b border-line pb-5">
         <DescriptionList items={facts} />
+        {back ? <p className="text-small text-warn">{t('hosts.retire.back')}</p> : null}
         <ColumnHints />
       </div>
       {host.linesRejected > 0 ? <UnreadLines host={host.name} /> : null}
       {device ? (
         <DeviceSection
           device={device}
-          waiting={host.status === 'waiting'}
+          host={host}
           admin={admin}
           onSteps={() => {
             onClose();
             onAgain?.(host.name);
           }}
           onRemoved={onClose}
+          onRetired={setLeft}
         />
       ) : host.status === 'waiting' && onAgain ? (
         <NotYet host={host} onAgain={onAgain} onClose={onClose} />
       ) : null}
-      {admin ? <HostForm host={host} onDone={onClose} /> : <LookOnly role="admin" />}
+      {!admin ? (
+        <LookOnly role="admin" />
+      ) : retired ? (
+        <LeftToDo
+          host={host.name}
+          sources={host.sources}
+          onAgain={
+            onAgain &&
+            (() => {
+              onClose();
+              onAgain(host.name);
+            })
+          }
+        />
+      ) : (
+        <HostForm host={host} onDone={onClose}>
+          {/* A device has its own way, and one that never sent anything is taken out. */}
+          {device !== undefined || host.lastSeenAt === null ? null : (
+            <RetireSection host={host} onRetired={setLeft} />
+          )}
+        </HostForm>
+      )}
     </Drawer>
   );
 }
 
-function HostForm({ host, onDone }: { host: HostSummary; onDone: () => void }) {
+function HostForm({
+  host,
+  onDone,
+  children,
+}: {
+  host: HostSummary;
+  onDone: () => void;
+  /** What goes after its fields. */
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   const update = useUpdateHost();
@@ -500,6 +585,7 @@ function HostForm({ host, onDone }: { host: HostSummary; onDone: () => void }) {
         rows={4}
       />
       {update.isError ? <ErrorState error={update.error} /> : null}
+      {children}
       <DrawerFooter>
         <div className="flex justify-between gap-2">
           <Button onClick={onDone}>{t('hosts.cancel')}</Button>

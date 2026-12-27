@@ -334,6 +334,10 @@ describe('migrations', () => {
       note: 'text',
       created_at: 'timestamp with time zone',
       updated_at: 'timestamp with time zone',
+      // S67
+      retired_at: 'timestamp with time zone',
+      retired_by: 'text',
+      expected_since: 'timestamp with time zone',
     });
     await db.pool.query(`INSERT INTO hosts (name) VALUES ('web-01')`);
     const { rows } = await db.pool.query<{ silent_after_seconds: number; tenant_id: string }>(
@@ -1509,5 +1513,33 @@ describe('migration 038: a device can be a MikroTik (S66)', () => {
     await expect(add('rb-02', '10.20.0.3', 'mikrotik')).rejects.toMatchObject({ code: '23514' });
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['038_mikrotik']);
     await add('rb-02', '10.20.0.3', 'mikrotik');
+  });
+});
+
+describe('migration 039: a host that is not going to send any more (S67)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('has no limit for the version before, which would say that it went silent', async () => {
+    const add = (name: string, by: string | null) =>
+      db.pool.query('INSERT INTO hosts (name, retired_at, retired_by) VALUES ($1, now(), $2)', [
+        name,
+        by,
+      ]);
+    await add('web-01', 'ana');
+    await expect(add('web-02', null)).rejects.toMatchObject({ code: '23514' });
+    await db.pool.query(`INSERT INTO hosts (name) VALUES ('web-02')`);
+    await downPast(db, '039_retired-hosts');
+    const { rows } = await db.pool.query(
+      'SELECT name, silent_after_seconds FROM hosts ORDER BY name',
+    );
+    expect(rows).toEqual([
+      { name: 'web-01', silent_after_seconds: null },
+      { name: 'web-02', silent_after_seconds: 86_400 },
+    ]);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['039_retired-hosts']);
   });
 });

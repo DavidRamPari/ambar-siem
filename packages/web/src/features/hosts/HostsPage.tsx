@@ -4,6 +4,7 @@
  * which opens the assistant in a side panel. With many (S48), each figure shows its hosts
  * alone, which the address of the page keeps, and a box finds one by what the table says. The
  * address can also open one host, for whoever comes from the page that says what is wrong (S59).
+ * The ones that were retired are only there for whoever asks for them (S67).
  */
 import type { HostStatus, HostSummary } from '@centinela/shared';
 import { clsx } from 'clsx';
@@ -21,11 +22,12 @@ import { useFormat } from '../../lib/format';
 import { useParamUpdater } from '../../lib/search-params';
 import { Can } from '../auth/access';
 import { useCan } from '../auth/hooks';
-import { AddHostDrawer } from './AddHost';
+import { AddHostDrawer, type What } from './AddHost';
 import { HostsTable } from './HostsTable';
 import { useHosts } from './hooks';
+import { isDevice } from './places';
 
-const STATES: readonly HostStatus[] = ['ok', 'silent', 'waiting'];
+const STATES: readonly HostStatus[] = ['ok', 'silent', 'waiting', 'retired'];
 
 /**
  * How many hosts are in each state, counted from the list the table shows: three figures in
@@ -50,6 +52,8 @@ function HostCounts({
     >
       {STATES.map((status) => {
         const count = hosts.filter((host) => host.status === status).length;
+        const apart = status === 'retired';
+        if (apart && count === 0) return null;
         const alarm = status === 'silent' && count > 0;
         const line = 'flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2';
         const figure = (
@@ -70,7 +74,7 @@ function HostCounts({
         const pressed = only === status;
         return (
           <li key={status} data-status={status} className="min-w-0">
-            {pressed || (hosts.length > MANY_ROWS && count > 0) ? (
+            {pressed || apart || (hosts.length > MANY_ROWS && count > 0) ? (
               <button
                 type="button"
                 aria-pressed={pressed}
@@ -99,8 +103,18 @@ export default function HostsPage() {
   const hosts = useHosts();
   const [params, setParams] = useSearchParams();
   const update = useParamUpdater();
-  const only = STATES.find((status) => status === params.get('state'));
   const opened = params.get('host') ?? undefined;
+  const all = hosts.data?.items ?? [];
+  const retired = all.filter(({ status }) => status === 'retired');
+  const asked = STATES.find((status) => status === params.get('state'));
+  // The last of the retired ones may be back, and its figure with it is not there to be left.
+  const only =
+    retired.length === 0 && asked === 'retired'
+      ? undefined
+      : (asked ?? (retired.some(({ name }) => name === opened) ? 'retired' : undefined));
+  const shown = all.filter(({ status }) =>
+    only === undefined ? status !== 'retired' : status === only,
+  );
   /** What the table shows of a host, to find it by. */
   const textOf = (host: HostSummary) =>
     [
@@ -114,6 +128,12 @@ export default function HostsPage() {
   /** The one whose steps somebody wants to see again. */
   const [again, setAgain] = useState<string>();
   const admin = useCan('admin');
+  /** What one that was retired had in it, to begin with the same. */
+  const kindOf = (name: string | undefined): What | undefined => {
+    const sources = all.find((host) => host.name === name)?.sources ?? [];
+    if (isDevice(sources)) return 'device';
+    return sources.includes('windows_event') ? 'windows' : undefined;
+  };
   const closeAdding = () => {
     setAdding(false);
     setAgain(undefined);
@@ -144,7 +164,10 @@ export default function HostsPage() {
           {hosts.isRefetchError ? (
             <RefreshFailed error={hosts.error} onRetry={() => hosts.refetch()} />
           ) : null}
-          {hosts.data.items.length === 0 ? (
+          {all.length === 0 ? null : (
+            <HostCounts hosts={all} only={only} onOnly={(state) => update({ state })} />
+          )}
+          {shown.length === 0 && only === undefined ? (
             <div className="rounded-panel border border-line bg-raised px-4 py-4">
               <EmptyState
                 compact
@@ -154,36 +177,22 @@ export default function HostsPage() {
               />
             </div>
           ) : (
-            <>
-              <HostCounts
-                hosts={hosts.data.items}
-                only={only}
-                onOnly={(state) => update({ state })}
-              />
-              <FindInList
-                key={only}
-                rows={hosts.data.items.filter(
-                  ({ status }) => only === undefined || status === only,
-                )}
-                textOf={textOf}
-                label={t('hosts.find')}
-              >
-                {(found) => (
-                  <HostsTable
-                    hosts={found}
-                    opened={opened}
-                    onClosed={() => update({ host: undefined })}
-                    onAgain={admin ? setAgain : undefined}
-                  />
-                )}
-              </FindInList>
-            </>
+            <FindInList key={only} rows={shown} textOf={textOf} label={t('hosts.find')}>
+              {(found) => (
+                <HostsTable
+                  hosts={found}
+                  opened={opened}
+                  onClosed={() => update({ host: undefined })}
+                  onAgain={admin ? setAgain : undefined}
+                />
+              )}
+            </FindInList>
           )}
         </>
       )}
       {adding || again !== undefined ? (
         <Can role="admin">
-          <AddHostDrawer again={again} onClose={closeAdding} />
+          <AddHostDrawer again={again} first={kindOf(again)} onClose={closeAdding} />
         </Can>
       ) : null}
     </section>

@@ -62,7 +62,7 @@ const OFFERED = [...SHIPPER_SOURCES.linux].sort(
 const STEPS = ['describe', 'install'] as const;
 
 /** What is added: a machine with Fluent Bit, or a device that sends syslog. */
-type What = ShipperSystem | 'device';
+export type What = ShipperSystem | 'device';
 
 /** The assistant's steps, as a list with the current one marked (and the done one ticked). */
 function Steps({ current, device }: { current: 0 | 1; device: boolean }) {
@@ -99,14 +99,20 @@ interface Created {
 /** The add-host assistant: the form, then the one-time configuration and how to install it. */
 export function AddHostDrawer({
   again,
+  first = 'linux',
   onClose,
 }: {
-  /** One that was added and has not sent anything: its key is made again, and not the host (S54). */
+  /**
+   * One that was added and has not sent anything: its key is made again, and not the host (S54).
+   * Or one that was retired and is back (S67).
+   */
   again?: string | undefined;
+  /** What it was, when that is known. */
+  first?: What | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [what, setWhat] = useState<What>('linux');
+  const [what, setWhat] = useState<What>(first);
   const [created, setCreated] = useState<Created | null>(null);
   const [added, setAdded] = useState<Device | null>(null);
   const devices = useDevices();
@@ -133,7 +139,7 @@ export function AddHostDrawer({
       title={
         again === undefined
           ? t('hosts.add.title')
-          : known
+          : known || what === 'device'
             ? t('hosts.device.connect', { host: again })
             : t('hosts.again.title', { host: again })
       }
@@ -152,7 +158,7 @@ export function AddHostDrawer({
           onDone={onClose}
         />
       ) : what === 'device' ? (
-        <AddDeviceForm choice={choice} onCancel={onClose} onAdded={setAdded} />
+        <AddDeviceForm again={again} choice={choice} onCancel={onClose} onAdded={setAdded} />
       ) : (
         <AddHostForm
           again={again}

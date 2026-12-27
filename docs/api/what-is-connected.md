@@ -58,6 +58,18 @@ For whoever can look, also with a key.
 
 Answers `200`: [UnreadLines](#unreadlines).
 
+### `POST /api/hosts/{name}/retire`
+
+Say that it is not going to send any more: its keys go, and what it sent stays.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+
+Answers `200`: [HostRetired](#hostretired).
+
 ### `GET /api/devices`
 
 The devices that send syslog, and whether the collector of the installation works.
@@ -874,6 +886,16 @@ It is one of these:
 | `silentAfterSeconds` (optional) | number from 60 to 31,536,000 or `null` |  |
 | `note` (optional) | text (1,000 characters at most) or `null` |  |
 
+### HostRetired
+
+`POST /api/hosts/:name/retire`: what was done, and what it could not do.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `host` | [HostSummary](#hostsummary) |  |
+| `revoked` | number | Keys that were only of this host, and are not valid any more. |
+| `stillAllowed` | list of [StillAllowed](#stillallowed) |  |
+
 ### HostSummary
 
 | Field | What it is | |
@@ -890,7 +912,9 @@ It is one of these:
 | `silentAfterSeconds` | number or `null` | Null: never silent. |
 | `note` | text or `null` |  |
 | `declared` | `true` or `false` | Whether an analyst added it or stated something about it. |
-| `status` | `ok`, `silent` or `waiting` |  |
+| `retiredAt` | time or `null` | When somebody retired it, and who. One that has sent since then says so too, with the status of any other host. |
+| `retiredBy` | text or `null` |  |
+| `status` | `ok`, `silent`, `waiting` or `retired` |  |
 
 ### IngestToken
 
@@ -971,6 +995,15 @@ The addresses of Slack's incoming webhooks: whoever has one can write in the cha
 | Field | What it is | |
 | --- | --- | --- |
 | `url` | text (2,048 characters at most) | An https address whose host is one of these or under it. |
+
+### StillAllowed
+
+What still lets a retired host send, because it is not only of that host: a key that is also of others, by its label; `INGEST_TOKEN`; or a connector, which goes on asking for its log.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `by` | `token`, `environment` or `connector` |  |
+| `label` | text or `null` | The label of the key; null for the others. |
 
 ### TeamsCredentials
 

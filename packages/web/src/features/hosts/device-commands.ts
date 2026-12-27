@@ -54,6 +54,18 @@ export function mikrotikCommands({ server, port }: SyslogTarget, address: string
 
 export const RSYSLOG_FILE = '/etc/rsyslog.d/90-ambar.conf';
 
+/** What makes each of them stop sending (S67), for whoever retires one. */
+export const FORTIGATE_REMOVAL = [
+  'config log syslogd setting',
+  '    set status disable',
+  'end',
+].join('\n');
+export const MIKROTIK_REMOVAL = [
+  '/system logging remove [find action=ambar]',
+  '/system logging action remove [find name=ambar]',
+].join('\n');
+export const RSYSLOG_REMOVAL = `sudo rm ${RSYSLOG_FILE}\nsudo systemctl restart rsyslog`;
+
 /** For a Linux with rsyslog: over TCP, and what does not get there waits in its memory. */
 export function rsyslogConfiguration({ server, port }: SyslogTarget): string {
   return [

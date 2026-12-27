@@ -1,0 +1,39 @@
+name: I tried it / Lo probé
+description: How it went, in the language that you prefer. / Cómo te fue, en el idioma que prefieras.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anybody can read this page. Leave out the names of people and of your organization, and the addresses of your network.
+
+        Cualquiera puede leer esta página. No pongas nombres de personas ni de tu organización, ni direcciones de tu red.
+  - type: input
+    id: where
+    attributes:
+      label: Where / Dónde
+      description: The version, and how many machines sent their logs. / La versión, y cuántas máquinas enviaban sus registros.
+      placeholder: 0.4.1, 8
+    validations:
+      required: true
+  - type: textarea
+    id: install
+    attributes:
+      label: Installing it / Instalarlo
+      description: How long it took, and where you got stuck. / Cuánto tardó, y dónde te trabaste.
+  - type: textarea
+    id: mornings
+    attributes:
+      label: Its alerts / Sus alertas
+      description: >-
+        How many a day once it was set up, how many were worth it, and how many minutes they took.
+        / Cuántas al día cuando ya estaba ajustado, cuántas valían la pena, y cuántos minutos te tomaban.
+  - type: textarea
+    id: missing
+    attributes:
+      label: What was missing / Qué faltó
+      description: What you did not understand, and what you expected it to see and it did not. / Qué no entendiste, y qué esperabas que viera y no vio.
+  - type: textarea
+    id: stay
+    attributes:
+      label: Would you leave it there? / ¿Lo dejarías puesto?
+      description: And why. / Y por qué.

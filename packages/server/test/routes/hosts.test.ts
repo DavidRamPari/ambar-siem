@@ -11,6 +11,7 @@ import {
   WINDOWS_CHANNELS,
   hostCreatedSchema,
   hostListSchema,
+  hostRetiredSchema,
   hostSummarySchema,
   ingestSummarySchema,
   problemSchema,
@@ -646,6 +647,157 @@ describe('hosts API', () => {
       expect(problemSchema.parse(refused.body).detail).toBe('It has sent something, so it stays');
       expect(await hostNamed('Web-01')).toMatchObject({ status: 'ok' });
       expect(await valid()).toHaveLength(1);
+    });
+  });
+
+  describe('one that is not going to send any more (S67)', () => {
+    beforeEach(async () => {
+      await db.pool.query('UPDATE ingest_tokens SET revoked_at = now() WHERE revoked_at IS NULL');
+    });
+
+    const retire = async (name: string) =>
+      hostRetiredSchema.parse(
+        (await request(app).post(`/api/hosts/${name}/retire`).expect(200)).body,
+      );
+    const LINE = AUTH_LINES.slice(0, 1).map((line) => JSON.stringify({ message: line }));
+    /** As if it had sent for the last time some seconds after it was retired. */
+    const sentAfter = (name: string, seconds: number) =>
+      db.pool.query(
+        `UPDATE ingest_streams s SET last_seen_at = h.retired_at + make_interval(secs => $2)
+           FROM hosts h WHERE h.name = $1 AND s.host = $1`,
+        [name, seconds],
+      );
+
+    it('has no key that is valid, and what it sent stays', async () => {
+      const { created, header, send } = await addHost(LINUX_BODY, 'linux_auth');
+      expect(await send(LINE)).toMatchObject({ accepted: 1 });
+      // Another one, that somebody made by hand for the same machine.
+      const byHand = await request(app)
+        .post('/api/tokens')
+        .send({ label: 'copies of web-01', hosts: ['web-01'] })
+        .expect(201);
+      const { host, ...done } = await retire('Web-01');
+      expect(done).toEqual({ revoked: 2, stillAllowed: [] });
+      expect(host).toMatchObject({
+        name: 'Web-01',
+        status: 'retired',
+        retiredBy: TEST_USERNAME,
+        silentAfterSeconds: 86_400,
+        eventsLast24h: 1,
+      });
+      expect(Date.now() - Date.parse(host.retiredAt ?? '')).toBeLessThan(60_000);
+      await request(app)
+        .post('/api/ingest?source=linux_auth&host=Web-01')
+        .set(...header)
+        .set('Content-Type', 'text/plain')
+        .send(AUTH_LINES[0])
+        .expect(401);
+      expect(await hostNamed('Web-01')).toEqual(host);
+
+      expect(await auditRows('host.retire')).toEqual([
+        { actor: TEST_USERNAME, target: 'Web-01', details: { revoked: 2 } },
+      ]);
+      const { id } = z.object({ token: z.object({ id: z.string() }) }).parse(byHand.body).token;
+      expect((await auditRows('token.revoke')).map(({ target }) => target).toSorted()).toEqual(
+        [created.token.id, id].toSorted(),
+      );
+      // Said again, it is still of when it was.
+      expect(await retire('Web-01')).toEqual({ host, revoked: 0, stillAllowed: [] });
+      expect(await auditRows('host.retire')).toHaveLength(1);
+    });
+
+    it('says which keys can still send in its name, and does not touch them', async () => {
+      const { rows } = await db.pool.query<{ id: string }>(
+        `INSERT INTO ingest_tokens (id, label, token_hash, prefix, created_by, allowed_hosts)
+         VALUES (gen_random_uuid(), 'all the web servers', '\\x01', 'cnt_shared', 'admin', '{web-*}'),
+                (gen_random_uuid(), 'the one of before', '\\x02', 'cnt_before', 'admin', '{}')
+         RETURNING id`,
+      );
+      const [shared, before] = rows.map(({ id }) => id);
+      await db.pool.query('UPDATE ingest_tokens SET revoked_at = now() WHERE id = $1', [before]);
+      for (const token of [shared, before, null]) {
+        await db.pool.query(
+          `INSERT INTO ingest_streams (id, kind, token_id, source, host, last_seen_at)
+           VALUES (gen_random_uuid(), 'token', $1, 'linux_auth', 'web-01', now())`,
+          [token],
+        );
+      }
+      const { host, ...done } = await retire('web-01');
+      expect(host.status).toBe('retired');
+      expect(done).toEqual({
+        revoked: 0,
+        stillAllowed: [
+          { by: 'token', label: 'all the web servers' },
+          { by: 'environment', label: null },
+        ],
+      });
+      expect(await auditRows('host.retire')).toEqual([
+        {
+          actor: TEST_USERNAME,
+          target: 'web-01',
+          details: { revoked: 0, stillAllowed: ['all the web servers', 'environment'] },
+        },
+      ]);
+      expect(await auditRows('token.revoke')).toEqual([]);
+    });
+
+    it('says when a connector goes on asking for its log', async () => {
+      await db.pool.query(
+        `INSERT INTO connectors (id, kind, name, settings, credentials)
+         VALUES (gen_random_uuid(), 'm365', 'office', '{}', $1)`,
+        [Buffer.alloc(40)],
+      );
+      try {
+        await seen('office', new Date(), 'connector');
+        expect((await retire('office')).stillAllowed).toEqual([{ by: 'connector', label: null }]);
+      } finally {
+        await db.pool.query('DELETE FROM connectors');
+      }
+    });
+
+    it('is a host again when it sends again', async () => {
+      await seen('web-01', new Date(Date.now() - 5_000));
+      const { host } = await retire('web-01');
+      // What was on its way.
+      await sentAfter('web-01', 50);
+      expect(await hostNamed('web-01')).toMatchObject({ status: 'retired' });
+      await sentAfter('web-01', 70);
+      expect(await hostNamed('web-01')).toMatchObject({ status: 'ok', retiredAt: host.retiredAt });
+      // And it can be retired again, from now.
+      await db.pool.query(`UPDATE hosts SET retired_at = retired_at - interval '1 hour'`);
+      await sentAfter('web-01', 3_000);
+      const { host: again } = await retire('web-01');
+      expect(again.status).toBe('retired');
+      expect(Date.parse(again.retiredAt ?? '')).toBeGreaterThan(Date.parse(host.retiredAt ?? ''));
+      expect(await auditRows('host.retire')).toHaveLength(2);
+    });
+
+    it('is waited for when it is added again, whatever it had sent before', async () => {
+      await seen('Web-01', new Date(Date.now() - 10 * 86_400_000));
+      expect(await hostNamed('Web-01')).toMatchObject({ status: 'silent' });
+      await retire('Web-01');
+      const { created, send } = await addHost(LINUX_BODY, 'linux_auth');
+      expect(created.host).toMatchObject({
+        status: 'waiting',
+        retiredAt: null,
+        retiredBy: null,
+      });
+      expect(created.host.lastSeenAt).not.toBeNull();
+      // It has sent something, so it is not one that can be taken out as if it had never been.
+      await request(app).delete('/api/hosts/Web-01').expect(409);
+      await send(LINE);
+      expect(await hostNamed('Web-01')).toMatchObject({ status: 'ok' });
+    });
+
+    it('is not one that nobody knows, nor one that never sent anything', async () => {
+      await request(app).post('/api/hosts/nobody/retire').expect(404);
+      await addHost(LINUX_BODY, 'linux_auth');
+      const refused = await request(app).post('/api/hosts/Web-01/retire').expect(409);
+      expect(problemSchema.parse(refused.body).detail).toBe(
+        'It has never sent anything, so it can be taken out',
+      );
+      await request(app).post('/api/hosts/a%20b/retire').expect(400);
+      expect(await auditRows('host.retire')).toEqual([]);
     });
   });
 
