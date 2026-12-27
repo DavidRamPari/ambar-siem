@@ -164,8 +164,6 @@ sudo ./deploy/ambar accounts second-factor-off ana.torres
 
 **Detenerlo y arrancarlo.** `sudo ./deploy/ambar compose stop` y `sudo ./deploy/ambar compose start`. Cuando la máquina se reinicia, Ámbar arranca solo.
 
-**Quitarlo.** `sudo ./deploy/ambar compose down` lo quita y deja los datos. Con `--volumes` después de `down` se van también los datos, para siempre. Las copias se quedan en su carpeta, con todos los secretos, hasta que las borres.
-
 ## Copias
 
 Cada noche, a las 03:00, Ámbar toma una copia de todo lo que tiene su base de datos, de sus ajustes y de sus certificados: los eventos, las alertas, los casos, las cuentas, las reglas. Después la trae de vuelta a una base de datos aparte, que luego se borra, y cuenta cada tabla. Una copia que nadie ha traído de vuelta es solo una esperanza.
@@ -238,3 +236,23 @@ Empieza por `sudo ./deploy/ambar check`. Dice qué está mal, y dónde mirar.
 | Eventos con otra hora | El reloj o la zona horaria de esa máquina. La página Estado dice cuál es |
 
 Para lo demás, `sudo ./deploy/ambar compose logs server` y [un issue](https://github.com/DavidRamPari/ambar-siem/issues). Lee lo que pegas antes de enviarlo: el log puede tener nombres y direcciones de tu red. Un problema de seguridad va [en privado](SECURITY.md#reporting-a-vulnerability).
+
+## Quitarlo
+
+Empieza por las máquinas, mientras el panel todavía está para ayudarte. En **Hosts**, elige **Dar de baja** en cada una: ahí mismo dice qué borrar en ella, o qué escribir en el firewall para que deje de enviar. Después, en el servidor:
+
+```bash
+cd /opt/ambar
+sudo ./deploy/ambar compose down                          # lo quita, y deja los datos
+sudo ./deploy/ambar compose down --volumes --rmi local    # quita también los datos, para siempre
+```
+
+Queda lo que está fuera de Docker, con todos los secretos: la carpeta de Ámbar y la de las copias. Bórralas cuando estés seguro:
+
+```bash
+sudo rm -r /opt/ambar /var/backups/ambar
+```
+
+Docker también guarda lo que bajó y lo que fue dejando al armarlo, unos 2 GB, sin nada tuyo dentro. Si en esa máquina no hay nada más con Docker, `sudo docker system prune --all` lo quita. Si lo hay, mira antes: esa orden también se lleva los contenedores, las imágenes y las redes de lo que esté detenido.
+
+Si las copias o los días archivados iban a otro lugar, están ahí (`BACKUP_DIR` y `EVENT_ARCHIVE_DIR`, en `deploy/.env`). Y si el certificado lo firmó la propia instalación, quita de los equipos que abrían el panel la autoridad que les agregaste, que se llama «Caddy Local Authority»: nadie va a renovarla ni a cuidar su llave.
