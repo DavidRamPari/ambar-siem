@@ -14,20 +14,35 @@ import {
   ruleIdParamsSchema,
   type InShortResponse,
   type PlaybookResponse,
+  type RuleMeta,
 } from '@centinela/shared';
 import { Router } from 'express';
 import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { loadContentPack } from './pack.js';
+import type { RuleRecord } from '../detection/rules/ruleset.js';
+import { loadContentPack, type StoredPlaybook } from './pack.js';
+import { markOf } from './read-with.js';
 
-/** The day a rule says it was modified, if the playbook is from an earlier one. */
-export function changedAfter(modified: string | null, writtenAt: string): string | null {
-  // SigmaHQ wrote its dates with slashes until 2024.
-  const day = modified?.trim().replaceAll('/', '-');
-  if (day === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
-  return day > writtenAt.slice(0, 10) ? day : null;
+/** A day of a rule, which SigmaHQ wrote with slashes until 2024. */
+function dayOf(written: string | null): string | null {
+  const day = written?.trim().replaceAll('/', '-');
+  return day !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
+}
+
+/**
+ * The day on which a rule changed, when it looks for something else than what its playbook was
+ * read with (S60). Of a playbook that nobody marked, what there is are the two dates.
+ */
+export function changedSince(
+  rule: Pick<RuleRecord, 'source'> & { meta: Pick<RuleMeta, 'date' | 'modified'> },
+  { readWith, generated }: Pick<StoredPlaybook, 'readWith'> & { generated: { at: string } },
+): string | null {
+  const written = generated.at.slice(0, 10);
+  const modified = dayOf(rule.meta.modified);
+  if (readWith === null) return modified !== null && modified > written ? modified : null;
+  return readWith === markOf(rule.source) ? null : (modified ?? dayOf(rule.meta.date) ?? written);
 }
 
 export function createPlaybookRouter({ config, rules }: Pick<AppDeps, 'config' | 'rules'>): Router {
@@ -51,7 +66,7 @@ export function createPlaybookRouter({ config, rules }: Pick<AppDeps, 'config' |
         license: rule.meta.license,
       },
       generated: stored.generated,
-      ruleChanged: changedAfter(rule.meta.modified, stored.generated.at),
+      ruleChanged: changedSince(rule, stored),
     };
     res.json(response);
   });

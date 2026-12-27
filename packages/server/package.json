@@ -22,6 +22,7 @@
     "countries:update": "tsx --conditions=@centinela/source src/context/cli/update-countries.ts",
     "bench": "tsx --conditions=@centinela/source src/detection/cli/bench.ts",
     "content:validate": "tsx --conditions=@centinela/source src/content/cli/validate.ts",
+    "content:read": "tsx --conditions=@centinela/source src/content/cli/read.ts",
     "captures:sanitize": "tsx --conditions=@centinela/source src/captures/cli.ts"
   },
   "dependencies": {

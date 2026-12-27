@@ -4,7 +4,7 @@
  * own rules, where correlation rules have a playbook and no fixtures), keyed by rule id. Files are validated with the same
  * schema as `npm run content:validate` and the playbooks again with the shared API schema;
  * a file that fails either is skipped and reported, never served half-parsed. Fixtures
- * are not kept in memory.
+ * are not kept in memory. With each playbook goes the mark of the rule it was read with (S60).
  *
  * The pack is read once per folder and process (about 1,200 small files) and shared by
  * every app instance; the server loads it at start-up, tests on first use.
@@ -12,6 +12,7 @@
 import { statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { playbookSchema, type Playbook, type PlaybookLanguage, type PlaybookResponse } from '@centinela/shared';
+import { READ_WITH_FILE, readMarks } from './read-with.js';
 import type { ContentPlaybook } from './schema.js';
 import { readContentDir, type ContentIssue } from './validate.js';
 
@@ -19,6 +20,8 @@ export interface StoredPlaybook {
   ruleId: string;
   playbooks: Record<PlaybookLanguage, Playbook>;
   generated: PlaybookResponse['generated'];
+  /** The mark of the rule that it was read with; null when nobody wrote it down. */
+  readWith: string | null;
 }
 
 export interface ContentPack {
@@ -62,6 +65,12 @@ export function readContentPack(contentDir: string): ContentPack {
   const root = resolve(contentDir);
   const byId = new Map<string, StoredPlaybook>();
   const errors: ContentIssue[] = [];
+  let marks: ReadonlyMap<string, string> = new Map();
+  try {
+    marks = readMarks(root);
+  } catch {
+    errors.push({ file: READ_WITH_FILE, reason: 'invalid marks' });
+  }
   for (const folder of CONTENT_FOLDERS) {
     const dir = join(root, folder);
     if (!isDirectory(dir)) continue;
@@ -85,6 +94,7 @@ export function readContentPack(contentDir: string): ContentPack {
         ruleId: content.rule.id,
         playbooks: { en: en.data, es: es.data },
         generated: { tool, model, at, review, notice },
+        readWith: marks.get(key) ?? null,
       });
     }
   }

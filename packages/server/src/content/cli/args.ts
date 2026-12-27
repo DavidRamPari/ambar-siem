@@ -1,4 +1,4 @@
-/** Command-line options of `npm run content:validate`. */
+/** Command-line options of `npm run content:validate` and `npm run content:read`. */
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -131,5 +131,52 @@ export function parseValidateArgs(argv: string[]): ValidateArgs | 'help' {
     rejectedDir:
       result.data.rejected === undefined ? siblingOf(contentDir, '-rejected') : at(result.data.rejected),
     prune: values.prune,
+  };
+}
+
+export const READ_USAGE = `Usage: npm run content:read -- [options] [rule id ...]
+
+Says which guides nobody has read since their rule looks for something else, or is of
+another level. With the ids of some rules, writes down that their guides have been read
+with the rules that there are now, and so the dashboard stops saying that they changed.
+
+Options:
+  --all             the guides of all the rules
+  --content <dir>   content root (default: <repo>/content)
+  --rules <dir>     rules root (default: <repo>/rules)
+  -h, --help        show this help
+`;
+
+export interface ReadArgs {
+  contentDir: string;
+  rulesDir: string;
+  all: boolean;
+  /** In lower case. */
+  ids: string[];
+}
+
+export function parseReadArgs(argv: string[]): ReadArgs | 'help' {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: {
+      all: { type: 'boolean', default: false },
+      content: { type: 'string' },
+      rules: { type: 'string' },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+    strict: true,
+    allowPositionals: true,
+  });
+  if (values.help) return 'help';
+  const wrong = positionals.filter((id) => !z.guid().safeParse(id).success);
+  if (wrong.length > 0) throw new Error(`not the id of a rule: ${wrong.join(', ')}`);
+  if (values.all && positionals.length > 0) throw new Error('--all or some ids, not both');
+  const at = (path: string | undefined, folder: string) =>
+    path === undefined ? join(repoRoot, folder) : fromInvocationDir(expandHome(path));
+  return {
+    contentDir: at(values.content, 'content'),
+    rulesDir: at(values.rules, 'rules'),
+    all: values.all,
+    ids: positionals.map((id) => id.toLowerCase()),
   };
 }

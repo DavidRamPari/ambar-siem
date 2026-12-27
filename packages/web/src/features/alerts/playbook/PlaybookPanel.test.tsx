@@ -103,7 +103,7 @@ describe('PlaybookPanel', () => {
     renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
     const card = await sectionOf('Guía de respuesta');
     expect(
-      await within(card).findByText(/^La regla cambió el 29 nov 2026, después de escribirse/),
+      await within(card).findByText(/^Esta regla cambió el 29 nov 2026 y nadie ha leído/),
     ).toBeVisible();
   });
 
