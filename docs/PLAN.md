@@ -69,7 +69,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S59 | The lines that nobody could read | S11, S14, S46 | done (PR #103) |
 | S60 | The rule that a guide was read with | S31 | done (PR #104) |
 | S61 | What the reviews said that could be better | S27, S33, S40 | done (PR #105) |
-| S62 | Names tried against a server that only takes keys | S2, S60 | done (PR #106) |
+| S62 | Whoever tries one user after another | S2, S13, S60 | done (PR #106) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1704,25 +1704,27 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Not in S61.** What the page of the risk takes with 20,000 open alerts.
 
-## S62 — Names tried against a server that only takes keys
+## S62 — Whoever tries one user after another
 
-**Depends on.** S2, whose correlations it extends, and S60, by which the guides of the rules are marked ([decisions/S62.md](decisions/S62.md)).
+**Depends on.** S2 and S13, whose correlations it extends, and S60, by which the guides of the rules are marked ([decisions/S62.md](decisions/S62.md)).
 
-**Owns.** `rules/centinela/linux/ssh_unknown_user.yml`, `rules/correlation/ssh_password_spraying*.yml` with their guides in `content/centinela/`, and `docs/decisions/S62.md`.
+**Owns.** `rules/centinela/linux/ssh_unknown_user.yml`, `rules/correlation/ssh_password_spraying*.yml` and `win_password_spraying.yml` with their guides in `content/centinela/`, and `docs/decisions/S62.md`.
 
-**Goal.** Somebody inside of the network who tries one user after another over SSH is seen, whatever the server asks for, and so is the moment in which they get in.
+**Goal.** Somebody who tries one user after another is seen: over SSH, whatever the server asks for, and in Windows.
 
 **Build.**
 
 1. What a server that only takes keys writes of a name that it does not have, counted with the failed passwords.
-2. The entry that follows a slow spraying, which raised nothing.
-3. The check of the user's guide, which raised nothing with such a server.
+2. The entry over SSH that follows a slow spraying, which raised nothing.
+3. The spraying in Windows, which only had the brute force.
+4. The check of the user's guide, which raised nothing with such a server.
 
 **Acceptance.**
 
 - The lines of a real OpenSSH that only takes keys raise the alert from the tenth name, from inside of the network and not from the Internet.
 - A server that takes passwords raises the same alerts as before, though it writes both lines.
-- Both rules have their guide in both languages, read next to them.
+- Ten Windows accounts, one a minute, raise an alert.
+- The three rules have their guide in both languages, read next to them.
 - No gate drops.
 
-**Not in S62.** Many tries with one name that exists, against a server that only takes keys.
+**Not in S62.** Many tries with one name that exists, against a server that only takes keys, and a spraying by Kerberos.
