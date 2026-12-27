@@ -94,6 +94,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   'centinela-token-spent': 'Un token trajo todos los eventos que puede en un día',
   'centinela-disk-low': 'El disco de Ámbar está por llenarse',
   'centinela-ingest-busy': 'Llegan más eventos de los que Ámbar puede recibir',
+  'centinela-collector-away': 'Nadie recibe lo que envían los firewalls',
   'centinela-lines-unread': 'No se puede leer la mayoría de lo que envía un host',
   'centinela-host-late': 'Los eventos de un host dicen otra hora',
   'centinela-copies-failing': 'No hay una copia buena del último día',
