@@ -41,9 +41,11 @@ COPY packages/server/migrations packages/server/migrations
 COPY data/mitre-attack data/mitre-attack
 COPY rules rules
 # Content-pack playbooks (session S7); the server reads CONTENT_DIR/sigma and
-# CONTENT_DIR/centinela (playbooks for Centinela's own rules) at start-up.
+# CONTENT_DIR/centinela (playbooks for Centinela's own rules) at start-up, and with which rule
+# each one was read (S60).
 COPY content/sigma content/sigma
 COPY content/centinela content/centinela
+COPY content/read-with.json content/read-with.json
 # Where docker-compose.yml puts the archive of events (S22) and the database of countries (S28).
 RUN mkdir -p /var/lib/centinela/archive /var/lib/centinela/countries \
   && chown node:node /var/lib/centinela/archive /var/lib/centinela/countries

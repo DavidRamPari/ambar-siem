@@ -34,7 +34,7 @@
       ],
       "response_steps": [
         "Verifique con el usuario por un canal independiente si hizo el intento y por qué.",
-        "Si no lo reconoce o hay actividad sospechosa, bloquee la cuenta, cierre sus sesiones activas y rote credenciales y claves SSH.",
+        "Si no lo reconoce o hay actividad sospechosa, anote los procesos y las conexiones de la cuenta, y después bloquéela, cierre sus sesiones activas y rote credenciales y claves SSH.",
         "Aísle el host si hay indicios de enumeración, herramientas de escalada o persistencia, y preserve logs y artefactos.",
         "Busque y elimine persistencia (cron, authorized_keys, servicios) y revise si hubo escalada por otros medios.",
         "Si fue legítimo, gestione el acceso por el proceso formal o documente la excepción."
@@ -62,7 +62,7 @@
       ],
       "response_steps": [
         "Verify with the user through an independent channel whether they made the attempt and why.",
-        "If unrecognized or other activity looks suspicious, lock the account, kill active sessions and rotate passwords and SSH keys.",
+        "If unrecognized or other activity looks suspicious, write down the processes and connections of the account, then lock it, kill its active sessions and rotate passwords and SSH keys.",
         "Isolate the host if there are signs of enumeration, escalation tools or persistence; preserve logs and artifacts.",
         "Hunt for and remove persistence (cron, authorized_keys, services) and check for escalation through other means.",
         "If legitimate, route access through the formal request process or document the exception."

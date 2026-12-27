@@ -22,7 +22,7 @@
         "Revise Contents: registre HostUrl, ReferrerUrl y ZoneId, junto con la IP y la ruta del archivo solicitado.",
         "Revise TargetFilename: tipo de archivo y ubicación (Downloads, Temp, AppData), dobles extensiones o nombres señuelo como facturas.",
         "Identifique Image, el proceso que escribió el archivo: navegador, Outlook, PowerShell o curl. Si es un motor de scripts u Office, es más sospechoso.",
-        "Consulte el Hash y la IP en threat intelligence y en alertas previas de Centinela. Verifique si otros hosts contactaron la misma IP.",
+        "Consulte el Hash y la IP en threat intelligence y en alertas previas de Ámbar. Verifique si otros hosts contactaron la misma IP.",
         "Busque creación de procesos en el mismo host (+/- 15 minutos): ejecución de TargetFilename o procesos hijos de mshta, wscript u OneNote.",
         "Revise los logs de correo y proxy del usuario cerca de la hora del evento para identificar el vector de entrega y el referrer."
       ],
@@ -47,7 +47,7 @@
         "Read Contents: record HostUrl, ReferrerUrl and ZoneId. Note the IP address and the requested file path.",
         "Check TargetFilename for the file type and location, such as Downloads, Temp or AppData. Flag double extensions or invoice-style lure names.",
         "Identify Image, the process that wrote the file, such as a browser, Outlook, PowerShell or curl. Script engines or Office apps writing it are more suspicious.",
-        "Look up the Hash field and the IP in threat intelligence and in earlier Centinela alerts. Check whether other hosts contacted the same IP.",
+        "Look up the Hash field and the IP in threat intelligence and in earlier Ámbar alerts. Check whether other hosts contacted the same IP.",
         "Search process creation on the same host within +/- 15 minutes for executions of TargetFilename and for child processes of mshta, wscript or OneNote.",
         "Review the user's email and proxy logs around the event time to find the delivery vector and the referrer."
       ],

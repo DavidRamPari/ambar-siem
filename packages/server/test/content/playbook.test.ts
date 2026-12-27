@@ -5,7 +5,8 @@ import { playbookResponseSchema, problemSchema } from '@centinela/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadContentPack, readContentPack } from '../../src/content/pack.js';
-import { changedAfter } from '../../src/content/router.js';
+import { markOf } from '../../src/content/read-with.js';
+import { changedSince } from '../../src/content/router.js';
 import { repoRoot } from '../../src/paths.js';
 import { createTestApp } from '../helpers/app.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -57,16 +58,64 @@ function playbookOnly(id: string) {
   return rest;
 }
 
-describe('a rule that changed after its playbook was written', () => {
+describe('a rule that changed and its playbook', () => {
+  const RULE = [
+    'title: One',
+    'id: 019b4d5e-0000-4000-8000-000000000060',
+    'level: high',
+    'logsource: { product: windows, category: process_creation }',
+    'detection:',
+    '  selection:',
+    "    Image|endswith: '\\one.exe'",
+    '  condition: selection',
+  ].join('\n');
+  const rule = (modified: string | null, date: string | null = null, source = RULE) => ({
+    source,
+    meta: { modified, date },
+  });
+  const written = { at: '2026-10-25T00:00:00Z' };
+
   it.each([
-    ['2026-11-29', '2026-10-25T00:00:00Z', '2026-11-29'],
-    ['2026/11/29', '2026-10-25T00:00:00Z', '2026-11-29'],
-    ['2026-10-25', '2026-10-25T00:00:00Z', null],
-    ['2026-10-24', '2026-10-25T00:00:00Z', null],
-    [null, '2026-10-25T00:00:00Z', null],
-    ['last week', '2026-10-25T00:00:00Z', null],
-  ])('modified on %s, with a playbook of %s: %s', (modified, writtenAt, expected) => {
-    expect(changedAfter(modified, writtenAt)).toBe(expected);
+    ['2026-11-29', '2026-11-29'],
+    ['2026/11/29', '2026-11-29'],
+    ['2026-10-25', null],
+    ['2026-10-24', null],
+    [null, null],
+    ['last week', null],
+  ])('goes by the dates when nobody marked it: modified on %s, %s', (modified, expected) => {
+    expect(changedSince(rule(modified), { readWith: null, generated: written })).toBe(expected);
+  });
+
+  it('goes by what the rule looks for when somebody did (S60)', () => {
+    const readWith = markOf(RULE);
+    // Another date with the same rule is nothing to read again.
+    const other = { readWith, generated: written };
+    expect(changedSince(rule('2026-11-29'), other)).toBeNull();
+    const changed = RULE.replace('one.exe', 'two.exe');
+    expect(changedSince(rule('2026-11-29', null, changed), other)).toBe('2026-11-29');
+    // Also when the rule says that it changed before the playbook was written, or does not say it.
+    expect(changedSince(rule('2026-10-20', null, changed), other)).toBe('2026-10-20');
+    expect(changedSince(rule(null, '2026/12/01', changed), other)).toBe('2026-12-01');
+    expect(changedSince(rule(null, null, changed), other)).toBe('2026-10-25');
+  });
+
+  it('is marked by what it looks for, where, and how grave it is, and by nothing else', () => {
+    const mark = markOf(RULE);
+    expect(mark).toMatch(/^[0-9a-f]{16}$/);
+    for (const same of [
+      RULE.replace('title: One', 'title: Two'),
+      `${RULE}\nmodified: 2026-12-01\nreferences: [https://example.com]\nfalsepositives: [Unknown]`,
+      `# A comment\n${RULE}`,
+    ]) {
+      expect(markOf(same)).toBe(mark);
+    }
+    for (const another of [
+      RULE.replace('one.exe', 'two.exe'),
+      RULE.replace('level: high', 'level: medium'),
+      RULE.replace('process_creation', 'image_load'),
+    ]) {
+      expect(markOf(another)).not.toBe(mark);
+    }
   });
 });
 

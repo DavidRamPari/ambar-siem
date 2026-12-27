@@ -34,7 +34,7 @@
       "response_steps": [
         "Verifique el estado de Sysmon con 'sc query sysmon64', 'sc query SysmonDrv' y 'fltmc', y compare el hash de la configuración con la línea base aprobada.",
         "Si la manipulación no está autorizada, aísle el endpoint y preserve memoria, hives del registro y logs de eventos.",
-        "Restaure la configuración y el driver aprobados de Sysmon y confirme que los eventos vuelven a llegar a Centinela.",
+        "Restaure la configuración y el driver aprobados de Sysmon y confirme que los eventos vuelven a llegar a Ámbar.",
         "Investigue el periodo sin registros con otra telemetría (EDR, log Security, red) y restablezca credenciales de la cuenta involucrada si está comprometida."
       ],
       "severity_rationale": "El nivel alto es adecuado porque los fallos de configuración de Sysmon sin explicación suelen indicar un intento deliberado de cegar el monitoreo, y las variantes benignas conocidas ya están filtradas."
@@ -59,7 +59,7 @@
       "response_steps": [
         "Verify Sysmon state with 'sc query sysmon64', 'sc query SysmonDrv' and 'fltmc' and compare the configuration hash with the approved baseline.",
         "If tampering is unauthorized, isolate the endpoint and preserve memory, registry hives and event logs.",
-        "Restore the approved Sysmon configuration and driver, then confirm events flow again to Centinela.",
+        "Restore the approved Sysmon configuration and driver, then confirm events flow again to Ámbar.",
         "Investigate the gap period with other telemetry (EDR, Security log, network) and reset credentials of the involved account if compromised."
       ],
       "severity_rationale": "High fits because unexplained Sysmon configuration failures often indicate deliberate attempts to blind monitoring, and the known benign error variants are already filtered."

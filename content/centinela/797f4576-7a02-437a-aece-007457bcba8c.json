@@ -33,7 +33,7 @@
         "Un escáner de vulnerabilidades autorizado o una prueba de penetración que valida credenciales desde una dirección conocida."
       ],
       "response_steps": [
-        "Si la actividad no se confirma como legítima, restablezca la contraseña de la cuenta y revoque sus sesiones activas.",
+        "Si la actividad no se confirma como legítima, anote los procesos y las conexiones de la sesión, y después restablezca la contraseña de la cuenta y cierre sus sesiones activas.",
         "Bloquee la source.ip en el firewall o la VPN, o aísle el endpoint de origen si es interno.",
         "Aísle el host destino si la actividad posterior al logon parece maliciosa y preserve sus logs de Security.",
         "Elimine la persistencia o cuentas no autorizadas encontradas; luego exija MFA y política de bloqueo en el servicio expuesto.",
@@ -60,7 +60,7 @@
         "An authorized vulnerability scanner or penetration test checking credentials from a known address."
       ],
       "response_steps": [
-        "If the activity is not confirmed as legitimate, reset the account password and revoke its active sessions.",
+        "If the activity is not confirmed as legitimate, write down the processes and connections of the session, then reset the account password and end its active sessions.",
         "Block the source.ip at the firewall or VPN, or isolate the source endpoint if it is internal.",
         "Isolate the target host if post-logon activity looks malicious, and preserve its Security logs.",
         "Remove any persistence or unauthorized accounts found, then enforce MFA and lockout policy for the exposed service.",

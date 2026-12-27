@@ -33,7 +33,7 @@
         "Agotamiento de recursos o equipos inestables, por ejemplo con poca memoria o hardware defectuoso."
       ],
       "response_steps": [
-        "Reinicie Sysmon y confirme que los eventos vuelven a llegar a Centinela.",
+        "Reinicie Sysmon y confirme que los eventos vuelven a llegar a Ámbar.",
         "Si no logra explicar la falla, use otras fuentes, como el EDR, el registro Security y los registros de red, para investigar lo ocurrido durante el vacío.",
         "Si encuentra indicios de manipulación o actividad maliciosa, aísle el equipo y escale a respuesta a incidentes.",
         "Recolecte los volcados de memoria, la versión de Sysmon y el hash de la configuración. Corrija o revierta en toda la flota la versión o configuración defectuosa.",
@@ -60,7 +60,7 @@
         "Resource exhaustion or unstable hosts, such as low memory or failing hardware."
       ],
       "response_steps": [
-        "Restart Sysmon and confirm events are flowing to Centinela again.",
+        "Restart Sysmon and confirm events are flowing to Ámbar again.",
         "If you cannot explain the crash, use other sources such as EDR, Security log and network logs to investigate what happened during the gap.",
         "If you find signs of tampering or malicious activity, isolate the host and escalate to incident response.",
         "Collect crash dumps and the Sysmon version and config hash. Fix or roll back a bad version or config across the fleet.",

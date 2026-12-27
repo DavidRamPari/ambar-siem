@@ -32,7 +32,7 @@
       "response_steps": [
         "Bloquee el inicio de sesión de la cuenta y cierre todas sus sesiones. Con cambiar solo la contraseña, las que ya estaban abiertas pueden seguir un rato.",
         "Cambie la contraseña y registre otra vez el segundo factor con el usuario.",
-        "Quite las reglas de buzón, los reenvíos y los permisos de aplicaciones que el usuario no reconozca.",
+        "Anote cómo son las reglas de buzón, los reenvíos y los permisos de aplicaciones que el usuario no reconozca, y después quítelos.",
         "Vea qué mensajes y archivos se abrieron, y avise a quien corresponda.",
         "Busque las mismas direcciones en las demás cuentas."
       ],
@@ -56,7 +56,7 @@
       "response_steps": [
         "Block sign-in for the account and end all its sessions. Changing the password alone can leave the open ones working for a while.",
         "Change the password and register the second factor again with the user.",
-        "Remove the inbox rules, the forwarding and the application permissions that the user does not recognize.",
+        "Write down how the inbox rules, the forwarding and the application permissions that the user does not recognize are, and then remove them.",
         "See which messages and files were opened, and tell whoever has to know.",
         "Look for the same addresses in the other accounts."
       ],

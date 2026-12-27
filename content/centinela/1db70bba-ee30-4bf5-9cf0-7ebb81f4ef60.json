@@ -31,7 +31,7 @@
       ],
       "response_steps": [
         "Aísle el equipo de la red sin apagarlo, para no perder lo que hay en la memoria.",
-        "Guarde una copia del archivo en un sitio seguro antes de borrarlo.",
+        "Guarde la memoria del equipo si es posible, y una copia del archivo en un sitio seguro, antes de detener o borrar nada.",
         "Detenga el proceso y quite el archivo y lo que dejó para volver a arrancar: tareas programadas, servicios y claves de inicio.",
         "Cambie las contraseñas de quienes usaron ese equipo.",
         "Averigüe cómo entró y cierre esa puerta: el mensaje, la descarga o el acceso remoto.",
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Isolate the machine from the network without turning it off, so that what is in memory is not lost.",
-        "Keep a copy of the file in a safe place before deleting it.",
+        "Save the memory of the machine if possible, and a copy of the file in a safe place, before you stop or delete anything.",
         "Stop the process and remove the file and what it left to start again: scheduled tasks, services and startup keys.",
         "Change the passwords of whoever used that machine.",
         "Find out how it got in and close that door: the message, the download or the remote access.",

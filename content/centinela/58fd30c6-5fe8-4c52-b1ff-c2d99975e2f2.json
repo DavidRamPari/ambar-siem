@@ -16,12 +16,12 @@
     "es": {
       "summary": "Se borró el registro de eventos Security de Windows en este host (evento 1102 del servicio de registro de eventos). Puede ser un intento de borrar el rastro de actividad maliciosa.",
       "what_it_detects": "Eventos normalizados con event.action igual a audit_log_cleared, que corresponden al evento 1102 que Windows escribe cuando alguien vacía el registro Security.",
-      "why_it_matters": "El registro Security guarda inicios de sesión, uso de privilegios y cambios de cuentas. Vaciarlo elimina evidencia local y suele ocurrir después de una intrusión. Corresponde a ATT&CK T1685.005, deterioro de defensas.",
+      "why_it_matters": "El registro Security guarda inicios de sesión, uso de privilegios y cambios de cuentas. Vaciarlo elimina evidencia local y suele ocurrir después de una intrusión. Corresponde a ATT&CK T1685.005, debilitamiento de defensas.",
       "triage_steps": [
         "Identifique en el evento quién borró el registro: user.name, dominio y el ID de sesión (SubjectLogonId), además de host.name y la hora exacta.",
         "Busque el inicio de sesión 4624 con ese ID de sesión para conocer el tipo de logon y source.ip; un logon remoto o desde un host inusual aumenta la sospecha.",
         "Revise la telemetría de procesos (Sysmon) del host en +/- 15 minutos: wevtutil cl, Clear-EventLog, Remove-EventLog o mmc.exe, y su ParentImage y CommandLine.",
-        "Consulte en Centinela los eventos Security del host reenviados antes del borrado: creación de cuentas, servicios nuevos, tareas programadas o uso de privilegios.",
+        "Consulte en Ámbar los eventos Security del host reenviados antes del borrado: creación de cuentas, servicios nuevos, tareas programadas o uso de privilegios.",
         "Verifique si también se borraron otros registros (evento 104 del System, Sysmon, PowerShell) o si se detuvo el servicio de registro de eventos.",
         "Pivote por el mismo usuario y source.ip en otros hosts y revise alertas previas para esas entidades.",
         "Confirme con el administrador responsable si existe un ticket de cambio o una prueba planificada."
@@ -48,7 +48,7 @@
         "From the event, identify who cleared the log: user.name, domain and logon ID (SubjectLogonId), plus host.name and the exact time.",
         "Find the 4624 logon with that logon ID to learn the logon type and source.ip; a remote logon or an unusual source raises suspicion.",
         "Review process telemetry (Sysmon) on the host within +/- 15 minutes: wevtutil cl, Clear-EventLog, Remove-EventLog or mmc.exe, with ParentImage and CommandLine.",
-        "Check Security events forwarded to Centinela before the clear: account creation, new services, scheduled tasks or privilege use.",
+        "Check Security events forwarded to Ámbar before the clear: account creation, new services, scheduled tasks or privilege use.",
         "Check whether other logs were cleared too (System event 104, Sysmon, PowerShell) or the event log service was stopped.",
         "Pivot on the same user and source.ip across other hosts and review earlier alerts for those entities.",
         "Confirm with the responsible administrator whether a change ticket or planned test exists."

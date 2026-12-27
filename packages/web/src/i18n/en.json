@@ -1969,7 +1969,7 @@
     "title": "Playbook",
     "aiLabel": "Generated with AI.",
     "aiHint": "Review it before you use it.",
-    "ruleChanged": "The rule changed on {{date}}, after this was written. Check that it still says the same.",
+    "ruleChanged": "This rule changed on {{date}}, and nobody has read this playbook with it since. Check that it still says the same.",
     "summaryNote": "Summary written with AI from the rule.",
     "sections": {
       "whatItDetects": "What it detects",

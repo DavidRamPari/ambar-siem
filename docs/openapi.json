@@ -17324,7 +17324,7 @@
         "type": "null"
        }
       ],
-      "description": "The day the rule was changed, when that was after the playbook was written."
+      "description": "The day the rule was changed, when nobody has read the playbook with it since."
      }
     },
     "required": [

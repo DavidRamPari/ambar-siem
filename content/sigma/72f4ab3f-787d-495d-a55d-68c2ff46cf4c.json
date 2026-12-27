@@ -23,7 +23,7 @@
         "Identifique el usuario y ParentImage: ¿proviene de una sesión SSH interactiva, de cron, de un servicio web o de un script de despliegue conocido?",
         "Revise procesos padre e hijos en el mismo host +/- 15 minutos: descargas, chmod +x, ejecución desde /tmp o /dev/shm.",
         "Busque conexiones de red del host hacia la IP/puerto del proxy en logs de firewall o NetFlow.",
-        "Consulte alertas previas del mismo host, usuario o IP de proxy en Centinela.",
+        "Consulte alertas previas del mismo host, usuario o IP de proxy en Ámbar.",
         "Verifique si se modificaron /etc/environment, ~/.bashrc, /etc/profile.d o archivos de configuración de apt/yum para persistir el proxy."
       ],
       "false_positives": [
@@ -50,7 +50,7 @@
         "Identify the user and ParentImage: interactive SSH session, cron, a web service, or a known deployment script?",
         "Review parent and child processes on the same host within +/- 15 minutes: downloads, chmod +x, execution from /tmp or /dev/shm.",
         "Look for network connections from the host to the proxy IP/port in firewall or NetFlow logs.",
-        "Check earlier Centinela alerts for the same host, user or proxy IP.",
+        "Check earlier Ámbar alerts for the same host, user or proxy IP.",
         "Check whether /etc/environment, ~/.bashrc, /etc/profile.d or apt/yum configs were changed to persist the proxy."
       ],
       "false_positives": [

@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { behind, readGuides } from '../../content/read-with.js';
 import { repoRoot } from '../../paths.js';
 import { readSigmaCommit } from '../rules/loader.js';
 import { describeUpdate } from '../vendor/describe.js';
@@ -57,6 +58,10 @@ function update({ from, ref, dryRun }: UpdateArgs): number {
     process.stdout.write(`${describeUpdate(plan, was)}\n`);
     if (dryRun) return 0;
     applyUpdate(plan, rulesDir);
+    const again = behind(readGuides(join(repoRoot, 'content'), rulesDir)).length;
+    process.stdout.write(
+      `Guides to read again, since their rule changed: ${again} (npm run content:read says which)\n`,
+    );
   } finally {
     if (temporary !== null) rmSync(temporary, { recursive: true, force: true });
   }

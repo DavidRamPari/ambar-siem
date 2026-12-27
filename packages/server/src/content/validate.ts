@@ -108,6 +108,9 @@ export interface ReadContent {
 
 const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** The folders of `CONTENT_DIR` that have content files, in load order. */
+export const CONTENT_FOLDERS = ['sigma', 'centinela'] as const;
+
 /** `<dir>/*.json`, sorted; symbolic links and hidden files are skipped. */
 export function listContentFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
