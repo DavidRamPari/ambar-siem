@@ -1,15 +1,12 @@
 /**
- * Turning an ingest request body into lines for the pipeline (ARCHITECTURE §9).
+ * The lines of a delivery (ARCHITECTURE §9). Plain text is one line per newline. NDJSON lines are
+ * decoded by what the source's parser reads (`ParserInput`, S11):
  *
- * - `text/plain`: one log line per line (`\n` or `\r\n`).
- * - `application/x-ndjson`: one JSON value per line, read by what the source's parser takes
- *   (`Parser.input`, S11):
- *
- *   | JSON value         | `line` source                          | `object` source           |
- *   | ------------------ | -------------------------------------- | ------------------------- |
- *   | a string           | the string                             | the string                |
- *   | an object          | its string `message`, else rejected    | the object's JSON text    |
- *   | anything else      | rejected                               | rejected                  |
+ * | JSON value | `line` source | `object` source |
+ * | --- | --- | --- |
+ * | a string | the string | the string |
+ * | an object | its string `message`, else rejected | its own JSON text, `message` or not |
+ * | anything else, or not JSON | rejected | rejected |
  *
  *   An event a shipper wraps with a `message` key (Winlogbeat does) therefore still
  *   reaches an object parser whole (this closes S5-09).
@@ -17,31 +14,51 @@
  *   The object of a `line` source may also have `file`, the whole path of the log that the line
  *   comes from (S68): a web server with several sites has a log of each, and its lines do not say
  *   which.
+ *
+ * How long a delivery is, is not only up to who sends it (S69). Whoever visits a site writes a
+ * part of its log, and any user of a machine writes what they want in its journal. A delivery
+ * that was refused for being long took with it what everybody else did in that second, and
+ * Fluent Bit does not send again what was refused. So none is: a line is read up to
+ * `MAX_DELIVERY_LINE`, a delivery up to `MAX_DELIVERY`, and the lines that do not fit are told.
  */
+import { closeJson } from '../parsers/json-line.js';
 import type { ParserInput, IngestSummary } from '../pipeline/types.js';
 
 export type BodyFormat = 'text' | 'ndjson';
 
 export const INVALID_NDJSON_REASON = 'invalid NDJSON line';
 export const NO_MESSAGE_REASON = 'no message in object';
+export const TOO_LONG_REASON = 'delivery too long';
+
+const MB = 1024 * 1024;
+/** The longest line that is read, in characters. A megabyte of Caddy takes three as JSON. */
+export const MAX_DELIVERY_LINE = 4 * MB;
+/**
+ * The most that is taken of a delivery, in characters. Fluent Bit closes one after 2 MB and a
+ * last piece of one, and as JSON a character that is not written takes six: 18 MB, and a line that
+ * was cut.
+ */
+export const MAX_DELIVERY = 24 * MB;
+/** What a line takes besides its characters, so that a million empty ones are not free. */
+export const LINE_COST = 64;
+
+/** The longest path that is one: `PATH_MAX` of Linux is 4,096, and nobody has a log there. */
+const MAX_FILE_LENGTH = 1_024;
+
+export interface Rejection {
+  line: number;
+  reason: string;
+  text: string;
+  /** How many lines it stands for, when they are more than one: this is the first of them. */
+  lines?: number;
+}
 
 export interface DecodedBody {
   /** One entry per input line; rejected NDJSON lines are blank so line numbers stay put. */
   lines: string[];
   /** The file that each line comes from, in the same order; none when nobody said it. */
   files?: Array<string | undefined>;
-  rejections: Array<{ line: number; reason: string; text: string }>;
-}
-
-/** The longest path that is one: `PATH_MAX` of Linux is 4,096, and nobody has a log there. */
-const MAX_FILE_LENGTH = 1_024;
-
-export function splitLines(body: string): string[] {
-  if (body === '') return [];
-  const lines = body.split('\n');
-  // A trailing newline does not start another line.
-  if (lines.at(-1) === '') lines.pop();
-  return lines;
+  rejections: Rejection[];
 }
 
 type Decoded = { ok: true; text: string; file?: string } | { ok: false; reason: string };
@@ -54,10 +71,12 @@ function decodeNdjsonLine(text: string, input: ParserInput): Decoded {
     return { ok: false, reason: INVALID_NDJSON_REASON };
   }
   if (typeof value === 'string') {
-    return value.trim() === ''
+    // A line is always one physical line: newlines would shift line numbers. Newlines
+    // between tokens of a JSON text mean the same as spaces, so an object survives too.
+    const line = value.replace(/[\r\n]+/g, ' ');
+    return line.trim() === ''
       ? { ok: false, reason: INVALID_NDJSON_REASON }
-      : // A JSON string may hold a newline; the line is one event, so keep it on one line.
-        { ok: true, text: value.replace(/[\r\n]+/g, ' ') };
+      : { ok: true, text: line };
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return { ok: false, reason: INVALID_NDJSON_REASON };
@@ -75,28 +94,107 @@ function decodeNdjsonLine(text: string, input: ParserInput): Decoded {
   };
 }
 
-export function decodeBody(body: string, format: BodyFormat, input: ParserInput): DecodedBody {
-  const raw = splitLines(body);
-  if (format === 'text') return { lines: raw, rejections: [] };
-  const rejections: DecodedBody['rejections'] = [];
-  const files: Array<string | undefined> = [];
-  const lines = raw.map((text, index) => {
-    if (text.trim() === '') return '';
-    const decoded = decodeNdjsonLine(text, input);
-    if (!decoded.ok) {
-      rejections.push({ line: index + 1, reason: decoded.reason, text });
-      return '';
+/** Takes a delivery as it comes, in pieces of any length, without holding what is not read. */
+export class DeliveryReader {
+  readonly #lines: string[] = [];
+  readonly #files: Array<string | undefined> = [];
+  readonly #rejections: Rejection[] = [];
+  /** The lines that did not fit: the first of them, and how many. */
+  #over: Rejection & { lines: number } = { line: 0, reason: TOO_LONG_REASON, text: '', lines: 0 };
+  #cost = 0;
+  /** How many lines there were. */
+  #count = 0;
+  #line = '';
+  #cut = false;
+
+  constructor(
+    private readonly format: BodyFormat,
+    private readonly input: ParserInput,
+    /** Told how much more is held with each line. It throws when there is no room for it. */
+    private readonly hold: (cost: number) => void = () => undefined,
+  ) {}
+
+  push(text: string): void {
+    let start = 0;
+    for (let end = text.indexOf('\n'); end !== -1; end = text.indexOf('\n', start)) {
+      this.#append(text, start, end);
+      this.#take();
+      start = end + 1;
     }
-    if (decoded.file !== undefined) files[index] = decoded.file;
-    return decoded.text;
-  });
-  return files.length === 0 ? { lines, rejections } : { lines, files, rejections };
+    this.#append(text, start, text.length);
+  }
+
+  /** `whole`: whether that was all of it, or there was more and nobody read it. */
+  end(whole = true): DecodedBody {
+    if (!whole) this.#cut = true;
+    if (this.#line !== '') this.#take();
+    if (!whole) {
+      this.#count += 1;
+      this.#leaveOut('');
+    }
+    const { lines } = this.#over;
+    return {
+      lines: this.#lines,
+      ...(this.#files.length === 0 ? {} : { files: this.#files }),
+      rejections: lines === 0 ? this.#rejections : [...this.#rejections, this.#over],
+    };
+  }
+
+  #append(text: string, from: number, to: number): void {
+    const room = MAX_DELIVERY_LINE - this.#line.length;
+    if (to - from > room) this.#cut = true;
+    this.#line += text.slice(from, Math.min(to, from + room));
+  }
+
+  #leaveOut(text: string): void {
+    if (this.#over.lines === 0) this.#over = { ...this.#over, line: this.#count, text };
+    this.#over.lines += 1;
+  }
+
+  /** The line that ended, or as much of it as is read. */
+  #take(): void {
+    const line = this.#line;
+    const cut = this.#cut;
+    this.#line = '';
+    this.#cut = false;
+    this.#count += 1;
+    const blank = line.trim() === '';
+    this.#cost += line.length + LINE_COST;
+    if (this.#cost > MAX_DELIVERY) {
+      if (!blank) this.#leaveOut(line);
+      return;
+    }
+    this.hold(line.length + LINE_COST);
+    if (this.format === 'text' || blank) {
+      this.#lines.push(this.format === 'text' ? line : '');
+      return;
+    }
+    const decoded = decodeNdjsonLine(cut ? closeJson(line) : line, this.input);
+    if (!decoded.ok) {
+      this.#rejections.push({ line: this.#count, reason: decoded.reason, text: line });
+      this.#lines.push('');
+      return;
+    }
+    if (decoded.file !== undefined) this.#files[this.#lines.length] = decoded.file;
+    this.#lines.push(decoded.text);
+  }
 }
+
+/** The same for a body that is here already, as the one of an upload. */
+export function decodeBody(body: string, format: BodyFormat, input: ParserInput): DecodedBody {
+  const reader = new DeliveryReader(format, input);
+  reader.push(body);
+  return reader.end();
+}
+
+/** How many lines there are in some rejections. */
+export const linesOf = (rejections: ReadonlyArray<{ lines?: number | undefined }>): number =>
+  rejections.reduce((sum, { lines = 1 }) => sum + lines, 0);
 
 /** Add rejections found before the pipeline to its summary (samples stay in line order). */
 export function mergeRejections(
   summary: IngestSummary,
-  extra: ReadonlyArray<{ line: number; reason: string }>,
+  extra: ReadonlyArray<Omit<Rejection, 'text'>>,
   maxSamples: number,
 ): IngestSummary {
   if (extra.length === 0) return summary;
@@ -105,5 +203,5 @@ export function mergeRejections(
   const rejections = [...summary.rejections, ...lost]
     .sort((a, b) => a.line - b.line)
     .slice(0, maxSamples);
-  return { ...summary, rejected: summary.rejected + extra.length, rejections };
+  return { ...summary, rejected: summary.rejected + linesOf(extra), rejections };
 }

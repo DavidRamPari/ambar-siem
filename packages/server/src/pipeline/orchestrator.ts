@@ -784,7 +784,8 @@ export function createOrchestrator(
     await sinkAndPublish([], summary);
 
     const undecoded = ctx.undecoded ?? [];
-    totals.rejected += undecoded.length;
+    const linesUndecoded = undecoded.reduce((sum, { lines = 1 }) => sum + lines, 0);
+    totals.rejected += linesUndecoded;
     const lost = summary.rejections.at(-1) ?? undecoded.at(-1);
     if (state.streamId !== null) {
       const known = senders.get(state.streamId);
@@ -798,7 +799,7 @@ export function createOrchestrator(
       });
     }
     if (state.streamId !== null && state.lost !== null) {
-      for (const { reason, text } of undecoded) state.lost.add(reason, text);
+      for (const { reason, text, lines } of undecoded) state.lost.add(reason, text, lines);
       unread?.note(state.streamId, ctx.receivedAt, state.lost);
     }
     if (streams && state.streamId !== null) {
@@ -807,7 +808,7 @@ export function createOrchestrator(
       try {
         await streams.record(state.streamId, {
           accepted: summary.accepted,
-          rejected: summary.rejected + undecoded.length,
+          rejected: summary.rejected + linesUndecoded,
           late: summary.late,
           lastEventTs: state.newestEventTime === undefined ? null : new Date(state.newestEventTime),
           arrivals: state.arrivals,

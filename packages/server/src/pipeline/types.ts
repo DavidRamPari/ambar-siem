@@ -42,7 +42,7 @@ export interface IngestContext {
    * Lines that were lost before they came here, because the body was not what it said (S46). The
    * summary is only about the ones that did come; the counts of the stream have these too.
    */
-  undecoded?: readonly { reason: string; text: string }[];
+  undecoded?: readonly { reason: string; text: string; lines?: number }[];
   /** The file that each line comes from, by its place, when whoever sends them says it (S68). */
   files?: ReadonlyArray<string | undefined>;
   /** The one of the line that a parser is given, from `files`. */

@@ -1,19 +1,27 @@
 import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import { decodeBody, mergeRejections, splitLines } from '../../src/ingest/body.js';
+import {
+  DeliveryReader,
+  LINE_COST,
+  MAX_DELIVERY,
+  MAX_DELIVERY_LINE,
+  TOO_LONG_REASON,
+  decodeBody,
+  linesOf,
+  mergeRejections,
+} from '../../src/ingest/body.js';
 import { readLines } from '../../src/ingest/lines.js';
 import type { IngestSummary } from '../../src/pipeline/types.js';
 
-describe('splitLines', () => {
-  it('splits on newlines and ignores one trailing newline', () => {
-    expect(splitLines('')).toEqual([]);
-    expect(splitLines('a\nb\n')).toEqual(['a', 'b']);
-    expect(splitLines('a\r\nb')).toEqual(['a\r', 'b']);
-    expect(splitLines('a\n\nb')).toEqual(['a', '', 'b']);
-  });
-});
-
 describe('decodeBody', () => {
+  it('splits on newlines and ignores one trailing newline', () => {
+    const lines = (body: string) => decodeBody(body, 'text', 'line').lines;
+    expect(lines('')).toEqual([]);
+    expect(lines('a\nb\n')).toEqual(['a', 'b']);
+    expect(lines('a\r\nb')).toEqual(['a\r', 'b']);
+    expect(lines('a\n\nb')).toEqual(['a', '', 'b']);
+  });
+
   it('passes text lines through', () => {
     expect(decodeBody('x\ny', 'text', 'line')).toEqual({ lines: ['x', 'y'], rejections: [] });
     expect(decodeBody('{"a":1}', 'text', 'object')).toEqual({
@@ -107,6 +115,82 @@ describe('decodeBody', () => {
       lines: ['a', '', '', 'b'],
       rejections: [],
     });
+  });
+});
+
+/** S69: how long a delivery is, is not only up to who sends it. */
+describe('a delivery that is long', () => {
+  /** What is taken of a body that comes in pieces of so many characters. */
+  const taken = (body: string, format: 'text' | 'ndjson' = 'text', piece = 65_536) => {
+    const reader = new DeliveryReader(format, 'line');
+    for (let at = 0; at < body.length; at += piece) reader.push(body.slice(at, at + piece));
+    return reader.end();
+  };
+
+  it('is the same in one piece and in many', () => {
+    const body = '"a"\n\n{"message":"b","file":"/f"}\nnot json\n"c"\n';
+    const whole = decodeBody(body, 'ndjson', 'line');
+    expect(whole.lines).toEqual(['a', '', 'b', '', 'c']);
+    for (const piece of [1, 2, 3, 7, 1_000]) expect(taken(body, 'ndjson', piece)).toEqual(whole);
+  });
+
+  it('has each line read up to where one may go, and goes on with the next', () => {
+    const long = 'x'.repeat(MAX_DELIVERY_LINE + 100_000);
+    const { lines, rejections } = taken(`before\n${long}\nafter\n`);
+    expect(lines.map((line) => line.length)).toEqual([6, MAX_DELIVERY_LINE, 5]);
+    expect(lines[2]).toBe('after');
+    expect(rejections).toEqual([]);
+  });
+
+  it('keeps what came of a JSON that was cut, for a source of lines and for one of objects', () => {
+    const file = '/var/log/caddy/access.log';
+    const long = JSON.stringify({ file, message: 'é'.repeat(MAX_DELIVERY_LINE) });
+    const body = `${long}\n"after"\n`;
+    const line = taken(body, 'ndjson');
+    const before = JSON.stringify({ file, message: '' }).length - '"}'.length;
+    expect(line.lines.map((text) => text.length)).toEqual([MAX_DELIVERY_LINE - before, 5]);
+    expect(line.files).toEqual([file]);
+    expect(line.rejections).toEqual([]);
+
+    const object = decodeBody(body, 'ndjson', 'object');
+    expect(JSON.parse(object.lines[0] ?? '')).toEqual({ file, message: line.lines[0] });
+    expect(object.lines[1]).toBe('after');
+  });
+
+  it('says how many lines did not fit, and which was the first', () => {
+    const line = 'x'.repeat(1_000 - LINE_COST);
+    const fit = Math.floor(MAX_DELIVERY / 1_000);
+    const { lines, rejections } = taken(`${`${line}\n`.repeat(fit + 5)}\n\nlast`);
+    expect(lines).toHaveLength(fit);
+    // Nobody wrote anything in the two that are empty.
+    expect(rejections).toEqual([{ line: fit + 1, reason: TOO_LONG_REASON, text: line, lines: 6 }]);
+    expect(linesOf(rejections)).toBe(6);
+  });
+
+  it('does not hold an endless number of empty lines', () => {
+    const { lines, rejections } = taken('\n'.repeat(1_000_000));
+    expect(lines).toHaveLength(MAX_DELIVERY / LINE_COST);
+    expect(rejections).toEqual([]);
+  });
+
+  it('says that there was more when nobody read the end of it', () => {
+    const reader = new DeliveryReader('ndjson', 'line');
+    reader.push('"a"\n"b');
+    expect(reader.end(false)).toEqual({
+      lines: ['a', 'b'],
+      rejections: [{ line: 3, reason: TOO_LONG_REASON, text: '', lines: 1 }],
+    });
+  });
+
+  it('tells how much it holds with each line, and stops when it is told to', () => {
+    const held: number[] = [];
+    const reader = new DeliveryReader('text', 'line', (cost) => {
+      if (held.length === 2) throw new Error('no room');
+      held.push(cost);
+    });
+    reader.push('abc\n\nd');
+    expect(held).toEqual([3 + LINE_COST, LINE_COST]);
+    expect(() => reader.push('\n')).toThrow('no room');
   });
 });
 

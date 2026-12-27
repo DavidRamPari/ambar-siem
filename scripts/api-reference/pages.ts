@@ -16,7 +16,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: text/plain' \\
   --data-binary @/var/log/auth.log 'https://ambar.example.org/api/ingest?source=linux_auth&host=web-01'
 \`\`\`
 
-It takes 5 MB each time. A \`200\` says in \`rejected\` how many of the lines are not events, and why the first ones are not. A \`429\` or a \`503\` says in \`Retry-After\` when to send the same again, and then nothing is lost. Send it again too when there is no answer, and with a \`502\` or a \`504\`, which are of the proxy while Ámbar starts again: what had arrived is then stored twice, and counts twice for the rules that count. With a \`500\`, try some times and then put it aside, because it may be of those lines. Any other \`4xx\` is of the request or of its token, and sending it again as it is does not help.
+It takes up to 24 MB each time, and none of a line is read past 4 MB. A \`200\` says in \`rejected\` how many of the lines are not events or did not fit, and why the first ones are not. A \`429\` or a \`503\` says in \`Retry-After\` when to send the same again, and then nothing is lost. Send it again too when there is no answer, and with a \`502\` or a \`504\`, which are of the proxy while Ámbar starts again: what had arrived is then stored twice, and counts twice for the rules that count. With a \`500\`, try some times and then put it aside, because it may be of those lines. Any other \`4xx\` is of the request or of its token, and sending it again as it is does not help.
 
 ## To ask, and to change something
 

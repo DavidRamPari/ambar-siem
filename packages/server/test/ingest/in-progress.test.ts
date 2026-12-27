@@ -14,6 +14,8 @@ import { afterEach, beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { createToken } from '../../src/auth/ingest-tokens.js';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import type { AppDeps } from '../../src/deps.js';
+import { LINE_COST, MAX_DELIVERY } from '../../src/ingest/body.js';
+import { MAX_HELD, MAX_HELD_PER_TOKEN } from '../../src/ingest/router.js';
 import { createTestApp } from '../helpers/app.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
@@ -283,5 +285,45 @@ describe('requests in progress on /api/ingest', () => {
     expect(await rawPost(port, other.secret).status).toBe(200);
     expect(await rawPost(port, DEV_INGEST_TOKEN).status).toBe(200);
     for (const request of opened) request.leave();
+  });
+
+  it('holds no more than so much of what they bring, of each token and of all (S69)', async () => {
+    const { port, gate } = await start(16);
+    const secrets = await Promise.all(
+      ['one', 'two', 'three'].map(async (label) => {
+        const token = await createToken(db.pool, { label: `long ${label}`, createdBy: 'test' });
+        if (!token.ok) throw new Error('token not created');
+        return token.secret;
+      }),
+    );
+    // As much as is taken of one delivery, in some kilobytes.
+    const line = `${'x'.repeat(10_000 - LINE_COST)}\n`;
+    const long = gzipSync(line.repeat(Math.floor(MAX_DELIVERY / 10_000)));
+    const send = (secret: string | undefined, body: Buffer) =>
+      rawWrite(
+        port,
+        Buffer.concat([
+          Buffer.from(head(secret ?? '', body.length, 'Content-Encoding: gzip\r\n')),
+          body,
+        ]),
+      );
+    const waiting: RawRequest[] = [];
+    const fits = async (secret: string | undefined, times: number) => {
+      for (let n = 0; n < times; n += 1) {
+        waiting.push(send(secret, long));
+        await until(() => gate.calls() === waiting.length, 'the delivery to reach the pipeline');
+      }
+    };
+    const more = gzipSync(LINE.repeat(500));
+
+    await fits(secrets[0], MAX_HELD_PER_TOKEN / MAX_DELIVERY);
+    expect(await send(secrets[0], more).status).toBe(429);
+    // There is room for the others, until there is none.
+    await fits(secrets[1], (MAX_HELD - MAX_HELD_PER_TOKEN) / MAX_DELIVERY);
+    expect(await send(secrets[2], more).status).toBe(503);
+
+    gate.open();
+    for (const request of waiting) expect(await request.status).toBe(200);
+    for (const secret of secrets) expect(await send(secret, more).status).toBe(200);
   });
 });
