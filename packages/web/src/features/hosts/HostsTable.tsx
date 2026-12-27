@@ -25,8 +25,9 @@ import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { LookOnly } from '../auth/access';
 import { useCan } from '../auth/hooks';
+import { DeviceSection } from './DeviceSection';
 import { LIMIT_OPTIONS, isOffered, limitValue } from './form';
-import { useRemoveHost, useUpdateHost } from './hooks';
+import { useDevices, useRemoveHost, useUpdateHost } from './hooks';
 import { UnreadLines } from './UnreadLines';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -405,6 +406,7 @@ function HostDrawer({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const device = useDevices().data?.items.find(({ name }) => name === host.name);
   return (
     <Drawer
       narrow
@@ -417,7 +419,18 @@ function HostDrawer({
         <ColumnHints />
       </div>
       {host.linesRejected > 0 ? <UnreadLines host={host.name} /> : null}
-      {host.status === 'waiting' && onAgain ? (
+      {device ? (
+        <DeviceSection
+          device={device}
+          waiting={host.status === 'waiting'}
+          admin={admin}
+          onSteps={() => {
+            onClose();
+            onAgain?.(host.name);
+          }}
+          onRemoved={onClose}
+        />
+      ) : host.status === 'waiting' && onAgain ? (
         <NotYet host={host} onAgain={onAgain} onClose={onClose} />
       ) : null}
       {admin ? <HostForm host={host} onDone={onClose} /> : <LookOnly role="admin" />}

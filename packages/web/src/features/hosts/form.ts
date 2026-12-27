@@ -67,6 +67,9 @@ export function onlyHere(text: string): boolean {
   return URL.canParse(text.trim()) && LOCAL_HOSTS.has(new URL(text.trim()).hostname);
 }
 
+/** The same of the page that is open, which is where the devices are told to send. */
+export const openedOnlyHere = (): boolean => onlyHere(window.location.origin);
+
 /**
  * The server's rule for the address, checked here first so the mistake is explained in
  * the analyst's language: https, or plain http to this same machine; no user, password,

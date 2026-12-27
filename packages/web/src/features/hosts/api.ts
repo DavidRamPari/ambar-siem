@@ -1,9 +1,13 @@
-/** Hosts (S14) over the typed client. */
+/** Hosts (S14), and the devices that send syslog (S65), over the typed client. */
 import {
+  deviceListSchema,
+  deviceSchema,
   hostCreatedSchema,
   hostListSchema,
   hostSummarySchema,
   unreadLinesSchema,
+  type DeviceCreateBody,
+  type DevicePatchBody,
   type HostCreateBody,
   type HostPatchBody,
 } from '@centinela/shared';
@@ -21,4 +25,14 @@ export const hostsApi = {
   create: (body: HostCreateBody) =>
     apiRequest('/hosts', hostCreatedSchema, { method: 'POST', json: body }),
   remove: (name: string) => apiRequest(`/hosts/${enc(name)}`, z.undefined(), { method: 'DELETE' }),
+};
+
+export const devicesApi = {
+  list: (signal?: AbortSignal) => apiRequest('/devices', deviceListSchema, { signal }),
+  create: (body: DeviceCreateBody) =>
+    apiRequest('/devices', deviceSchema, { method: 'POST', json: body }),
+  update: (name: string, body: DevicePatchBody) =>
+    apiRequest(`/devices/${enc(name)}`, deviceSchema, { method: 'PATCH', json: body }),
+  remove: (name: string) =>
+    apiRequest(`/devices/${enc(name)}`, z.undefined(), { method: 'DELETE' }),
 };

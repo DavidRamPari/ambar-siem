@@ -1,11 +1,12 @@
 /** TanStack Query hooks for the hosts page. */
-import type { HostPatchBody } from '@centinela/shared';
+import type { DevicePatchBody, HostPatchBody } from '@centinela/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authKeys } from '../auth/hooks';
-import { hostsApi } from './api';
+import { devicesApi, hostsApi } from './api';
 
 export const hostKeys = {
   list: ['hosts', 'list'] as const,
+  devices: ['hosts', 'devices'] as const,
   unread: (name: string) => ['hosts', 'unread', name] as const,
 };
 
@@ -16,6 +17,15 @@ export function useHosts(every = HOSTS_REFRESH_MS) {
   return useQuery({
     queryKey: hostKeys.list,
     queryFn: ({ signal }) => hostsApi.list(signal),
+    refetchInterval: every,
+  });
+}
+
+/** Those that send syslog, and the collector that takes it (S65). */
+export function useDevices(every = HOSTS_REFRESH_MS) {
+  return useQuery({
+    queryKey: hostKeys.devices,
+    queryFn: ({ signal }) => devicesApi.list(signal),
     refetchInterval: every,
   });
 }
@@ -35,6 +45,7 @@ function useInvalidate() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: hostKeys.list }),
+      queryClient.invalidateQueries({ queryKey: hostKeys.devices }),
       queryClient.invalidateQueries({ queryKey: authKeys.tokens }),
       queryClient.invalidateQueries({ queryKey: ['auth', 'audit'] }),
     ]);
@@ -57,4 +68,22 @@ export function useCreateHost() {
 export function useRemoveHost() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: hostsApi.remove, onSuccess: invalidate });
+}
+
+export function useCreateDevice() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: devicesApi.create, onSuccess: invalidate });
+}
+
+export function useUpdateDevice(name: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (body: DevicePatchBody) => devicesApi.update(name, body),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRemoveDevice(name: string) {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: () => devicesApi.remove(name), onSuccess: invalidate });
 }

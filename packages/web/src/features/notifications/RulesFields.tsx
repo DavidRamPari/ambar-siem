@@ -10,20 +10,17 @@ import {
   ToggleChips,
 } from '../../components/ui/Fields';
 import { useFormat } from '../../lib/format';
+import { timeZonesWith } from '../../lib/time-zone';
 import { levelsFrom, outsideOf, type Draft } from './drafts';
 import type { FieldsProps } from './ServiceFields';
 import { weekday } from './words';
 
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'] as const;
 
-/** Those that the browser knows, and the one that it has if it is not among them. */
-const timeZones = (current: string): string[] =>
-  [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', current])].toSorted();
-
 export function RulesFields({ draft, onChange, invalid }: FieldsProps) {
   const { t } = useTranslation();
   const { locale } = useFormat();
-  const zones = useMemo(() => timeZones(draft.timeZone), [draft.timeZone]);
+  const zones = useMemo(() => timeZonesWith(draft.timeZone), [draft.timeZone]);
   const told = levelsFrom(draft.level);
   return (
     <>

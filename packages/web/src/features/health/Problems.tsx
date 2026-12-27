@@ -183,6 +183,18 @@ function useProblem(problem: StatusProblem, at: string): Said {
         to: '/hosts',
         action: t('health.problems.ingest_busy.action'),
       };
+    case 'collector_away':
+      return {
+        title: t('health.problems.collector_away.title'),
+        text: [
+          t('health.problems.collector_away.text', {
+            time: format.span(Date.parse(at) - Date.parse(problem.since)),
+          }),
+          t('health.problems.collector_away.what'),
+        ],
+        to: '/hosts',
+        action: t('health.problems.collector_away.action'),
+      };
     case 'lines_unread':
       return {
         title: t('health.problems.lines_unread.title'),
