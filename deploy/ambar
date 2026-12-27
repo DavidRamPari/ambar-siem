@@ -38,6 +38,7 @@ Uso: ./deploy/ambar <orden>
   backup     toma una copia ahora, además de la de cada noche
   restore    trae una copia, a esta máquina o a otra: restore <carpeta> [--copy <nombre>]
   accounts   las cuentas, para el día en que nadie puede entrar
+  syslog     lo que mandan los firewalls y otros equipos: syslog on [--port <número>] | syslog off
   compose    lo que sea de docker compose: ps, logs, stop
 
 install acepta las respuestas en la misma línea, y entonces no pregunta:
@@ -60,6 +61,7 @@ Usage: ./deploy/ambar <command>
   backup     takes a copy now, besides the one of each night
   restore    brings a copy back, to this machine or another: restore <folder> [--copy <name>]
   accounts   the accounts, for the day that nobody can enter
+  syslog     what firewalls and other devices send: syslog on [--port <number>] | syslog off
   compose    anything of docker compose: ps, logs, stop
 
 install takes the answers in the same line, and then it asks nothing:
@@ -85,11 +87,14 @@ random_base64() { head -c "$1" /dev/urandom | base64 | tr -d '\n'; }
 compose() {
   # Docker Compose does not see that a file inside a folder changed. With this it starts the proxy
   # again when its configuration or its certificate are others, and only then.
-  local configuration
+  local configuration profiles=''
   # The folder of the certificate is empty when Caddy has it.
   configuration=$({ cat "$HERE"/caddy/Caddyfile "$HERE"/caddy/certificates/* "$HERE"/certificate/* 2>/dev/null || true; } | sha256sum)
-  PROXY_CONFIGURATION=${configuration:0:16} docker compose --project-name ambar \
-    --project-directory "$HERE" --file "$HERE/compose.yml" --env-file "$ENV_FILE" "$@"
+  # The collector of syslog is there while it has a token (`syslog on`).
+  [ -z "$(setting SYSLOG_TOKEN)" ] || profiles=syslog
+  COMPOSE_PROFILES=$profiles PROXY_CONFIGURATION=${configuration:0:16} docker compose \
+    --project-name ambar --project-directory "$HERE" --file "$HERE/compose.yml" \
+    --env-file "$ENV_FILE" "$@"
 }
 
 # A value of .env, which this script wrote or somebody changed by hand; empty when there is none.
@@ -180,13 +185,14 @@ own_timezone() {
   printf '%s' "$zone"
 }
 
-# Whether some program listens on the port of this machine already.
+# port_in_use <port> [udp]: whether some program listens on it in this machine already.
 port_in_use() {
-  local hex
+  local hex files=(/proc/net/tcp /proc/net/tcp6) listens=0A
+  [ "${2:-tcp}" = tcp ] || { files=(/proc/net/udp /proc/net/udp6) && listens=07; }
   hex=$(printf '%04X' "$1")
-  # Without IPv6 there is no tcp6.
-  { cat /proc/net/tcp /proc/net/tcp6 2>/dev/null || true; } | awk -v port=":$hex" \
-    '$4 == "0A" && substr($2, length($2) - 4) == port { found = 1 } END { exit !found }'
+  # Without IPv6 the second one is not there.
+  { cat "${files[@]}" 2>/dev/null || true; } | awk -v port=":$hex" -v listens="$listens" \
+    '$4 == listens && substr($2, length($2) - 4) == port { found = 1 } END { exit !found }'
 }
 
 # The address with which this machine reaches the others.
@@ -473,7 +479,9 @@ start_ambar() {
 # Whether who runs this is who the root of a container is: root, or anybody where Docker runs
 # without root.
 is_root_of_containers() {
-  [ "$(id -u)" = 0 ] && return
+  [ "$(id -u)" = 0 ] || is_rootless
+}
+is_rootless() {
   case "$(docker info --format '{{.SecurityOptions}}' 2>/dev/null)" in *rootless*) return 0 ;; esac
   return 1
 }
@@ -599,7 +607,7 @@ leave_known_settings() {
 
 # Everything as it was when the copy was taken: the database, the settings and the certificates.
 restore_ambar() {
-  local folder='' name='' replace='' installed='' copy password='' copies='' port odd readable newer='' archive before
+  local folder='' name='' replace='' installed='' copy password='' copies='' port collector='' syslog='' odd readable newer='' archive before
   while [ $# -gt 0 ]; do
     case $1 in
       --copy)
@@ -666,9 +674,12 @@ restore_ambar() {
       ask replace "Write \"replace\" to go on" "Escribe «reemplazar» para seguir" no
       case $replace in replace | reemplazar) ;; *) fail "Nothing was changed." "No se cambió nada." ;; esac
     fi
-    # The database that there is keeps its password, and the copies go on where they went.
+    # The database that there is keeps its password, the copies go on where they went, and the
+    # devices send where they sent, or nowhere.
     password=$(setting DATABASE_PASSWORD)
     copies=$(setting BACKUP_DIR)
+    collector=$(setting SYSLOG_TOKEN)
+    syslog=$(setting SYSLOG_PORT)
     compose stop proxy web server backup
     # After one that failed, .env has what that copy left: the settings of before the first stay.
     before=$ENV_FILE.before-restore
@@ -683,6 +694,8 @@ restore_ambar() {
     port=$(tar --extract --to-stdout --file="$SETTINGS_OF_COPY" .env | sed -n 's/^HTTPS_PORT=//p')
     ! port_in_use "${port:-443}" || fail \
       "Another program uses the port ${port:-443}." "Otro programa usa el puerto ${port:-443}."
+    syslog=$(tar --extract --to-stdout --file="$SETTINGS_OF_COPY" .env | sed -n 's/^SYSLOG_PORT=//p')
+    [ -z "$syslog" ] || needs_syslog_port "$syslog"
     copies=$folder
   fi
   mkdir -p "$HERE/authority" "$HERE/certificate"
@@ -694,6 +707,10 @@ restore_ambar() {
   [ ! -f "$AUTHORITY" ] || chmod 644 "$AUTHORITY"
   [ -z "$password" ] || set_setting DATABASE_PASSWORD "$password"
   set_setting BACKUP_DIR "$copies"
+  if [ -n "$installed" ] && [ "$(setting SYSLOG_TOKEN) $(setting SYSLOG_PORT)" != "$collector $syslog" ]; then
+    set_setting SYSLOG_TOKEN "$collector"
+    set_setting SYSLOG_PORT "$syslog"
+  fi
   if [ -f "$copy/certificates.tar" ]; then
     compose run --rm --no-deps -T proxy tar -C /data -x <"$copy/certificates.tar"
   fi
@@ -719,6 +736,67 @@ restore_ambar() {
   check_ambar || true
 }
 
+# ---- syslog --------------------------------------------------------------------------------
+
+# For what can have nothing of Ámbar's installed: a firewall, a switch. The collector is off until
+# somebody asks for it, and then it takes messages from the devices that were added in the
+# dashboard and from nobody else.
+syslog_ambar() {
+  local what=${1:-} port='' before
+  [ $# -eq 0 ] || shift
+  while [ $# -gt 0 ]; do
+    case $what$1 in
+      on--port)
+        [ $# -ge 2 ] || fail "$1 needs a value." "$1 necesita un valor."
+        port=$2
+        ;;
+      *) fail "There is no option $1. See ./deploy/ambar help" "No existe la opción $1. Mira ./deploy/ambar help" ;;
+    esac
+    shift 2
+  done
+  case $what in on | off) ;; *) fail \
+    "It is ./deploy/ambar syslog on, or ./deploy/ambar syslog off" \
+    "Es ./deploy/ambar syslog on, o ./deploy/ambar syslog off" ;; esac
+  needs_docker
+  needs_install
+  before=$(setting SYSLOG_PORT)
+  if [ "$what" = off ]; then
+    [ -n "$(setting SYSLOG_TOKEN)" ] || fail "It is off already." "Ya está apagado."
+    compose rm --stop --force syslog
+    set_setting SYSLOG_TOKEN ''
+    set_setting SYSLOG_PORT ''
+    start_ambar
+    title "Nothing of what the devices send is taken any more. They are still in the page Hosts, with what they had sent." \
+      "Ya no se recibe nada de lo que mandan los equipos. Siguen en la página Hosts, con lo que habían mandado."
+    check_ambar || true
+    return
+  fi
+  port=${port:-${before:-514}}
+  is_between "$port" 1 65535 || fail \
+    "The port is a number from 1 to 65535." "El puerto es un número de 1 a 65535."
+  # Its own collector is what listens there.
+  [ "$port" = "$before" ] || needs_syslog_port "$port"
+  [ -n "$(setting SYSLOG_TOKEN)" ] || set_setting SYSLOG_TOKEN "$(random_hex 32)"
+  set_setting SYSLOG_PORT "$port"
+  start_ambar
+  title "Syslog is taken at $(setting AMBAR_HOST), port $port, over TCP and UDP, from the devices that are added in Hosts, \"Add a host\", and from nobody else." \
+    "Se recibe syslog en $(setting AMBAR_HOST), puerto $port, por TCP y UDP, de los equipos que se agregan en Hosts, «Agregar un host», y de nadie más."
+  say "It is not encrypted: whoever can listen to the network between a device and this machine reads what it sends (docs/INSTALL.md)." \
+    "No va cifrado: quien pueda escuchar la red entre un equipo y esta máquina lee lo que manda (docs/INSTALL.es.md)."
+  ! is_rootless || say \
+    "Docker runs without root here, and then it can hide from which address each message comes, which is how the devices are told apart: see docs/INSTALL.md." \
+    "Aquí Docker corre sin root, y así puede esconder de qué dirección viene cada mensaje, que es como se distinguen los equipos: mira docs/INSTALL.es.md."
+  # Both start Ámbar again; what there is to look at is not a failure of this command.
+  check_ambar || true
+}
+
+# needs_syslog_port <port>: that nobody has it, over TCP nor over UDP.
+needs_syslog_port() {
+  ! port_in_use "$1" && ! port_in_use "$1" udp || fail \
+    "Another program uses the port $1 for syslog. With another one: ./deploy/ambar syslog on --port 1514" \
+    "Otro programa usa el puerto $1 para syslog. Con otro: ./deploy/ambar syslog on --port 1514"
+}
+
 # ---- check ---------------------------------------------------------------------------------
 
 WRONG=0
@@ -733,8 +811,9 @@ check_ambar() {
   needs_docker
   needs_install
   title "$(address_of)" "$(address_of)"
-  local service container state
-  for service in postgres server web proxy backup; do
+  local service container state services=(postgres server web proxy backup)
+  [ -z "$(setting SYSLOG_TOKEN)" ] || services+=(syslog)
+  for service in "${services[@]}"; do
     container=$(compose ps --all --quiet "$service" 2>/dev/null | head -n 1) || true
     state=missing
     [ -z "$container" ] || state=$(docker inspect --format \
@@ -873,6 +952,7 @@ case $command in
     needs_install
     compose exec server node packages/server/dist/auth/cli/accounts.js "$@"
     ;;
+  syslog) syslog_ambar "$@" ;;
   compose)
     needs_docker
     needs_install
