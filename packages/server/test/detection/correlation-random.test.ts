@@ -101,13 +101,16 @@ function percentile(numbers: number[], p: number): number {
   return low + (high - low) * (place - Math.floor(place));
 }
 
-/** How many of the steps come in their order, trying every choice of them. */
+/**
+ * How many of the steps come in their order, trying every choice of them. An event that is
+ * several of the steps is only one of those that come one after the other.
+ */
 function inOrder(actions: string[]): number {
   let most = 0;
   for (let chosen = 0; chosen < 2 ** STEPS.length; chosen += 1) {
     const wanted = STEPS.filter((_, i) => chosen & (1 << i));
     let next = 0;
-    for (const action of actions) if (action === wanted[next]) next += 1;
+    for (const action of actions) if (action.includes(wanted[next] ?? '-')) next += 1;
     if (next === wanted.length) most = Math.max(most, next);
   }
   return most;
@@ -130,7 +133,7 @@ function numberOf({ type, condition }: Asked, matches: readonly Seen[]): number 
     case 'value_percentile':
       return percentile(bytes, condition?.['percentile'] ?? 50);
     case 'temporal':
-      return new Set(matches.map(({ action }) => action)).size;
+      return new Set(matches.flatMap(({ action }) => [...action])).size;
     default:
       return inOrder(matches.map(({ action }) => action));
   }
@@ -214,7 +217,7 @@ function draw(random: () => number): Drawn {
     ...Object.fromEntries(
       STEPS.map((name) => [
         `centinela/${name}.yml`,
-        sigmaRule({ name, detection: { s: { 'event.action': name }, condition: 's' } }),
+        sigmaRule({ name, detection: { s: { 'event.action|contains': name }, condition: 's' } }),
       ]),
     ),
     'correlation/x.yml': correlationRule({
@@ -238,7 +241,8 @@ function draw(random: () => number): Drawn {
       ts: new Date(time).toISOString(),
       user: pick(['ana', 'ana', 'eva', 'leo']),
       fields: {
-        'event.action': pick([...STEPS, 'other']),
+        // Some events are two or three of the steps at once.
+        'event.action': pick([...STEPS, ...STEPS, 'other', 'other', 'ab', 'bc', 'abc']),
         ...(bytes < 0.9 && { bytes: bytes < 0.05 ? 'none' : Math.floor(bytes * 20) }),
       },
     });
@@ -251,7 +255,7 @@ const bytesOf = ({ fields }: NormalizedEvent) =>
 
 function expected({ asked, span, end, events }: Drawn): Found[] {
   const takesPart = (event: NormalizedEvent) => {
-    if (!STEPS.includes(String(event.fields['event.action']))) return false;
+    if (!STEPS.some((step) => String(event.fields['event.action']).includes(step))) return false;
     if (asked.type === 'value_count') return event.fields['bytes'] !== undefined;
     return !asked.type.startsWith('value_') || bytesOf(event) !== null;
   };

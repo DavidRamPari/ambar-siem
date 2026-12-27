@@ -178,24 +178,36 @@ function insertSorted(entries: Entry[], entry: Entry): void {
 }
 
 /**
+ * The event that a match happened with: its only one, or the last one of a correlation. What
+ * matches with one event is together in a group, since the engine gives it all before the next.
+ */
+const eventOf = ({ events }: Pick<Entry, 'events'>): string | undefined => events.at(-1)?.id;
+
+/**
  * Index of the first entry of the earliest complete ordered sequence, or -1. Taking the
- * earliest match of each step leaves the most room for the following steps.
+ * earliest match of each step leaves the most room for the following steps. A step happens after
+ * the one before, so it is another event: with two rules that match the same one, whether they
+ * are in order would depend on which of them the engine tries first (S57).
  */
 function orderedSequenceStart(entries: readonly Entry[], refs: readonly string[]): number {
   let step = 0;
   let start = -1;
-  for (let i = 0; i < entries.length && step < refs.length; i += 1) {
-    if (entries[i]?.ruleId === refs[step]) {
-      if (step === 0) start = i;
-      step += 1;
-    }
+  let before: string | undefined;
+  for (const [i, entry] of entries.entries()) {
+    if (entry.ruleId !== refs[step]) continue;
+    const event = eventOf(entry);
+    if (step > 0 && event !== undefined && event === before) continue;
+    if (step === 0) start = i;
+    before = event;
+    step += 1;
+    if (step === refs.length) return start;
   }
-  return step === refs.length ? start : -1;
+  return -1;
 }
 
 /**
  * The longest run of the listed rules, in their order and with some of them missing or not:
- * how many they are and where it starts, as late as it can.
+ * how many they are and where it starts, as late as it can. Each step is another event here too.
  */
 function longestSequence(
   entries: readonly Entry[],
@@ -203,13 +215,17 @@ function longestSequence(
 ): { length: number; start: number } {
   /** For each rule of the list, the best run that ends in it. */
   const best = refs.map(() => ({ length: 0, start: -1 }));
+  /** The same without the event that is being looked at, whose matches go on no run of its own. */
+  let until = [...best];
+  let event: string | undefined;
   const better = (a: { length: number; start: number }, b: { length: number; start: number }) =>
     b.length > a.length || (b.length === a.length && b.start > a.start) ? b : a;
-  entries.forEach(({ ruleId }, at) => {
-    // Backwards, so an entry is not two steps of the same run.
+  entries.forEach((entry, at) => {
+    if (at === 0 || eventOf(entry) !== event) until = [...best];
+    event = eventOf(entry);
     for (let step = refs.length - 1; step >= 0; step -= 1) {
-      if (refs[step] !== ruleId) continue;
-      const before = best.slice(0, step).reduce(better, { length: 0, start: at });
+      if (refs[step] !== entry.ruleId) continue;
+      const before = until.slice(0, step).reduce(better, { length: 0, start: at });
       const run = { length: before.length + 1, start: before.length === 0 ? at : before.start };
       best[step] = better(best[step] ?? run, run);
     }
@@ -221,6 +237,9 @@ export class CorrelationState implements CorrelationWindows {
   readonly rule: CompiledCorrelation;
   readonly nextEnd = Number.POSITIVE_INFINITY;
   private readonly groups = new Map<string, Group>();
+  /** The event that is being given, and the groups that raised their alert with it. */
+  private event: string | undefined;
+  private readonly raised = new Set<string>();
 
   constructor(rule: CompiledCorrelation) {
     this.rule = rule;
@@ -280,6 +299,13 @@ export class CorrelationState implements CorrelationWindows {
     const { group: values, value } = said;
 
     const key = JSON.stringify(values);
+    const event = eventOf(match);
+    if (event !== this.event) {
+      this.event = event;
+      this.raised.clear();
+    }
+    // It is in that alert: what else it matches is not the beginning of the next one.
+    if (event !== undefined && this.raised.has(key)) return NONE;
     let group = this.groups.get(key);
     if (group === undefined) {
       makeRoom(this.groups);
@@ -319,6 +345,7 @@ export class CorrelationState implements CorrelationWindows {
     const contributing = this.evaluate(group.entries);
     if (contributing === null) return NONE;
     this.groups.delete(key);
+    this.raised.add(key);
     const time = contributing.reduce((latest, e) => Math.max(latest, e.time), -Infinity);
     const events = newestEvents(contributing.flatMap((e) => e.events));
     return [firingOf(rule, values, events, time)];

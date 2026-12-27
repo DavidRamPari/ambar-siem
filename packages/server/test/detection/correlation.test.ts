@@ -254,6 +254,78 @@ describe('temporal and temporal_ordered', () => {
   it('keep groups apart', () => {
     expect(run([marker('a', 0, 'ana'), marker('b', 60, 'bob')]).of('a-and-b')).toHaveLength(0);
   });
+
+  describe('with rules that match the same event (S57)', () => {
+    const steps = (type: string, rules: string[], more: object = {}) =>
+      ruleSetFrom({
+        'centinela/any.yml': sigmaRule({
+          name: 'any',
+          detection: { s: { 'event.outcome': 'failure' }, condition: 's' },
+        }),
+        'centinela/root.yml': sigmaRule({
+          name: 'root',
+          detection: { s: { 'event.outcome': 'failure', 'user.name': 'root' }, condition: 's' },
+        }),
+        'correlation/x.yml': correlationRule({
+          name: 'x',
+          correlation: { type, rules, 'group-by': ['source.ip'], timespan: '10m', ...more },
+        }),
+      });
+    /** The events of each alert of the correlation, by their place in the list. */
+    const alertsOf = (ruleSet: ReturnType<typeof ruleSetFrom>, users: string[]) => {
+      const events = users.map((user, i) =>
+        makeEvent({
+          ts: at(i),
+          srcIp: '203.0.113.45',
+          user,
+          fields: { 'event.outcome': 'failure', 'user.name': user },
+        }),
+      );
+      const engine = createEngine(ruleSet);
+      return events
+        .flatMap((event) => engine.process(event))
+        .filter(({ rule }) => rule.type === 'correlation')
+        .map(({ eventIds }) => eventIds.map((id) => events.findIndex((event) => event.id === id)));
+    };
+
+    it('a step is another event than the one before, whichever the rules are', () => {
+      for (const rules of [
+        ['any', 'root'],
+        ['root', 'any'],
+      ]) {
+        const ordered = steps('temporal_ordered', rules);
+        expect(alertsOf(ordered, ['root']), String(rules)).toEqual([]);
+        expect(alertsOf(ordered, ['root', 'root']), String(rules)).toEqual([[0, 1]]);
+        // With a number, the steps that it counts are different events too.
+        const numbered = steps('temporal_ordered', rules, { condition: { gte: 2 } });
+        expect(alertsOf(numbered, ['root']), String(rules)).toEqual([]);
+        expect(alertsOf(numbered, ['root', 'root']), String(rules)).toEqual([[0, 1]]);
+      }
+      expect(alertsOf(steps('temporal_ordered', ['any', 'root']), ['ana', 'root'])).toEqual([
+        [0, 1],
+      ]);
+      expect(alertsOf(steps('temporal_ordered', ['root', 'any']), ['ana', 'root'])).toEqual([]);
+      // Which rules matched is all that the other type asks, and one event has both.
+      expect(alertsOf(steps('temporal', ['any', 'root']), ['root'])).toEqual([[0]]);
+    });
+
+    it('what raised an alert does not begin the next one', () => {
+      // `ana` and then `root`: the second event ends the alert with the first of its two matches
+      // or with the last one, by the order of the rules, and is in it either way.
+      for (const rules of [
+        ['any', 'root'],
+        ['root', 'any'],
+      ]) {
+        const both = steps('temporal', rules);
+        expect(alertsOf(both, ['root', 'ana', 'ana']), String(rules)).toEqual([[0]]);
+        expect(alertsOf(both, ['ana', 'root', 'ana']), String(rules)).toEqual([[0, 1]]);
+        expect(alertsOf(both, ['ana', 'root', 'ana', 'root']), String(rules)).toEqual([
+          [0, 1],
+          [2, 3],
+        ]);
+      }
+    });
+  });
 });
 
 describe('chaining (centinela-ssh-bruteforce-success semantics)', () => {
