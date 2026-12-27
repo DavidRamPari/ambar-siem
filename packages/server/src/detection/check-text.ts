@@ -15,6 +15,7 @@ import {
   type YAMLError,
 } from 'yaml';
 import { MAX_YAML_VALUES, valuesIn } from './rules/expanded.js';
+import { RULE_YAML } from './rules/yaml.js';
 import { isPlainObject } from './sigma/parts.js';
 
 /** The keys and the positions that lead to a part of the text. */
@@ -93,11 +94,7 @@ function offsetOf(document: Document.Parsed, path: Path): number | null {
 /** What a text says, or why it says nothing. */
 export function readText(text: string): ReadText | { problems: Problem[] } {
   const lines = new LineCounter();
-  const documents = parseAllDocuments(text, {
-    uniqueKeys: true,
-    prettyErrors: false,
-    lineCounter: lines,
-  });
+  const documents = parseAllDocuments(text, { ...RULE_YAML, lineCounter: lines });
   const nothing = (code: RuleProblemCode): { problems: Problem[] } => ({
     problems: [{ code, detail: null, suggestion: null, line: null }],
   });
