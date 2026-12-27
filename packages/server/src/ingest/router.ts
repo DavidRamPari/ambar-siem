@@ -246,6 +246,7 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       stream: { kind: kindOf(kind, credential), tokenId: credential?.id ?? null },
       ack: kind === 'upload' ? 'evaluated' : query.ack,
       undecoded: decoded.rejections,
+      ...(decoded.files === undefined ? {} : { files: decoded.files }),
       // A line that names its own host is held to the token's hosts too (S10-07).
       ...(credential !== undefined && credential.hosts.length > 0
         ? { acceptsHost: (host: string) => allowsHost(credential, host) }
