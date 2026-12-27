@@ -396,7 +396,10 @@ function compileCorrelations(
   function compileOne(entry: Pending): void {
     const { record, header } = entry;
     if (entry.reason !== null) throw new UnsupportedRuleError(entry.reason);
-    const settings: CorrelationSettings = parseCorrelationSettings(header.correlation);
+    const settings: CorrelationSettings = parseCorrelationSettings(
+      header.correlation,
+      header.generate,
+    );
     const targets = settings.ruleRefs.map((ref) => {
       const target = resolve(ref);
       if (!target) throw new UnsupportedRuleError('correlation:unknown-reference', ref);

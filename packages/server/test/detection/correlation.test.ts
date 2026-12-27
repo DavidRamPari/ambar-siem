@@ -322,6 +322,49 @@ describe('generate (D-010)', () => {
   });
 });
 
+describe('generate beside the correlation, where the specification has it (S57)', () => {
+  const fails = sigmaRule({
+    name: 'fails',
+    detection: { s: { 'event.action': 'fails' }, condition: 's' },
+  });
+  const many = (within?: boolean) =>
+    correlationRule({
+      name: 'many',
+      correlation: {
+        type: 'event_count',
+        rules: ['fails'],
+        'group-by': ['host.name'],
+        timespan: '5m',
+        condition: { gte: 10 },
+        ...(within === undefined ? {} : { generate: within }),
+      },
+    });
+  const load = (correlation: string) => {
+    const { rules } = ruleSetFrom({ 'a/fails.yml': fails, 'a/many.yml': correlation });
+    const named = (name: string) => rules.find(({ meta }) => meta.name === name)?.meta;
+    return { isQuiet: named('fails')?.buildingBlock, many: named('many') };
+  };
+
+  it.each([
+    ['nowhere', undefined, undefined, true],
+    ['beside', undefined, 'true', false],
+    ['inside', true, undefined, false],
+    ['false beside', undefined, 'false', true],
+    ['in both, and only one is true', false, 'true', false],
+    ['in both, and only the other is true', true, 'false', false],
+  ])('is read %s', (_where, inside, beside, isQuiet) => {
+    const text = many(inside) + (beside === undefined ? '' : `generate: ${beside}\n`);
+    expect(load(text)).toMatchObject({ isQuiet, many: { supported: true } });
+  });
+
+  it('makes the rule unsupported when it is neither yes nor no', () => {
+    expect(load(`${many()}generate: sometimes\n`).many).toMatchObject({
+      supported: false,
+      unsupportedReason: 'correlation:invalid (generate: true or false)',
+    });
+  });
+});
+
 describe('state', () => {
   it('evicts a group once the watermark passes its newest match plus the timespan', () => {
     const correlation = ruleSet.correlations.find((c) => c.meta.name === 'brute');
