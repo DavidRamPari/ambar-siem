@@ -21,6 +21,10 @@ describe('the logsources of what is read', () => {
     [{ service: 'nginx' }, true],
     [{ product: 'fortigate', service: 'event' }, true],
     [{ product: 'm365', service: 'audit' }, true],
+    [{ product: 'mikrotik' }, true],
+    // Any of its topics.
+    [{ product: 'mikrotik', service: 'system' }, true],
+    [{ product: 'mikrotik', category: 'firewall' }, false],
     // For no product: what a source calls otherwise has these names too (S25).
     [{ category: 'proxy' }, true],
     [{ category: 'dns' }, true],

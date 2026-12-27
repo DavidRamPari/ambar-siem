@@ -17,6 +17,7 @@ export const SOURCE_TYPES = [
   'windows_event',
   'syslog',
   'fortigate',
+  'mikrotik',
   'sysmon_linux',
   'journald',
   'm365_audit',

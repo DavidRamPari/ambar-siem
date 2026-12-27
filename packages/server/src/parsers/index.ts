@@ -1,7 +1,7 @@
 /**
  * Parser registry (ARCHITECTURE §2.3, §4): `linux_auth`, `nginx_access`, `apache_access`,
- * `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` and
- * `m365_audit`. Sources without a parser are rejected by the orchestrator with
+ * `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald`
+ * and `m365_audit`. Sources without a parser are rejected by the orchestrator with
  * `unknown source`.
  */
 import type { SourceType } from '@centinela/shared';
@@ -11,6 +11,7 @@ import { fortigateParser } from './fortigate/index.js';
 import { journaldParser, MAX_JOURNAL_ENTRY_LENGTH } from './journald.js';
 import { linuxAuthParser } from './linux-auth.js';
 import { m365AuditParser } from './m365/index.js';
+import { mikrotikParser } from './mikrotik/index.js';
 import { sysmonLinuxParser } from './sysmon-linux/index.js';
 import { syslogParser } from './syslog/index.js';
 import { sysmonParser, windowsEventParser } from './windows/index.js';
@@ -20,6 +21,7 @@ export { fortigateLogsources } from './fortigate/index.js';
 export { journaldLogsources } from './journald.js';
 export { linuxAuthLogsources } from './linux-auth.js';
 export { m365Logsources } from './m365/index.js';
+export { mikrotikLogsources } from './mikrotik/index.js';
 export { sysmonLinuxLogsources } from './sysmon-linux/index.js';
 export { syslogLogsources } from './syslog/index.js';
 export { windowsLogsources } from './windows/index.js';
@@ -43,6 +45,7 @@ export function createParserRegistry(): ParserRegistry {
     windowsEventParser,
     syslogParser,
     fortigateParser,
+    mikrotikParser,
     sysmonLinuxParser,
     journaldParser,
     m365AuditParser,

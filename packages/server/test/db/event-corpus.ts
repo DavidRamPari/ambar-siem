@@ -54,6 +54,17 @@ const FORTIGATE = [
   'date=2026-10-21 time=14:03:12 devname="fw-01" devid="FGT60FTK00000001" logid="0100032002" type="event" subtype="system" user="admin" ui="https(203.0.113.77)" action="login" status="failed"',
   'date=2026-10-21 time=14:03:12 devname="fw-01" logid="0000000013" type="traffic" srcip=2001:db8::1 srcport=1 dstip=2001:db8:0:0:0:0:0:2 dstport=0443 proto=17 action="deny" unauthuser="N/A"',
 ];
+const MIKROTIK = [
+  'system,error,critical login failure for user admin from 203.0.113.77 via winbox',
+  'system,info,account user admin logged in from 00:00:5E:00:53:01 via mac-winbox',
+  'system,info user soporte added by ssh:ana@10.20.0.15 (/user add name=soporte group=full)',
+  'system,info static dns entry added by scheduler:nightly (*2 = /ip dns static add name=nas.lan)',
+  'pptp,ppp,error <2861>: user test authentication failed',
+  'l2tp,ppp,info,account ana logged in, 10.99.0.5 from 203.0.113.40',
+  'firewall,info drop input: in:ether1 out:(unknown 0), connection-state:new src-mac 00:00:5e:00:53:01, proto TCP (SYN), 203.0.113.77:59388->192.0.2.10:23, len 40',
+  '<27>Oct 21 14:03:12 MikroTik login failure for user guest from 203.0.113.77 via ssh',
+  'system,info router rebooted',
+];
 const SYSLOG = [
   '<38>Oct 21 14:03:12 bastion-01 sshd[4242]: Failed password for root from 203.0.113.45 port 50022 ssh2',
   '<34>1 2026-10-21T14:03:12.003Z app-01 billing 77 ID47 [x@1 a="b"] payment accepted',
@@ -84,7 +95,10 @@ function mapped(): NormalizedEvent[] {
   return [...first.values()].flatMap(({ source, line }) => parse(source, [line], 'fw-01'));
 }
 
-/** Every kind of log there is in the repository, by source; `mapped` leaves out those of S25. */
+/**
+ * Every kind of log there is in the repository, by source; without `mapped`, only the ones that
+ * there were before S25.
+ */
 export function corpus({ mapped: withMapped = true } = {}): Map<SourceType, NormalizedEvent[]> {
   const samples = readRegressionSamples(join(repoRoot, 'rules')).map((s) =>
     JSON.stringify(s.object),
@@ -108,7 +122,7 @@ export function corpus({ mapped: withMapped = true } = {}): Map<SourceType, Norm
     ...parse('apache_access', WEB),
     ...parse('nginx_access', WEB),
     ...parse('fortigate', FORTIGATE, 'fw-01'),
-    ...(withMapped ? mapped() : []),
+    ...(withMapped ? [...mapped(), ...parse('mikrotik', MIKROTIK, 'router-01')] : []),
     ...parse('syslog', SYSLOG),
     ...parse(
       'm365_audit',

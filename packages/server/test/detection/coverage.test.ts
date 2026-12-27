@@ -257,7 +257,8 @@ describe('the rules of the repository', () => {
     expect(all.summary.rules.waiting).toBe(all.summary.rules.enabled);
     expect([...feeds.keys()].sort()).toEqual(
       [
-        ...['fortigate', 'linux_logs', 'linux_sysmon', 'm365', 'threat_lists', 'web_access'],
+        ...['fortigate', 'mikrotik', 'linux_logs', 'linux_sysmon', 'm365'],
+        ...['threat_lists', 'web_access'],
         ...['windows_channels', 'windows_powershell', 'windows_security', 'windows_sysmon'],
       ].sort(),
     );

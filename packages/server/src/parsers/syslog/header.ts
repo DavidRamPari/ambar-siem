@@ -46,6 +46,8 @@ export interface HeaderContext {
   /** When the message was received: RFC 3164 timestamps take their year from it. */
   reference: Date;
   defaultYear?: number | undefined;
+  /** The sender writes no tag, so what looks like one is the start of its message (S66). */
+  withoutTag?: boolean;
 }
 
 /** The largest priority: facility 23 (`local7`), severity 7 (`debug`). */
@@ -173,7 +175,7 @@ function readRfc3164(text: string, ctx: HeaderContext): SyslogHeader {
   else header.ts = ts;
 
   // `host tag: msg`, or `tag: msg` from a device that leaves its host out.
-  if (!TAG_WITHOUT_HOST.test(rest)) {
+  if (ctx.withoutTag === true || !TAG_WITHOUT_HOST.test(rest)) {
     const space = rest.indexOf(' ');
     const first = space === -1 ? rest : rest.slice(0, space);
     if (HOSTNAME.test(first)) {
@@ -181,7 +183,7 @@ function readRfc3164(text: string, ctx: HeaderContext): SyslogHeader {
       rest = space === -1 ? '' : rest.slice(space + 1);
     }
   }
-  const tag = TAG.exec(rest);
+  const tag = ctx.withoutTag === true ? null : TAG.exec(rest);
   if (tag !== null) {
     header.appName = tag[1];
     if (tag[2] !== undefined) header.procId = tag[2];
