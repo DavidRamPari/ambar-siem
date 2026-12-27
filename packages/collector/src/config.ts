@@ -131,6 +131,12 @@ const senderSchema = z
       .max(MAX_SENDER_HOSTS)
       .optional(),
     /**
+     * This sender is `host` and no other, whatever name its messages give (S65): what a switch
+     * that writes its address, or nothing, for a name needs. The name that a message gives stays
+     * in the event's fields.
+     */
+    single_host: z.boolean().default(false),
+    /**
      * The names this sender's client certificate may carry: a DNS name or an address in
      * its subject alternative names, or its common name when it has no DNS name there.
      * With it, the sender is accepted only on a listener with `client_ca_file`, with a
@@ -159,6 +165,9 @@ const senderSchema = z
   .superRefine((sender, ctx) => {
     if (sender.source === 'fortigate' && sender.product !== undefined) {
       ctx.addIssue({ code: 'custom', message: 'a fortigate sender takes no product' });
+    }
+    if (sender.single_host && sender.hosts !== undefined) {
+      ctx.addIssue({ code: 'custom', message: 'a sender that is a single_host takes no hosts' });
     }
     const names = sender.certificate_names;
     if (names !== undefined && names.length > 1 && names.includes(ANY)) {

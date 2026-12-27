@@ -117,6 +117,8 @@ export interface ListenerDeps {
   rate: RateLimiter;
   counters: Counters;
   onMessage: (arrival: Arrival) => void;
+  /** An address outside of `allow` that sent something or connected. */
+  onRefused?: ((address: string) => void) | undefined;
   log: Logger;
   now?: () => Date;
 }
@@ -157,6 +159,7 @@ function admit(listener: ListenerConfig, deps: ListenerDeps, address: string | u
   const peer = normalizePeer(address);
   if (peer === undefined || !allowed(listener.allow, peer)) {
     deps.counters.refusedAddress += 1;
+    if (peer !== undefined) deps.onRefused?.(peer);
     return undefined;
   }
   const sender = deps.router.senderFor(peer);

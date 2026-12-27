@@ -9,4 +9,5 @@ export {
   type LoadedConfig,
 } from './config.js';
 export { createLogger, silentLogger, type Logger } from './log.js';
+export { createManagedCollector, type ManagedCollector, type ManagedOptions } from './managed.js';
 export type { Counters } from './listeners.js';
