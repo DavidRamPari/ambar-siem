@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { useFormat } from '../../lib/format';
-import { copiesGuide, SECRETS_GUIDE } from '../../lib/links';
+import { certificateGuide, copiesGuide, SECRETS_GUIDE } from '../../lib/links';
 import { losesSomething } from './says';
 
 /** Whether it works, in the frame of the page: that it does, or what there is to look at. */
@@ -129,6 +129,18 @@ function useProblem(problem: StatusProblem, at: string): Said {
         title: t('health.problems.alerts_held.title', { count: problem.alerts }),
         text: [t('health.problems.alerts_held.text', { count: problem.alerts })],
       };
+    case 'work_stopped':
+      return {
+        title: t('health.problems.work_stopped.title'),
+        text: [
+          ...problem.works.map(({ work, since }) =>
+            t(`health.problems.work_stopped.${work}`, {
+              time: format.span(Date.parse(at) - Date.parse(since)),
+            }),
+          ),
+          t('health.problems.work_stopped.text'),
+        ],
+      };
     case 'disk_full':
       return {
         title: t('health.problems.disk_full.title'),
@@ -191,6 +203,24 @@ function useProblem(problem: StatusProblem, at: string): Said {
         to: '/hosts',
         action: t('health.problems.lines_unread.action'),
       };
+    case 'certificate_ending': {
+      const ended = Date.parse(problem.endsAt) <= Date.parse(at);
+      const time = format.relative(problem.endsAt, Date.parse(at));
+      return {
+        title: t(`health.problems.certificate_ending.${ended ? 'titleEnded' : 'title'}`),
+        text: [
+          t(`health.problems.certificate_ending.${ended ? 'textEnded' : 'text'}`, { time }),
+          t('health.problems.certificate_ending.what'),
+        ],
+        children: (
+          <p className="mt-1">
+            <ExternalLink href={certificateGuide(i18n.resolvedLanguage)}>
+              {t('health.problems.certificate_ending.action')}
+            </ExternalLink>
+          </p>
+        ),
+      };
+    }
     case 'hosts_silent':
       return {
         title: t('health.problems.hosts_silent.title', { count: problem.hosts }),

@@ -58,12 +58,30 @@ export const MAX_STATUS_HOSTS = 20;
 export const copyProblemSchema = z.enum(['folder', 'moved', 'dump', 'damaged', 'trial']);
 export type CopyProblem = z.infer<typeof copyProblemSchema>;
 
+/** What the server does by itself again and again, and nobody would miss at once (S58). */
+export const serverWorkSchema = z.enum([
+  /** It writes down how it is, which this page and some alerts come from. */
+  'samples',
+  /** It looks for hosts that went quiet, and for what is wrong with itself. */
+  'monitors',
+  /** It sends the notices of the alerts and the cases. */
+  'notices',
+  /** It does the actions that somebody approved. */
+  'actions',
+]);
+export type ServerWork = z.infer<typeof serverWorkSchema>;
+
 /** What is wrong, in the order in which it is said: the first ones lose something. */
 export const statusProblemSchema = z.discriminatedUnion('code', [
   /** Things in the audit log or in the history of the cases that are not as they were written. */
   z.object({ code: z.literal('records_changed'), entries: z.int().positive() }),
   /** The database does not take the alerts, which wait in the memory of the server. */
   z.object({ code: z.literal('alerts_held'), alerts: count }),
+  /** What the server does each minute, and has not ended for five (S58). */
+  z.object({
+    code: z.literal('work_stopped'),
+    works: z.array(z.object({ work: serverWorkSchema, since: utcTimestampSchema })).min(1),
+  }),
   /** Only the room that is never used for events is left, and no event is taken (S41). */
   z.object({ code: z.literal('disk_full'), disk: diskSchema }),
   z.object({ code: z.literal('disk_low'), disk: diskSchema }),
@@ -76,6 +94,8 @@ export const statusProblemSchema = z.discriminatedUnion('code', [
     hosts: z.array(unreadSchema).min(1).max(MAX_STATUS_HOSTS),
     more: count,
   }),
+  /** The certificate that hosts and browsers see ends soon, or did (S58). */
+  z.object({ code: z.literal('certificate_ending'), endsAt: utcTimestampSchema }),
   z.object({ code: z.literal('hosts_silent'), hosts: z.int().positive() }),
   z.object({
     code: z.literal('hosts_late'),

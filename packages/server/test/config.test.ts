@@ -541,6 +541,33 @@ describe('loadConfig', () => {
       expect(loadConfig({ DATABASE_DISK: elsewhere }).databaseDisk).toBe(elsewhere);
     });
 
+    it('knows where the certificate of the dashboard is (S58)', () => {
+      const place = (env: Record<string, string>) => loadConfig(env).certificate;
+      expect(place({})).toBeNull();
+      expect(place({ DASHBOARD_URL: 'http://localhost:5173' })).toBeNull();
+      const DASHBOARD_URL = 'https://siem.company.lan';
+      const name = 'siem.company.lan';
+      expect(place({ DASHBOARD_URL })).toEqual({ name, host: name, port: 443 });
+      expect(place({ DASHBOARD_URL: `${DASHBOARD_URL}:8443` })).toEqual({
+        name,
+        host: name,
+        port: 8443,
+      });
+      // The name is of who opens it, and the server finds who has it somewhere else.
+      const at = (HTTPS_CHECK_ADDRESS: string) => place({ DASHBOARD_URL, HTTPS_CHECK_ADDRESS });
+      expect(at('proxy:443')).toEqual({ name, host: 'proxy', port: 443 });
+      expect(at('[2001:db8::1]:8443')).toEqual({ name, host: '2001:db8::1', port: 8443 });
+      expect(place({ DASHBOARD_URL: 'https://[2001:db8::1]' })).toEqual({
+        name: '2001:db8::1',
+        host: '2001:db8::1',
+        port: 443,
+      });
+      for (const wrong of ['proxy', 'proxy:0', 'proxy:70000', 'https://proxy:443', 'a b:443']) {
+        expect(() => at(wrong), wrong).toThrow(/HTTPS_CHECK_ADDRESS: must be as proxy:443/);
+      }
+      expect(() => loadConfig({ HTTPS_CHECK_ADDRESS: 'proxy:443' })).toThrow(/needs DASHBOARD_URL/);
+    });
+
     it('takes the token from Docker Compose', () => {
       const compose = parseYaml(readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8')) as {
         services: { server: { environment: Record<string, string> } };

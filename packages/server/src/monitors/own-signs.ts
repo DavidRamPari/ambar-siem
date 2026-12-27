@@ -1,15 +1,17 @@
 /**
- * Eight monitors about Ámbar itself (S46, S45, S41, ARCHITECTURE §7.1): somebody changed the audit
- * log by hand, its disk is full or about to be, a token brought all it can in a day, more arrives
- * than it can take, most of what a host sends is lost, what a host sends says another hour, and
- * there is no good copy of the database. What
- * each one looks at is written down each minute with its sample (health/signs.ts), so when it began
+ * Ten monitors about Ámbar itself (S46, S45, S41, S58, ARCHITECTURE §7.1): somebody changed the
+ * audit log by hand, its disk is full or about to be, a token brought all it can in a day, more
+ * arrives than it can take, most of what a host sends is lost, what a host sends says another
+ * hour, a connector cannot read, its certificate ends, and there is no good copy of the database.
+ * What each one looks at is written down each minute with its sample (health/signs.ts), so when it began
  * is known also after the server starts again, and there is one alert for each time that it
  * happens.
  */
 import type { MonitorMeta } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import {
+  CERTIFICATE_SIGN,
+  CONNECTORS_SIGN,
   COPIES_SIGN,
   DISK_FULL_SIGN,
   DISK_LOW_SIGN,
@@ -143,6 +145,34 @@ export const COPIES_FAILING: MonitorMeta = {
   ...NO_ATTACK,
 };
 
+export const CERTIFICATE_ENDING: MonitorMeta = {
+  id: 'centinela-certificate-ending',
+  level: 'high',
+  title: {
+    en: 'The certificate of Ámbar is about to end',
+    es: 'El certificado de Ámbar está por vencer',
+  },
+  description: {
+    en: 'When it ends, every host stops sending, because it no longer trusts who receives, and browsers warn whoever opens the dashboard. If your organization gave the certificate, put the new one in deploy/certificate and run ./deploy/ambar apply. The other ones renew by themselves long before, so something is stopping it: the log of the proxy says what (./deploy/ambar compose logs proxy). The Health page says when it ends.',
+    es: 'Cuando venza, todos los hosts dejarán de enviar, porque ya no confiarán en quien recibe, y el navegador advertirá a quien abra el panel. Si el certificado lo dio tu organización, pon el nuevo en deploy/certificate y ejecuta ./deploy/ambar apply. Los demás se renuevan solos mucho antes, así que algo lo impide: el registro del proxy dice qué (./deploy/ambar compose logs proxy). La página Estado dice cuándo vence.',
+  },
+  ...NO_ATTACK,
+};
+
+export const CONNECTORS_FAILING: MonitorMeta = {
+  id: 'centinela-connectors-failing',
+  level: 'medium',
+  title: {
+    en: 'A connector cannot read',
+    es: 'Un conector no puede leer',
+  },
+  description: {
+    en: 'For half an hour a connector has not been able to bring the events of its service, so no rule sees what happens there. Its secret may have ended, somebody may have taken its permissions away, which is also what an intruder with an administrator account would do, or the service may be down. When it works again it goes on from where it was, for as long as the service keeps what happened. The Connectors page says what the service answers.',
+    es: 'Desde hace media hora un conector no puede traer los eventos de su servicio, así que ninguna regla ve lo que pasa ahí. Puede que su secreto haya vencido, que alguien le haya quitado los permisos, que es también lo que haría un intruso con una cuenta de administrador, o que el servicio esté caído. Cuando vuelva a funcionar seguirá desde donde estaba, mientras el servicio conserve lo que pasó. La página Conectores dice qué responde el servicio.',
+  },
+  ...NO_ATTACK,
+};
+
 /**
  * The monitor of each sign, and how many minutes it has to last: what passes by itself is not worth
  * an alert.
@@ -155,6 +185,9 @@ const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = 
   [INGEST_BUSY_SIGN, { meta: INGEST_BUSY, minutes: 60 }],
   [UNREAD_SIGN, { meta: LINES_UNREAD, minutes: 30 }],
   [LATE_SIGN, { meta: HOST_LATE, minutes: 60 }],
+  // The sign itself waits ten minutes.
+  [CONNECTORS_SIGN, { meta: CONNECTORS_FAILING, minutes: 20 }],
+  [CERTIFICATE_SIGN, { meta: CERTIFICATE_ENDING, minutes: 20 }],
   [COPIES_SIGN, { meta: COPIES_FAILING, minutes: 60 }],
 ]);
 

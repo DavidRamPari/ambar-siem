@@ -58,6 +58,8 @@ services:
       HTTPS_CA_FILE: ${HTTPS_CA_FILE:-}
       # Where Google or Microsoft send the browser back, when deploy/.env says one of them.
       DASHBOARD_URL: https://${AMBAR_HOST}:${HTTPS_PORT:-443}
+      # Who has the certificate of that name, to say when it is about to end.
+      HTTPS_CHECK_ADDRESS: proxy:443
     volumes:
       - ${EVENT_ARCHIVE_DIR:-archive}:/var/lib/centinela/archive
       - countries:/var/lib/centinela/countries
@@ -151,6 +153,8 @@ services:
       BACKUP_DIR: ${BACKUP_DIR:-}
       BACKUP_TIME: '${BACKUP_TIME:-03:00}'
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      # A copy is brought back in the disk of the database, and leaves it more room than this.
+      DISK_RESERVE_GB: ${DISK_RESERVE_GB:-1}
     volumes:
       - ${BACKUP_DIR:-backups}:/backup
       - trial:/trial

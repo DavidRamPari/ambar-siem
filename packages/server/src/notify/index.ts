@@ -109,6 +109,8 @@ export interface NotifierOptions {
   mail?: DeliverOptions['mail'];
   now?: () => Date;
   intervalMs?: number;
+  /** A round ended as it has to. */
+  onRound?: () => void;
 }
 
 type Sealed = Pick<Destination, 'id' | 'kind'>;
@@ -321,7 +323,7 @@ export function createNotifier(options: NotifierOptions): Notifier {
     start() {
       if (timer !== undefined) return;
       timer = setInterval(() => {
-        void watched(runOnce());
+        void watched(runOnce().then(() => options.onRound?.()));
       }, options.intervalMs ?? NOTIFIER_INTERVAL_MS);
       timer.unref();
     },

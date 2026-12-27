@@ -88,7 +88,7 @@ sudo ./deploy/ambar install --host siem.company.lan \
 
 The certificate goes with the intermediate ones after it, in PEM, and the key without a password. `--authority-file` is whoever signed it, and is only needed when your Linux and Windows servers do not know them.
 
-When it is renewed, put the new ones in `deploy/certificate/certificate.pem` and `deploy/certificate/key.pem`, and run `sudo ./deploy/ambar apply`.
+When it is renewed, put the new ones in `deploy/certificate/certificate.pem` and `deploy/certificate/key.pem`, and run `sudo ./deploy/ambar apply`. The page **Health** says it some three weeks before it ends, and an alert too: from that day on no host sends.
 
 ## The first day
 
@@ -153,12 +153,12 @@ sudo ./deploy/ambar accounts second-factor-off ana.torres
 Each night, at 03:00, Ámbar takes a copy of all that its database has, of its settings and of its certificates: the events, the alerts, the cases, the accounts, the rules. Then it brings it back in a database of its own, which goes away, and counts every table. A copy that nobody has brought back is only a hope.
 
 - **It takes little.** A day of events is written once, and the copies share it. So a night costs a day of events and a minute or two, whatever the history has, and all of the copies together take a tenth of the database.
-- **Each night it brings back** all but the events, the days of events that are new and one of the others, another each night. The rest of the files are compared with their SHA-256.
+- **Each night it brings back** all but the events, the days of events that are new and one of the others, another each night. The rest of the files are compared with their SHA-256. It does that in the disk of the database, and only with what fits: after a version that writes every day again, some of them wait for the nights after.
 - **It says how it went.** The page **Health** has the last good one. When one is not good, or there is none for a day and a half, it says why, and an hour later there is an alert, which goes where the others do.
 - **They stay for 14 days,** one of each day. The last good one never goes.
 - **The archive is apart.** With `EVENT_ARCHIVE_DIR`, the days of events that left the database are in that folder and not in the copies. Copy it as well: a database that comes back without it lets no other day leave until it is there.
 
-**Put them in another place.** The folder that comes by itself, `/var/backups/ambar`, is of the same machine, and with a disk that breaks both go. `BACKUP_DIR` can be another disk or a folder of the network that this machine has mounted. When it is not mounted, the copy says so instead of writing in the empty folder that is left. To take them further, copy that folder with what you use for the rest: its files do not change once they are written.
+**Put them in another place.** The folder that comes by itself, `/var/backups/ambar`, is of the same machine, and with a disk that breaks both go. `BACKUP_DIR` can be another disk or a folder of the network that this machine has mounted. When it is not mounted, the copy says so instead of writing in the empty folder that is left. If that disk broke and you put another one, write a folder with another name in `BACKUP_DIR` and the copies begin again there. To take them further, copy that folder with what you use for the rest: its files do not change once they are written.
 
 **They have every secret.** Whoever can read the folder has the events, the hashes of the passwords and the keys of what is encrypted. Whoever can write in it chooses what is brought back. Leave it to `root`, and encrypt what goes out of your network.
 
@@ -176,7 +176,7 @@ sudo ./deploy/ambar restore /mnt/nas/ambar
 
 If there was an archive, put its folder in its place before. The list of countries is not in the copies either, and has to be [brought again](SECURITY.md#the-inventory-and-the-countries). All the rest is as it was that night: the same accounts, the same settings and the same authority, so the machines that send logs do not notice, if the name of before leads to the new machine. From then on the copies go to that folder. What somebody revoked or disabled after that night works again, so look at **Accounts** and **Security** when it is back.
 
-In the machine where Ámbar is, `sudo ./deploy/ambar restore` puts the last copy in the place of all that there is now, and asks before. `--copy 20261224T080000Z` brings another one, by the name of its folder in `copies/`.
+In the machine where Ámbar is, `sudo ./deploy/ambar restore` puts the last copy in the place of all that there is now, and asks before. `--copy 20261224T080000Z` brings another one, by the name of its folder in `copies/`. The settings that there were stay in `deploy/.env.before-restore`.
 
 Every ten million events take some minutes. Without Ámbar, the files are of `pg_dump`, and the `pg_restore` of PostgreSQL 16 can read them.
 

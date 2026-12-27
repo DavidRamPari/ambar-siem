@@ -613,11 +613,13 @@
     "short": {
       "records_changed": "Audit log changed",
       "alerts_held": "Alerts that are not saved",
+      "work_stopped": "A part of it stopped",
       "disk_full": "The disk is full",
       "disk_low": "Little disk space left",
       "token_spent": "A token sent too much",
       "ingest_busy": "More arrives than fits",
       "lines_unread": "Lines nobody can read",
+      "certificate_ending": "Its certificate ends",
       "hosts_silent_one": "{{count}} host without data",
       "hosts_silent_other": "{{count}} hosts without data",
       "hosts_late": "Events with another hour",
@@ -641,6 +643,14 @@
         "title_other": "{{count}} alerts wait to be saved",
         "text_one": "The database does not take it. It waits in the memory of the server, and is saved by itself as soon as it can be. See if the database is on and if its disk has room.",
         "text_other": "The database does not take them. They wait in the memory of the server, and are saved by themselves as soon as they can be. See if the database is on and if its disk has room."
+      },
+      "work_stopped": {
+        "title": "A part of Ámbar stopped working",
+        "samples": "For {{time}} it has not written down how it is: the numbers of this page are of then.",
+        "monitors": "For {{time}} it has not looked for hosts that stopped sending.",
+        "notices": "For {{time}} it has sent no notification: an alert can come and nobody is told.",
+        "actions": "For {{time}} it has not done the actions that somebody approved.",
+        "text": "Start the server again. Its log may say what it was waiting for."
       },
       "disk_full": {
         "title": "Ámbar takes no more events, because the disk is full",
@@ -670,6 +680,14 @@
         "text": "There are no events of them, so no rule sees them. The format of the log may have changed with an update, or the token may not be for that host.",
         "lines": "{{unread}} of {{lines}} lines in the last hour",
         "action": "See the hosts"
+      },
+      "certificate_ending": {
+        "title": "The certificate of Ámbar is about to end",
+        "titleEnded": "The certificate of Ámbar has ended",
+        "text": "It ends {{time}}. From then on the hosts stop sending, and the browser warns whoever opens the dashboard.",
+        "textEnded": "It ended {{time}}. The hosts no longer send, and the browser warns whoever opens the dashboard.",
+        "what": "If your organization gave it, put the new one in its place. The others renew by themselves long before, and something does not let this one: the log of the proxy says what.",
+        "action": "How the certificate is changed"
       },
       "hosts_silent": {
         "title_one": "{{count}} host stopped sending",
@@ -705,10 +723,10 @@
         "title": "The last copy of the database is not good",
         "titleNone": "There is no copy of the last day",
         "folder": "The folder of the copies could not be written. It may be full, or it may not be there.",
-        "moved": "The copies of before are not in their folder. Its disk may not be mounted.",
+        "moved": "The copies of before are not in their folder. Its disk may not be mounted. If you put another disk, write a folder with another name in BACKUP_DIR and the copies begin again there.",
         "dump": "The database could not be read whole.",
         "damaged": "A file of the copies is no longer as it was written. Their disk may be failing.",
-        "trial": "It was taken, and it could not be brought back.",
+        "trial": "It was taken, and it could not be brought back. The disk of the database may have no room for it, and the log of the copies says why.",
         "none": "What takes them may be stopped.",
         "good": "The last good one is from {{time}}. If this machine breaks, what arrived since then goes with it.",
         "noGood": "There is no good one. If this machine breaks, everything goes with it.",

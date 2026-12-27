@@ -15,6 +15,7 @@ import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
 import { createFailureLog } from './failure-log.js';
 import { createHealth } from './health/index.js';
+import { createRounds } from './health/rounds.js';
 import { createRoom } from './health/room.js';
 import { createHunts } from './hunts.js';
 import { createIndicatorRunner, createIndicators } from './indicators/index.js';
@@ -148,14 +149,22 @@ const indicatorRunner = createIndicatorRunner({
 const countries = createCountries(config.countryDatabase, {
   onError: (err) => logger.warn({ err }, 'the database of countries cannot be read'),
 });
+// What is done again and again, to say when it stops (ARCHITECTURE §7.7).
+const rounds = createRounds();
 // Who is told about new alerts and cases (ARCHITECTURE §7.4).
-const notifier = createNotifier({ pool, sessionSecret: config.sessionSecret, log: logger });
+const notifier = createNotifier({
+  pool,
+  sessionSecret: config.sessionSecret,
+  log: logger,
+  onRound: () => rounds.done('notices'),
+});
 // What people approve in the cases (ARCHITECTURE §7.6).
 const responder = createResponder({
   pool,
   hub,
   sessionSecret: config.sessionSecret,
   log: logger,
+  onRound: () => rounds.done('actions'),
 });
 // Whether what was done is still as it was written (ARCHITECTURE §8.19).
 const records = createRecords({ pool, log: logger });
@@ -171,6 +180,8 @@ const health = createHealth({
   room,
   reserveBytes: config.room.reserveBytes,
   secretsBefore: secretsBeforeOf(config),
+  rounds,
+  certificate: config.certificate,
   retention: config.retention,
   reorderWindowMs: config.detection.reorderWindowMs,
   diskPath: config.databaseDisk,
@@ -235,12 +246,14 @@ const monitors = createMonitorRunner({
   publisher: hub,
   archive,
   onError: (err) => logger.error({ err }, 'monitor run failed; monitors wait again'),
+  onRound: () => rounds.done('monitors'),
   onGap: (gapMs) =>
     logger.warn(
       { gapSeconds: Math.round(gapMs / 1000), waitMinutes: MONITOR_GRACE_MS / 60_000 },
       'monitors did not run for a while (suspended machine or clock change); they wait again',
     ),
 });
+rounds.begin('monitors');
 monitors.start();
 logger.info(
   { waitMinutes: MONITOR_GRACE_MS / 60_000 },
@@ -248,7 +261,9 @@ logger.info(
 );
 await connectors.start();
 indicatorRunner.start();
+rounds.begin('notices');
 notifier.start();
+rounds.begin('actions');
 responder.start();
 health.start();
 

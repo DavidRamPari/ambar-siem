@@ -31,6 +31,13 @@ const disk = { free: 2 * GB, total: 40 * GB, daysLeft: 3 };
 const ALL: StatusProblem[] = [
   { code: 'records_changed', entries: 3 },
   { code: 'alerts_held', alerts: 1 },
+  {
+    code: 'work_stopped',
+    works: (['samples', 'monitors', 'notices', 'actions'] as const).map((work, i) => ({
+      work,
+      since: new Date(Date.now() - (i + 6) * 3600_000).toISOString(),
+    })),
+  },
   { code: 'disk_full', disk },
   { code: 'disk_low', disk },
   { code: 'token_spent', names: [withMarkup('web-02', HOSTILE.script), 'INGEST_TOKEN'] },
@@ -49,6 +56,7 @@ const ALL: StatusProblem[] = [
     ],
     more: 2,
   },
+  { code: 'certificate_ending', endsAt: new Date(Date.now() + 5 * 86_400_000).toISOString() },
   { code: 'hosts_silent', hosts: 2 },
   {
     code: 'hosts_late',
@@ -111,17 +119,19 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent(
-      '14 things to look at',
+      '16 things to look at',
     );
     const items = within(frame).getAllByRole('heading', { level: 3 });
     expect(items.map((item) => item.textContent)).toEqual([
       'Somebody changed the audit log',
       '1 alert waits to be saved',
+      'A part of Ámbar stopped working',
       'Ámbar takes no more events, because the disk is full',
       'There is little room left in the disk',
       '2 tokens brought all that they can in a day',
       'More arrives than it can take',
       'There are lines that it cannot read',
+      'The certificate of Ámbar is about to end',
       '2 hosts stopped sending',
       'There are events that say another hour',
       '2 connectors cannot read their source',
@@ -133,6 +143,11 @@ describe('the page of Health', () => {
     for (const text of [
       'SESSION_SECRET_PREVIOUS and CONNECTOR_SECRET_KEY_PREVIOUS have done their work',
       '3 things in the log, or in the history of the cases, are not as Ámbar wrote them.',
+      'For 6h it has not written down how it is: the numbers of this page are of then.',
+      'For 7h it has not looked for hosts that stopped sending.',
+      'For 8h it has sent no notification: an alert can come and nobody is told.',
+      'For 9h it has not done the actions that somebody approved.',
+      'It ends in 5 days. From then on the hosts stop sending',
       'There are 2 GB left of 40 GB, and as this week went it fills in 3 days.',
       'Those who send keep what they have and try again',
       'and INGEST_TOKEN until the day ends',
@@ -156,7 +171,9 @@ describe('the page of Health', () => {
       .map((link) => link.getAttribute('href'));
     expect(links).toEqual([
       '/security',
-      ...Array.from({ length: 6 }, () => '/hosts'),
+      ...Array.from({ length: 4 }, () => '/hosts'),
+      'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.md#its-certificate',
+      ...Array.from({ length: 2 }, () => '/hosts'),
       '/connectors',
       '/notifications',
       '/events',
@@ -174,8 +191,12 @@ describe('the page of Health', () => {
   it('is in Spanish too', async () => {
     mockProblems(ALL);
     renderApp({ path: '/health', language: 'es' });
-    const frame = await screen.findByRole('region', { name: '14 cosas por revisar' });
+    const frame = await screen.findByRole('region', { name: '16 cosas por revisar' });
     expect(frame).toHaveTextContent('1 alerta espera para guardarse');
+    expect(frame).toHaveTextContent('Desde hace 8 h no manda notificaciones');
+    expect(frame).toHaveTextContent(
+      'Vence dentro de 5 días. Desde entonces los hosts dejan de enviar',
+    );
     expect(frame).toHaveTextContent('Encendido hace 12 d 5 h');
     expect(frame).toHaveTextContent('No llega nada de m365 y branch.');
     expect(frame).toHaveTextContent('db-01auth.log de Linux5 h tarde');
@@ -185,6 +206,20 @@ describe('the page of Health', () => {
     expect(within(frame).getByRole('link', { name: /Cómo funcionan las copias/ })).toHaveAttribute(
       'href',
       'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.es.md#copias',
+    );
+  });
+
+  it('says of a certificate that ended that nothing arrives any more', async () => {
+    mockProblems([
+      { code: 'certificate_ending', endsAt: new Date(Date.now() - 2 * 3600_000).toISOString() },
+    ]);
+    renderApp({ path: '/health', language: 'es' });
+    const frame = await screen.findByRole('region', { name: '1 cosa por revisar' });
+    expect(frame).toHaveTextContent('El certificado de Ámbar venció');
+    expect(frame).toHaveTextContent('Venció hace 2 horas. Los hosts ya no envían');
+    expect(within(frame).getByRole('link', { name: /certificado/ })).toHaveAttribute(
+      'href',
+      'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.es.md#su-certificado',
     );
   });
 
@@ -293,7 +328,7 @@ describe('the rest of the dashboard', () => {
     mockProblems(ALL);
     renderApp({ language: 'en' });
     const link = await screen.findByRole('link', { name: 'See what it is' });
-    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 7 more');
+    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 8 more');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
   });
@@ -389,6 +424,7 @@ describe('in words', () => {
     expect(ALL.filter(losesSomething).map(({ code }) => code)).toEqual([
       'records_changed',
       'alerts_held',
+      'work_stopped',
       'disk_full',
       'disk_low',
       'token_spent',

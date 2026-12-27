@@ -4,7 +4,7 @@
  * It needs the programs of the server of PostgreSQL, which GitHub's machines have. They are of the
  * version of the database, as they are in the containers.
  */
-import { execFile, execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import {
@@ -163,6 +163,7 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
       'files.sha256',
       'migration',
       'settings.tar',
+      'sizes.tsv',
     ]);
     // It has the secrets, so nobody else can read it.
     expect((await stat(join(copies, copy, 'settings.tar'))).mode & 0o077).toBe(0);
@@ -171,7 +172,7 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
     expect(settings).toContain('its authority');
     expect(settings).not.toContain('not a setting');
     expect(await readFile(join(copies, copy, 'certificates.tar'), 'latin1')).toContain('its key');
-    expect((await run(['last'])).out).toBe(`${copy}\t0\n`);
+    expect((await run(['last'])).out).toBe(`${copy}\t0\t\n`);
     // The database in which it was tried is not there any more.
     expect(await readdir(join(folder, 'trial'))).toEqual([]);
   });
@@ -306,6 +307,75 @@ describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () 
     expect(out).toContain('it does not have the same as the copy');
     expect(await last()).toMatchObject({ problem: 'trial' });
     expect(await readdir(join(folder, 'trial'))).toEqual([]);
+  });
+
+  it('brings back the days that there is room for, and the others the nights after', async () => {
+    const waiting = async () =>
+      (await readFile(join(events, 'untried'), 'utf8')).split('\n').length - 1;
+    // Every day is new, as after a version that changes the database.
+    await rm(join(folder, 'folder'), { recursive: true });
+    await pool.query('DELETE FROM backups');
+    const little = { BACKUP_TRIAL_FREE: '270000000', DISK_RESERVE_GB: '0.14' };
+    const night = await run(['now'], little);
+    expect(night.out).toContain('because there is no room for all: 3');
+    expect(night.code).toBe(0);
+    expect(await last()).toMatchObject({ problem: null, days: 3, tried_days: 0 });
+    expect(await waiting()).toBe(3);
+
+    // The next copy writes none of them, and brings back all.
+    await good();
+    expect(await last()).toMatchObject({ days: 3, tried_days: 3 });
+    expect(await waiting()).toBe(0);
+    await good();
+    expect(await last()).toMatchObject({ days: 3, tried_days: 1 });
+
+    // A copy that nobody could bring back is not said to be good.
+    const before = (await last())?.name;
+    const { code, out } = await run(['now'], { BACKUP_TRIAL_FREE: '100000000' });
+    expect(code).toBe(1);
+    expect(out).toContain('there is no room to bring the copy back');
+    expect(await last()).toMatchObject({ problem: 'trial' });
+    expect((await run(['last'])).out).toBe(`${before}\t0\ttrial\n`);
+  });
+
+  it('leaves the room that the page asks for, or half when there is less', async () => {
+    const copy = await mkdtemp(join(folder, 'sizes-'));
+    const files = [3, 2, 1].map((day) => `events_2026120${day}.0123456789abcdef.dump`);
+    const sizes = {
+      accounts: 1e6,
+      events_20261201: 1e8,
+      events_20261202: 3e8,
+      events_20261203: 1e8,
+    };
+    await writeFile(
+      join(copy, 'sizes.tsv'),
+      Object.entries(sizes)
+        .map(([table, bytes]) => `${table}\t${bytes}\n`)
+        .join(''),
+    );
+    const fit = (free: number, asked = files, reserve = 1) => {
+      const env = environment({
+        BACKUP_TRIAL_FREE: String(free),
+        DISK_RESERVE_GB: String(reserve),
+      });
+      const input = asked.map((file) => `${file}\n`).join('');
+      const { status, stdout } = spawnSync('bash', [script, 'fit', copy], { env, input });
+      const chosen = stdout.toString().split('\n').slice(0, -1);
+      return status === 0 ? chosen.map((file) => files.indexOf(file)) : 'no room';
+    };
+    // The newest first, and what does not fit does not stop a smaller one.
+    expect(fit(20e9)).toEqual([0, 1, 2]);
+    expect(fit(2.2e9)).toEqual([0, 2]);
+    expect(fit(1.9e9)).toEqual([0]);
+    // The reserve is of the events, and the rest of the copy is tried while it fits in the disk.
+    expect(fit(1.6e9)).toEqual([]);
+    expect(fit(1.6e9, files, 0)).toEqual([0, 2]);
+    expect(fit(3e8)).toEqual([]);
+    expect(fit(2e8)).toBe('no room');
+    expect(fit(2e8, [])).toBe('no room');
+    // A copy of before does not say what its tables take.
+    await rm(join(copy, 'sizes.tsv'));
+    expect(fit(1)).toEqual([0, 1, 2]);
   });
 
   it('keeps one of each day, and every file that one of them has', async () => {
