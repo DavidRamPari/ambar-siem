@@ -1,0 +1,72 @@
+{
+  "rule": {
+    "id": "5de94235-dad6-4a5f-af4f-b99a4628c0e0",
+    "title": "Kerberos brute force against one account",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/win_kerberos_bruteforce.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una dirección pidió veinte veces o más en cinco minutos un ticket de Kerberos para la misma cuenta, y el controlador de dominio no se lo dio. Es alguien que adivina su contraseña, o un programa que tiene una vieja.",
+      "what_it_detects": "Correlación event_count sobre centinela-win-kerberos-failure (4771 y 4768), agrupada por source.ip y user.name: 20 o más en 5 minutos. Son veinte y no diez porque Windows puede pedirlo dos veces con cada contraseña.",
+      "why_it_matters": "Solo lo ve el controlador de dominio, sin importar qué equipo usen. Si aciertan, la cuenta sirve en toda la red (MITRE ATT&CK T1110.001).",
+      "triage_steps": [
+        "Mire la hora de los eventos. Varios por segundo son un programa que prueba contraseñas. Uno cada pocos segundos, siempre al mismo ritmo, suele ser un servicio con la contraseña anterior.",
+        "Identifique la source.ip. Si es la de otro controlador de dominio, él le pasó los intentos: en sus eventos está la dirección de quien los hizo.",
+        "Vea qué cuenta es. La de administrador y las de servicio son las primeras que se prueban.",
+        "Pregunte si alguien cambió hoy la contraseña de esa cuenta.",
+        "Busque un 4768 con Status 0x0 de la misma cuenta. Si llega desde la misma dirección en los 30 minutos siguientes, otra alerta lo dice.",
+        "Busque si desde esa dirección también fallan otras cuentas."
+      ],
+      "false_positives": [
+        "Un servicio, una tarea programada o una unidad de red que reintenta sin pausa con la contraseña anterior.",
+        "Una prueba de intrusión autorizada."
+      ],
+      "response_steps": [
+        "Si es un servicio con la contraseña anterior, corríjala donde la tiene guardada.",
+        "Si nadie lo reconoce, anote los procesos y las conexiones del equipo de source.ip y aíslelo.",
+        "Cambie la contraseña de la cuenta por una larga, aunque no la hayan acertado.",
+        "Active el bloqueo de cuentas si no lo está: con él, una fuerza bruta se queda en unos pocos intentos."
+      ],
+      "severity_rationale": "Nivel alto: veinte fallos con una cuenta en cinco minutos no son una persona que escribe. No es crítico porque todavía nadie entró."
+    },
+    "en": {
+      "summary": "One address asked twenty times or more within five minutes for a Kerberos ticket for the same account, and the domain controller did not give it. It is somebody who guesses its password, or a program that has an old one.",
+      "what_it_detects": "An event_count correlation over centinela-win-kerberos-failure (4771 and 4768), grouped by source.ip and user.name: 20 or more within 5 minutes. They are twenty and not ten because Windows can ask twice with each password.",
+      "why_it_matters": "Only the domain controller sees it, whichever machine they use. If they get it right, the account works on the whole network (MITRE ATT&CK T1110.001).",
+      "triage_steps": [
+        "Look at the time of the events. Several each second are a program that tries passwords. One every few seconds, always at the same pace, is usually a service with the previous password.",
+        "Identify the source.ip. If it is that of another domain controller, that one handed the attempts over: its own events have the address of whoever made them.",
+        "See which account it is. The one of the administrator and the service accounts are the first that are tried.",
+        "Ask whether somebody changed the password of that account today.",
+        "Look for a 4768 with Status 0x0 of the same account. If it comes from the same address in the next 30 minutes, another alert says so.",
+        "See whether other accounts fail from that address too."
+      ],
+      "false_positives": [
+        "A service, a scheduled task or a mapped drive that retries without a pause with the previous password.",
+        "An authorized penetration test."
+      ],
+      "response_steps": [
+        "If it is a service with the previous password, correct it where it is saved.",
+        "If nobody recognizes it, write down the processes and connections of the machine of source.ip and isolate it.",
+        "Change the password of the account for a long one, even if they did not get it right.",
+        "Turn on the lockout of accounts if it is not on: with it, a brute force ends after a few tries."
+      ],
+      "severity_rationale": "High level: twenty failures with one account in five minutes are not a person typing. It is not critical because nobody got in yet."
+    }
+  },
+  "generated": {
+    "tool": "session S63",
+    "model": "AI assistant",
+    "at": "2026-12-27T03:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

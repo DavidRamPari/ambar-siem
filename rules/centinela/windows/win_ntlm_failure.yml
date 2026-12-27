@@ -1,0 +1,33 @@
+title: Windows domain sign-in failure (NTLM)
+id: 7319e9c6-51aa-4b0e-8b88-ff38bc528b7f
+name: centinela-win-ntlm-failure
+status: experimental
+description: A name and a password were checked by NTLM and refused (Security event 4776), because the account does not exist (0xc0000064), is locked out (0xc0000234) or is disabled (0xc0000072), or because the password was wrong (0xc000006a). For a domain account it is written by the domain controller, whichever machine was tried, and it has no address. Machine accounts are left out. Building block for a password-spraying correlation; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: windows
+    service: security
+    definition: 'Requirements: Audit Policy : Account Logon > Credential Validation, Success and Failure, on the domain controllers'
+detection:
+    selection:
+        event.action: ntlm_logon
+        event.outcome: failure
+        Status:
+            - '0xc0000064'
+            - '0xc000006a'
+            - '0xc0000234'
+            - '0xc0000072'
+    filter_machine:
+        user.name|endswith: '$'
+    condition: selection and not filter_machine
+falsepositives:
+    - Users mistyping their password
+    - Phones, printers and services retrying with an old password
+level: low

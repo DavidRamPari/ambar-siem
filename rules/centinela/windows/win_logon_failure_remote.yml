@@ -1,0 +1,32 @@
+title: Windows sign-in failure from another machine
+id: bb7a287f-9e20-4801-bbe3-5b6bfd29550c
+name: centinela-win-logon-failure-remote
+status: experimental
+description: A failed sign-in to Windows (Security event 4625) that came over the network, so it says from which address. The address of the machine itself does not count, because every machine writes the same one and the people of many would look like one. Machine accounts are left out. Building block for the password-spraying correlation; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        event.action: windows_logon
+        event.outcome: failure
+        source.ip|exists: true
+    filter_itself:
+        source.ip|cidr:
+            - 127.0.0.0/8
+            - ::1/128
+    filter_machine:
+        user.name|endswith: '$'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - Users mistyping their password
+    - Services or mapped drives retrying with an old password
+level: low

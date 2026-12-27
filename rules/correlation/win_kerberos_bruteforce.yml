@@ -1,0 +1,26 @@
+title: Kerberos brute force against one account
+id: 5de94235-dad6-4a5f-af4f-b99a4628c0e0
+name: centinela-win-kerberos-bruteforce
+status: experimental
+description: Twenty or more failed Kerberos sign-ins for one domain account from one source IP within five minutes. Only the domain controllers see them. It takes twenty and not ten because Windows can ask twice with each password. A controller hands over every wrong password that it gets to the one that has the newest ones, so the source IP can be that of another controller.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+author: DavidRamPari
+date: 2026-12-26
+correlation:
+    type: event_count
+    rules:
+        - centinela-win-kerberos-failure
+    group-by:
+        - source.ip
+        - user.name
+    timespan: 5m
+    condition:
+        gte: 20
+    generate: false
+level: high
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+falsepositives:
+    - A service, a scheduled task or a mapped drive that retries without a pause with an old password

@@ -14,6 +14,10 @@ const rulesDir = join(repoRoot, 'rules');
 const RECEIVED_AT = new Date('2026-10-26T00:00:00Z');
 const START = Date.parse('2026-10-22T02:00:00Z');
 
+/** The audit result in the keywords of an event. */
+const SUCCESS = '0x8020000000000000';
+const FAILURE = '0x8010000000000000';
+
 const ruleSet = loadRuleSet(rulesDir);
 const nameOf = new Map(ruleSet.rules.map(({ meta }) => [meta.id, meta.name ?? meta.id]));
 
@@ -21,7 +25,7 @@ function securityLine(
   eventId: number,
   atMs: number,
   data: Record<string, string>,
-  options: { provider?: string; computer?: string; userData?: boolean } = {},
+  options: { provider?: string; computer?: string; userData?: boolean; keywords?: string } = {},
 ): string {
   const body = options.userData ? { UserData: { LogFileCleared: data } } : { EventData: data };
   return JSON.stringify({
@@ -31,7 +35,7 @@ function securityLine(
           '#attributes': { Name: options.provider ?? 'Microsoft-Windows-Security-Auditing' },
         },
         EventID: eventId,
-        Keywords: eventId === 4625 ? '0x8010000000000000' : '0x8020000000000000',
+        Keywords: options.keywords ?? (eventId === 4625 ? FAILURE : SUCCESS),
         TimeCreated: { '#attributes': { SystemTime: new Date(atMs).toISOString() } },
         Channel: 'Security',
         Computer: options.computer ?? 'ws-0187',
@@ -127,17 +131,16 @@ describe('Windows sign-in family', () => {
     expect(fired.filter((name) => name.startsWith('centinela-win-'))).toEqual([]);
   });
 
-  it('many users from one address, slowly and on any host, are a spraying (S62)', () => {
+  it('many accounts from one address, slowly and on any host, are a spraying (S62, S63)', () => {
     const spraying = 'centinela-win-password-spraying';
     const tries = (count: number, everyMs: number, ip = '10.20.10.87') =>
       Array.from({ length: count }, (_, i) =>
         logon(4625, START + i * everyMs, ip, `persona${i + 1}`),
       );
     // One a minute: the ten in five minutes of a brute force never come.
-    const slow = alerting(tries(10, 60_000));
-    expect(slow).toContain(spraying);
-    expect(slow).not.toContain('centinela-win-bruteforce');
-    expect(alerting(tries(9, 60_000))).not.toContain(spraying);
+    expect(alerting(tries(5, 60_000))).toEqual([spraying]);
+    expect(alerting(tries(4, 60_000))).toEqual([]);
+    expect(alerting(tries(9, 80_000))).toEqual([]);
     // Neither one user many times, nor what has no address.
     expect(alerting(failures(30, '10.20.10.87', 15_000))).not.toContain(spraying);
     expect(alerting(tries(30, 5_000, '-'))).not.toContain(spraying);
@@ -162,6 +165,139 @@ describe('Windows sign-in family', () => {
       ),
     );
     expect(alerting(lines)).not.toContain('centinela-win-bruteforce');
+  });
+});
+
+describe('the accounts of a domain, as its controller sees them (S63)', () => {
+  const SPRAYING = 'centinela-win-password-spraying';
+  const NO_ADDRESS = 'centinela-win-password-spraying-no-address';
+  const BRUTE_FORCE = 'centinela-win-kerberos-bruteforce';
+  const GOT_IN = 'centinela-win-kerberos-bruteforce-success';
+  const DC = { computer: 'dc-01.andes.example' };
+  const FROM = '10.20.10.87';
+
+  /** Event 4768, or 4771 when the password is wrong, as a controller writes them. */
+  const ticket = (atMs: number, user: string, status: string, ip = FROM) =>
+    securityLine(
+      status === '0x18' ? 4771 : 4768,
+      atMs,
+      {
+        TargetUserName: user,
+        TargetSid: 'S-1-0-0',
+        ServiceName: 'krbtgt/ANDES.EXAMPLE',
+        TicketOptions: '0x40810010',
+        Status: status,
+        PreAuthType: '2',
+        IpAddress: `::ffff:${ip}`,
+        IpPort: '55967',
+      },
+      { ...DC, keywords: status === '0x0' ? SUCCESS : FAILURE },
+    );
+  /** Event 4776. */
+  const checked = (atMs: number, user: string, workstation = 'WS-0142', status = '0xc000006a') =>
+    securityLine(
+      4776,
+      atMs,
+      {
+        PackageName: 'MICROSOFT_AUTHENTICATION_PACKAGE_V1_0',
+        TargetUserName: user,
+        Workstation: workstation,
+        Status: status,
+      },
+      { ...DC, keywords: FAILURE },
+    );
+  const people = (count: number, line: (atMs: number, user: string, i: number) => string) =>
+    Array.from({ length: count }, (_, i) => line(START + i * 5_000, `persona${i + 1}`, i));
+
+  it('five accounts tried by Kerberos from one address, whatever was wrong with each one', () => {
+    const codes = ['0x18', '0x6', '0x12'];
+    const tries = (count: number) =>
+      people(count, (at, user, i) => ticket(at, user, codes[i % codes.length] ?? ''));
+    expect(alerting(tries(5))).toEqual([SPRAYING]);
+    expect(alerting(tries(4))).toEqual([]);
+  });
+
+  it('are the same spraying as the ones that failed on a server, from the same address', () => {
+    const half = people(5, (at, user, i) =>
+      i % 2 === 0 ? ticket(at, user, '0x18') : logon(4625, at, FROM, user),
+    );
+    expect(alerting(half)).toEqual([SPRAYING]);
+  });
+
+  it('takes neither machines nor a password that was right and is old', () => {
+    expect(alerting(people(30, (at, user) => ticket(at, `${user}$`, '0x18')))).toEqual([]);
+    expect(alerting(people(30, (at, user) => ticket(at, user, '0x17')))).toEqual([]);
+    expect(alerting(people(30, (at, user) => checked(at, `${user}$`)))).toEqual([]);
+    expect(alerting(people(30, (at, user) => checked(at, user, 'WS-0142', '0xc0000071')))).toEqual(
+      [],
+    );
+  });
+
+  it('five accounts checked by NTLM have no address, and the machine can give any name', () => {
+    expect(alerting(people(5, (at, user) => checked(at, user)))).toEqual([NO_ADDRESS]);
+    expect(alerting(people(5, (at, user) => checked(at, user, '')))).toEqual([NO_ADDRESS]);
+    expect(alerting(people(5, (at, user, i) => checked(at, user, `PC-${i}`)))).toEqual([
+      NO_ADDRESS,
+    ]);
+    expect(alerting(people(4, (at, user) => checked(at, user)))).toEqual([]);
+  });
+
+  it('five accounts that a program of the machine tries leave no address either', () => {
+    expect(alerting(people(5, (at, user) => logon(4625, at, '-', user)))).toEqual([NO_ADDRESS]);
+    // Or the one that every machine calls itself by.
+    for (const itself of ['127.0.0.1', '::1']) {
+      expect(alerting(people(5, (at, user) => logon(4625, at, itself, user)))).toEqual([
+        NO_ADDRESS,
+      ]);
+    }
+    // With an address it is the other alert, and only that one.
+    expect(alerting(people(5, (at, user) => logon(4625, at, FROM, user)))).toEqual([SPRAYING]);
+  });
+
+  it('people who mistype when the day begins, each one at their machine, are nobody', () => {
+    const morning = (ip: string) =>
+      people(30, (at, user, i) =>
+        securityLine(
+          4625,
+          at,
+          { TargetUserName: user, LogonType: '2', IpAddress: ip, IpPort: '0' },
+          { computer: `ws-${i}.andes.example` },
+        ),
+      );
+    expect(alerting(morning('127.0.0.1'))).toEqual([]);
+    expect(alerting(morning('-'))).toEqual([]);
+  });
+
+  it('sees the ones of two public captures, which tried seven accounts and nine', () => {
+    // PurpleSharp on a workstation, all of them in one second: the workstation and the controller
+    // write it, and none of the two has an address.
+    const onBoth = people(7, (_at, user) => logon(4625, START, '-', user)).concat(
+      people(7, (_at, user) => checked(START + 100, user, 'WS-0187')),
+    );
+    expect(alerting(onBoth)).toEqual([NO_ADDRESS, NO_ADDRESS]);
+    // By Kerberos, in twenty milliseconds, and the tenth account gets in.
+    const byKerberos = [
+      ...people(9, (_at, user, i) => ticket(START, user, i < 7 ? '0x6' : '0x18')),
+      ticket(START + 20, 'persona10', '0x0'),
+    ];
+    expect(alerting(byKerberos)).toEqual([SPRAYING]);
+  });
+
+  it('twenty tries at one account by Kerberos are a brute force, and then it gets in', () => {
+    const tries = (count: number, ip = FROM) =>
+      Array.from({ length: count }, (_, i) => ticket(START + i * 5_000, 'soporte', '0x18', ip));
+    expect(alerting(tries(19))).toEqual([]);
+    expect(alerting(tries(20))).toEqual([BRUTE_FORCE]);
+    const after = START + 200_000;
+    expect(alerting([...tries(20), ticket(after, 'soporte', '0x0')])).toEqual([
+      BRUTE_FORCE,
+      GOT_IN,
+    ]);
+    // Whoever works on the machine that something tries from, and whoever has the account.
+    expect(alerting([...tries(20), ticket(after, 'ana.torres', '0x0')])).toEqual([BRUTE_FORCE]);
+    expect(alerting([...tries(20), ticket(after, 'soporte', '0x0', '10.20.10.5')])).toEqual([
+      BRUTE_FORCE,
+    ]);
   });
 });
 

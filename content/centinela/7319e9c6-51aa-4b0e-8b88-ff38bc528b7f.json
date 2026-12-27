@@ -1,0 +1,141 @@
+{
+  "rule": {
+    "id": "7319e9c6-51aa-4b0e-8b88-ff38bc528b7f",
+    "title": "Windows domain sign-in failure (NTLM)",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/windows/win_ntlm_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien dio un usuario y una contraseña que no eran correctos, y se comprobaron por NTLM. Es un bloque base para contar cuántas cuentas distintas se prueban, y no genera alertas por sí solo.",
+      "what_it_detects": "Eventos 4776 del registro Security con Status 0xc0000064 (la cuenta no existe), 0xc000006a (la contraseña no era esa), 0xc0000234 (está bloqueada) o 0xc0000072 (está deshabilitada). En Ámbar tienen event.action = ntlm_logon y event.outcome = failure. Para una cuenta del dominio lo escribe el controlador, sin importar en qué equipo se probó. No tiene dirección: solo Workstation, el nombre que dio el equipo que lo intentó. Las cuentas de equipo no cuentan.",
+      "why_it_matters": "Un equipo que no envía sus logs a Ámbar también queda cubierto, porque quien comprueba la contraseña es el controlador (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Lea Workstation. Es lo que dijo quien se conectaba, así que puede estar vacío o ser inventado.",
+        "Busque eventos 4625 de la misma cuenta y la misma hora en los demás equipos: ahí sí está la source.ip.",
+        "Cuente cuántas cuentas distintas fallaron por NTLM en ese controlador en los diez minutos anteriores y posteriores.",
+        "Si Workstation es un servidor de correo, una VPN o un proxy, quien prueba puede estar fuera: mire el registro de ese servidor.",
+        "Si es siempre la misma cuenta, busque un teléfono, una impresora o un servicio con la contraseña anterior."
+      ],
+      "false_positives": [
+        "Alguien que escribe mal su contraseña.",
+        "Un teléfono, una impresora o un servicio que sigue con la contraseña anterior.",
+        "Un equipo que no es del dominio y prueba primero con la cuenta de su propio usuario."
+      ],
+      "response_steps": [
+        "Si es un aparato con la contraseña anterior, corríjala ahí.",
+        "Si nadie reconoce el intento y Workstation es un equipo de la organización, revíselo como un equipo comprometido.",
+        "Si algo de la red todavía necesita NTLM, anótelo: cuanto menos se use, más fácil es ver lo que no debería estar."
+      ],
+      "severity_rationale": "Nivel bajo: un fallo suelto es lo normal. Lo que importa es cuántas cuentas distintas son, y eso lo mira la correlación."
+    },
+    "en": {
+      "summary": "Somebody gave a user and a password that were not right, and they were checked by NTLM. It is a building block to count how many different accounts are tried, and it does not alert on its own.",
+      "what_it_detects": "Events 4776 of the Security log with Status 0xc0000064 (the account does not exist), 0xc000006a (the password was not that one), 0xc0000234 (it is locked out) or 0xc0000072 (it is disabled). In Ámbar they have event.action = ntlm_logon and event.outcome = failure. For a domain account the controller writes it, whichever machine was tried. It has no address, only Workstation, the name that the machine that tried gave. Machine accounts do not count.",
+      "why_it_matters": "A machine that does not send its logs to Ámbar is covered too, because it is the controller that checks the password (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Read Workstation. It is what whoever was connecting said, so it can be empty or made up.",
+        "Look for events 4625 of the same account and the same time on the other machines: those do have the source.ip.",
+        "Count how many different accounts failed by NTLM on that controller in the ten minutes before and after.",
+        "If Workstation is a mail server, a VPN or a proxy, whoever tries may be outside: look at the log of that server.",
+        "If it is always the same account, look for a phone, a printer or a service with the previous password."
+      ],
+      "false_positives": [
+        "Somebody who mistypes their password.",
+        "A phone, a printer or a service that goes on with the previous password.",
+        "A machine that is not in the domain and tries first with the account of its own user."
+      ],
+      "response_steps": [
+        "If it is a device with the previous password, correct it there.",
+        "If nobody recognizes the attempt and Workstation is a machine of the organization, look into it as a compromised one.",
+        "If something on the network still needs NTLM, write it down: the less it is used, the easier it is to see what should not be there."
+      ],
+      "severity_rationale": "Low level: a single failure is normal. What matters is how many different accounts there are, and the correlation looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password (0xc000006a)",
+        "event": {
+          "@timestamp": "2026-12-26T14:05:40Z",
+          "event.action": "ntlm_logon",
+          "event.outcome": "failure",
+          "event.code": "4776",
+          "Status": "0xc000006a",
+          "Workstation": "WS-0142",
+          "user.name": "ana.torres",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "An account that does not exist, from a machine that gives no name",
+        "event": {
+          "@timestamp": "2026-12-26T14:05:41Z",
+          "event.action": "ntlm_logon",
+          "event.outcome": "failure",
+          "event.code": "4776",
+          "Status": "0xc0000064",
+          "Workstation": "",
+          "user.name": "oracle",
+          "host.name": "DC-01.andes.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A password that was right and has expired (0xc0000071)",
+        "event": {
+          "@timestamp": "2026-12-26T14:05:40Z",
+          "event.action": "ntlm_logon",
+          "event.outcome": "failure",
+          "event.code": "4776",
+          "Status": "0xc0000071",
+          "Workstation": "WS-0142",
+          "user.name": "ana.torres",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "A machine by itself",
+        "event": {
+          "@timestamp": "2026-12-26T14:05:40Z",
+          "event.action": "ntlm_logon",
+          "event.outcome": "failure",
+          "event.code": "4776",
+          "Status": "0xc000006a",
+          "Workstation": "WS-0142",
+          "user.name": "WS-0142$",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "A password that was right",
+        "event": {
+          "@timestamp": "2026-12-26T14:05:40Z",
+          "event.action": "ntlm_logon",
+          "event.outcome": "success",
+          "event.code": "4776",
+          "Status": "0x0",
+          "Workstation": "WS-0142",
+          "user.name": "ana.torres",
+          "host.name": "DC-01.andes.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S63",
+    "model": "AI assistant",
+    "at": "2026-12-27T03:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

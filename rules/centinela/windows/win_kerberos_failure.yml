@@ -1,0 +1,33 @@
+title: Windows domain sign-in failure (Kerberos)
+id: d77df773-98aa-4e3d-8e70-3eef33198b29
+name: centinela-win-kerberos-failure
+status: experimental
+description: A domain controller gave no Kerberos ticket to somebody who asked for one, because the account does not exist (0x6), because it is disabled, expired or locked out (0x12), or because the password was wrong (0x18, event 4771). Whoever tries passwords this way leaves nothing on any other machine. Machine accounts are left out. Building block for the password-spraying and the Kerberos brute-force correlations; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4771
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: windows
+    service: security
+    definition: 'Requirements: Audit Policy : Account Logon > Kerberos Authentication Service, Success and Failure, on the domain controllers'
+detection:
+    selection:
+        event.action: kerberos_logon
+        event.outcome: failure
+        Status:
+            - '0x6'
+            - '0x12'
+            - '0x18'
+    filter_machine:
+        user.name|endswith: '$'
+    condition: selection and not filter_machine
+falsepositives:
+    - Users mistyping their password
+    - Services, scheduled tasks or mapped drives retrying with an old password
+level: low

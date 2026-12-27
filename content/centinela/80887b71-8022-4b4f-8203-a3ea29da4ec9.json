@@ -1,0 +1,75 @@
+{
+  "rule": {
+    "id": "80887b71-8022-4b4f-8203-a3ea29da4ec9",
+    "title": "Successful domain sign-in after a Kerberos brute force",
+    "level": "critical",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/win_kerberos_bruteforce_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001",
+      "T1078.002"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una cuenta del dominio que alguien estaba adivinando por Kerberos entró bien desde la misma dirección en los 30 minutos siguientes. Es probable que hayan acertado su contraseña.",
+      "what_it_detects": "Correlación temporal ordenada por source.ip y user.name: primero centinela-win-kerberos-bruteforce y después, en un plazo de 30 minutos, un evento centinela-win-kerberos-success (4768 con Status 0x0) de la misma cuenta y la misma dirección. Pide la misma cuenta porque en el equipo desde el que se prueba suele trabajar alguien, que entra con la suya.",
+      "why_it_matters": "Con esa contraseña se entra en cualquier equipo del dominio que deje entrar a la cuenta (MITRE ATT&CK T1110.001 y T1078.002). Si es de un administrador, en todos.",
+      "triage_steps": [
+        "Abra los eventos en orden y anote la cuenta, la source.ip y la hora en que entró.",
+        "Mire a qué pidió acceso después: los eventos 4769 de la misma cuenta y dirección tienen el servicio en ServiceName.",
+        "Busque sus inicios de sesión desde entonces en los demás equipos (4624), y qué programas abrió en ellos.",
+        "Pregunte al dueño de la cuenta, por otra vía, si fue él, y a quien administra los servicios si alguien puso ahora la contraseña nueva en uno.",
+        "Vea en qué grupos está la cuenta. Si es administradora del dominio, trátelo como un incidente de todo el dominio.",
+        "Busque cuentas nuevas y cambios en los grupos (4720, 4728, 4732 y 4756) desde esa hora."
+      ],
+      "false_positives": [
+        "Un servicio que reintentaba con la contraseña anterior hasta que alguien le puso la nueva.",
+        "Una prueba de intrusión autorizada."
+      ],
+      "response_steps": [
+        "Deshabilite la cuenta. Si solo cambia la contraseña, los tickets que ya tiene siguen sirviendo unas horas.",
+        "Anote los procesos y las conexiones del equipo de source.ip y de los equipos a los que llegó, y aíslelos.",
+        "Cambie la contraseña de la cuenta y cierre sus sesiones antes de devolvérsela a su dueño.",
+        "Si la cuenta es administradora del dominio, pida ayuda a alguien con experiencia: puede hacer falta cambiar dos veces la contraseña de krbtgt.",
+        "Active el bloqueo de cuentas si no lo está."
+      ],
+      "severity_rationale": "Nivel crítico: la secuencia apunta a una contraseña del dominio en manos de quien la estaba adivinando."
+    },
+    "en": {
+      "summary": "A domain account that somebody was guessing by Kerberos signed in from the same address within the next 30 minutes. They probably got its password right.",
+      "what_it_detects": "A temporal_ordered correlation by source.ip and user.name: first centinela-win-kerberos-bruteforce and then, within 30 minutes, a centinela-win-kerberos-success event (4768 with Status 0x0) of the same account and the same address. It asks for the same account because somebody usually works on the machine that they try from, and signs in with their own.",
+      "why_it_matters": "With that password they get into any machine of the domain that lets the account in (MITRE ATT&CK T1110.001 and T1078.002). If it is the one of an administrator, into all of them.",
+      "triage_steps": [
+        "Open the events in order and write down the account, the source.ip and the time it got in.",
+        "See what it asked for afterwards: the events 4769 of the same account and address have the service in ServiceName.",
+        "Look for its sign-ins on the other machines since then (4624), and for the programs it opened on them.",
+        "Ask the owner of the account, by another way, whether it was them, and whoever runs the services whether somebody has just put the new password in one.",
+        "See which groups the account is in. If it is an administrator of the domain, treat it as an incident of the whole domain.",
+        "Look for new accounts and changes in groups (4720, 4728, 4732 and 4756) since that time."
+      ],
+      "false_positives": [
+        "A service that retried with the previous password until somebody gave it the new one.",
+        "An authorized penetration test."
+      ],
+      "response_steps": [
+        "Disable the account. If you only change the password, the tickets that it already has go on working for some hours.",
+        "Write down the processes and connections of the machine of source.ip and of the ones it reached, and isolate them.",
+        "Change the password of the account and end its sessions before you give it back to its owner.",
+        "If the account is an administrator of the domain, ask somebody with experience for help: the password of krbtgt may have to be changed twice.",
+        "Turn on the lockout of accounts if it is not on."
+      ],
+      "severity_rationale": "Critical level: the sequence points to a password of the domain in the hands of whoever was guessing it."
+    }
+  },
+  "generated": {
+    "tool": "session S63",
+    "model": "AI assistant",
+    "at": "2026-12-27T03:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

@@ -83,7 +83,22 @@ describe('Microsoft 365 rules: metadata', () => {
     },
   );
 
-  it('the two correlations group by account and connector', () => {
+  it('the one of many accounts groups by address and connector', () => {
+    const spraying = ruleSet.correlations.find(
+      (c) => c.meta.name === 'centinela-m365-password-spraying',
+    );
+    expect(spraying).toMatchObject({
+      type: 'value_count',
+      groupBy: ['source.ip', 'host.name'],
+      timespanMs: 300_000,
+      limits: { gte: 5 },
+      valueFields: ['user.name'],
+      generate: false,
+    });
+    expect(spraying?.meta).toMatchObject({ level: 'high', techniques: ['T1110.003'] });
+  });
+
+  it('the two of one account group by account and connector', () => {
     const find = (name: string) => ruleSet.correlations.find((c) => c.meta.name === name);
     const bruteforce = find('centinela-m365-bruteforce');
     expect(bruteforce?.refs.map((id) => ruleSet.rule(id)?.meta.name)).toEqual([
@@ -125,13 +140,9 @@ describe('many failed sign-ins for one account', () => {
     expect(alerting(records)).toEqual(['centinela-m365-bruteforce']);
   });
 
-  it('does not fire on nine, on ten spread past the window, or on ten accounts once each', () => {
+  it('does not fire on nine, or on ten spread past the window', () => {
     expect(alerting(failures(9))).toEqual([]);
     expect(alerting(failures(10, 'ana@example.org', 70))).toEqual([]);
-    const spray = Array.from({ length: 10 }, (_, i) =>
-      signin({ at: at(i * 10), user: `user${i}@example.org`, ip: '203.0.113.9', failed: true }),
-    );
-    expect(alerting(spray)).toEqual([]);
   });
 
   it('does not add up the same account of two connectors (two organizations)', () => {
@@ -151,6 +162,32 @@ describe('many failed sign-ins for one account', () => {
       };
     });
     expect(events.flatMap((event) => detector.process(event))).toEqual([]);
+  });
+});
+
+describe('many accounts tried from one address (S63)', () => {
+  const tries = (count: number, ip: (i: number) => string, everySeconds = 20) =>
+    Array.from({ length: count }, (_, i) =>
+      signin({ at: at(i * everySeconds), user: `user${i}@example.org`, ip: ip(i), failed: true }),
+    );
+  const one = () => '203.0.113.9';
+
+  it('fires on five accounts within five minutes, once each', () => {
+    expect(alerting(tries(5, one))).toEqual(['centinela-m365-password-spraying']);
+  });
+
+  it('does not fire on four, on five in more time, or on many that come from everywhere', () => {
+    expect(alerting(tries(4, one))).toEqual([]);
+    expect(alerting(tries(5, one, 80))).toEqual([]);
+    expect(alerting(tries(30, (i) => `203.0.113.${i + 1}`))).toEqual([]);
+  });
+
+  it('counts accounts and not the ways to write one', () => {
+    const twice = [...tries(4, one), ...tries(4, one)].map((record, i) => ({
+      ...record,
+      UserId: i < 4 ? `user${i}@example.org` : `USER${i - 4}@EXAMPLE.ORG`,
+    }));
+    expect(alerting(twice)).toEqual([]);
   });
 });
 

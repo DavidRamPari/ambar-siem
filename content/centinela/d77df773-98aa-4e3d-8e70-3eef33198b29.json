@@ -1,0 +1,154 @@
+{
+  "rule": {
+    "id": "d77df773-98aa-4e3d-8e70-3eef33198b29",
+    "title": "Windows domain sign-in failure (Kerberos)",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/windows/win_kerberos_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un controlador de dominio no le dio un ticket de Kerberos a quien lo pidió para una cuenta. Es un bloque base para contar intentos por dirección y por cuenta, y no genera alertas por sí solo.",
+      "what_it_detects": "Eventos del registro Security de un controlador de dominio: 4768 con Status 0x6 (la cuenta no existe) o 0x12 (está deshabilitada, vencida o bloqueada), y 4771 con Status 0x18 (la contraseña no era esa). En Ámbar tienen event.action = kerberos_logon y event.outcome = failure. Las cuentas de equipo, que terminan en $, no cuentan. Solo llegan si el controlador audita el servicio de autenticación Kerberos, y también cuando falla.",
+      "why_it_matters": "Casi todos los inicios de sesión de un dominio pasan por aquí, sin importar en qué equipo sean. Quien prueba contraseñas por Kerberos no deja nada en el registro de ningún otro equipo (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Vea de qué source.ip viene y para qué user.name. Si la dirección es la de otro controlador, él le pasó el intento: busque en ese los eventos de la misma hora, que tienen la dirección de quien lo pidió.",
+        "Cuente cuántas cuentas distintas fallaron desde esa dirección en los diez minutos anteriores y posteriores.",
+        "Lea el Status: 0x18 es una contraseña equivocada en una cuenta que existe, 0x6 es un nombre que no existe y 0x12 una cuenta que no puede entrar.",
+        "Busque un 4768 con Status 0x0 de la misma cuenta después. Si llega enseguida y desde el mismo equipo, fue un error al escribir.",
+        "Si se repite con la misma cuenta cada cierto tiempo, busque en ese equipo un servicio, una tarea programada o una unidad de red con la contraseña anterior."
+      ],
+      "false_positives": [
+        "Alguien que escribe mal su contraseña.",
+        "Un servicio, una tarea programada o una unidad de red que sigue con la contraseña anterior.",
+        "Una cuenta deshabilitada que algún programa todavía usa."
+      ],
+      "response_steps": [
+        "Si fue un error al escribir, no hay nada que hacer.",
+        "Si es un servicio o una tarea, ponga la contraseña nueva donde la tiene guardada.",
+        "Si nadie reconoce el intento, revise el equipo de source.ip como un equipo comprometido: anote sus procesos y sus conexiones antes de aislarlo."
+      ],
+      "severity_rationale": "Nivel bajo: un fallo suelto es lo normal de cada día. Lo que importa es cuántos son y de dónde vienen, y eso lo miran las correlaciones."
+    },
+    "en": {
+      "summary": "A domain controller gave no Kerberos ticket to somebody who asked for one for an account. It is a building block to count tries by address and by account, and it does not alert on its own.",
+      "what_it_detects": "Events of the Security log of a domain controller: 4768 with Status 0x6 (the account does not exist) or 0x12 (it is disabled, expired or locked out), and 4771 with Status 0x18 (the password was not that one). In Ámbar they have event.action = kerberos_logon and event.outcome = failure. Machine accounts, which end in $, do not count. They only arrive when the controller audits the Kerberos authentication service, failures too.",
+      "why_it_matters": "Nearly every sign-in of a domain goes through here, whichever machine it is on. Whoever tries passwords by Kerberos leaves nothing in the log of any other machine (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "See which source.ip it comes from and for which user.name. If the address is that of another controller, that one handed the attempt over: look on it for the events of the same time, which have the address of whoever asked.",
+        "Count how many different accounts failed from that address in the ten minutes before and after.",
+        "Read the Status: 0x18 is a wrong password on an account that exists, 0x6 is a name that does not exist, and 0x12 an account that cannot sign in.",
+        "Look for a 4768 with Status 0x0 of the same account afterwards. If it comes right away and from the same machine, it was a typo.",
+        "If it repeats with the same account every so often, look on that machine for a service, a scheduled task or a mapped drive with the previous password."
+      ],
+      "false_positives": [
+        "Somebody who mistypes their password.",
+        "A service, a scheduled task or a mapped drive that goes on with the previous password.",
+        "A disabled account that some program still uses."
+      ],
+      "response_steps": [
+        "If it was a typo, there is nothing to do.",
+        "If it is a service or a task, put the new password where it has the old one saved.",
+        "If nobody recognizes the attempt, look into the machine of source.ip as a compromised one: write down its processes and its connections before you isolate it."
+      ],
+      "severity_rationale": "Low level: a single failure is what happens every day. What matters is how many there are and where they come from, and the correlations look at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password (4771)",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "failure",
+          "event.code": "4771",
+          "Status": "0x18",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "An account that does not exist (4768)",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:13Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "failure",
+          "event.code": "4768",
+          "Status": "0x6",
+          "user.name": "oracle",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "An account that is locked out or disabled (4768)",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:14Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "failure",
+          "event.code": "4768",
+          "Status": "0x12",
+          "user.name": "j.mamani",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A machine whose own password is not in step with the domain",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "failure",
+          "event.code": "4771",
+          "Status": "0x18",
+          "user.name": "WS-0142$",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "A password that was right and has expired (0x17)",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "failure",
+          "event.code": "4771",
+          "Status": "0x17",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      },
+      {
+        "description": "A ticket that was given (4768, 0x0)",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "kerberos_logon",
+          "event.outcome": "success",
+          "event.code": "4768",
+          "Status": "0x0",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.10.87",
+          "host.name": "DC-01.andes.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S63",
+    "model": "AI assistant",
+    "at": "2026-12-27T03:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}
