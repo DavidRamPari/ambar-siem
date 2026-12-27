@@ -135,7 +135,8 @@ describe('live updates (SSE)', () => {
   });
 
   it('reconnects with backoff after an error', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Only the clock of the page: the network of the tests goes on with its own steps.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     const live = createFakeLiveSource();
     renderApp({ path: '/', language: 'en', liveSource: live.source });
     act(() => live.open());
