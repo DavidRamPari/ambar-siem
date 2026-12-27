@@ -334,11 +334,11 @@ level: medium
     // what the event says, or one of some with commas between them.
     const most = async (name: string) => {
       const ways = [`"${name}"`, `"${name}, "*`, `*", ${name}"`, `*", ${name}, "*`];
-      const { body } = await request(app)
+      const res = await request(app)
         .get('/api/events/values')
         .query({ q: `threat.feed.name:(${ways.join(' or ')})`, fields: THREAT_FIELDS.value })
         .expect(200);
-      return eventValuesSchema.parse(body).fields[0]?.values;
+      return eventValuesSchema.parse(res.body).fields[0]?.values;
     };
     expect(await most('Bots')).toEqual([
       { value: '203.0.113.0/24', events: 3 },
