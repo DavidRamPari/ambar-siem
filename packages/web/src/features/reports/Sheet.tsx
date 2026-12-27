@@ -4,6 +4,7 @@
  * zone its times are.
  */
 import type { License } from '@centinela/shared';
+import { clsx } from 'clsx';
 import { Printer } from 'lucide-react';
 import {
   createContext,
@@ -97,20 +98,25 @@ export function Sheet({
 export function SheetSection({
   title,
   aside,
+  together = false,
   children,
 }: {
   title: string;
   aside?: string;
+  /** Short and of one piece: it goes whole to the page where it fits. */
+  together?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 break-after-avoid">
-        <SheetHeading below={1} id={id} className="text-lead font-bold text-fg">
-          {title}
-        </SheetHeading>
-        {aside === undefined ? null : <p className="text-small text-muted">{aside}</p>}
+    <section aria-labelledby={id} className={clsx('min-w-0', together && 'break-inside-avoid')}>
+      <div className="keep-with-next mb-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <SheetHeading below={1} id={id} className="text-lead font-bold text-fg">
+            {title}
+          </SheetHeading>
+          {aside === undefined ? null : <p className="text-small text-muted">{aside}</p>}
+        </div>
       </div>
       {children}
     </section>
