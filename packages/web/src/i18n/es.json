@@ -3256,6 +3256,16 @@
       "signInSuccess_other": "{{count}} inicios de sesión correctos",
       "signInFailure_one": "Inicio de sesión fallido",
       "signInFailure_other": "{{count}} inicios de sesión fallidos",
+      "signInBlocked_one": "Una dirección quedó sin más intentos de inicio de sesión",
+      "signInBlocked_other": "{{count}} veces que una dirección quedó sin más intentos de inicio de sesión",
+      "vpnOpened_one": "Conexión de VPN abierta",
+      "vpnOpened_other": "{{count}} conexiones de VPN abiertas",
+      "vpnClosed_one": "Conexión de VPN cerrada",
+      "vpnClosed_other": "{{count}} conexiones de VPN cerradas",
+      "configChanged_one": "Configuración del firewall cambiada",
+      "configChanged_other": "{{count}} cambios en la configuración del firewall",
+      "configDownloaded_one": "Configuración del firewall descargada",
+      "configDownloaded_other": "{{count}} descargas de la configuración del firewall",
       "invalidUser_one": "Intento de inicio de sesión con un usuario desconocido",
       "invalidUser_other": "{{count}} intentos de inicio de sesión con usuarios desconocidos",
       "maxAuth_one": "Demasiados intentos de autenticación",
@@ -3360,7 +3370,11 @@
       "connectedAnywhere": "{{by}} se conectó a {{address}}",
       "created": "{{by}} creó el archivo {{file}}",
       "asked": "{{by}} preguntó por {{name}}",
-      "ticket": "Acceso pedido a {{service}}"
+      "ticket": "Acceso pedido a {{service}}",
+      "configured": "Cambio en {{path}} del firewall",
+      "configAdded": "{{object}} agregado a {{path}} en el firewall",
+      "configEdited": "{{object}} cambiado en {{path}} del firewall",
+      "configDeleted": "{{object}} borrado de {{path}} en el firewall"
     }
   },
   "tabTitles": {

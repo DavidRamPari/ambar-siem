@@ -12,6 +12,9 @@ import { groupTimeline, whatKey } from './group';
 /** Longer than any name that a person gave. */
 const MAX_NAME = 80;
 
+/** What a machine did because another one asked, so its address is worth saying. */
+const ASKED_OF_IT: ReadonlySet<string> = new Set(['kerberos_service_ticket', 'config_change']);
+
 function named(event: NormalizedEvent, field: string): string | undefined {
   const value = event.fields[field];
   if (typeof value === 'number') return String(value);
@@ -58,6 +61,17 @@ function said(t: TFunction, event: NormalizedEvent): string | undefined {
       const service = named(event, 'ServiceName');
       return service === undefined ? undefined : t('timeline.said.ticket', { service });
     }
+    case 'config_change': {
+      // Where in the configuration, and which of the things that are there.
+      const path = named(event, 'cfgpath');
+      const object = named(event, 'cfgobj');
+      if (path === undefined) return undefined;
+      if (object === undefined) return t('timeline.said.configured', { path });
+      const how = named(event, 'action')?.toLowerCase();
+      if (how === 'add') return t('timeline.said.configAdded', { path, object });
+      if (how === 'delete') return t('timeline.said.configDeleted', { path, object });
+      return t('timeline.said.configEdited', { path, object });
+    }
     default:
       return undefined;
   }
@@ -77,8 +91,8 @@ function describe(t: TFunction, events: readonly NormalizedEvent[], count: numbe
         ? t('timeline.forUsers', { count: users.length })
         : '';
   // A sentence with the names of the event says where it went, and it was the machine itself. Only
-  // a domain controller says what another one asked for.
-  const itself = own !== undefined && first.action !== 'kerberos_service_ticket';
+  // a domain controller and a firewall say what another one asked of them.
+  const itself = own !== undefined && !ASKED_OF_IT.has(first.action);
   const from = first.srcIp && !itself ? t('timeline.fromIp', { ip: first.srcIp }) : '';
   return [what, from, user].filter(Boolean).join(own?.includes(',') ? ', ' : ' ');
 }
