@@ -1,0 +1,132 @@
+{
+  "rule": {
+    "id": "70a8f6ad-7ff9-480c-9f2c-3f3ac5892332",
+    "title": "VPN sign-in on a FortiGate",
+    "level": "informational",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/fortigate/fortigate_vpn_login_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1133",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien entró en la VPN de un FortiGate. Es un bloque base para las correlaciones que miran si entró quien estaba probando contraseñas, y no genera alertas por sí solo.",
+      "what_it_detects": "Mensajes tunnel-up del registro de eventos de un FortiGate con el nombre de una persona: el de la VPN SSL en user, y el de IPsec en eapuser (IKEv2) o en xauthuser (IKEv1). En Ámbar tienen event.action = vpn_tunnel_up y event.category = authentication. El túnel que une dos oficinas no tiene persona y no está aquí.",
+      "why_it_matters": "Entrar por la VPN es estar dentro de la red. Es lo que hace la gente todos los días, y también lo que hace quien consiguió su contraseña (MITRE ATT&CK T1133 y T1078).",
+      "triage_steps": [
+        "Anote user.name, source.ip, la hora y tunnelip, que es la dirección que esa persona tiene dentro de la red.",
+        "Compare con sus entradas anteriores: la dirección, el país (srccountry, cuando el FortiGate lo escribe) y la hora a la que suele conectarse.",
+        "Busque qué hizo la dirección de tunnelip en los demás equipos."
+      ],
+      "false_positives": [
+        "Todo el que trabaja desde fuera."
+      ],
+      "response_steps": [
+        "Por sí solo no hay nada que hacer.",
+        "Si el dueño de la cuenta no fue, siga la guía de la alerta que lo trajo hasta aquí: cierre la sesión en el FortiGate, cambie la contraseña y mire a dónde llegó."
+      ],
+      "severity_rationale": "Nivel informativo: es la actividad normal de quien trabaja desde fuera."
+    },
+    "en": {
+      "summary": "Somebody got into the VPN of a FortiGate. It is a building block for the correlations that look at whether whoever was trying passwords got in, and it does not alert on its own.",
+      "what_it_detects": "Messages tunnel-up of the event log of a FortiGate with the name of a person: that of the SSL VPN in user, and that of IPsec in eapuser (IKEv2) or in xauthuser (IKEv1). In Ámbar they have event.action = vpn_tunnel_up and event.category = authentication. The tunnel that joins two offices has no person and is not here.",
+      "why_it_matters": "Getting in by the VPN is being inside of the network. It is what people do every day, and also what somebody does who got their password (MITRE ATT&CK T1133 and T1078).",
+      "triage_steps": [
+        "Write down user.name, source.ip, the time and tunnelip, which is the address that this person has inside of the network.",
+        "Compare it with the times that they got in before: the address, the country (srccountry, when the FortiGate writes it) and the hour at which they usually connect.",
+        "Look for what the address of tunnelip did on the other machines."
+      ],
+      "false_positives": [
+        "Everybody who works from outside."
+      ],
+      "response_steps": [
+        "On its own there is nothing to do.",
+        "If it was not the owner of the account, follow the guide of the alert that brought you here: end the session on the FortiGate, change the password and see where it got to."
+      ],
+      "severity_rationale": "Informational: it is the normal activity of whoever works from outside."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "The SSL VPN",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "vpn_tunnel_up",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0101039947",
+          "host.name": "fw-01",
+          "user.name": "ana.torres",
+          "source.ip": "203.0.113.77",
+          "action": "tunnel-up",
+          "tunneltype": "ssl-tunnel",
+          "tunnelip": "10.212.134.200"
+        }
+      },
+      {
+        "description": "IPsec with IKEv2",
+        "event": {
+          "@timestamp": "2026-12-26T14:05:12Z",
+          "event.action": "vpn_tunnel_up",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0101037138",
+          "host.name": "fw-01",
+          "user.name": "luis.vega",
+          "source.ip": "203.0.113.78",
+          "action": "tunnel-up",
+          "tunneltype": "ipsec",
+          "eapuser": "luis.vega"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The tunnel that joins two offices",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "vpn_tunnel_up",
+          "event.outcome": "success",
+          "event.category": "session",
+          "type": "event",
+          "logid": "0101037138",
+          "host.name": "fw-01",
+          "source.ip": "198.51.100.9",
+          "action": "tunnel-up",
+          "tunneltype": "ipsec",
+          "vpntunnel": "norte"
+        }
+      },
+      {
+        "description": "Somebody who does not get in",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "vpn_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0101039426",
+          "host.name": "fw-01",
+          "user.name": "ana.torres",
+          "source.ip": "203.0.113.77",
+          "action": "ssl-login-fail"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

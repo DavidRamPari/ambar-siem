@@ -1,0 +1,31 @@
+title: Administrator sign-in failure on a FortiGate
+id: 20c6e212-7d9b-43da-9b84-1284cb2f3f8b
+name: centinela-fortigate-admin-login-failure
+status: experimental
+description: Somebody did not get into the administration of a FortiGate (message 32002), or FortiOS stopped taking sign-ins from an address after several failures (32021). What the FortiGate asks itself is left out, since a FortiAnalyzer with an old password leaves the same messages with the address 127.0.0.1. Building block for centinela-firewall-admin-bruteforce; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://community.fortinet.com/t5/FortiAnalyzer/Technical-tip-Admin-login-from-127-0-0-1/ta-p/191892
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: fortigate
+    service: event
+detection:
+    selection:
+        event.action:
+            - admin_login
+            - admin_login_blocked
+        event.outcome: failure
+    filter_itself:
+        source.ip|cidr:
+            - '127.0.0.0/8'
+            - '::1/128'
+    condition: selection and not filter_itself
+falsepositives:
+    - Administrators mistyping their password
+    - A program that watches the firewall and has an old password
+level: low

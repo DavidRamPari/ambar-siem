@@ -1,0 +1,68 @@
+{
+  "rule": {
+    "id": "4a284492-091a-4af2-97f0-674d0ff12423",
+    "title": "VPN accounts tried from many addresses",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/vpn_password_spraying_distributed.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.003"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "En una hora se probaron al menos veinte cuentas distintas en la VPN de un firewall, sin importar desde qué direcciones. Suele ser una red de equipos infectados que prueba listas de nombres en todas las VPN que encuentra.",
+      "what_it_detects": "Correlación value_count sobre centinela-fortigate-vpn-login-failure, agrupada por host.name (el firewall): 20 o más valores distintos de user.name en una hora. Cada dirección prueba una o dos cuentas, así que ninguna llega al límite del FortiGate ni al de la alerta por dirección. Si todas vinieron de una sola, esa otra alerta también está, y es el mismo ataque.",
+      "why_it_matters": "Mientras la VPN esté a la vista de todo Internet, esto no para: lo que cambia es la lista. El día que una cuenta tenga una de esas contraseñas, entran (MITRE ATT&CK T1110.003).",
+      "triage_steps": [
+        "Vea en los eventos cuántas direcciones hay y de qué países (srccountry, cuando está).",
+        "Compare los user.name con la lista de la gente. Nombres como admin, test, vpn o user1 son de un diccionario. Si son nombres de la organización, alguien la escogió.",
+        "Busque un vpn_tunnel_up en la misma hora que no sea de quien suele conectarse, o desde una dirección o un país nuevos.",
+        "Mire en las semanas anteriores si es algo de siempre o si empezó hoy."
+      ],
+      "false_positives": [
+        "Una organización grande, el día en que muchos cambian su contraseña."
+      ],
+      "response_steps": [
+        "Bloquear las direcciones una por una no sirve, porque son muchas y cambian.",
+        "Ponga segundo factor en la VPN. Es lo que deja sin efecto este ataque.",
+        "Limítela a los países desde donde se trabaja, y si se puede, a los equipos que tienen un certificado de la organización.",
+        "Si no se usa la página web de la VPN SSL, desactívela. Si no se usa la VPN, apáguela.",
+        "Compruebe que ninguna cuenta de prueba, de un proveedor o de quien ya se fue sigue en el grupo de la VPN."
+      ],
+      "severity_rationale": "Nivel medio: es el ruido de estar en Internet, y casi nunca acierta. Merece un arreglo que lo termine, y no una respuesta cada vez."
+    },
+    "en": {
+      "summary": "At least twenty different accounts were tried within an hour in the VPN of a firewall, whichever addresses they came from. It is usually a network of infected machines that tries lists of names in every VPN that it finds.",
+      "what_it_detects": "A value_count correlation over centinela-fortigate-vpn-login-failure, grouped by host.name (the firewall): 20 or more distinct values of user.name within an hour. Each address tries one or two accounts, so none reaches the limit of the FortiGate nor the one of the alert by address. If all of them came from a single one, that other alert is there too, and it is the same attack.",
+      "why_it_matters": "As long as the VPN is in sight of the whole Internet, this does not stop: what changes is the list. The day that an account has one of those passwords, they get in (MITRE ATT&CK T1110.003).",
+      "triage_steps": [
+        "See in the events how many addresses there are and of which countries (srccountry, when it is there).",
+        "Compare the user.name values with the list of the people. Names such as admin, test, vpn or user1 are from a dictionary. If they are names of the organization, somebody chose it.",
+        "Look for a vpn_tunnel_up in the same hour that is not of somebody who usually connects, or that comes from a new address or country.",
+        "See in the weeks before whether it is something of always or it began today."
+      ],
+      "false_positives": [
+        "A large organization, on the day that many change their password."
+      ],
+      "response_steps": [
+        "Blocking the addresses one by one is of no use, because they are many and they change.",
+        "Put a second factor in the VPN. It is what leaves this attack without effect.",
+        "Limit it to the countries from which people work and, if possible, to the machines that have a certificate of the organization.",
+        "If the web page of the SSL VPN is not used, turn it off. If the VPN is not used, shut it down.",
+        "Check that no account for tests, of a provider or of somebody who has left is still in the group of the VPN."
+      ],
+      "severity_rationale": "Medium level: it is the noise of being on the Internet, and it is hardly ever right. It deserves a remedy that ends it, and not a response each time."
+    }
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

@@ -1,0 +1,38 @@
+title: Administrator sign-in on a FortiGate from the Internet
+id: 0ec61b13-b726-41cf-8b6b-32ee90788d8e
+name: centinela-fortigate-admin-login-from-internet
+status: experimental
+description: An administrator got into a FortiGate from an address of the Internet. Whoever takes a firewall over, with a stolen password or with a flaw that skips it such as CVE-2024-55591 or CVE-2025-59718, leaves this message before any other, and a firewall that is only managed from inside never writes it.
+references:
+    - https://attack.mitre.org/techniques/T1133/
+    - https://www.fortiguard.com/psirt/FG-IR-24-535
+    - https://arcticwolf.com/resources/blog/arctic-wolf-observes-malicious-configuration-changes-fortinet-fortigate-devices-via-sso-accounts/
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.initial-access
+    - attack.t1133
+    - attack.t1078
+logsource:
+    product: fortigate
+    service: event
+detection:
+    selection:
+        event.action: admin_login
+        event.outcome: success
+        source.ip|exists: true
+    filter_inside:
+        source.ip|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '127.0.0.0/8'
+            - '169.254.0.0/16'
+            - '::1/128'
+            - 'fc00::/7'
+            - 'fe80::/10'
+    condition: selection and not filter_inside
+falsepositives:
+    - A provider that manages the firewall from its own office; an exception takes its address out
+level: high

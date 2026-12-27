@@ -1,0 +1,72 @@
+{
+  "rule": {
+    "id": "32fa5d1b-8d3f-4ad2-a134-e2f5b2b9abc6",
+    "title": "VPN sign-in after many accounts were tried",
+    "level": "critical",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/vpn_password_spraying_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.003",
+      "T1133",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una dirección que probó cinco cuentas de la VPN o más entró con una. Lo más probable es que haya acertado la contraseña y que esté dentro de la red.",
+      "what_it_detects": "Correlación temporal_ordered agrupada por source.ip: primero centinela-vpn-password-spraying y después, dentro de una hora, un vpn_tunnel_up de una persona desde la misma dirección. La cuenta que entra puede ser una de las que falló u otra.",
+      "why_it_matters": "La VPN da una dirección de la red interna. Desde ahí se ven los servidores, los archivos compartidos y el Escritorio remoto, y muchos ataques con cifrado de archivos empezaron así (MITRE ATT&CK T1133 y T1078).",
+      "triage_steps": [
+        "Anote el user.name que entró, la hora, source.ip y tunnelip, la dirección que tiene dentro de la red.",
+        "Llame al dueño de la cuenta y pregúntele si se conectó y desde dónde. No le escriba al correo, que puede estar en manos de otro.",
+        "Busque en los demás equipos lo que hizo la dirección de tunnelip desde esa hora: inicios de sesión en Windows (4624 y 4625), conexiones por SSH y Escritorio remoto.",
+        "Vea si la cuenta está entre las que fallaron. Si no lo está, puede ser alguien de la misma oficina que se conectó por su lado.",
+        "Busque otras entradas de esa dirección, y otras de esa cuenta en los días anteriores."
+      ],
+      "false_positives": [
+        "Una oficina desde donde varias personas se conectan con la misma dirección, en la que varias se equivocaron y otra entró."
+      ],
+      "response_steps": [
+        "Cierre la sesión de la VPN en el FortiGate y desactive la cuenta. Es lo primero, porque mientras siga abierta está dentro.",
+        "Guarde los registros del FortiGate y de los equipos a los que llegó, con la hora de entrada y la de salida.",
+        "Cambie la contraseña de la cuenta en todos los sitios donde sirva. Si la VPN pregunta al directorio, es la misma del dominio y la del correo.",
+        "Trate como comprometidos los equipos en los que esa dirección inició sesión: anote sus procesos y conexiones, y aíslelos.",
+        "Ponga segundo factor en la VPN antes de volver a activar la cuenta."
+      ],
+      "severity_rationale": "Nivel crítico: quien probaba cuentas tiene una que funciona y está dentro de la red. Cada minuto cuenta."
+    },
+    "en": {
+      "summary": "An address that tried five accounts of the VPN or more got in with one. Most likely it got the password right and it is inside of the network.",
+      "what_it_detects": "A temporal_ordered correlation grouped by source.ip: first centinela-vpn-password-spraying and then, within an hour, a vpn_tunnel_up of a person from the same address. The account that gets in can be one of those that failed or another one.",
+      "why_it_matters": "The VPN gives an address of the internal network. From there the servers, the shared files and Remote Desktop are in sight, and many attacks that encrypt files began like this (MITRE ATT&CK T1133 and T1078).",
+      "triage_steps": [
+        "Write down the user.name that got in, the time, source.ip and tunnelip, the address that it has inside of the network.",
+        "Call the owner of the account and ask whether they connected, and from where. Do not write to their mail, which can be in the hands of somebody else.",
+        "Look on the other machines for what the address of tunnelip did from that time on: sign-ins to Windows (4624 and 4625), connections by SSH and Remote Desktop.",
+        "See whether the account is among those that failed. If it is not, it can be somebody of the same office who connected on their own.",
+        "Look for other times that this address got in, and that this account did in the days before."
+      ],
+      "false_positives": [
+        "An office from which several people connect with the same address, where several mistyped and another got in."
+      ],
+      "response_steps": [
+        "End the session of the VPN on the FortiGate and disable the account. It comes first, because while it is open they are inside.",
+        "Save the logs of the FortiGate and of the machines that it got to, with the time at which it came in and the one at which it left.",
+        "Change the password of the account everywhere that it works. If the VPN asks the directory, it is the one of the domain and of the mail too.",
+        "Treat the machines where that address signed in as compromised: write down their processes and connections, and isolate them.",
+        "Put a second factor in the VPN before you enable the account again."
+      ],
+      "severity_rationale": "Critical level: whoever was trying accounts has one that works and is inside of the network. Every minute counts."
+    }
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

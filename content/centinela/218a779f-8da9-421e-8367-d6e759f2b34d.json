@@ -1,0 +1,70 @@
+{
+  "rule": {
+    "id": "218a779f-8da9-421e-8367-d6e759f2b34d",
+    "title": "VPN brute force against one account",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/vpn_bruteforce.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una cuenta falló al entrar en la VPN al menos diez veces en media hora. Puede ser alguien que adivina su contraseña, o un cliente de VPN que sigue con una vieja.",
+      "what_it_detects": "Correlación event_count sobre centinela-fortigate-vpn-login-failure, agrupada por user.name y host.name (el firewall): 10 o más fallos en 30 minutos, desde cualquier número de direcciones. Las mayúsculas del nombre no importan. Se cuenta por cuenta porque el FortiGate ya frena a cada dirección.",
+      "why_it_matters": "Quien insiste con una sola cuenta suele saber de quién es, y a veces tiene contraseñas suyas de otros sitios (MITRE ATT&CK T1110.001). Con la VPN, quien acierta queda dentro de la red.",
+      "triage_steps": [
+        "Vea desde cuántas direcciones vienen los fallos. Si es una sola y es la de siempre de esa persona, es su cliente o su memoria. Si son varias, o de otro país, la están atacando.",
+        "Mire el ritmo: cada minuto exacto es un cliente que se conecta solo.",
+        "Pregunte al dueño si cambió su contraseña hace poco, y si el cliente de la VPN está configurado para conectarse solo.",
+        "Busque un vpn_tunnel_up de la cuenta durante los intentos y en las horas siguientes, y desde qué dirección.",
+        "Busque la misma cuenta en Microsoft 365 y en Windows: se prueba en todas partes."
+      ],
+      "false_positives": [
+        "Un cliente de VPN que se conecta solo y sigue con una contraseña que ya cambió.",
+        "Alguien que olvidó su contraseña nueva."
+      ],
+      "response_steps": [
+        "Si es su propio cliente, que ponga la contraseña nueva.",
+        "Si no lo es, avise al dueño, cambie su contraseña por una que no haya usado en ningún otro sitio y compruebe que tiene segundo factor.",
+        "Si las direcciones son pocas, bloquéelas en una regla local-in.",
+        "Si la cuenta entró desde una dirección que no es la suya, siga la guía de la entrada después de la fuerza bruta."
+      ],
+      "severity_rationale": "Nivel alto: diez fallos en media hora no son un error al escribir. No es crítico porque todavía nadie entró, y a menudo es el propio dueño."
+    },
+    "en": {
+      "summary": "An account failed to get into the VPN at least ten times within half an hour. It can be somebody who guesses its password, or a VPN client that goes on with an old one.",
+      "what_it_detects": "An event_count correlation over centinela-fortigate-vpn-login-failure, grouped by user.name and host.name (the firewall): 10 or more failures within 30 minutes, from any number of addresses. The capitals of the name do not matter. It is counted by account because the FortiGate already slows down each address.",
+      "why_it_matters": "Whoever insists on a single account usually knows whose it is, and sometimes has passwords of theirs from other sites (MITRE ATT&CK T1110.001). With the VPN, whoever gets it right is inside of the network.",
+      "triage_steps": [
+        "See from how many addresses the failures come. If it is only one and it is the usual one of that person, it is their client or their memory. If there are several, or from another country, the account is under attack.",
+        "Look at the pace: every minute on the dot is a client that connects by itself.",
+        "Ask the owner whether they changed their password lately, and whether the VPN client is set to connect by itself.",
+        "Look for a vpn_tunnel_up of the account during the tries and in the hours after, and from which address.",
+        "Look for the same account in Microsoft 365 and in Windows: it is tried everywhere."
+      ],
+      "false_positives": [
+        "A VPN client that connects by itself and goes on with a password that was changed.",
+        "Somebody who forgot their new password."
+      ],
+      "response_steps": [
+        "If it is their own client, have them put the new password in it.",
+        "If it is not, warn the owner, change the password for one that they have not used anywhere else, and check that it has a second factor.",
+        "If the addresses are few, block them in a local-in policy.",
+        "If the account got in from an address that is not theirs, follow the guide of the sign-in after the brute force."
+      ],
+      "severity_rationale": "High level: ten failures within half an hour are not a typo. It is not critical because nobody got in yet, and often it is the owner."
+    }
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

@@ -1,0 +1,23 @@
+title: Administrator sign-in on a FortiGate
+id: 4ad33a16-9f4c-43c7-88e2-74fae16e5087
+name: centinela-fortigate-admin-login-success
+status: experimental
+description: An administrator got into a FortiGate, by its page, by SSH, by the console of the page or with an account of FortiCloud. Building block for centinela-firewall-admin-bruteforce-success; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1078/
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.initial-access
+    - attack.t1078
+logsource:
+    product: fortigate
+    service: event
+detection:
+    selection:
+        event.action: admin_login
+        event.outcome: success
+    condition: selection
+falsepositives:
+    - Every legitimate sign-in; it alerts only through the correlation
+level: informational

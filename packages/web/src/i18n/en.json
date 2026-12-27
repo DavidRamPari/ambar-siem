@@ -3256,6 +3256,16 @@
       "signInSuccess_other": "{{count}} successful sign-ins",
       "signInFailure_one": "Failed sign-in",
       "signInFailure_other": "{{count}} failed sign-ins",
+      "signInBlocked_one": "No more sign-ins taken from an address",
+      "signInBlocked_other": "{{count}} times that no more sign-ins were taken from an address",
+      "vpnOpened_one": "VPN connection opened",
+      "vpnOpened_other": "{{count}} VPN connections opened",
+      "vpnClosed_one": "VPN connection closed",
+      "vpnClosed_other": "{{count}} VPN connections closed",
+      "configChanged_one": "Configuration of the firewall changed",
+      "configChanged_other": "{{count}} changes to the configuration of the firewall",
+      "configDownloaded_one": "Configuration of the firewall downloaded",
+      "configDownloaded_other": "{{count}} downloads of the configuration of the firewall",
       "invalidUser_one": "Sign-in attempt with an unknown user",
       "invalidUser_other": "{{count}} sign-in attempts with unknown users",
       "maxAuth_one": "Too many authentication attempts",
@@ -3360,7 +3370,11 @@
       "connectedAnywhere": "{{by}} connected to {{address}}",
       "created": "{{by}} created the file {{file}}",
       "asked": "{{by}} looked up {{name}}",
-      "ticket": "Access to {{service}} requested"
+      "ticket": "Access to {{service}} requested",
+      "configured": "{{path}} changed in the firewall",
+      "configAdded": "{{object}} added to {{path}} in the firewall",
+      "configEdited": "{{object}} changed in {{path}} of the firewall",
+      "configDeleted": "{{object}} deleted from {{path}} in the firewall"
     }
   },
   "tabTitles": {

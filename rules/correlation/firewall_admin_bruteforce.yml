@@ -1,0 +1,27 @@
+title: Firewall administrator brute force from a single source
+id: 477451c4-21d3-4c91-a067-07341bcb1ee7
+name: centinela-firewall-admin-bruteforce
+status: experimental
+description: Ten or more failed sign-ins to the administration of one firewall from one source IP within ten minutes. The times that the firewall stops taking sign-ins from the address count too, because over SSH they can be all that it writes of several tries.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+    - https://community.fortinet.com/t5/FortiGate/Technical-Tip-Admin-login-failed-log-generation-with-SSH/ta-p/392245
+author: DavidRamPari
+date: 2026-12-26
+correlation:
+    type: event_count
+    rules:
+        - centinela-fortigate-admin-login-failure
+    group-by:
+        - source.ip
+        - host.name
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: false
+level: high
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+falsepositives:
+    - A program that watches the firewall and has an old password

@@ -49,7 +49,7 @@ The same generator went over every rule folder of SigmaHQ between 2026-10-25 and
 
 Rules that are newer than the generator's runs: of Centinela's own, the five for Microsoft 365, their two correlations and the four for the lists of threats; and four of SigmaHQ from November and December. These were written with AI in the session and not with the generator, from the text of each rule and from what the parsers give, and nobody has reviewed them either ([docs/decisions/S52.md](../docs/decisions/S52.md)).
 
-- `npm run content:validate -- --content content/centinela`: 131 of 131 fixtures pass for 29 detection rules, and the 15 correlations have a playbook only.
+- `npm run content:validate -- --content content/centinela`: 155 of 155 fixtures pass for 35 detection rules, and the 22 correlations have a playbook only.
 - `npm run content:validate`: 11,914 of 11,932 fixtures pass for 3,058 rules. The other 18 are the ones of S31.
 
 ## Read again (2026-12-23 to 26)

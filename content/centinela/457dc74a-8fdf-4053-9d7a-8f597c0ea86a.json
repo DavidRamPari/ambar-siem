@@ -1,0 +1,69 @@
+{
+  "rule": {
+    "id": "457dc74a-8fdf-4053-9d7a-8f597c0ea86a",
+    "title": "Firewall administrator sign-in after a brute force",
+    "level": "critical",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/firewall_admin_bruteforce_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una dirección que probaba contraseñas en la administración de un firewall entró. Lo más probable es que haya acertado, y que el firewall ya no sea de fiar.",
+      "what_it_detects": "Correlación temporal_ordered agrupada por source.ip: primero centinela-firewall-admin-bruteforce y después, dentro de media hora, un admin_login correcto desde la misma dirección.",
+      "why_it_matters": "Quien tiene el firewall puede abrir la red, leer lo que pasa por ella, llevarse las contraseñas de la VPN y borrar lo que hizo (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "Anote source.ip, user.name, method, profile y la hora de la entrada.",
+        "Llame a quien administra el firewall y pregúntele si fue él.",
+        "Busque config_change y config_download de ese administrador desde esa hora. En cfgpath está qué tocó: system.admin (administradores), user.local y user.group (la VPN), firewall.policy (reglas).",
+        "Busque entradas en la VPN con cuentas nuevas, y lo que hicieron dentro de la red."
+      ],
+      "false_positives": [
+        "Un administrador que se equivocó muchas veces y al final entró."
+      ],
+      "response_steps": [
+        "Si no fue él, guarde la configuración actual y los registros del FortiGate, que en los modelos sin disco se pierden al reiniciarlo.",
+        "Corte la administración desde esa dirección y cierre las sesiones de administrador. Si no puede entrar, desconecte el firewall de Internet.",
+        "Borre las cuentas que nadie creó, cambie las contraseñas de las demás y compare la configuración con una copia de antes del ataque.",
+        "Cambie todo lo que hay en la configuración: contraseñas de la VPN, claves de los túneles y la cuenta con la que pregunta al directorio.",
+        "Mire en el resto de la red lo que pasó desde esa hora: mientras tuvo el firewall, pudo entrar a cualquier parte."
+      ],
+      "severity_rationale": "Nivel crítico: quien probaba contraseñas tiene la llave de la red."
+    },
+    "en": {
+      "summary": "An address that was trying passwords in the administration of a firewall got in. Most likely it got one right, and the firewall can no longer be trusted.",
+      "what_it_detects": "A temporal_ordered correlation grouped by source.ip: first centinela-firewall-admin-bruteforce and then, within half an hour, an admin_login that worked from the same address.",
+      "why_it_matters": "Whoever has the firewall can open the network, read what goes through it, take the passwords of the VPN and erase what they did (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "Write down source.ip, user.name, method, profile and the time of the sign-in.",
+        "Call whoever manages the firewall and ask whether it was them.",
+        "Look for config_change and config_download of that administrator from that time on. cfgpath has what they touched: system.admin (administrators), user.local and user.group (the VPN), firewall.policy (policies).",
+        "Look for sign-ins to the VPN with new accounts, and for what they did inside of the network."
+      ],
+      "false_positives": [
+        "An administrator who mistyped many times and got in at last."
+      ],
+      "response_steps": [
+        "If it was not them, save the current configuration and the logs of the FortiGate, which in the models without a disk are lost when it restarts.",
+        "Cut the administration from that address and end the sessions of administrators. If you cannot get in, disconnect the firewall from the Internet.",
+        "Delete the accounts that nobody made, change the passwords of the others and compare the configuration with a copy from before the attack.",
+        "Change everything that is in the configuration: passwords of the VPN, keys of the tunnels and the account with which it asks the directory.",
+        "Look in the rest of the network for what happened from that time on: while they had the firewall, they could get into any part."
+      ],
+      "severity_rationale": "Critical level: whoever was trying passwords has the key of the network."
+    }
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

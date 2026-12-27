@@ -15,10 +15,16 @@
  * | Log | action | category | outcome |
  * | --- | --- | --- | --- |
  * | `traffic` | `firewall_traffic` | network | `success` when allowed, `failure` when denied |
- * | `event`, admin login (32001, 32002) | `admin_login` | authentication | `status` |
+ * | `event`, admin login (32001, 32002) | `admin_login` | authentication | `status`, else the number |
+ * | `event`, admin login disabled (32021) | `admin_login_blocked` | authentication | failure |
  * | `event`, admin logout (32003) | `admin_logout` | session | success |
  * | `event`, SSL VPN login failed (`ssl-login-fail`) | `vpn_login` | authentication | failure |
- * | `event`, VPN tunnel up or down | `vpn_tunnel_up`, `vpn_tunnel_down` | session | success |
+ * | `event`, IPsec phase 1 that failed for a person | `vpn_login` | authentication | failure |
+ * | `event`, VPN tunnel up, of a person | `vpn_tunnel_up` | authentication | success |
+ * | `event`, VPN tunnel up, between two offices | `vpn_tunnel_up` | session | success |
+ * | `event`, VPN tunnel down | `vpn_tunnel_down` | session | success |
+ * | `event`, `subtype=user`, `action=authentication` | `firewall_login` | authentication | `status` |
+ * | `event`, configuration taken out (32095, 32143, 32145) | `config_download` | configuration | `status` |
  * | `event` with `cfgpath` (44546, 44547) | `config_change` | configuration | success |
  * | any other `event` | `firewall_event` | other | unknown |
  * | `utm` | `utm_<subtype>` (`utm_ips`, `utm_virus`, ...) | network | unknown |
@@ -116,9 +122,53 @@ const PROTOCOLS: ReadonlyMap<string, string> = new Map([
 
 const lower = (value: string | undefined) => value?.toLowerCase();
 
+const present = (value: string | undefined) =>
+  value === undefined || value === '' || value === 'N/A' ? undefined : value;
+
 /** The last five digits of `logid` name the message: `0100032002` is 32002. */
 const messageId = (logid: string | undefined) =>
   logid !== undefined && /^\d{10}$/.test(logid) ? logid.slice(-5) : undefined;
+
+/** How something ended, in the words that the messages have for it. */
+function outcomeOf(status: string | undefined): Outcome {
+  switch (lower(status)) {
+    case 'success':
+      return 'success';
+    case 'failed':
+    case 'failure':
+    case 'negotiate_error':
+      return 'failure';
+    default:
+      return 'unknown';
+  }
+}
+
+/**
+ * The person of a VPN message, if it is about one. An IPsec tunnel has the person apart, in
+ * `eapuser` with IKEv2 and in `xauthuser` with IKEv1. Its `user` is what the other end calls
+ * itself: an address, or the name of an office in a tunnel that joins two.
+ */
+function vpnPerson(pairs: ReadonlyMap<string, string>): string | undefined {
+  const person = present(pairs.get('eapuser')) ?? present(pairs.get('xauthuser'));
+  if (person !== undefined) return person;
+  const ipsec =
+    lower(pairs.get('tunneltype'))?.startsWith('ipsec') === true || pairs.has('vpntunnel');
+  return ipsec ? undefined : present(pairs.get('user'));
+}
+
+/**
+ * Whether the configuration left the firewall: downloaded from its page (32095, which is also
+ * the message of whatever else is downloaded there, and 32145 in older versions) or taken by
+ * SCP (32143). The copies that it leaves in its own disk have other numbers.
+ */
+function isConfigDownload(id: string | undefined, pairs: ReadonlyMap<string, string>): boolean {
+  if (id === '32143' || id === '32145') return true;
+  return (
+    id === '32095' &&
+    lower(pairs.get('action')) === 'download' &&
+    (lower(pairs.get('msg'))?.includes('config') ?? false)
+  );
+}
 
 export function classifyFortigate(pairs: ReadonlyMap<string, string>): Kind {
   const type = lower(pairs.get('type'));
@@ -142,21 +192,34 @@ export function classifyFortigate(pairs: ReadonlyMap<string, string>): Kind {
   }
   if (type === 'event') {
     const id = messageId(pairs.get('logid'));
+    const outcome = outcomeOf(pairs.get('status'));
     if (id === '32001' || id === '32002') {
-      const status = lower(pairs.get('status'));
-      const outcome: Outcome =
-        status === 'success' ? 'success' : status === 'failed' ? 'failure' : 'unknown';
-      return { action: 'admin_login', category: 'authentication', outcome };
+      const said = outcome === 'unknown' ? (id === '32001' ? 'success' : 'failure') : outcome;
+      return { action: 'admin_login', category: 'authentication', outcome: said };
+    }
+    if (id === '32021') {
+      return { action: 'admin_login_blocked', category: 'authentication', outcome: 'failure' };
     }
     if (id === '32003') return { action: 'admin_logout', category: 'session', outcome: 'success' };
     if (action === 'ssl-login-fail') {
       return { action: 'vpn_login', category: 'authentication', outcome: 'failure' };
     }
+    if (action === 'negotiate' && outcome === 'failure' && vpnPerson(pairs) !== undefined) {
+      return { action: 'vpn_login', category: 'authentication', outcome };
+    }
     if (action === 'tunnel-up') {
-      return { action: 'vpn_tunnel_up', category: 'session', outcome: 'success' };
+      const category = vpnPerson(pairs) === undefined ? 'session' : 'authentication';
+      return { action: 'vpn_tunnel_up', category, outcome: 'success' };
     }
     if (action === 'tunnel-down') {
       return { action: 'vpn_tunnel_down', category: 'session', outcome: 'success' };
+    }
+    if (action === 'authentication' && lower(pairs.get('subtype')) === 'user') {
+      return { action: 'firewall_login', category: 'authentication', outcome };
+    }
+    if (isConfigDownload(id, pairs)) {
+      const said = outcome === 'unknown' ? 'success' : outcome;
+      return { action: 'config_download', category: 'configuration', outcome: said };
     }
     if (pairs.has('cfgpath')) {
       return { action: 'config_change', category: 'configuration', outcome: 'success' };
@@ -196,11 +259,8 @@ export function headerTimeMs(
 }
 
 const DEVICE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/;
-/** `ui="https(10.0.1.20)"`: the address in parentheses. */
-const UI_ADDRESS = /\(([0-9A-Fa-f.:]{2,64})\)$/;
-
-const present = (value: string | undefined) =>
-  value === undefined || value === '' || value === 'N/A' ? undefined : value;
+/** `ui="https(10.0.1.20)"`: the address in parentheses. When a login is disabled, only that. */
+const UI_ADDRESS = /^(?:.*\()?([0-9A-Fa-f.:]{2,64})\)?$/;
 
 export function parseFortigate(raw: string, ctx: IngestContext): ParseResult {
   const input = readSyslogInput(raw);
@@ -244,9 +304,10 @@ export function parseFortigate(raw: string, ctx: IngestContext): ParseResult {
     (srcRaw === undefined ? undefined : normalizeIp(srcRaw)) ??
     (uiAddress === undefined ? undefined : normalizeIp(uiAddress));
   const dstRaw = present(pairs.get('dstip'));
-  const user =
-    present(pairs.get('user')) ??
-    (type === 'traffic' ? present(pairs.get('unauthuser')) : undefined);
+  const user = vpn
+    ? vpnPerson(pairs)
+    : (present(pairs.get('user')) ??
+      (type === 'traffic' ? present(pairs.get('unauthuser')) : undefined));
 
   const fields: Record<string, FieldValue | undefined> = {};
   for (const [key, value] of pairs) fields[key] = value;

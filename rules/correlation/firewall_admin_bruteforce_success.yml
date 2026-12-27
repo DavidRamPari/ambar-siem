@@ -1,0 +1,27 @@
+title: Firewall administrator sign-in after a brute force
+id: 457dc74a-8fdf-4053-9d7a-8f597c0ea86a
+name: centinela-firewall-admin-bruteforce-success
+status: experimental
+description: A source IP that was trying passwords in the administration of a firewall gets in within thirty minutes. Whoever has a firewall can open the network, read what goes through it and take the passwords of the VPN.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+    - https://attack.mitre.org/techniques/T1078/
+author: DavidRamPari
+date: 2026-12-26
+correlation:
+    type: temporal_ordered
+    rules:
+        - centinela-firewall-admin-bruteforce
+        - centinela-fortigate-admin-login-success
+    group-by:
+        - source.ip
+    timespan: 30m
+    generate: false
+level: critical
+tags:
+    - attack.credential-access
+    - attack.initial-access
+    - attack.t1110.001
+    - attack.t1078
+falsepositives:
+    - An administrator who mistyped many times and got in at last

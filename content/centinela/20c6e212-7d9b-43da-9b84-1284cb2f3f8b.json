@@ -1,0 +1,138 @@
+{
+  "rule": {
+    "id": "20c6e212-7d9b-43da-9b84-1284cb2f3f8b",
+    "title": "Administrator sign-in failure on a FortiGate",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/fortigate/fortigate_admin_login_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien no pudo entrar en la administración de un FortiGate, o el FortiGate dejó de aceptarle intentos a una dirección. Es un bloque base para contar intentos por dirección, y no genera alertas por sí solo.",
+      "what_it_detects": "Mensajes del registro de eventos de un FortiGate: Admin login failed (logid 0100032002), que en Ámbar es event.action = admin_login con event.outcome = failure, y Admin login disabled (logid 0100032021), que es admin_login_blocked. Los que vienen de 127.0.0.1 no cuentan: los deja el propio FortiGate cuando un FortiAnalyzer le pregunta con una contraseña vieja.",
+      "why_it_matters": "Quien administra el firewall puede abrir la red, ver lo que pasa por ella y crear cuentas de VPN. Por eso se prueban contraseñas en su página y en su SSH en cuanto se ven desde Internet (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Anote source.ip, user.name y por dónde fue (method: https, ssh, jsconsole o sso).",
+        "Lea reason: name_invalid es un administrador que no existe, passwd_invalid una contraseña equivocada y exceed_limit que el FortiGate dejó de aceptar intentos de esa dirección.",
+        "Vea si la dirección es de la organización, de quien le da soporte o de Internet.",
+        "Busque un admin_login correcto desde la misma dirección después."
+      ],
+      "false_positives": [
+        "Un administrador que escribe mal su contraseña.",
+        "Un programa que vigila el firewall o guarda sus copias y tiene una contraseña vieja."
+      ],
+      "response_steps": [
+        "Con un solo fallo de una dirección conocida no hay nada que hacer.",
+        "Si la dirección es de Internet, la administración está a la vista de cualquiera: quítela de ahí o limítela a las direcciones que la usan (trusted hosts en cada administrador)."
+      ],
+      "severity_rationale": "Nivel bajo: un fallo suelto es un error al escribir. Lo que importa es cuántos son desde la misma dirección, y eso lo mira la correlación."
+    },
+    "en": {
+      "summary": "Somebody did not get into the administration of a FortiGate, or the FortiGate stopped taking tries from an address. It is a building block to count tries by address, and it does not alert on its own.",
+      "what_it_detects": "Messages of the event log of a FortiGate: Admin login failed (logid 0100032002), which in Ámbar is event.action = admin_login with event.outcome = failure, and Admin login disabled (logid 0100032021), which is admin_login_blocked. The ones that come from 127.0.0.1 do not count: the FortiGate itself leaves them when a FortiAnalyzer asks it with an old password.",
+      "why_it_matters": "Whoever manages the firewall can open the network, see what goes through it and make accounts of the VPN. That is why passwords are tried on its page and on its SSH as soon as they can be seen from the Internet (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Write down source.ip, user.name and which way it was (method: https, ssh, jsconsole or sso).",
+        "Read reason: name_invalid is an administrator that does not exist, passwd_invalid a wrong password, and exceed_limit that the FortiGate stopped taking tries from that address.",
+        "See whether the address is of the organization, of whoever gives it support or of the Internet.",
+        "Look for an admin_login that worked from the same address afterwards."
+      ],
+      "false_positives": [
+        "An administrator who mistypes their password.",
+        "A program that watches the firewall or keeps its copies and has an old password."
+      ],
+      "response_steps": [
+        "With a single failure from a known address there is nothing to do.",
+        "If the address is of the Internet, the administration is in sight of anybody: take it away from there, or limit it to the addresses that use it (trusted hosts in each administrator)."
+      ],
+      "severity_rationale": "Low level: a single failure is a typo. What matters is how many there are from the same address, and the correlation looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password on the page",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032002",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "203.0.113.77",
+          "action": "login",
+          "status": "failed",
+          "method": "https",
+          "reason": "passwd_invalid"
+        }
+      },
+      {
+        "description": "The FortiGate stops taking tries from an address",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:40Z",
+          "event.action": "admin_login_blocked",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032021",
+          "host.name": "fw-01",
+          "source.ip": "203.0.113.77",
+          "action": "login",
+          "status": "failed",
+          "reason": "exceed_limit"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A FortiAnalyzer with an old password",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032002",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "127.0.0.1",
+          "action": "login",
+          "status": "failed",
+          "method": "http"
+        }
+      },
+      {
+        "description": "An administrator who gets in",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032001",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "action": "login",
+          "status": "success",
+          "method": "https"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

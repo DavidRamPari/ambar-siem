@@ -1,0 +1,25 @@
+title: VPN sign-in on a FortiGate
+id: 70a8f6ad-7ff9-480c-9f2c-3f3ac5892332
+name: centinela-fortigate-vpn-login-success
+status: experimental
+description: Somebody got into the VPN of a FortiGate, by SSL VPN or by IPsec with a user and a password. A tunnel that joins two offices has no person in it and is not here. Building block for the correlations of the VPN; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1133/
+    - https://community.fortinet.com/t5/FortiGate/Technical-Tip-SSL-VPN-login-fail-with-tunnel-type-ssl-web-when/ta-p/201818
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.initial-access
+    - attack.t1133
+    - attack.t1078
+logsource:
+    product: fortigate
+    service: event
+detection:
+    selection:
+        event.action: vpn_tunnel_up
+        event.category: authentication
+    condition: selection
+falsepositives:
+    - Everybody who works from outside; it alerts only through the correlations
+level: informational

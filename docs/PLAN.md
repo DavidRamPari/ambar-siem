@@ -1758,3 +1758,30 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S63.** A spraying of Microsoft 365 from many addresses, and trying any of it on a domain controller of our own.
+
+## S64 — Who comes in by the firewall
+
+**Depends on.** S16, whose parser of the FortiGate it extends, S24, S27 for the lists of threats, S54 and S63 ([decisions/S64.md](decisions/S64.md)).
+
+**Owns.** `packages/server/src/parsers/fortigate/`, `rules/centinela/fortigate/`, `rules/correlation/vpn_*.yml` and `firewall_*.yml` with their guides in `content/centinela/`, and `docs/decisions/S64.md`.
+
+**Goal.** Somebody who tries passwords on the VPN or on the administration of a firewall is seen, and so is whoever gets in.
+
+**Build.**
+
+1. The person of an IPsec tunnel, the sign-ins that a FortiGate stops taking, the ones that go through it and the configuration that goes out of it.
+2. The VPN: many accounts from one address, many accounts from many, one account from anywhere, and who gets in after each.
+3. The administration: the brute force, the entry after it, and an administrator who comes from the Internet.
+4. The configuration of the firewall that somebody takes.
+5. What the page of an alert says of each.
+
+**Acceptance.**
+
+- Tries at the pace that a FortiGate lets by default raise their alert, in the VPN and in the administration, also with a block of ten minutes.
+- What the attacks of 2025 and 2026 left, as it was published, raises three alerts.
+- The morning of an office that works from home, two offices whose tunnel goes up and down, and a FortiAnalyzer with an old password raise none.
+- An address of a list of threats that gets into the VPN is an entry like any other.
+- The thirteen rules have their guide in both languages, read next to them.
+- No gate drops.
+
+**Not in S64.** Any other firewall, a VPN that is not of the firewall, and trying it with a real one.

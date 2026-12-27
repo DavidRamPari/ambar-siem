@@ -1,0 +1,139 @@
+{
+  "rule": {
+    "id": "84c7f69e-f884-4006-9092-9fb3817ed2bd",
+    "title": "VPN sign-in failure on a FortiGate",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/fortigate/fortigate_vpn_login_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien no pudo entrar en la VPN de un FortiGate. Es un bloque base para contar intentos por dirección, por cuenta y por firewall, y no genera alertas por sí solo.",
+      "what_it_detects": "Mensajes del registro de eventos de un FortiGate: ssl-login-fail (logid 0101039426), de la VPN SSL, y negotiate con status failure y el nombre de una persona en xauthuser (logid 0101037121), de IPsec. En Ámbar tienen event.action = vpn_login y event.outcome = failure. FortiOS escribe el segundo con IKEv1. Con IKEv2 no escribe quién falló, solo quién entró.",
+      "why_it_matters": "La VPN está en Internet para que la gente trabaje desde fuera, y por eso cualquiera puede probar contraseñas en ella. Quien acierta queda dentro de la red (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Anote source.ip, user.name, host.name y la hora. En reason está el motivo que da el FortiGate: sslvpn_login_permission_denied suele ser una contraseña equivocada y sslvpn_login_unknown_user un nombre que no existe o que no está en el grupo de la VPN.",
+        "Cuente cuántas cuentas distintas falló esa dirección en la hora anterior, y desde cuántas direcciones falló esa cuenta.",
+        "Busque un vpn_tunnel_up de la misma cuenta después. Si llega enseguida y desde la misma dirección, fue un error al escribir.",
+        "Mire si el nombre existe en la organización: admin, test o vpn son de una lista, y ana.torres es de alguien que conoce a la gente."
+      ],
+      "false_positives": [
+        "Alguien que escribe mal su contraseña.",
+        "Un cliente de VPN que se conecta solo y sigue con una contraseña que ya cambió.",
+        "Una contraseña vencida: el FortiGate la guarda igual, con sslvpn_login_password_expired."
+      ],
+      "response_steps": [
+        "Con un solo fallo no hay nada que hacer.",
+        "Si una cuenta falla una y otra vez desde la casa de su dueño, pídale que ponga la contraseña nueva en el cliente de la VPN.",
+        "Si nadie reconoce los intentos, siga la alerta de la correlación, que dice cuántos son."
+      ],
+      "severity_rationale": "Nivel bajo: pasa todos los días. Lo que importa es cuántos son, de cuántas cuentas y desde dónde, y eso lo miran las correlaciones."
+    },
+    "en": {
+      "summary": "Somebody did not get into the VPN of a FortiGate. It is a building block to count tries by address, by account and by firewall, and it does not alert on its own.",
+      "what_it_detects": "Messages of the event log of a FortiGate: ssl-login-fail (logid 0101039426), of the SSL VPN, and negotiate with status failure and the name of a person in xauthuser (logid 0101037121), of IPsec. In Ámbar they have event.action = vpn_login and event.outcome = failure. FortiOS writes the second one with IKEv1. With IKEv2 it does not write who failed, only who got in.",
+      "why_it_matters": "The VPN is on the Internet so that people can work from outside, and that is why anybody can try passwords on it. Whoever gets one right is inside of the network (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Write down source.ip, user.name, host.name and the time. reason has the reason that the FortiGate gives: sslvpn_login_permission_denied is usually a wrong password, and sslvpn_login_unknown_user a name that does not exist or is not in the group of the VPN.",
+        "Count how many different accounts that address failed in the hour before, and from how many addresses that account failed.",
+        "Look for a vpn_tunnel_up of the same account afterwards. If it comes right away and from the same address, it was a typo.",
+        "See whether the name exists in the organization: admin, test or vpn are from a list, and ana.torres is from somebody who knows the people."
+      ],
+      "false_positives": [
+        "Somebody who mistypes their password.",
+        "A VPN client that connects by itself and goes on with a password that was changed.",
+        "An expired password: the FortiGate writes it down as well, with sslvpn_login_password_expired."
+      ],
+      "response_steps": [
+        "With a single failure there is nothing to do.",
+        "If an account fails again and again from the home of its owner, ask them to put the new password in the VPN client.",
+        "If nobody recognizes the attempts, follow the alert of the correlation, which says how many there are."
+      ],
+      "severity_rationale": "Low level: it happens every day. What matters is how many there are, of how many accounts and from where, and the correlations look at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A wrong password in the SSL VPN",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "vpn_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0101039426",
+          "host.name": "fw-01",
+          "user.name": "ana.torres",
+          "source.ip": "203.0.113.77",
+          "action": "ssl-login-fail",
+          "reason": "sslvpn_login_permission_denied"
+        }
+      },
+      {
+        "description": "A wrong password in IPsec with IKEv1",
+        "event": {
+          "@timestamp": "2026-12-26T14:04:12Z",
+          "event.action": "vpn_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0101037121",
+          "host.name": "fw-01",
+          "user.name": "soporte",
+          "source.ip": "203.0.113.77",
+          "action": "negotiate",
+          "status": "failure",
+          "xauthuser": "soporte"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Somebody who gets in",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "vpn_tunnel_up",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0101039947",
+          "host.name": "fw-01",
+          "user.name": "ana.torres",
+          "source.ip": "203.0.113.77",
+          "action": "tunnel-up",
+          "tunneltype": "ssl-tunnel"
+        }
+      },
+      {
+        "description": "An administrator who does not get into the firewall",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032002",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "203.0.113.77",
+          "action": "login",
+          "status": "failed"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

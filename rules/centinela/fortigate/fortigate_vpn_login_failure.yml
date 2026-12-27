@@ -1,0 +1,25 @@
+title: VPN sign-in failure on a FortiGate
+id: 84c7f69e-f884-4006-9092-9fb3817ed2bd
+name: centinela-fortigate-vpn-login-failure
+status: experimental
+description: Somebody did not get into the VPN of a FortiGate, by SSL VPN (message 39426) or by IPsec with a user and a password (37121, which FortiOS writes with IKEv1 and not with IKEv2). Building block for the correlations of the VPN; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://docs.fortinet.com/document/fortigate/6.2.9/fortios-log-message-reference/39426
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: fortigate
+    service: event
+detection:
+    selection:
+        event.action: vpn_login
+        event.outcome: failure
+    condition: selection
+falsepositives:
+    - Users mistyping their password
+    - A VPN client that goes on with a password that was changed
+level: low

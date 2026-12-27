@@ -1,0 +1,70 @@
+{
+  "rule": {
+    "id": "d8938ce0-deba-426b-81d9-501edcdad456",
+    "title": "VPN accounts tried from a single source",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/vpn_password_spraying.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.003"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una sola dirección falló al entrar en la VPN con al menos cinco cuentas distintas en media hora. Suele ser alguien que prueba una contraseña común en cada cuenta.",
+      "what_it_detects": "Correlación value_count sobre centinela-fortigate-vpn-login-failure, agrupada por source.ip: 5 o más valores distintos de user.name en 30 minutos, en un firewall o en varios. Las mayúsculas del nombre no importan. Es media hora, y no cinco minutos, porque un FortiGate deja de aceptar intentos de una dirección durante un minuto después de dos fallos, o más si así se configuró, y quien prueba muchas cuentas tiene que ir despacio.",
+      "why_it_matters": "Basta con que una persona tenga una contraseña fácil, o la misma que usó en un sitio que ya se filtró (MITRE ATT&CK T1110.003). Con la VPN, quien acierta queda dentro de la red.",
+      "triage_steps": [
+        "Abra los eventos en orden y anote source.ip, el país (srccountry, cuando está) y los user.name que probó.",
+        "Vea si los nombres existen en la organización. Si casi todos existen, quien lo hace ya tiene la lista de la gente.",
+        "Compruebe si la dirección es de una sede, de un hotel o de otro sitio donde trabajan varias personas, y si alguna estaba conectándose a esa hora.",
+        "Busque un vpn_tunnel_up desde esa dirección, y de esas cuentas desde cualquier otra, durante los intentos y en las horas siguientes.",
+        "Busque la misma dirección en las semanas anteriores, y en los demás registros: el SSH, Microsoft 365 y la web."
+      ],
+      "false_positives": [
+        "Una oficina o un hotel desde donde varias personas se conectan con la misma dirección, cuando varias se equivocan a la vez.",
+        "Una prueba de intrusión autorizada."
+      ],
+      "response_steps": [
+        "Bloquee la dirección en el firewall si nadie la reconoce. Para que sirva contra la propia VPN tiene que ser en una regla local-in, porque las reglas normales miran lo que pasa por el firewall y no lo que llega a él.",
+        "Si alguna de las cuentas entró, trátela como comprometida: cierre su sesión de VPN, cambie su contraseña y mire a dónde llegó la dirección que tuvo dentro (tunnelip).",
+        "Ponga segundo factor en la VPN, que es lo que hace que una contraseña sola no alcance.",
+        "Limite la VPN a los países desde donde se trabaja, y suba login-block-time, el tiempo que el FortiGate deja sin intentos a una dirección que falla."
+      ],
+      "severity_rationale": "Nivel alto: cinco cuentas distintas desde una dirección pocas veces son cinco errores. No es crítico porque todavía nadie entró."
+    },
+    "en": {
+      "summary": "One address failed to get into the VPN with at least five different accounts within half an hour. It is usually somebody who tries a common password in each account.",
+      "what_it_detects": "A value_count correlation over centinela-fortigate-vpn-login-failure, grouped by source.ip: 5 or more distinct values of user.name within 30 minutes, on one firewall or on several. The capitals of the name do not matter. It is half an hour, and not five minutes, because a FortiGate stops taking tries from an address for a minute after two failures, or for longer when it is set so, and whoever tries many accounts has to go slowly.",
+      "why_it_matters": "It is enough that one person has an easy password, or the one that they used on a site that has already leaked (MITRE ATT&CK T1110.003). With the VPN, whoever gets it right is inside of the network.",
+      "triage_steps": [
+        "Open the events in order and write down source.ip, the country (srccountry, when it is there) and the user.name values that were tried.",
+        "See whether the names exist in the organization. If nearly all of them do, whoever does this already has the list of the people.",
+        "Check whether the address is that of a branch, a hotel or another place where several people work, and whether any of them was connecting at that time.",
+        "Look for a vpn_tunnel_up from that address, and of those accounts from any other, during the tries and in the hours after.",
+        "Look for the same address in the weeks before, and in the other logs: SSH, Microsoft 365 and the web."
+      ],
+      "false_positives": [
+        "An office or a hotel from which several people connect with the same address, when several mistype at once.",
+        "An authorized penetration test."
+      ],
+      "response_steps": [
+        "Block the address on the firewall if nobody recognizes it. For it to work against the VPN itself it has to be in a local-in policy, because the normal ones look at what goes through the firewall and not at what comes to it.",
+        "If any of the accounts got in, treat it as compromised: end its session of the VPN, change its password and see where the address that it had inside (tunnelip) got to.",
+        "Put a second factor in the VPN, which is what makes a password alone not enough.",
+        "Limit the VPN to the countries from which people work, and raise login-block-time, the time that the FortiGate leaves an address that fails without tries."
+      ],
+      "severity_rationale": "High level: five different accounts from one address are seldom five mistakes. It is not critical because nobody got in yet."
+    }
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

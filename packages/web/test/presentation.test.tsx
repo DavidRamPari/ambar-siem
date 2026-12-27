@@ -118,6 +118,8 @@ describe('timeline folding', () => {
     // What a domain controller writes is a sign-in like any other.
     expect(whatKey({ action: 'kerberos_logon', outcome: 'failure' })).toBe('signInFailure');
     expect(whatKey({ action: 'ntlm_logon', outcome: 'success' })).toBe('signInSuccess');
+    // A firewall that does not take more tries is not somebody who tried again.
+    expect(whatKey({ action: 'admin_login_blocked', outcome: 'failure' })).toBe('signInBlocked');
     expect(whatKey({ action: 'something_new', outcome: 'unknown' })).toBe('other');
   });
 
@@ -178,6 +180,46 @@ describe('timeline folding', () => {
     const from = 'from 10.0.0.12 as ana.torres';
     expect(screen.getByText(`Access to sql-01 requested ${from}`)).toBeInTheDocument();
     expect(screen.getByText(`Access to a service requested ${from}`)).toBeInTheDocument();
+  });
+
+  it('says what somebody did in a firewall, and from where (S64)', () => {
+    const changed = (fields: Record<string, string>) =>
+      event({
+        action: 'config_change',
+        outcome: 'success',
+        user: 'admin',
+        fields: { cfgpath: 'system.admin', ...fields },
+      });
+    const opened = event({ action: 'vpn_tunnel_up', outcome: 'success', user: 'ana.torres' });
+    render(
+      <I18nextProvider i18n={createI18n('es')}>
+        <MemoryRouter>
+          <Timeline
+            events={[
+              changed({ action: 'Add', cfgobj: 'respaldo' }),
+              opened,
+              changed({ action: 'Edit', cfgobj: 'soporte' }),
+              opened,
+              changed({ action: 'Delete', cfgobj: 'luis' }),
+              opened,
+              changed({ action: 'Edit', cfgpath: 'vpn.ssl.settings' }),
+            ]}
+          />
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+    const from = 'desde 203.0.113.77 como admin';
+    for (const what of [
+      'respaldo agregado a system.admin en el firewall',
+      'soporte cambiado en system.admin del firewall',
+      'luis borrado de system.admin en el firewall',
+      'Cambio en vpn.ssl.settings del firewall',
+    ]) {
+      expect(screen.getByText(`${what} ${from}`)).toBeInTheDocument();
+    }
+    expect(
+      screen.getAllByText('Conexión de VPN abierta desde 203.0.113.77 como ana.torres'),
+    ).toHaveLength(3);
   });
 });
 

@@ -169,9 +169,158 @@ describe('fortigate parser', () => {
       `<189>${HEAD} type="event" subtype="vpn" action="${action}" tunneltype="ssl-tunnel" remip=203.0.113.80 user="ana"`;
     expect(parse(tunnel('tunnel-up'))).toMatchObject({
       action: 'vpn_tunnel_up',
+      // Whoever opens a tunnel has just signed in (S64).
+      category: 'authentication',
+      outcome: 'success',
+      user: 'ana',
       srcIp: '203.0.113.80',
     });
-    expect(parse(tunnel('tunnel-down')).action).toBe('vpn_tunnel_down');
+    expect(parse(tunnel('tunnel-down'))).toMatchObject({
+      action: 'vpn_tunnel_down',
+      category: 'session',
+    });
+  });
+
+  describe('IPsec (S64)', () => {
+    const ipsec = (id: string, action: string, rest: string) =>
+      `<189>${HEAD} logid="${id}" type="event" subtype="vpn" level="notice" vd="root" ` +
+      `action="${action}" remip=203.0.113.81 locip=192.0.2.10 remport=4500 locport=4500 ` +
+      `outintf="wan1" cookies="c99940a897c297bd/52c2d9a16a3964b0" ${rest}`;
+    const up = (rest: string) =>
+      ipsec('0101037138', 'tunnel-up', `${rest} vpntunnel="remotos_0" tunneltype="ipsec"`);
+    const failed = (rest: string) =>
+      ipsec('0101037121', 'negotiate', `${rest} vpntunnel="remotos" status="failure" result="N/A"`);
+
+    it('has the person apart: with IKEv2 in eapuser and with IKEv1 in xauthuser', () => {
+      for (const rest of [
+        'user="203.0.113.81" group="N/A" eapuser="ana" eapauthgroup="vpn"',
+        'user="vpn-users" group="N/A" xauthuser="ana" xauthgroup="vpn"',
+      ]) {
+        expect(parse(up(rest)), rest).toMatchObject({
+          action: 'vpn_tunnel_up',
+          category: 'authentication',
+          outcome: 'success',
+          user: 'ana',
+          srcIp: '203.0.113.81',
+        });
+      }
+    });
+
+    it('is nobody in a tunnel between two offices, whatever the other end calls itself', () => {
+      for (const peer of ['203.0.113.81', 'sucursal-norte', 'N/A']) {
+        const event = parse(up(`user="${peer}" group="N/A" xauthuser="N/A" xauthgroup="N/A"`));
+        expect(event, peer).toMatchObject({ action: 'vpn_tunnel_up', category: 'session' });
+        expect(event.user, peer).toBeUndefined();
+        expect(event.fields['user.name'], peer).toBeUndefined();
+        // What it says stays in its own field.
+        expect(event.fields['user'], peer).toBe(peer);
+      }
+    });
+
+    it('is a sign-in that failed when somebody gave a name, and not when two ends do not agree', () => {
+      expect(parse(failed('user="vpn-users" xauthuser="soporte" xauthgroup="N/A"'))).toMatchObject({
+        action: 'vpn_login',
+        category: 'authentication',
+        outcome: 'failure',
+        user: 'soporte',
+        srcIp: '203.0.113.81',
+      });
+      // Anybody on the Internet who asks for a tunnel leaves one of these.
+      const proposal = failed('user="N/A" xauthuser="N/A" xauthgroup="N/A"').replace(
+        'status="failure"',
+        'status="negotiate_error"',
+      );
+      expect(parse(proposal)).toMatchObject({ action: 'firewall_event', category: 'other' });
+    });
+  });
+
+  it('reads that the firewall stopped taking sign-ins from an address (S64)', () => {
+    const line =
+      `<185>${HEAD} logid="0100032021" type="event" subtype="system" level="alert" vd="root" ` +
+      'logdesc="Admin login disabled" ui="203.0.113.9" action="login" status="failed" ' +
+      'reason="exceed_limit" msg="Login disabled from IP 203.0.113.9 for 60 seconds because of 3 bad attempts"';
+    expect(parse(line)).toMatchObject({
+      action: 'admin_login_blocked',
+      category: 'authentication',
+      outcome: 'failure',
+      srcIp: '203.0.113.9',
+    });
+    expect(parse(line).user).toBeUndefined();
+  });
+
+  it('says how the sign-in of an administrator ended by its number when it has no status', () => {
+    for (const status of ['success', 'failed'] as const) {
+      const line = adminLogin(status).replace(/ status="\w+"/, '');
+      expect(parse(line).outcome).toBe(status === 'success' ? 'success' : 'failure');
+    }
+  });
+
+  it('reads an administrator who signs in with an account of FortiCloud (S64)', () => {
+    const line = adminLogin('success')
+      .replace('ui="https(203.0.113.9)" method="https"', 'ui="sso(203.0.113.9)" method="sso"')
+      .replace('srcip=203.0.113.9 ', '');
+    expect(parse(line)).toMatchObject({ action: 'admin_login', srcIp: '203.0.113.9' });
+  });
+
+  it('reads somebody who signs in to go through the firewall (S64)', () => {
+    const line = (status: string) =>
+      `<189>${HEAD} logid="0102043009" type="event" subtype="user" level="notice" vd="root" ` +
+      'logdesc="Authentication failed" srcip=10.20.0.31 dstip=198.51.100.20 policyid=7 ' +
+      `interface="internal" user="ana" group="N/A" authproto="HTTP(10.20.0.31)" ` +
+      `action="authentication" status="${status}" reason="N/A" msg="User ana failed in authentication"`;
+    expect(parse(line('failure'))).toMatchObject({
+      action: 'firewall_login',
+      category: 'authentication',
+      outcome: 'failure',
+      user: 'ana',
+      srcIp: '10.20.0.31',
+    });
+    expect(parse(line('success')).outcome).toBe('success');
+    expect(parse(line('timed_out')).outcome).toBe('unknown');
+  });
+
+  describe('the configuration taken out (S64)', () => {
+    const fromPage = (action: string, what: string) =>
+      `<188>${HEAD} logid="0100032095" type="event" subtype="system" level="warning" vd="root" ` +
+      'logdesc="Admin performed an action from GUI" user="admin" ui="GUI(203.0.113.9)" ' +
+      `action="${action}" status="success" msg="${what} by user admin via GUI(203.0.113.9)"`;
+    const other = (id: string, logdesc: string, status = '') =>
+      `<185>${HEAD} logid="01000${id}" type="event" subtype="system" level="alert" vd="root" ` +
+      `logdesc="${logdesc}" user="admin" ui="ssh(10.20.0.5)" action="backup"${status} msg="x"`;
+
+    it('is a download from the page, or a copy by SCP', () => {
+      expect(parse(fromPage('download', 'System config file has been downloaded'))).toMatchObject({
+        action: 'config_download',
+        category: 'configuration',
+        outcome: 'success',
+        user: 'admin',
+        srcIp: '203.0.113.9',
+      });
+      for (const [id, logdesc] of [
+        ['32143', 'System configuration backed up by SCP'],
+        ['32145', 'System configuration backed up alert'],
+      ] as const) {
+        expect(parse(other(id, logdesc)), id).toMatchObject({
+          action: 'config_download',
+          outcome: 'success',
+          user: 'admin',
+          srcIp: '10.20.0.5',
+        });
+      }
+      expect(
+        parse(other('32143', 'System configuration backed up by SCP', ' status="failure"')).outcome,
+      ).toBe('failure');
+    });
+
+    it('is not another download, another action of the page, nor the copy of its own disk', () => {
+      for (const line of [
+        fromPage('download', 'Disk log file has been downloaded'),
+        fromPage('restore', 'System config file has been restored'),
+        other('32144', 'System configuration backed up error', ' status="failure"'),
+      ]) {
+        expect(parse(line).action, line).toBe('firewall_event');
+      }
+    });
   });
 
   it('reads a configuration change', () => {

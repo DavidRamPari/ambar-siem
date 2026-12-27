@@ -1,0 +1,136 @@
+{
+  "rule": {
+    "id": "eb6cb574-897a-4f31-a267-a9db932254d3",
+    "title": "Configuration of a FortiGate downloaded",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/fortigate/fortigate_config_downloaded.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1602.002"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien se llevó la configuración completa de un FortiGate. Puede ser una copia de seguridad de quien lo administra, o el botín de quien entró.",
+      "what_it_detects": "Mensajes del registro de eventos de un FortiGate: Admin performed an action from GUI con action download y la configuración en el mensaje (logid 0100032095), System configuration backed up alert (0100032145, en versiones anteriores) y System configuration backed up by SCP (0100032143). En Ámbar tienen event.action = config_download. Las copias que el FortiGate se guarda en su propio disco no están aquí.",
+      "why_it_matters": "El archivo tiene las cuentas de la VPN y de los administradores con sus contraseñas protegidas, las claves de los túneles, la cuenta con la que pregunta al directorio y el plano de la red. En los ataques de diciembre de 2025 y enero de 2026 fue lo primero que se llevaron (MITRE ATT&CK T1602.002).",
+      "triage_steps": [
+        "Anote user.name, source.ip y la hora, y pregunte a esa persona si hizo una copia y dónde la guardó.",
+        "Vea si la source.ip es de la organización. Si es de Internet, trátelo como un ataque hasta que alguien lo reconozca.",
+        "Busque el admin_login de ese administrador justo antes: por dónde entró (method) y desde qué dirección.",
+        "Busque config_change del mismo administrador en la misma hora: una cuenta nueva de administrador o de VPN confirma el ataque."
+      ],
+      "false_positives": [
+        "Un administrador que guarda una copia, por ejemplo antes de actualizar.",
+        "Un programa que guarda las copias de los firewalls. Haga una excepción con su cuenta y su dirección."
+      ],
+      "response_steps": [
+        "Si fue una copia de seguridad, compruebe que está en un sitio que no puede leer cualquiera.",
+        "Si nadie la reconoce, siga la guía de la entrada de un administrador desde Internet, y cambie todo lo que hay en el archivo: contraseñas de administradores y de la VPN, claves de los túneles y la cuenta del directorio.",
+        "Avise a quien esté al otro lado de los túneles: su clave también estaba ahí."
+      ],
+      "severity_rationale": "Nivel medio: quien administra un firewall guarda copias de vez en cuando. Es de los que hay que mirar siempre, porque lo que sale no vuelve."
+    },
+    "en": {
+      "summary": "Somebody took the whole configuration of a FortiGate. It can be a backup of whoever manages it, or the loot of whoever got in.",
+      "what_it_detects": "Messages of the event log of a FortiGate: Admin performed an action from GUI with action download and the configuration in the message (logid 0100032095), System configuration backed up alert (0100032145, in older versions) and System configuration backed up by SCP (0100032143). In Ámbar they have event.action = config_download. The copies that the FortiGate keeps in its own disk are not here.",
+      "why_it_matters": "The file has the accounts of the VPN and of the administrators with their protected passwords, the keys of the tunnels, the account with which it asks the directory and the plan of the network. In the attacks of December 2025 and January 2026 it was the first thing that they took (MITRE ATT&CK T1602.002).",
+      "triage_steps": [
+        "Write down user.name, source.ip and the time, and ask that person whether they made a copy and where they kept it.",
+        "See whether the source.ip is of the organization. If it is of the Internet, treat it as an attack until somebody recognizes it.",
+        "Look for the admin_login of that administrator just before: which way they got in (method) and from which address.",
+        "Look for config_change of the same administrator in the same hour: a new account of an administrator or of the VPN confirms the attack."
+      ],
+      "false_positives": [
+        "An administrator who keeps a copy, for example before an update.",
+        "A program that keeps the copies of the firewalls. Make an exception with its account and its address."
+      ],
+      "response_steps": [
+        "If it was a backup, check that it is in a place that not everybody can read.",
+        "If nobody recognizes it, follow the guide of the sign-in of an administrator from the Internet, and change everything that is in the file: passwords of administrators and of the VPN, keys of the tunnels and the account of the directory.",
+        "Tell whoever is at the other end of the tunnels: their key was there as well."
+      ],
+      "severity_rationale": "Medium level: whoever manages a firewall keeps a copy now and then. It is one of those to look at every time, because what goes out does not come back."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "From the page",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "config_download",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "type": "event",
+          "logid": "0100032095",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "203.0.113.77",
+          "action": "download",
+          "status": "success",
+          "msg": "System config file has been downloaded by user admin via GUI(203.0.113.77)"
+        }
+      },
+      {
+        "description": "By SCP",
+        "event": {
+          "@timestamp": "2026-12-26T14:07:12Z",
+          "event.action": "config_download",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "type": "event",
+          "logid": "0100032143",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "logdesc": "System configuration backed up by SCP"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A copy by SCP that failed",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "config_download",
+          "event.outcome": "failure",
+          "event.category": "configuration",
+          "type": "event",
+          "logid": "0100032143",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "logdesc": "System configuration backed up by SCP",
+          "status": "failure"
+        }
+      },
+      {
+        "description": "A change of the configuration",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "type": "event",
+          "logid": "0100044547",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "action": "Edit",
+          "cfgpath": "firewall.policy"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}
