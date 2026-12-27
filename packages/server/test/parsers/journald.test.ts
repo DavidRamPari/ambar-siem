@@ -9,11 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { logsourcesFor } from '../../src/db/logsources.js';
 import { MAX_LINE_LENGTH } from '../../src/parsers/common.js';
 import { parserInputOf } from '../../src/parsers/index.js';
-import {
-  MAX_JOURNAL_ENTRY_LENGTH,
-  MESSAGE_OMITTED_REASON,
-  parseJournald,
-} from '../../src/parsers/journald.js';
+import { MESSAGE_OMITTED_REASON, parseJournald } from '../../src/parsers/journald.js';
+import { MAX_JSON_LINE_LENGTH } from '../../src/parsers/json-line.js';
 import { parseLinuxAuth } from '../../src/parsers/linux-auth.js';
 import { parseSysmonLinux } from '../../src/parsers/sysmon-linux/index.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
@@ -551,7 +548,7 @@ describe('journald: entries it refuses', () => {
   });
 
   it('refuses an entry longer than the longest it reads, before parsing it', () => {
-    const huge = journalEntry({ MESSAGE: 'a'.repeat(MAX_JOURNAL_ENTRY_LENGTH) });
+    const huge = journalEntry({ MESSAGE: 'a'.repeat(MAX_JSON_LINE_LENGTH) });
     const started = performance.now();
     expect(rejection(huge)).toBe('line too long');
     expect(performance.now() - started).toBeLessThan(250);

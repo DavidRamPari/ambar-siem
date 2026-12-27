@@ -1,14 +1,17 @@
 /**
- * A line of a log that is a JSON object, and one of which only the beginning came (S68).
+ * A line of a log that is a JSON object, and one of which only the beginning came (S68, S69).
  *
- * Caddy and Traefik take a megabyte of headers with each request, and write what they are told to
- * of them. So whoever sends a request can make its line longer than what a shipper sends or a
- * parser reads. Cut anywhere, it is not JSON any more; rejected, that request was not there.
+ * What is in it is written by whoever sends a request or runs a command. Caddy and Traefik take a
+ * megabyte of headers with each request, and Fluent Bit writes the text of a Windows event twice,
+ * where a letter that is not of English takes six characters. So whoever is watched can make the
+ * line longer than what a shipper sends or a parser reads. Cut anywhere it is not JSON any more;
+ * rejected, that request or that command was not there.
  */
 
 /**
- * The longest one that is read. Fluent Bit is told to cut at a megabyte (`shippers/fluent-bit.ts`),
- * and one with that many bytes has at most as many characters.
+ * The longest one that is read. Fluent Bit is told to cut a web log at a megabyte
+ * (`shippers/fluent-bit.ts`), and one with that many bytes has at most as many characters. An
+ * event of Windows holds 64 KB of text in UTF-16, which are 400,000 characters at the very most.
  */
 export const MAX_JSON_LINE_LENGTH = 1_048_576;
 
@@ -72,6 +75,13 @@ export function closeJson(text: string): string {
   return closed(text.slice(0, whole));
 }
 
+/** What is read of a line that is one object: all of it, or as much as there may be, closed. */
+export function wholeJson(raw: string): { text: string; cut: boolean } {
+  return raw.length > MAX_JSON_LINE_LENGTH
+    ? { text: closeJson(raw.slice(0, MAX_JSON_LINE_LENGTH)), cut: true }
+    : { text: raw, cut: false };
+}
+
 function parsed(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -85,13 +95,15 @@ export interface JsonLine {
   cut: boolean;
 }
 
-/** What a line has; undefined when it does not even begin as an object. */
+/**
+ * What a line has, also when somebody cut it on its way; undefined when it does not even begin as
+ * an object.
+ */
 export function readJsonLine(raw: string): JsonLine | undefined {
   if (!raw.trimStart().startsWith('{')) return undefined;
-  const long = raw.length > MAX_JSON_LINE_LENGTH;
-  const text = long ? raw.slice(0, MAX_JSON_LINE_LENGTH) : raw;
-  const value = long ? undefined : parsed(text);
-  if (value !== undefined) return { value, cut: false };
-  const closed = parsed(closeJson(text));
+  const { text, cut } = wholeJson(raw);
+  const value = parsed(text);
+  if (value !== undefined) return { value, cut };
+  const closed = cut ? undefined : parsed(closeJson(text));
   return closed === undefined ? undefined : { value: closed, cut: true };
 }

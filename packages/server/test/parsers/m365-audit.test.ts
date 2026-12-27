@@ -7,7 +7,9 @@
 import { normalizedEventSchema, type NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { logsourcesFor } from '../../src/db/logsources.js';
+import { envelopeLine } from '../../src/connectors/m365/envelope.js';
 import { MAX_LINE_LENGTH, parserInputOf } from '../../src/parsers/index.js';
+import { MAX_JSON_LINE_LENGTH } from '../../src/parsers/json-line.js';
 import {
   addressOf,
   creationTimeMs,
@@ -406,7 +408,32 @@ describe('m365_audit parser', () => {
       expect(rejection(JSON.stringify({ m365: ok, domains: ['not a domain'] }))).toBe(
         'invalid Microsoft 365 envelope',
       );
-      expect(rejection(`{"a":"${'x'.repeat(MAX_LINE_LENGTH)}"}`)).toBe('line too long');
+    });
+
+    // Whoever has a mailbox writes the words of its rules, and one of them can be as long as they
+    // want. The record of a rule of more than 65,536 characters was rejected.
+    it.each([
+      ['longer than a line may be', 10, undefined],
+      ['longer than what is kept of an event', 20, 'truncated'],
+      ['longer than what is read of a line', 200, 'truncated'],
+    ])('reads a rule that sends mail outside and is %s (S69)', (_name, conditions, flags) => {
+      const rule = forwardingRule(AT, 'ana@example.org', 'x@example.net');
+      const words = Array.from({ length: conditions }, (_, n) => ({
+        Name: `Condition${n}`,
+        Value: 'palabra;'.repeat(1_000),
+      }));
+      const line = envelopeLine(
+        { ...rule, Parameters: [...(rule.Parameters as unknown[]), ...words] },
+        DOMAINS,
+      );
+      expect(line.length).toBeGreaterThan(MAX_LINE_LENGTH);
+      expect(line.length > MAX_JSON_LINE_LENGTH).toBe(conditions === 200);
+      const event = parse(line);
+      expect(event).toMatchObject({
+        user: 'ana@example.org',
+        fields: { 'm365.forward_to': 'x@example.net', 'm365.forward_external': true },
+      });
+      expect(event.fields['log.flags']).toBe(flags);
     });
 
     it('reads the envelope once: a record cannot bring its own domains', () => {

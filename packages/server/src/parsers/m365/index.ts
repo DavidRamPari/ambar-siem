@@ -28,7 +28,14 @@
  */
 import type { FieldValue, LogSource } from '@centinela/shared';
 import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js';
-import { buildEvent, normalizeIp, parsePort, reject } from '../common.js';
+import {
+  buildEvent,
+  LOG_FLAGS_FIELD,
+  normalizeIp,
+  parsePort,
+  reject,
+  TRUNCATED_FLAG,
+} from '../common.js';
 import { parseRfc3339Time } from '../time.js';
 import { forwardingAddresses, forwardsOutside } from './forwarding.js';
 import { SIGNIN_ACTION, classifyOperation, outcomeOfStatus, signinOutcome } from './operations.js';
@@ -152,7 +159,7 @@ function roleName(fields: Record<string, FieldValue>): string | undefined {
 export function parseM365Audit(raw: string, ctx: IngestContext): ParseResult {
   const input = readM365Input(raw);
   if (typeof input === 'string') return reject(input);
-  const { record, domains, text } = input;
+  const { record, domains, text, cut } = input;
 
   const ts = creationTimeMs(record.creationTime);
   if (ts === undefined) return reject('invalid timestamp');
@@ -183,6 +190,7 @@ export function parseM365Audit(raw: string, ctx: IngestContext): ParseResult {
     'm365.role': kind.category === 'iam' ? roleName(own) : undefined,
     'm365.forward_to': forwardTo.length === 0 ? undefined : forwardTo.join(', '),
     'm365.forward_external': forwardsOutside(forwardTo, domains, user),
+    [LOG_FLAGS_FIELD]: cut ? TRUNCATED_FLAG : undefined,
   };
 
   return buildEvent({

@@ -21,12 +21,14 @@ import type { FieldValue, LogSource, Outcome } from '@centinela/shared';
 import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js';
 import {
   buildEvent,
-  MAX_LINE_LENGTH,
+  LOG_FLAGS_FIELD,
   normalizeIp,
   parsePort,
   reject,
   sanitizeLine,
+  TRUNCATED_FLAG,
 } from '../common.js';
+import { wholeJson } from '../json-line.js';
 import { parseRfc3339Time } from '../time.js';
 import { classify, envelopeFromFields, type Envelope, type WindowsSource } from './classify.js';
 import { dataFields, splitAccount, textOf } from './fields.js';
@@ -192,8 +194,8 @@ export function parseWindowsEvent(
   ctx: IngestContext,
   source: WindowsSource,
 ): ParseResult {
-  if (raw.length > MAX_LINE_LENGTH) return reject('line too long');
-  const line = sanitizeLine(raw);
+  const { text, cut } = wholeJson(raw);
+  const line = sanitizeLine(text, text.length);
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -261,6 +263,7 @@ export function parseWindowsEvent(
     'event.code': String(record.eventId),
     'event.provider': record.provider,
     'winlog.channel': record.channel,
+    [LOG_FLAGS_FIELD]: cut ? TRUNCATED_FLAG : undefined,
   });
 
   return buildEvent({

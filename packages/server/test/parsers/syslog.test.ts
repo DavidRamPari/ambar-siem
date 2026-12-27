@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { logsourcesFor } from '../../src/db/logsources.js';
 import { parseLinuxAuth } from '../../src/parsers/linux-auth.js';
 import { parserInputOf } from '../../src/parsers/index.js';
+import { MAX_JSON_LINE_LENGTH } from '../../src/parsers/json-line.js';
 import { parseSyslog, serviceOfProgram, syslogLogsources } from '../../src/parsers/syslog/index.js';
 import { readSyslogHeader, splitStructuredData } from '../../src/parsers/syslog/header.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
@@ -464,10 +465,17 @@ describe('syslog parser', () => {
       expect(event.message).toBe('<14>1 - h app - - - a�b�c');
     });
 
-    it('rejects an envelope longer than a line may be, and cuts a long text line', () => {
-      expect(rejection(envelope(`<14>${'x'.repeat(70_000)}`))).toBe('line too long');
-      const event = parse(`<14>1 - h app - - - ${'y'.repeat(70_000)}`);
-      expect(event.message.length).toBe(8192);
+    it('cuts a long line, and a long message in its envelope', () => {
+      expect(parse(`<14>1 - h app - - - ${'y'.repeat(70_000)}`).message).toHaveLength(8192);
+      // The collector takes messages of up to 64 KB, and as JSON each of these takes six
+      // characters: that one was rejected until S69.
+      const long = `<14>1 - h app - - - ${'\u0001'.repeat(65_000)}`;
+      expect(parse(envelope(long)).message).toHaveLength(8192);
+    });
+
+    it('does not read what was cut of an envelope: whose hosts it may name comes after its message', () => {
+      const long = `<14>1 - h app - - - ${'x'.repeat(MAX_JSON_LINE_LENGTH)}`;
+      expect(rejection(envelope(long, { hosts: ['other'] }))).toBe('line too long');
     });
 
     it('stays linear on long runs of brackets, quotes, spaces and line ends', () => {

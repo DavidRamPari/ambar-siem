@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { caddyAccessParser, MAX_JSON_LINE_LENGTH } from '../../../src/parsers/web/index.js';
-import { closeJson, readJsonLine } from '../../../src/parsers/web/json-line.js';
-import type { IngestContext } from '../../../src/pipeline/types.js';
+import { closeJson, MAX_JSON_LINE_LENGTH, readJsonLine } from '../../src/parsers/json-line.js';
+import { caddyAccessParser } from '../../src/parsers/web/index.js';
+import type { IngestContext } from '../../src/pipeline/types.js';
 
 describe('a JSON line that was cut', () => {
   const whole = {
@@ -82,7 +82,7 @@ describe('a JSON line that was cut', () => {
 describe('a request of Caddy that is longer than a line may be', () => {
   // As it wrote them: a header of 600,000 quotes made a line of 1,200,492 characters, and a user
   // agent or an address of 200,000 letters one of 200,431.
-  const written = readFileSync(new URL('./written/caddy.txt', import.meta.url), 'utf8')
+  const written = readFileSync(new URL('./web/written/caddy.txt', import.meta.url), 'utf8')
     .split('\n')
     .find((line) => line.includes('sqlmap')) as string;
   const ctx: IngestContext = {

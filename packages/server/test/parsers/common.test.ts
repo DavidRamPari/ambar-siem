@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildEvent,
+  fairLength,
+  LOG_FLAGS_FIELD,
+  MAX_FIELDS_LENGTH,
   MAX_LINE_LENGTH,
   MAX_USER_LENGTH,
   normalizeIp,
@@ -8,6 +11,7 @@ import {
   sanitizeLine,
   toWellFormed,
   truncate,
+  TRUNCATED_FLAG,
 } from '../../src/parsers/common.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import {
@@ -82,6 +86,57 @@ describe('sanitizeLine and truncate', () => {
     expect(Buffer.byteLength(result.event.user ?? '')).toBeLessThanOrEqual(2000);
     // Other fields keep the usual 8,192 characters.
     expect(result.event.fields['other.name']).toHaveLength(8192);
+  });
+});
+
+describe('how much an event keeps (S69)', () => {
+  it('cuts the longest to the same length, and leaves the others whole', () => {
+    expect(fairLength([10, 20, 30], 60)).toBe(Infinity);
+    expect(fairLength([10, 20, 30], 59)).toBe(29);
+    expect(fairLength([1000, 5, 900], 105)).toBe(50);
+    expect(fairLength([100, 100, 100], 10)).toBe(3);
+    expect(fairLength([], 10)).toBe(Infinity);
+    expect(fairLength([5], 0)).toBe(0);
+  });
+
+  const eventOf = (fields: Record<string, string>) => {
+    const result = buildEvent({
+      ts: Date.UTC(2026, 9, 21),
+      source: 'windows_event',
+      host: 'h',
+      logsources: [],
+      category: 'other',
+      action: 'other',
+      outcome: 'unknown',
+      message: 'm',
+      fields,
+    });
+    if (!result.ok) throw new Error('rejected');
+    return result.event.fields;
+  };
+  const names = (count: number) => Array.from({ length: count }, (_, i) => `Field${i}`);
+  const textIn = (fields: Record<string, unknown>) =>
+    Object.values(fields).reduce<number>((sum, value) => sum + String(value).length, 0);
+
+  it('keeps all that a real event has', () => {
+    // Windows lets an event have 64 KB of UTF-16, and the command is there twice.
+    const command = 'x'.repeat(8_192);
+    const fields = eventOf(Object.fromEntries(names(16).map((name) => [name, command])));
+    expect(fields).not.toHaveProperty([LOG_FLAGS_FIELD]);
+    expect(names(16).every((name) => fields[name] === command)).toBe(true);
+  });
+
+  it('cuts one made to be as long as its line, and still says what is short in it', () => {
+    const long = Object.fromEntries(names(200).map((name) => [name, 'x'.repeat(8_192)]));
+    const fields = eventOf({ ...long, CommandLine: 'vssadmin delete shadows /all' });
+    expect(fields).toMatchObject({
+      CommandLine: 'vssadmin delete shadows /all',
+      'host.name': 'h',
+      [LOG_FLAGS_FIELD]: TRUNCATED_FLAG,
+    });
+    expect(String(fields['Field0']).length).toBe(String(fields['Field199']).length);
+    expect(textIn(fields)).toBeLessThanOrEqual(MAX_FIELDS_LENGTH + TRUNCATED_FLAG.length);
+    expect(textIn(fields)).toBeGreaterThan(MAX_FIELDS_LENGTH - 1_000);
   });
 });
 

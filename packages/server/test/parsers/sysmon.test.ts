@@ -1,7 +1,6 @@
 import { normalizedEventSchema, type NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { logsourcesFor } from '../../src/db/logsources.js';
-import { MAX_LINE_LENGTH } from '../../src/parsers/common.js';
 import { MAX_DATA_FIELDS } from '../../src/parsers/windows/fields.js';
 import { parseWindowsTime, sysmonParser } from '../../src/parsers/windows/index.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
@@ -382,11 +381,6 @@ describe('sysmon parser: hostile and malformed input', () => {
     const event = parse(nested(1, null));
     expect(event.ts).toBe('2026-10-21T14:36:05.130Z');
     expect(event.fields.Image).toBeUndefined();
-  });
-
-  it('rejects lines longer than the parser limit instead of cutting the JSON', () => {
-    const line = flat({ ...PROCESS_DATA, CommandLine: 'a'.repeat(MAX_LINE_LENGTH) });
-    expect(rejection(line)).toBe('line too long');
   });
 
   it('cuts long values to 8,192 characters', () => {
