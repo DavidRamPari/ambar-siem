@@ -187,12 +187,17 @@ describe('web access parsers (combined format)', () => {
     expect(nginxAccessParser.parse(text, ctx)).toEqual({ ok: false, reason: 'invalid timestamp' });
   });
 
-  it('truncates very long lines and fields to 8,192 characters', () => {
-    const long = line(`GET /search?q=${'A'.repeat(30_000)} HTTP/1.1`);
-    const event = parse(long);
+  it('keeps some 32,000 characters of what was asked, and 8,192 of the line', () => {
+    const event = parse(line(`GET /search?q=${'A'.repeat(30_000)} HTTP/1.1`));
     expect(event.message).toHaveLength(8192);
-    expect(String(event.fields['cs-uri-query'])).toHaveLength(8192);
+    expect(event.fields['cs-uri-query']).toBe(`q=${'A'.repeat(30_000)}`);
     expect(event.fields['sc-status']).toBe(200);
+    expect(event.fields).not.toHaveProperty(['log.flags']);
+    // It is there four times, and an event has room for four fields of the longest.
+    const longer = parse(line(`GET /search?q=${'A'.repeat(40_000)} HTTP/1.1`));
+    expect(String(longer.fields['cs-uri-query']).length).toBeGreaterThan(32_000);
+    expect(String(longer.fields['cs-uri-query']).length).toBeLessThanOrEqual(32_767);
+    expect(longer.fields).toMatchObject({ 'sc-status': 200, 'log.flags': 'truncated' });
   });
 
   it('rejects a pathological line quickly', () => {
@@ -319,14 +324,17 @@ describe('a line longer than a line may be', () => {
         'cs-uri-stem': '/descargar',
         'sc-status': 200,
         'sc-bytes': 5120,
-        'cs-referer': quotes.slice(0, 8_192),
         'log.flags': 'truncated',
       },
     });
+    // The address is there four times and the referer twice, so there is not room for all of it.
+    const referer = String(event.fields['cs-referer']);
+    expect(referer.length).toBeGreaterThan(20_000);
+    expect(quotes.startsWith(referer)).toBe(true);
     // The cut fell in the user agent: what arrived of it is there.
     const agent = String(event.fields['cs-user-agent']);
     expect(agent.length).toBeGreaterThan(1_000);
-    expect(agent.length).toBeLessThan(8_192);
+    expect(agent.length).toBeLessThan(quotes.length);
     expect(quotes.startsWith(agent)).toBe(true);
     expect(String(event.fields['cs-uri-query'])).toMatch(/^file=\.\.\/\.\.\/\.\.\/etc\/passwd&x=/);
   });
@@ -372,12 +380,14 @@ describe('a line longer than a line may be', () => {
   });
 
   it('is whole when it is as long as a line may be and nothing is missing', () => {
-    const event = parse(`${START}${'A'.repeat(MAX - START.length - TAIL.length)}${TAIL}`);
-    expect(event.fields['log.flags']).toBeUndefined();
-    expect(event.fields).toMatchObject({
-      'sc-status': 200,
-      'cs-user-agent': 'sqlmap/1.8\\x22#stable',
-    });
+    // With one more, the quote that ends the user agent is past the cut.
+    for (const more of [0, 1]) {
+      const letters = 'A'.repeat(MAX - START.length - TAIL.length + more);
+      expect(nginxAccessParser.parse(`${START}${letters}${TAIL}`, ctx)).toMatchObject({
+        ok: true,
+        event: { fields: { 'sc-status': 200, 'cs-user-agent': 'sqlmap/1.8\\x22#stable' } },
+      });
+    }
   });
 
   it('reads the method and the address of a request that the cut fell in', () => {

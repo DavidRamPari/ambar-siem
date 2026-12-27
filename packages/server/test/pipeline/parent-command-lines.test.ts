@@ -185,14 +185,14 @@ describe('the command line of a parent, for Sysmon for Linux', () => {
     expect(parentOf(child)).toBe('git');
   });
 
-  it('keeps 8,192 characters, which is what a rule reads', async () => {
+  it('keeps as much of it as a field has', async () => {
     const java: Process = {
       n: 3,
-      commandLine: `java -cp ${'/opt/app/lib/x.jar:'.repeat(900)} Main`,
+      commandLine: `java -cp ${'/opt/app/lib/x.jar:'.repeat(2_000)} Main`,
     };
     const child = start(shell, java);
     await createParentCommandLines().complete([start(java), child]);
-    expect(parentOf(child)).toBe(java.commandLine.slice(0, 8192));
+    expect(parentOf(child)).toBe(java.commandLine.slice(0, 32_767));
   });
 
   it('keeps what its limit counts, and not the lines that the values were read from', async () => {

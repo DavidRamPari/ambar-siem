@@ -248,7 +248,7 @@ describe('sysmon_linux: an event rsyslog cut (S15-R01)', () => {
     const event = parse(sysmonLinuxParser, huge);
     expect(performance.now() - started).toBeLessThan(BOUND_MS);
     expect(event.fields).toMatchObject({ Image: '/usr/bin/bash', 'log.flags': 'truncated' });
-    expect(event.fields.CommandLine).toBe('a'.repeat(8_192));
+    expect(event.fields.CommandLine).toBe('a'.repeat(32_767));
     expect(event.message).toHaveLength(8_192);
   });
 
@@ -283,7 +283,7 @@ describe('journald: a Sysmon event that ends early (S15-R01)', () => {
     const event = parse(journaldParser, entry);
     expect(performance.now() - started).toBeLessThan(BOUND_MS);
     expect(event.fields).toMatchObject({ Image: '/usr/bin/curl', 'log.flags': 'truncated' });
-    expect(String(event.fields.CommandLine)).toHaveLength(8_192);
+    expect(String(event.fields.CommandLine)).toHaveLength(32_767);
   });
 
   it('reads the same entry when journald holds the message as bytes', () => {

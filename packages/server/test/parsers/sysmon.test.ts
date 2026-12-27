@@ -383,11 +383,16 @@ describe('sysmon parser: hostile and malformed input', () => {
     expect(event.fields.Image).toBeUndefined();
   });
 
-  it('cuts long values to 8,192 characters', () => {
-    const event = parse(flat({ ...PROCESS_DATA, CommandLine: `cmd.exe /c ${'A'.repeat(20_000)}` }));
-    expect(event.fields.CommandLine).toHaveLength(8192);
-    expect(event.fields['process.command_line']).toHaveLength(8192);
+  it('keeps a command as long as Windows takes one, and 8,192 characters of the line', () => {
+    const command = `cmd.exe /c ${'A'.repeat(32_756)}`;
+    const event = parse(flat({ ...PROCESS_DATA, CommandLine: command }));
+    expect(event.fields.CommandLine).toBe(command);
+    expect(event.fields['process.command_line']).toBe(command);
+    expect(event.fields).not.toHaveProperty(['log.flags']);
     expect(event.message).toHaveLength(8192);
+    // No Windows has it: a line of another shipper.
+    const longer = parse(flat({ ...PROCESS_DATA, CommandLine: `${command}B` }));
+    expect(longer.fields).toMatchObject({ CommandLine: command, 'log.flags': 'truncated' });
   });
 
   it('keeps out keys that are not Windows field names, so data cannot overwrite ECS keys', () => {

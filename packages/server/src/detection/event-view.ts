@@ -1,7 +1,7 @@
 /**
- * The view rules match against (ARCHITECTURE §3.1, §5.3, §5.6): `fields` by name, plus
- * `message` for keyword searches. Values are cut to 8,192 characters before matching and
- * their string and lower-cased forms are computed once per event and field.
+ * The view rules match against (ARCHITECTURE §3.1, §5.3, §5.6): `fields` by name, plus the line
+ * for keyword searches (`lineOf`). Values are cut to 32,767 characters before matching and their
+ * string and lower-cased forms are computed once per event and field.
  *
  * Field names are found without regard to ASCII case, so a rule's `CommandLine` matches an
  * event key `commandline`: shippers rename keys. A key with the rule's exact spelling
@@ -22,11 +22,12 @@ import {
   type LogSource,
   type SourceType,
 } from '@centinela/shared';
+import { MAX_FIELD_LENGTH } from '../parsers/common.js';
 import { mappingOf, type FieldMapping, type FieldReader, type Reading } from './mapping.js';
 import type { LiteralIndex } from './sigma/literal-index.js';
 
-/** Longest field value the matchers look at (ARCHITECTURE §5.6). */
-export const MAX_MATCH_LENGTH = MAX_MESSAGE_LENGTH;
+/** Longest field value the matchers look at: all that is stored of it (ARCHITECTURE §5.6). */
+export const MAX_MATCH_LENGTH = MAX_FIELD_LENGTH;
 
 export interface MatchableEvent {
   readonly message: string;
@@ -40,6 +41,21 @@ export interface MatchableEvent {
 export function valueText(value: string | number | boolean): string {
   const text = typeof value === 'string' ? value : String(value);
   return text.length > MAX_MATCH_LENGTH ? text.slice(0, MAX_MATCH_LENGTH) : text;
+}
+
+/**
+ * What an event says in no field that a rule names: its line. When only the beginning of the line
+ * is kept, also what the fields say, each thing once. In the log of a web server the address comes
+ * first and the user agent last, and whoever writes the first decides what is past the cut (S70).
+ */
+function lineOf({ message, fields }: MatchableEvent): string {
+  if (message.length < MAX_MESSAGE_LENGTH) return message;
+  // By name: PostgreSQL gives the fields back in an order of its own.
+  const said = Object.keys(fields)
+    .sort()
+    .map((name) => fields[name])
+    .filter((value) => typeof value === 'string');
+  return [message, ...new Set(said)].join('\n');
 }
 
 let slots = new Map<string, number>();
@@ -265,12 +281,9 @@ export class EventView {
     return found;
   }
 
+  /** Where a keyword is looked for (`lineOf`). */
   get message(): string {
-    if (this.messageCache === undefined) {
-      const { message } = this.event;
-      this.messageCache =
-        message.length > MAX_MATCH_LENGTH ? message.slice(0, MAX_MATCH_LENGTH) : message;
-    }
+    this.messageCache ??= lineOf(this.event);
     return this.messageCache;
   }
 

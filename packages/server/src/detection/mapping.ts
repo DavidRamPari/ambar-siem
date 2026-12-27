@@ -13,12 +13,8 @@
  * for has to be in one of them. No value says more than the log does: when it does not name
  * something, neither does this.
  */
-import {
-  MAX_MESSAGE_LENGTH,
-  type FieldValue,
-  type LogSource,
-  type SourceType,
-} from '@centinela/shared';
+import type { FieldValue, LogSource, SourceType } from '@centinela/shared';
+import { MAX_FIELD_LENGTH } from '../parsers/common.js';
 
 /** What one of the rules' fields is in an event. */
 export interface Reading {
@@ -72,7 +68,7 @@ const listed =
   (own) => {
     const text = textOf(own(name));
     if (text === undefined) return null;
-    const values = [...new Set(split(text.slice(0, MAX_MESSAGE_LENGTH)))]
+    const values = [...new Set(split(text.slice(0, MAX_FIELD_LENGTH)))]
       .filter((value) => value !== '')
       .slice(0, MAX_VALUES);
     return values.length === 0 ? null : { values, from: [name] };

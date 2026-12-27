@@ -4,10 +4,11 @@
  * `EventData`, and as JSON a quote takes two characters and a letter that is not of English six.
  * So a command with some five thousand of those made a line of more than 65,536 characters, which
  * was rejected: for the rules it did not run. The same with a script of PowerShell, which comes in
- * pieces of up to 20,000 characters whatever anybody wants.
+ * pieces of up to 20,000 characters whatever anybody wants. Once read, a field was looked at up to
+ * 8,192 characters, and what came after was as good as not there (S70).
  */
 import { join } from 'node:path';
-import type { NormalizedEvent } from '@centinela/shared';
+import { MAX_MESSAGE_LENGTH, type NormalizedEvent } from '@centinela/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createDetector, loadRuleSet } from '../../src/detection/index.js';
 import { MAX_FIELD_LENGTH, MAX_LINE_LENGTH } from '../../src/parsers/common.js';
@@ -140,6 +141,24 @@ describe('an event of Windows that somebody made long', () => {
     expect(rulesFor(line)).toEqual(expect.arrayContaining(plain));
   });
 
+  it.each([
+    ['20,000 letters', 'x'.repeat(20_000)],
+    ['20,000 spaces', ' '.repeat(20_000)],
+    ['20,000 quotes', '"'.repeat(20_000)],
+    ['20,000 that are not of English', 'é'.repeat(20_000)],
+    ['as many letters as Windows takes', 'x'.repeat(ROOM)],
+  ])('is read to its end, and the rules see what is behind %s', (_name, padding) => {
+    const command = `whoami.exe ${padding} /priv`;
+    const line = written(SYSMON, 1, process(command));
+    for (const parser of [windowsEventParser, sysmonParser]) {
+      const { fields } = read(parser, line);
+      expect(fields).toMatchObject({ CommandLine: command, 'process.command_line': command });
+      expect(fields).not.toHaveProperty(['log.flags']);
+    }
+    const plain = rulesFor(written(SYSMON, 1, process(COMMAND)));
+    expect(rulesFor(line)).toEqual(expect.arrayContaining(plain));
+  });
+
   it('is read when Windows itself writes it, in the Security log', () => {
     const line = written(SECURITY, 4688, {
       SubjectUserSid: 'S-1-5-21-1-2-3-1104',
@@ -155,19 +174,25 @@ describe('an event of Windows that somebody made long', () => {
     expect(rulesFor(line)).toContain('Security Privileges Enumeration Via Whoami.EXE');
   });
 
-  it('is read when it is a piece of a script, as PowerShell cuts it', () => {
-    // A script of somebody who writes with quotes and has comments in another alphabet.
-    const lines = 'Write-Host "Проверка"\r\n'.repeat(1_000).slice(0, 19_900);
-    const line = written(POWERSHELL, 4104, {
-      MessageNumber: 1,
-      MessageTotal: 1,
-      ScriptBlockText: `Invoke-Mimikatz -DumpCreds\r\n${lines}`,
-      ScriptBlockId: '5a2c9f10-e8fa-6718-9e41-58a7b2550000',
-      Path: '',
-    });
-    expect(line.length).toBeGreaterThan(MAX_LINE_LENGTH);
-    expect(rulesFor(line)).toContain('Malicious PowerShell Keywords');
-  });
+  it.each([
+    ['before', (lines: string) => `Invoke-Mimikatz -DumpCreds\r\n${lines}`],
+    ['after', (lines: string) => `${lines}Invoke-Mimikatz -DumpCreds`],
+  ])(
+    'is read when it is a piece of a script, as PowerShell cuts it: %s the rest',
+    (_at, script) => {
+      // A script of somebody who writes with quotes and has comments in another alphabet.
+      const lines = 'Write-Host "Проверка"\r\n'.repeat(1_000).slice(0, 19_900);
+      const line = written(POWERSHELL, 4104, {
+        MessageNumber: 1,
+        MessageTotal: 1,
+        ScriptBlockText: script(lines),
+        ScriptBlockId: '5a2c9f10-e8fa-6718-9e41-58a7b2550000',
+        Path: '',
+      });
+      expect(line.length).toBeGreaterThan(MAX_LINE_LENGTH);
+      expect(rulesFor(line)).toContain('Malicious PowerShell Keywords');
+    },
+  );
 
   it('is read up to a megabyte, and says that it was cut', () => {
     const data = { ...process(COMMAND), Hashes: 'x'.repeat(MAX_JSON_LINE_LENGTH) };
@@ -181,6 +206,6 @@ describe('an event of Windows that somebody made long', () => {
     });
     const event = read(windowsEventParser, line);
     expect(event.fields).toMatchObject({ CommandLine: COMMAND, 'log.flags': 'truncated' });
-    expect(event.message).toHaveLength(MAX_FIELD_LENGTH);
+    expect(event.message).toHaveLength(MAX_MESSAGE_LENGTH);
   });
 });
