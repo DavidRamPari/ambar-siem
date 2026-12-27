@@ -1,0 +1,141 @@
+{
+  "rule": {
+    "id": "4a7d6f0e-3c1b-4b8e-9d52-7e0f6c2a91b4",
+    "title": "SSH connection for a user that does not exist",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/linux/ssh_unknown_user.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.003"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un equipo de la propia red pidió entrar por SSH con un usuario que el servidor no tiene. Es un bloque base para contar cuántos nombres prueba una misma dirección y no genera alertas por sí solo.",
+      "what_it_detects": "Eventos de sshd con event.action = ssh_invalid_user cuya source.ip es de una red privada, de una VPN o del propio equipo. Es la línea «Invalid user … from …». Un servidor que solo acepta llaves no llega a pedir una contraseña, así que no escribe nada más de quien prueba nombres.",
+      "why_it_matters": "Una vez suele ser un nombre mal escrito. Muchos nombres distintos desde un equipo de dentro son alguien que busca a dónde pasar después de entrar en el primero (MITRE ATT&CK T1110.003). Desde Internet pasa todo el día y no dice nada, por eso esos no se cuentan aquí.",
+      "triage_steps": [
+        "Cuente cuántos user.name distintos pidió la misma source.ip en los 10 minutos anteriores y posteriores, y en cuántos host.name.",
+        "Mire si los nombres son una lista genérica (admin, test, oracle, ubuntu) o cuentas que existen en otros servidores de la organización. Lo segundo dice que alguien ya sabe algo de ella.",
+        "Busque un ssh_login con event.outcome = success desde la misma source.ip, en este host o en otro.",
+        "Identifique el equipo que tiene source.ip y quién lo usa.",
+        "Si es una tarea automática, busque en ese equipo qué programa se conecta y con qué cuenta."
+      ],
+      "false_positives": [
+        "Alguien que escribe mal su usuario, o que entra con el de su propia computadora porque no dijo otro.",
+        "Una tarea que todavía usa una cuenta que se borró.",
+        "Un escáner de vulnerabilidades o un inventario autorizado que prueba los nombres de siempre."
+      ],
+      "response_steps": [
+        "Si es un nombre mal escrito, no hay nada que hacer.",
+        "Si es una tarea con una cuenta que ya no existe, corríjala o quítela.",
+        "Si nadie de ese equipo lo reconoce, revíselo como un equipo comprometido: anote sus procesos y sus conexiones antes de aislarlo."
+      ],
+      "severity_rationale": "Nivel bajo: un nombre que no existe no abre nada. Lo que importa es cuántos son, y eso lo mira la correlación."
+    },
+    "en": {
+      "summary": "A machine of the network itself asked to sign in over SSH with a user that the server does not have. It is a building block to count how many names one address tries, and it does not alert on its own.",
+      "what_it_detects": "Events of sshd with event.action = ssh_invalid_user whose source.ip is of a private network, of a VPN or of the machine itself. It is the line \"Invalid user … from …\". A server that only takes keys never asks for a password, so it writes nothing else about whoever tries names.",
+      "why_it_matters": "Once is usually a name with a typo. Many different names from a machine inside are somebody who looks for where to go after getting into the first one (MITRE ATT&CK T1110.003). From the Internet it happens all day and says nothing, so those are not counted here.",
+      "triage_steps": [
+        "Count how many different user.name the same source.ip asked for in the 10 minutes before and after, and on how many host.name.",
+        "See whether the names are a generic list (admin, test, oracle, ubuntu) or accounts that exist on other servers of the organization. The second says that somebody already knows something about it.",
+        "Look for an ssh_login with event.outcome = success from the same source.ip, on this host or on another.",
+        "Find out which machine has source.ip and who uses it.",
+        "If it is an automatic task, look on that machine for the program that connects and the account it uses."
+      ],
+      "false_positives": [
+        "Somebody who mistypes their user, or who signs in with the one of their own computer because they named no other.",
+        "A task that still uses an account that was deleted.",
+        "An authorized vulnerability scanner or inventory that tries the usual names."
+      ],
+      "response_steps": [
+        "If it is a name with a typo, there is nothing to do.",
+        "If it is a task with an account that no longer exists, correct it or remove it.",
+        "If nobody on that machine recognizes it, look into it as a compromised one: write down its processes and its connections before you isolate it."
+      ],
+      "severity_rationale": "Low level: a name that does not exist opens nothing. What matters is how many there are, and the correlation looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A name that the server does not have, from a machine of the office",
+        "event": {
+          "@timestamp": "2026-12-26T20:43:29Z",
+          "event.action": "ssh_invalid_user",
+          "event.outcome": "failure",
+          "source.ip": "192.168.1.50",
+          "source.port": 36240,
+          "user.name": "oracle",
+          "host.name": "files-01",
+          "message": "Dec 26 20:43:29 files-01 sshd[2000]: Invalid user oracle from 192.168.1.50 port 36240"
+        }
+      },
+      {
+        "description": "The same from an address of a VPN",
+        "event": {
+          "@timestamp": "2026-12-26T20:44:02Z",
+          "event.action": "ssh_invalid_user",
+          "event.outcome": "failure",
+          "source.ip": "100.101.4.20",
+          "source.port": 50114,
+          "user.name": "backup",
+          "host.name": "files-01",
+          "message": "Dec 26 20:44:02 files-01 sshd[2004]: Invalid user backup from 100.101.4.20 port 50114"
+        }
+      },
+      {
+        "description": "The same over IPv6, inside of the network",
+        "event": {
+          "@timestamp": "2026-12-26T20:44:40Z",
+          "event.action": "ssh_invalid_user",
+          "event.outcome": "failure",
+          "source.ip": "fd12:3456:789a::50",
+          "source.port": 50120,
+          "user.name": "test",
+          "host.name": "files-01",
+          "message": "Dec 26 20:44:40 files-01 sshd[2007]: Invalid user test from fd12:3456:789a::50 port 50120"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The same from the Internet, which happens all day",
+        "event": {
+          "@timestamp": "2026-12-26T20:45:11Z",
+          "event.action": "ssh_invalid_user",
+          "event.outcome": "failure",
+          "source.ip": "203.0.113.45",
+          "source.port": 41022,
+          "user.name": "oracle",
+          "host.name": "files-01",
+          "message": "Dec 26 20:45:11 files-01 sshd[2010]: Invalid user oracle from 203.0.113.45 port 41022"
+        }
+      },
+      {
+        "description": "A user that exists and has no key here: the connection ends without a name that is unknown",
+        "event": {
+          "@timestamp": "2026-12-26T20:46:09Z",
+          "event.action": "ssh_preauth_close",
+          "event.outcome": "unknown",
+          "source.ip": "192.168.1.50",
+          "source.port": 36264,
+          "user.name": "root",
+          "host.name": "files-01",
+          "message": "Dec 26 20:46:09 files-01 sshd[2012]: Connection closed by authenticating user root 192.168.1.50 port 36264 [preauth]"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S62",
+    "model": "AI assistant",
+    "at": "2026-12-27T02:32:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

@@ -10,6 +10,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   // rules/centinela
   '5ab518e4-b4bf-44a2-9874-a8e86a590287': 'Inicio de sesión fallido por SSH',
   '5a38afe9-6011-4196-adb3-a12029a56d4b': 'Inicio de sesión correcto por SSH',
+  '4a7d6f0e-3c1b-4b8e-9d52-7e0f6c2a91b4': 'Conexión por SSH de un usuario que no existe',
   'd82f46bc-faa1-4ac6-812b-624423374741': 'Contraseña de sudo incorrecta',
   'b7b1255e-2d9d-4c62-ae0f-b373fd8a9212': 'Intento de usar sudo sin permiso',
   '00628cb9-34ac-4c3e-9bf0-decb6f84701f': 'Cuenta agregada a un grupo con privilegios',
@@ -42,8 +43,8 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   '5433ea22-e63b-4e9f-8543-10d546176f23': 'Cuenta nueva agregada a un grupo con privilegios',
   '6c1f0b6e-5f5a-4e61-9a0e-1f2b3c4d5e6f': 'Fuerza bruta por SSH desde una dirección',
   '1751f556-a4e2-493f-a475-ead6e0163909': 'Entrada por SSH después de una fuerza bruta',
-  '51acc743-fd6b-4807-b520-903760961efb':
-    'Pocas contraseñas probadas en muchas cuentas por SSH, desde una dirección',
+  '51acc743-fd6b-4807-b520-903760961efb': 'Muchos usuarios probados por SSH desde una dirección',
+  'c2e85b17-90d4-4f6a-8b3e-15d7a4c60f29': 'Entrada por SSH después de probar muchos usuarios',
   '63558a21-d346-4bf6-9f99-5ea7bc5fb1b8': 'Escaneo web desde una dirección',
   '7fcb564b-6713-4021-8c07-7ae4de506a95': 'Fuerza bruta en Windows desde una dirección',
   '797f4576-7a02-437a-aece-007457bcba8c': 'Entrada en Windows después de una fuerza bruta',
