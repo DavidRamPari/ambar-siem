@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
   fortigateCommands,
+  mikrotikCommands,
   ownServer,
   rsyslogConfiguration,
 } from '../src/features/hosts/device-commands';
@@ -155,6 +156,29 @@ describe('adding a device that sends syslog', () => {
       ),
     );
     expect(mockDevices()).toHaveLength(1);
+  });
+
+  it('gives a MikroTik the commands of its terminal (S66)', async () => {
+    const user = userEvent.setup();
+    const bodies = captureBodies();
+    renderApp({ path: '/hosts', language: 'en' });
+    const dialog = await openForm(user);
+    await user.click(within(dialog).getByRole('button', { name: 'MikroTik' }));
+    expect(
+      within(dialog).getByText(/who gets in to manage it and what they leave open/),
+    ).toBeVisible();
+    // Its messages say no time, so the one of its clock does not matter.
+    expect(within(dialog).queryByLabelText('Time zone of its clock')).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Name'), 'rb-lima');
+    await user.type(within(dialog).getByLabelText('Address that it sends from'), '10.20.0.1');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('MikroTik, from 10.20.0.1.')).toBeInTheDocument();
+    expect(bodies[0]?.body).toMatchObject({ name: 'rb-lima', kind: 'mikrotik' });
+    expect(within(dialog).getByText(/^In its terminal, which in WinBox is/)).toBeInTheDocument();
+    expect((await within(dialog).findByText(/^\/system logging action add/)).textContent).toBe(
+      mikrotikCommands({ server: 'localhost', port: 514 }, '10.20.0.1'),
+    );
+    expect(within(dialog).queryByText(/syslogd2/)).not.toBeInTheDocument();
   });
 
   it('gives a switch the address and the port, and a Linux the file for rsyslog too', async () => {
@@ -406,5 +430,18 @@ describe('what is written in a device', () => {
       '    set format default',
       'end',
     ]);
+  });
+
+  it('and a MikroTik, which only takes an address, looks for that name', () => {
+    expect(mikrotikCommands({ server: 'siem.lan', port: 1514 }, '10.20.0.1').split('\n')).toEqual([
+      '/system logging action add name=ambar target=remote remote=[:resolve "siem.lan"] remote-port=1514 src-address=10.20.0.1',
+      '/system logging add action=ambar topics=critical',
+      '/system logging add action=ambar topics=error',
+      '/system logging add action=ambar topics=warning',
+      '/system logging add action=ambar topics=info',
+    ]);
+    for (const server of ['10.20.0.9', 'fd00::9']) {
+      expect(mikrotikCommands({ server, port: 514 }, '10.20.0.1')).toContain(` remote=${server} `);
+    }
   });
 });

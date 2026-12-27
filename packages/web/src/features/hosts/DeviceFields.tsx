@@ -4,7 +4,7 @@ import { useId, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Segmented, SelectField, TextField } from '../../components/ui/Fields';
 import { timeZonesWith } from '../../lib/time-zone';
-import type { DeviceDraft } from './device-draft';
+import { asksForZone, type DeviceDraft } from './device-draft';
 
 export function DeviceFields({
   draft,
@@ -51,8 +51,7 @@ export function DeviceFields({
         autoComplete="off"
         aria-invalid={invalidAddress || undefined}
       />
-      {/* A FortiGate says in each message at what time it was, wherever it is. */}
-      {draft.kind === 'fortigate' ? null : (
+      {asksForZone(draft.kind) ? (
         <div className="flex flex-col gap-1.5">
           <SelectField
             label={t('hosts.device.timezone')}
@@ -65,7 +64,7 @@ export function DeviceFields({
             {t('hosts.device.timezoneHint')}
           </p>
         </div>
-      )}
+      ) : null}
     </>
   );
 }

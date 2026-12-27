@@ -194,7 +194,7 @@ export function addMockDevice(body: DeviceCreateBody, events = 0): Device {
     const now = new Date().toISOString();
     Object.assign(of, {
       status: 'ok',
-      sources: [kind === 'fortigate' ? 'fortigate' : 'syslog'],
+      sources: [kind === 'fortigate' || kind === 'mikrotik' ? kind : 'syslog'],
       firstSeenAt: now,
       lastSeenAt: now,
       lastEventAt: now,

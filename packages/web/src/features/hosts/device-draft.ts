@@ -29,6 +29,13 @@ export const draftOfDevice = ({ kind, address, timezone }: Device): DeviceDraft 
   timezone,
 });
 
+/**
+ * Whether the zone of its clock matters: a FortiGate says it in each message, and a MikroTik says no
+ * time at all, so the one of its messages is when they arrive.
+ */
+export const asksForZone = (kind: DeviceKind): boolean =>
+  kind !== 'fortigate' && kind !== 'mikrotik';
+
 export const isAddress = (text: string): boolean => deviceAddressSchema.safeParse(text).success;
 
 /** Why the server did not take it, in words; undefined for what is not about these fields. */
