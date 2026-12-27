@@ -111,11 +111,11 @@ En un firewall, un switch o un NAS no se puede instalar Fluent Bit, pero casi to
 sudo ./deploy/ambar syslog on
 ```
 
-Abre el puerto 514 de esta máquina, por TCP y por UDP. Si otro programa lo usa, `syslog on --port 1514`. Después, en **Hosts**, con **Agregar un host** y **Firewall u otro**, dices qué es, cómo llamarlo y desde qué dirección envía, y el panel te da lo que hay que escribir en él. En un FortiGate son ocho líneas de su consola.
+Abre el puerto 514 de esta máquina, por TCP y por UDP. Si otro programa lo usa, `syslog on --port 1514`. Después, en **Hosts**, con **Agregar un host** y **Firewall u otro**, dices qué es, cómo llamarlo y desde qué dirección envía, y el panel te da lo que hay que escribir en él. En un FortiGate son ocho líneas de su consola, y en un MikroTik cinco. De esos dos lee los mensajes y tiene reglas para ellos; lo de otros equipos se guarda y se puede buscar.
 
 - **Solo recibe de los equipos que agregaste.** Lo que llega desde otra dirección se descarta. El panel la muestra mientras esperas los primeros mensajes de uno, porque muchas veces es el mismo equipo, que envía desde otra de las suyas.
 - **Una dirección es un equipo.** Todo lo que llega desde ella queda con el nombre que le pusiste, diga lo que diga el mensaje. Una máquina que reenvía lo de otras necesita el recolector con [su propia configuración](../packages/collector/collector.example.yml) (en inglés).
-- **No va cifrado.** Quien pueda escuchar la red entre el equipo y esta máquina lee lo que envía. Por UDP, además, cualquiera de esa red puede enviar un mensaje con la dirección de otro. Usa TCP cuando el equipo lo tenga y, si puedes, una red en la que solo entren quienes administran. Con TLS también se puede, con el recolector configurado a mano ([SECURITY.md](SECURITY.md#syslog-collector), en inglés).
+- **No va cifrado.** Quien pueda escuchar la red entre el equipo y esta máquina lee lo que envía. Por UDP, además, cualquiera de esa red puede enviar un mensaje con la dirección de otro. Usa TCP cuando el equipo lo tenga (un MikroTik envía por UDP) y, si puedes, una red en la que solo entren quienes administran. Con TLS también se puede, con el recolector configurado a mano ([SECURITY.md](SECURITY.md#syslog-collector), en inglés).
 - **Si el servidor se detiene,** el recolector guarda en su disco lo que sigue llegando, hasta 1 GB, y lo entrega cuando vuelve. Si es él quien se detiene, la página **Estado** lo dice, y a los ocho minutos sale una alerta.
 - **Con su dirección IPv4.** Docker esconde desde qué dirección IPv6 llega un mensaje. Si corre sin `root`, puede esconder también las IPv4, y [su documentación](https://docs.docker.com/engine/security/rootless/troubleshoot/) dice cómo cambiarlo (en inglés).
 

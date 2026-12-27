@@ -393,7 +393,7 @@ What the collector is told: from whom to take messages, and what they are.
 | `items` | list of object |  |
 | `items[].name` | text | As its messages call it, and as the page of the hosts does. |
 | `items[].address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
-| `items[].kind` | `fortigate`, `linux` or `other` |  |
+| `items[].kind` | `fortigate`, `mikrotik`, `linux` or `other` |  |
 | `items[].timezone` | text | For the messages that do not say in which time zone their time is. |
 
 ### CollectorReportBody
@@ -778,7 +778,7 @@ It is one of these:
 | --- | --- | --- |
 | `name` | text | As its messages call it, and as the page of the hosts does. |
 | `address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
-| `kind` | `fortigate`, `linux` or `other` |  |
+| `kind` | `fortigate`, `mikrotik`, `linux` or `other` |  |
 | `timezone` | text | For the messages that do not say in which time zone their time is. |
 | `createdAt` | time |  |
 | `createdBy` | text |  |
@@ -789,7 +789,7 @@ It is one of these:
 | --- | --- | --- |
 | `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
 | `address` | text |  |
-| `kind` | `fortigate`, `linux` or `other` |  |
+| `kind` | `fortigate`, `mikrotik`, `linux` or `other` |  |
 | `timezone` | text (64 characters at most) |  |
 
 ### DeviceList
@@ -809,7 +809,7 @@ It is one of these:
 | Field | What it is | |
 | --- | --- | --- |
 | `address` (optional) | text |  |
-| `kind` (optional) | `fortigate`, `linux` or `other` |  |
+| `kind` (optional) | `fortigate`, `mikrotik`, `linux` or `other` |  |
 | `timezone` (optional) | text (64 characters at most) |  |
 
 ### EmailCredentials
@@ -846,7 +846,7 @@ It is one of these:
 | --- | --- | --- |
 | `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
 | `system` | `linux` or `windows` |  |
-| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` (4 at most) |  |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` (4 at most) |  |
 | `channels` (optional) | list of `security`, `system`, `powershell`, `defender` or `sysmon` (5 at most) | For Windows: the channels to read. |
 | `serverUrl` | text (2,048 characters at most) | Where Fluent Bit sends: Ámbar's address as the host reaches it. |
 | `again` (optional) | `true` | The keys that were made for this host before and that it never used are not valid any more. |
@@ -879,7 +879,7 @@ It is one of these:
 | Field | What it is | |
 | --- | --- | --- |
 | `name` | text |  |
-| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` | Source types it sends, from its delivery streams. |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | Source types it sends, from its delivery streams. |
 | `firstSeenAt` | time or `null` |  |
 | `lastSeenAt` | time or `null` | When Ámbar last received something from it. |
 | `lastEventAt` | time or `null` | The newest event time it sent. |
@@ -901,7 +901,7 @@ A stored ingest token. The secret itself is shown once, when the token is create
 | `id` | UUID |  |
 | `label` | text (100 characters at most) |  |
 | `prefix` | text | First characters of the secret, so an operator can tell tokens apart. |
-| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` | Source types the token may send; empty: every source. |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | Source types the token may send; empty: every source. |
 | `hosts` | list of text | Host names, or prefixes ending in `*`, the token may send for; empty: every host. |
 | `createdAt` | time |  |
 | `lastUsedAt` | time or `null` |  |

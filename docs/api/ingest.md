@@ -10,7 +10,7 @@ For a program, with its token.
 
 | In the query | What it is | |
 | --- | --- | --- |
-| `source` | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the lines. |
+| `source` | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the lines. |
 | `host` | text (255 characters at most) | Default host for lines that do not carry one (web access logs). `"unknown"` when it is not said. |
 | `tz` | text (64 characters at most) | IANA zone for timestamps without an offset (RFC 3164 syslog). `"UTC"` when it is not said. |
 | `ack` | `evaluated` or `stored` | When the answer is sent: `evaluated` waits until the request's events went through detection, so the alert counts are final; `stored` answers once the events are stored and leaves detection to the reorder buffer (for shippers). `"evaluated"` when it is not said. |
@@ -27,7 +27,7 @@ For analysts.
 
 | In the query | What it is | |
 | --- | --- | --- |
-| `source` | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the lines. |
+| `source` | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the lines. |
 | `host` | text (255 characters at most) | Default host for lines that do not carry one (web access logs). `"unknown"` when it is not said. |
 | `tz` | text (64 characters at most) | IANA zone for timestamps without an offset (RFC 3164 syslog). `"UTC"` when it is not said. |
 

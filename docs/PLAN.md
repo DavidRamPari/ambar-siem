@@ -73,6 +73,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S63 | The accounts of the whole organization | S13, S17, S62 | done (PR #107) |
 | S64 | Who comes in by the firewall | S16, S24, S27 | done (PR #108) |
 | S65 | The firewall, connected from the dashboard | S14, S16, S43, S64 | done (PR #109) |
+| S66 | Whoever takes a MikroTik | S16, S64, S65 | done (PR #110) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1817,3 +1818,32 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S65.** TLS in this collector, rules for any other firewall, and trying it with a real FortiGate.
+
+## S66 — Whoever takes a MikroTik
+
+**Depends on.** S16 and S65, whose collector brings it, and S64, whose correlations it extends ([decisions/S66.md](decisions/S66.md)).
+
+**Owns.** `packages/server/src/parsers/mikrotik/`, `rules/centinela/mikrotik/` and `rules/correlation/mikrotik_*.yml` with their guides in `content/centinela/`, migration 038, and `docs/decisions/S66.md`.
+
+**Goal.** Somebody who tries passwords on a MikroTik is seen, and so is whoever gets in without one, and what they leave to come back.
+
+**Build.**
+
+1. The log of RouterOS, as it comes and as BSD syslog: who signs in, who opens the VPN, what is changed and by whom, and what its firewall writes down.
+2. A message without a priority, from an address that is one device.
+3. The brute force and the entry after it, and the administrator who comes from the Internet.
+4. The attack of September 2026 against its SSH, the try and what it gets.
+5. The account, the task, the proxy or VPN, the DNS and the change of the logging that somebody leaves in it, and what RouterOS finds in itself.
+6. A MikroTik among the devices that are added from the dashboard, with the commands of its terminal.
+
+**Acceptance.**
+
+- What the attacks of 2018 and 2026 left, as it was published, raises three and four alerts.
+- The day of whoever manages the router, connecting it to Ámbar as the panel says, and three hundred customers of a provider who mistype raise none.
+- An address that somebody writes in a name is not taken for theirs.
+- One that is added in the dashboard is seen as it comes, with no other setting.
+- The fifteen rules have their guide in both languages, read next to them.
+- The numbers of the documents are the ones of the rules that load.
+- No gate drops.
+
+**Not in S66.** Its CEF, a copy of the traffic that is sent elsewhere, and trying it with a real one.
