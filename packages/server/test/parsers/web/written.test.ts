@@ -1,7 +1,9 @@
 /**
  * What real servers wrote for the same requests, some of them as whoever attacks would send them:
  * nginx 1.24 with the two formats of Nginx Proxy Manager, Apache 2.4.58 with the ones of Debian
- * and of Red Hat, and Caddy 2.10.2 (S68). `written/` has their lines as they are.
+ * and of Red Hat, Caddy 2.10.2, and Traefik 3.8.3 with what the panel says to write in its
+ * configuration (S68). `written/` has their lines as they are, but for the ones of more than 3,000
+ * characters.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -222,6 +224,75 @@ describe('Caddy', () => {
   });
 });
 
+describe('Traefik', () => {
+  it('says as JSON who asked, for which site, what for and how long it took', () => {
+    const events = read('traefik_access', written('traefik'));
+    expect(events).toHaveLength(30);
+    expect(only(events, 'cs-uri-query', SQL)).toMatchObject({
+      ts: '2026-12-27T15:57:46.238Z',
+      source: 'traefik_access',
+      srcIp: '127.0.0.1',
+      action: 'http_request',
+      outcome: 'success',
+      logsources: [{ category: 'webserver' }, { service: 'traefik' }],
+      fields: {
+        'process.name': 'traefik',
+        'cs-host': 'tienda.example',
+        'url.domain': 'tienda.example',
+        'cs-method': 'GET',
+        'cs-uri-stem': '/',
+        'cs-version': 'HTTP/1.1',
+        'sc-status': 200,
+        'sc-bytes': 5,
+        'cs-user-agent': 'sqlmap/1.8#stable (https://sqlmap.org)',
+        'traefik.router': 'tienda@file',
+      },
+    });
+    expect(only(events, 'cs-uri-stem', '/roto/x')).toMatchObject({
+      outcome: 'failure',
+      fields: { 'sc-status': 502 },
+    });
+    expect(methods(events)).toEqual(new Set(['GET', 'HEAD', 'POST', 'PROPFIND']));
+    // It writes where a request went, and not what was asked for to get out of the site.
+    expect(events.filter((event) => event.fields['cs-uri-stem'] === '/etc/passwd')).toHaveLength(2);
+  });
+
+  it.each([
+    ['traefik', '"'],
+    // The text has them as it escapes them.
+    ['traefik-text', '\\"'],
+  ])('reads what a client wrote as they wrote it: %s', (file, quote) => {
+    const events = read('traefik_access', written(file));
+    only(events, 'cs-uri-query', 'q="><script>alert(1)</script>');
+    only(events, 'cs-user-agent', `uno ${quote}dos${quote} tres`);
+    only(events, 'cs-user-agent', 'termina en barra\\');
+    only(events, 'cs-user-agent', 'bytes \uFFFD\uFFFD ñ');
+    expect(only(events, 'cs-user-agent', `barra y comillas \\${quote}`).fields['cs-referer']).toBe(
+      `https://a.example/${quote}x${quote} ${quote}y\\`,
+    );
+  });
+
+  it.each(['traefik', 'traefik-text'])('says who it was, let in or not: %s', (file) => {
+    const events = read('traefik_access', written(file));
+    const private_ = events.filter((event) => event.fields['cs-uri-stem'] === '/privado/x');
+    expect(private_.map((event) => [event.fields['sc-status'], event.user])).toEqual([
+      [401, 'ana'],
+      [200, 'ana'],
+      [401, 'otra'],
+    ]);
+  });
+
+  it.each(['traefik', 'traefik-text'])(
+    'says who asked when it trusts whoever brought it: %s',
+    (file) => {
+      // It got `9.9.9.9, 203.0.113.9`: the first one is what somebody said.
+      const events = read('traefik_access', written(file));
+      expect(events.filter((event) => event.srcIp === '203.0.113.9')).toHaveLength(1);
+      expect(events.filter((event) => event.srcIp === '127.0.0.1')).toHaveLength(events.length - 1);
+    },
+  );
+});
+
 describe('the rules', () => {
   const PATHS = ['web_sql_injection_in_access_logs.yml', 'web_susp_useragents.yml'];
   const rules = ruleSetFrom(
@@ -233,27 +304,12 @@ describe('the rules', () => {
     ),
   );
 
-  // The two formats of Traefik are as its code writes them (`traefik.test.ts`).
-  const AGENT = 'sqlmap/1.8#stable (https://sqlmap.org)';
-  const traefik = [
-    `127.0.0.1 - - [27/Dec/2026:09:44:27 +0000] "GET /?${SQL} HTTP/1.1" 200 142 "-" "${AGENT}" 1 "tienda@docker" "http://172.18.0.3:80" 0ms`,
-    JSON.stringify({
-      ClientAddr: '127.0.0.1:47494',
-      ClientHost: '127.0.0.1',
-      DownstreamStatus: 200,
-      RequestMethod: 'GET',
-      RequestPath: `/?${SQL}`,
-      StartUTC: '2026-12-27T09:44:27Z',
-      'request_User-Agent': AGENT,
-    }),
-  ];
-
   it.each<[WebLogSource, string, string[]]>([
     ['nginx_access', 'Nginx Proxy Manager', written('npm-proxy')],
     ['apache_access', 'Apache, with the site first', written('apache-vhosts')],
     ['caddy_access', 'Caddy', written('caddy')],
-    ['traefik_access', 'Traefik, as text', traefik.slice(0, 1)],
-    ['traefik_access', 'Traefik, as JSON', traefik.slice(1)],
+    ['traefik_access', 'Traefik, as text', written('traefik-text')],
+    ['traefik_access', 'Traefik, as JSON', written('traefik')],
   ])('find the same attack in %s: %s', (source, _name, lines) => {
     const engine = createEngine(rules);
     const found = read(source, lines).flatMap((event) =>

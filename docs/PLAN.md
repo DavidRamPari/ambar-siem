@@ -1899,7 +1899,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 **Acceptance.**
 
-- What nginx, Apache and Caddy wrote for the same thirty requests, some of them hostile, is read whole.
+- What nginx, Apache, Caddy and Traefik wrote for the same thirty requests, some of them hostile, is read whole.
 - The same attack raises the same alerts through any of them.
 - A request with a header of 600,000 quotes is there, with its address and who asked.
 - No quote, backslash or bracket that a client writes moves the parts of a line, in any format.
@@ -1908,4 +1908,4 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - Every text in English and Spanish; the panel works with a keyboard, with a screen reader and on a phone.
 - No gate drops.
 
-**Not in S68.** IIS, HAProxy and the logs that a container writes to its console, and trying it with a real Traefik.
+**Not in S68.** IIS, HAProxy and the logs that a container writes to its console.

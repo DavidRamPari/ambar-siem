@@ -1,0 +1,30 @@
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 1 "tienda@file" "http://127.0.0.1:18999" 0ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "https://buscador.example/?q=blog" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 2 "tienda@file" "http://127.0.0.1:18999" 41ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 404 19 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 3 "-" "-" 0ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 4 "tienda@file" "http://127.0.0.1:18999" 42ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET /app/lista?pagina=2 HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 5 "tienda@file" "http://127.0.0.1:18999" 42ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET /roto/x HTTP/1.1" 502 11 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 6 "roto@file" "http://127.0.0.1:18998" 0ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET /no-existe HTTP/1.1" 404 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 7 "tienda@file" "http://127.0.0.1:18999" 44ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET /?q=1%27%20UNION%20ALL%20SELECT%20null-- HTTP/1.1" 200 5 "-" "sqlmap/1.8#stable (https://sqlmap.org)" 8 "tienda@file" "http://127.0.0.1:18999" 42ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET /?q="><script>alert(1)</script> HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 9 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "uno \"dos\" tres" 10 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "termina en barra\" 11 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "https://a.example/\"x\" \"y\" "barra y comillas \\"" 12 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "bytes �� ñ" 13 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "-" 14 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET /etc/passwd HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 15 "tienda@file" "http://127.0.0.1:18999" 42ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET /etc/passwd HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 16 "tienda@file" "http://127.0.0.1:18999" 44ms
+127.0.0.1 - ana [27/Dec/2026:15:57:57 +0000] "GET /privado/x HTTP/1.1" 401 17 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 17 "privado@file" "-" 0ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 18 "tienda@file" "http://127.0.0.1:18999" 46ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 19 "tienda@file" "http://127.0.0.1:18999" 42ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "HEAD / HTTP/1.1" 200 0 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 20 "tienda@file" "http://127.0.0.1:18999" 0ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "POST / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 21 "tienda@file" "http://127.0.0.1:18999" 42ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "PROPFIND / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 22 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:57:57 +0000] "GET / HTTP/1.0" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 23 "tienda@file" "http://127.0.0.1:18999" 43ms
+127.0.0.1 - - [27/Dec/2026:15:58:07 +0000] "GET /x?y=1 HTTP/1.1" 404 19 "-" "-" 24 "-" "-" 0ms
+127.0.0.1 - - [27/Dec/2026:15:58:07 +0000] "GET / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 25 "tienda@file" "http://127.0.0.1:18999" 0ms
+127.0.0.1 - ana [27/Dec/2026:15:58:07 +0000] "GET /privado/x HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 26 "privado@file" "http://127.0.0.1:18999" 42ms
+127.0.0.1 - otra [27/Dec/2026:15:58:07 +0000] "GET /privado/x HTTP/1.1" 401 17 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 27 "privado@file" "-" 0ms
+9.9.9.9, 203.0.113.9 - - [27/Dec/2026:15:58:07 +0000] "GET / HTTP/1.1" 200 5 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 28 "tienda@file" "http://127.0.0.1:18999" 41ms
+127.0.0.1 - - [27/Dec/2026:15:58:08 +0000] "GET /larga?q=%27%20OR%201=1 HTTP/1.1" 431 355 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 29 "tienda@file" "http://127.0.0.1:18999" 0ms
+127.0.0.1 - - [27/Dec/2026:15:58:08 +0000] "GET /larga2?q=%27%20OR%201=1 HTTP/1.1" 431 355 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" 30 "tienda@file" "http://127.0.0.1:18999" 1ms
