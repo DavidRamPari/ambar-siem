@@ -71,7 +71,7 @@ export function GuideStepsDrawer({ caseId, onClose }: { caseId: string; onClose:
           ))}
           {addTasks.isError ? <FormError>{caseProblem(t, addTasks.error)}</FormError> : null}
           <DrawerFooter>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-2">
               <Button onClick={onClose}>{t('cases.cancel')}</Button>
               <Button
                 type="submit"

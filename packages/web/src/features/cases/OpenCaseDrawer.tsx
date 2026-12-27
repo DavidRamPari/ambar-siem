@@ -145,7 +145,7 @@ export function OpenCaseForm({ alerts, onClose }: OpenCaseProps) {
         <FormError>{caseProblem(t, open.error)}</FormError>
       ) : null}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onClose}>{t('cases.cancel')}</Button>
           <Button type="submit" variant="primary" icon={FolderPlus} loading={flight.busy}>
             {total === 0 ? t('cases.open.submit') : t('cases.open.submitWith', { count: total })}

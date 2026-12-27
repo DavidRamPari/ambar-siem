@@ -75,7 +75,7 @@ export function NewActionDrawer({
         <Fields draft={draft} invalid={invalid} onChange={setDraft} known={false} autoFocus />
         <Problem invalid={invalid} error={add.error} />
         <DrawerFooter>
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
             <Button onClick={onClose}>{t('cases.cancel')}</Button>
             <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
               {t('actions.new.add')}

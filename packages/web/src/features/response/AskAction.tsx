@@ -157,7 +157,7 @@ function AskActionDrawer({
           <FormError>{caseProblem(t, ask.error)}</FormError>
         ) : null}
         <DrawerFooter>
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
             <Button onClick={onClose}>{t('cases.cancel')}</Button>
             <Button type="submit" variant="primary" icon={Zap} loading={flight.busy}>
               {t('cases.runs.new.submit')}

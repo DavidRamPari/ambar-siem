@@ -86,7 +86,7 @@ export function BringAlertsDrawer({ id, onClose }: { id: string; onClose: () => 
         )}
         {add.isError ? <FormError>{caseProblem(t, add.error)}</FormError> : null}
         <DrawerFooter>
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
             <Button onClick={onClose}>{t('cases.cancel')}</Button>
             <Button
               variant="primary"

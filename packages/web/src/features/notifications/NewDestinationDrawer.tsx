@@ -140,7 +140,7 @@ function NewDestination({
         <ErrorState error={add.error} />
       ) : null}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onBack}>{t('notifications.new.back')}</Button>
           <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
             {t('notifications.new.add')}

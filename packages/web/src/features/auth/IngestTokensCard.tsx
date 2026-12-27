@@ -199,7 +199,7 @@ function CreateTokenForm({
       )}
       {create.isError ? <ErrorState error={create.error} /> : null}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onCancel}>{t('auth.tokens.cancel')}</Button>
           <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
             {flight.busy ? t('auth.tokens.creating') : t('auth.tokens.create')}

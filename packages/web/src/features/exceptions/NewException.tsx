@@ -295,7 +295,7 @@ function ExceptionForm({
       ) : null}
       {create.error ? <ErrorState error={create.error} /> : null}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onClose}>{t('exceptions.new.cancel')}</Button>
           <Button type="submit" variant="primary" loading={flight.busy}>
             {t('exceptions.new.submit')}

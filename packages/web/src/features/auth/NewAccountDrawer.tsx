@@ -77,7 +77,7 @@ export function NewAccountDrawer({ onClose }: { onClose: () => void }) {
             <RequestProblem error={create.error} />
           ) : null}
           <DrawerFooter>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-2">
               <Button onClick={onClose}>{t('auth.accounts.new.cancel')}</Button>
               <Button type="submit" variant="primary" icon={UserPlus} loading={flight.busy}>
                 {t('auth.accounts.new.submit')}
