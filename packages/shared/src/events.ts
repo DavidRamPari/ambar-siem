@@ -13,6 +13,8 @@ export const SOURCE_TYPES = [
   'linux_auth',
   'nginx_access',
   'apache_access',
+  'caddy_access',
+  'traefik_access',
   'sysmon',
   'windows_event',
   'syslog',
@@ -24,6 +26,15 @@ export const SOURCE_TYPES = [
 ] as const;
 export const sourceTypeSchema = z.enum(SOURCE_TYPES);
 export type SourceType = z.infer<typeof sourceTypeSchema>;
+
+/** The logs of the requests of a web server, or of what stands in front of one (S68). */
+export const WEB_LOG_SOURCES = [
+  'nginx_access',
+  'apache_access',
+  'caddy_access',
+  'traefik_access',
+] as const satisfies readonly SourceType[];
+export type WebLogSource = (typeof WEB_LOG_SOURCES)[number];
 
 /** ECS `event.category` values; `configuration` to `library` came with Windows (S13). */
 export const EVENT_CATEGORIES = [

@@ -5,7 +5,13 @@
  */
 import { z } from 'zod';
 import { ingestTokenSchema } from './auth.js';
-import { sourceTypeSchema, utcTimestampSchema, type SourceType } from './events.js';
+import {
+  sourceTypeSchema,
+  utcTimestampSchema,
+  WEB_LOG_SOURCES,
+  type SourceType,
+  type WebLogSource,
+} from './events.js';
 
 /** The ingest endpoint's rule for `host` (`ingestQuerySchema`). */
 export const hostNameSchema = z
@@ -34,6 +40,11 @@ export const hostSummarySchema = z.object({
   name: z.string().min(1),
   /** Source types it sends, from its delivery streams. */
   sources: z.array(sourceTypeSchema),
+  /**
+   * The ones that were chosen when it was added and of which nothing has ever come: a log that is
+   * in another place, or that nobody writes. The others may come, and hide it (S68).
+   */
+  awaited: z.array(sourceTypeSchema),
   firstSeenAt: utcTimestampSchema.nullable(),
   /** When Centinela last received something from it. */
   lastSeenAt: utcTimestampSchema.nullable(),
@@ -146,9 +157,47 @@ export type ShipperSystem = z.infer<typeof shipperSystemSchema>;
 
 /** What Fluent Bit reads on each system (ARCHITECTURE §2.5). */
 export const SHIPPER_SOURCES: Readonly<Record<ShipperSystem, readonly SourceType[]>> = {
-  linux: ['linux_auth', 'journald', 'nginx_access', 'apache_access'],
+  linux: ['linux_auth', 'journald', ...WEB_LOG_SOURCES],
   windows: ['windows_event'],
 };
+
+/**
+ * Where each web log is when nobody says another place (S68): on Debian and Ubuntu first, then on
+ * Red Hat and its family. A server with several sites has a log of each, and Apache one more for
+ * HTTPS, so it is every file that says `access` in its name. One that was rotated has another
+ * ending (`access.log.1`), and is not among them.
+ */
+export const WEB_LOG_PATHS: Readonly<Record<WebLogSource, readonly string[]>> = {
+  nginx_access: ['/var/log/nginx/*access*.log'],
+  apache_access: [
+    '/var/log/apache2/*access*.log',
+    '/var/log/httpd/*access*.log',
+    '/var/log/httpd/*access_log',
+  ],
+  caddy_access: ['/var/log/caddy/*access*.log'],
+  traefik_access: ['/var/log/traefik/*access*.log'],
+};
+
+/** How many paths a log can have, and how long each can be. */
+export const MAX_LOG_PATHS = 16;
+export const MAX_LOG_PATH_LENGTH = 512;
+
+/**
+ * The whole path of a log, where `*` and `?` stand for part of a name, as Fluent Bit reads it: a
+ * comma would begin another one, and `${` a variable of its configuration.
+ */
+const LOG_PATH = /^(?:\/[\p{L}\p{N}._@+~=:*?-]+)+$/u;
+export const logPathSchema = z
+  .string()
+  .trim()
+  .max(MAX_LOG_PATH_LENGTH)
+  .regex(LOG_PATH, 'a path begins with "/" and may contain letters, digits and ._@+~=:*?-')
+  .refine((path) => !/\/\.{1,2}(?:\/|$)/.test(path), 'write the path without "." or ".."');
+
+/** The paths in what somebody wrote, with commas, spaces or lines between them. */
+export const splitPaths = (text: string): string[] => [
+  ...new Set(text.split(/[\s,]+/u).filter((path) => path !== '')),
+];
 
 /**
  * Sources of one host that carry the same events. The systemd journal holds what
@@ -196,6 +245,10 @@ export const hostCreateBodySchema = z
     sources: z.array(sourceTypeSchema).min(1).max(SHIPPER_SOURCES.linux.length),
     /** For Windows: the channels to read. */
     channels: z.array(windowsChannelSchema).max(WINDOWS_CHANNELS.length).optional(),
+    /** For Linux: where each web log is, when it is not in `WEB_LOG_PATHS` (S68). */
+    paths: z
+      .partialRecord(z.enum(WEB_LOG_SOURCES), z.array(logPathSchema).min(1).max(MAX_LOG_PATHS))
+      .optional(),
     /** Where Fluent Bit sends: Centinela's address as the host reaches it. */
     serverUrl: z.string().min(1).max(2048),
     /** The keys that were made for this host before and that it never used are not valid any more. */
@@ -225,6 +278,20 @@ export const hostCreateBodySchema = z
     }
     if (body.system === 'linux' && body.channels !== undefined) {
       ctx.addIssue({ code: 'custom', path: ['channels'], message: 'channels are for Windows' });
+    }
+    const paths = Object.entries(body.paths ?? {});
+    for (const [source] of paths) {
+      if (!(body.sources as string[]).includes(source)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['paths', source],
+          message: `${source} is not among the sources`,
+        });
+      }
+    }
+    const all = paths.flatMap(([, list]) => list ?? []);
+    if (new Set(all).size !== all.length) {
+      ctx.addIssue({ code: 'custom', path: ['paths'], message: 'a path is listed twice' });
     }
   });
 export type HostCreateBody = z.infer<typeof hostCreateBodySchema>;
