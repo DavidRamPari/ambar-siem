@@ -40,7 +40,7 @@ const devicesSchema = z.object({
         name: z.string().min(1).max(255),
         address: z.string().refine((text) => isIP(text) !== 0, { message: 'not an address' }),
         // One that this version does not know is read as plain syslog.
-        kind: z.enum(['fortigate', 'linux', 'other']).catch('other'),
+        kind: z.enum(['fortigate', 'mikrotik', 'linux', 'other']).catch('other'),
         timezone: z.string().min(1).max(64),
       }),
     )
@@ -197,7 +197,7 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
         senders: items.map(({ name, address, kind, timezone }) => ({
           name: queueOf(name),
           match: address,
-          source: kind === 'fortigate' ? 'fortigate' : 'syslog',
+          source: kind === 'fortigate' || kind === 'mikrotik' ? kind : 'syslog',
           ...(kind === 'linux' ? { product: 'linux' } : {}),
           host: name,
           single_host: true,

@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { parseNetwork, type Network } from './networks.js';
 
 /** Sources the collector forwards to: the generic parser and the device parser (S16). */
-export const COLLECTOR_SOURCES = ['syslog', 'fortigate'] as const;
+export const COLLECTOR_SOURCES = ['syslog', 'fortigate', 'mikrotik'] as const;
 export type CollectorSource = (typeof COLLECTOR_SOURCES)[number];
 
 export const PROTOCOLS = ['tls', 'tcp', 'udp'] as const;
@@ -133,7 +133,8 @@ const senderSchema = z
     /**
      * This sender is `host` and no other, whatever name its messages give (S65): what a switch
      * that writes its address, or nothing, for a name needs. The name that a message gives stays
-     * in the event's fields.
+     * in the event's fields. All that arrives from it is its log, so a message is taken without
+     * the priority that syslog begins with, which a MikroTik does not write (S66).
      */
     single_host: z.boolean().default(false),
     /**
@@ -163,8 +164,8 @@ const senderSchema = z
   })
   .strict()
   .superRefine((sender, ctx) => {
-    if (sender.source === 'fortigate' && sender.product !== undefined) {
-      ctx.addIssue({ code: 'custom', message: 'a fortigate sender takes no product' });
+    if (sender.source !== 'syslog' && sender.product !== undefined) {
+      ctx.addIssue({ code: 'custom', message: `a ${sender.source} sender takes no product` });
     }
     if (sender.single_host && sender.hosts !== undefined) {
       ctx.addIssue({ code: 'custom', message: 'a sender that is a single_host takes no hosts' });

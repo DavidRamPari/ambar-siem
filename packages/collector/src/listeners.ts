@@ -49,7 +49,7 @@ export interface Counters {
    * database refuses them. The log line of each delivery gives the reasons.
    */
   rejectedByServer: number;
-  /** Not syslog: no priority, binary noise. */
+  /** Not syslog: binary noise, or no priority from a sender that is not one host. */
   invalid: number;
   /** Cut to `max_message_bytes`; still forwarded. */
   truncated: number;
@@ -142,7 +142,7 @@ function deliver(
   const { counters, limits } = deps;
   counters.received += 1;
   if (truncated) counters.truncated += 1;
-  const text = readMessage(bytes);
+  const text = readMessage(bytes, sender.single_host);
   if (text === undefined) {
     counters.invalid += 1;
     return;
