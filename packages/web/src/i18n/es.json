@@ -3423,6 +3423,12 @@
       "origin": "Viene de",
       "enabled": "Comparar los eventos con esta lista"
     },
+    "most": {
+      "title": "Lo que más encuentra",
+      "period": "En los últimos 30 días.",
+      "more_one": "Y {{value}} entrada más.",
+      "more_other": "Y {{value}} entradas más."
+    },
     "bring": {
       "title": "Trae lo que tiene",
       "again": "Trae un archivo más nuevo",

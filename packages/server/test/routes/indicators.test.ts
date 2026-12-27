@@ -6,6 +6,7 @@ import {
   auditPageSchema,
   entityDetailSchema,
   eventsPageSchema,
+  eventValuesSchema,
   indicatorFileResultSchema,
   indicatorListSchema,
   indicatorListsSchema,
@@ -318,6 +319,36 @@ level: medium
       { value: '203.0.113.9', list: { name: 'Another' } },
       { value: '203.0.113.0/24', list: { name: 'Bots' }, note: 'Bots of a network' },
     ]);
+  });
+
+  it('is counted by which of its entries finds the most, also among other lists (S61)', async () => {
+    await bring(await make(), '203.0.113.0/24\n198.51.100.7');
+    await bring(await make({ name: 'Bots 2' }), '198.51.100.7\n192.0.2.9');
+    await ingest(
+      ...[1, 2, 3].map((n) => failed(`203.0.113.${n}`, 9 - n)),
+      failed('198.51.100.7', 4),
+      failed('192.0.2.9', 3),
+      failed('81.2.69.1', 2),
+    );
+    // As the page of the list asks (`eventsOfList` in the dashboard): its name is the whole of
+    // what the event says, or one of some with commas between them.
+    const most = async (name: string) => {
+      const ways = [`"${name}"`, `"${name}, "*`, `*", ${name}"`, `*", ${name}, "*`];
+      const { body } = await request(app)
+        .get('/api/events/values')
+        .query({ q: `threat.feed.name:(${ways.join(' or ')})`, fields: THREAT_FIELDS.value })
+        .expect(200);
+      return eventValuesSchema.parse(body).fields[0]?.values;
+    };
+    expect(await most('Bots')).toEqual([
+      { value: '203.0.113.0/24', events: 3 },
+      { value: '198.51.100.7', events: 1 },
+    ]);
+    expect(await most('Bots 2')).toEqual([
+      { value: '192.0.2.9', events: 1 },
+      { value: '198.51.100.7', events: 1 },
+    ]);
+    expect(await most('Bot')).toEqual([]);
   });
 
   it('refuses what is not a list', async () => {

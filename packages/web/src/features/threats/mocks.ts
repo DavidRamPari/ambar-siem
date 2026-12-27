@@ -8,7 +8,9 @@ import {
   indicatorListCreateBodySchema,
   indicatorListPatchBodySchema,
   indicatorsQuerySchema,
+  THREAT_FIELDS,
   uuidParamsSchema,
+  type EventValues,
   type Indicator,
   type IndicatorFileResult,
   type IndicatorKind,
@@ -21,6 +23,7 @@ import { http, HttpResponse } from 'msw';
 import { withMarkup } from '../../mocks/fixtures/build';
 import { jsonBody, problem, queryObject, validationProblem } from '../../mocks/respond';
 import { audit, MOCK_USERNAME, mockActor } from '../auth/mocks';
+import { eventsOfList } from './found';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
@@ -191,6 +194,31 @@ export function createThreatsHandlers() {
     all().some((one) => one !== but && one.list.name.toLowerCase() === name.toLowerCase());
 
   return [
+    // The events of the mock do not say what the lists found in them. This is what they would.
+    http.get('/api/events/values', ({ request }) => {
+      const asked = new URL(request.url).searchParams;
+      if (asked.get('fields') !== THREAT_FIELDS.value) return undefined;
+      const one = all().find(({ list }) => asked.get('q') === eventsOfList(list.name));
+      let left = one?.list.matches ?? 0;
+      const values = (one?.has ?? []).slice(0, 3).flatMap(({ value }, at, { length }) => {
+        const events = at === length - 1 ? left : Math.ceil(left * 0.9);
+        left -= events;
+        return events === 0 ? [] : [{ value, events }];
+      });
+      return HttpResponse.json({
+        events: one?.list.matches ?? 0,
+        complete: true,
+        fields: [
+          {
+            field: THREAT_FIELDS.value,
+            events: one?.list.matches ?? 0,
+            different: values.length,
+            values,
+          },
+        ],
+      } satisfies EventValues);
+    }),
+
     http.get('/api/indicators/lists', () =>
       HttpResponse.json({
         items: all()

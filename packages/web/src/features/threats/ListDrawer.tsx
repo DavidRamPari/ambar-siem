@@ -24,6 +24,7 @@ import { BringFile } from './BringFile';
 import { useChangeList, useDeleteList, useIndicators } from './hooks';
 import { bodyOf, draftOf } from './drafts';
 import { ListFields } from './ListFields';
+import { MostFound } from './MostFound';
 import { ListState, WhatItHas } from './parts';
 
 const SEARCH_DELAY_MS = 300;
@@ -35,6 +36,7 @@ export function ListDrawer({ list, onClose }: { list: IndicatorList; onClose: ()
     <Drawer eyebrow={t('pages.threats.title')} title={list.name} onClose={onClose}>
       <div className="flex flex-1 flex-col gap-7">
         <Facts list={list} />
+        {list.matches > 0 ? <MostFound name={list.name} /> : null}
         <Can role="analyst">
           <BringFile list={list} />
         </Can>
