@@ -34,7 +34,7 @@ Severity: low. THREAT_MODEL.md says that a webhook never goes to a link-local ad
 
 ## Left open
 
-- **The report of a case can take too long on a day that PostgreSQL has not looked at yet.** In the same run one report of 58 was given up after twenty seconds (`422`). Without statistics of a day, PostgreSQL looks for each event of the evidence by its time and not by its id: more than 100 seconds for 18,000 events in a day of 720,000, and 61 milliseconds with them. PostgreSQL takes them by itself in about a minute, so it needs a day that fills in its first minute, or a database that was just brought back from a copy. Asking again a minute later works. The restore of S45 has to end with `ANALYZE`.
+- **The report of a case can take too long on a day that PostgreSQL has not looked at yet.** In the same run one report of 58 was given up after twenty seconds (`422`). Without statistics of a day, PostgreSQL looks for each event of the evidence by its time and not by its id: more than 100 seconds for 18,000 events in a day of 720,000, and 61 milliseconds with them. PostgreSQL takes them by itself in about a minute, so it needs a day that fills in its first minute, or a database that was just brought back from a copy. Asking again a minute later works. The restore of S45 has to end with `ANALYZE`, and does.
 
 - **Many tries from many addresses** are still as many as there are addresses (THREAT_MODEL.md, distributed guessing). S41 counts an IPv6 client by its prefix.
-- **While the database is down** the notifier and the responder write an error in the log every three seconds.
+- **While the database is down** the notifier and the responder write an error in the log every three seconds. **Resolved** in [S46](S46.md): each says it once.

@@ -92,11 +92,11 @@ Whether the cell is still blank is now kept as the cell grows. The two million c
 In the order of how much they would help.
 
 1. A line that is rejected could leave something that an analyst sees: a count for each host and source in Health, or an alert. Each way to have a line rejected is a place to hide. **Done** in [S59](S59.md).
-2. A list that finds too much is still compared with what arrives. The page could say so, and say how many events a list would mark before it is brought.
+2. A list that finds too much is still compared with what arrives. The page could say so, and say how many events a list would mark before it is brought. **Done** in [S61](S61.md) in another way: the page says which of its entries finds them.
 3. The page of the risk takes 1.2 s with 20,000 open alerts.
-4. A link of a list with a user before its host (`https://ambar.local@evil.example/x`) is kept as it is.
-5. A date of expiry that is not a date means no expiry, and nothing says so.
-6. After a comment, a closing or a new case the focus is on nothing. The next Tab goes on from where it was, and a screen reader says nothing of what happened.
+4. A link of a list with a user before its host (`https://ambar.local@evil.example/x`) is kept as it is. **Done** in [S61](S61.md).
+5. A date of expiry that is not a date means no expiry, and nothing says so. **Done** in [S61](S61.md).
+6. After a comment, a closing or a new case the focus is on nothing. The next Tab goes on from where it was, and a screen reader says nothing of what happened. **Done** in [S61](S61.md), for every button.
 7. A name that is `.` or `..` has no link to its page.
 
 ## What was not checked

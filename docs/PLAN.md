@@ -68,6 +68,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S58 | What stops without a word | S45, S46 | done (PR #101) |
 | S59 | The lines that nobody could read | S11, S14, S46 | done (PR #103) |
 | S60 | The rule that a guide was read with | S31 | done (PR #104) |
+| S61 | What the reviews said that could be better | S27, S33, S40 | done (PR #105) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1678,3 +1679,26 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S60.** Writing the guides again, and a guide for the three rules that have none.
+
+## S61 — What the reviews said that could be better
+
+**Depends on.** S27, S33 and S40, and the reviews of the cases and of the sign-in ([decisions/cases-review.md](decisions/cases-review.md#what-could-be-better), [decisions/S61.md](decisions/S61.md)).
+
+**Owns.** `features/threats/MostFound.tsx` and `found.ts` in `packages/web/src/`, and `docs/decisions/S61.md`. The rest are small changes in what other sessions own.
+
+**Goal.** What was not an error, and got in the way of who works with Ámbar all day.
+
+**Build.**
+
+1. Which entries of a list of threats are in most events, on the page of the list.
+2. The dates and the links of a list that are not what they seem.
+3. The focus of the keyboard, which was lost after nearly everything that somebody does.
+4. The log of nginx, without the code with which a provider sends the browser back.
+
+**Acceptance.**
+
+- The page of a list that finds too much says which of its entries does it, with its events a click away.
+- A case is commented, taken, closed and opened again with the keyboard alone, and each thing goes on from where the one before ended.
+- No gate drops.
+
+**Not in S61.** What the page of the risk takes with 20,000 open alerts.
