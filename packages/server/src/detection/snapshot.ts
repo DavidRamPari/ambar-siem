@@ -71,7 +71,7 @@ export type EngineSnapshot = z.infer<typeof engineSnapshotSchema>;
 /**
  * Identifies what a correlation's saved windows mean. If any of these change between two
  * runs (another timespan, another group-by, other rules), the saved state belongs to a
- * different rule and is dropped instead of restored.
+ * different rule and is dropped instead of restored (but see `isStateOf`).
  */
 export function correlationFingerprint(rule: CompiledCorrelation): string {
   const { gt = null, gte = null, ...others } = rule.limits;
@@ -100,4 +100,19 @@ export function correlationFingerprint(rule: CompiledCorrelation): string {
     ...(used ? [added] : []),
   ];
   return createHash('sha256').update(JSON.stringify(shape)).digest('hex').slice(0, 32);
+}
+
+/**
+ * Whether windows that were saved with a fingerprint are those of this rule. They are with its
+ * own, and also with the one that it had before it took one rule more, when the match that reaches
+ * its number decides: what was counted still counts, and at worst something is missing.
+ */
+export function isStateOf(rule: CompiledCorrelation, fingerprint: string): boolean {
+  if (correlationFingerprint(rule) === fingerprint) return true;
+  if (rule.decidedBy !== 'match') return false;
+  return rule.refs.some((_, added) => {
+    const refs = rule.refs.filter((_ref, i) => i !== added);
+    const fieldsOf = new Map([...rule.fieldsOf].filter(([id]) => refs.includes(id)));
+    return refs.length > 0 && correlationFingerprint({ ...rule, refs, fieldsOf }) === fingerprint;
+  });
 }
