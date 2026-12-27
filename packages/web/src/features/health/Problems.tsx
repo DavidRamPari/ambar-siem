@@ -90,7 +90,7 @@ function Problem({ problem, at }: { problem: StatusProblem; at: string }) {
         {to === undefined ? null : (
           <Link
             to={to}
-            className="inline-flex min-h-6 items-center text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+            className="inline-flex min-h-7 items-center text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
           >
             {action}
           </Link>

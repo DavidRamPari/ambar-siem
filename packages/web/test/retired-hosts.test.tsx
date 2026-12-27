@@ -82,7 +82,9 @@ describe('retiring a host', () => {
     expect(await violations()).toEqual([]);
 
     // What there is to do in it is there for another day.
-    await user.click(within(table).getByRole('button', { name: 'See what to take out of web-01' }));
+    await user.click(
+      within(table).getByRole('button', { name: 'See the steps: what to take out of web-01' }),
+    );
     const again = await screen.findByRole('dialog', { name: 'web-01' });
     expect(within(again).getByText('Retired', { selector: 'dt' }).parentElement).toHaveTextContent(
       /by admin$/,

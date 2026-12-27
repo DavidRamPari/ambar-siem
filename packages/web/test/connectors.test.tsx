@@ -220,9 +220,7 @@ describe('connectors page', () => {
     expect(await within(card).findByText('Turned off')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Turn on m365-sucursal' })).toBeInTheDocument();
 
-    await user.click(
-      within(card).getByRole('button', { name: 'Replace the secret of m365-sucursal' }),
-    );
+    await user.click(within(card).getByRole('button', { name: 'Replace secret: m365-sucursal' }));
     const field = within(card).getByLabelText('New client secret');
     expect(field).toHaveAttribute('type', 'password');
     await user.type(field, SECRET);

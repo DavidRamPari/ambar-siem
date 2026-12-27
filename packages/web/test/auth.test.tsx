@@ -337,7 +337,7 @@ describe('security page', () => {
 
     const row = (await screen.findByText('db-01 shipper')).closest('tr') as HTMLElement;
     await user.click(within(row).getByRole('button', { name: 'Revoke' }));
-    await user.click(within(row).getByRole('button', { name: 'Confirm revoking "db-01 shipper"' }));
+    await user.click(within(row).getByRole('button', { name: 'Confirm revoke: "db-01 shipper"' }));
     await waitFor(() => expect(within(row).getByText(/^Revoked /)).toBeInTheDocument());
     expect(within(row).queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument();
   });
@@ -442,7 +442,7 @@ describe('security page', () => {
       expect(within(old).queryByRole('button')).not.toBeInTheDocument();
       await user.click(within(card).getByRole('button', { name: 'Revoke' }));
       await user.click(
-        within(card).getByRole('button', { name: 'Confirm revoking "web-01 log shipper"' }),
+        within(card).getByRole('button', { name: 'Confirm revoke: "web-01 log shipper"' }),
       );
       await waitFor(() => expect(within(card).getByText('Revoked')).toBeInTheDocument());
 
