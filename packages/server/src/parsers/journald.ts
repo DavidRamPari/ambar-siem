@@ -26,7 +26,7 @@
  *
  * An entry may be longer than a line: it holds its message inside JSON, as text or as one
  * number per byte, and Sysmon writes events longer than a line (its README: "particularly
- * large events (e.g. >64KB)"). Entries up to `MAX_JOURNAL_ENTRY_LENGTH` are read, and the
+ * large events (e.g. >64KB)"). Entries up to `MAX_JSON_LINE_LENGTH` are read, and the
  * message of each is cut at `MAX_LINE_LENGTH` like every line (S15-R01).
  *
  * Time: Sysmon's own time for its events; else `_SOURCE_REALTIME_TIMESTAMP` (when the
@@ -45,7 +45,8 @@
 import type { FieldValue, LogSource } from '@centinela/shared';
 import { z } from 'zod';
 import type { IngestContext, Parser, ParseResult } from '../pipeline/types.js';
-import { buildEvent, MAX_LINE_LENGTH, parseCount, reject, sanitizeLine } from './common.js';
+import { buildEvent, parseCount, reject, sanitizeLine } from './common.js';
+import { MAX_JSON_LINE_LENGTH } from './json-line.js';
 import { classifyAuthMessage, type Classified } from './linux-auth-messages.js';
 import {
   readSysmonLinuxEvent,
@@ -239,14 +240,13 @@ function isSysmonEntry(program: string | undefined, entry: JournalEntry, message
 }
 
 /**
- * The longest entry read: sixteen lines' worth, 1 MiB. A syslog datagram carries about
- * 200 KB, so no entry Sysmon's message can make is longer, also when journald writes the
- * message as one number per byte. A longer entry is rejected, not cut: cut JSON is not JSON.
+ * A syslog datagram carries about 200 KB, so no entry that Sysmon's message can make is longer
+ * than what is read, also when journald writes the message as one number per byte. A longer one is
+ * rejected and not read up to the cut (`json-line.ts`): any user can write one, and what journald
+ * says of who wrote it may come after the cut.
  */
-export const MAX_JOURNAL_ENTRY_LENGTH = 16 * MAX_LINE_LENGTH;
-
 export function parseJournald(raw: string, ctx: IngestContext): ParseResult {
-  if (raw.length > MAX_JOURNAL_ENTRY_LENGTH) return reject('line too long');
+  if (raw.length > MAX_JSON_LINE_LENGTH) return reject('line too long');
   let value: unknown;
   try {
     value = JSON.parse(raw);

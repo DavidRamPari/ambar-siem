@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { ingestSummarySchema, problemSchema } from '@centinela/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -98,15 +99,29 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       expect(body.errors?.length).toBeGreaterThan(0);
     });
 
-    it('answers 413 for a body over 5 MB', async () => {
-      const line = 'Oct 25 14:03:12 h sshd[1]: x'.padEnd(1023, 'x');
-      const body = `${line}\n`.repeat(5 * 1024 + 1);
-      const res = await request(app)
-        .post('/api/ingest?source=linux_auth')
-        .set('Authorization', AUTH)
-        .type('text/plain')
-        .send(body);
-      expectProblem(res, 413);
+    it('answers 413 for a file over 5 MB, and not for a delivery (S69)', async () => {
+      const line = 'Oct 25 14:03:12 long-01 sshd[1]: x'.padEnd(10_239, 'x');
+      const body = `${line}\n`.repeat(5 * 102 + 3);
+      expect(body.length).toBeGreaterThan(5 * 1024 * 1024);
+      for (const encoding of ['identity', 'gzip']) {
+        const upload = await request(app)
+          .post('/api/ingest/upload?source=linux_auth')
+          .set('Content-Encoding', encoding)
+          .type('text/plain')
+          .send(encoding === 'gzip' ? gzipSync(body) : body);
+        expectProblem(upload, 413);
+        const delivery = await request(app)
+          .post('/api/ingest?source=linux_auth')
+          .set('Authorization', AUTH)
+          .set('Content-Encoding', encoding)
+          .type('text/plain')
+          .send(encoding === 'gzip' ? gzipSync(body) : body)
+          .expect(200);
+        expect(ingestSummarySchema.parse(delivery.body)).toMatchObject({
+          accepted: 5 * 102 + 3,
+          rejected: 0,
+        });
+      }
     });
 
     it('answers 415 for other content types', async () => {

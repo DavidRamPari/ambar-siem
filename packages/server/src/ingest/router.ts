@@ -4,17 +4,18 @@
  * - `POST /api/ingest`: for agents, scripts and the syslog collector. Bearer token
  *   (`INGEST_TOKEN` or `SYSLOG_TOKEN`, compared in constant time, or an active token created
  *   in the dashboard), body `text/plain` lines or
- *   `application/x-ndjson`, at most 5 MB once decoded, optionally `Content-Encoding: gzip`.
+ *   `application/x-ndjson`, optionally `Content-Encoding: gzip`. None is refused for being long:
+ *   what does not fit is counted (`body.ts`, S69).
  *   `ack=stored` answers once the events are stored and leaves their evaluation to the
  *   reorder buffer (ARCHITECTURE §6.2). A scoped token sends only its sources and hosts.
- * - `POST /api/ingest/upload`: file upload from the dashboard, same pipeline and limits,
+ * - `POST /api/ingest/upload`: file upload from the dashboard, same pipeline, at most 5 MB,
  *   behind the dashboard session and its CSRF token (S6), in every environment.
  *
  * `/api/ingest` checks, in order: the client address's budget for requests without a
  * valid token (429) → credentials (401) → the token's own budget (429) → query (400) →
  * content type and encoding (415) → the token's scope (403) → room in the disk (503) and what
- * the token brought today (429) → requests in progress (503) → body (413) → pipeline. Everything
- * before the body parser answers without reading the body. Budgets come from the configuration
+ * the token brought today (429) → requests in progress (503) → body → pipeline. Everything
+ * before the body answers without reading it. Budgets come from the configuration
  * (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`, `INGEST_MAX_PENDING_PER_TOKEN`,
  * `DISK_RESERVE_GB`, `INGEST_TOKEN_GB_PER_DAY`).
  */
@@ -41,10 +42,32 @@ import { StreamLimitError, type IngestSummary, type StreamKind } from '../pipeli
 import { MAX_REJECTION_SAMPLES } from '../pipeline/orchestrator.js';
 import { createRateLimiter, createWindowCounter, sendRateLimited } from '../security/rate-limit.js';
 import { credentialOf, requireBearerToken } from './auth.js';
-import { decodeBody, mergeRejections, type BodyFormat } from './body.js';
+import {
+  DeliveryReader,
+  MAX_DELIVERY,
+  decodeBody,
+  linesOf,
+  mergeRejections,
+  type BodyFormat,
+  type DecodedBody,
+} from './body.js';
+import { readText } from './read-text.js';
 import { allowsHost, allowsSource } from './scope.js';
 
-export const INGEST_BODY_LIMIT = '5mb';
+/** Of a file that somebody uploads. */
+export const UPLOAD_BODY_LIMIT = '5mb';
+/**
+ * How much of a delivery is read, to get past a line that has no end and go on with the next one.
+ * Any user of a Linux machine writes entries of tens of megabytes in its journal, and as JSON each
+ * of their characters can take six.
+ */
+export const MAX_DELIVERY_READ = 256 * 1024 * 1024;
+/**
+ * What all the deliveries in progress hold together, and the ones of a token. One of the longest
+ * always fits when there is no other, so whoever is told to wait does not wait for ever.
+ */
+export const MAX_HELD = 4 * MAX_DELIVERY;
+export const MAX_HELD_PER_TOKEN = 2 * MAX_DELIVERY;
 
 const CONTENT_TYPES: Record<string, BodyFormat> = {
   'text/plain': 'text',
@@ -68,6 +91,13 @@ const ENCODINGS = new Set(['identity', 'gzip']);
 interface IngestLocals {
   query: IngestQuery;
   format: BodyFormat;
+  gzip: boolean;
+}
+
+/** What a request brought: its lines, and how long it was once inflated. */
+interface Brought {
+  body: DecodedBody;
+  bytes: number;
 }
 
 /** Validates `source`, `host` and `tz` (400), the content type and its encoding (415). */
@@ -82,7 +112,7 @@ const checkRequest: RequestHandler = (req, res, next) => {
   if (!ENCODINGS.has(encoding)) {
     throw new HttpError(415, 'Send the body uncompressed or with Content-Encoding: gzip');
   }
-  const locals: IngestLocals = { query, format };
+  const locals: IngestLocals = { query, format, gzip: encoding === 'gzip' };
   res.locals.ingest = locals;
   next();
 };
@@ -102,6 +132,8 @@ const checkScope: RequestHandler = (_req, res, next) => {
 
 /** A request's place among those in progress (`limitInProgress`). */
 interface InProgressPlace {
+  /** It holds so much more of its body. Throws the answer when there is no room for that. */
+  grow(cost: number): void;
   /** Keep the place until `work` settles, even if the client leaves meanwhile. */
   hold<T>(work: Promise<T>): Promise<T>;
   /** Give the place back; only the first call counts. */
@@ -137,6 +169,9 @@ const kindOf = (kind: StreamKind, credential: IngestCredential | undefined): Str
  * with `Retry-After` (S11-09). Otherwise a token holder that writes its bodies slowly could
  * keep every place for minutes and stop every other shipper (S11-R05).
  *
+ * What they hold in memory has a bound too, for all and for each token, and whoever goes past it
+ * gets the same two answers (S69): a delivery can be long, and all of them at once cannot.
+ *
  * A place is given back when the server is done with the request, not when its client
  * goes away (S11-R01): a request whose client left still holds its body and its turn in the
  * pipeline's queue until its pipeline call settles. The response's `close` event cannot
@@ -151,23 +186,26 @@ function limitInProgress(
   perToken: number,
   toldToWait: () => void,
 ): { take: RequestHandler; giveBack: ErrorRequestHandler } {
-  let inProgress = 0;
-  const byToken = new Map<string, number>();
+  const all = { places: 0, held: 0 };
+  const byToken = new Map<string, { places: number; held: number }>();
+  // A full server is busy for everyone (503); a token past its share while there is room
+  // is told that it is the one sending too much (429).
+  const wait = (full: boolean): HttpError => {
+    toldToWait();
+    return new HttpError(full ? 503 : 429, full ? BUSY : TOKEN_BUSY, undefined, {
+      'Retry-After': String(BUSY_RETRY_AFTER_SECONDS),
+    });
+  };
   const take: RequestHandler = (req, res, next) => {
     // The client left while its token was checked: nothing to read and nobody to answer.
     if (req.socket.destroyed) return;
     const key = budgetKey(req, res.locals);
-    const held = byToken.get(key) ?? 0;
-    // A full server is busy for everyone (503); a token past its share while there is room
-    // is told that it is the one sending too much (429).
-    if (inProgress >= max || held >= perToken) {
-      toldToWait();
-      res.set('Retry-After', String(BUSY_RETRY_AFTER_SECONDS));
-      sendProblem(res, inProgress >= max ? problem(503, BUSY) : problem(429, TOKEN_BUSY));
-      return;
-    }
-    inProgress += 1;
-    byToken.set(key, held + 1);
+    const own = byToken.get(key) ?? { places: 0, held: 0 };
+    if (all.places >= max || own.places >= perToken) throw wait(all.places >= max);
+    byToken.set(key, own);
+    all.places += 1;
+    own.places += 1;
+    let held = 0;
     let released = false;
     let holding = false;
     // The body never arrived whole (the client left or timed out). The body parser may
@@ -178,14 +216,23 @@ function limitInProgress(
     const release = () => {
       if (released) return;
       released = true;
-      inProgress -= 1;
-      const left = (byToken.get(key) ?? 1) - 1;
-      if (left > 0) byToken.set(key, left);
-      else byToken.delete(key);
+      all.places -= 1;
+      own.places -= 1;
+      all.held -= held;
+      own.held -= held;
+      if (own.places === 0) byToken.delete(key);
       req.off('close', onClose);
     };
     req.once('close', onClose);
     const place: InProgressPlace = {
+      grow(cost) {
+        if (released) return;
+        const full = all.held + cost > MAX_HELD;
+        if (full || own.held + cost > MAX_HELD_PER_TOKEN) throw wait(full);
+        held += cost;
+        all.held += cost;
+        own.held += cost;
+      },
       async hold<T>(work: Promise<T>): Promise<T> {
         holding = true;
         try {
@@ -199,7 +246,7 @@ function limitInProgress(
     res.locals.inProgressPlace = place;
     next();
   };
-  // An error before the pipeline (the body parser's 400 or 413) ends the request's work.
+  // An error before the pipeline (a body that is not what it says) ends the request's work.
   const giveBack: ErrorRequestHandler = (err: unknown, _req, res, next) => {
     placeOf(res.locals)?.release();
     next(err);
@@ -207,16 +254,39 @@ function limitInProgress(
   return { take, giveBack };
 }
 
+/** The lines of a delivery, taken as they come. */
+const takeDelivery: RequestHandler = async (req, res, next) => {
+  const { query, format, gzip } = res.locals.ingest as IngestLocals;
+  const place = placeOf(res.locals);
+  const reader = new DeliveryReader(format, parserInputOf(query.source), (cost) =>
+    place?.grow(cost),
+  );
+  const { bytes, whole } = await readText(req, { gzip, maxBytes: MAX_DELIVERY_READ }, (text) =>
+    reader.push(text),
+  );
+  res.locals.brought = { body: reader.end(whole), bytes } satisfies Brought;
+  next();
+};
+
 /**
- * The body, decoded: `Content-Encoding: gzip` is inflated as it is read, and the limit
- * applies to what it inflates to, so a small body that inflates past it is refused with
- * `413` without buffering more than the limit.
+ * The lines of a file that somebody uploads. `Content-Encoding: gzip` is inflated as it is read,
+ * and the limit applies to what it inflates to: whoever uploads is there to be told that the file
+ * is too long, and has the command line for it.
  */
-const textBody = express.text({
-  type: Object.keys(CONTENT_TYPES),
-  limit: INGEST_BODY_LIMIT,
-  inflate: true,
-});
+const takeUpload: RequestHandler[] = [
+  express.text({ type: Object.keys(CONTENT_TYPES), limit: UPLOAD_BODY_LIMIT, inflate: true }),
+  (req, res, next) => {
+    const { query, format } = res.locals.ingest as IngestLocals;
+    const text: unknown = req.body;
+    const body = decodeBody(
+      typeof text === 'string' ? text : '',
+      format,
+      parserInputOf(query.source),
+    );
+    res.locals.brought = { body, bytes: 0 } satisfies Brought;
+    next();
+  },
+];
 
 /** What is done before any of the `lines` is stored. */
 type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void>;
@@ -227,17 +297,12 @@ type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void
  */
 function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): RequestHandler {
   return async (req, res) => {
-    const { query, format } = res.locals.ingest as IngestLocals;
+    const { query } = res.locals.ingest as IngestLocals;
+    const { body: decoded, bytes } = res.locals.brought as Brought;
     const credential = credentialOf(res.locals);
-    const body: unknown = req.body;
-    const decoded = decodeBody(
-      typeof body === 'string' ? body : '',
-      format,
-      parserInputOf(query.source),
-    );
     // A line that could not be decoded is an empty one here.
     const written = decoded.lines.filter((line) => line.trim() !== '').length;
-    await before?.(req, res, written + decoded.rejections.length);
+    await before?.(req, res, written + linesOf(decoded.rejections));
     const work = deps.pipeline.ingest(decoded.lines, {
       source: query.source,
       host: query.host,
@@ -261,9 +326,7 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       if (err instanceof StreamLimitError) throw new HttpError(403, err.message);
       throw err;
     }
-    if (kind === 'token' && typeof body === 'string') {
-      deps.room.add(budgetKey(req, res.locals), Buffer.byteLength(body));
-    }
+    if (kind === 'token') deps.room.add(budgetKey(req, res.locals), bytes);
     res.json(mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES));
   };
 }
@@ -337,7 +400,7 @@ export function createIngestRouter(
     checkScope,
     needsRoom(deps, 'token'),
     inProgress.take,
-    textBody,
+    takeDelivery,
     runPipeline(deps, 'token'),
     inProgress.giveBack,
   );
@@ -349,7 +412,7 @@ export function createIngestRouter(
     allow('analyst'),
     checkRequest,
     needsRoom(deps, 'upload'),
-    textBody,
+    ...takeUpload,
     runPipeline(deps, 'upload', auditUpload(deps)),
   );
   return router;

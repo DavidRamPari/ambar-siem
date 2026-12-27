@@ -24,7 +24,8 @@
  */
 import { z } from 'zod';
 import { hostMatches } from '../../ingest/scope.js';
-import { MAX_LINE_LENGTH, normalizeIp, sanitizeLine } from '../common.js';
+import { normalizeIp, sanitizeLine } from '../common.js';
+import { MAX_JSON_LINE_LENGTH } from '../json-line.js';
 import { parseRfc3339Time } from '../time.js';
 
 export const SYSLOG_TRANSPORTS = ['udp', 'tcp', 'tls', 'mtls'] as const;
@@ -108,7 +109,9 @@ export function readSyslogInput(raw: string): SyslogInput | string {
     const text = trimEnd(sanitizeLine(raw));
     return text.trim() === '' ? 'empty line' : { text, meta: {} };
   }
-  if (raw.length > MAX_LINE_LENGTH) return 'line too long';
+  // The collector takes messages of up to 64 KB, and a control character is six as JSON. Whose
+  // hosts it may name comes after the message, so what was cut of one is not read (S69).
+  if (raw.length > MAX_JSON_LINE_LENGTH) return 'line too long';
   let value: unknown;
   try {
     value = JSON.parse(raw);

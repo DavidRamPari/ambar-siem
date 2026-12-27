@@ -2935,6 +2935,7 @@
     "notObject": "It is JSON, but not an object",
     "ndjson": "It is not a valid line of NDJSON",
     "noMessage": "Its object has no message",
+    "delivery": "It came in a delivery so long that it was not read to its end",
     "time": "Its date and time are not valid",
     "noTime": "It has no date and time",
     "future": "Its date is in the future: check the clock of the machine",

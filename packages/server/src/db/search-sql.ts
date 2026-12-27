@@ -29,7 +29,7 @@ export interface IndexWord {
   readonly whole: boolean;
 }
 
-/** Longer runs are stored in pieces of this size (migration 012). */
+/** Of a longer run, this much is among the words of an event (migration 040). */
 const LONGEST_WORD = 200;
 /**
  * What PostgreSQL's parser reads as a number and parts from the letters after it: `1e5abc`. In

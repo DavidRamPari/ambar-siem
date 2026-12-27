@@ -168,7 +168,7 @@ Keep the single quotes: the hash contains `$`, which the shell and Docker Compos
 
 **Dependency audit.** `npm run audit` fails on high or critical advisories (`npm audit --audit-level=high`).
 
-**Ingest tokens.** Log shippers and scripts send lines to `POST /api/ingest` with a bearer token: `INGEST_TOKEN` from the environment, or tokens created on the dashboard's Security page (shown once, stored as SHA-256, revocable, with their last use). Lines can be plain text or NDJSON, up to 5 MB per request; `npm run ingest` streams larger files.
+**Ingest tokens.** Log shippers and scripts send lines to `POST /api/ingest` with a bearer token: `INGEST_TOKEN` from the environment, or tokens created on the dashboard's Security page (shown once, stored as SHA-256, revocable, with their last use). Lines can be plain text or NDJSON; `npm run ingest` streams a file of any size.
 
 ```bash
 curl -X POST 'http://localhost:8080/api/ingest?source=linux_auth&host=bastion-01' \

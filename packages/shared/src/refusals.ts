@@ -9,6 +9,7 @@ const WHOLE = {
   notObject: 'not a JSON object',
   ndjson: 'invalid NDJSON line',
   noMessage: 'no message in object',
+  delivery: 'delivery too long',
   time: 'invalid timestamp',
   noTime: 'missing timestamp',
   future: 'timestamp too far in the future',

@@ -6,17 +6,35 @@
  *   `source.ip`, `user.name` and `Image`, otherwise empty. For the rules about threat
  *   indicators it is what the list has (S27): the same address is one alert, whoever asked.
  *
+ * A key that is too long for the index of the table has the digest of the whole (`dedupKeyOf`).
+ *
  * Suppression (folding a candidate into an open alert with the same key) is the sink's job.
  */
+import { createHash } from 'node:crypto';
 import { THREAT_FIELDS, THREAT_INDICATOR_CATEGORY, type NormalizedEvent } from '@centinela/shared';
 import { networkOf } from '../context/addresses.js';
-import { normalizeIp } from '../parsers/common.js';
+import { normalizeIp, truncate } from '../parsers/common.js';
 import type { AlertCandidate } from '../pipeline/types.js';
 import type { CorrelationFiring, EventRef } from './correlation/state.js';
 import type { EventView } from './event-view.js';
 import type { CompiledSigmaRule } from './types.js';
 
 export const DEDUP_ENTITY_FIELDS = ['source.ip', 'user.name', 'Image'] as const;
+
+/**
+ * The longest that a dedup key is as it is. Its index refuses more than 2,704 bytes, and an alert
+ * that PostgreSQL refuses is lost. The path of a program can be far longer, and so can a field that
+ * a rule of the dashboard groups by, and whoever is watched writes both (S69). This is 2,400 bytes
+ * at most.
+ */
+export const MAX_KEY_LENGTH = 800;
+
+/** A longer key ends in the digest of the whole, so two that begin the same are still two. */
+export function dedupKeyOf(text: string): string {
+  if (text.length <= MAX_KEY_LENGTH) return text;
+  const digest = `…${createHash('sha256').update(text).digest('hex')}`;
+  return truncate(text, MAX_KEY_LENGTH - digest.length) + digest;
+}
 
 /** The fields with what somebody ran. */
 const COMMANDS = ['CommandLine', 'ScriptBlockText'] as const;
@@ -110,7 +128,7 @@ export function sigmaCandidate(
   }
   return {
     rule: rule.info,
-    dedupKey: `${rule.meta.id}|${event.host}|${entity}`,
+    dedupKey: dedupKeyOf(`${rule.meta.id}|${event.host}|${entity}`),
     groupKey: null,
     eventIds: [event.id],
     firstSeen: ref.ts,
@@ -130,7 +148,7 @@ export function correlationCandidate(firing: CorrelationFiring): AlertCandidate 
   const end = new Date(firing.time).toISOString();
   return {
     rule: rule.info,
-    dedupKey: `${rule.meta.id}|${groupKey ?? ''}`,
+    dedupKey: dedupKeyOf(`${rule.meta.id}|${groupKey ?? ''}`),
     groupKey,
     eventIds: events.map((e) => e.id),
     firstSeen: events[0]?.ts ?? end,

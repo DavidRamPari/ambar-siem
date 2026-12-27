@@ -15,7 +15,8 @@
  */
 import { MAX_CONNECTOR_DOMAINS, mailDomainSchema } from '@centinela/shared';
 import { z } from 'zod';
-import { MAX_LINE_LENGTH, sanitizeLine } from '../common.js';
+import { sanitizeLine } from '../common.js';
+import { wholeJson } from '../json-line.js';
 
 export interface AuditRecord {
   /** The record's own fields, as parsed. */
@@ -32,6 +33,8 @@ export interface M365Input {
   domains: string[];
   /** The record as JSON text: the event's `message`. */
   text: string;
+  /** Whether only its beginning is read, because of how long it is. */
+  cut: boolean;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -49,10 +52,10 @@ const recordCoreSchema = z.object({
 
 /** A record, the envelope around one, or the reason the line is neither. */
 export function readM365Input(raw: string): M365Input | string {
-  if (raw.length > MAX_LINE_LENGTH) return 'line too long';
+  const { text, cut } = wholeJson(raw);
   let value: unknown;
   try {
-    value = JSON.parse(sanitizeLine(raw));
+    value = JSON.parse(sanitizeLine(text, text.length));
   } catch {
     return 'invalid JSON';
   }
@@ -80,6 +83,7 @@ export function readM365Input(raw: string): M365Input | string {
     },
     domains,
     text: JSON.stringify(fields),
+    cut,
   };
 }
 

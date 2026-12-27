@@ -16,7 +16,8 @@ import type { NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createDetector, loadRuleSet } from '../../src/detection/index.js';
 import { MAX_LINE_LENGTH } from '../../src/parsers/common.js';
-import { journaldParser, MAX_JOURNAL_ENTRY_LENGTH } from '../../src/parsers/journald.js';
+import { journaldParser } from '../../src/parsers/journald.js';
+import { MAX_JSON_LINE_LENGTH } from '../../src/parsers/json-line.js';
 import { sysmonLinuxParser } from '../../src/parsers/sysmon-linux/index.js';
 import { readSysmonXml, type SysmonXmlEvent } from '../../src/parsers/sysmon-linux/xml.js';
 import { repoRoot } from '../../src/paths.js';
@@ -276,7 +277,7 @@ describe('journald: a Sysmon event that ends early (S15-R01)', () => {
     );
     const entry = sysmonJournalEntry(big);
     expect(entry.length).toBeGreaterThan(MAX_LINE_LENGTH);
-    expect(entry.length).toBeLessThan(MAX_JOURNAL_ENTRY_LENGTH);
+    expect(entry.length).toBeLessThan(MAX_JSON_LINE_LENGTH);
     const started = performance.now();
     // This entry was rejected: 'line too long'.
     const event = parse(journaldParser, entry);
@@ -292,7 +293,7 @@ describe('journald: a Sysmon event that ends early (S15-R01)', () => {
     );
     const entry = sysmonJournalEntry(big, { MESSAGE: [...Buffer.from(big, 'utf8')] });
     expect(entry.length).toBeGreaterThan(4 * MAX_LINE_LENGTH);
-    expect(entry.length).toBeLessThan(MAX_JOURNAL_ENTRY_LENGTH);
+    expect(entry.length).toBeLessThan(MAX_JSON_LINE_LENGTH);
     const started = performance.now();
     const event = parse(journaldParser, entry);
     expect(performance.now() - started).toBeLessThan(BOUND_MS);
@@ -300,7 +301,7 @@ describe('journald: a Sysmon event that ends early (S15-R01)', () => {
   });
 
   it('rejects an entry longer than a syslog datagram can make it, before reading it', () => {
-    const entry = sysmonJournalEntry('a'.repeat(MAX_JOURNAL_ENTRY_LENGTH));
+    const entry = sysmonJournalEntry('a'.repeat(MAX_JSON_LINE_LENGTH));
     const started = performance.now();
     const result = journaldParser.parse(entry, { ...ctx, source: 'journald' });
     expect(performance.now() - started).toBeLessThan(BOUND_MS);

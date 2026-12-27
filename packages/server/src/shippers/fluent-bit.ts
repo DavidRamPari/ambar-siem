@@ -243,6 +243,41 @@ export const JOURNAL_TIME_KEY = 'date';
  */
 export const JOURNAL_OWN_ENTRIES = `_EXE ^${FLUENT_BIT_LINUX_PROGRAM}`;
 
+/**
+ * What keeps an entry of the journal from being endless (S69). Any user of a machine can write one
+ * of a hundred megabytes, and one that does not compress is read whole. Fluent Bit then needs ten
+ * times that in memory to send it, and what others wrote beside it waits or is lost. So each text
+ * goes on up to 64 KB, a field that comes several times once, which is what the parser reads, and
+ * of an entry that is still long only what journald and syslog say of it. Who wrote it, which
+ * nobody but journald can say, always stays.
+ */
+const SHORTEN_ENTRIES = [
+  'function shorten(tag, timestamp, record)',
+  '  local changed, size = false, 0',
+  '  for name, value in pairs(record) do',
+  '    if type(value) == "table" then',
+  '      value = value[1]',
+  '      record[name], changed = value, true',
+  '    end',
+  '    if type(value) == "string" then',
+  '      if #value > 65536 then',
+  '        value = value:sub(1, 65536)',
+  '        record[name], changed = value, true',
+  '      end',
+  '      size = size + #value',
+  '    end',
+  '  end',
+  '  if size > 262144 then',
+  '    for name in pairs(record) do',
+  '      if not (name:find("^_") or name:find("^SYSLOG_") or name == "MESSAGE" or name == "PRIORITY") then',
+  '        record[name], changed = nil, true',
+  '      end',
+  '    end',
+  '  end',
+  '  return changed and 2 or 0, timestamp, record',
+  'end',
+];
+
 function output(target: ServerTarget, options: FluentBitOptions, source: SourceType): string[] {
   const uri = `${target.prefix}/api/ingest?source=${source}&host=${options.host}&ack=stored`;
   return [
@@ -344,6 +379,12 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       `    - name: grep`,
       `      match: ${q('ambar.journald')}`,
       `      exclude: ${q(JOURNAL_OWN_ENTRIES)}`,
+      `    # Any user of this machine can write an entry of a hundred megabytes: this cuts it.`,
+      `    - name: lua`,
+      `      match: ${q('ambar.journald')}`,
+      `      call: shorten`,
+      `      code: |`,
+      ...SHORTEN_ENTRIES.map((line) => `        ${line}`),
     );
   }
   lines.push(`  outputs:`);

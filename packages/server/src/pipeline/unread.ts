@@ -26,10 +26,11 @@ interface Kept {
 export class UnreadOfCall {
   readonly reasons = new Map<string, Kept>();
 
-  add(reason: string, text: string): void {
+  /** `lines`: how many it stands for, when nobody has the text of the others (S69). */
+  add(reason: string, text: string, lines = 1): void {
     let kept = this.reasons.get(reason);
     if (kept === undefined) this.reasons.set(reason, (kept = { lines: 0, first: [], last: [] }));
-    kept.lines += 1;
+    kept.lines += lines;
     if (kept.first.length < KEPT_AT_EACH_END) kept.first.push(text);
     else {
       kept.last.push(text);

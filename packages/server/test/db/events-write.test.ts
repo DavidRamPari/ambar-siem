@@ -12,6 +12,7 @@ import {
   SMALL_GROUP,
   splitGroup,
 } from '../../src/db/events-write.js';
+import { buildEvent } from '../../src/parsers/common.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
 
 function event(i: number, overrides: Partial<NormalizedEvent> = {}): NormalizedEvent {
@@ -136,6 +137,33 @@ describe('PostgreSQL event store', () => {
     expect(rows).toEqual(
       events.map(({ user, message, fields }) => ({ user_name: user, message, fields })),
     );
+  });
+
+  it('stores the longest event that a parser makes, whatever its words are (S69)', async () => {
+    // PostgreSQL takes a megabyte of words from a row, and refuses it with one more. These have
+    // three bytes a letter, and no two are the same.
+    const han = (n: number) => String.fromCharCode(0x4e00 + (n % 20_000));
+    let word = 0;
+    const text = () =>
+      Array.from({ length: 2_730 }, () => {
+        word += 1;
+        return han(word) + han(Math.floor(word / 20_000));
+      }).join(' ');
+    const fields = Object.fromEntries(Array.from({ length: 128 }, (_, i) => [`F${i}`, text()]));
+    const made = buildEvent({
+      ts: Date.UTC(2026, 9, 21),
+      source: 'windows_event',
+      host: 'long-host',
+      logsources: [],
+      category: 'other',
+      action: 'other',
+      outcome: 'unknown',
+      message: fields['F0'] ?? '',
+      fields,
+    });
+    if (!made.ok) throw new Error(made.reason);
+    const e: NormalizedEvent = { ...made.event, id: uuidv7(), ingestedAt: '2026-10-26T12:00:00Z' };
+    expect(await createEventStore(db.pool).insertMany([e])).toBeUndefined();
   });
 
   it('writes a row for each event: a tab between its values and one line', () => {

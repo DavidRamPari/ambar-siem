@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { alertSchema, foundApart, MAX_ALERT_NAMES, type Alert } from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import { getAlert, triageAlert } from '../../src/db/alerts.js';
 import { createEntityDirectory } from '../../src/db/entity-directory.js';
+import { dedupKeyOf } from '../../src/detection/candidates.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
 import type { AlertCandidate } from '../../src/pipeline/types.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -125,6 +127,18 @@ describe('PostgreSQL alert sink', () => {
       testCandidate({ dedupKey: uniqueKey(), firstSeen: '2026-10-21T03:00:00Z' }),
     ]);
     expect(told.created[0]).toMatchObject({ matchedAt: '2026-10-21T03:00:00.000Z' });
+  });
+
+  it('stores an alert about something with a name as long as a field (S69)', async () => {
+    const sink = createPgAlertSink(db.pool, { now });
+    // Letters that do not compress: PostgreSQL refused the alert, and nobody saw it.
+    const path = randomBytes(6_000).toString('base64');
+    const candidate = testCandidate({
+      dedupKey: dedupKeyOf(`${uniqueKey()}|${path}`),
+      firstSeen: '2026-10-21T03:00:00Z',
+    });
+    expect((await sink.upsert([candidate])).created).toHaveLength(1);
+    expect((await sink.upsert([candidate])).updated).toHaveLength(1);
   });
 
   it('creates a new alert after the suppression window', async () => {

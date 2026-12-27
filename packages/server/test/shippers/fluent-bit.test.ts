@@ -256,14 +256,12 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     // Fluent Bit writes a line for every delivery, and as a service its lines go to the
     // journal. Sent like any other entry, each delivery would make the next one, for ever.
     const text = fluentBitConfig(linux(['journald', 'nginx_access'])).text;
-    expect(read(text).pipeline.filters).toEqual([
-      {
-        name: 'grep',
-        match: 'ambar.journald',
-        // By the program journald saw write them (`_EXE`), which no sender can set.
-        exclude: '_EXE ^/opt/fluent-bit/bin/fluent-bit',
-      },
-    ]);
+    expect(read(text).pipeline.filters?.[0]).toEqual({
+      name: 'grep',
+      match: 'ambar.journald',
+      // By the program journald saw write them (`_EXE`), which no sender can set.
+      exclude: '_EXE ^/opt/fluent-bit/bin/fluent-bit',
+    });
     // One key and one expression, which does not begin with `/`: Fluent Bit would read
     // `/…/…` as an expression between slashes followed by its options.
     expect(JOURNAL_OWN_ENTRIES).toMatch(/^_EXE \^\/[A-Za-z/-]+$/);
@@ -287,6 +285,26 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(sent({ ...own[0], _EXE: '/home/user01/opt/fluent-bit/bin/fluent-bit' })).toBe(true);
     expect(sent({ ...sshd, _EXE: undefined })).toBe(true);
     expect(sent({ ...sshd, _CMDLINE: '/opt/fluent-bit/bin/fluent-bit --version' })).toBe(true);
+  });
+
+  it('cuts an entry of the journal that somebody made endless, and not who wrote it (S69)', () => {
+    const { filters } = read(fluentBitConfig(linux(['journald'])).text).pipeline;
+    expect(filters).toHaveLength(2);
+    expect(filters?.[1]).toMatchObject({
+      name: 'lua',
+      match: 'ambar.journald',
+      call: 'shorten',
+    });
+    // It ran in a real one, with entries of up to 70 MB (docs/decisions/S69.md). Here, that it
+    // comes whole, line by line as it was written.
+    const code = String(filters?.[1]?.code).split('\n');
+    expect(code[0]).toBe('function shorten(tag, timestamp, record)');
+    expect(code.at(-2)).toBe('end');
+    expect(code).toContain('      if #value > 65536 then');
+    expect(code).toContain(
+      '      if not (name:find("^_") or name:find("^SYSLOG_") or name == "MESSAGE" or name == "PRIORITY") then',
+    );
+    expect(code).toContain('  return changed and 2 or 0, timestamp, record');
   });
 
   it('filters nothing where no journal is read: a log file does not hold its messages', () => {

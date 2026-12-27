@@ -37,7 +37,7 @@ import {
   sanitizeLine,
 } from '../common.js';
 import { parseAccessLogTime, parseRfc3339Time } from '../time.js';
-import { readJsonLine } from './json-line.js';
+import { readJsonLine } from '../json-line.js';
 import { INVALID_TIME_REASON } from './reasons.js';
 import { absent, webEvent, webRequest, type WebLine } from './request.js';
 

@@ -19,7 +19,7 @@ import { z } from 'zod';
 import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js';
 import { normalizeIp, parsePort, reject, sanitizeLine } from '../common.js';
 import { parseAccessLogTime, parseRfc3339Time } from '../time.js';
-import { readJsonLine } from './json-line.js';
+import { readJsonLine } from '../json-line.js';
 import { INVALID_TIME_REASON } from './reasons.js';
 import { absent, webEvent, webRequest } from './request.js';
 

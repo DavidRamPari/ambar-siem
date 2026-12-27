@@ -168,7 +168,7 @@ Conserva las comillas simples: el hash contiene `$`, que la shell y Docker Compo
 
 **Auditoría de dependencias.** `npm run audit` falla ante avisos de severidad alta o crítica (`npm audit --audit-level=high`).
 
-**Tokens de ingesta.** Los agentes de envío de logs y los scripts mandan líneas a `POST /api/ingest` con un token bearer: `INGEST_TOKEN` del entorno, o tokens creados en la página Seguridad del panel (se muestran una sola vez, se guardan como SHA-256, se pueden revocar y muestran su último uso). Las líneas pueden ir como texto plano o NDJSON, hasta 5 MB por solicitud; `npm run ingest` transmite archivos más grandes.
+**Tokens de ingesta.** Los agentes de envío de logs y los scripts mandan líneas a `POST /api/ingest` con un token bearer: `INGEST_TOKEN` del entorno, o tokens creados en la página Seguridad del panel (se muestran una sola vez, se guardan como SHA-256, se pueden revocar y muestran su último uso). Las líneas pueden ir como texto plano o NDJSON; `npm run ingest` transmite un archivo de cualquier tamaño.
 
 ```bash
 curl -X POST 'http://localhost:8080/api/ingest?source=linux_auth&host=bastion-01' \

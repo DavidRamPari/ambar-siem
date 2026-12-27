@@ -31,6 +31,14 @@ export const MAX_FIELD_LENGTH = MAX_MESSAGE_LENGTH;
  */
 export const MAX_USER_LENGTH = 512;
 
+/**
+ * The most text that an event keeps in all its fields together (S69). It is what one could have
+ * when a line had 65,536 characters at most: what it says, and most of that again under its ECS
+ * names. A line can now have a megabyte, and somebody else writes it. An event of Windows has half
+ * of this at most, counted twice, so none loses anything.
+ */
+export const MAX_FIELDS_LENGTH = 131_072;
+
 /** The field and the value that mark an event read up to a cut (S15-R01). */
 export const LOG_FLAGS_FIELD = 'log.flags';
 export const TRUNCATED_FLAG = 'truncated';
@@ -39,8 +47,8 @@ export const TRUNCATED_FLAG = 'truncated';
  * Make an attacker-controlled line safe to store: cap its length, replace NUL characters
  * (PostgreSQL `text` and `jsonb` reject them) and lone surrogates with U+FFFD.
  */
-export function sanitizeLine(line: string): string {
-  const capped = line.length > MAX_LINE_LENGTH ? line.slice(0, MAX_LINE_LENGTH) : line;
+export function sanitizeLine(line: string, max: number = MAX_LINE_LENGTH): string {
+  const capped = line.length > max ? line.slice(0, max) : line;
   return toWellFormed(capped.replaceAll('\u0000', '\uFFFD'));
 }
 
@@ -64,6 +72,35 @@ export function withoutNul(value: string): string {
 /** Cut a string to `max` characters without leaving half a surrogate pair. */
 export function truncate(value: string, max: number = MAX_FIELD_LENGTH): string {
   return value.length > max ? toWellFormed(value.slice(0, max)) : value;
+}
+
+/**
+ * How long each of some texts may be, for all of them to fit in `room`. Those that are longer
+ * than their share are cut to the same length and the others are whole, so a long one never
+ * leaves another without what it says.
+ */
+export function fairLength(lengths: readonly number[], room: number): number {
+  const ascending = [...lengths].sort((a, b) => a - b);
+  let left = room;
+  for (const [i, length] of ascending.entries()) {
+    const share = Math.floor(left / (ascending.length - i));
+    if (length > share) return share;
+    left -= length;
+  }
+  return Infinity;
+}
+
+/** Cuts the texts of an event that has more than it can keep, and marks it. */
+function fitFields(fields: Record<string, FieldValue>): void {
+  const texts = Object.entries(fields).flatMap(([name, value]) =>
+    typeof value === 'string' ? [{ name, value }] : [],
+  );
+  const most = fairLength(
+    texts.map(({ value }) => value.length),
+    MAX_FIELDS_LENGTH,
+  );
+  for (const { name, value } of texts) fields[name] = truncate(value, most);
+  fields[LOG_FLAGS_FIELD] = TRUNCATED_FLAG;
 }
 
 /**
@@ -135,10 +172,14 @@ export function buildEvent(draft: EventDraft): ParseResult {
   if (user !== undefined) fields['user.name'] = user;
   if (draft.srcIp !== undefined) fields['source.ip'] = draft.srcIp;
   if (draft.srcPort !== undefined) fields['source.port'] = draft.srcPort;
+  let length = 0;
   for (const [key, value] of Object.entries(draft.fields)) {
     if (value === undefined) continue;
-    fields[key] = typeof value === 'string' ? truncate(withoutNul(value)) : value;
+    const kept = typeof value === 'string' ? truncate(withoutNul(value)) : value;
+    fields[key] = kept;
+    if (typeof kept === 'string') length += kept.length;
   }
+  if (length > MAX_FIELDS_LENGTH) fitFields(fields);
   return {
     ok: true,
     event: {

@@ -164,24 +164,6 @@ describe('ingest v2', () => {
       return { write: (chunk) => req.write(chunk), end: () => req.end(), response };
     }
 
-    it('refuses a gzip body that inflates past 5 MB without inflating all of it', async () => {
-      // 10 GB of zeros in 10 MB: one gzip member of 1 MB of zeros, repeated (a gzip stream
-      // may hold several members). Inflating all of it would take far longer than this
-      // test allows; the server stops at the limit and discards the rest unread.
-      const member = gzipSync(Buffer.alloc(1024 * 1024));
-      const bomb = Buffer.concat(Array.from({ length: 10_240 }, () => member));
-      expect(bomb.length).toBeLessThan(12 * 1024 * 1024);
-      const started = performance.now();
-      const res = await request(server)
-        .post('/api/ingest?source=linux_auth&host=bomb-01')
-        .set('Authorization', AUTH)
-        .set('Content-Encoding', 'gzip')
-        .type('text/plain')
-        .send(bomb);
-      expectProblem(res, 413);
-      expect(performance.now() - started).toBeLessThan(5_000);
-    });
-
     it('answers 503 with Retry-After once INGEST_MAX_PENDING requests are in progress', async () => {
       const first = open(limitedPort, '/api/ingest?source=linux_auth&host=busy-01', {});
       first.write(`${authLine('busy-01', 1)}\n`);
