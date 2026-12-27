@@ -27,6 +27,35 @@ pipeline:
     - name: grep
       match: "ambar.journald"
       exclude: "_EXE ^/opt/fluent-bit/bin/fluent-bit"
+    # Any user of this machine can write an entry of a hundred megabytes: this cuts it.
+    - name: lua
+      match: "ambar.journald"
+      call: shorten
+      code: |
+        function shorten(tag, timestamp, record)
+          local changed, size = false, 0
+          for name, value in pairs(record) do
+            if type(value) == "table" then
+              value = value[1]
+              record[name], changed = value, true
+            end
+            if type(value) == "string" then
+              if #value > 65536 then
+                value = value:sub(1, 65536)
+                record[name], changed = value, true
+              end
+              size = size + #value
+            end
+          end
+          if size > 262144 then
+            for name in pairs(record) do
+              if not (name:find("^_") or name:find("^SYSLOG_") or name == "MESSAGE" or name == "PRIORITY") then
+                record[name], changed = nil, true
+              end
+            end
+          end
+          return changed and 2 or 0, timestamp, record
+        end
   outputs:
     - name: http
       match: "ambar.journald"
