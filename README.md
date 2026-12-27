@@ -9,7 +9,7 @@
 
 **English** | [Español](README.es.md)
 
-Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, web server access logs, the Windows event log (Security, Sysmon and PowerShell), syslog from FortiGate firewalls, MikroTik routers and other network devices and, as an experiment, Microsoft 365's audit log, detects attacks with 3,135 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with four commands, or **[open the demo](https://davidrampari.github.io/ambar-siem/)**: the dashboard alone, with invented data, in your browser and with nothing to install.
+Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, the access logs of nginx, Nginx Proxy Manager, Apache, Caddy and Traefik, the Windows event log (Security, Sysmon and PowerShell), syslog from FortiGate firewalls, MikroTik routers and other network devices and, as an experiment, Microsoft 365's audit log, detects attacks with 3,135 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with four commands, or **[open the demo](https://davidrampari.github.io/ambar-siem/)**: the dashboard alone, with invented data, in your browser and with nothing to install.
 
 ![The Overview: new alerts by severity and the ones to start with](docs/screenshots/overview.png)
 
@@ -19,7 +19,7 @@
 
 ## What it is, and what it is not
 
-Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents and no clustering, and it reads eleven kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests.
+Ámbar is a learning project that implements the core of a SIEM end to end: ingestion, parsing into normalized events, Sigma detection with correlation, alert triage, ATT&CK mapping and bilingual playbooks. It does not compete with Wazuh, Elastic or Splunk: there are no agents and no clustering, and it reads thirteen kinds of log. What it tries to do well is be correct, explainable and safe with hostile input, and prove it with tests.
 
 One command installs it on a server of an organization ([docs/INSTALL.md](docs/INSTALL.md)), but none uses it yet. With real events it has been checked in a home lab, for seven days: two machines and a Microsoft 365 trial ([notes of 0.2](docs/releases/0.2.0.md#checked-with-real-data)). The other numbers here come from generated events and from the samples of SigmaHQ, and nobody from outside has reviewed its security.
 
@@ -141,7 +141,7 @@ npm run dev                            # API on :3000 (watch mode), dashboard on
 | `npm run lint` · `npm run typecheck` · `npm run format` | ESLint and Prettier check · `tsc` for every package · Prettier write |
 | `npm run db:migrate` | apply pending migrations to `DATABASE_URL` |
 | `npm run demo` | generate, ingest and detect the demo data set, then check it against the ground truth |
-| `npm run ingest -- --source <type> --host <name> --file <path>` | ingest a log file through the pipeline (`linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald`, `m365_audit`) |
+| `npm run ingest -- --source <type> --host <name> --file <path>` | ingest a log file through the pipeline (`linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald`, `m365_audit`) |
 | `npm run loggen -- [--small] [--seed n] [--out dir]` | write the demo logs and `ground-truth.json` (default `samples/`) |
 | `npm run rules:report` · `npm run bench` | rule loading report ([docs/rules-report.md](docs/rules-report.md)) · engine benchmark |
 | `npm run content:validate` | run every content-pack fixture through the engine and write the report |

@@ -630,8 +630,9 @@ export function createOrchestrator(
         continue;
       }
       let result;
+      const file = ctx.files?.[lineNumber - 1];
       try {
-        result = parser.parse(text, ctx);
+        result = parser.parse(text, file === undefined ? ctx : { ...ctx, file });
       } catch {
         rejected.push({ line: lineNumber, reason: 'parser error' });
         continue;

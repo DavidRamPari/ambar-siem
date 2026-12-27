@@ -858,8 +858,9 @@ It is one of these:
 | --- | --- | --- |
 | `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
 | `system` | `linux` or `windows` |  |
-| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` (4 at most) |  |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` (6 at most) |  |
 | `channels` (optional) | list of `security`, `system`, `powershell`, `defender` or `sysmon` (5 at most) | For Windows: the channels to read. |
+| `paths` (optional) | list of text (512 characters at most) (16 at most) for each of `nginx_access`, `apache_access`, `caddy_access` or `traefik_access` | For Linux: where each web log is, when it is not in `WEB_LOG_PATHS`. |
 | `serverUrl` | text (2,048 characters at most) | Where Fluent Bit sends: Ámbar's address as the host reaches it. |
 | `again` (optional) | `true` | The keys that were made for this host before and that it never used are not valid any more. |
 
@@ -901,7 +902,8 @@ It is one of these:
 | Field | What it is | |
 | --- | --- | --- |
 | `name` | text |  |
-| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | Source types it sends, from its delivery streams. |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | Source types it sends, from its delivery streams. |
+| `awaited` | list of `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | The ones that were chosen when it was added and of which nothing has ever come: a log that is in another place, or that nobody writes. The others may come, and hide it. |
 | `firstSeenAt` | time or `null` |  |
 | `lastSeenAt` | time or `null` | When Ámbar last received something from it. |
 | `lastEventAt` | time or `null` | The newest event time it sent. |
@@ -925,7 +927,7 @@ A stored ingest token. The secret itself is shown once, when the token is create
 | `id` | UUID |  |
 | `label` | text (100 characters at most) |  |
 | `prefix` | text | First characters of the secret, so an operator can tell tokens apart. |
-| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | Source types the token may send; empty: every source. |
+| `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | Source types the token may send; empty: every source. |
 | `hosts` | list of text | Host names, or prefixes ending in `*`, the token may send for; empty: every host. |
 | `createdAt` | time |  |
 | `lastUsedAt` | time or `null` |  |

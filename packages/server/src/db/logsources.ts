@@ -3,7 +3,13 @@
  * source and, for some sources, a field. This module rebuilds them when events are read
  * back, following ARCHITECTURE §4.
  */
-import { SOURCE_TYPES, type FieldValue, type LogSource, type SourceType } from '@centinela/shared';
+import {
+  SOURCE_TYPES,
+  WEB_LOG_SOURCES,
+  type FieldValue,
+  type LogSource,
+  type SourceType,
+} from '@centinela/shared';
 import { MAPPINGS } from '../detection/mapping.js';
 import { withIndicatorLogsource } from '../indicators/values.js';
 import {
@@ -14,6 +20,7 @@ import {
   mikrotikLogsources,
   syslogLogsources,
   sysmonLinuxLogsources,
+  webLogsources,
   windowsLogsources,
 } from '../parsers/index.js';
 
@@ -25,6 +32,8 @@ const PRODUCTS: Readonly<Record<SourceType, string | null | undefined>> = {
   linux_auth: 'linux',
   nginx_access: null,
   apache_access: null,
+  caddy_access: null,
+  traefik_access: null,
   sysmon: 'windows',
   windows_event: 'windows',
   syslog: undefined,
@@ -35,9 +44,11 @@ const PRODUCTS: Readonly<Record<SourceType, string | null | undefined>> = {
   m365_audit: 'm365',
 };
 /** Of the categories that are for no product, the sources that have events of theirs. */
-const WEB: readonly SourceType[] = ['nginx_access', 'apache_access'];
-const OF_CATEGORY: ReadonlyMap<string, readonly SourceType[]> = new Map([
-  ['webserver', WEB],
+const OF_CATEGORY: ReadonlyMap<string, readonly SourceType[]> = new Map<
+  string,
+  readonly SourceType[]
+>([
+  ['webserver', WEB_LOG_SOURCES],
   ...MAPPINGS.map(({ category }): [string, SourceType[]] => [
     category,
     MAPPINGS.filter((other) => other.category === category).map(({ source }) => source),
@@ -76,9 +87,10 @@ function ownLogsources(
     case 'linux_auth':
       return linuxAuthLogsources(text(fields['process.name']));
     case 'nginx_access':
-      return [{ category: 'webserver' }, { service: 'nginx' }];
     case 'apache_access':
-      return [{ category: 'webserver' }, { service: 'apache' }];
+    case 'caddy_access':
+    case 'traefik_access':
+      return webLogsources(source);
     case 'sysmon':
     case 'windows_event':
       return windowsLogsources(source, action, fields);

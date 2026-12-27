@@ -203,7 +203,7 @@ interface AuthInput {
 interface WebInput {
   ts: number;
   host: string;
-  server?: 'nginx' | 'apache';
+  server?: 'nginx' | 'apache' | 'caddy' | 'traefik';
   ip: string;
   method?: string;
   path: string;
@@ -414,7 +414,7 @@ class EventFactory {
     return this.push(
       {
         ts: new Date(input.ts).toISOString(),
-        source: server === 'nginx' ? 'nginx_access' : 'apache_access',
+        source: `${server}_access`,
         host: input.host,
         logsources: [{ category: 'webserver' }, { service: server }],
         category: 'web',
@@ -1630,6 +1630,23 @@ export function createMockDb({
     service: 'winbox',
     peer: '10.20.0.2',
   });
+
+  // What stands in front of other servers (S68), before the last 24 hours. Built after the
+  // others, so every earlier event keeps its id.
+  for (const [minutes, server] of [
+    [25 * 60, 'caddy'],
+    [25 * 60 + 5, 'traefik'],
+  ] as const) {
+    f.web({
+      ts: ago(minutes),
+      host: 'edge-01',
+      server,
+      ip: '198.18.2.30',
+      path: '/',
+      status: 200,
+      ua: BOT_UA,
+    });
+  }
 
   // A host that stopped sending (S14): a system alert from a monitor, with no events.
   // Outside the default 24 hours, so the lists the other tests read do not change. The

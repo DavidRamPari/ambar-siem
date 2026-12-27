@@ -80,6 +80,28 @@ describe('decodeBody', () => {
     expect(decoded.rejections.every((r) => r.reason === 'invalid NDJSON line')).toBe(true);
   });
 
+  it('says from which file a line comes, when who sends it does (S68)', () => {
+    const body = [
+      { file: '/var/log/nginx/blog.access.log', message: 'a' },
+      { message: 'b' },
+      { file: '/var/log/nginx/shop.access.log', message: ' ' },
+      { file: 7, message: 'c' },
+      { file: '', message: 'd' },
+      { file: `/${'x'.repeat(1_024)}`, message: 'e' },
+      { file: '/srv/f.log', message: 'f' },
+    ].map((record) => JSON.stringify(record));
+    const { lines, files, rejections } = decodeBody(body.join('\n'), 'ndjson', 'line');
+    expect(lines).toEqual(['a', 'b', '', 'c', 'd', 'e', 'f']);
+    expect(rejections.map(({ line }) => line)).toEqual([3]);
+    expect(lines.map((_, n) => files?.[n])).toEqual([
+      '/var/log/nginx/blog.access.log',
+      ...Array.from({ length: 5 }, () => undefined),
+      '/srv/f.log',
+    ]);
+    // An object source reads the whole object, and what is in it is of its log.
+    expect(decodeBody(body[0] ?? '', 'ndjson', 'object')).not.toHaveProperty('files');
+  });
+
   it('keeps blank lines blank, without a rejection', () => {
     expect(decodeBody('"a"\n\n  \n"b"', 'ndjson', 'line')).toEqual({
       lines: ['a', '', '', 'b'],

@@ -134,7 +134,7 @@ export function InventoryDrawer({ onClose }: { onClose: () => void }) {
         {file.isError ? <ErrorState error={file.error} /> : null}
         <div role="status">{plan ? <Plan plan={plan} /> : null}</div>
         <DrawerFooter>
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
             <Button onClick={onClose}>{t('common.close')}</Button>
             {ready ? (
               <Button variant="primary" loading={flight.busy} onClick={apply}>

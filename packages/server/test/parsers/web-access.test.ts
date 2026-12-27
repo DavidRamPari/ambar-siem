@@ -1,10 +1,6 @@
 import { normalizedEventSchema, type NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  apacheAccessParser,
-  decodeQuery,
-  nginxAccessParser,
-} from '../../src/parsers/web-access.js';
+import { apacheAccessParser, decodeQuery, nginxAccessParser } from '../../src/parsers/web/index.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
 
 const ctx: IngestContext = {
@@ -166,8 +162,8 @@ describe('web access parsers (combined format)', () => {
     ['an empty line', ''],
     ['a syslog line', 'Oct 25 14:03:12 web-01 nginx[1]: started'],
     [
-      'a common-log line without referer and user agent',
-      '1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 1',
+      'a line with a referer and no user agent',
+      '1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 1 "-"',
     ],
     [
       'a line with a non-numeric status',
@@ -266,10 +262,11 @@ describe('the user of a request, which is whatever its client wrote', () => {
       '198.18.4.20 [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
       '198.18.4.20 - a b "GET / HTTP/1.1" 200 3 "-" "-"',
       'a b c d e f g',
-      // Another format of Apache (`vhost_combined`), with the name of the site first: its
-      // address is where the identity would be, and it is not read as a user of two words.
-      'www.example.com:80 198.18.4.20 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
-      'www.example.com:443 2001:db8::7 - maria [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
+      // An address where the identity would be, after something that is no site with its port:
+      // it is not read as a user of two words, and nobody knows whose request it is.
+      'www.example.com 198.18.4.20 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
+      '2001:db8::25 198.18.4.20 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
+      'www.example.com:443 198.18.4.20 [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 3 "-" "-"',
     ]) {
       expect(nginxAccessParser.parse(text, ctx), text).toMatchObject({ ok: false });
     }
@@ -416,7 +413,8 @@ describe('a line longer than a line may be', () => {
   it('does not read up to a cut a line that was not cut', () => {
     // Shorter than a line may be: it is not the beginning of a longer one.
     for (const text of [
-      '1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 1',
+      '1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200',
+      '1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "GET / HTTP/1.1" 200 1 "-" "curl',
       '1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "GET /?q=1',
       `1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "GET /?q=${'A'.repeat(60_000)}`,
     ]) {

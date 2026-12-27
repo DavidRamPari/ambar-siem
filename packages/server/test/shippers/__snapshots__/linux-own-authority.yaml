@@ -15,8 +15,10 @@ pipeline:
       storage.type: filesystem
     - name: tail
       tag: "ambar.nginx_access"
-      path: "/var/log/nginx/access.log"
+      path: "/var/log/nginx/*access*.log"
+      exclude_path: "*.gz,*.bz2,*.xz,*.zst,*.zip"
       key: message
+      path_key: file
       db: "/var/lib/fluent-bit/ambar/nginx_access.db"
       buffer_max_size: 256k
       skip_long_lines: on

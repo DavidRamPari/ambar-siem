@@ -43,6 +43,10 @@ export interface IngestContext {
    * summary is only about the ones that did come; the counts of the stream have these too.
    */
   undecoded?: readonly { reason: string; text: string }[];
+  /** The file that each line comes from, by its place, when whoever sends them says it (S68). */
+  files?: ReadonlyArray<string | undefined>;
+  /** The one of the line that a parser is given, from `files`. */
+  file?: string;
   /**
    * Where this call's events are stored instead of the pipeline's own store (S17): a
    * connector's, which writes its position in the same transaction as the events it

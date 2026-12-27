@@ -68,7 +68,7 @@ export function AddConnectorDrawer({ onClose }: { onClose: () => void }) {
             <p className="text-small text-muted">{t('connectors.add.addedHint')}</p>
           </div>
           <DrawerFooter>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-2">
               <Button onClick={onClose}>{t('common.close')}</Button>
               <Button icon={Plus} onClick={() => setAdded(null)}>
                 {t('connectors.add.another')}
@@ -269,7 +269,7 @@ function AddConnectorForm({
       )}
       {create.error ? <ErrorState error={create.error} /> : null}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onCancel}>{t('connectors.cancel')}</Button>
           <Button type="submit" variant="primary" loading={flight.busy}>
             {flight.busy ? t('connectors.add.adding') : t('connectors.add.submit')}

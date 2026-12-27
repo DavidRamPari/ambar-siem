@@ -8,8 +8,10 @@ pipeline:
   inputs:
     - name: tail
       tag: "ambar.apache_access"
-      path: "/var/log/apache2/access.log,/var/log/httpd/access_log"
+      path: "/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log"
+      exclude_path: "*.gz,*.bz2,*.xz,*.zst,*.zip"
       key: message
+      path_key: file
       db: "/var/lib/fluent-bit/ambar/apache_access.db"
       buffer_max_size: 256k
       skip_long_lines: on

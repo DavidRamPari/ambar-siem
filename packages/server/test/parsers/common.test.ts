@@ -163,9 +163,10 @@ describe('time helpers', () => {
 });
 
 describe('parser registry', () => {
-  it('registers the S1 parsers, sysmon (S5), windows_event (S13), syslog and fortigate (S16), sysmon_linux and journald (S15), m365_audit (S17), mikrotik (S66)', () => {
+  it('registers the S1 parsers, sysmon (S5), windows_event (S13), syslog and fortigate (S16), sysmon_linux and journald (S15), m365_audit (S17), mikrotik (S66), caddy_access and traefik_access (S68)', () => {
     expect([...createParserRegistry().keys()].sort()).toEqual([
       'apache_access',
+      'caddy_access',
       'fortigate',
       'journald',
       'linux_auth',
@@ -175,6 +176,7 @@ describe('parser registry', () => {
       'syslog',
       'sysmon',
       'sysmon_linux',
+      'traefik_access',
       'windows_event',
     ]);
   });

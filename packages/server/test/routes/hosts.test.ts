@@ -650,6 +650,114 @@ describe('hosts API', () => {
     });
   });
 
+  describe('a web log (S68)', () => {
+    const body = { ...LINUX_BODY, sources: ['journald', 'caddy_access', 'nginx_access'] };
+    const nginx = (request: string) =>
+      JSON.stringify({
+        message: `198.51.100.7 - - [30/Nov/2026:09:00:01 -0500] ${request}`,
+      });
+
+    beforeEach(async () => {
+      await db.pool.query('UPDATE ingest_tokens SET revoked_at = now() WHERE revoked_at IS NULL');
+    });
+
+    it('that was chosen and never came is told, whatever else comes', async () => {
+      const { created, header, send } = await addHost(body, 'nginx_access');
+      expect(created.host).toMatchObject({
+        status: 'waiting',
+        sources: [],
+        awaited: ['caddy_access', 'journald', 'nginx_access'],
+      });
+      const entry = JSON.stringify({
+        date: '2026-11-30T14:00:05.250000Z',
+        _HOSTNAME: 'web-01',
+        SYSLOG_IDENTIFIER: 'sshd',
+        MESSAGE: 'Failed password for root from 203.0.113.45 port 40001 ssh2',
+      });
+      await request(app)
+        .post('/api/ingest?source=journald&host=Web-01')
+        .set(...header)
+        .set('Content-Type', 'application/x-ndjson')
+        .send(entry)
+        .expect(200);
+      expect(await hostNamed('Web-01')).toMatchObject({
+        status: 'ok',
+        sources: ['journald'],
+        awaited: ['caddy_access', 'nginx_access'],
+      });
+      // One that nobody can read came too, and is told in another place (S59).
+      expect(await send([nginx('something else')])).toMatchObject({ accepted: 0, rejected: 1 });
+      expect(await hostNamed('Web-01')).toMatchObject({ awaited: ['caddy_access'] });
+      // With no key of its own there is nothing to wait for.
+      await request(app).post('/api/hosts/Web-01/retire').expect(200);
+      expect(await hostNamed('Web-01')).toMatchObject({ status: 'retired', awaited: [] });
+    });
+
+    it('is not waited for when the key is of any log, or of other hosts too', async () => {
+      await seen('web-01', new Date());
+      for (const scope of [
+        { label: 'any log', hosts: ['web-01'] },
+        { label: 'two', hosts: ['web-01', 'db-01'], sources: ['nginx_access'] },
+        { label: 'all of them', hosts: ['web-*'], sources: ['nginx_access'] },
+        { label: 'any host', sources: ['nginx_access'] },
+      ]) {
+        await request(app).post('/api/tokens').send(scope).expect(201);
+      }
+      expect(await hostNamed('web-01')).toMatchObject({ status: 'ok', awaited: [] });
+    });
+
+    it('is read where it was said to be, which the audit log keeps', async () => {
+      const paths = { nginx_access: ['/opt/npm/data/logs/*_access.log', '/srv/tienda/acceso.log'] };
+      const { created } = await addHost({ ...body, paths }, 'nginx_access');
+      const { inputs } = z
+        .object({
+          pipeline: z.object({
+            inputs: z.array(z.object({ tag: z.string(), path: z.string().optional() })),
+          }),
+        })
+        .parse(parse(created.config.text)).pipeline;
+      expect(Object.fromEntries(inputs.map(({ tag, path }) => [tag, path]))).toEqual({
+        'ambar.caddy_access': '/var/log/caddy/*access*.log',
+        'ambar.journald': undefined,
+        'ambar.nginx_access': '/opt/npm/data/logs/*_access.log,/srv/tienda/acceso.log',
+      });
+      expect((await auditRows('host.create'))[0]?.details).toMatchObject({ paths });
+    });
+
+    it('is not taken from a place that is no path, or of a log that was not chosen', async () => {
+      const before = await tokenCount();
+      for (const [paths, why] of [
+        [{ nginx_access: ['/var/log/a.log,/etc/shadow'] }, 'a path begins with'],
+        [{ nginx_access: ['/var/log/../../etc/shadow'] }, 'without'],
+        [{ nginx_access: [] }, 'nginx_access'],
+        [{ apache_access: ['/var/log/a.log'] }, 'apache_access is not among the sources'],
+        [{ journald: ['/var/log/journal'] }, 'journald'],
+        [
+          { nginx_access: ['/var/log/a.log'], caddy_access: ['/var/log/a.log'] },
+          'a path is listed twice',
+        ],
+      ] as const) {
+        const res = await request(app)
+          .post('/api/hosts')
+          .send({ ...body, paths })
+          .expect(400);
+        expect(JSON.stringify(res.body)).toContain(why);
+      }
+      await request(app)
+        .post('/api/hosts')
+        .send({
+          name: 'pc-01',
+          system: 'windows',
+          sources: ['windows_event'],
+          channels: ['security'],
+          paths: { nginx_access: ['/var/log/a.log'] },
+          serverUrl: 'https://siem.example.org',
+        })
+        .expect(400);
+      expect(await tokenCount()).toBe(before);
+    });
+  });
+
   describe('one that is not going to send any more (S67)', () => {
     beforeEach(async () => {
       await db.pool.query('UPDATE ingest_tokens SET revoked_at = now() WHERE revoked_at IS NULL');

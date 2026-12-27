@@ -15040,7 +15040,7 @@
      },
      "sources": {
       "minItems": 1,
-      "maxItems": 4,
+      "maxItems": 6,
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/SourceType"
@@ -15054,6 +15054,30 @@
        "description": "For Windows: the channels to read."
       },
       "description": "For Windows: the channels to read."
+     },
+     "paths": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string",
+       "enum": [
+        "nginx_access",
+        "apache_access",
+        "caddy_access",
+        "traefik_access"
+       ],
+       "description": "For Linux: where each web log is, when it is not in `WEB_LOG_PATHS`."
+      },
+      "additionalProperties": {
+       "minItems": 1,
+       "maxItems": 16,
+       "type": "array",
+       "items": {
+        "$ref": "#/components/schemas/LogPath",
+        "description": "For Linux: where each web log is, when it is not in `WEB_LOG_PATHS`."
+       },
+       "description": "For Linux: where each web log is, when it is not in `WEB_LOG_PATHS`."
+      },
+      "description": "For Linux: where each web log is, when it is not in `WEB_LOG_PATHS`."
      },
      "serverUrl": {
       "type": "string",
@@ -15235,6 +15259,14 @@
       },
       "description": "Source types it sends, from its delivery streams."
      },
+     "awaited": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SourceType",
+       "description": "The ones that were chosen when it was added and of which nothing has ever come: a log that is in another place, or that nobody writes. The others may come, and hide it."
+      },
+      "description": "The ones that were chosen when it was added and of which nothing has ever come: a log that is in another place, or that nobody writes. The others may come, and hide it."
+     },
      "firstSeenAt": {
       "anyOf": [
        {
@@ -15343,6 +15375,7 @@
     "required": [
      "name",
      "sources",
+     "awaited",
      "firstSeenAt",
      "lastSeenAt",
      "lastEventAt",
@@ -16247,7 +16280,7 @@
      },
      "sources": {
       "default": [],
-      "maxItems": 11,
+      "maxItems": 13,
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/SourceType",
@@ -16666,6 +16699,11 @@
     "type": "integer",
     "minimum": 1,
     "maximum": 200
+   },
+   "LogPath": {
+    "type": "string",
+    "maxLength": 512,
+    "pattern": "^(?:\\/[\\p{L}\\p{N}._@+~=:*?-]+)+$"
    },
    "LogSource": {
     "description": "A Sigma logsource. Keys a rule does not set are ignored when routing.",
@@ -19922,6 +19960,8 @@
      "linux_auth",
      "nginx_access",
      "apache_access",
+     "caddy_access",
+     "traefik_access",
      "sysmon",
      "windows_event",
      "syslog",

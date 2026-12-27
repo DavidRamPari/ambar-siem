@@ -45,7 +45,7 @@ export function ListDrawer({ list, onClose }: { list: IndicatorList; onClose: ()
           <Said key={list.id} list={list} />
         </Can>
         <DrawerFooter>
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
             <Button onClick={onClose}>{t('common.close')}</Button>
             <Can role="analyst">
               <Delete list={list} onDone={onClose} />

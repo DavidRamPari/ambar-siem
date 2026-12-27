@@ -9,8 +9,15 @@
 import { isSharedAccount, type NormalizedEvent, type SourceType } from '@centinela/shared';
 import type { SeenName } from '../pipeline/types.js';
 
-/** The server writes the user of a request also when nothing asks for a password. */
-const CLAIMED: ReadonlySet<SourceType> = new Set(['nginx_access', 'apache_access']);
+/**
+ * These write the user of a request also when nothing asks for a password, or when it was not a
+ * good one. Caddy only writes the one that it let in.
+ */
+const CLAIMED: ReadonlySet<SourceType> = new Set([
+  'nginx_access',
+  'apache_access',
+  'traefik_access',
+]);
 
 /** Names of one kind that one delivery can bring. The inventory takes fewer from a host. */
 export const MAX_SEEN_NAMES = 20_000;

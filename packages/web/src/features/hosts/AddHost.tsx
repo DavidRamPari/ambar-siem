@@ -15,6 +15,7 @@ import {
   BUILT_IN_WINDOWS_CHANNELS,
   FLUENT_BIT_INSTALL_URL,
   SHIPPER_SOURCES,
+  WEB_LOG_SOURCES,
   WINDOWS_CHANNELS,
   fluentBitCommands,
   hostCreateBodySchema,
@@ -23,6 +24,7 @@ import {
   type HostCreated,
   type ShipperSystem,
   type SourceType,
+  type WebLogSource,
   type WindowsChannel,
 } from '@centinela/shared';
 import { clsx } from 'clsx';
@@ -40,10 +42,13 @@ import { useSingleFlight } from '../../lib/single-flight';
 import { downloadText } from '../../lib/download';
 import { AddDeviceForm, DeviceSteps } from './AddDevice';
 import { Arrival, Commands, Step } from './InstallSteps';
-import { acceptableServerUrl, hostNameCommand, onlyHere, withSource } from './form';
+import { acceptableServerUrl, hostNameCommand, onlyHere, pathsOf, withSource } from './form';
 import { useCreateHost, useDevices } from './hooks';
+import { WebLogPlaces, type Places } from './WebLogPlaces';
 
-type Invalid = 'name' | 'sources' | 'serverUrl';
+type Invalid = 'name' | 'sources' | 'serverUrl' | WebLogSource;
+const isWebLog = (value: unknown): value is WebLogSource =>
+  (WEB_LOG_SOURCES as readonly unknown[]).includes(value);
 
 /** The dashboard's own origin is the usual answer: hosts reach Centinela where analysts do. */
 function defaultServerUrl(): string {
@@ -192,6 +197,7 @@ function AddHostForm({
   const [name, setName] = useState(again ?? '');
   const [ofLinux, setOfLinux] = useState<SourceType[]>(LINUX_SOURCES);
   const sources: SourceType[] = system === 'windows' ? ['windows_event'] : ofLinux;
+  const [places, setPlaces] = useState<Places>({});
   const [channels, setChannels] = useState<WindowsChannel[]>([...BUILT_IN_WINDOWS_CHANNELS]);
   const [serverUrl, setServerUrl] = useState(defaultServerUrl);
   const [invalid, setInvalid] = useState<Invalid | null>(null);
@@ -203,18 +209,28 @@ function AddHostForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    const paths = pathsOf(sources, places);
     const body = hostCreateBodySchema.safeParse({
       name,
       system,
       sources,
       ...(system === 'windows' ? { channels } : {}),
+      ...(paths === undefined ? {} : { paths }),
       serverUrl,
       // With another name it is another host, and the key of the one before is not touched.
       ...(name === again ? { again: true } : {}),
     });
     if (!body.success) {
-      const path = body.error.issues[0]?.path[0];
-      setInvalid(path === 'name' ? 'name' : path === 'serverUrl' ? 'serverUrl' : 'sources');
+      const [path, of] = body.error.issues[0]?.path ?? [];
+      setInvalid(
+        path === 'name' || path === 'serverUrl'
+          ? path
+          : path === 'paths'
+            ? isWebLog(of)
+              ? of
+              : 'nginx_access'
+            : 'sources',
+      );
       return;
     }
     if (!acceptableServerUrl(body.data.serverUrl)) {
@@ -281,6 +297,12 @@ function AddHostForm({
           </p>
         </fieldset>
       )}
+      <WebLogPlaces
+        sources={sources}
+        places={places}
+        invalid={isWebLog(invalid) ? invalid : undefined}
+        onChange={setPlaces}
+      />
       {/* The name comes after the system and what to collect: the command under it, and
           the name it prints, depend on both (S14b-R03). */}
       <div className="flex flex-col gap-1.5">
@@ -319,12 +341,14 @@ function AddHostForm({
             ? t('hosts.add.nameInvalid')
             : invalid === 'serverUrl'
               ? t('hosts.add.serverUrlInvalid')
-              : t('hosts.add.sourcesInvalid')}
+              : isWebLog(invalid)
+                ? t('hosts.add.places.invalid')
+                : t('hosts.add.sourcesInvalid')}
         </p>
       )}
       {serverError ? <ErrorState error={serverError} /> : null}
       <DrawerFooter>
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <Button onClick={onCancel}>{t('hosts.cancel')}</Button>
           <Button type="submit" variant="primary" icon={Plus} loading={flight.busy}>
             {flight.busy ? t('hosts.add.creating') : t('hosts.add.submit')}

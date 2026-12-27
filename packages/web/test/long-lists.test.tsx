@@ -29,6 +29,7 @@ function manyHosts(count: number): HostSummary[] {
     declared: true,
     retiredAt: null,
     retiredBy: null,
+    awaited: [],
     status: i % 40 === 3 ? 'silent' : 'ok',
   }));
 }

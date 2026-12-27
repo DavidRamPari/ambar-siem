@@ -75,6 +75,14 @@ const WEB = [
   '2001:db8::9 - - [21/Dec/2026:07:00:01 -0500] "POST /login HTTP/2.0" 401 0 "-" "-"',
   'not-an-address - - [21/Dec/2026:07:00:02 -0500] "\\x16\\x03\\x01" 400 157 "-" "-"',
 ];
+/** As Caddy wrote them, and as Traefik does by its code: as text and as JSON (S68). */
+const CADDY = readFileSync(new URL('../parsers/web/written/caddy.txt', import.meta.url), 'utf8')
+  .split('\n')
+  .filter((line) => line !== '');
+const TRAEFIK = [
+  '203.0.113.9 - ana [21/Dec/2026:12:00:00 +0000] "GET /a/b?q=%27%20OR%201=1 HTTP/2.0" 200 512 "https://example.org/" "Mozilla/5.0" 7 "shop@docker" "http://172.18.0.3:80" 4ms',
+  '{"ClientAddr":"172.18.0.1:5000","ClientHost":"9.9.9.9, 203.0.113.9","DownstreamContentSize":0,"DownstreamStatus":401,"Duration":36124,"RequestAddr":"Shop.example:8443","RequestMethod":"POST","RequestPath":"/login","RequestProtocol":"HTTP/1.1","RouterName":"shop@docker","StartUTC":"2026-12-21T12:00:01.5Z"}',
+];
 const LINUX = [
   linux.sysmonXml(1, linux.processCreate()),
   linux.sysmonXml(1, linux.JAVA_THREAD_CHILD),
@@ -122,7 +130,14 @@ export function corpus({ mapped: withMapped = true } = {}): Map<SourceType, Norm
     ...parse('apache_access', WEB),
     ...parse('nginx_access', WEB),
     ...parse('fortigate', FORTIGATE, 'fw-01'),
-    ...(withMapped ? [...mapped(), ...parse('mikrotik', MIKROTIK, 'router-01')] : []),
+    ...(withMapped
+      ? [
+          ...mapped(),
+          ...parse('mikrotik', MIKROTIK, 'router-01'),
+          ...parse('caddy_access', CADDY, 'edge-01'),
+          ...parse('traefik_access', TRAEFIK, 'edge-01'),
+        ]
+      : []),
     ...parse('syslog', SYSLOG),
     ...parse(
       'm365_audit',

@@ -21,6 +21,8 @@ const WHOLE = {
   syslogEnvelope: 'invalid syslog envelope',
   syslogPriority: 'invalid syslog priority',
   accessLog: 'not an access log line',
+  caddy: 'not a line of the access log of Caddy',
+  traefik: 'not a line of the access log of Traefik',
   journalNoMessage: 'not a journald entry (no MESSAGE)',
   journalField: 'not a journald entry (a field of an unexpected type)',
   journalLeftOut: 'journald MESSAGE left out by journalctl (over 4,096 bytes: export with --all)',

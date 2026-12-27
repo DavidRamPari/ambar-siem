@@ -37,6 +37,7 @@ const MINUTE = 60_000;
 function host(overrides: Partial<HostSummary> & { name: string }): HostSummary {
   return {
     sources: [],
+    awaited: [],
     firstSeenAt: null,
     lastSeenAt: null,
     lastEventAt: null,

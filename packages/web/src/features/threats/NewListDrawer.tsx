@@ -54,7 +54,7 @@ export function NewListDrawer({
           <ErrorState error={create.error} />
         ) : null}
         <DrawerFooter>
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
             <Button onClick={onClose}>{t('threats.cancel')}</Button>
             <Button type="submit" variant="primary" loading={flight.busy} disabled={body === null}>
               {t('threats.new.next')}

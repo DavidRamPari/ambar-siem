@@ -13,6 +13,10 @@
  *
  *   An event a shipper wraps with a `message` key (Winlogbeat does) therefore still
  *   reaches an object parser whole (this closes S5-09).
+ *
+ *   The object of a `line` source may also have `file`, the whole path of the log that the line
+ *   comes from (S68): a web server with several sites has a log of each, and its lines do not say
+ *   which.
  */
 import type { ParserInput, IngestSummary } from '../pipeline/types.js';
 
@@ -24,8 +28,13 @@ export const NO_MESSAGE_REASON = 'no message in object';
 export interface DecodedBody {
   /** One entry per input line; rejected NDJSON lines are blank so line numbers stay put. */
   lines: string[];
+  /** The file that each line comes from, in the same order; none when nobody said it. */
+  files?: Array<string | undefined>;
   rejections: Array<{ line: number; reason: string; text: string }>;
 }
+
+/** The longest path that is one: `PATH_MAX` of Linux is 4,096, and nobody has a log there. */
+const MAX_FILE_LENGTH = 1_024;
 
 export function splitLines(body: string): string[] {
   if (body === '') return [];
@@ -35,7 +44,7 @@ export function splitLines(body: string): string[] {
   return lines;
 }
 
-type Decoded = { ok: true; text: string } | { ok: false; reason: string };
+type Decoded = { ok: true; text: string; file?: string } | { ok: false; reason: string };
 
 function decodeNdjsonLine(text: string, input: ParserInput): Decoded {
   let value: unknown;
@@ -55,17 +64,22 @@ function decodeNdjsonLine(text: string, input: ParserInput): Decoded {
   }
   // The object's own JSON text: NDJSON lines hold no raw newline, and the parser reads it.
   if (input === 'object') return { ok: true, text: text.trim() };
-  const message: unknown = (value as Record<string, unknown>).message;
+  const { message, file } = value as Record<string, unknown>;
   if (typeof message !== 'string' || message.trim() === '') {
     return { ok: false, reason: NO_MESSAGE_REASON };
   }
-  return { ok: true, text: message.replace(/[\r\n]+/g, ' ') };
+  return {
+    ok: true,
+    text: message.replace(/[\r\n]+/g, ' '),
+    ...(typeof file === 'string' && file !== '' && file.length <= MAX_FILE_LENGTH ? { file } : {}),
+  };
 }
 
 export function decodeBody(body: string, format: BodyFormat, input: ParserInput): DecodedBody {
   const raw = splitLines(body);
   if (format === 'text') return { lines: raw, rejections: [] };
   const rejections: DecodedBody['rejections'] = [];
+  const files: Array<string | undefined> = [];
   const lines = raw.map((text, index) => {
     if (text.trim() === '') return '';
     const decoded = decodeNdjsonLine(text, input);
@@ -73,9 +87,10 @@ export function decodeBody(body: string, format: BodyFormat, input: ParserInput)
       rejections.push({ line: index + 1, reason: decoded.reason, text });
       return '';
     }
+    if (decoded.file !== undefined) files[index] = decoded.file;
     return decoded.text;
   });
-  return { lines, rejections };
+  return files.length === 0 ? { lines, rejections } : { lines, files, rejections };
 }
 
 /** Add rejections found before the pipeline to its summary (samples stay in line order). */

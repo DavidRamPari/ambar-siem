@@ -1,8 +1,8 @@
 /** What a host has in it that sends, by what it sent (S67). */
-import type { SourceType } from '@centinela/shared';
+import { WEB_LOG_SOURCES, type SourceType } from '@centinela/shared';
 
 const PLACES = {
-  linux: ['linux_auth', 'journald', 'nginx_access', 'apache_access', 'sysmon_linux'],
+  linux: ['linux_auth', 'journald', ...WEB_LOG_SOURCES, 'sysmon_linux'],
   windows: ['windows_event', 'sysmon'],
   fortigate: ['fortigate'],
   mikrotik: ['mikrotik'],

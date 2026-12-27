@@ -1,13 +1,13 @@
 /**
- * The Fluent Bit configuration (S14, ARCHITECTURE §2.5): one snapshot per combination of
- * Linux sources and for the Windows channels, what the file must say for the ingest endpoint, and the hostile host
- * names and server addresses that must never reach it.
+ * The Fluent Bit configuration (S14, ARCHITECTURE §2.5): snapshots of the Linux sources and of the
+ * Windows channels, what the file must say for the ingest endpoint, and the hostile host names,
+ * server addresses and paths that must never reach it.
  */
 import {
   BUILT_IN_WINDOWS_CHANNELS,
   SHIPPER_SOURCES,
+  WEB_LOG_SOURCES,
   WINDOWS_CHANNELS,
-  sourcesWithSameEvents,
   type SourceType,
   type WindowsChannel,
 } from '@centinela/shared';
@@ -83,10 +83,12 @@ function refusal(options: FluentBitOptions): string {
 }
 
 describe('Fluent Bit configuration: snapshots', () => {
-  // Every choice a host can make: the auth log and the journal are one or the other.
-  const linuxCases = subsets(SHIPPER_SOURCES.linux).filter(
-    (sources) => sourcesWithSameEvents(sources) === undefined,
-  );
+  // Each log alone, and all of them: the auth log and the journal are one or the other.
+  const linuxCases: SourceType[][] = [
+    ...SHIPPER_SOURCES.linux.map((source) => [source]),
+    ['linux_auth', ...WEB_LOG_SOURCES],
+    ['journald', ...WEB_LOG_SOURCES],
+  ];
   // Each channel alone, the two the form had before S14c, the four it ticks now, and all.
   const windowsCases: WindowsChannel[][] = [
     ...WINDOWS_CHANNELS.map((channel) => [channel]),
@@ -138,7 +140,8 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
       expect.objectContaining({
         name: 'tail',
         tag: 'ambar.apache_access',
-        path: '/var/log/apache2/access.log,/var/log/httpd/access_log',
+        // The log of each site, and the one that Apache has for HTTPS (S68).
+        path: '/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log',
         key: 'message',
         'storage.type': 'filesystem',
       }),
@@ -151,8 +154,11 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
       expect.objectContaining({
         name: 'tail',
         tag: 'ambar.nginx_access',
-        path: '/var/log/nginx/access.log',
+        path: '/var/log/nginx/*access*.log',
+        exclude_path: '*.gz,*.bz2,*.xz,*.zst,*.zip',
         key: 'message',
+        // Which of the sites it was.
+        path_key: 'file',
         // A line that is longer than the buffer is skipped, and never arrives (S54).
         buffer_max_size: '256k',
         skip_long_lines: 'on',
@@ -163,6 +169,56 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
       ['ambar.linux_auth', '/api/ingest?source=linux_auth&host=web-01&ack=stored'],
       ['ambar.nginx_access', '/api/ingest?source=nginx_access&host=web-01&ack=stored'],
     ]);
+  });
+
+  it('reads a web log where whoever added the host said that it is', () => {
+    const paths = {
+      nginx_access: ['/opt/npm/data/logs/proxy-host-*_access.log', '/srv/blog/logs/acceso.log'],
+    };
+    const { inputs } = read(
+      fluentBitConfig(linux(['journald', 'nginx_access', 'apache_access'], { paths })).text,
+    ).pipeline;
+    expect(inputs.map(({ tag, path }) => [tag, path])).toEqual([
+      [
+        'ambar.apache_access',
+        '/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log',
+      ],
+      ['ambar.journald', undefined],
+      [
+        'ambar.nginx_access',
+        '/opt/npm/data/logs/proxy-host-*_access.log,/srv/blog/logs/acceso.log',
+      ],
+    ]);
+  });
+
+  it('takes nothing for a path that Fluent Bit would read as something else', () => {
+    for (const path of [
+      'var/log/access.log',
+      '/var/log/a.log,/etc/shadow',
+      '/var/log/${HOME}/access.log',
+      '/var/log/"\n      exec: x',
+      '/var/log/a b.log',
+      '/var/log/../../etc/shadow',
+      '/var/log/./access.log',
+      '/var//log',
+      '/',
+      '',
+    ]) {
+      expect(refusal(linux(['nginx_access'], { paths: { nginx_access: [path] } })), path).toBe(
+        'the path of a log is not a path',
+      );
+    }
+  });
+
+  it('cuts a line of the servers that take a megabyte of headers, and does not skip it (S68)', () => {
+    const { inputs } = read(
+      fluentBitConfig(linux(['caddy_access', 'nginx_access', 'traefik_access'])).text,
+    ).pipeline;
+    const long = { buffer_max_size: '1m', truncate_long_lines: 'on', skip_long_lines: 'on' };
+    expect(inputs[0]).toMatchObject({ tag: 'ambar.caddy_access', ...long });
+    expect(inputs[2]).toMatchObject({ tag: 'ambar.traefik_access', ...long });
+    // Fluent Bit knows how to since 4.2, so only who needs it asks for it.
+    expect(inputs[1]).not.toHaveProperty('truncate_long_lines');
   });
 
   it('reads the systemd journal from now on, with its own field names, and sends each entry with its time', () => {

@@ -69,6 +69,8 @@ export function Arrival({
   const sends = seen !== undefined && seen.status !== 'waiting';
   const arrived = sends && seen.eventsLast24h > 0;
   const allRefused = sends && !arrived && seen.linesRejected > 0;
+  // What does come hides that another of the logs that were chosen does not (S68).
+  const missing = arrived ? seen.awaited.map((source) => t(`sources.${source}`)).join(', ') : '';
   return (
     <>
       <p
@@ -82,14 +84,20 @@ export function Arrival({
               : 'border-dashed border-line-strong text-muted',
         )}
       >
-        {arrived ? (
+        {arrived && missing === '' ? (
           <CircleCheck
             aria-hidden="true"
             strokeWidth={2}
             className="mt-0.5 size-4 shrink-0 text-ok"
           />
         ) : null}
-        {arrived ? t('hosts.ready.arrived', { host }) : allRefused ? refused : waiting}
+        {missing !== ''
+          ? t('hosts.ready.partly', { host, logs: missing })
+          : arrived
+            ? t('hosts.ready.arrived', { host })
+            : allRefused
+              ? refused
+              : waiting}
       </p>
       {arrived ? null : meanwhile}
     </>

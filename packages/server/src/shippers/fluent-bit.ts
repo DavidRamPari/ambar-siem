@@ -3,12 +3,12 @@
  * validated options to the text of `fluent-bit.yaml`, so a snapshot test covers every
  * combination of system and sources.
  *
- * - Linux: `tail` of the auth log and the web access logs, the raw line under `message`
- *   (what a `line` source reads from an NDJSON object, §9); or, in place of the auth log,
- *   the systemd journal with the `systemd` input, each entry as journald names its fields,
- *   which the `journald` parser reads (§4.8). The journal's own time of an entry is not
- *   among its fields: Fluent Bit carries it as the record's time, so the output for the
- *   journal writes it under `date`, where the parser looks for it. A `grep` filter leaves
+ * - Linux: `tail` of the auth log and the web logs, the raw line under `message` and the file
+ *   of a web log under `file` (what a `line` source reads from an NDJSON object, §9); or, in
+ *   place of the auth log, the systemd journal with the `systemd` input, each entry as journald
+ *   names its fields, which the `journald` parser reads (§4.8). The journal's own time of an
+ *   entry is not among its fields: Fluent Bit carries it as the record's time, so the output for
+ *   the journal writes it under `date`, where the parser looks for it. A `grep` filter leaves
  *   out the entries Fluent Bit itself wrote (`JOURNAL_OWN_ENTRIES`).
  * - Windows: `winevtlog` of the channels chosen (Security, System, PowerShell, Microsoft
  *   Defender, Sysmon), with the event data as a map of named fields (`event_data_as_map`),
@@ -27,11 +27,14 @@ import {
   FLUENT_BIT_LINUX_PROGRAM,
   FLUENT_BIT_STATE_DIR,
   SHIPPER_SOURCES,
+  WEB_LOG_PATHS,
+  logPathSchema,
   sameEventsMessage,
   sourcesWithSameEvents,
   type ShipperConfig,
   type ShipperSystem,
   type SourceType,
+  type WebLogSource,
   type WindowsChannel,
 } from '@centinela/shared';
 
@@ -40,6 +43,8 @@ export interface FluentBitOptions {
   sources: readonly SourceType[];
   /** Windows only. */
   channels?: readonly WindowsChannel[] | undefined;
+  /** Where the web logs are, when it is not `WEB_LOG_PATHS` (S68). */
+  paths?: Readonly<Partial<Record<WebLogSource, readonly string[]>>> | undefined;
   host: string;
   serverUrl: string;
   token: string;
@@ -137,17 +142,27 @@ export function parseServerUrl(text: string): ServerTarget {
 /** A double-quoted YAML scalar: JSON's string syntax is valid YAML. */
 const q = (value: string | number) => JSON.stringify(String(value));
 
-interface LinuxInput {
-  source: SourceType;
-  paths: string[];
-}
-
 /** Where each source's log lives, on Debian and Ubuntu first, then Red Hat and its family. */
-const LINUX_PATHS: Readonly<Partial<Record<SourceType, string[]>>> = {
+const LINUX_PATHS: Readonly<Partial<Record<SourceType, readonly string[]>>> = {
   linux_auth: ['/var/log/auth.log', '/var/log/secure'],
-  nginx_access: ['/var/log/nginx/access.log'],
-  apache_access: ['/var/log/apache2/access.log', '/var/log/httpd/access_log'],
+  ...WEB_LOG_PATHS,
 };
+
+/**
+ * How long a line of each log can be. A longer one than the buffer is skipped, and that request
+ * would not be there (S54). Whoever sends a request decides how long its line is: nginx and
+ * Apache take 8 KB of each header and nginx writes a line of 95 KB. Caddy and Traefik take a
+ * megabyte, so for them it is that much, and a longer one is cut there and sent (S68).
+ * `truncate_long_lines` came with Fluent Bit 4.2, and one before it says that it does not know it.
+ */
+const LONG_LINES = ['      buffer_max_size: 256k', '      skip_long_lines: on'];
+const LONGER_LINES = [
+  '      buffer_max_size: 1m',
+  '      truncate_long_lines: on',
+  '      skip_long_lines: on',
+];
+const COMPRESSED = '*.gz,*.bz2,*.xz,*.zst,*.zip';
+const WITH_HEADERS: ReadonlySet<SourceType> = new Set(['caddy_access', 'traefik_access']);
 
 /**
  * The channel of each choice, as Windows names it. `powershell` is Windows PowerShell's:
@@ -193,6 +208,11 @@ function checkOptions(options: FluentBitOptions): ServerTarget {
   if (same !== undefined) throw new ShipperConfigError(sameEventsMessage(same));
   if (options.system === 'windows' && (options.channels ?? []).length === 0) {
     throw new ShipperConfigError('choose at least one Windows channel');
+  }
+  for (const path of Object.values(options.paths ?? {}).flat()) {
+    if (!logPathSchema.safeParse(path).success) {
+      throw new ShipperConfigError('the path of a log is not a path');
+    }
   }
   return parseServerUrl(options.serverUrl);
 }
@@ -287,12 +307,9 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       `      storage.type: filesystem`,
     );
   } else {
-    const inputs: LinuxInput[] = sources.map((source) => ({
-      source,
-      paths: LINUX_PATHS[source] ?? [],
-    }));
-    for (const input of inputs) {
-      if (input.source === 'journald') {
+    const said: Readonly<Partial<Record<SourceType, readonly string[]>>> = options.paths ?? {};
+    for (const source of sources) {
+      if (source === 'journald') {
         lines.push(
           `    - name: systemd`,
           `      tag: ${q('ambar.journald')}`,
@@ -308,14 +325,15 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       }
       lines.push(
         `    - name: tail`,
-        `      tag: ${q(`ambar.${input.source}`)}`,
-        `      path: ${q(input.paths.join(','))}`,
+        `      tag: ${q(`ambar.${source}`)}`,
+        `      path: ${q((said[source] ?? LINUX_PATHS[source] ?? []).join(','))}`,
+        // What was rotated and compressed is not a log to read, whatever the path says.
+        ...(source in WEB_LOG_PATHS ? [`      exclude_path: ${q(COMPRESSED)}`] : []),
         `      key: message`,
-        `      db: ${q(`${state}/${input.source}.db`)}`,
-        // Whoever sends a request decides how long its line is, and nginx writes one of 95 KB. A
-        // longer line than the buffer is skipped, and that request would not be there (S54).
-        `      buffer_max_size: 256k`,
-        `      skip_long_lines: on`,
+        // Which of the sites it was: most formats do not say it.
+        ...(source in WEB_LOG_PATHS ? [`      path_key: file`] : []),
+        `      db: ${q(`${state}/${source}.db`)}`,
+        ...(WITH_HEADERS.has(source) ? LONGER_LINES : LONG_LINES),
         `      storage.type: filesystem`,
       );
     }

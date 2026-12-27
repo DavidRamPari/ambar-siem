@@ -12,7 +12,7 @@ For whoever can look, also with a key.
 | --- | --- | --- |
 | `from` (optional) | time |  |
 | `to` (optional) | time |  |
-| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
+| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
 | `host` (optional) | text (256 characters at most) | The machine it is of. |
 | `user` (optional) | text (256 characters at most) |  |
 | `ip` (optional) | text (256 characters at most) | The address it came from. |
@@ -34,7 +34,7 @@ For whoever can look, also with a key.
 | --- | --- | --- |
 | `from` (optional) | time |  |
 | `to` (optional) | time |  |
-| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
+| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
 | `host` (optional) | text (256 characters at most) | The machine it is of. |
 | `user` (optional) | text (256 characters at most) |  |
 | `ip` (optional) | text (256 characters at most) | The address it came from. |
@@ -56,7 +56,7 @@ For whoever can look, also with a key.
 | --- | --- | --- |
 | `from` (optional) | time |  |
 | `to` (optional) | time |  |
-| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
+| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
 | `host` (optional) | text (256 characters at most) | The machine it is of. |
 | `user` (optional) | text (256 characters at most) |  |
 | `ip` (optional) | text (256 characters at most) | The address it came from. |
@@ -78,7 +78,7 @@ For analysts, also with a key.
 | --- | --- | --- |
 | `from` (optional) | time |  |
 | `to` (optional) | time |  |
-| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
+| `source` (optional) | `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote the line. |
 | `host` (optional) | text (256 characters at most) | The machine it is of. |
 | `user` (optional) | text (256 characters at most) |  |
 | `ip` (optional) | text (256 characters at most) | The address it came from. |
@@ -235,7 +235,7 @@ A Sigma logsource. Keys a rule does not set are ignored when routing.
 | `id` | UUID |  |
 | `ts` | time | When it happened, as its log says. |
 | `ingestedAt` | time | When it arrived. |
-| `source` | `linux_auth`, `nginx_access`, `apache_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote it. |
+| `source` | `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` | What wrote it. |
 | `host` | text | The machine it is of. |
 | `logsources` | list of [LogSource](#logsource) | Which rules look at it, as Sigma says it. |
 | `category` | `authentication`, `iam`, `session`, `process`, `web`, `network`, `file`, `configuration`, `registry`, `driver`, `library` or `other` |  |
