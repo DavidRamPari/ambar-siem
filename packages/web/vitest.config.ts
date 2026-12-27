@@ -1,5 +1,5 @@
 import { defineProject, mergeConfig } from 'vitest/config';
-import { nodeSourceResolve } from '../../vitest.shared.js';
+import { nodeSourceResolve, testWorkers } from '../../vitest.shared.js';
 import viteConfig from './vite.config.js';
 
 export default mergeConfig(
@@ -11,6 +11,7 @@ export default mergeConfig(
     // `dist/`, which does not exist before `npm run build` (fresh checkouts, CI).
     ssr: nodeSourceResolve.ssr,
     test: {
+      ...testWorkers,
       name: 'web',
       environment: 'jsdom',
       setupFiles: ['./test/setup.ts'],
