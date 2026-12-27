@@ -156,10 +156,21 @@ const FORTIGATE_WEB = mapping({
   'cs-uri-stem': stem,
   'cs-uri-query': query,
   'cs-host': named('hostname'),
+  // The same, under a name that the taxonomy keeps and asks not to use.
+  'r-dns': named('hostname'),
   'cs-method': named('httpmethod'),
   'c-useragent': named('agent', 'useragent'),
   'cs-referrer': named('referralurl'),
   'sc-status': named('statuscode'),
+  // `cs` is what the client sends to the server and `sc` what it gets, as the W3C defines them.
+  'cs-bytes': named('sentbyte'),
+  'sc-bytes': named('rcvdbyte'),
+});
+
+/** `unauthuser` is who the device saw at that address without asking them to sign in. */
+const FORTIGATE_TRAFFIC = mapping({
+  ...FORTIGATE_ADDRESSES,
+  username: named('user', 'unauthuser'),
 });
 
 // ---- DNS --------------------------------------------------------------------------------------
@@ -199,6 +210,7 @@ const placesOf = (text: string): string[] =>
 
 const DEFENDER = mapping({
   signature: named('ThreatName'),
+  action: named('ActionName'),
   filename: listed('Path', placesOf),
 });
 
@@ -215,7 +227,7 @@ export const MAPPINGS: readonly Mapping[] = [
   entry('fortigate', 'proxy', FORTIGATE_WEB, ['action']),
   entry('fortigate', 'dns', FORTIGATE_DNS, ['action']),
   entry('fortigate', 'antivirus', FORTIGATE_ANTIVIRUS, ['action', 'filename']),
-  entry('fortigate', 'firewall', mapping(FORTIGATE_ADDRESSES), ['action']),
+  entry('fortigate', 'firewall', FORTIGATE_TRAFFIC, ['action']),
   entry('windows_event', 'antivirus', DEFENDER),
   entry('windows_event', 'dns', SYSMON_DNS),
   entry('sysmon', 'dns', SYSMON_DNS),
