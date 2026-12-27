@@ -1585,7 +1585,8 @@
     "comment": {
       "label": "Escribe lo que encontraste o hiciste",
       "hint": "Queda tal como lo escribas: no se puede cambiar ni borrar.",
-      "submit": "Agregar al caso"
+      "submit": "Agregar al caso",
+      "added": "Comentario agregado"
     },
     "tasks": {
       "title": "Tareas",

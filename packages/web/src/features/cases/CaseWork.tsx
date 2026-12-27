@@ -8,7 +8,7 @@ import {
   type CaseResolution,
 } from '@centinela/shared';
 import { CircleCheckBig, Hand, RotateCcw } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { SelectField, TextArea } from '../../components/ui/Fields';
@@ -40,9 +40,16 @@ export function CaseWork({
 }) {
   const { t } = useTranslation();
   const can = useCan('analyst');
+  const box = useRef<HTMLDivElement>(null);
+  // What somebody pressed goes away with what it did. The keyboard goes on from here.
+  const goOn = () => box.current?.focus();
   return (
     <Panel title={t(found.state === 'open' ? 'cases.work.title' : 'cases.work.endedTitle')}>
-      <div className="flex flex-col gap-4">
+      <div
+        ref={box}
+        tabIndex={-1}
+        className="flex flex-col gap-4 rounded-control focus-visible:outline-none"
+      >
         {!can ? (
           <>
             <p className="flex flex-wrap gap-x-2">
@@ -54,14 +61,14 @@ export function CaseWork({
           </>
         ) : found.state === 'open' ? (
           <>
-            <WhoHasIt found={found} />
+            <WhoHasIt found={found} onTaken={goOn} />
             <AskAction caseId={found.id} alerts={alerts} />
-            <CloseForm found={found} lastEntry={lastEntry} openTasks={openTasks} />
+            <CloseForm found={found} lastEntry={lastEntry} openTasks={openTasks} onClosed={goOn} />
           </>
         ) : (
           <>
             <Ended found={found} />
-            <Reopen id={found.id} />
+            <Reopen id={found.id} onReopened={goOn} />
           </>
         )}
       </div>
@@ -69,7 +76,7 @@ export function CaseWork({
   );
 }
 
-function WhoHasIt({ found }: { found: Case }) {
+function WhoHasIt({ found, onTaken }: { found: Case; onTaken: () => void }) {
   const { t } = useTranslation();
   const { push } = useToasts();
   const own = useSession().data?.id;
@@ -77,16 +84,17 @@ function WhoHasIt({ found }: { found: Case }) {
   const { update } = useCaseActions(found.id);
   const flight = useSingleFlight();
   const { owner } = found;
-  const give = (ownerId: string | null) =>
-    flight.run(() =>
-      update.mutateAsync(
+  const give = (ownerId: string | null, onDone?: () => void) =>
+    flight.run(async () => {
+      await update.mutateAsync(
         { ownerId },
         {
           onError: (error) =>
             push({ tone: 'error', title: t('cases.failed'), description: caseProblem(t, error) }),
         },
-      ),
-    );
+      );
+      onDone?.();
+    });
   return (
     <div className="flex flex-col gap-2.5">
       <SelectField
@@ -110,7 +118,12 @@ function WhoHasIt({ found }: { found: Case }) {
         ]}
       />
       {own === undefined || owner?.id === own ? null : (
-        <Button icon={Hand} className="w-fit" disabled={flight.busy} onClick={() => give(own)}>
+        <Button
+          icon={Hand}
+          className="w-fit"
+          disabled={flight.busy}
+          onClick={() => give(own, onTaken)}
+        >
           {t('cases.work.take')}
         </Button>
       )}
@@ -122,10 +135,12 @@ function CloseForm({
   found,
   lastEntry,
   openTasks,
+  onClosed,
 }: {
   found: Case;
   lastEntry: string | undefined;
   openTasks: number;
+  onClosed: () => void;
 }) {
   const { t } = useTranslation();
   const { push } = useToasts();
@@ -151,6 +166,7 @@ function CloseForm({
         { onError: () => setBegunAt(undefined) },
       );
       push({ title: t('cases.work.closed', { number: found.number }) });
+      onClosed();
     });
   }
   return (
@@ -212,7 +228,7 @@ function Ended({ found }: { found: Case }) {
   );
 }
 
-function Reopen({ id }: { id: string }) {
+function Reopen({ id, onReopened }: { id: string; onReopened: () => void }) {
   const { t } = useTranslation();
   const { reopen } = useCaseActions(id);
   const flight = useSingleFlight();
@@ -222,7 +238,12 @@ function Reopen({ id }: { id: string }) {
         icon={RotateCcw}
         className="w-full"
         loading={flight.busy}
-        onClick={() => flight.run(() => reopen.mutateAsync())}
+        onClick={() =>
+          flight.run(async () => {
+            await reopen.mutateAsync();
+            onReopened();
+          })
+        }
       >
         {t('cases.work.reopen')}
       </Button>

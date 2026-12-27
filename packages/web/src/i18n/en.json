@@ -1585,7 +1585,8 @@
     "comment": {
       "label": "Write what you found or did",
       "hint": "It stays as you write it: it cannot be changed or removed.",
-      "submit": "Add to the case"
+      "submit": "Add to the case",
+      "added": "Comment added"
     },
     "tasks": {
       "title": "Tasks",

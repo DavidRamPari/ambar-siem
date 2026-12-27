@@ -19,7 +19,7 @@ import {
   Pencil,
   Search,
 } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { z } from 'zod';
@@ -260,10 +260,18 @@ function CommentForm({ detail }: { detail: CaseDetail }) {
   const { comment } = useCaseActions(detail.case.id);
   const flight = useSingleFlight();
   const [text, setText] = useState('');
+  const [added, setAdded] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (text.trim() === '') return;
-    flight.run(() => comment.mutateAsync(text.trim(), { onSuccess: () => setText('') }));
+    setAdded(false);
+    flight.run(async () => {
+      await comment.mutateAsync(text.trim());
+      setText('');
+      setAdded(true);
+      field.current?.focus();
+    });
   }
   return (
     <form
@@ -272,6 +280,7 @@ function CommentForm({ detail }: { detail: CaseDetail }) {
       noValidate
     >
       <TextArea
+        ref={field}
         label={t('cases.comment.label')}
         hint={t('cases.comment.hint')}
         rows={3}
@@ -292,6 +301,10 @@ function CommentForm({ detail }: { detail: CaseDetail }) {
         </Button>
         <AskSummary detail={detail} />
       </div>
+      {/* It is in the list above, which whoever hears the page does not know. */}
+      <p role="status" className="sr-only">
+        {added ? t('cases.comment.added') : null}
+      </p>
     </form>
   );
 }
