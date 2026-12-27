@@ -1,5 +1,6 @@
 import { alertSchema } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
+import { MAX_KEY_LENGTH } from '../../src/detection/candidates.js';
 import { createEngine } from '../../src/detection/engine.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
@@ -94,6 +95,25 @@ describe('single-event candidates', () => {
     expect(engine.process(proc)[0]?.dedupKey).toMatch(
       /\|WS-0142\|C:\\Windows\\System32\\whoami\.exe$/,
     );
+  });
+
+  it('have a key that the table can hold, however long the path of the program is (S69)', () => {
+    const engine = createEngine(ruleSet);
+    const keyOf = (path: string) =>
+      engine.process(
+        makeEvent({
+          ts: at(0),
+          host: 'WS-0142',
+          logsources: [{ product: 'windows', category: 'process_creation' }],
+          fields: { Image: `C:\\${path}\\whoami.exe` },
+        }),
+      )[0]?.dedupKey ?? '';
+    // Three bytes a letter, in the UTF-8 of PostgreSQL.
+    const long = '漢'.repeat(8_000);
+    expect(keyOf(`${long}a`)).toHaveLength(MAX_KEY_LENGTH);
+    expect(Buffer.byteLength(keyOf(`${long}a`))).toBeLessThan(2_704);
+    expect(keyOf(`${long}a`)).toBe(keyOf(`${long}a`));
+    expect(keyOf(`${long}a`)).not.toBe(keyOf(`${long}b`));
   });
 
   it('list the event and its entities', () => {
