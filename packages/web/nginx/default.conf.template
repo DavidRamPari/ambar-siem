@@ -1,4 +1,5 @@
-# Rendered by the nginx image's envsubst step (API_UPSTREAM) at container start.
+# Rendered by the nginx image's envsubst step (API_UPSTREAM and NGINX_LOCAL_RESOLVERS, which the
+# image reads from /etc/resolv.conf) at container start.
 
 # What the image writes of each request, without what its address has after the question mark.
 log_format without_question '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" '
@@ -13,6 +14,12 @@ server {
     # The most that the dashboard sends is an inventory, 8 MB (S28), but for the lists below.
     client_max_body_size 9m;
 
+    # nginx asks for the address of a name once, when it starts, unless the name comes in a
+    # variable. The server gets another address when its container is made again and somebody has
+    # taken the one that it had, and every page was a 502 until nginx started again (S65).
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=5s;
+    set $api ${API_UPSTREAM};
+
     # What both locations of the API have in common. Neither sets a header of its own: nginx
     # takes these only where there are none.
     proxy_http_version 1.1;
@@ -26,14 +33,14 @@ server {
 
     # The API sets its own security headers (helmet, strict CSP, no-store).
     location /api/ {
-        proxy_pass ${API_UPSTREAM};
+        proxy_pass $api;
     }
 
     # A provider sends the browser back here with a code (S40). It is good once and only for who has
     # the secret of the client, and it has nothing to do in a log all the same (S61).
     location = /api/auth/login/provider/return {
         access_log /var/log/nginx/access.log without_question;
-        proxy_pass ${API_UPSTREAM};
+        proxy_pass $api;
     }
 
     # A list of threats can have a million entries (S27). It goes on to the API as it comes, which
@@ -41,7 +48,7 @@ server {
     location ~ ^/api/indicators/lists/[0-9a-fA-F-]+/file$ {
         client_max_body_size 151m;
         proxy_request_buffering off;
-        proxy_pass ${API_UPSTREAM};
+        proxy_pass $api;
     }
 
     location /assets/ {
