@@ -7,7 +7,7 @@
  *   (S59, §8.24).
  * - `PATCH /api/hosts/:name` `{ silentAfterSeconds?, note? }`: state how long the host may
  *   stay quiet (null: it comes and goes and is never silent) or a note.
- * - `POST /api/hosts` `{ name, system, sources, channels?, serverUrl }`: add a host. It
+ * - `POST /api/hosts` `{ name, system, sources, channels?, paths?, serverUrl }`: add a host. It
  *   is declared, gets an ingest token scoped to that exact name and to those sources, and
  *   the answer carries the Fluent Bit configuration with the token's secret, shown once. With
  *   HTTPS_CA_FILE it carries that certificate too, without which Fluent Bit trusts nobody (S43).
@@ -273,6 +273,7 @@ export function createHostsRouter({
           system: body.system,
           sources: body.sources,
           ...(body.channels === undefined ? {} : { channels: body.channels }),
+          ...(body.paths === undefined ? {} : { paths: body.paths }),
           token: created.token.id,
         },
       });
@@ -287,6 +288,7 @@ export function createHostsRouter({
         system: body.system,
         sources: body.sources,
         channels: body.channels,
+        paths: body.paths,
         host: body.name,
         serverUrl: body.serverUrl,
         token: created.secret,

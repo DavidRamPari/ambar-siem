@@ -35,6 +35,7 @@ interface HostRow {
   retired_by: string | null;
   expected_since: Date | null;
   sources: string[] | null;
+  chosen: string[] | null;
   first_seen_at: Date | null;
   last_seen_at: Date | null;
   last_event_ts: Date | null;
@@ -48,6 +49,8 @@ interface HostRow {
  * all, `$3` a limit or null for none and, with `counts`, `$4` the smallest event id of the
  * last 24 hours. Without `counts`, those events are not counted: the monitor, every
  * minute, needs only the last signal.
+ *
+ * What was chosen for a host when it was added is in the keys that are only its own (S68).
  */
 function hostsSql(counts: boolean): string {
   return `
@@ -78,6 +81,11 @@ WITH declared AS (
     JOIN ingest_streams s ON s.id = e.stream_id
    WHERE e.id >= $4::uuid AND s.tenant_id = $1 AND s.kind NOT IN ('upload', 'cli')
    GROUP BY s.host
+), chosen AS (
+  SELECT t.allowed_hosts[1] AS host, array_agg(DISTINCT s.source ORDER BY s.source) AS chosen
+    FROM ingest_tokens t, unnest(t.allowed_sources) AS s(source)
+   WHERE t.revoked_at IS NULL AND cardinality(t.allowed_hosts) = 1
+   GROUP BY 1
 )`
       : ''
   }
@@ -89,15 +97,16 @@ SELECT coalesce(d.name, o.host) AS name,
        o.sources, o.first_seen_at, o.last_seen_at, o.last_event_ts, o.rejected,
        ${
          counts
-           ? 'r.events_24h, u.last_rejected_at'
-           : 'NULL::bigint AS events_24h, NULL::timestamptz AS last_rejected_at'
+           ? 'r.events_24h, u.last_rejected_at, c.chosen'
+           : 'NULL::bigint AS events_24h, NULL::timestamptz AS last_rejected_at, NULL::text[] AS chosen'
        }
   FROM declared d
   FULL OUTER JOIN observed o ON o.host = d.name
   ${
     counts
       ? `LEFT JOIN recent r ON r.host = coalesce(d.name, o.host)
-  LEFT JOIN unread u ON u.host = coalesce(d.name, o.host)`
+  LEFT JOIN unread u ON u.host = coalesce(d.name, o.host)
+  LEFT JOIN chosen c ON c.host = lower(coalesce(d.name, o.host))`
       : ''
   }
  WHERE ($2::text IS NULL OR coalesce(d.name, o.host) = $2)
@@ -139,14 +148,19 @@ export interface HostWord {
   expectedSince?: Date | null;
 }
 
+const known = (sources: readonly string[] | null): SourceType[] =>
+  (sources ?? []).filter((source): source is SourceType => KNOWN_SOURCES.has(source));
+
 function summary(row: HostRow, now: Date): HostSummary {
+  const sources = known(row.sources);
   const lag =
     row.last_seen_at !== null && row.last_event_ts !== null
       ? Math.round((row.last_seen_at.getTime() - row.last_event_ts.getTime()) / 1000)
       : null;
   return {
     name: row.name,
-    sources: (row.sources ?? []).filter((s): s is SourceType => KNOWN_SOURCES.has(s)),
+    sources,
+    awaited: known(row.chosen).filter((source) => !sources.includes(source)),
     firstSeenAt: row.first_seen_at?.toISOString() ?? null,
     lastSeenAt: row.last_seen_at?.toISOString() ?? null,
     lastEventAt: row.last_event_ts?.toISOString() ?? null,

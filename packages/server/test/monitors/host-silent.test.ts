@@ -497,6 +497,7 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
       declared: false,
       retiredAt: null,
       retiredBy: null,
+      awaited: [],
       status: 'ok',
     });
   });
