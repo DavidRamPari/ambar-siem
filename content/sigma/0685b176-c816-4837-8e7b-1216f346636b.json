@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó Quarks PwDump en un endpoint Windows, identificado por el nombre de la imagen o por sus argumentos de volcado. Es casi seguro que alguien intenta extraer hashes de credenciales del host o del dominio.",
-      "what_it_detects": "Eventos de creación de procesos donde Image termina en \\QuarksPwDump.exe, o donde CommandLine coincide exactamente con una opción de volcado (-dhl, -dhdc, -dhd, --dump-bitlocker, --ntds-file). Ojo: la regla compara CommandLine de forma exacta, sin wildcards, así que un binario renombrado con argumentos completos puede pasar sin alerta.",
+      "what_it_detects": "Eventos de creación de procesos donde Image termina en \\QuarksPwDump.exe, o donde CommandLine contiene una de sus opciones de volcado (-dhl, -dhdc, -dhd, --dump-bitlocker, --ntds-file o sus formas largas), así que también salta con una copia renombrada.",
       "why_it_matters": "Quarks PwDump es una herramienta open source que extrae hashes NTLM locales del SAM, credenciales de dominio en caché, información de BitLocker y hashes de un archivo NTDS.dit. Corresponde a ATT&CK T1003.002 (Security Account Manager). Con esos hashes el atacante puede hacer pass-the-hash, crackearlos offline o moverse lateralmente.",
       "triage_steps": [
         "Revise Image, CommandLine, User, IntegrityLevel y el hash del binario. Confirme qué opción se usó: local (-dhl), caché (-dhdc), dominio (-dhd/--ntds-file) o BitLocker.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "Quarks PwDump ran on a Windows endpoint, identified by its image name or its dump arguments. Someone is almost certainly trying to extract credential hashes from the host or domain.",
-      "what_it_detects": "Process creation events where Image ends with \\QuarksPwDump.exe, or where CommandLine exactly equals a dump option (-dhl, -dhdc, -dhd, --dump-bitlocker, --ntds-file). Note: CommandLine is matched exactly, without wildcards, so a renamed binary with full arguments may not alert.",
+      "what_it_detects": "Process creation events where Image ends with \\QuarksPwDump.exe, or where CommandLine contains one of its dump options (-dhl, -dhdc, -dhd, --dump-bitlocker, --ntds-file or their long forms), so a renamed copy also alerts.",
       "why_it_matters": "Quarks PwDump is an open-source tool that dumps local NTLM hashes from SAM, domain cached credentials, BitLocker information and hashes from an NTDS.dit file. This maps to ATT&CK T1003.002 (Security Account Manager). Stolen hashes enable pass-the-hash, offline cracking and lateral movement.",
       "triage_steps": [
         "Review Image, CommandLine, User, IntegrityLevel and the binary hash. Identify the mode used: local (-dhl), cached (-dhdc), domain (-dhd/--ntds-file) or BitLocker.",

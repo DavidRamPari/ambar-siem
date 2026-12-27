@@ -1,6 +1,8 @@
 # Review of the response guides
 
-A session that had written none of it read the playbooks of `content/sigma` one by one, each next to the rule that it explains, on 23, 24 and 26 December, on the branch `review/guias`. It read 2,566: the 2,416 that there were when it began (at `8f62d4e8`), of which one left later with its rule, and the first 150 of the ones that came with S31, all the critical ones among them. 501 were corrected. There are 3,060 now.
+A session that had written none of it read the playbooks of `content/sigma` one by one, each next to the rule that it explains, on 23, 24 and 26 December, on the branch `review/guias`. It read all of them: the 2,416 that there were when it began (at `8f62d4e8`), of which one left later with its rule, the 641 that came with S31 and the 4 of S52. The 92 whose rule changed meanwhile were read once more. 760 were corrected. There are 3,060 now.
+
+They came to `main` in two parts, the first 2,566 with #96 and then the rest, 267 files. Before the second part was merged, its changes were read again by a session that had not written them: only the text of the playbooks had changed, both languages still have the same steps, and each name, version or path that is new and that the rule does not say was looked for in a source.
 
 Only the text of the playbooks changes, in both languages. Not one rule, test event or file name does, and `npm run content:validate` gives what it gave before: 11,914 of 11,932 test events pass, and the 18 that do not are the ones of S31-05.
 
@@ -8,16 +10,16 @@ A playbook has no test of what it says, so each group below has examples with wh
 
 | What was wrong | Playbooks |
 | --- | --- |
-| A step that does harm or that cannot be done | 212 |
-| Spanish that nobody would write | 112 |
-| Something false, or that no source says | 95 |
-| The two languages do not say the same | 80 |
-| It says that the rule looks for something else | 28 |
-| A false positive that cannot happen, or the most common one is missing | 15 |
+| A step that does harm or that cannot be done | 347 |
+| Spanish that nobody would write | 139 |
+| Something false, or that no source says | 129 |
+| It says that the rule looks for something else | 107 |
+| The two languages do not say the same | 96 |
+| A false positive that cannot happen, or the most common one is missing | 37 |
 
 ## GUIDES-R01 — A step lost the evidence that the next one asked for (2026-12-23, review)
 
-Severity: high. Most of the 212 are of this kind: they isolated the machine, ended the process or restarted the service, and the step after that one asked to keep its memory or its connections, which were not there any more. The worst were the three about Windows Recall: they set `DisableAIDataAnalysis` again and then kept the snapshots as evidence, and Windows deletes the snapshots when that policy is set (Microsoft, "Manage Recall").
+Severity: high. Most of the 347 are of this kind: they isolated the machine, ended the process or restarted the service, and the step after that one asked to keep its memory or its connections, which were not there any more. The worst were the three about Windows Recall: they set `DisableAIDataAnalysis` again and then kept the snapshots as evidence, and Windows deletes the snapshots when that policy is set (Microsoft, "Manage Recall").
 
 The order is the one of NIST SP 800-61 now: keep first, contain afterwards. Where files are being encrypted or deleted at that moment, isolating without turning off still goes first, as in the ransomware guide of CISA. What was left as it was: a step that says both things together (657 playbooks), because whoever reads it sees both before doing anything, and the ones that isolate and never speak of the memory.
 
@@ -41,14 +43,20 @@ Severity: medium. Not finding it is a reason to close the alert, so a wrong plac
 - `Restore-MpThreat` is not a command of the Defender module, and `sc config start= disabled` has no service in it.
 - The process of Exchange that HAFNIUM used is `UMWorkerProcess.exe`, and the playbook said `UMWorkerPool.exe`.
 - Rorschach starts its programs with a false argument and puts the true one in their memory, so what it did is not in the command line where the playbook sent whoever read it.
+- The one about CVE-2021-41773 said that only Apache 2.4.49 can be attacked. The rule also looks for the form with two encodings, CVE-2021-42013, which also works against 2.4.50, so an attack that had worked could be closed for the version.
+- The ports that CVE-2020-1048 writes are in `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Ports`, and the playbook sent to a key that does not have them.
 
 ## GUIDES-R04 — What it said of its own rule (2026-12-23, review)
 
-Severity: medium. 28 said that the rule looks for something that it does not look for, or leaves out something that it does not. The one of the start-up keys of Office said that whatever `msiexec` and `regsvr32` write is left out: it is only for the add-ins of a list, and an alert of any other one could be taken for a mistake. In 15 the false positives were wrong: Teams and Discord, which install in a folder that the rule does not look at, or the versions 8.0.10 to 8.0.14 of AnyDesk, which are good and match, because the rule compares how the number begins, and the playbook did not say it.
+Severity: medium. 107 said that the rule looks for something that it does not look for, or leaves out something that it does not. The one of the start-up keys of Office said that whatever `msiexec` and `regsvr32` write is left out: it is only for the add-ins of a list, and an alert of any other one could be taken for a mistake. In 37 the false positives were wrong: Teams and Discord, which install in a folder that the rule does not look at, or the versions 8.0.10 to 8.0.14 of AnyDesk, which are good and match, because the rule compares how the number begins, and the playbook did not say it.
 
 ## GUIDES-R05 — The two languages (2026-12-23, review)
 
-Severity: low. In 80, one of the two had a condition, a tool or a step that the other did not. In 112 the Spanish was a copy of the English word by word: "reimagine el equipo", "confirme la malicia", "reinicie las credenciales".
+Severity: low. In 96, one of the two had a condition, a tool or a step that the other did not. In 139 the Spanish was a copy of the English word by word: "reimagine el equipo", "confirme la malicia", "reinicie las credenciales".
+
+## GUIDES-R06 — The rule had changed and its playbook had not (2026-12-26, review)
+
+Severity: medium. The December version of SigmaHQ changed the detection of 92 rules whose playbook had been read already, and 52 of those playbooks said something that was no longer so. Many warned of a mistake that SigmaHQ had corrected: the one about `edputil.dll` said that the loads from `WinSxS` would raise alerts because a filter lacked a colon, and whoever read it could close a true alert for that. Four of the ones that came with S31 had been written for the version of before too, and one of them left out half of what its rule looks for today: `curl`, `wget`, the interpreters and the shells under a web server.
 
 ## Decisions of the review
 
@@ -58,8 +66,7 @@ Severity: low. In 80, one of the two had a condition, a tool or a step that the 
 
 ## Left open
 
-- **495 playbooks that nobody has read again:** 324 high, 127 medium, 39 low and 5 informational. The critical ones are all read. The first 50 about recent threats had something to correct in 26, more than any other group, and the next hundred in 21.
-- **92 to read once more,** because the December version of SigmaHQ changed the detection of their rule or its name. The dashboard says it on the page of each one (S31).
+- **When a rule changes again.** The dashboard says that a rule is newer than its playbook by comparing two dates (S31), and the date of a playbook is the one on which it was generated. So it says it in 95 that have been read against the rule of today, and it does not in 37 whose rule had changed before that date and after the copy from which they were written.
 - **The public dataset,** `sigma-playbooks`, has the text of before.
 - **Whether to be strict with the order** in the 657 that isolate and keep the memory in the same step.
-- **What is wrong in a rule and not in its playbook** is written down to be offered to SigmaHQ. Nothing of `rules/sigma` is changed here.
+- **What is wrong in a rule and not in its playbook,** 67 things so far, is written down to be offered to SigmaHQ. Of the first 38, SigmaHQ had already corrected 17 in December. Nothing of `rules/sigma` is changed here.

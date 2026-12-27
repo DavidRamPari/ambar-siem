@@ -13,11 +13,11 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso escribió el valor (Default) de una clave bajo Explorer\\MyComputer. Un atacante puede apuntar subclaves como BackupPath, cleanuppath o DefragPath a un binario propio que se ejecuta al usar la herramienta de unidad correspondiente.",
-      "what_it_detects": "Eventos de escritura en el registro donde TargetObject contiene \\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer y termina en (Default), incluyendo la clave MyComputer y todas sus subclaves.",
+      "summary": "Un proceso cambió el valor (Default) de una subclave de Explorer\\MyComputer, como BackupPath, cleanuppath o DefragPath, a un comando distinto del de Windows. Un atacante puede apuntar estas subclaves a un binario propio que se ejecuta al usar la herramienta de unidad correspondiente.",
+      "what_it_detects": "Eventos de escritura en el registro donde TargetObject contiene \\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer y termina en path\\(Default): el valor (Default) de las subclaves cuyo nombre termina en Path. Se excluye el valor de Windows de cada una: sdclt.exe en BackupPath, cleanmgr.exe /D %c en cleanuppath y dfrgui.exe en DefragPath, dentro de la carpeta de Windows.",
       "why_it_matters": "Reemplazar el comando de los botones 'Hacer copia de seguridad', 'Optimizar' o 'Liberar espacio' en las propiedades de unidad ofrece persistencia discreta (ATT&CK TA0003). El payload se ejecuta en el contexto del usuario cada vez que usa la acción.",
       "triage_steps": [
-        "Revise el TargetObject completo: identifique la subclave (BackupPath, cleanuppath, DefragPath, NameSpace\\{CLSID} u otra) y el hive (HKLM o HKU).",
+        "Revise el TargetObject completo: identifique la subclave (BackupPath, cleanuppath, DefragPath u otra que termine en Path) y el hive (HKLM o HKU).",
         "Revise Details: los valores esperados apuntan a binarios de Windows en %SystemRoot%\\System32 (por ejemplo dfrgui.exe, cleanmgr.exe); marque rutas escribibles por usuarios, scripts, LOLBins o argumentos.",
         "Identifique el Image que escribió el valor y su proceso padre; reg.exe, powershell.exe, cmd.exe o un binario sin firma es más sospechoso que un instalador firmado.",
         "Obtenga el hash y la firma del binario referenciado en Details y verifique su reputación y fecha de creación.",
@@ -25,9 +25,8 @@
         "Revise alertas previas del mismo usuario y host, y si el binario referenciado ya se ejecutó."
       ],
       "false_positives": [
-        "Instaladores o clientes de almacenamiento en la nube que agregan una carpeta en MyComputer\\NameSpace\\{CLSID}, lo que también escribe un valor (Default).",
         "Herramientas de terceros de respaldo, limpieza o desfragmentación que reemplazan la ruta de la herramienta de Windows.",
-        "Administradores que restauran valores predeterminados o aplican scripts de hardening."
+        "Scripts de administración o de hardening que cambian estas rutas."
       ],
       "response_steps": [
         "Confirme que el valor no corresponde a software conocido o a un cambio administrativo antes de actuar.",
@@ -38,11 +37,11 @@
       "severity_rationale": "El nivel alto es adecuado porque estas claves rara vez se modifican legítimamente y un valor malicioso permite ejecución de código directa al activarse por el usuario."
     },
     "en": {
-      "summary": "A process wrote the (Default) value of a key under Explorer\\MyComputer. An attacker can point subkeys such as BackupPath, cleanuppath or DefragPath to a custom binary that runs when the user clicks the matching drive tool.",
-      "what_it_detects": "Registry set events where TargetObject contains \\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer and ends with (Default), covering the MyComputer key and all its subkeys.",
+      "summary": "A process set the (Default) value of an Explorer\\MyComputer subkey such as BackupPath, cleanuppath or DefragPath to a command other than the Windows one. An attacker can point these subkeys to a custom binary that runs when the user clicks the matching drive tool.",
+      "what_it_detects": "Registry set events where TargetObject contains \\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer and ends with path\\(Default): the (Default) value of subkeys whose name ends in Path. The Windows value of each one is excluded: sdclt.exe for BackupPath, cleanmgr.exe /D %c for cleanuppath and dfrgui.exe for DefragPath, under the Windows folder.",
       "why_it_matters": "Replacing the command behind the 'Back up now', 'Optimize' or 'Clean up' buttons in drive properties gives stealthy persistence (ATT&CK TA0003). The payload runs in the user's context whenever the action is used.",
       "triage_steps": [
-        "Read the full TargetObject: identify the subkey (BackupPath, cleanuppath, DefragPath, NameSpace\\{CLSID} or other) and the hive (HKLM or HKU).",
+        "Read the full TargetObject: identify the subkey (BackupPath, cleanuppath, DefragPath or another one ending in Path) and the hive (HKLM or HKU).",
         "Check Details: the expected defaults point to Windows binaries in %SystemRoot%\\System32 (for example dfrgui.exe, cleanmgr.exe); flag user-writable paths, scripts, LOLBins or arguments.",
         "Identify the writing Image and its parent; reg.exe, powershell.exe, cmd.exe or an unsigned binary is more suspicious than a signed installer.",
         "Collect the hash and signature of the binary referenced in Details and check reputation and file creation time.",
@@ -50,9 +49,8 @@
         "Review earlier alerts for the same user and host, and whether the referenced binary has already executed."
       ],
       "false_positives": [
-        "Software installers or cloud storage clients adding a shell folder under MyComputer\\NameSpace\\{CLSID}, which also writes a (Default) value.",
         "Third-party backup, cleanup or defrag tools that replace the default Windows tool path.",
-        "Administrators restoring default values or applying hardening scripts."
+        "Admin or hardening scripts that change these paths."
       ],
       "response_steps": [
         "Confirm the value is not a known software or admin change before acting.",

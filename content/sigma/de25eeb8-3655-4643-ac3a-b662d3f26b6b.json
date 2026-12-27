@@ -36,8 +36,8 @@
       "response_steps": [
         "Confirme con el responsable del host o del usuario si la acción estaba autorizada.",
         "Si no estaba autorizada, reactive y arranque el servicio afectado (systemctl enable --now) y confirme que la telemetría vuelve a llegar.",
-        "Aísle el host de la red si se detuvieron controles de seguridad o hay indicios de actividad maliciosa adicional.",
         "Recolecte evidencia: árbol de procesos, historial del shell, script padre y su hash, y logs de autenticación.",
+        "Aísle el host de la red si se detuvieron controles de seguridad o hay indicios de actividad maliciosa adicional.",
         "Restablezca las credenciales comprometidas, elimine la persistencia encontrada y revise otros hosts con la misma IP de origen o el mismo patrón."
       ],
       "severity_rationale": "El nivel medio es adecuado porque detener servicios es frecuente en administración legítima, pero sobre herramientas de seguridad es una señal clara de evasión que exige revisión."
@@ -64,8 +64,8 @@
       "response_steps": [
         "Confirm with the host owner or the user whether the action was authorized.",
         "If it was not authorized, re-enable and start the service (systemctl enable --now) and confirm telemetry resumes.",
-        "Isolate the host if security controls were stopped or other malicious activity is present.",
         "Collect evidence: process tree, shell history, the parent script and its hash, and authentication logs.",
+        "Isolate the host if security controls were stopped or other malicious activity is present.",
         "Reset compromised credentials, remove any persistence you find, and check other hosts with the same source IP or pattern."
       ],
       "severity_rationale": "Medium fits because stopping services is common in legitimate administration, but doing so to security tooling is a clear evasion signal that needs review."

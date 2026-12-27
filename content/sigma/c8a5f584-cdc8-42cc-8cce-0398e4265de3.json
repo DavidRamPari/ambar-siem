@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso hijo de bash contiene en CommandLine el patrón \"id -Gn\" seguido de una comilla invertida o una comilla simple. Esto coincide con la explotación de CVE-2022-33891, una inyección de comandos en Apache Spark.",
-      "what_it_detects": "Detecta la creación de procesos en Linux cuyo ParentImage termina en \\bash y cuyo CommandLine contiene \"id -Gn `\" o \"id -Gn '\". Cuando las ACL están activas (spark.acls.enable), Spark UI pasa el parámetro doAs a \"id -Gn <usuario>\" en un shell, y el atacante inyecta comandos en ese parámetro. La descripción de la regla menciona CVE-2014-6287 por error; el tag correcto es cve.2022-33891.",
+      "summary": "Un proceso bash tiene en su CommandLine el patrón \"id -Gn\" seguido de una comilla invertida o una comilla simple. Esto coincide con la explotación de CVE-2022-33891, una inyección de comandos en Apache Spark.",
+      "what_it_detects": "Detecta la creación de procesos en Linux cuyo Image termina en /bash y cuyo CommandLine contiene \"id -Gn `\" o \"id -Gn '\". Cuando las ACL están activas (spark.acls.enable), Spark UI pasa el parámetro doAs a \"id -Gn <usuario>\" en un shell, y el atacante inyecta comandos en ese parámetro.",
       "why_it_matters": "Es explotación de una aplicación expuesta (T1190, acceso inicial): permite ejecutar comandos remotos sin autenticación con los privilegios del servicio Spark. A partir de ahí el atacante puede robar datos, instalar mineros o moverse lateralmente.",
       "triage_steps": [
         "Revise CommandLine completo y extraiga lo que va dentro de las comillas invertidas o después de la comilla simple: es el payload inyectado.",
@@ -33,17 +33,16 @@
       ],
       "response_steps": [
         "Confirme si el payload se ejecutó revisando sus procesos hijos y sus efectos en el host; descarte primero una prueba autorizada.",
-        "Si hay explotación, aísle el nodo o limite el acceso a Spark UI y bloquee la IP de origen en el perímetro.",
-        "Preserve evidencia (lista de procesos, conexiones, logs de Spark) antes de terminar procesos o limpiar archivos.",
+        "Si hay explotación, guarde la lista de procesos y las conexiones activas, aísle el nodo o limite el acceso a Spark UI y bloquee la IP de origen en el perímetro.",
+        "Preserve el resto de la evidencia (logs de Spark) antes de terminar procesos o limpiar archivos.",
         "Elimine la persistencia identificada y rote las credenciales y tokens accesibles para la cuenta del servicio Spark.",
-        "Actualice Apache Spark a una versión corregida según el aviso oficial y no exponga Spark UI a Internet.",
-        "Nota de tuning: ParentImage usa '\\bash' con barra invertida; valide que la regla coincida con rutas reales como /bin/bash."
+        "Actualice Apache Spark a una versión corregida según el aviso oficial y no exponga Spark UI a Internet."
       ],
       "severity_rationale": "El nivel high corresponde a un patrón muy específico de ejecución remota de comandos sin autenticación y con muy pocos usos legítimos."
     },
     "en": {
-      "summary": "A process spawned by bash has \"id -Gn\" in its CommandLine, followed by a backtick or a single quote. This matches exploitation of CVE-2022-33891, a command injection in Apache Spark.",
-      "what_it_detects": "Linux process creation where ParentImage ends with \\bash and CommandLine contains \"id -Gn `\" or \"id -Gn '\". When ACLs are enabled (spark.acls.enable), Spark UI passes the doAs parameter to \"id -Gn <user>\" in a shell, and an attacker injects commands through that parameter. The rule description cites CVE-2014-6287 by mistake; the tag cve.2022-33891 is correct.",
+      "summary": "A bash process has \"id -Gn\" in its CommandLine, followed by a backtick or a single quote. This matches exploitation of CVE-2022-33891, a command injection in Apache Spark.",
+      "what_it_detects": "Linux process creation where Image ends with /bash and CommandLine contains \"id -Gn `\" or \"id -Gn '\". When ACLs are enabled (spark.acls.enable), Spark UI passes the doAs parameter to \"id -Gn <user>\" in a shell, and an attacker injects commands through that parameter.",
       "why_it_matters": "This is exploitation of a public-facing application (T1190, initial access). It allows unauthenticated remote command execution as the Spark service account, which can lead to data theft, cryptomining or lateral movement.",
       "triage_steps": [
         "Read the full CommandLine and extract what sits inside the backticks or after the single quote: that is the injected payload.",
@@ -60,11 +59,10 @@
       ],
       "response_steps": [
         "Confirm whether the payload ran by reviewing its child processes and its effects on the host; rule out an authorized test first.",
-        "If exploitation is confirmed, isolate the node or restrict access to Spark UI, and block the source IP at the perimeter.",
-        "Preserve evidence (process list, connections, Spark logs) before killing processes or removing files.",
+        "If exploitation is confirmed, save the process list and active connections, then isolate the node or restrict access to Spark UI, and block the source IP at the perimeter.",
+        "Preserve the rest of the evidence (Spark logs) before killing processes or removing files.",
         "Remove any persistence you find, and rotate credentials and tokens the Spark service account can reach.",
-        "Upgrade Apache Spark to a fixed release per the official advisory, and do not expose Spark UI to the Internet.",
-        "Tuning note: ParentImage uses '\\bash' with a backslash; check that the rule actually matches real paths such as /bin/bash."
+        "Upgrade Apache Spark to a fixed release per the official advisory, and do not expose Spark UI to the Internet."
       ],
       "severity_rationale": "High fits because this very specific pattern means unauthenticated remote command execution and has almost no legitimate use."
     }

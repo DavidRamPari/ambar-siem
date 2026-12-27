@@ -36,7 +36,7 @@
         "Restablezca el valor a 0 o elimínelo, reactive las protecciones VBS por política y revise drivers vulnerables o sin firma cargados.",
         "Restablezca las credenciales de la cuenta involucrada si sospecha compromiso y busque el mismo cambio en toda la flota."
       ],
-      "severity_rationale": "El nivel alto corresponde porque deshabilitar un mecanismo de endurecimiento del kernel es poco común, coincide con evasión de defensas y no tiene una línea base legítima conocida."
+      "severity_rationale": "El nivel alto corresponde porque deshabilitar un mecanismo de endurecimiento del kernel es poco común, coincide con lo que hace un atacante para debilitar las defensas y no tiene una línea base legítima conocida."
     },
     "en": {
       "summary": "A process set the DisableHypervisorEnforcedPagingTranslation registry value to 1, which disables the Hypervisor-enforced Paging Translation (HVPT) protection. This weakens kernel protection on the host and is rarely legitimate.",

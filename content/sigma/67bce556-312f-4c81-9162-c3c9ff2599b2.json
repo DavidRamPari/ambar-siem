@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un servidor web registró una solicitud POST a rutas de Exchange (OWA, ECP o aspnet_client) con patrones o user agents que coinciden con la explotación de Exchange atribuida a HAFNIUM en 2021. Puede indicar un intento de explotación o el uso de una webshell ya instalada.",
-      "what_it_detects": "Solicitudes POST cuyo cs-uri-query contiene rutas como /owa/auth/Current/, /ecp/default.flt, /ecp/main.css, archivos .js bajo /ecp/ o /aspnet_client/, a veces con un cs-user-agent falso de buscador, python-requests, ExchangeServicesClient/0.0.0.0 o antSword/v2.1.",
+      "what_it_detects": "Solicitudes POST cuyo cs-uri-query contiene /owa/auth/Current/, /ecp/default.flt, /ecp/main.css o '/ecp/' con '.js'. También coinciden los POST a /ecp/ con user agent ExchangeServicesClient/0.0.0.0 o python-requests, y los POST a /owa/ o /aspnet_client/ con antSword/v2.1 o con un Googlebot o Baiduspider falso.",
       "why_it_matters": "Corresponde a la explotación de una aplicación expuesta a Internet (T1190, acceso inicial). En las campañas referenciadas, los atacantes ejecutaron código en Exchange, dejaron webshells y luego robaron buzones y credenciales.",
       "triage_steps": [
         "Revise cs-method, cs-uri-query, cs-user-agent, sc-status y la IP de origen; un código 200 sobre rutas estáticas o .js con POST es especialmente sospechoso.",
@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Valide la actividad: si hay webshells, procesos anómalos de w3wp.exe o respuestas 200 sospechosas, declare un incidente.",
-        "Contenga: bloquee la IP de origen y, si hay compromiso confirmado, aísle el servidor Exchange o restrinja su acceso desde Internet.",
-        "Preserve evidencia (logs IIS, archivos sospechosos, memoria) antes de eliminar cualquier webshell.",
+        "Contenga: bloquee la IP de origen y, si hay compromiso confirmado, capture la memoria si es posible y aísle el servidor Exchange o restrinja su acceso desde Internet.",
+        "Preserve el resto de la evidencia (logs IIS y archivos sospechosos) antes de eliminar cualquier webshell.",
         "Erradique: elimine webshells verificadas, aplique los parches de Exchange y restablezca credenciales expuestas en el servidor.",
         "Recupere y monitoree: revise exportaciones de buzones y cuentas creadas, y vigile nuevas solicitudes de la misma infraestructura."
       ],
@@ -43,7 +43,7 @@
     },
     "en": {
       "summary": "A web server logged a POST request to Exchange paths (OWA, ECP or aspnet_client) with patterns or user agents matching the 2021 Exchange exploitation attributed to HAFNIUM. It may be an exploitation attempt or use of an installed webshell.",
-      "what_it_detects": "POST requests whose cs-uri-query contains paths such as /owa/auth/Current/, /ecp/default.flt, /ecp/main.css, .js files under /ecp/, or /aspnet_client/, sometimes with a spoofed crawler cs-user-agent, python-requests, ExchangeServicesClient/0.0.0.0 or antSword/v2.1.",
+      "what_it_detects": "POST requests whose cs-uri-query contains /owa/auth/Current/, /ecp/default.flt, /ecp/main.css or '/ecp/' with '.js'. POSTs to /ecp/ with an ExchangeServicesClient/0.0.0.0 or python-requests user agent also match, as do POSTs to /owa/ or /aspnet_client/ with antSword/v2.1 or a spoofed Googlebot or Baiduspider.",
       "why_it_matters": "This is exploitation of a public-facing application (T1190, initial access). In the referenced campaigns, attackers ran code on Exchange, dropped webshells, then stole mailboxes and credentials.",
       "triage_steps": [
         "Review cs-method, cs-uri-query, cs-user-agent, sc-status and source IP; a 200 response to a POST on static or .js paths is especially suspicious.",
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Verify: if webshells, anomalous w3wp.exe processes or suspicious 200 responses exist, declare an incident.",
-        "Contain: block the source IP and, if compromise is confirmed, isolate the Exchange server or restrict Internet access to it.",
-        "Preserve evidence (IIS logs, suspicious files, memory) before removing any webshell.",
+        "Contain: block the source IP and, if compromise is confirmed, capture memory if possible, then isolate the Exchange server or restrict Internet access to it.",
+        "Preserve the rest of the evidence (IIS logs and suspicious files) before removing any webshell.",
         "Eradicate: remove verified webshells, apply Exchange patches and reset credentials exposed on the server.",
         "Recover and monitor: review mailbox exports and new accounts, and watch for further requests from the same infrastructure."
       ],

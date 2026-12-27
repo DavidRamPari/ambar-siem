@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Un cliente solicitó a través del proxy una URL del gateway ipfs.io que contiene una dirección de correo electrónico. Este patrón coincide con páginas de phishing alojadas en IPFS que se prellenan con el correo de la víctima.",
-      "what_it_detects": "Registros de proxy cuyo campo cs-uri cumple la expresión regular (?i)(ipfs\\.io/|ipfs\\.io\\s).+\\..+@.+\\.[a-z]+, es decir, una petición a ipfs.io con un correo en la ruta, la query o el fragmento.",
+      "what_it_detects": "Registros de proxy cuyo campo cs-uri cumple la expresión regular (?i)(ipfs\\.io/|ipfs\\.io\\s).+\\..+@.+\\.[a-z]+, es decir, una petición a ipfs.io con un correo en la ruta o en la query (el fragmento, lo que va tras #, no llega al proxy).",
       "why_it_matters": "Los atacantes alojan formularios falsos de inicio de sesión en IPFS porque es difícil de dar de baja y usa dominios legítimos. Incluir el correo en la URL personaliza el señuelo para capturar credenciales (ATT&CK T1056, captura de entrada).",
       "triage_steps": [
         "Extraiga el correo de cs-uri y confirme si corresponde al usuario del proxy (cs-username) o a otro buzón de la organización.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A client requested, through the proxy, an ipfs.io gateway URL that contains an email address. This matches phishing pages hosted on IPFS that are prefilled with the victim's email.",
-      "what_it_detects": "Proxy records whose cs-uri matches the regex (?i)(ipfs\\.io/|ipfs\\.io\\s).+\\..+@.+\\.[a-z]+, i.e. a request to ipfs.io with an email address in the path, query or fragment.",
+      "what_it_detects": "Proxy records whose cs-uri matches the regex (?i)(ipfs\\.io/|ipfs\\.io\\s).+\\..+@.+\\.[a-z]+, i.e. a request to ipfs.io with an email address in the path or query (the fragment after # never reaches the proxy).",
       "why_it_matters": "Attackers host fake login forms on IPFS because content is hard to take down and served from legitimate domains. Embedding the email personalizes the lure to harvest credentials (ATT&CK T1056, input capture).",
       "triage_steps": [
         "Extract the email from cs-uri and confirm whether it belongs to the proxy user (cs-username) or another organization mailbox.",

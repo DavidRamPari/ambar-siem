@@ -31,7 +31,7 @@
         "Pruebas de detección o ejercicios de red team que replican los indicadores; confirme con el equipo responsable."
       ],
       "response_steps": [
-        "Confirme la malicia con hash, firma y proceso creador antes de actuar; preserve una copia del archivo y la memoria si es posible.",
+        "Confirme que es malicioso con hash, firma y proceso creador antes de actuar; preserve una copia del archivo y la memoria si es posible.",
         "Aísle el endpoint de la red si el archivo es malicioso o fue escrito por un servicio expuesto como TeamCity.",
         "Parche o desconecte el servidor TeamCity vulnerable y rote tokens, credenciales y secretos almacenados en él.",
         "Elimine los archivos y la persistencia identificada solo tras documentarlos; restablezca contraseñas de las cuentas afectadas.",

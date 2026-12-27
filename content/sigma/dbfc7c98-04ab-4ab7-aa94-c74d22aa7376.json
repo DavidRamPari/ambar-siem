@@ -34,8 +34,8 @@
       ],
       "response_steps": [
         "Verifique la legitimidad con el dueño del sistema y documente la evidencia (proceso, hash, conexiones, padre) antes de actuar.",
-        "Si se confirma actividad maliciosa, aísle el host de la red y bloquee DestinationIp en firewall y proxy.",
-        "Capture memoria y el binario sospechoso, luego termine el proceso y elimine mecanismos de persistencia identificados.",
+        "Si se confirma actividad maliciosa, capture la memoria si es posible, aísle el host de la red y bloquee DestinationIp en firewall y proxy.",
+        "Capture el binario sospechoso, luego termine el proceso y elimine mecanismos de persistencia identificados.",
         "Rote las credenciales usadas en el host y revise movimiento lateral desde él.",
         "Restaure desde una imagen confiable si hubo compromiso de root y ajuste exclusiones solo para servicios validados."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Validate with the system owner and preserve evidence (process, hash, connections, parent) before acting.",
-        "If malicious, isolate the host and block DestinationIp at firewall and proxy.",
-        "Capture memory and the suspicious binary, then kill the process and remove identified persistence.",
+        "If malicious, capture memory if possible, then isolate the host and block DestinationIp at firewall and proxy.",
+        "Capture the suspicious binary, then kill the process and remove identified persistence.",
         "Rotate credentials used on the host and check for lateral movement from it.",
         "Rebuild from a trusted image if root was compromised; add exclusions only for validated services."
       ],

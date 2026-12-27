@@ -14,8 +14,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso en Linux enumeró cuentas locales: lectura de /etc/passwd, /etc/shadow o /etc/sudoers, ejecución de id o lastlog, búsqueda de 'x:0:' o lsof -u. Por sí solo suele ser administración, pero puede indicar reconocimiento posterior a un acceso.",
-      "what_it_detects": "Eventos process_creation cuyo Image termina en /lastlog o /id, o en lectores y editores (cat, head, tail, less, vi, vim, nano, sqlite3, makemap, etc.) con CommandLine que menciona archivos de cuentas; también CommandLine con 'x:0:' (cuentas UID 0) o lsof con -u.",
+      "summary": "Un proceso en Linux enumeró cuentas locales: lectura de /etc/passwd, /etc/shadow o /etc/sudoers, ejecución de id, who, w, last, lastlog o getent, búsqueda de 'x:0:' o lsof -u. Por sí solo suele ser administración, pero puede indicar reconocimiento posterior a un acceso.",
+      "what_it_detects": "Eventos process_creation cuyo Image termina en /id, /lastlog, /last, /lastb, /who, /w, /w.procps, /users o /finger; o en lectores y editores (cat, head, tail, less, vi, vim, nano, sqlite3, makemap, etc.) cuyo CommandLine menciona /etc/passwd, /etc/shadow, /etc/sudoers, master.passwd o pwd.db; también getent con passwd o shadow, ypcat passwd, cualquier CommandLine con 'x:0:' (cuentas UID 0) o lsof con -u. Se excluye el who que lanza landscape-sysinfo.",
       "why_it_matters": "Corresponde a ATT&CK T1087.001 (Account Discovery: Local Account). Conocer las cuentas, los usuarios con UID 0 y las reglas de sudo ayuda al atacante a escalar privilegios, persistir o moverse lateralmente. Leer /etc/shadow además expone hashes de contraseñas.",
       "triage_steps": [
         "Revise Image y CommandLine: distinga lecturas de /etc/shadow, /etc/sudoers o búsquedas 'x:0:' (más sospechosas) de un simple id o lastlog.",
@@ -33,15 +33,15 @@
       ],
       "response_steps": [
         "Confirme con el dueño del sistema o del usuario si la actividad era esperada y documente la justificación.",
-        "Si no es legítima, aísle el host o termine la sesión sospechosa y preserve el historial de shell, procesos y logs.",
+        "Si no es legítima, preserve el historial de shell, los procesos y los logs, y después aísle el host o termine la sesión sospechosa.",
         "Si se leyó /etc/shadow sin autorización, rote las contraseñas de las cuentas afectadas e invalide claves SSH comprometidas.",
         "Revise y elimine persistencia: cuentas nuevas, entradas en sudoers, authorized_keys y tareas cron; luego restaure la configuración aprobada."
       ],
       "severity_rationale": "El nivel low es adecuado porque estos comandos son muy comunes en administración diaria; gana relevancia al correlacionarse con otras señales de intrusión."
     },
     "en": {
-      "summary": "A Linux process enumerated local accounts: reading /etc/passwd, /etc/shadow or /etc/sudoers, running id or lastlog, searching for 'x:0:' or running lsof -u. Usually admin work, but may be post-compromise reconnaissance.",
-      "what_it_detects": "process_creation events where Image ends in /lastlog or /id, or in a reader/editor (cat, head, tail, less, vi, vim, nano, sqlite3, makemap, etc.) whose CommandLine references account files; also CommandLine containing 'x:0:' (UID 0 accounts) or lsof with -u.",
+      "summary": "A Linux process enumerated local accounts: reading /etc/passwd, /etc/shadow or /etc/sudoers, running id, who, w, last, lastlog or getent, searching for 'x:0:' or running lsof -u. Usually admin work, but may be post-compromise reconnaissance.",
+      "what_it_detects": "process_creation events where Image ends in /id, /lastlog, /last, /lastb, /who, /w, /w.procps, /users or /finger; or in a reader/editor (cat, head, tail, less, vi, vim, nano, sqlite3, makemap, etc.) whose CommandLine references /etc/passwd, /etc/shadow, /etc/sudoers, master.passwd or pwd.db; also getent with passwd or shadow, ypcat passwd, any CommandLine containing 'x:0:' (UID 0 accounts) or lsof with -u. who launched by landscape-sysinfo is excluded.",
       "why_it_matters": "Maps to ATT&CK T1087.001 (Account Discovery: Local Account). Knowing accounts, UID 0 users and sudo rules helps attackers escalate, persist or move laterally. Reading /etc/shadow also exposes password hashes.",
       "triage_steps": [
         "Review Image and CommandLine: treat reads of /etc/shadow, /etc/sudoers or 'x:0:' searches as more suspicious than a plain id or lastlog.",
@@ -59,7 +59,7 @@
       ],
       "response_steps": [
         "Confirm with the system or user owner whether the activity was expected and record the justification.",
-        "If not legitimate, isolate the host or kill the suspicious session and preserve shell history, process lists and logs.",
+        "If not legitimate, preserve shell history, process lists and logs, then isolate the host or kill the suspicious session.",
         "If /etc/shadow was read without authorization, rotate affected account passwords and revoke compromised SSH keys.",
         "Hunt and remove persistence: new accounts, sudoers entries, authorized_keys and cron jobs; then restore the approved configuration."
       ],

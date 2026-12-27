@@ -18,7 +18,7 @@
     "es": {
       "summary": "Se ejecutó esxcli con el namespace vsan y un verbo de consulta (get o list) en un host ESXi o Linux. Puede ser administración normal o reconocimiento del almacenamiento virtual antes de cifrar con ransomware.",
       "what_it_detects": "Procesos cuyo Image termina en /esxcli y cuyo CommandLine contiene 'vsan' junto con ' get' o ' list', por ejemplo 'esxcli vsan cluster get' o 'esxcli vsan storage list'.",
-      "why_it_matters": "Ransomware dirigido a ESXi, como DarkSide y LockBit, consulta la configuración de vSAN para ubicar el almacenamiento de las VMs antes de cifrarlas. Corresponde a descubrimiento de servicios y usuarios (T1007, T1033) y a ejecución mediante la CLI del hipervisor (T1059.012).",
+      "why_it_matters": "Ransomware dirigido a ESXi, como DarkSide según la descripción de la regla, consulta la configuración de vSAN para ubicar el almacenamiento de las VMs antes de cifrarlas. Corresponde a descubrimiento de servicios y usuarios (T1007, T1033) y a ejecución mediante la CLI del hipervisor (T1059.012).",
       "triage_steps": [
         "Revise CommandLine completo: qué subcomando de vsan se consultó (cluster, storage, network, debug) y si forma parte de una secuencia automatizada.",
         "Identifique el usuario y el ParentImage: una shell SSH interactiva, un script en /tmp o un binario desconocido es más sospechoso que un agente de gestión conocido.",
@@ -43,7 +43,7 @@
     "en": {
       "summary": "esxcli was run with the vsan namespace and a query verb (get or list) on an ESXi or Linux host. This may be routine administration or reconnaissance of virtual storage ahead of ransomware encryption.",
       "what_it_detects": "Processes whose Image ends with /esxcli and whose CommandLine contains 'vsan' plus ' get' or ' list', such as 'esxcli vsan cluster get' or 'esxcli vsan storage list'.",
-      "why_it_matters": "ESXi-focused ransomware such as DarkSide and LockBit queries vSAN configuration to locate VM storage before encrypting it. This maps to service and user discovery (T1007, T1033) and execution via the hypervisor CLI (T1059.012).",
+      "why_it_matters": "ESXi-focused ransomware such as DarkSide, per the rule description, queries vSAN configuration to locate VM storage before encrypting it. This maps to service and user discovery (T1007, T1033) and execution via the hypervisor CLI (T1059.012).",
       "triage_steps": [
         "Read the full CommandLine: which vsan subcommand was queried (cluster, storage, network, debug) and whether it looks like part of an automated sequence.",
         "Identify the user and ParentImage: an interactive SSH shell, a script in /tmp or an unknown binary is more suspicious than a known management agent.",

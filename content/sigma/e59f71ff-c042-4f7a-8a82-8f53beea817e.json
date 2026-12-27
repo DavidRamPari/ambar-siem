@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Confirme la actividad correlacionando el registro de proxy con telemetría del endpoint y el documento de origen.",
-        "Si se confirma, aísle el endpoint de la red y bloquee el dominio e IP de destino en proxy y firewall.",
-        "Preserve evidencia (documento, memoria, registros) antes de remediar y busque el hash del documento en otros buzones y equipos.",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint de la red y bloquee el dominio e IP de destino en proxy y firewall.",
+        "Preserve el resto de la evidencia (documento y registros) antes de remediar y busque el hash del documento en otros buzones y equipos.",
         "Elimine artefactos maliciosos, restablezca las credenciales del usuario y aplique las actualizaciones o mitigaciones de Microsoft para CVE-2023-36884."
       ],
       "severity_rationale": "El nivel alto es adecuado porque el marcador es exclusivo de una campaña de explotación conocida y su presencia sugiere un compromiso activo con pocos falsos positivos."
@@ -56,8 +56,8 @@
       ],
       "response_steps": [
         "Confirm by correlating the proxy record with endpoint telemetry and the originating document.",
-        "If confirmed, isolate the endpoint and block the destination domain and IP at the proxy and firewall.",
-        "Preserve evidence (document, memory, logs) before remediation and hunt for the document hash in other mailboxes and hosts.",
+        "If confirmed, capture memory if possible, isolate the endpoint and block the destination domain and IP at the proxy and firewall.",
+        "Preserve the rest of the evidence (document and logs) before remediation and hunt for the document hash in other mailboxes and hosts.",
         "Remove malicious artifacts, reset the user's credentials and apply Microsoft updates or mitigations for CVE-2023-36884."
       ],
       "severity_rationale": "High fits because the marker is unique to a known exploitation campaign and its presence suggests active compromise with few false positives."

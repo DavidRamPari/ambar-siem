@@ -23,7 +23,7 @@
         "Revise CommandLine completo: nombre del servicio, ruta de wercplsupporte.dll, o valor y GUID asignados a COR_PROFILER.",
         "Identifique ParentImage y la cadena de procesos padre; w3wp.exe u otros procesos de aplicaciones web sugieren explotación del servidor.",
         "Confirme si existe C:\\Windows\\System32\\wercplsupporte.dll y obtenga su hash, firma y fecha de creación.",
-        "Verifique en el registro el servicio wercplsupporte (ServiceDll) y las variables COR_ENABLE_PROFILING, COR_PROFILER y COR_PROFILER_PATH del sistema.",
+        "Verifique en el registro el ServiceDll del servicio wercplsupport y las variables COR_ENABLE_PROFILING, COR_PROFILER y COR_PROFILER_PATH del sistema.",
         "Busque en el mismo host, en una ventana de +/- 15 minutos, reg.exe, schtasks.exe, PowerShell, descargas o procesos con alto uso de CPU.",
         "Pivote por el usuario y el host: revise alertas previas, inicios de sesión RDP o SMB y movimiento lateral hacia otros servidores.",
         "Revise conexiones salientes hacia pools de minería o puertos poco comunes desde el host."
@@ -50,7 +50,7 @@
         "Read the full CommandLine: service name, wercplsupporte.dll path, or the value and GUID assigned to COR_PROFILER.",
         "Identify ParentImage and the process ancestry; w3wp.exe or other web application processes suggest server exploitation.",
         "Check whether C:\\Windows\\System32\\wercplsupporte.dll exists and collect its hash, signature and creation time.",
-        "Inspect the registry for the wercplsupporte service (ServiceDll) and system variables COR_ENABLE_PROFILING, COR_PROFILER and COR_PROFILER_PATH.",
+        "Inspect the registry for the wercplsupport service's ServiceDll and system variables COR_ENABLE_PROFILING, COR_PROFILER and COR_PROFILER_PATH.",
         "On the same host within +/- 15 minutes, look for reg.exe, schtasks.exe, PowerShell, downloads or high-CPU processes.",
         "Pivot on user and host: earlier alerts, RDP or SMB logons and lateral movement to other servers.",
         "Review outbound connections to mining pools or unusual ports from the host."

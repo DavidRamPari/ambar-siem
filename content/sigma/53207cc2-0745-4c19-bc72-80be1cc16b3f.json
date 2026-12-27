@@ -15,7 +15,7 @@
     "es": {
       "summary": "El servicio Message Queuing de Windows (mqsvc.exe) inició un intérprete de comandos o un binario LOLBin. Esto puede indicar que alguien explotó CVE-2023-21554 (QueueJumper) para ejecutar código remoto en el servicio MSMQ.",
       "what_it_detects": "Eventos de creación de procesos en los que ParentImage termina en \\Windows\\System32\\mqsvc.exe e Image es cmd.exe, cscript.exe, mshta.exe, powershell.exe, pwsh.exe, regsvr32.exe, rundll32.exe, schtasks.exe, wmic.exe, wscript.exe o wsl.exe.",
-      "why_it_matters": "CVE-2023-21554 es una vulnerabilidad de ejecución remota de código sin autenticación en MSMQ. Un atacante que la explota ejecuta comandos en el contexto del servicio, con privilegios elevados (Execution y Privilege Escalation en ATT&CK). En operación normal, mqsvc.exe no lanza shells ni scripts.",
+      "why_it_matters": "CVE-2023-21554 es una vulnerabilidad de ejecución remota de código sin autenticación en MSMQ. Un atacante que la explota ejecuta comandos en el contexto del servicio mqsvc.exe (la regla lo etiqueta como Execution y Privilege Escalation en ATT&CK). En operación normal, mqsvc.exe no lanza shells ni scripts.",
       "triage_steps": [
         "Revise CommandLine del proceso hijo: busque descargas, comandos codificados, creación de usuarios, tareas programadas o carga de DLL desde rutas inusuales.",
         "Confirme que ParentImage es el mqsvc.exe legítimo: verifique la ruta, la firma y el hash, además del usuario con el que corre el proceso (normalmente NETWORK SERVICE).",
@@ -41,7 +41,7 @@
     "en": {
       "summary": "The Windows Message Queuing service (mqsvc.exe) spawned a command interpreter or LOLBin. This may mean CVE-2023-21554 (QueueJumper) was exploited to run code remotely through MSMQ.",
       "what_it_detects": "Process creation events where ParentImage ends with \\Windows\\System32\\mqsvc.exe and Image is cmd.exe, cscript.exe, mshta.exe, powershell.exe, pwsh.exe, regsvr32.exe, rundll32.exe, schtasks.exe, wmic.exe, wscript.exe or wsl.exe.",
-      "why_it_matters": "CVE-2023-21554 is an unauthenticated remote code execution flaw in MSMQ. Exploitation runs attacker commands in the privileged service context (ATT&CK Execution and Privilege Escalation). mqsvc.exe does not normally spawn shells or script hosts.",
+      "why_it_matters": "CVE-2023-21554 is an unauthenticated remote code execution flaw in MSMQ. Exploitation runs attacker commands in the context of the mqsvc.exe service (the rule tags it as ATT&CK Execution and Privilege Escalation). mqsvc.exe does not normally spawn shells or script hosts.",
       "triage_steps": [
         "Read the child CommandLine: look for downloads, encoded commands, user creation, scheduled tasks or DLLs loaded from unusual paths.",
         "Confirm ParentImage is the genuine mqsvc.exe (path, signature, hash) and check the account it runs under, normally NETWORK SERVICE.",

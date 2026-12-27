@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso estableció en 1 el valor de directiva DisallowExploitProtectionOverride de Windows Defender Security Center. Esta es la directiva que controla el área de protección contra exploits de Seguridad de Windows, y su cambio puede indicar manipulación de las protecciones de Defender.",
-      "what_it_detects": "Un evento registry_set donde TargetObject contiene 'SOFTWARE\\Policies\\Microsoft\\Windows Defender Security Center\\App and Browser protection\\DisallowExploitProtectionOverride' y Details es 'DWORD (00000001)'. El título de la regla lo describe como deshabilitar Exploit Guard Network Protection. La directiva en sí impide que los usuarios modifiquen la configuración de protección contra exploits en la app Seguridad de Windows.",
+      "what_it_detects": "Un evento registry_set donde TargetObject contiene 'SOFTWARE\\Policies\\Microsoft\\Windows Defender Security Center\\App and Browser protection\\DisallowExploitProtectionOverride' y Details es 'DWORD (0x00000001)'. El título de la regla lo describe como deshabilitar Exploit Guard Network Protection. La directiva en sí impide que los usuarios modifiquen la configuración de protección contra exploits en la app Seguridad de Windows.",
       "why_it_matters": "Los atacantes modifican claves de directiva de Defender para debilitar protecciones o impedir que el usuario vea o revierta cambios. Esto corresponde al debilitamiento de defensas (etiqueta T1685). Si el cambio no está autorizado, el equipo podría tener otras mitigaciones de exploits desactivadas.",
       "triage_steps": [
         "Identifique el host, el usuario y el Image que escribió el valor, y determine si el cambio vino de Group Policy, Intune o un proceso interactivo.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A process set the Windows Defender Security Center policy value DisallowExploitProtectionOverride to 1. This is the policy setting behind the Exploit protection area in Windows Security and may mean someone is tampering with Defender's protection settings.",
-      "what_it_detects": "A registry_set event in which TargetObject contains 'SOFTWARE\\Policies\\Microsoft\\Windows Defender Security Center\\App and Browser protection\\DisallowExploitProtectionOverride' and Details is 'DWORD (00000001)'. The rule title calls this disabling Exploit Guard Network Protection. The policy itself stops users from changing Exploit protection settings in the Windows Security app.",
+      "what_it_detects": "A registry_set event in which TargetObject contains 'SOFTWARE\\Policies\\Microsoft\\Windows Defender Security Center\\App and Browser protection\\DisallowExploitProtectionOverride' and Details is 'DWORD (0x00000001)'. The rule title calls this disabling Exploit Guard Network Protection. The policy itself stops users from changing Exploit protection settings in the Windows Security app.",
       "why_it_matters": "Attackers change Defender policy keys to weaken protections or stop users from seeing or reversing changes. This falls under defense impairment (tagged T1685). If the change is unauthorized, the host may have other exploit mitigations turned off.",
       "triage_steps": [
         "Note the host, user and Image that wrote the value, and check whether the write came from Group Policy, Intune or an interactive process.",

@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa correlacionando el destino, el proceso de origen y el patrón de tráfico antes de tomar medidas.",
-        "Si se confirma, aísle el endpoint de la red con el EDR y bloquee el dominio o la IP de destino en el proxy y el firewall.",
-        "Recolecte evidencia (memoria, binario sospechoso, persistencia) y elimine el implante y sus mecanismos de persistencia.",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint de la red con el EDR y bloquee el dominio o la IP de destino en el proxy y el firewall.",
+        "Recolecte el resto de la evidencia (binario sospechoso, persistencia) y elimine el implante y sus mecanismos de persistencia.",
         "Restablezca las credenciales del usuario afectado, busque los mismos indicadores en otros hosts y restaure el equipo desde una imagen limpia si es necesario.",
         "Si es un falso positivo, documente la aplicación legítima y cree una exclusión acotada por host y destino."
       ],
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm malicious activity before acting by correlating the destination, the originating process and the traffic pattern.",
-        "If confirmed, isolate the endpoint with EDR and block the destination domain or IP at the proxy and firewall.",
-        "Collect evidence (memory, the suspicious binary, persistence artifacts), then remove the implant and its persistence mechanisms.",
+        "If confirmed, capture memory if possible, then isolate the endpoint with EDR and block the destination domain or IP at the proxy and firewall.",
+        "Collect the rest of the evidence (the suspicious binary, persistence artifacts), then remove the implant and its persistence mechanisms.",
         "Reset the affected user's credentials, hunt for the same indicators on other hosts and reimage the host if needed.",
         "If it is a false positive, document the legitimate application and add a narrow exclusion limited to that host and destination."
       ],

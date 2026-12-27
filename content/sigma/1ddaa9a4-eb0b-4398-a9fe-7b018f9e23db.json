@@ -33,8 +33,8 @@
         "Scripts de administración o respaldo que el equipo de operaciones lanza a través del servicio Tomcat; valide el comando con los responsables."
       ],
       "response_steps": [
-        "Si el comando es malicioso o no tiene explicación, aísle el servidor o bloquee su acceso desde Internet.",
-        "Preserve la evidencia: logs de acceso de Confluence, logs de Tomcat, volcado de memoria y artefactos creados.",
+        "Si el comando es malicioso o no tiene explicación, capture la memoria si es posible y aísle el servidor o bloquee su acceso desde Internet.",
+        "Preserve el resto de la evidencia: logs de acceso de Confluence, logs de Tomcat y artefactos creados.",
         "Deshabilite las cuentas de administrador no autorizadas y rote las credenciales de la cuenta de servicio y de la base de datos.",
         "Elimine la persistencia identificada y aplique la versión corregida de Confluence antes de volver a exponerlo.",
         "Restaure el contenido desde un respaldo confiable si hubo restauración o cifrado malicioso."
@@ -59,8 +59,8 @@
         "Admin or backup scripts that operations staff launch through the Tomcat service; check the command with the owners."
       ],
       "response_steps": [
-        "If the command is malicious or unexplained, isolate the server or block its Internet exposure.",
-        "Preserve evidence: Confluence access logs, Tomcat logs, a memory dump and any dropped artifacts.",
+        "If the command is malicious or unexplained, capture memory if possible, then isolate the server or block its Internet exposure.",
+        "Preserve the rest of the evidence: Confluence access logs, Tomcat logs and any dropped artifacts.",
         "Disable unauthorized admin accounts and rotate service account and database credentials.",
         "Remove any persistence you find and install the fixed Confluence version before exposing the server again.",
         "Restore content from a trusted backup if a malicious restore or encryption happened."

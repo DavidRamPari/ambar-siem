@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario o el responsable del host si la ejecución fue esperada antes de actuar.",
-        "Si no es legítima, aísle el host de la red y termine el proceso y cualquier script o tarea programada que lo invoque.",
+        "Si no es legítima, preserve la evidencia (árbol de procesos, historial de shell) y después aísle el host de la red y termine el proceso y cualquier script o tarea programada que lo invoque.",
         "Conserve los archivos donde se guardó la salida y revise si contienen credenciales; rote las contraseñas, tokens y llaves expuestas.",
         "Elimine mecanismos de persistencia (crontab, systemd, .bashrc) y evalúe desinstalar xclip en servidores donde no se necesita."
       ],
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Confirm with the user or host owner whether the execution was expected before acting.",
-        "If not legitimate, isolate the host and stop the process plus any script or scheduled task invoking it.",
+        "If not legitimate, preserve evidence (process tree, shell history), then isolate the host and stop the process plus any script or scheduled task invoking it.",
         "Preserve files holding the captured output, check them for credentials, and rotate any exposed passwords, tokens and keys.",
         "Remove persistence (crontab, systemd units, .bashrc) and consider uninstalling xclip on servers that do not need it."
       ],

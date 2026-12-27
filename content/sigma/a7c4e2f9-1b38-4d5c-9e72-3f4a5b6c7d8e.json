@@ -22,7 +22,7 @@
         "Anote c-ip, cs-host, cs-method, cs-uri-stem, cs-uri-query y sc-status de la solicitud. Defina si el objetivo es un sitio WordPress.",
         "Busque todas las solicitudes de la misma c-ip y del mismo cs-host en una ventana de +/- 15 minutos para reconstruir la secuencia de fases de la explotación.",
         "Revise los códigos sc-status. Respuestas 200 a POST o a rutas inusuales indican mayor riesgo que respuestas 403 o 404 bloqueadas por el WAF.",
-        "Compruebe la versión de WordPress del sitio y compárela con la versión de seguridad 7.0.2 citada en la referencia de la regla.",
+        "Compruebe la versión de WordPress del sitio y compárela con las versiones corregidas que cita la referencia de la regla: 7.0.2, 6.9.5 o 6.8.6, según la rama.",
         "Después de la primera solicitud, busque archivos PHP nuevos o modificados en el webroot y en wp-content/uploads, y también usuarios administradores nuevos.",
         "En el endpoint, revise los procesos hijos del servidor web o de PHP-FPM (shells, curl, wget) y las conexiones salientes que surjan después de la solicitud.",
         "Busque la misma c-ip en otros sitios, en alertas anteriores y en fuentes de reputación. Consulte si hay pruebas de penetración autorizadas en curso."
@@ -48,7 +48,7 @@
         "Record the request's c-ip, cs-host, cs-method, cs-uri-stem, cs-uri-query and sc-status. Confirm whether the target is a WordPress site.",
         "Pull all requests from the same c-ip and to the same cs-host within +/- 15 minutes to rebuild the sequence of exploitation phases.",
         "Check sc-status codes. 200 responses to POSTs or unusual paths mean more risk than 403/404 responses blocked by the WAF.",
-        "Check the site's WordPress version against the 7.0.2 security release cited in the rule references.",
+        "Check the site's WordPress version against the fixed releases listed in the rule reference: 7.0.2, 6.9.5 or 6.8.6, depending on the branch.",
         "After the first request, look for new or modified PHP files in the webroot and wp-content/uploads, and for new admin users.",
         "On the endpoint, review child processes of the web server or PHP-FPM (shells, curl, wget) and any new outbound connections.",
         "Search for the same c-ip on other sites, in earlier alerts and in reputation sources. Check whether an authorized pentest is running."

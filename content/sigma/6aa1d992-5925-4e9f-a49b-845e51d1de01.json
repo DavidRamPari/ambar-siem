@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un evento de registro afectó la clave AppCertDlls de Session Manager, ya sea porque se creó o porque se renombró una clave a esa ruta. Las DLL que aparecen ahí se cargan en los procesos que llaman a APIs de creación de procesos, lo que da persistencia y una posible escalada de privilegios.",
-      "what_it_detects": "Eventos de registro con TargetObject igual a HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCertDlls, o con NewName igual a esa ruta (con la grafía 'CurentControlSet' que usa la regla). La clave no existe por defecto.",
+      "what_it_detects": "Eventos de registro con TargetObject igual a HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCertDlls, o con NewName igual a esa ruta. La clave no existe por defecto.",
       "why_it_matters": "ATT&CK T1546.009 (AppCert DLLs): cada DLL de esta clave se carga en los procesos que usan APIs de la familia CreateProcess. Un atacante con permisos de administrador la usa para ejecutar código en muchos procesos, a menudo como SYSTEM, y mantenerse tras los reinicios.",
       "triage_steps": [
         "Identifique el host, el Image que hizo el cambio y el usuario. Escribir en HKLM requiere permisos de administrador; verifique si esa cuenta debería tenerlos.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A registry event touched the AppCertDlls key under Session Manager, either by creating it or by renaming a key to that path. DLLs listed there are loaded into processes that call process-creation APIs, giving persistence and possible privilege escalation.",
-      "what_it_detects": "Registry events where TargetObject equals HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCertDlls, or where NewName equals that path (written with the 'CurentControlSet' spelling the rule uses). The key does not exist by default.",
+      "what_it_detects": "Registry events where TargetObject equals HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCertDlls, or where NewName equals that path. The key does not exist by default.",
       "why_it_matters": "ATT&CK T1546.009 (AppCert DLLs): any DLL listed in this key is loaded into processes that use CreateProcess-family APIs. Attackers with admin rights use it to run code in many processes, often as SYSTEM, and survive reboots.",
       "triage_steps": [
         "Identify the host, the Image that made the change, and the user. Writing to HKLM requires admin rights, so check whether that account should hold them.",

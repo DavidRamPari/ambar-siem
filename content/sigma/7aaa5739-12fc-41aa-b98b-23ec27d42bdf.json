@@ -36,7 +36,7 @@
         "Si se confirma, aísle el endpoint desde el EDR y preserve memoria y artefactos de AppData\\Local\\Temp.",
         "Restablezca las credenciales del usuario, en especial las bancarias y las de correo, e invalide sus sesiones activas.",
         "Bloquee los hashes, dominios e IP identificados y búsquelos en toda la flota.",
-        "Elimine la persistencia (Run keys, tareas programadas) y reinstale el equipo si no se puede garantizar su limpieza."
+        "Elimine la persistencia (claves Run, tareas programadas) y reinstale el equipo si no se puede garantizar su limpieza."
       ],
       "severity_rationale": "El nivel high es adecuado porque el patrón es muy específico de Ursnif, casi no tiene usos legítimos y señala una infección activa en su etapa inicial."
     },

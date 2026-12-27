@@ -33,7 +33,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario o el responsable del host si la ejecución era esperada y si estaba autorizada.",
-        "Si no está autorizada, bloquee o restablezca la cuenta, cierre sus sesiones activas y aísle el host si hubo acciones como root.",
+        "Si no está autorizada, preserve la evidencia (árbol de procesos, historial de shell) y después bloquee o restablezca la cuenta, cierre sus sesiones activas y aísle el host si hubo acciones como root.",
         "Elimine las reglas no autorizadas de /etc/doas.conf y cualquier persistencia encontrada, después de preservar la evidencia.",
         "Si el uso es legítimo y frecuente, documente la excepción por usuario y host para reducir el ruido sin ocultar otros usos."
       ],
@@ -59,7 +59,7 @@
       ],
       "response_steps": [
         "Confirm with the user or host owner whether the execution was expected and authorized.",
-        "If unauthorized, lock or reset the account, terminate its sessions and isolate the host if root actions occurred.",
+        "If unauthorized, preserve evidence (process tree, shell history), then lock or reset the account, terminate its sessions and isolate the host if root actions occurred.",
         "Remove unauthorized /etc/doas.conf rules and any persistence found, after preserving evidence.",
         "If use is legitimate and frequent, document a per-user, per-host exception to reduce noise without hiding other usage."
       ],

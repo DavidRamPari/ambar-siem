@@ -16,7 +16,7 @@
   "playbook": {
     "es": {
       "summary": "Un proceso que no es una herramienta habitual de administración de AD inició una conexión al puerto TCP 9389 (Active Directory Web Services) de un host. Puede indicar enumeración de Active Directory vía ADWS con herramientas como SOAPHound.",
-      "what_it_detects": "Eventos de conexión de red de Windows (por ejemplo, Sysmon EventID 3) con Initiated=true y DestinationPort=9389, cuyo Image no es dsac.exe, Windows PowerShell, PowerShell 7 ni la ruta del Microsoft Monitoring Agent.",
+      "what_it_detects": "Eventos de conexión de red de Windows (por ejemplo, Sysmon EventID 3) con Initiated=true y DestinationPort=9389, cuyo Image no es dsac.exe, Windows PowerShell, PowerShell 7 ni un proceso dentro de la carpeta del Microsoft Monitoring Agent.",
       "why_it_matters": "ADWS permite consultar todo el directorio mediante SOAP y evita el tráfico LDAP que suele estar monitoreado. Los atacantes lo usan para descubrir cuentas, grupos y rutas de ataque (ATT&CK T1087, Account Discovery) antes de escalar privilegios o moverse lateralmente.",
       "triage_steps": [
         "Revise Image, el hash, la firma y la ruta: los binarios en carpetas de usuario, Temp o Downloads, o sin firma, son más sospechosos.",
@@ -28,7 +28,6 @@
       ],
       "false_positives": [
         "Aplicaciones legítimas que usan ADWS, como consolas de administración de AD, herramientas de auditoría o gestión de identidades; agréguelas a la lista de permitidos.",
-        "Agentes de monitoreo ubicados en subcarpetas del Microsoft Monitoring Agent: el filtro de la regla solo excluye la ruta exacta de la carpeta.",
         "PowerShell instalado en rutas no estándar o scripts de administración ejecutados por administradores."
       ],
       "response_steps": [
@@ -42,7 +41,7 @@
     },
     "en": {
       "summary": "A process that is not a typical AD management tool initiated a connection to TCP port 9389 (Active Directory Web Services). This may indicate Active Directory enumeration over ADWS with tools such as SOAPHound.",
-      "what_it_detects": "Windows network connection events (for example Sysmon EventID 3) with Initiated=true and DestinationPort=9389, where Image is not dsac.exe, Windows PowerShell, PowerShell 7 or the Microsoft Monitoring Agent path.",
+      "what_it_detects": "Windows network connection events (for example Sysmon EventID 3) with Initiated=true and DestinationPort=9389, where Image is not dsac.exe, Windows PowerShell, PowerShell 7 or a process under the Microsoft Monitoring Agent folder.",
       "why_it_matters": "ADWS lets clients query the whole directory over SOAP, bypassing commonly monitored LDAP traffic. Attackers use it to discover accounts, groups and attack paths (ATT&CK T1087, Account Discovery) before escalating or moving laterally.",
       "triage_steps": [
         "Check Image, its hash, signature and path; unsigned binaries or ones in user profiles, Temp or Downloads are more suspicious.",
@@ -54,7 +53,6 @@
       ],
       "false_positives": [
         "Legitimate applications using ADWS, such as AD admin consoles, auditing or identity management tools; allow-list them.",
-        "Monitoring agents in Microsoft Monitoring Agent subfolders: the rule's filter only excludes the exact folder path.",
         "PowerShell installed in non-standard paths, or admin scripts run by administrators."
       ],
       "response_steps": [

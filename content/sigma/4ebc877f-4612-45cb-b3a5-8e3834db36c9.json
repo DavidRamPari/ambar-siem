@@ -17,7 +17,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un proceso de servidor web (IIS, Apache, nginx, PHP-CGI, Caddy o Tomcat) creó un proceso hijo con patrones de volcado de credenciales, creación de usuarios, reconocimiento o exfiltración. Esto apunta con fuerza a una web shell activa en el servidor.",
+      "summary": "Un proceso de servidor web (como IIS, Apache, nginx, PHP, Caddy o Tomcat) creó un proceso hijo con patrones de volcado de credenciales, creación de usuarios, reconocimiento o exfiltración. Esto apunta con fuerza a una web shell activa en el servidor o a la explotación de la aplicación web.",
       "what_it_detects": "Eventos de creación de procesos cuyo ParentImage es un proceso de servidor web y cuyo Image o CommandLine coincide con actividad típica de post-explotación: rundll32 con comsvcs, net user /add, ntdsutil, procdump, vssadmin, certutil -decode, PowerShell oculto, reg save o whoami /priv.",
       "why_it_matters": "Una web shell (T1505.003) da al atacante ejecución remota de comandos con la identidad del servicio web. Desde ahí descubre usuarios y equipos (T1033, T1087, T1018), roba credenciales y crea cuentas para persistir.",
       "triage_steps": [
@@ -44,7 +44,7 @@
       "severity_rationale": "Es alta porque un servidor web que lanza herramientas de credenciales o de alta de usuarios casi nunca es legítimo e indica compromiso activo con ejecución de comandos."
     },
     "en": {
-      "summary": "A web server process (IIS, Apache, nginx, PHP-CGI, Caddy or Tomcat) spawned a child process showing credential dumping, account creation, recon or exfiltration patterns. This strongly suggests an active web shell.",
+      "summary": "A web server process (such as IIS, Apache, nginx, PHP, Caddy or Tomcat) spawned a child process showing credential dumping, account creation, recon or exfiltration patterns. This strongly suggests an active web shell or exploitation of the web application.",
       "what_it_detects": "Process creation events where ParentImage is a web server process and Image or CommandLine matches post-exploitation activity: rundll32 with comsvcs, net user /add, ntdsutil, procdump, vssadmin, certutil -decode, hidden PowerShell, reg save or whoami /priv.",
       "why_it_matters": "A web shell (T1505.003) gives attackers remote command execution as the web service identity. From there they discover users and hosts (T1033, T1087, T1018), steal credentials and add accounts for persistence.",
       "triage_steps": [

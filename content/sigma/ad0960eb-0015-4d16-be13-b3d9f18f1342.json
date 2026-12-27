@@ -30,7 +30,7 @@
         "Copias de respaldo o análisis forense que extraen binarios del sistema a otra unidad o carpeta."
       ],
       "response_steps": [
-        "Confirme la malicia: hash distinto al legítimo, proceso creador desconocido o ejecución como SYSTEM desde una ruta no estándar.",
+        "Confirme que es malicioso: hash distinto al legítimo, proceso creador desconocido o ejecución como SYSTEM desde una ruta no estándar.",
         "Si se confirma, aísle el endpoint desde el EDR y preserve el archivo, el proceso creador y los registros de WER para análisis.",
         "Elimine el wermgr.exe falso y los artefactos relacionados solo después de recolectar evidencia; revise persistencia creada con privilegios SYSTEM.",
         "Restablezca credenciales del usuario implicado y de cuentas privilegiadas usadas en el equipo.",

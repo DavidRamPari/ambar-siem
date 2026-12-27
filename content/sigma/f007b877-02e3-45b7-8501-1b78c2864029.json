@@ -31,8 +31,8 @@
       ],
       "response_steps": [
         "Valide con el dueño del servidor que la ejecución no fue autorizada antes de actuar.",
-        "Aísle el host o bloquee su acceso a Internet; bloquee las IPs y dominios extraídos del comando.",
-        "Preserve evidencia: memoria, logs de Cleo, archivos recientes del directorio de instalación y artefactos descargados.",
+        "Capture la memoria si es posible y aísle el host o bloquee su acceso a Internet; bloquee las IPs y dominios extraídos del comando.",
+        "Preserve el resto de la evidencia: logs de Cleo, archivos recientes del directorio de instalación y artefactos descargados.",
         "Elimine payloads y persistencia encontrados, rote las credenciales almacenadas en Cleo y aplique la actualización del fabricante.",
         "Restaure el servicio solo después de parchear y confirmar que no hay actividad residual."
       ],
@@ -55,8 +55,8 @@
       ],
       "response_steps": [
         "Before acting, confirm with the server owner that the execution was not authorized.",
-        "Isolate the host or cut its Internet access. Block the IPs and domains taken from the command.",
-        "Preserve evidence: memory, Cleo logs, recent files in the install directory and any downloaded artifacts.",
+        "Capture memory if possible, then isolate the host or cut its Internet access. Block the IPs and domains taken from the command.",
+        "Preserve the rest of the evidence: Cleo logs, recent files in the install directory and any downloaded artifacts.",
         "Remove the payloads and persistence you find, rotate the credentials stored in Cleo, and apply the vendor update.",
         "Bring the service back only after patching and confirming no residual activity."
       ],

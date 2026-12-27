@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "PowerShell registró un script block que comienza definiendo la función Get-VMRemoteFXPhysicalVideoAdapter. Esto puede indicar que RemoteFXvGPUDisablement.exe está cargando un módulo del atacante para ejecutar código a través de un binario firmado de Windows.",
-      "what_it_detects": "Eventos de Script Block Logging de PowerShell (EventID 4104) cuyo ScriptBlockText empieza con 'function Get-VMRemoteFXPhysicalVideoAdapter {'. RemoteFXvGPUDisablement.exe invoca esta función desde un módulo que localiza mediante PSModulePath.",
+      "summary": "PowerShell registró un script block que define la función Get-VMRemoteFXPhysicalVideoAdapter. Esto puede indicar que RemoteFXvGPUDisablement.exe está cargando un módulo del atacante para ejecutar código a través de un binario firmado de Windows.",
+      "what_it_detects": "Eventos de Script Block Logging de PowerShell (EventID 4104) cuyo ScriptBlockText contiene 'function Get-VMRemoteFXPhysicalVideoAdapter {'. RemoteFXvGPUDisablement.exe invoca esta función desde un módulo que localiza mediante PSModulePath.",
       "why_it_matters": "RemoteFXvGPUDisablement.exe es un binario firmado por Microsoft que importa un módulo de PowerShell por nombre. Si un atacante coloca un módulo falso antes en PSModulePath, el binario firmado ejecuta su código. Es ejecución por proxy mediante binarios firmados (ATT&CK T1218), que sirve para evadir el control de aplicaciones y pasar desapercibido.",
       "triage_steps": [
         "Lea el ScriptBlockText completo y reconstruya los bloques fragmentados con ScriptBlockId. Revise si el cuerpo de la función hace descargas, usa comandos codificados, lanza procesos o accede a credenciales.",
@@ -40,8 +40,8 @@
       "severity_rationale": "El nivel alto es adecuado porque esta definición de función casi nunca aparece de forma legítima en los script blocks y apunta a ejecución de código mediante un binario firmado de confianza."
     },
     "en": {
-      "summary": "PowerShell logged a script block that begins by defining the function Get-VMRemoteFXPhysicalVideoAdapter. This can mean an attacker-supplied module is being loaded by RemoteFXvGPUDisablement.exe to proxy code execution through a signed Windows binary.",
-      "what_it_detects": "PowerShell Script Block Logging events (EventID 4104) where ScriptBlockText starts with 'function Get-VMRemoteFXPhysicalVideoAdapter {'. This is the function RemoteFXvGPUDisablement.exe calls from a module it resolves through PSModulePath.",
+      "summary": "PowerShell logged a script block that defines the function Get-VMRemoteFXPhysicalVideoAdapter. This can mean an attacker-supplied module is being loaded by RemoteFXvGPUDisablement.exe to proxy code execution through a signed Windows binary.",
+      "what_it_detects": "PowerShell Script Block Logging events (EventID 4104) where ScriptBlockText contains 'function Get-VMRemoteFXPhysicalVideoAdapter {'. This is the function RemoteFXvGPUDisablement.exe calls from a module it resolves through PSModulePath.",
       "why_it_matters": "RemoteFXvGPUDisablement.exe is a Microsoft-signed binary that imports a PowerShell module by name. If an attacker puts a fake module earlier in PSModulePath, the signed binary runs their code. This is signed binary proxy execution (ATT&CK T1218), used to slip past application control and avoid scrutiny.",
       "triage_steps": [
         "Read the full ScriptBlockText, rebuilding multi-part blocks by ScriptBlockId. Look at the function body for downloads, encoded commands, process launches or credential access.",

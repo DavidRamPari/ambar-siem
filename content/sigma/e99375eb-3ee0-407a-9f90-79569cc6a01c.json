@@ -20,7 +20,7 @@
     "es": {
       "summary": "Se ejecutó curl.exe con un proxy SOCKS (socks5h, socks5 o socks4a) y una dirección .onion en la línea de comandos. Esto indica comunicación por la red Tor, un patrón asociado al backdoor Kalambur.",
       "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\curl.exe y CommandLine contiene a la vez un esquema de proxy SOCKS (socks5h://, socks5:// o socks4a://) y la cadena '.onion'.",
-      "why_it_matters": "El backdoor Kalambur usa curl a través de un proxy Tor local para alcanzar servidores de C2 ocultos en .onion. Eso le permite cifrar y anonimizar el tráfico. Corresponde a proxy (T1090), canal cifrado (T1573), protocolos web (T1071.001) y ejecución mediante PowerShell (T1059.001). El informe de referencia de EclecticIQ lo describe distribuido mediante activadores KMS troyanizados.",
+      "why_it_matters": "El backdoor Kalambur usa curl a través de un proxy Tor local para alcanzar servidores de C2 ocultos en .onion. Eso le permite cifrar y anonimizar el tráfico. Corresponde a proxy (T1090), canal cifrado (T1573), protocolos web (T1071.001) y ejecución mediante PowerShell (T1059.001). Según el informe de EclecticIQ, es un backdoor RDP disfrazado de actualización de Windows, ligado por su infraestructura a la campaña de activadores KMS troyanizados.",
       "triage_steps": [
         "Revise CommandLine completo: dominio .onion, puerto del proxy (p. ej. 127.0.0.1:9050 o 9150), URL, método y archivos de salida (-o, --output, -d).",
         "Examine ParentImage y la cadena de procesos padre. Un powershell.exe, un script o un activador KMS como padre es especialmente sospechoso.",
@@ -46,7 +46,7 @@
     "en": {
       "summary": "curl.exe ran with a SOCKS proxy (socks5h, socks5 or socks4a) and a .onion address in its command line. This indicates communication over Tor, a pattern tied to the Kalambur backdoor.",
       "what_it_detects": "Windows process creation events where Image ends with \\curl.exe and CommandLine contains both a SOCKS proxy scheme (socks5h://, socks5:// or socks4a://) and the string '.onion'.",
-      "why_it_matters": "The Kalambur backdoor uses curl through a local Tor proxy to reach hidden .onion C2 servers, which encrypts and anonymizes its traffic. This maps to proxy (T1090), encrypted channel (T1573), web protocols (T1071.001) and PowerShell execution (T1059.001). The referenced EclecticIQ report describes it spreading through trojanized KMS activators.",
+      "why_it_matters": "The Kalambur backdoor uses curl through a local Tor proxy to reach hidden .onion C2 servers, which encrypts and anonymizes its traffic. This maps to proxy (T1090), encrypted channel (T1573), web protocols (T1071.001) and PowerShell execution (T1059.001). According to the EclecticIQ report, it is an RDP backdoor disguised as a Windows update, linked by its infrastructure to the trojanized KMS activator campaign.",
       "triage_steps": [
         "Read the full CommandLine: the .onion host, the proxy port (e.g. 127.0.0.1:9050 or 9150), the URL, the method and any output files (-o, --output, -d).",
         "Examine ParentImage and the process ancestry. A PowerShell, script or KMS activator parent is highly suspicious.",

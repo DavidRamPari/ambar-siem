@@ -27,15 +27,15 @@
         "Revise alertas previas del mismo host y del mismo usuario, en especial accesos anómalos o escalamiento de privilegios."
       ],
       "false_positives": [
-        "Administradores o equipos de redes que instalan nmap, tcpdump/tshark o wireshark para diagnóstico legítimo.",
+        "Administradores o equipos de redes que instalan nmap, tshark o wireshark para diagnóstico legítimo.",
         "Equipos de pentest o red team autorizados que preparan sus hosts de trabajo.",
         "Herramientas de gestión de configuración (Ansible, Puppet) o builds de imágenes que incluyen netcat o socat como dependencia.",
         "Paquetes cuyo nombre contiene ' nc' de forma accidental, como ncdu o ncftp."
       ],
       "response_steps": [
         "Confirme con el responsable del host o del usuario si la instalación fue autorizada antes de tomar acciones.",
-        "Si no está autorizada, aísle el host de la red y revoque o rote las credenciales de la cuenta involucrada.",
-        "Preserve evidencias: historial de shell, logs de apt/dpkg/yum, conexiones activas y archivos descargados.",
+        "Si no está autorizada, guarde la lista de conexiones activas, aísle el host de la red y revoque o rote las credenciales de la cuenta involucrada.",
+        "Preserve el resto de la evidencia: historial de shell, logs de apt/dpkg/yum y archivos descargados.",
         "Desinstale la herramienta solo después de documentarla y elimine cualquier mecanismo de persistencia encontrado.",
         "Investigue otros hosts alcanzados desde este equipo y restaure el servicio una vez validado que está limpio."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the host owner or the user's manager whether the installation was authorized before acting.",
-        "If unauthorized, isolate the host and revoke or rotate the involved account's credentials.",
-        "Preserve evidence: shell history, apt/dpkg/yum logs, active connections and downloaded files.",
+        "If unauthorized, save the list of active connections, then isolate the host and revoke or rotate the involved account's credentials.",
+        "Preserve the rest of the evidence: shell history, apt/dpkg/yum logs and downloaded files.",
         "Remove the tool only after documenting it, and remove any persistence found.",
         "Investigate other hosts reached from this machine and restore service once it is validated clean."
       ],

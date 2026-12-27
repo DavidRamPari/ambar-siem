@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirma la consulta y el proceso responsable. Si no hay una justificación de seguridad documentada, trátalo como un compromiso confirmado.",
-        "Aísla el endpoint con el EDR y bloquea ambos dominios y las IP resueltas en el DNS, el proxy y el firewall.",
-        "Adquiere evidencia (memoria, el binario y artefactos de persistencia) antes de limpiar. Después elimina el malware y la persistencia que hayas verificado.",
+        "Captura la memoria si es posible, aísla el endpoint con el EDR y bloquea ambos dominios y las IP resueltas en el DNS, el proxy y el firewall.",
+        "Adquiere el resto de la evidencia (el binario y los artefactos de persistencia) antes de limpiar. Después elimina el malware y la persistencia que hayas verificado.",
         "Restablece las credenciales del usuario y revisa los accesos a sistemas sensibles. Reinstala el equipo o restáuralo desde una imagen confiable y vigílalo para detectar reincidencias."
       ],
       "severity_rationale": "El nivel high se justifica porque son indicadores de C2 específicos de un aviso gubernamental y su resolución legítima es muy poco probable."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "Confirm the query and the process behind it. Unless there is a documented security reason, treat the host as compromised.",
-        "Isolate the endpoint with EDR. Block both domains and the resolved IPs at DNS, proxy and firewall.",
-        "Collect memory, the binary and persistence artifacts before cleanup. Then remove the malware and any persistence you have verified.",
+        "Capture memory if possible, then isolate the endpoint with EDR. Block both domains and the resolved IPs at DNS, proxy and firewall.",
+        "Collect the binary and persistence artifacts before cleanup. Then remove the malware and any persistence you have verified.",
         "Reset the user's credentials and review access to sensitive systems. Reimage or restore the host from a trusted image and watch for recurrence."
       ],
       "severity_rationale": "High fits because these are C2 indicators from a government advisory and legitimate resolution is very unlikely."

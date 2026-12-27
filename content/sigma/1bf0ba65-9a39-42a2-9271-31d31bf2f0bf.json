@@ -31,9 +31,9 @@
         "Herramientas de administración o scripts de TI que invocan rundll32 con archivos temporales sin extensión .dll."
       ],
       "response_steps": [
-        "Verifique la maliciosidad con el hash, el análisis del archivo y el contexto del proceso padre antes de actuar.",
-        "Si se confirma, aísle el endpoint desde el EDR y bloquee el hash y los indicadores de red asociados.",
-        "Termine los procesos maliciosos, elimine el payload y la persistencia, y conserve copias para análisis forense.",
+        "Verifique que es malicioso con el hash, el análisis del archivo y el contexto del proceso padre antes de actuar.",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee el hash y los indicadores de red asociados.",
+        "Conserve copias para el análisis forense y después termine los procesos maliciosos y elimine el payload y la persistencia.",
         "Restablezca las credenciales del usuario afectado y revise movimiento lateral desde el host.",
         "Restaure el equipo desde una imagen limpia si hay indicios de herramientas posteriores, y busque la misma actividad en toda la red."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness using the hash, file analysis and parent process context before acting.",
-        "If confirmed, isolate the endpoint via EDR and block the hash and related network indicators.",
-        "Kill the malicious processes, remove the payload and persistence, and keep copies for forensics.",
+        "If confirmed, capture memory if possible, isolate the endpoint via EDR and block the hash and related network indicators.",
+        "Keep copies for forensics, then kill the malicious processes and remove the payload and persistence.",
         "Reset the affected user's credentials and check for lateral movement from the host.",
         "Reimage the host if follow-on tooling is suspected, and sweep the environment for the same activity."
       ],

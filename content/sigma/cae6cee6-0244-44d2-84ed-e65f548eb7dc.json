@@ -29,13 +29,12 @@
       ],
       "false_positives": [
         "Poco probable según la regla; rundll32 rara vez lanza estos binarios y estos casi nunca inician conexiones externas.",
-        "Componentes de Windows lanzados vía rundll32 (por ejemplo wermgr enviando informes de error) hacia infraestructura verificada de Microsoft.",
         "Ejercicios de red team o simulaciones de adversario autorizadas que reproducen la técnica de Pikabot."
       ],
       "response_steps": [
         "Verifique la DLL cargada por rundll32 (hash, firma, ruta) y la reputación del destino antes de actuar.",
-        "Si se confirma, aísle el endpoint desde el EDR y bloquee la IP y los dominios de C2 en firewall y proxy.",
-        "Capture memoria y evidencia; luego finalice los procesos rundll32 e inyectados, elimine la DLL y la persistencia identificada.",
+        "Si se confirma, capture la memoria si es posible, aísle el endpoint desde el EDR y bloquee la IP y los dominios de C2 en firewall y proxy.",
+        "Guarde el resto de la evidencia; luego finalice los procesos rundll32 e inyectados, elimine la DLL y la persistencia identificada.",
         "Restablezca las credenciales del usuario afectado y busque los mismos IOC en toda la flota.",
         "Reinstale el equipo si hubo ejecución confirmada y monitoree conexiones al C2 tras restaurarlo."
       ],
@@ -56,13 +55,12 @@
       ],
       "false_positives": [
         "Unlikely per the rule; rundll32 rarely launches these binaries, and they seldom start external connections.",
-        "Windows components started via rundll32 (e.g. wermgr sending error reports) to verified Microsoft infrastructure.",
         "Authorized red team or adversary emulation exercises reproducing Pikabot tradecraft."
       ],
       "response_steps": [
         "Verify the DLL loaded by rundll32 (hash, signature, path) and the destination's reputation before acting.",
-        "If confirmed, isolate the endpoint via EDR and block the C2 IPs and domains at firewall and proxy.",
-        "Capture memory and evidence, then terminate rundll32 and injected processes, remove the DLL and any persistence found.",
+        "If confirmed, capture memory if possible, isolate the endpoint via EDR and block the C2 IPs and domains at firewall and proxy.",
+        "Collect the rest of the evidence, then terminate rundll32 and injected processes, remove the DLL and any persistence found.",
         "Reset the affected user's credentials and hunt for the same IOCs across the fleet.",
         "Reimage the host if execution is confirmed and monitor for C2 connections after recovery."
       ],

@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Antes de escalar como intrusión probable, confirme que la consulta provino de un proceso que no es de análisis y que ninguna investigación autorizada la explica.",
-        "Aísle el endpoint mediante el EDR y bloquee los cuatro dominios y sus IP resueltas en el DNS y en el perímetro.",
-        "Antes de modificar el host, recolecte datos volátiles, el binario que hizo la consulta con su hash y los artefactos de persistencia.",
+        "Recolecte los datos volátiles si es posible, aísle el endpoint mediante el EDR y bloquee los cuatro dominios y sus IP resueltas en el DNS y en el perímetro.",
+        "Antes de modificar el host, recolecte el binario que hizo la consulta con su hash y los artefactos de persistencia.",
         "Si interviene TeamCity, aplique el parche, rote los secretos y tokens de build y revise los pipelines en busca de manipulación.",
         "Elimine los implantes y la persistencia confirmados, restablezca las credenciales usadas en el host y restáurelo desde un estado confiable si hace falta."
       ],
@@ -59,8 +59,8 @@
       ],
       "response_steps": [
         "Confirm that the query came from a non-analyst process and that no approved research explains it before you escalate as a likely intrusion.",
-        "Isolate the endpoint through EDR and block the four domains and their resolved IPs at DNS and the perimeter.",
-        "Collect volatile data, the querying binary and its hash, and persistence artifacts before you make any change to the host.",
+        "Collect volatile data if possible, isolate the endpoint through EDR and block the four domains and their resolved IPs at DNS and the perimeter.",
+        "Collect the querying binary and its hash, and the persistence artifacts, before you make any change to the host.",
         "If TeamCity is involved, patch it, rotate build secrets and tokens, and review build pipelines for tampering.",
         "Remove the confirmed implants and persistence, reset credentials used on the host, and restore it from a known-good state if needed."
       ],

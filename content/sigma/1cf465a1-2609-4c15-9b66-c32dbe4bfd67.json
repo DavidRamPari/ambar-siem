@@ -17,7 +17,7 @@
   "playbook": {
     "es": {
       "summary": "Un binario nativo o heredado de Windows que suele abusarse como LOLBin (por ejemplo certutil, bitsadmin, mshta, esentutl o expand) creó un archivo en una carpeta de usuario, temporal, pública o del sistema. Puede tratarse de la descarga o preparación de un payload.",
-      "what_it_detects": "Eventos de creación de archivos donde Image termina en uno de unos 20 binarios listados (eqnedt32, wordpad, certutil, bitsadmin, mshta, ftp, finger, findstr, entre otros) y TargetFilename está en rutas como ProgramData, Temp, Users\\Public, Windows, AppData, Desktop, Startup o inetpub\\wwwroot. Se excluye la actividad conocida de esentutl de Dell TechHub.",
+      "what_it_detects": "Eventos de creación de archivos donde Image termina en uno de unos 20 binarios listados (eqnedt32, wordpad, certutil, bitsadmin, mshta, ftp, finger, findstr, entre otros) y TargetFilename está en rutas como ProgramData, Temp, Users\\Public, Windows, AppData, Desktop, Startup o inetpub\\wwwroot. Se excluyen la actividad conocida de esentutl de Dell TechHub y dos casos de SYSTEM: los temporales $dpx$.tmp que expand.exe deja en C:\\Windows\\Temp y el RootCAs.sst que certutil escribe en C:\\Windows\\SystemTemp.",
       "why_it_matters": "Los atacantes usan binarios firmados y confiables para descargar o descomprimir herramientas (ATT&CK T1105, transferencia de herramientas) y para ejecutar código evadiendo controles (T1218, ejecución mediante binarios del sistema). Archivos en Startup o wwwroot pueden dar persistencia o un web shell.",
       "triage_steps": [
         "Identifique Image y TargetFilename: anote la extensión (exe, dll, ps1, hta, aspx) y si la carpeta es Startup, wwwroot o Users\\Public.",
@@ -43,7 +43,7 @@
     },
     "en": {
       "summary": "A built-in or legacy Windows binary often abused as a LOLBin (for example certutil, bitsadmin, mshta, esentutl or expand) created a file in a user, temp, public or system folder. This may be a payload being downloaded or staged.",
-      "what_it_detects": "File creation events where Image ends with one of about 20 listed binaries (eqnedt32, wordpad, certutil, bitsadmin, mshta, ftp, finger, findstr and others) and TargetFilename falls under paths such as ProgramData, Temp, Users\\Public, Windows, AppData, Desktop, Startup or inetpub\\wwwroot. Known Dell TechHub esentutl activity is excluded.",
+      "what_it_detects": "File creation events where Image ends with one of about 20 listed binaries (eqnedt32, wordpad, certutil, bitsadmin, mshta, ftp, finger, findstr and others) and TargetFilename falls under paths such as ProgramData, Temp, Users\\Public, Windows, AppData, Desktop, Startup or inetpub\\wwwroot. Known Dell TechHub esentutl activity is excluded, along with two SYSTEM cases: the $dpx$.tmp scratch files expand.exe writes to C:\\Windows\\Temp and the RootCAs.sst certutil writes to C:\\Windows\\SystemTemp.",
       "why_it_matters": "Attackers use trusted signed binaries to download or unpack tools (ATT&CK T1105 Ingress Tool Transfer) and to proxy execution past controls (T1218 System Binary Proxy Execution). Files dropped in Startup or wwwroot can give persistence or a web shell.",
       "triage_steps": [
         "Identify Image and TargetFilename: note the file extension (exe, dll, ps1, hta, aspx) and whether the folder is Startup, wwwroot or Users\\Public.",

@@ -31,8 +31,8 @@
         "Pruebas de red team o laboratorios de detección que reproducen la técnica; confírmelo con el equipo responsable."
       ],
       "response_steps": [
-        "Valide la actividad maliciosa revisando el hash y la telemetría; luego aísle el endpoint de la red.",
-        "Preserve evidencia: copias de los archivos de ProgramData, volcado de memoria del proceso y logs relevantes.",
+        "Valide la actividad maliciosa revisando el hash y la telemetría; luego capture la memoria del proceso si es posible y aísle el endpoint de la red.",
+        "Preserve el resto de la evidencia: copias de los archivos de ProgramData y logs relevantes.",
         "Termine el proceso y elimine el ejecutable, la DLL y los mecanismos de persistencia identificados.",
         "Parchee TeamCity u otros servicios explotados, rote las credenciales expuestas en el host y busque movimiento lateral.",
         "Restaure el sistema desde una imagen confiable si no puede garantizarse su integridad y monitoree la reincidencia."
@@ -56,8 +56,8 @@
         "Red team exercises or detection labs reproducing the technique; confirm with the responsible team."
       ],
       "response_steps": [
-        "Validate maliciousness from the hash and telemetry, then isolate the endpoint from the network.",
-        "Preserve evidence: copies of the ProgramData files, process memory dump and relevant logs.",
+        "Validate maliciousness from the hash and telemetry, then capture the process memory if possible and isolate the endpoint from the network.",
+        "Preserve the rest of the evidence: copies of the ProgramData files and relevant logs.",
         "Kill the process and remove the executable, the DLL and any persistence mechanisms found.",
         "Patch TeamCity or other exploited services, rotate credentials exposed on the host and hunt for lateral movement.",
         "Rebuild from a trusted image if integrity cannot be assured, and monitor for recurrence."

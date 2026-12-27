@@ -16,7 +16,7 @@
     "es": {
       "summary": "Syslog registró que se estaba deteniendo un firewall del host (iptables, ip6tables, firewalld) o un agente de seguridad (cbdaemon, falcon-sensor). Puede tratarse de mantenimiento o de un atacante que intenta quitar defensas.",
       "what_it_detects": "Mensajes de syslog que contienen 'stopping iptables', 'stopping ip6tables', 'stopping firewalld', 'stopping cbdaemon' o 'stopping falcon-sensor', sin distinguir mayúsculas. Por lo general es systemd quien los escribe al detener esas unidades.",
-      "why_it_matters": "Si se detiene el firewall o el sensor EDR (cbdaemon de Carbon Black, falcon-sensor de CrowdStrike), el host queda expuesto y sin telemetría. Es un caso de evasión e impairment de defensas (T1686; la referencia de la regla es T1562.004, deshabilitar o modificar el firewall del sistema).",
+      "why_it_matters": "Si se detiene el firewall o el sensor EDR (cbdaemon de Carbon Black, falcon-sensor de CrowdStrike), el host queda expuesto y sin telemetría. Es un caso de debilitamiento de defensas (T1686; la referencia de la regla es T1562.004, deshabilitar o modificar el firewall del sistema).",
       "triage_steps": [
         "Identifique en el message el host, la hora y el servicio detenido. Confirme si después aparece 'Stopped' y si el servicio volvió con 'Started'.",
         "Descarte un reinicio o apagado: busque en el mismo host, dentro de +/- 15 minutos, mensajes de shutdown, reboot o 'Reached target' de systemd.",

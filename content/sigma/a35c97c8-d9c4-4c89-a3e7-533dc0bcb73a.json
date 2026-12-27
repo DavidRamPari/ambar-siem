@@ -33,7 +33,7 @@
       "response_steps": [
         "Confirme la actividad maliciosa revisando el archivo, la cadena de procesos y la red antes de actuar.",
         "Si se confirma, aísle el endpoint desde el EDR y bloquee el hash y los dominios de descarga observados.",
-        "Elimine el archivo, las persistencias en RunOnce o Run y las tareas relacionadas. Revise y sanee las unidades USB conectadas.",
+        "Conserve una copia del archivo y elimínelo junto con las persistencias en RunOnce o Run y las tareas relacionadas. Revise y sanee las unidades USB conectadas.",
         "Restablezca las credenciales del usuario si hubo actividad posterior. Busque movimiento lateral y restaure el equipo desde una imagen limpia si fue comprometido."
       ],
       "severity_rationale": "El nivel alto se justifica porque este patrón es poco común en uso legítimo y se ha visto en la ejecución de Raspberry Robin, que precede a ransomware."
@@ -59,7 +59,7 @@
       "response_steps": [
         "Confirm the activity is malicious by reviewing the file, the process chain and network activity before you act.",
         "If confirmed, isolate the endpoint with EDR and block the hash and any download domains you observed.",
-        "Remove the file, the RunOnce or Run persistence and any related tasks. Check and clean the USB drives that were connected.",
+        "Keep a copy of the file, then remove it along with the RunOnce or Run persistence and any related tasks. Check and clean the USB drives that were connected.",
         "Reset the user's credentials if there was follow-on activity. Hunt for lateral movement, and reimage the host if it was compromised."
       ],
       "severity_rationale": "High fits because legitimate software rarely uses this pattern and it has been seen in Raspberry Robin execution, which comes before ransomware."

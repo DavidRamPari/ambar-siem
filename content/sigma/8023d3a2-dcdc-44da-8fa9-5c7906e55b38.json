@@ -25,7 +25,7 @@
         "Confirme si el host tiene instaladas las actualizaciones de seguridad de Microsoft para CVE-2023-36884 y revise si la entidad tiene alertas previas."
       ],
       "false_positives": [
-        "El rule indica que no hay falsos positivos conocidos. Puede tratarse de un acceso directo legítimo llamado file001.url abierto desde Office; verifique su URL de destino.",
+        "La regla indica que no hay falsos positivos conocidos. Puede tratarse de un acceso directo legítimo llamado file001.url abierto desde Office; verifique su URL de destino.",
         "Pruebas de investigadores de seguridad, sandboxes o ejercicios de red team que reproducen la explotación."
       ],
       "response_steps": [

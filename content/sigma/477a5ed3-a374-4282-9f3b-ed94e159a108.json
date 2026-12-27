@@ -30,8 +30,8 @@
       ],
       "response_steps": [
         "Confirme la actividad maliciosa revisando el proceso padre, su hash y su comportamiento de red antes de actuar.",
-        "Aísle el endpoint de la red con su EDR si se confirma o hay indicios fuertes de compromiso.",
-        "Preserve evidencia (memoria, binarios, artefactos de persistencia) y luego elimine los mecanismos de persistencia y los archivos del malware.",
+        "Capture la memoria si es posible y aísle el endpoint de la red con su EDR si se confirma o hay indicios fuertes de compromiso.",
+        "Preserve el resto de la evidencia (binarios y artefactos de persistencia) y luego elimine los mecanismos de persistencia y los archivos del malware.",
         "Restablezca las credenciales usadas en el host, bloquee los indicadores de red identificados y busque los mismos IOC en otros equipos.",
         "Restaure el equipo desde una imagen confiable si no puede garantizar la limpieza completa y monitorice su reincidencia."
       ],
@@ -55,8 +55,8 @@
       ],
       "response_steps": [
         "Before acting, confirm the activity is malicious by checking the parent process, its hash and its network behavior.",
-        "If compromise is confirmed or strongly suspected, isolate the endpoint using EDR.",
-        "Preserve evidence (memory, binaries, persistence artifacts). Then remove the persistence mechanisms and the malware files.",
+        "If compromise is confirmed or strongly suspected, capture memory if possible, then isolate the endpoint using EDR.",
+        "Preserve the rest of the evidence (binaries and persistence artifacts). Then remove the persistence mechanisms and the malware files.",
         "Reset credentials used on the host, block the network indicators you found and hunt for the same IOCs on other machines.",
         "If you cannot be sure the host is clean, reimage it from a trusted image and watch for the activity coming back."
       ],

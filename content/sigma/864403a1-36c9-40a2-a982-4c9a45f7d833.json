@@ -21,8 +21,8 @@
       "what_it_detects": "Eventos de creación de procesos en Windows donde ParentImage termina en \\WINWORD.EXE e Image contiene \\FLTLDR.exe. FLTLDR.exe carga filtros de importación gráfica, como el filtro EPS, cuando un documento contiene imágenes de ese tipo.",
       "why_it_matters": "Un documento Word malicioso con una imagen EPS manipulada puede ejecutar código al abrirse (T1203, explotación para ejecución del cliente). Suele llegar como adjunto de phishing (T1566.001) que el usuario abre (T1204.002), lo que da al atacante acceso inicial.",
       "triage_steps": [
-        "Identifique el documento abierto: revise el CommandLine de WINWORD.EXE en el ParentImage y busque rutas en Temp, Downloads, INetCache o Content.Outlook.",
-        "Revise el CommandLine y la ruta de FLTLDR.exe; debe estar en Common Files\\microsoft shared\\GRPHFLT. Una ruta distinta es muy sospechosa.",
+        "Identifique el documento abierto: revise el ParentCommandLine (la línea de comandos de WINWORD.EXE) y busque rutas en Temp, Downloads, INetCache o Content.Outlook.",
+        "Revise el CommandLine y la ruta de FLTLDR.exe; una ruta fuera de las carpetas de instalación de Office es muy sospechosa.",
         "Liste los procesos hijos de FLTLDR.exe y de WINWORD.EXE en +/- 15 minutos: cmd.exe, powershell.exe, rundll32.exe o binarios en carpetas de usuario indican explotación.",
         "Busque en el mismo host archivos nuevos, conexiones de red salientes y cambios en claves Run durante la misma ventana de 15 minutos.",
         "Obtenga el hash del documento y consúltelo en su plataforma de inteligencia; verifique si otros usuarios recibieron el mismo adjunto o remitente.",
@@ -47,7 +47,7 @@
       "why_it_matters": "A malicious Word document with a crafted EPS image can run code when opened (T1203, exploitation for client execution). It usually arrives as a phishing attachment (T1566.001) the user opens (T1204.002), giving the attacker initial access.",
       "triage_steps": [
         "Identify the opened document: check the WINWORD.EXE command line and look for paths in Temp, Downloads, INetCache or Content.Outlook.",
-        "Check the FLTLDR.exe Image path and CommandLine; it should sit in Common Files\\microsoft shared\\GRPHFLT. Any other path is highly suspicious.",
+        "Check the FLTLDR.exe Image path and CommandLine; a path outside the Office installation folders is highly suspicious.",
         "List child processes of FLTLDR.exe and WINWORD.EXE within +/- 15 minutes: cmd.exe, powershell.exe, rundll32.exe or binaries in user folders indicate exploitation.",
         "On the same host, look for new files, outbound network connections and Run key changes in the same 15-minute window.",
         "Hash the document and check it in threat intelligence; find whether other users received the same attachment or sender.",

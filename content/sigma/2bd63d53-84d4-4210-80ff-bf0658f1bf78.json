@@ -16,8 +16,8 @@
   "playbook": {
     "es": {
       "summary": "Un proceso cuyo nombre termina en updata.exe creó el archivo C:\\Windows\\oci.dll, que coincide con el dropper del backdoor Pingback. Es un indicador fuerte de compromiso y debe tratarse como incidente probable.",
-      "what_it_detects": "Eventos de creación de archivos (file_event) donde Image termina en 'updata.exe' y TargetFilename es exactamente 'C:\\Windows\\oci.dll'. Es la forma en que Pingback deja su DLL maliciosa según el informe de Trustwave SpiderLabs.",
-      "why_it_matters": "Pingback deja oci.dll en C:\\Windows para que el servicio MSDTC (msdtc.exe) la cargue por secuestro del orden de búsqueda de DLL (T1574.001). Así logra persistencia y ejecución con privilegios de SYSTEM, y usa un túnel ICMP como C2 para evadir controles de red.",
+      "what_it_detects": "Eventos de creación de archivos (file_event) donde Image termina en 'updata.exe' y TargetFilename es exactamente 'C:\\Windows\\oci.dll'.",
+      "why_it_matters": "Pingback deja una oci.dll maliciosa para que el servicio MSDTC (msdtc.exe) la cargue por secuestro del orden de búsqueda de DLL (T1574.001). Así logra persistencia y ejecución dentro de un servicio de Windows, y usa un túnel ICMP como C2 para evadir controles de red.",
       "triage_steps": [
         "Revise Image: ruta completa, hash, firma y proceso padre de updata.exe. Las rutas de usuario o Temp y la falta de firma aumentan la sospecha.",
         "Obtenga el hash de C:\\Windows\\oci.dll y compárelo con su inteligencia de amenazas. Una instalación legítima de Oracle no coloca oci.dll en C:\\Windows.",
@@ -31,9 +31,9 @@
         "Poco probable según la regla. Puede darse un software interno o un instalador mal empaquetado llamado updata.exe que copie un cliente Oracle a C:\\Windows; confírmelo con el dueño de la aplicación y valide el hash."
       ],
       "response_steps": [
-        "Confirme la malicia con el hash, la firma y la carga de la DLL por msdtc.exe antes de actuar.",
-        "Aísle el endpoint de la red y bloquee el tráfico ICMP saliente anómalo hacia los destinos identificados.",
-        "Preserve evidencia (imagen de memoria, copia de oci.dll y updata.exe) y después elimine los artefactos maliciosos.",
+        "Confirme que es malicioso con el hash, la firma y la carga de la DLL por msdtc.exe antes de actuar.",
+        "Capture la memoria si es posible, aísle el endpoint de la red y bloquee el tráfico ICMP saliente anómalo hacia los destinos identificados.",
+        "Preserve el resto de la evidencia (copias de oci.dll y updata.exe) y después elimine los artefactos maliciosos.",
         "Restaure la configuración original del servicio MSDTC y revise otros mecanismos de persistencia.",
         "Restablezca las credenciales expuestas en el host y busque los mismos indicadores en todo el entorno."
       ],
@@ -41,8 +41,8 @@
     },
     "en": {
       "summary": "A process whose name ends in updata.exe created C:\\Windows\\oci.dll, which matches the Pingback backdoor dropper. Treat it as a strong compromise indicator and a likely incident.",
-      "what_it_detects": "File creation events (file_event) where Image ends with 'updata.exe' and TargetFilename is exactly 'C:\\Windows\\oci.dll'. Trustwave SpiderLabs reported Pingback dropping its malicious DLL this way.",
-      "why_it_matters": "Pingback places oci.dll in C:\\Windows so the MSDTC service (msdtc.exe) loads it through DLL search order hijacking (T1574.001). This gives it persistence and SYSTEM-level execution, and it uses an ICMP tunnel for C2 to slip past network controls.",
+      "what_it_detects": "File creation events (file_event) where Image ends with 'updata.exe' and TargetFilename is exactly 'C:\\Windows\\oci.dll'.",
+      "why_it_matters": "Pingback drops a malicious oci.dll so the MSDTC service (msdtc.exe) loads it through DLL search order hijacking (T1574.001). This gives it persistence and execution inside a Windows service, and it uses an ICMP tunnel for C2 to slip past network controls.",
       "triage_steps": [
         "Review Image: full path, hash, signer and parent process of updata.exe. A user or Temp path and a missing signature make it more suspicious.",
         "Hash C:\\Windows\\oci.dll and check it against threat intelligence. Legitimate Oracle installs do not put oci.dll in C:\\Windows.",
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm maliciousness through the hash, signer and msdtc.exe DLL load before you act.",
-        "Isolate the endpoint and block anomalous outbound ICMP to the destinations you identified.",
-        "Preserve evidence (memory image, copies of oci.dll and updata.exe), then remove the malicious artifacts.",
+        "Capture memory if possible, isolate the endpoint and block anomalous outbound ICMP to the destinations you identified.",
+        "Preserve the rest of the evidence (copies of oci.dll and updata.exe), then remove the malicious artifacts.",
         "Restore the original MSDTC service configuration and check for other persistence mechanisms.",
         "Reset credentials exposed on the host and sweep the environment for the same indicators."
       ],

@@ -35,8 +35,8 @@
       ],
       "response_steps": [
         "Valide con el equipo SAP si el JSP y el parámetro son legítimos antes de actuar.",
-        "Si se confirma, aísle el servidor de la red o bloquee la IP de origen y restrinja el acceso externo a /irj/ y /developmentserver/.",
-        "Preserve evidencia: copie el JSP, los logs web y la memoria antes de eliminar archivos.",
+        "Si se confirma, capture la memoria si es posible, aísle el servidor de la red o bloquee la IP de origen y restrinja el acceso externo a /irj/ y /developmentserver/.",
+        "Preserve el resto de la evidencia: copie el JSP y los logs web antes de eliminar archivos.",
         "Elimine webshells tras el análisis, aplique el parche de SAP para CVE-2025-31324 y busque otros archivos JSP no autorizados.",
         "Rote credenciales y secretos accesibles desde el servidor y vigile actividad posterior."
       ],
@@ -62,8 +62,8 @@
       ],
       "response_steps": [
         "Confirm with the SAP team whether the JSP and parameter are legitimate before acting.",
-        "If malicious, isolate the server or block the source IP, and restrict external access to /irj/ and /developmentserver/.",
-        "Preserve evidence: copy the JSP, web logs and memory before removing files.",
+        "If malicious, capture memory if possible, then isolate the server or block the source IP, and restrict external access to /irj/ and /developmentserver/.",
+        "Preserve the rest of the evidence: copy the JSP and web logs before removing files.",
         "Remove webshells after analysis, apply SAP's fix for CVE-2025-31324 and hunt for other unauthorized JSP files.",
         "Rotate credentials and secrets reachable from the server and monitor for follow-on activity."
       ],

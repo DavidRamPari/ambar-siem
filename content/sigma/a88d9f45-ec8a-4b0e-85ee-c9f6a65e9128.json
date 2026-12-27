@@ -14,7 +14,7 @@
   "playbook": {
     "es": {
       "summary": "Se creó en un endpoint Windows un script de PowerShell cuyo nombre termina en \"_64refl.ps1\" o se llama \"host_ip.ps1\", nombres que se observaron con frecuencia en scripts de PowerShell del grupo FIN7.",
-      "what_it_detects": "Eventos de creación de archivos (file_event) donde TargetFilename termina en \"_64refl.ps1\" o es exactamente \"host_ip.ps1\". La segunda condición es de coincidencia exacta, así que no detecta rutas completas como C:\\Temp\\host_ip.ps1.",
+      "what_it_detects": "Eventos de creación de archivos (file_event) donde TargetFilename termina en \"_64refl.ps1\" o en \"\\host_ip.ps1\", es decir, un archivo host_ip.ps1 en cualquier carpeta.",
       "why_it_matters": "FIN7 (G0046) es un grupo con motivación financiera que usa scripts de PowerShell para ejecución, reconocimiento y carga reflectiva de payloads. La referencia de la regla describe ataques de FIN7 contra servidores Veeam. Si se confirma, indica una intrusión con actividad interactiva.",
       "triage_steps": [
         "Revise TargetFilename, Image (proceso que creó el archivo), User y Computer; identifique si el host es un servidor de respaldo como Veeam u otro servidor crítico.",
@@ -22,7 +22,7 @@
         "Analice el proceso creador y su ParentImage: PowerShell, cmd, servicios de SQL o de Veeam, o herramientas de acceso remoto son señales relevantes.",
         "Busque en el mismo host, +/- 15 minutos, ejecuciones de powershell.exe con CommandLine que haga referencia al script, -enc o IEX.",
         "Revise conexiones de red salientes del host y autenticaciones del mismo User en otros equipos.",
-        "Busque en toda la flota archivos que terminen en \\host_ip.ps1 o _64refl.ps1, porque la condición exacta puede omitir rutas completas.",
+        "Busque en toda la flota archivos que terminen en \\host_ip.ps1 o _64refl.ps1.",
         "Consulte alertas previas del host y del usuario, sobre todo de credenciales, persistencia o movimiento lateral."
       ],
       "false_positives": [
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "A Windows endpoint created a PowerShell script ending in \"_64refl.ps1\" or named \"host_ip.ps1\". FIN7 PowerShell scripts often used these names.",
-      "what_it_detects": "File creation events (file_event) where TargetFilename ends with \"_64refl.ps1\" or equals \"host_ip.ps1\" exactly. The second condition needs an exact match, so it misses full paths such as C:\\Temp\\host_ip.ps1.",
+      "what_it_detects": "File creation events (file_event) where TargetFilename ends with \"_64refl.ps1\" or \"\\host_ip.ps1\", that is, a host_ip.ps1 file in any folder.",
       "why_it_matters": "FIN7 (G0046) is a financially motivated group that uses PowerShell scripts for execution, reconnaissance and reflective payload loading. The rule's reference describes FIN7 attacks on Veeam servers. A confirmed hit means an active intrusion.",
       "triage_steps": [
         "Review TargetFilename, Image (the process that wrote the file), User and Computer. Check whether the host is a backup server such as Veeam or another critical server.",
@@ -49,7 +49,7 @@
         "Check the creating process and its ParentImage. PowerShell, cmd, SQL or Veeam services, or remote access tools are relevant signals.",
         "On the same host within +/- 15 minutes, look for powershell.exe runs whose CommandLine references the script, -enc or IEX.",
         "Review outbound network connections from the host and logons by the same User on other machines.",
-        "Search all hosts for files ending in \\host_ip.ps1 or _64refl.ps1, because the exact-match condition can miss full paths.",
+        "Search all hosts for files ending in \\host_ip.ps1 or _64refl.ps1.",
         "Check earlier alerts for the host and user, especially credential access, persistence or lateral movement."
       ],
       "false_positives": [

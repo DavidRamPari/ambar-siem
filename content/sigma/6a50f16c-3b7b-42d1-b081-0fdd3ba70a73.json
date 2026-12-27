@@ -30,7 +30,7 @@
       ],
       "response_steps": [
         "Si el cambio no está autorizado, confírmelo con el responsable del sistema y luego retire la membresía con 'gpasswd -d <usuario> <grupo>'. Bloquee la cuenta si es sospechosa.",
-        "Contenga la sesión: ciérrela, rote las credenciales de la cuenta que ejecutó usermod y aísle el host si aparece más persistencia.",
+        "Contenga la sesión: preserve la evidencia (árbol de procesos, historial de shell) y después ciérrela, rote las credenciales de la cuenta que ejecutó usermod y aísle el host si aparece más persistencia.",
         "Erradique las cuentas, llaves SSH, entradas en sudoers y tareas programadas no autorizadas que encuentre, y documente cada una.",
         "Recupere y refuerce: limite quién puede ejecutar usermod con sudo y alerte sobre cambios en la membresía de grupos privilegiados."
       ],
@@ -55,7 +55,7 @@
       ],
       "response_steps": [
         "If the change is not authorized, confirm with the system owner before acting, then remove the membership with 'gpasswd -d <user> <group>' and lock the account if it is suspect.",
-        "Contain the session: end the active session, rotate the credentials of the account that ran usermod, and isolate the host if other persistence shows up.",
+        "Contain the session: preserve evidence (process tree, shell history), then end the active session, rotate the credentials of the account that ran usermod, and isolate the host if other persistence shows up.",
         "Eradicate: remove any unauthorized accounts, SSH keys, sudoers entries and scheduled tasks you found, and keep a record of each one.",
         "Recover and harden: restrict who can run usermod with sudo, and alert on changes to privileged group membership."
       ],

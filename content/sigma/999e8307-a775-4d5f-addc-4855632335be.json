@@ -20,7 +20,7 @@
     "es": {
       "summary": "Se detectó una línea de comandos que coincide con patrones observados en operaciones del ransomware BlackByte. Puede tratarse de la etapa previa al cifrado o del cifrado en curso, por lo que la alerta requiere atención inmediata.",
       "what_it_detects": "Procesos lanzados desde C:\\Users\\Public\\ con el argumento ' -single ', o CommandLine que borra Taskmgr.exe, deshabilita servicios con Set-Service, decodifica Base64 desde PowerShell o imprime notas con 'do start wordpad.exe /p'.",
-      "why_it_matters": "BlackByte cifra datos y entorpece la recuperación (T1485). Ejecuta PowerShell (T1059.001) con contenido ofuscado (T1140), deshabilita servicios y elimina el Administrador de tareas para que el usuario no pueda detener el proceso.",
+      "why_it_matters": "BlackByte cifra datos y entorpece la recuperación; la regla lo etiqueta como destrucción de datos (T1485). Ejecuta PowerShell (T1059.001) con contenido ofuscado (T1140), deshabilita servicios y elimina el Administrador de tareas para que el usuario no pueda detener el proceso.",
       "triage_steps": [
         "Revise Image y CommandLine e identifique qué patrón coincidió: ' -single ', borrado de Taskmgr.exe, Set-Service, Base64 o wordpad /p.",
         "Si Image está en C:\\Users\\Public\\, obtenga el hash del binario, revise su firma y consúltelo en su plataforma de threat intelligence.",
@@ -47,7 +47,7 @@
     "en": {
       "summary": "A command line matched patterns seen in BlackByte ransomware operations. It may indicate pre-encryption activity or encryption in progress and needs immediate attention.",
       "what_it_detects": "Processes started from C:\\Users\\Public\\ with a ' -single ' argument, or a CommandLine that deletes Taskmgr.exe, disables services via Set-Service, decodes Base64 in PowerShell, or prints notes with 'do start wordpad.exe /p'.",
-      "why_it_matters": "BlackByte encrypts data and hinders recovery (T1485). It uses PowerShell (T1059.001) with obfuscated content (T1140), disables services and removes Task Manager so users cannot stop it.",
+      "why_it_matters": "BlackByte encrypts data and hinders recovery; the rule tags this as data destruction (T1485). It uses PowerShell (T1059.001) with obfuscated content (T1140), disables services and removes Task Manager so users cannot stop it.",
       "triage_steps": [
         "Review Image and CommandLine and identify which pattern matched: ' -single ', Taskmgr.exe deletion, Set-Service, Base64 decoding or wordpad /p.",
         "If Image is under C:\\Users\\Public\\, collect the binary hash, check its signature and look it up in your threat intelligence platform.",

@@ -15,7 +15,7 @@
     "es": {
       "summary": "Un equipo pidió por el proxy un archivo .ico del repositorio de GitHub IconStorages/images. El 3CXDesktopApp troyanizado usó ese repositorio en la campaña de cadena de suministro de 2023. Es una señal fuerte de que en el endpoint corre una versión comprometida de 3CXDesktopApp.",
       "what_it_detects": "Solicitudes web cuyo c-uri contiene a la vez 'IconStorages/images/main/icon' y '.ico'. Así se ven las descargas de los íconos (icon1.ico, icon2.ico, etc.) que el instalador troyanizado de 3CXDesktopApp bajaba para obtener su configuración de C2.",
-      "why_it_matters": "Cubre la técnica de comando y control (Command and Control) de ATT&CK. Según los reportes públicos, los archivos .ico traían al final datos codificados con la dirección del servidor C2. Bajar uno indica que la puerta trasera ya se ejecutó y que puede entregar nuevos payloads o robar información.",
+      "why_it_matters": "Cubre la táctica de comando y control (Command and Control) de ATT&CK. Según los reportes públicos, los archivos .ico traían al final datos codificados con la dirección del servidor C2. Bajar uno indica que la puerta trasera ya se ejecutó y que puede entregar nuevos payloads o robar información.",
       "triage_steps": [
         "Identifica en el evento la IP origen (c-ip), el usuario (cs-username), el host destino, sc-status y el c-uri completo. Confirma si la respuesta fue exitosa (200) o se bloqueó.",
         "Ubica en el inventario o el EDR el endpoint de esa IP. Confirma si tiene 3CXDesktopApp instalado y anota su versión.",
@@ -33,8 +33,8 @@
       ],
       "response_steps": [
         "Verifica con el EDR que el equipo tenga una versión troyanizada de 3CXDesktopApp antes de actuar. Escala de inmediato el incidente si se confirma.",
-        "Aísla el endpoint de la red. Bloquea en el proxy el patrón de URI y los dominios C2 que hayas encontrado.",
-        "Conserva evidencia antes de cualquier cambio: memoria, binarios y DLL de 3CX, y logs del proxy y del EDR.",
+        "Captura la memoria si es posible y aísla el endpoint de la red. Bloquea en el proxy el patrón de URI y los dominios C2 que hayas encontrado.",
+        "Conserva el resto de la evidencia antes de cualquier cambio: binarios y DLL de 3CX, y logs del proxy y del EDR.",
         "Desinstala la versión comprometida según la guía del proveedor. Elimina la persistencia y cambia las credenciales usadas en ese equipo, incluidas las guardadas en navegadores.",
         "Busca el mismo patrón en todo el parque. Reinstala o actualiza a una versión limpia y vigila el equipo antes de devolverlo a producción."
       ],
@@ -61,8 +61,8 @@
       ],
       "response_steps": [
         "Use EDR to confirm a trojanized 3CXDesktopApp version is on the host before acting. Escalate as an incident if confirmed.",
-        "Isolate the endpoint. Block the URI pattern and any C2 domains you found at the proxy.",
-        "Preserve evidence before making changes: memory, the 3CX binaries and DLLs, and proxy and EDR logs.",
+        "Capture memory if possible, then isolate the endpoint. Block the URI pattern and any C2 domains you found at the proxy.",
+        "Preserve the rest of the evidence before making changes: the 3CX binaries and DLLs, and proxy and EDR logs.",
         "Uninstall the compromised version following vendor guidance. Remove persistence and rotate credentials used on the host, including those saved in browsers.",
         "Hunt for the same pattern across the fleet. Reinstall or update to a clean version and monitor the host before returning it to service."
       ],

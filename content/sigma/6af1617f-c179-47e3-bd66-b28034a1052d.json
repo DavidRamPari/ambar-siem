@@ -13,7 +13,7 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un cliente realizó una solicitud GET a través del proxy hacia una URI que contiene un nombre de archivo asociado a la cadena de explotación de CVE-2023-36884 atribuida a RomCom en la referencia del rule. Puede indicar que un documento de Office malicioso se abrió y comenzó a descargar etapas adicionales.",
+      "summary": "Un cliente realizó una solicitud GET a través del proxy hacia una URI que contiene un nombre de archivo asociado a la cadena de explotación de CVE-2023-36884 atribuida a RomCom en la referencia de la regla. Puede indicar que un documento de Office malicioso se abrió y comenzó a descargar etapas adicionales.",
       "what_it_detects": "Solicitudes HTTP GET registradas por el proxy cuyo c-uri contiene nombres de archivo específicos observados en esa campaña, como /file001.url, /file001.search-ms, /file1.mht, /redir_obj.html, /RFile.asp o /zip_k.asp.",
       "why_it_matters": "CVE-2023-36884 es una vulnerabilidad de ejecución remota de código en Office y Windows HTML. La descarga de estos archivos puede representar la entrega de etapas posteriores y comunicación de command and control (T1071, Application Layer Protocol), lo que expone al endpoint a un compromiso completo.",
       "triage_steps": [
@@ -26,14 +26,14 @@
         "Identifique el documento o correo de origen recibido poco antes de la solicitud y obtenga su hash."
       ],
       "false_positives": [
-        "El campo falsepositives del rule indica Unknown; estos nombres son poco comunes en tráfico legítimo.",
+        "El campo falsepositives de la regla indica Unknown; estos nombres son poco comunes en tráfico legítimo.",
         "Una aplicación web interna que casualmente use rutas como /RFile.asp o /o2010.asp; valide el cs-host contra el inventario.",
         "Pruebas de equipos de red team, sandboxes o investigadores que reproduzcan la campaña de forma autorizada."
       ],
       "response_steps": [
         "Si el host de destino no es legítimo, bloquee el dominio y la IP en el proxy y el firewall.",
-        "Aísle el endpoint con el EDR si la descarga fue exitosa o hay procesos hijos sospechosos de Office.",
-        "Preserve el documento de origen, los archivos descargados y la memoria antes de limpiar; envíe los hash a análisis.",
+        "Si la descarga fue exitosa o hay procesos hijos sospechosos de Office, capture la memoria si es posible y aísle el endpoint con el EDR.",
+        "Preserve el documento de origen y los archivos descargados antes de limpiar; envíe los hash a análisis.",
         "Elimine los artefactos maliciosos confirmados, restablezca las credenciales del usuario y verifique que estén aplicadas las actualizaciones y mitigaciones de Microsoft para CVE-2023-36884."
       ],
       "severity_rationale": "Medium es adecuado porque los nombres de archivo son muy específicos de la campaña, pero una sola solicitud GET no confirma la explotación ni la ejecución en el endpoint."
@@ -58,8 +58,8 @@
       ],
       "response_steps": [
         "If the destination host is not legitimate, block the domain and IP at the proxy and firewall.",
-        "Isolate the endpoint via EDR if the download succeeded or suspicious Office child processes exist.",
-        "Preserve the source document, downloaded files and memory before cleanup; submit hashes for analysis.",
+        "If the download succeeded or suspicious Office child processes exist, capture memory if possible, then isolate the endpoint via EDR.",
+        "Preserve the source document and downloaded files before cleanup; submit hashes for analysis.",
         "Remove confirmed malicious artifacts, reset the user's credentials and verify Microsoft updates and mitigations for CVE-2023-36884 are applied."
       ],
       "severity_rationale": "Medium fits because the file names are highly campaign-specific, but a single GET request does not confirm exploitation or execution on the endpoint."

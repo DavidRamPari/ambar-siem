@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se creó un proceso svchost.exe cuya línea de comandos termina en svchost.exe, sin el argumento -k habitual. Esto suele indicar que otro proceso lo lanzó para inyectarle código.",
-      "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\svchost.exe y CommandLine termina en 'svchost.exe', es decir, sin argumentos. Excluye eventos cuyo ParentImage es rpcnet.exe o rpcnetp.exe, y eventos sin valor en CommandLine.",
+      "what_it_detects": "Eventos de creación de procesos en Windows donde Image termina en \\svchost.exe y CommandLine termina en 'svchost.exe', es decir, sin argumentos. Excluye los svchost.exe que lanzan MsMpEng.exe de Defender desde sus carpetas y rpcnet.exe o rpcnetp.exe desde System32 o SysWOW64.",
       "why_it_matters": "El svchost.exe legítimo lo inicia services.exe con '-k <grupo>'. Si aparece sin argumentos, lo más probable es que sea un proceso hueco usado para inyección de código (ATT&CK T1055). Así el malware se oculta tras un binario de confianza y puede heredar privilegios.",
       "triage_steps": [
         "Revise ParentImage y la línea de comandos del padre. En condiciones normales el padre es services.exe. Desconfíe de padres en rutas de usuario, Temp, ProgramData o de intérpretes como powershell.exe o rundll32.exe.",
@@ -39,7 +39,7 @@
     },
     "en": {
       "summary": "A svchost.exe process started with a command line that ends in svchost.exe, without the usual -k argument. This usually means another process launched it to inject code into it.",
-      "what_it_detects": "Windows process creation events where Image ends with \\svchost.exe and CommandLine ends with 'svchost.exe', meaning no arguments. Events whose ParentImage is rpcnet.exe or rpcnetp.exe are excluded, as are events with no CommandLine value.",
+      "what_it_detects": "Windows process creation events where Image ends with \\svchost.exe and CommandLine ends with 'svchost.exe', meaning no arguments. svchost.exe started by Defender's MsMpEng.exe from its own folders, or by rpcnet.exe or rpcnetp.exe from System32 or SysWOW64, is excluded.",
       "why_it_matters": "services.exe starts legitimate svchost.exe with '-k <group>'. A svchost with no arguments is likely a hollow host for process injection (ATT&CK T1055). Malware uses it to hide behind a trusted binary and may inherit its privileges.",
       "triage_steps": [
         "Check ParentImage and the parent's command line. Normally the parent is services.exe. Be suspicious of parents in user profiles, Temp or ProgramData, and of interpreters such as powershell.exe or rundll32.exe.",

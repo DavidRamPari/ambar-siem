@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario o el responsable del host si la ejecución fue autorizada y documentada.",
-        "Si no está autorizada, termine el proceso bpftrace y conserve el script, el historial de shell y la salida generada como evidencia.",
+        "Si no está autorizada, conserve el script, el historial de shell y la salida generada como evidencia y después termine el proceso bpftrace.",
         "Aísle el host de la red si hay evidencia de comandos ejecutados por system() o actividad posterior sospechosa.",
         "Revise credenciales y accesos sudo del usuario implicado; rote credenciales comprometidas.",
         "Busque persistencia (cron, unidades systemd, claves SSH) y restrinja el uso de bpftrace a administradores autorizados."
@@ -58,7 +58,7 @@
       ],
       "response_steps": [
         "Confirm with the user or host owner whether the run was authorized and documented.",
-        "If unauthorized, terminate the bpftrace process and preserve the script, shell history and output as evidence.",
+        "If unauthorized, preserve the script, shell history and output as evidence, then terminate the bpftrace process.",
         "Isolate the host if system() executed commands or other suspicious follow-up activity is found.",
         "Review the user's credentials and sudo rights; rotate any compromised credentials.",
         "Hunt for persistence (cron, systemd units, SSH keys) and restrict bpftrace use to authorized administrators."

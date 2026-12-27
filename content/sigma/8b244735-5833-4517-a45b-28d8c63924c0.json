@@ -36,8 +36,8 @@
       "response_steps": [
         "Antes de escalar, confirme la versión de libssh y si alguna sesión tuvo éxito después de los errores.",
         "Si el origen no está autorizado, bloquee la IP de origen en el perímetro y limite la exposición de SSH a redes de confianza.",
-        "Actualice libssh y las aplicaciones que la incluyen a una versión corregida y reinicie los servicios afectados.",
         "Si el bypass parece probable, aísle el host, rote las credenciales y claves que contiene e investigue un posible compromiso completo.",
+        "Actualice libssh y las aplicaciones que la incluyen a una versión corregida y reinicie los servicios afectados.",
         "Restablezca los servicios y siga monitoreando el host y la IP de origen por si hay nuevos intentos."
       ],
       "severity_rationale": "El nivel medio es adecuado porque el error muestra un intento contra una vía de autenticación expuesta, pero no prueba el éxito y también puede deberse a fallos reales de generación de claves."
@@ -64,8 +64,8 @@
       "response_steps": [
         "Confirm the libssh version and whether any session succeeded after the errors before you escalate.",
         "If the source is not authorized, block the source IP at the perimeter and limit SSH exposure to trusted networks.",
-        "Patch or upgrade libssh and the applications that bundle it to a fixed version, then restart the affected services.",
         "If a bypass seems likely, isolate the host, rotate the credentials and keys it holds, and do a full compromise investigation.",
+        "Patch or upgrade libssh and the applications that bundle it to a fixed version, then restart the affected services.",
         "Restore services and keep monitoring the host and source IP for repeated attempts."
       ],
       "severity_rationale": "Medium fits because the error shows an attempt on an internet-facing authentication path, but it does not prove success and can come from real key-generation failures."

@@ -36,7 +36,7 @@
         "Bloquee la IP de origen en el WAF o en el firewall y restrinja el acceso a /console/ a redes de administración.",
         "Si hay indicios de éxito, aísle el servidor, preserve los logs, la memoria y el disco, y escale a respuesta a incidentes.",
         "Aplique el parche de Oracle correspondiente, elimine webshells o persistencia que haya verificado y rote las credenciales de WebLogic y de las cuentas del servidor.",
-        "Restaure el servicio desde una imagen confiable y monitoree el host y la IP con mayor atención durante las semanas siguientes."
+        "Si hace falta, restaure el servicio desde una imagen confiable y monitoree el host y la IP con mayor atención durante las semanas siguientes."
       ],
       "severity_rationale": "El nivel high se justifica porque la firma es específica de una vulnerabilidad que permite ejecutar código sin autenticación en un servidor expuesto, aunque detecta intentos y no confirma que la explotación haya tenido éxito."
     },

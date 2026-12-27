@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se ejecutó xwizard.exe con el argumento RunWizard y un GUID, lo que hace que el sistema cargue el objeto COM registrado bajo ese CLSID. Un atacante puede usarlo para ejecutar una DLL propia mediante un binario firmado por Microsoft.",
-      "what_it_detects": "Eventos de creación de procesos cuyo CommandLine incluye 'RunWizard' y un GUID entre llaves. Nota para ingeniería: tal como está escrita, la regla exige un CommandLine exactamente igual a 'RunWizard', lo cual no puede coexistir con un GUID; conviene cambiarla a CommandLine|contains.",
+      "what_it_detects": "Eventos de creación de procesos de xwizard.exe (Image u OriginalFileName) cuyo CommandLine contiene 'RunWizard' y un GUID entre llaves.",
       "why_it_matters": "Es ejecución de proxy mediante binarios del sistema (ATT&CK T1218): xwizard.exe, firmado por Microsoft, carga la DLL indicada en InprocServer32 del CLSID, lo que permite evadir controles de listas de aplicaciones permitidas y ocultar la ejecución de código malicioso.",
       "triage_steps": [
         "Revise Image y OriginalFileName: confirme si es C:\\Windows\\System32\\xwizard.exe o una copia en una ruta inusual.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "xwizard.exe ran with the RunWizard argument and a GUID, causing Windows to load the COM object registered under that CLSID. Attackers use this to run their own DLL through a Microsoft-signed binary.",
-      "what_it_detects": "Process creation events whose CommandLine contains 'RunWizard' plus a braced GUID. Engineering note: as written, the rule requires CommandLine to equal 'RunWizard' exactly, which cannot coexist with a GUID; change it to CommandLine|contains.",
+      "what_it_detects": "Process creation events for xwizard.exe (Image or OriginalFileName) whose CommandLine contains 'RunWizard' plus a braced GUID.",
       "why_it_matters": "This is System Binary Proxy Execution (ATT&CK T1218): the signed xwizard.exe loads the DLL set in the CLSID's InprocServer32, helping bypass application allowlisting and hide malicious code execution.",
       "triage_steps": [
         "Check Image and OriginalFileName: is it C:\\Windows\\System32\\xwizard.exe or a copy in an unusual path?",

@@ -30,8 +30,8 @@
         "Ejercicios de red team, emulación de adversarios o pruebas de detección que reproducen los IOC publicados."
       ],
       "response_steps": [
-        "Confirme la actividad maliciosa con los hash, las firmas y la persistencia. Si se confirma, aísle el endpoint de la red con el EDR.",
-        "Preserve evidencia antes de cambiar nada: copie la carpeta, capture la memoria si se puede y exporte las configuraciones de servicios y tareas.",
+        "Confirme la actividad maliciosa con los hash, las firmas y la persistencia. Si se confirma, capture la memoria si es posible y aísle el endpoint de la red con el EDR.",
+        "Preserve el resto de la evidencia antes de cambiar nada: copie la carpeta y exporte las configuraciones de servicios y tareas.",
         "Bloquee los hash y los destinos C2 identificados. Busque los mismos indicadores en todo el entorno.",
         "Elimine la persistencia y los archivos solo después de documentarlos. Restablezca las credenciales usadas en el host y considere reinstalarlo desde una imagen confiable."
       ],
@@ -55,8 +55,8 @@
         "Red team exercises, adversary emulation or detection tests that recreate the published IOCs."
       ],
       "response_steps": [
-        "Confirm the activity is malicious using hashes, signatures and persistence. If it is, isolate the endpoint through EDR.",
-        "Preserve evidence before changing anything: copy the folder, capture memory if you can, and export service and task configurations.",
+        "Confirm the activity is malicious using hashes, signatures and persistence. If it is, capture memory if possible, then isolate the endpoint through EDR.",
+        "Preserve the rest of the evidence before changing anything: copy the folder and export service and task configurations.",
         "Block the identified hashes and C2 destinations, and sweep the whole environment for the same indicators.",
         "Remove persistence and files only after documenting them. Reset credentials used on the host and consider reimaging it from a trusted image."
       ],

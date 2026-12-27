@@ -17,7 +17,7 @@
     "es": {
       "summary": "Un proceso wget en un host Linux descargó un archivo .zip o .rar desde temp.sh, un servicio público de alojamiento temporal de archivos. UNC4841 usó este patrón durante la explotación de Barracuda ESG.",
       "what_it_detects": "Creación de un proceso cuyo Image termina en /wget, cuyo CommandLine contiene 'https://temp.sh/' y termina en '.rar' o '.zip'.",
-      "why_it_matters": "Los atacantes usan servicios de archivos efímeros para traer herramientas o payloads comprimidos que después extraen y ejecutan (ATT&CK T1140, deobfuscar o decodificar archivos). En un appliance o servidor expuesto puede indicar post-explotación activa.",
+      "why_it_matters": "Los atacantes usan servicios de archivos efímeros para traer herramientas o payloads comprimidos que después extraen y ejecutan (ATT&CK T1140, desofuscar o decodificar archivos). En un appliance o servidor expuesto puede indicar post-explotación activa.",
       "triage_steps": [
         "Revise el CommandLine completo: URL de temp.sh, nombre del archivo, ruta de salida (-O) y opciones como --no-check-certificate.",
         "Identifique el ParentImage y la cadena de procesos: un shell lanzado por un servicio de correo, web o Perl es mucho más sospechoso que una sesión SSH interactiva.",

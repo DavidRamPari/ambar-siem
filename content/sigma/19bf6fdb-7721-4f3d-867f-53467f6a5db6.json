@@ -37,7 +37,7 @@
       ],
       "response_steps": [
         "Verifique la legitimidad con el dueño del host y el usuario antes de actuar; documente la justificación si es aprobada y ajuste la excepción por host y binario.",
-        "Si no está autorizado, termine el proceso, bloquee los dominios de túnel de ngrok en el proxy/DNS y aísle el host si hay indicios de compromiso.",
+        "Si no está autorizado, preserve la evidencia (memoria del proceso, binario y configuración) y después termine el proceso, bloquee los dominios de túnel de ngrok en el proxy/DNS y aísle el host si hay indicios de compromiso.",
         "Elimine el binario, la configuración y la persistencia asociada (cron, systemd, scripts); revoque el authtoken y rote las credenciales expuestas.",
         "Revise qué servicios se publicaron y qué datos pudieron salir; restaure desde una línea base confiable si hubo compromiso."
       ],
@@ -63,7 +63,7 @@
       ],
       "response_steps": [
         "Confirm legitimacy with the host owner and user before acting. If the use is approved, document it and scope an exception by host and binary.",
-        "If unauthorized, kill the process, block ngrok tunnel domains at proxy/DNS and isolate the host if there are signs of compromise.",
+        "If unauthorized, preserve evidence (process memory, binary and config), then kill the process, block ngrok tunnel domains at proxy/DNS and isolate the host if there are signs of compromise.",
         "Remove the binary, its config and any persistence (cron, systemd, scripts). Revoke the authtoken and rotate any credentials that were exposed.",
         "Find out which services were exposed and what data may have left. If the host was compromised, rebuild it from a trusted baseline."
       ],

@@ -32,8 +32,8 @@
       ],
       "response_steps": [
         "Confirme con evidencia de procesos del EDR y el análisis del destino. Consulte al responsable del red team si hay un ejercicio autorizado en curso.",
-        "Si es malicioso, aísle el equipo mediante EDR y bloquee cs-host y la IP de destino en el proxy y el firewall.",
-        "Capture memoria y el árbol de procesos antes de terminar cualquier proceso. Luego elimine la persistencia, como tareas programadas, suscripciones WMI y claves Run.",
+        "Si es malicioso, capture la memoria y el árbol de procesos si es posible, aísle el equipo mediante EDR y bloquee cs-host y la IP de destino en el proxy y el firewall.",
+        "Después termine los procesos maliciosos y elimine la persistencia, como tareas programadas, suscripciones WMI y claves Run.",
         "Restablezca las credenciales del usuario y de las cuentas usadas en el equipo. Busque movimiento lateral y reinstale o restaure el equipo cuando esté limpio."
       ],
       "severity_rationale": "El nivel alto es adecuado porque la combinación exacta del user agent, la ruta URI y el método POST por defecto de Empire casi nunca aparece en tráfico legítimo y sugiere un C2 activo."
@@ -57,8 +57,8 @@
       ],
       "response_steps": [
         "Confirm with EDR process evidence and destination analysis. Ask the red team lead if an authorized exercise is running.",
-        "If malicious, isolate the host through EDR and block cs-host and the destination IP at the proxy and firewall.",
-        "Capture memory and the process tree before killing anything. Then remove persistence such as scheduled tasks, WMI subscriptions and Run keys.",
+        "If malicious, capture memory and the process tree if possible, then isolate the host through EDR and block cs-host and the destination IP at the proxy and firewall.",
+        "Then kill the malicious processes and remove persistence such as scheduled tasks, WMI subscriptions and Run keys.",
         "Reset credentials for the user and any accounts used on the host. Hunt for lateral movement, then reimage or restore the host once it is clean."
       ],
       "severity_rationale": "High fits because the exact pairing of Empire's default user agent, URI path and POST method rarely appears in legitimate traffic and suggests live C2."

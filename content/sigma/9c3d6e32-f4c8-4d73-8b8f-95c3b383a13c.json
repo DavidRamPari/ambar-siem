@@ -32,10 +32,10 @@
         "Herramientas de threat intelligence o de enriquecimiento de IOC que resuelven los dominios automáticamente."
       ],
       "response_steps": [
-        "Confirme la actividad maliciosa con el análisis del proceso y la red. Si se confirma, aísle el endpoint con el EDR.",
+        "Confirme la actividad maliciosa con el análisis del proceso y la red. Si se confirma, capture la memoria si es posible y aísle el endpoint con el EDR.",
         "Bloquee los dominios y las IP resueltas en DNS, proxy y firewall.",
         "Restablezca las contraseñas e invalide las sesiones y tokens de los usuarios del host, con prioridad para las cuentas privilegiadas y de servicios en la nube.",
-        "Conserve la evidencia (memoria, binario, logs) y luego elimine el malware o reinstale el equipo antes de devolverlo a producción."
+        "Conserve el resto de la evidencia (binario y logs) y luego elimine el malware o reinstale el equipo antes de devolverlo a producción."
       ],
       "severity_rationale": "El nivel alto es adecuado porque los dominios son específicos de un infostealer y es raro que tengan un uso legítimo, así que una coincidencia probablemente indica una infección con robo de credenciales."
     },
@@ -57,10 +57,10 @@
         "Threat intelligence or IOC enrichment tools that resolve the domains automatically."
       ],
       "response_steps": [
-        "Confirm malicious activity through process and network analysis. If it is confirmed, isolate the endpoint with EDR.",
+        "Confirm malicious activity through process and network analysis. If it is confirmed, capture memory if possible, then isolate the endpoint with EDR.",
         "Block the domains and resolved IPs at DNS, proxy and firewall.",
         "Reset passwords and revoke sessions and tokens for the host's users. Do privileged and cloud accounts first.",
-        "Preserve evidence (memory, binary, logs). Then remove the malware or reimage the host before returning it to production."
+        "Preserve the rest of the evidence (binary and logs). Then remove the malware or reimage the host before returning it to production."
       ],
       "severity_rationale": "High fits because the domains belong to an infostealer and rarely have a legitimate use, so a match likely means an infection that steals credentials."
     }

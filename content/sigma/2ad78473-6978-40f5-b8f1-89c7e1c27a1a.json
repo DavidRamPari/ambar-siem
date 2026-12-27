@@ -32,8 +32,8 @@
         "Herramientas de diagnóstico o pruebas internas de red team que repliquen la técnica. Confirme con el equipo responsable antes de cerrar la alerta."
       ],
       "response_steps": [
-        "Aísle el endpoint de la red después de confirmar que el binario es ilegítimo o que hubo actividad de un shell SYSTEM.",
-        "Adquiera memoria y una copia del TieringEngineService.exe sospechoso antes de hacer cambios, para el análisis forense.",
+        "Después de confirmar que el binario es ilegítimo o que hubo actividad de un shell SYSTEM, capture la memoria si es posible y aísle el endpoint de la red.",
+        "Adquiera una copia del TieringEngineService.exe sospechoso antes de hacer cambios, para el análisis forense.",
         "Termine los procesos maliciosos y restaure el binario legítimo con sfc /scannow o desde una imagen confiable.",
         "Restablezca las credenciales del usuario de la sesión afectada y revise si hubo persistencia o movimiento lateral desde el host.",
         "Escale a respuesta a incidentes y aplique los parches del sistema operativo disponibles para esta escalada de privilegios."
@@ -57,8 +57,8 @@
         "Internal red team or test tooling that reproduces the technique. Confirm with the responsible team before closing the alert."
       ],
       "response_steps": [
-        "Isolate the endpoint from the network after you confirm an illegitimate binary or SYSTEM shell activity.",
-        "Before making changes, capture memory and a copy of the suspicious TieringEngineService.exe for forensic analysis.",
+        "After you confirm an illegitimate binary or SYSTEM shell activity, capture memory if possible, then isolate the endpoint from the network.",
+        "Before making changes, capture a copy of the suspicious TieringEngineService.exe for forensic analysis.",
         "Kill the malicious processes and restore the legitimate binary with sfc /scannow or from a trusted image.",
         "Reset credentials for the user of the affected session and check for persistence or lateral movement from the host.",
         "Escalate to incident response and apply the available OS patches for this privilege escalation."

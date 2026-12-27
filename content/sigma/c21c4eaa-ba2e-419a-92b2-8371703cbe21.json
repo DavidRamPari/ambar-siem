@@ -38,7 +38,7 @@
         "Busque otros mecanismos de persistencia (cron, systemd, authorized_keys) y otros binarios SUID nuevos. Reconstruya el host si no puede garantizar su integridad.",
         "Agregue los binarios SUID legítimos a una lista de permitidos documentada para reducir ruido futuro."
       ],
-      "severity_rationale": "El nivel bajo es adecuado porque los administradores ejecutan estos comandos con frecuencia, pero sube a crítico si el destino está en una ruta temporal o el padre es inesperado."
+      "severity_rationale": "El nivel bajo es adecuado porque los administradores ejecutan estos comandos con frecuencia, pero sube a alto si el destino está en una ruta temporal o el padre es inesperado."
     },
     "en": {
       "summary": "A process ran a command line that makes root the owner of a file and sets its setuid or setgid bit. This can create a binary that runs with root privileges.",

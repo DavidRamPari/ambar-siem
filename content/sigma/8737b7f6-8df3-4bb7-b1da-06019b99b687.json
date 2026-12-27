@@ -32,7 +32,7 @@
       ],
       "response_steps": [
         "Confirme con el usuario o el responsable del sistema si la ejecución fue esperada y documentada.",
-        "Si no es legítima, termine la shell derivada y aísle el endpoint de la red preservando evidencia (memoria, historial, logs).",
+        "Si no es legítima, preserve la evidencia (memoria, historial, logs), termine la shell derivada y aísle el endpoint de la red.",
         "Restrinja reglas de sudo que permitan ssh y endurezca shells restringidas; restablezca credenciales del usuario afectado.",
         "Revise persistencia (cron, claves authorized_keys, servicios) creada desde la shell y elimínela tras validarla."
       ],
@@ -57,7 +57,7 @@
       ],
       "response_steps": [
         "Confirm with the user or system owner whether the execution was expected and documented.",
-        "If not legitimate, kill the spawned shell and isolate the endpoint while preserving evidence (memory, history, logs).",
+        "If not legitimate, preserve evidence (memory, history, logs), then kill the spawned shell and isolate the endpoint.",
         "Tighten sudo rules that allow ssh, harden restricted shells, and reset the affected user's credentials.",
         "Review and, after validation, remove persistence created from the shell (cron, authorized_keys, services)."
       ],
