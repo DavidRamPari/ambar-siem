@@ -321,6 +321,37 @@ describe('syslog parser', () => {
     });
   });
 
+  describe('a sender that is one host (S65)', () => {
+    const own = { host: 'sw.piso-2', hosts: ['sw.piso-2'] };
+
+    it.each([
+      ['its address', '<189>Dec 26 09:00:00 10.20.0.3 LINK: port 7 up', '10.20.0.3'],
+      ['another name', '<189>1 2026-12-26T14:00:00Z dc-01 link - - - port 7 up', 'dc-01'],
+      ['nothing', '<189>port 7 up', undefined],
+    ])('is that one when its message has %s for a name', (_what, message, named) => {
+      const event = parse(envelope(message, own));
+      expect(event.host).toBe('sw.piso-2');
+      expect(event.message).toBe(message);
+      expect(event.fields['log.syslog.hostname']).toBe(named);
+    });
+
+    it('is not what a message says of itself', () => {
+      const inner = JSON.stringify({ message: '<13>x', host: 'dc-01' });
+      expect(parse(envelope(`<13>${inner}`, own)).host).toBe('sw.piso-2');
+      expect(parse(envelope(`<13>${inner}`)).host).toBe('fallback-host');
+    });
+
+    it.each([
+      ['markup', '<b>x</b>'],
+      ['every host', '*'],
+      ['nothing', ''],
+      ['a name that is too long', 'a'.repeat(256)],
+      ['a list', ['sw.piso-2']],
+    ])('is refused with %s for a host', (_what, host) => {
+      expect(rejection(envelope('<13>x', { host }))).toBe('invalid syslog envelope');
+    });
+  });
+
   describe('logsources', () => {
     it('gives a Linux message its program and auth or syslog by facility', () => {
       expect(parse(envelope('<38>Oct 21 14:03:12 h sshd[1]: x')).logsources).toEqual([

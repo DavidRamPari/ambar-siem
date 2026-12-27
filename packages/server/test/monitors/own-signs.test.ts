@@ -52,6 +52,14 @@ describe('candidates', () => {
     ]);
   });
 
+  it('of a collector that takes nothing, after five minutes', () => {
+    const away = [{ sign: 'collector_away', since: at(0) }];
+    expect(keys(away, none, at(4))).toEqual([]);
+    expect(ownSignCandidates(away, none, at(5))).toMatchObject([
+      { rule: { id: 'centinela-collector-away', level: 'high' }, host: null },
+    ]);
+  });
+
   it('of a connector that cannot read, and of the certificate, after twenty minutes', () => {
     const both = ['connectors_failing', 'certificate_ending'].map((sign) => ({
       sign,

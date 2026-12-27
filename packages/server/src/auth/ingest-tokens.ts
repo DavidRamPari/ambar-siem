@@ -12,6 +12,9 @@
  * A token may be scoped (S11): the source types and hosts it may send for, checked on the
  * request and on each parsed line (`ingest/scope.ts`). Empty lists allow everything, and
  * `INGEST_TOKEN` is never scoped.
+ *
+ * `SYSLOG_TOKEN` is that of the syslog collector of the installation (S65). It sends for the
+ * devices that somebody added in the dashboard, and for nobody else.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { ingestTokenSchema, type IngestToken, type SourceType } from '@centinela/shared';
@@ -19,6 +22,7 @@ import type { Pool } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { TokenScope } from '../ingest/scope.js';
+import { deviceHosts } from '../db/devices.js';
 import { safeEqual } from '../security/compare.js';
 import type { Queryable } from './audit.js';
 
@@ -170,8 +174,10 @@ export async function revokeUnused(
 
 /** Who sent an ingest request, and what it may send. */
 export interface IngestCredential extends TokenScope {
-  /** The stored token's id; null for the `INGEST_TOKEN` variable. */
+  /** The stored token's id; null for the ones of the environment. */
   id: string | null;
+  /** The syslog collector of the installation (S65). */
+  collector?: true;
 }
 
 /** `INGEST_TOKEN`: unscoped, and no row to tie streams to. */
@@ -181,6 +187,23 @@ export const CONFIG_TOKEN_CREDENTIAL: IngestCredential = Object.freeze({
   hosts: [],
 });
 
+/** What a collector sends: plain syslog, and the products that have a parser of their own. */
+const COLLECTOR_SOURCES: readonly SourceType[] = ['syslog', 'fortigate'];
+
+/**
+ * What the collector may send now: for the devices that there are. An empty list would allow every
+ * host, so without devices it has a name that no host has.
+ */
+async function collectorCredential(pool: Pool): Promise<IngestCredential> {
+  const hosts = await deviceHosts(pool);
+  return {
+    id: null,
+    collector: true,
+    sources: COLLECTOR_SOURCES,
+    hosts: hosts.length === 0 ? [''] : hosts,
+  };
+}
+
 const credentialRowSchema = z.object({
   id: z.uuid(),
   allowed_sources: z.array(z.string()),
@@ -188,13 +211,20 @@ const credentialRowSchema = z.object({
 });
 
 /**
- * Checks a bearer token for `POST /api/ingest`: `INGEST_TOKEN` (constant-time comparison)
- * or an active token from the table. Only well-formed `cnt_` secrets reach the database.
- * Answers the credential, or null when the token is not valid.
+ * Checks a bearer token for `POST /api/ingest`: `INGEST_TOKEN` or `SYSLOG_TOKEN`
+ * (constant-time comparison) or an active token from the table. Only well-formed `cnt_` secrets
+ * reach the database. Answers the credential, or null when the token is not valid.
  */
-export function createIngestTokenVerifier(pool: Pool, configToken: string) {
+export function createIngestTokenVerifier(
+  pool: Pool,
+  configToken: string,
+  collectorToken: string | null,
+) {
   return async (presented: string): Promise<IngestCredential | null> => {
     if (safeEqual(presented, configToken)) return CONFIG_TOKEN_CREDENTIAL;
+    if (collectorToken !== null && safeEqual(presented, collectorToken)) {
+      return collectorCredential(pool);
+    }
     if (!SECRET_PATTERN.test(presented)) return null;
     const { rows } = await pool.query<Record<string, unknown>>(
       `WITH active AS (

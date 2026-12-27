@@ -40,6 +40,7 @@ import { unreadOf } from '../db/unread-lines.js';
 import type { AppDeps } from '../deps.js';
 import { HttpError } from '../http/problem.js';
 import { validate } from '../http/validate.js';
+import { takeOutDevice } from './devices.js';
 import { readAuthority, type Authority } from '../security/authority.js';
 import {
   ShipperConfigError,
@@ -176,6 +177,8 @@ export function createHostsRouter({
       }
       await recordAudit(client, { ...by, action: 'host.delete', target: name });
       await revokeKeysOf(client, name, by);
+      // One that sends syslog is in the list of the collector, and goes from there too (S65).
+      await takeOutDevice(client, name, by);
     });
     res.status(204).end();
   });

@@ -17,6 +17,7 @@ import type { EventArchive } from '../archive/index.js';
 import { failingConnectors } from '../connectors/store.js';
 import type { Connectors } from '../connectors/index.js';
 import { isDatabaseAway } from '../db/away.js';
+import { deviceHosts } from '../db/devices.js';
 import { dayName, readEventDays, type RetentionPolicy } from '../db/event-days.js';
 import { hostStates, type HostState } from '../db/hosts.js';
 import { forgetUnread } from '../db/unread-lines.js';
@@ -33,12 +34,14 @@ import {
   type CertificateDates,
   type CertificatePlace,
 } from './certificate.js';
+import type { CollectorHeard } from './collector.js';
 import { diskRoom, type DiskRoom } from './disk.js';
 import { metricsText, type Metric } from './metrics.js';
 import { isDiskFull, type Room } from './room.js';
 import type { Rounds } from './rounds.js';
 import {
   CERTIFICATE_SIGN,
+  COLLECTOR_SIGN,
   CONNECTORS_SIGN,
   copiesProblem,
   COPIES_SIGN,
@@ -106,6 +109,8 @@ export interface HealthOptions {
   connectors?: Pick<Connectors, 'available'> | undefined;
   records: Pick<Records, 'last'>;
   room: Pick<Room, 'spent'>;
+  /** The syslog collector of the installation (S65). */
+  collector?: Pick<CollectorHeard, 'awaySince'> | undefined;
   /** The settings that still have the secret of before another one (docs/SECURITY.md). */
   secretsBefore?: readonly string[];
   /** What the server does again and again, to say when it stops. */
@@ -176,6 +181,7 @@ export function createHealth(options: HealthOptions): Health {
         : { ...left, daysLeft: daysLeft(left.free, { bytes, perDay, days }, retention) };
     const copies = await lastCopies(pool);
     const unheard = await unheardConnectors(at);
+    const away = await collectorAway();
     if (certificate !== null && samples % CERTIFICATE_EVERY === 0) {
       // Who does not answer now may be starting: what it showed before is still so.
       dates = (await readDates(certificate)) ?? dates;
@@ -192,6 +198,7 @@ export function createHealth(options: HealthOptions): Health {
       ...(disk === null ? [] : signsOfDisk(disk)),
       ...(room.spent().length > 0 ? [TOKEN_SPENT_SIGN] : []),
       ...(refusals.sustained() > 0 ? [INGEST_BUSY_SIGN] : []),
+      ...(away !== null ? [COLLECTOR_SIGN] : []),
       ...unread.hosts(pipeline.senders).map(signOfUnread),
       ...(copiesProblem(copies, at) !== null ? [COPIES_SIGN] : []),
       ...(dates !== null && endsSoon(dates, at) ? [CERTIFICATE_SIGN] : []),
@@ -258,6 +265,12 @@ export function createHealth(options: HealthOptions): Health {
       .filter(({ since }) => stuckSince(since, at) !== null)
       .map(({ name }) => name);
 
+  /** Since when nobody takes what the devices send; null also when there are no devices. */
+  const collectorAway = async (): Promise<Date | null> => {
+    const since = options.collector?.awaySince() ?? null;
+    return since !== null && (await deviceHosts(pool)).length > 0 ? since : null;
+  };
+
   /** What is wrong now, what loses something first. */
   async function problemsAt(
     at: Date,
@@ -275,6 +288,7 @@ export function createHealth(options: HealthOptions): Health {
       .filter(({ since, passing }) => !passing || at.getTime() - since.getTime() >= UNTOLD_AFTER_MS)
       .map(({ name }) => name);
     const unheard = await unheardConnectors(at);
+    const away = await collectorAway();
     const stopped = rounds?.stopped(at) ?? [];
     const silent = hosts.filter(({ status }) => status === 'silent').length;
     const copy = copiesProblem(copies, at);
@@ -294,6 +308,7 @@ export function createHealth(options: HealthOptions): Health {
       ...(disk === null ? [] : signsOfDisk(disk).map((code) => ({ code, disk }))),
       ...(spent.length > 0 ? [{ code: 'token_spent' as const, names: spent }] : []),
       ...(waits > 0 ? [{ code: 'ingest_busy' as const, refused: waits }] : []),
+      ...(away === null ? [] : [{ code: 'collector_away' as const, since: away.toISOString() }]),
       ...(lost.length > 0 ? [{ code: 'lines_unread' as const, ...some(lost) }] : []),
       ...(dates !== null && endsSoon(dates, at)
         ? [{ code: 'certificate_ending' as const, endsAt: dates.to.toISOString() }]

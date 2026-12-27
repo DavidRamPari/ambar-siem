@@ -16,7 +16,11 @@
  * senders share the collector's token, so the token's scope cannot tell them apart. The
  * collector writes the list from its configuration; a sender controls only the text of
  * `message`, a JSON string, and cannot add or change a key. The two parsers check the host
- * they take from a message against it (`senderMayName`), where the host is read.
+ * they take from a message against it (`hostOf`), where the host is read.
+ *
+ * `host` is for a sender that is one host whatever its messages say (S65): many devices write
+ * their address for a name, or none at all. Its events are of that host, and the name that a
+ * message gives stays in its fields.
  */
 import { z } from 'zod';
 import { hostMatches } from '../../ingest/scope.js';
@@ -38,6 +42,7 @@ export const MAX_ENVELOPE_HOSTS = 32;
  * (ARCHITECTURE §9), compared the same way: as text, never compiled as a regex.
  */
 const HOST_PATTERN = /^[A-Za-z0-9._:-]*\*?$/;
+const HOST_NAME = /^[A-Za-z0-9._:-]+$/;
 
 /** A message names a host its sender may not write for (S16-R08, `SyslogMeta.hosts`). */
 export const HOST_NOT_ALLOWED_FOR_SENDER_REASON = 'host not allowed for this sender';
@@ -48,6 +53,7 @@ const envelopeSchema = z.object({
   transport: z.enum(SYSLOG_TRANSPORTS).optional(),
   peer: z.string().max(64).optional(),
   received: z.string().max(40).optional(),
+  host: z.string().max(255).regex(HOST_NAME).optional(),
   hosts: z
     .array(z.string().min(1).max(256).regex(HOST_PATTERN))
     .min(1)
@@ -68,15 +74,25 @@ export interface SyslogMeta {
    * (a shipper's own, an older collector's): only the token's scope applies then.
    */
   hosts?: readonly string[];
+  /** The one host that the sender is, whatever name its messages give (S65). */
+  host?: string;
 }
 
 /**
- * Whether a message may name `host`: its sender's `hosts` allow it, or the envelope
- * states none. Only a host the message itself names is asked about; the request's host,
- * which a message without one takes, is the collector's own word.
+ * Whose event a message is: the host that its sender is, when the collector says that it is one;
+ * else the one that the message names (`named`), which its sender's `hosts` have to allow; else
+ * the request's, which is the collector's own word. Undefined for a name that is not allowed.
  */
-export function senderMayName(meta: SyslogMeta, host: string): boolean {
-  return meta.hosts === undefined || meta.hosts.some((pattern) => hostMatches(pattern, host));
+export function hostOf(
+  meta: SyslogMeta,
+  named: string | undefined,
+  requested: string,
+): string | undefined {
+  if (meta.host !== undefined) return meta.host;
+  if (named === undefined) return requested;
+  const allowed =
+    meta.hosts === undefined || meta.hosts.some((pattern) => hostMatches(pattern, named));
+  return allowed ? named : undefined;
 }
 
 export interface SyslogInput {
@@ -101,7 +117,7 @@ export function readSyslogInput(raw: string): SyslogInput | string {
   }
   const parsed = envelopeSchema.safeParse(value);
   if (!parsed.success) return 'invalid syslog envelope';
-  const { message, product, transport, peer, received, hosts } = parsed.data;
+  const { message, product, transport, peer, received, hosts, host } = parsed.data;
   const text = trimEnd(sanitizeLine(message));
   if (text.trim() === '') return 'empty line';
   const meta: SyslogMeta = {};
@@ -109,6 +125,7 @@ export function readSyslogInput(raw: string): SyslogInput | string {
   if (transport !== undefined) meta.transport = transport;
   // The pattern allows ASCII only, so this is the lower case hosts are compared in.
   if (hosts !== undefined) meta.hosts = hosts.map((pattern) => pattern.toLowerCase());
+  if (host !== undefined) meta.host = host;
   if (peer !== undefined) {
     const address = normalizeIp(peer);
     if (address === undefined) return 'invalid syslog envelope';

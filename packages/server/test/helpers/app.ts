@@ -15,6 +15,7 @@ import type { AppDeps } from '../../src/deps.js';
 import { routesOf } from '../../src/auth/roles.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createEventArchive } from '../../src/archive/index.js';
+import { createCollectorHeard } from '../../src/health/collector.js';
 import { createHealth, type HealthOptions } from '../../src/health/index.js';
 import { createRoom, type RoomOptions } from '../../src/health/room.js';
 import { createHunts } from '../../src/hunts.js';
@@ -147,12 +148,14 @@ export function createTestApp(options: TestAppOptions) {
     readDisk: () => Promise.resolve(null),
     ...options.room,
   });
+  const collector = createCollectorHeard({ on: config.syslog.token !== null });
   const deps: AppDeps = {
     config,
     logger,
     pool: options.pool,
     records,
     room,
+    collector,
     health: createHealth({
       pool: options.pool,
       pipeline,
@@ -161,6 +164,7 @@ export function createTestApp(options: TestAppOptions) {
       connectors,
       records,
       room,
+      collector,
       reserveBytes: config.room.reserveBytes,
       retention: config.retention,
       reorderWindowMs: config.detection.reorderWindowMs,

@@ -15,6 +15,7 @@ import { noteUnread } from './db/unread-lines.js';
 import { createDetector } from './detection/index.js';
 import { loadDotEnv } from './env.js';
 import { createFailureLog } from './failure-log.js';
+import { createCollectorHeard } from './health/collector.js';
 import { createHealth } from './health/index.js';
 import { createRounds } from './health/rounds.js';
 import { createRoom } from './health/room.js';
@@ -175,6 +176,7 @@ const responder = createResponder({
 const records = createRecords({ pool, log: logger });
 records.start();
 // How the server itself is (ARCHITECTURE §7.7), written down each minute.
+const collector = createCollectorHeard({ on: config.syslog.token !== null });
 const health = createHealth({
   pool,
   pipeline,
@@ -183,6 +185,7 @@ const health = createHealth({
   connectors,
   records,
   room,
+  collector,
   reserveBytes: config.room.reserveBytes,
   secretsBefore: secretsBeforeOf(config),
   rounds,
@@ -203,6 +206,7 @@ const app = createApp({
   health,
   records,
   room,
+  collector,
   pipeline,
   rules,
   hunts,

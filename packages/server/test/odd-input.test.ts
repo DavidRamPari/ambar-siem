@@ -120,6 +120,7 @@ const EXCEPTION = {
   conditions: [{ field: 'source.ip', kind: 'is', values: ['203.0.113.9'] }],
 };
 const password = TEST_PASSWORD;
+const SYSLOG_TOKEN = 'the-token-of-the-collector';
 
 /** By endpoint; `of` has the ids of what there is. Those that take nothing are not here. */
 const right = (of: Record<string, string>): Record<string, Right> => {
@@ -294,6 +295,18 @@ const right = (of: Record<string, string>): Record<string, Right> => {
     },
     'GET /hosts/:name/unread': { path: { name: 'web-99' } },
     'DELETE /hosts/:name': { path: { name: 'web-99' } },
+    'POST /devices': {
+      body: { name: 'fw-02', address: '10.20.0.2', kind: 'fortigate', timezone: 'America/Lima' },
+      unique: 'name',
+    },
+    'PATCH /devices/:name': {
+      path: { name: 'fw-01' },
+      body: { address: '10.20.0.1', kind: 'other', timezone: 'UTC' },
+    },
+    'DELETE /devices/:name': { path: { name: 'fw-99' } },
+    'POST /collector/devices': {
+      body: { refused: [{ address: '10.20.0.99', lastSeenAt: '2026-10-21T14:03:12.000Z' }] },
+    },
     'POST /connectors': {
       body: {
         kind: 'm365',
@@ -490,6 +503,7 @@ describe('odd input', () => {
         CONNECTOR_SECRET_KEY: Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString(
           'base64',
         ),
+        SYSLOG_TOKEN,
         RATE_LIMIT_INGEST_PER_MINUTE: '100000',
         RATE_LIMIT_UPLOAD_PER_MINUTE: '10000',
         RATE_LIMIT_AUTH_PER_MINUTE: '10000',
@@ -528,6 +542,8 @@ describe('odd input', () => {
     };
     of['event'] = await newest('/events');
     of['alert'] = await newest('/alerts');
+    const { body: device } = right(of)['POST /devices'] ?? {};
+    await made('/devices', { ...(device as object), name: 'fw-01', address: '10.20.0.1' });
     of['case'] = await make('/cases', { title: 'Someone tries root' }, 'case');
     of['closed'] = await make('/cases', { title: 'It was closed' }, 'case');
     of['task'] = await make(`/cases/${of['case']}/tasks`, { text: 'Look at it' }, 'tasks');
@@ -581,6 +597,7 @@ describe('odd input', () => {
     const how = method.toLowerCase() as 'get' | 'post' | 'patch' | 'put' | 'delete';
     const asked = request(app)[how](`/api${url}`).query(query);
     if (route === 'POST /ingest') asked.set('Authorization', `Bearer ${DEV_INGEST_TOKEN}`);
+    if (route === 'POST /collector/devices') asked.set('Authorization', `Bearer ${SYSLOG_TOKEN}`);
     return body === undefined ? asked : asked.type(type).send(body);
   }
 

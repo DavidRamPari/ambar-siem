@@ -512,6 +512,43 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('the syslog collector of the installation (S65)', () => {
+    const production = {
+      NODE_ENV: 'production',
+      INGEST_TOKEN: strongToken,
+      DATABASE_URL: productionDb,
+      ...productionAuth,
+    };
+
+    it('is not there until it has a token', () => {
+      expect(loadConfig({}).syslog).toEqual({ token: null, port: 514 });
+      expect(loadConfig({ SYSLOG_TOKEN: '', SYSLOG_PORT: '' }).syslog).toEqual({
+        token: null,
+        port: 514,
+      });
+      expect(loadConfig({ SYSLOG_TOKEN: 'of-the-collector', SYSLOG_PORT: '1514' }).syslog).toEqual({
+        token: 'of-the-collector',
+        port: 1514,
+      });
+      expect(() => loadConfig({ SYSLOG_PORT: '0' })).toThrow(/SYSLOG_PORT/);
+    });
+
+    it('has a token of its own, and a long one in production', () => {
+      expect(() => loadConfig({ SYSLOG_TOKEN: DEV_INGEST_TOKEN })).toThrow(
+        /SYSLOG_TOKEN: must be another one than INGEST_TOKEN/,
+      );
+      expect(() => loadConfig({ ...production, SYSLOG_TOKEN: strongToken })).toThrow(
+        /SYSLOG_TOKEN: must be another one than INGEST_TOKEN/,
+      );
+      expect(() => loadConfig({ ...production, SYSLOG_TOKEN: 'of-the-collector' })).toThrow(
+        /SYSLOG_TOKEN: must be at least 32 characters/,
+      );
+      const token = 'c'.repeat(32);
+      expect(loadConfig({ ...production, SYSLOG_TOKEN: token }).syslog.token).toBe(token);
+      expect(loadConfig(production).syslog.token).toBeNull();
+    });
+  });
+
   describe('how the server itself is (S46)', () => {
     it('gives metrics to nobody until there is a token for them', () => {
       expect(loadConfig({}).metricsToken).toBeNull();

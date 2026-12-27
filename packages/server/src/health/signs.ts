@@ -220,6 +220,7 @@ export const DISK_FULL_SIGN = 'disk_full';
 export const DISK_LOW_SIGN = 'disk_low';
 export const TOKEN_SPENT_SIGN = 'token_spent';
 export const INGEST_BUSY_SIGN = 'ingest_busy';
+export const COLLECTOR_SIGN = 'collector_away';
 export const UNREAD_SIGN = 'lines_unread';
 export const LATE_SIGN = 'hosts_late';
 export const COPIES_SIGN = 'copies_failing';

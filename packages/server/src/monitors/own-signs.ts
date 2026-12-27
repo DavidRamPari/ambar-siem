@@ -1,8 +1,9 @@
 /**
- * Ten monitors about Ámbar itself (S46, S45, S41, S58, ARCHITECTURE §7.1): somebody changed the
- * audit log by hand, its disk is full or about to be, a token brought all it can in a day, more
- * arrives than it can take, most of what a host sends is lost, what a host sends says another
- * hour, a connector cannot read, its certificate ends, and there is no good copy of the database.
+ * Eleven monitors about Ámbar itself (S46, S45, S41, S58, S65, ARCHITECTURE §7.1): somebody changed
+ * the audit log by hand, its disk is full or about to be, a token brought all it can in a day, more
+ * arrives than it can take, nobody takes what the devices send by syslog, most of what a host
+ * sends is lost, what a host sends says another hour, a connector cannot read, its certificate
+ * ends, and there is no good copy of the database.
  * What each one looks at is written down each minute with its sample (health/signs.ts), so when it began
  * is known also after the server starts again, and there is one alert for each time that it
  * happens.
@@ -11,6 +12,7 @@ import type { MonitorMeta } from '@centinela/shared';
 import { loadAttackIndexSync } from '@centinela/shared/node';
 import {
   CERTIFICATE_SIGN,
+  COLLECTOR_SIGN,
   CONNECTORS_SIGN,
   COPIES_SIGN,
   DISK_FULL_SIGN,
@@ -103,6 +105,20 @@ export const INGEST_BUSY: MonitorMeta = {
   ...NO_ATTACK,
 };
 
+export const COLLECTOR_AWAY: MonitorMeta = {
+  id: 'centinela-collector-away',
+  level: 'high',
+  title: {
+    en: 'Nobody takes what the firewalls send',
+    es: 'Nadie recibe lo que envían los firewalls',
+  },
+  description: {
+    en: 'The syslog collector has not asked the server anything for some minutes. What firewalls and other devices send over UDP is lost, and over TCP it waits in them for as long as they have room, so no rule sees who tries to come in. Its container may have stopped, or somebody may have stopped it. On the server, ./deploy/ambar check says how it is, and ./deploy/ambar compose logs syslog what happened to it.',
+    es: 'El recolector de syslog no le pregunta nada al servidor desde hace unos minutos. Lo que los firewalls y otros equipos envían por UDP se pierde, y por TCP espera en ellos mientras les quepa, así que ninguna regla ve quién intenta entrar. Puede que su contenedor se haya detenido, o que alguien lo haya detenido. En el servidor, ./deploy/ambar check dice cómo está, y ./deploy/ambar compose logs syslog qué le pasó.',
+  },
+  ...NO_ATTACK,
+};
+
 export const LINES_UNREAD: MonitorMeta = {
   id: 'centinela-lines-unread',
   level: 'medium',
@@ -183,6 +199,8 @@ const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = 
   [DISK_LOW_SIGN, { meta: DISK_LOW, minutes: 10 }],
   [TOKEN_SPENT_SIGN, { meta: TOKEN_SPENT, minutes: 0 }],
   [INGEST_BUSY_SIGN, { meta: INGEST_BUSY, minutes: 60 }],
+  // The sign itself waits three minutes.
+  [COLLECTOR_SIGN, { meta: COLLECTOR_AWAY, minutes: 5 }],
   [UNREAD_SIGN, { meta: LINES_UNREAD, minutes: 30 }],
   [LATE_SIGN, { meta: HOST_LATE, minutes: 60 }],
   // The sign itself waits ten minutes.

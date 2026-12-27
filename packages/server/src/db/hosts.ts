@@ -187,6 +187,16 @@ export async function declareHost(client: Queryable, name: string): Promise<void
   );
 }
 
+/** Add one that is expected to send: without a limit of silence, nobody would know that it stopped. */
+export async function expectHost(client: Queryable, name: string): Promise<void> {
+  await declareHost(client, name);
+  await client.query(
+    `UPDATE hosts SET silent_after_seconds = DEFAULT, updated_at = now()
+      WHERE tenant_id = $1 AND name = $2 AND silent_after_seconds IS NULL`,
+    [DEFAULT_TENANT_ID, name],
+  );
+}
+
 /** State a limit or a note for a host; a host only seen so far becomes declared. */
 export async function updateHost(
   client: Queryable,

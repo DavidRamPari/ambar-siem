@@ -9,7 +9,7 @@ import {
 import type { Pool } from 'pg';
 import { toCount } from '../db/sql.js';
 import type { StreamKind } from '../pipeline/types.js';
-import { ENV_TOKEN } from './room.js';
+import { DEVICE_KEY, ENV_TOKEN } from './room.js';
 import type { Copies, CopyRow, StreamCount } from './signs.js';
 
 export interface Sample {
@@ -248,14 +248,23 @@ export async function lastCopies(pool: Pool): Promise<Copies> {
   return { last: await read('true'), good: await read('problem IS NULL') };
 }
 
-/** What the tokens with these ids are called, in the order of their names; `INGEST_TOKEN` as it is. */
+/**
+ * What the tokens with these ids are called, in the order of their names: `INGEST_TOKEN` as it is,
+ * and a device by its name.
+ */
 export async function labelsOfTokens(pool: Pool, tokens: readonly string[]): Promise<string[]> {
   if (tokens.length === 0) return [];
   const { rows } = await pool.query<{ label: string }>(
     'SELECT label FROM ingest_tokens WHERE id::text = ANY($1::text[])',
     [tokens],
   );
-  const names = [...rows.map(({ label }) => label), ...tokens.filter((one) => one === ENV_TOKEN)];
+  const names = [
+    ...rows.map(({ label }) => label),
+    ...tokens.filter((one) => one === ENV_TOKEN),
+    ...tokens
+      .filter((one) => one.startsWith(DEVICE_KEY))
+      .map((one) => one.slice(DEVICE_KEY.length)),
+  ];
   return names.sort((a, b) => a.localeCompare(b, 'en'));
 }
 

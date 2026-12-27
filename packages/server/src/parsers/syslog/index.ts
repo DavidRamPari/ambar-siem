@@ -5,7 +5,7 @@
  * - Time and host come from the header when it carries them; otherwise the receive time
  *   (the collector's, from the envelope) and the request's host. A header that names a
  *   host outside the hosts its sender may name (the envelope's `hosts`) rejects the
- *   message (S16-R08).
+ *   message (S16-R08). A sender that is one host (the envelope's `host`, S65) is that one.
  * - Logsources: `{product, service: <program>}`, with the product configured for the
  *   sender in the collector. For `linux`, messages of the `auth` and `authpriv`
  *   facilities also get `{product: linux, service: auth}`, as `/var/log/auth.log` does,
@@ -20,8 +20,8 @@ import { buildEvent, reject } from '../common.js';
 import { classifyAuthMessage, SSHD_PROGRAMS, type Classified } from '../linux-auth-messages.js';
 import {
   HOST_NOT_ALLOWED_FOR_SENDER_REASON,
+  hostOf,
   readSyslogInput,
-  senderMayName,
   type SyslogMeta,
 } from './envelope.js';
 import {
@@ -34,8 +34,8 @@ import {
 
 export {
   HOST_NOT_ALLOWED_FOR_SENDER_REASON,
+  hostOf,
   readSyslogInput,
-  senderMayName,
   type SyslogInput,
   type SyslogMeta,
 } from './envelope.js';
@@ -130,9 +130,8 @@ export function parseSyslog(raw: string, ctx: IngestContext): ParseResult {
   if (typeof header === 'string') return reject(header);
   if (header.invalidTime === true) return reject('invalid timestamp');
   // Rejected, not rewritten: an event under the sender's own host would hide the attempt.
-  if (header.hostname !== undefined && !senderMayName(meta, header.hostname)) {
-    return reject(HOST_NOT_ALLOWED_FOR_SENDER_REASON);
-  }
+  const host = hostOf(meta, header.hostname, ctx.host);
+  if (host === undefined) return reject(HOST_NOT_ALLOWED_FOR_SENDER_REASON);
 
   const program = header.appName;
   const product = meta.product;
@@ -144,7 +143,7 @@ export function parseSyslog(raw: string, ctx: IngestContext): ParseResult {
   return buildEvent({
     ts: header.ts ?? reference.getTime(),
     source: 'syslog',
-    host: header.hostname ?? ctx.host,
+    host,
     logsources: syslogLogsources(product, program, header.facility, classified !== OTHER),
     category: classified.category,
     action: classified.action,
