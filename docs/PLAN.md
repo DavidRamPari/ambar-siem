@@ -76,6 +76,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S66 | Whoever takes a MikroTik | S16, S64, S65 | done (PR #110) |
 | S67 | Whoever leaves | S14, S54, S65 | done (PR #112) |
 | S68 | The web log that each one has | S1, S14, S54, S67 | done (PR #113) |
+| S69 | Nothing hides beside something long | S11, S14b, S54, S68 | done (PR #114) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1909,3 +1910,33 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S68.** IIS, HAProxy and the logs that a container writes to its console.
+
+## S69 — Nothing hides beside something long
+
+**Depends on.** S11, whose limits of a request these are, S14b and S54, whose configuration of Fluent Bit it changes, and S68, which found how long a line can be ([decisions/S69.md](decisions/S69.md)).
+
+**Owns.** `packages/server/src/ingest/`, `packages/server/src/parsers/json-line.ts`, `packages/server/src/parsers/windows/index.ts`, `packages/server/src/shippers/fluent-bit.ts`, `packages/server/migrations/040_long-words.sql`, `packages/web/nginx/`, and `docs/decisions/S69.md`.
+
+**Goal.** Whoever is watched does not decide what is read, neither of what they do nor of what others do in the same second.
+
+**Build.**
+
+1. The body of a delivery read line by line as it comes, and nothing of it refused for being long. What does not fit is counted and told.
+2. A bound for what all the deliveries in progress hold together, and the ones of each token.
+3. The nginx of the dashboard's image, which refused them before anybody read them.
+4. An entry of the journal cut before it is sent, with who wrote it.
+5. An event of Windows or of Microsoft 365 that somebody made longer than a line, read as any other.
+6. A bound for all the fields of an event together, now that its line does not give one.
+7. An alert that is stored however long the name of what it is about is, and the words of a long text in the time of the others.
+
+**Acceptance.**
+
+- With a real Fluent Bit, a real Caddy and a real journald: what happened beside three requests with a megabyte of a header, or beside an entry of 32 MB of any user, arrives.
+- A command of Windows with 5,500 letters that are not of English, 17,000 quotes, or as many letters as Windows takes, raises the alerts that it raises without them.
+- Ten gigabytes of zeros in ten megabytes are read up to where somebody decided, and the line before them is stored.
+- Sixteen deliveries at once cannot take more memory than before, but for a fifth.
+- An event with a megabyte of different words is stored and evaluated, and keeps no more text than one could before.
+- An event with 8,192 letters together takes about what one with 8,192 letters in words does.
+- No gate drops.
+
+**Not in S69.** What a rule looks for after the first 8,192 characters of a field (S13-08).
