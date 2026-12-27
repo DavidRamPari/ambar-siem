@@ -67,8 +67,8 @@ npm run content:read -- <rule id> ...  # these have been read again, with the ru
 
 Write it down only after reading the playbook next to its rule, in both languages. `npm run rules:update` says how many there are to read.
 
-### Rules without content
+## Rules without content
 
 Three SigmaHQ rules: *Potential Perl Reverse Shell Execution*, *Potential PHP Reverse Shell* and *Potential Ruby Reverse Shell*. The safety filter of the generator stopped the answer in both attempts, and that was left as it is.
 
-All of Centinela's own rules have theirs.
+All of Ámbar's own rules have theirs.

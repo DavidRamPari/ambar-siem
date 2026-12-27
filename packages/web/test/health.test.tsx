@@ -358,7 +358,8 @@ describe('the rest of the dashboard', () => {
 
 describe('the alert of a monitor', () => {
   it.each([
-    ['centinela-host-silent', 'Open the hosts page', '/hosts'],
+    ['centinela-host-silent', 'See db-02 in the hosts page', '/hosts?host=db-02'],
+    ['centinela-lines-unread', 'See db-02 in the hosts page', '/hosts?host=db-02'],
     ['centinela-notices-stuck', 'Open the notifications page', '/notifications'],
     ['centinela-disk-low', 'Open the Health page', '/health'],
     ['centinela-disk-full', 'Open the Health page', '/health'],
