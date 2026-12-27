@@ -1,0 +1,140 @@
+{
+  "rule": {
+    "id": "749d6a9d-2e43-4d08-b35f-a714ce021f63",
+    "title": "Account added on a MikroTik",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_user_added.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1136.001"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien agregó una cuenta para administrar un MikroTik, o un grupo con permisos. Puede ser para un compañero, o para volver a entrar.",
+      "what_it_detects": "Un mensaje de la configuración que empieza por user y termina en added, como user soporte added by ssh:admin@<dirección>. En Ámbar es event.action = config_change, con ese texto en mikrotik.change. Las personas de la VPN no están aquí: son ppp secret, y las mira otra regla.",
+      "why_it_matters": "Una cuenta propia sigue sirviendo cuando se cambia la contraseña robada o se corrige la falla por la que se entró. En los ataques de septiembre de 2026 se llamaba ops y tenía todos los permisos (MITRE ATT&CK T1136.001).",
+      "triage_steps": [
+        "Anote quién la creó (user.name), desde dónde (source.ip) y cuándo, y pregúntele. Las versiones viejas no escriben la dirección: está en el último admin_login de esa persona.",
+        "Vea en el router qué puede hacer: /user print dice su grupo y desde qué direcciones puede entrar.",
+        "Mire cómo entró quien la creó. Si vino de Internet, o después de muchos fallos, trátelo como un ataque.",
+        "Busque lo que hizo la cuenta nueva desde entonces."
+      ],
+      "false_positives": [
+        "Un administrador que le da una cuenta a alguien.",
+        "Un programa que vigila el router o guarda sus copias y necesita la suya."
+      ],
+      "response_steps": [
+        "Si nadie la reconoce, desactívela antes de borrarla (/user disable) y guarde lo que diga de ella /user print detail.",
+        "Cambie la contraseña de la cuenta con la que se creó, y cierre la administración a Internet.",
+        "Revise el resto de la configuración: quien deja una cuenta suele dejar también una tarea o una VPN."
+      ],
+      "severity_rationale": "Nivel medio: pasa pocas veces y casi siempre tiene una razón, así que preguntarlo cuesta poco."
+    },
+    "en": {
+      "summary": "Somebody added an account to manage a MikroTik, or a group with permissions. It can be for a colleague, or to come back.",
+      "what_it_detects": "A message of the configuration that begins with user and ends in added, such as user soporte added by ssh:admin@<address>. In Ámbar it is event.action = config_change, with that text in mikrotik.change. The people of the VPN are not here: they are ppp secret, and another rule looks at them.",
+      "why_it_matters": "An account of their own goes on working when the stolen password is changed or the flaw that they came by is corrected. In the attacks of September 2026 it was called ops and had every permission (MITRE ATT&CK T1136.001).",
+      "triage_steps": [
+        "Write down who made it (user.name), from where (source.ip) and when, and ask them. The old versions do not write the address: it is in the last admin_login of that person.",
+        "See on the router what it can do: /user print says its group and from which addresses it can get in.",
+        "Look at how whoever made it got in. If they came from the Internet, or after many failures, treat it as an attack.",
+        "Look for what the new account did since then."
+      ],
+      "false_positives": [
+        "An administrator who gives an account to somebody.",
+        "A program that watches the router or keeps its copies and needs its own."
+      ],
+      "response_steps": [
+        "If nobody recognizes it, disable it before you delete it (/user disable) and keep what /user print detail says of it.",
+        "Change the password of the account that it was made with, and close the administration to the Internet.",
+        "Look over the rest of the configuration: whoever leaves an account often leaves a task or a VPN too."
+      ],
+      "severity_rationale": "Medium level: it happens seldom and there is nearly always a reason, so asking costs little."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "With the way in and the command, as the newer versions say it",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "ssh",
+          "mikrotik.change": "user soporte added",
+          "mikrotik.command": "/user add name=soporte group=full"
+        }
+      },
+      {
+        "description": "As the older ones do",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "user added"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Somebody new in the VPN",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "ppp secret <luis> added"
+        }
+      },
+      {
+        "description": "An account that is taken out",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "user soporte removed"
+        }
+      },
+      {
+        "description": "A rule of the firewall",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "filter rule added"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

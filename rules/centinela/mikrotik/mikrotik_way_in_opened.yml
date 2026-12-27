@@ -1,0 +1,43 @@
+title: Proxy or VPN opened on a MikroTik
+id: 80a3da15-153b-426a-a8a0-967bdde86fdd
+name: centinela-mikrotik-way-in-opened
+status: experimental
+description: Somebody turned on the SOCKS proxy of a MikroTik, one of its VPN servers or a tunnel to somewhere else, or gave a new person a password for the VPN. With the proxy the attacks of others go out with the address of the organization, and with the VPN whoever took the router comes back as one more of the people who work from outside.
+references:
+    - https://attack.mitre.org/techniques/T1090/
+    - https://attack.mitre.org/techniques/T1133/
+    - https://mikrotik.com/supportsec/meris-botnet
+    - https://tvi.al/mikrotrick-routeros-ssh-exploit-caught-live/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.command-and-control
+    - attack.persistence
+    - attack.t1090
+    - attack.t1133
+logsource:
+    product: mikrotik
+detection:
+    selection_action:
+        event.action: config_change
+    selection_proxy:
+        mikrotik.change|startswith: 'socks '
+    selection_server:
+        mikrotik.change|endswith: ' Server settings changed'
+    selection_person:
+        mikrotik.change|startswith: 'ppp secret '
+        mikrotik.change|endswith: ' added'
+    selection_socks:
+        mikrotik.command|contains: '/ip socks set'
+    selection_tunnel:
+        mikrotik.command|contains:
+            - '/interface l2tp-client add'
+            - '/interface pptp-client add'
+            - '/interface sstp-client add'
+            - '/interface ovpn-client add'
+    filter_off:
+        mikrotik.command|contains: 'enabled=no'
+    condition: selection_action and (selection_proxy or selection_server or selection_person or selection_socks or selection_tunnel) and not filter_off
+falsepositives:
+    - An administrator who sets the VPN up, or gives it to somebody who will work from outside
+level: medium

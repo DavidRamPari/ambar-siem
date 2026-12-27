@@ -1,0 +1,24 @@
+title: VPN sign-in failure on a MikroTik
+id: 31b89611-b3a5-4d92-8573-02bbd58a8142
+name: centinela-mikrotik-vpn-login-failure
+status: experimental
+description: Somebody did not get into the VPN of a MikroTik, by L2TP, PPTP, SSTP or OpenVPN. RouterOS writes the name and not the address. The lines of the customers of a provider, by PPPoE, are not here. Building block for the correlations of the VPN; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/log/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: vpn_login
+        event.outcome: failure
+    condition: selection
+falsepositives:
+    - Users mistyping their password
+    - A VPN client that goes on with a password that was changed
+level: low

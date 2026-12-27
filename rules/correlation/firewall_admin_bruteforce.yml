@@ -12,6 +12,7 @@ correlation:
     type: event_count
     rules:
         - centinela-fortigate-admin-login-failure
+        - centinela-mikrotik-admin-login-failure
     group-by:
         - source.ip
         - host.name

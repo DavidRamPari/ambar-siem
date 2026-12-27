@@ -1,0 +1,120 @@
+{
+  "rule": {
+    "id": "559e398c-2726-4202-a1fa-eae5ff6339da",
+    "title": "VPN sign-in on a MikroTik",
+    "level": "informational",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_vpn_login_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1133",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien entró en la VPN de un MikroTik. Es un bloque base para la correlación de la fuerza bruta, y no genera alertas por sí solo.",
+      "what_it_detects": "El mensaje <usuario> logged in, <dirección dentro> from <dirección fuera> con los topics de L2TP, PPTP, SSTP u OpenVPN. En Ámbar es event.action = vpn_tunnel_up con event.category = authentication. Las versiones viejas no escriben la dirección de fuera.",
+      "why_it_matters": "Quien entra en la VPN está en la red como si estuviera en la oficina (MITRE ATT&CK T1133 y T1078).",
+      "triage_steps": [
+        "Anote user.name, source.ip y client.address, que es la dirección que le tocó dentro.",
+        "Compare la source.ip y la hora con las de otras veces.",
+        "Con client.address, busque a qué equipos llegó."
+      ],
+      "false_positives": [
+        "Todos los que trabajan desde fuera, y los routers de otras oficinas: solo alerta con la correlación."
+      ],
+      "response_steps": [
+        "Sin la correlación no hay nada que hacer."
+      ],
+      "severity_rationale": "Nivel informativo: entrar es lo normal."
+    },
+    "en": {
+      "summary": "Somebody got into the VPN of a MikroTik. It is a building block for the correlation of the brute force, and it does not alert on its own.",
+      "what_it_detects": "The message <user> logged in, <address inside> from <address outside> with the topics of L2TP, PPTP, SSTP or OpenVPN. In Ámbar it is event.action = vpn_tunnel_up with event.category = authentication. The old versions do not write the address outside.",
+      "why_it_matters": "Whoever gets into the VPN is in the network as if they were in the office (MITRE ATT&CK T1133 and T1078).",
+      "triage_steps": [
+        "Write down user.name, source.ip and client.address, which is the address that they got inside.",
+        "Compare the source.ip and the time with those of other times.",
+        "With client.address, look for which machines they got to."
+      ],
+      "false_positives": [
+        "Everybody who works from outside, and the routers of other offices: it alerts only through the correlation."
+      ],
+      "response_steps": [
+        "Without the correlation there is nothing to do."
+      ],
+      "severity_rationale": "Informational level: getting in is what is normal."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "By L2TP, from home",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "vpn_tunnel_up",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "l2tp,ppp,info,account",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "mikrotik.tunnel": "l2tp",
+          "source.ip": "203.0.113.40",
+          "client.address": "10.99.0.5"
+        }
+      },
+      {
+        "description": "As the old versions write it",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "vpn_tunnel_up",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "pptp,ppp,info,account",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "mikrotik.tunnel": "pptp",
+          "client.address": "10.99.0.5"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A customer of a provider, by PPPoE",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "ppp_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "pppoe,ppp,info,account",
+          "host.name": "rb-01",
+          "user.name": "casa-14",
+          "mikrotik.tunnel": "pppoe"
+        }
+      },
+      {
+        "description": "Somebody who leaves",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "vpn_tunnel_down",
+          "event.outcome": "success",
+          "event.category": "session",
+          "mikrotik.topics": "l2tp,ppp,info,account",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "mikrotik.tunnel": "l2tp"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

@@ -53,6 +53,22 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   '0ec61b13-b726-41cf-8b6b-32ee90788d8e':
     'Entrada de un administrador en un FortiGate desde Internet',
   'eb6cb574-897a-4f31-a267-a9db932254d3': 'Configuración de un FortiGate descargada',
+  'f1615efd-84a0-45ae-bf06-82677c2a0e8a':
+    'Inicio de sesión fallido de un administrador en un MikroTik',
+  '181f0b2a-8cc7-433c-9c22-70fccb910b08': 'Entrada de un administrador en un MikroTik',
+  '94fb39f0-9b66-4ebd-a3da-e4b8ee2d57b0':
+    'Entrada de un administrador en un MikroTik desde Internet',
+  'd5fb0da1-2ffd-4ee0-be64-314be05e4c9f':
+    'Intento de saltarse el inicio de sesión de un MikroTik por SSH',
+  'cfa918c2-ecd2-4bcd-b0bc-45d23e5d2f41': 'MikroTik tomado sin contraseña',
+  '0c96fd0e-9d49-4dd0-b711-8651845e40ba': 'Un MikroTik encontró en sí mismo señales de un ataque',
+  '749d6a9d-2e43-4d08-b35f-a714ce021f63': 'Cuenta agregada en un MikroTik',
+  '9923575a-d9e3-489e-b99f-cd6c2ba59b3e': 'Tarea programada en un MikroTik',
+  '80a3da15-153b-426a-a8a0-967bdde86fdd': 'Proxy o VPN abiertos en un MikroTik',
+  '4b27d7d9-2f42-4186-bfa5-910952c53e81': 'Servidores DNS de un MikroTik cambiados',
+  '6249d93b-ff4f-4b40-ba98-9998ed4a6ea7': 'Cambio en lo que anota un MikroTik',
+  '31b89611-b3a5-4d92-8573-02bbd58a8142': 'Inicio de sesión fallido en la VPN de un MikroTik',
+  '559e398c-2726-4202-a1fa-eae5ff6339da': 'Entrada en la VPN de un MikroTik',
   // rules/correlation
   'cb90ae8a-dbb1-486d-8bee-b125b86ba27b':
     'Muchos inicios de sesión fallidos en una cuenta de Microsoft 365',
@@ -85,6 +101,10 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
     'Fuerza bruta contra la administración de un firewall desde una dirección',
   '457dc74a-8fdf-4053-9d7a-8f597c0ea86a':
     'Entrada de un administrador en un firewall después de una fuerza bruta',
+  'ea2e66a2-a889-442a-ab2f-90522b93219e':
+    'Entrada de un administrador en un MikroTik después de una fuerza bruta',
+  'c68cf4af-41dc-4362-a132-e5c2a88406f6':
+    'Entrada en la VPN de un MikroTik después de una fuerza bruta contra la cuenta',
   // The monitors (ARCHITECTURE §7.1)
   'centinela-archive-stuck': 'El archivo de eventos no funciona',
   'centinela-host-silent': 'Un host dejó de enviar eventos',

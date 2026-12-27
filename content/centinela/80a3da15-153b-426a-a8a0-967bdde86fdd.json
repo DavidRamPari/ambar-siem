@@ -1,0 +1,171 @@
+{
+  "rule": {
+    "id": "80a3da15-153b-426a-a8a0-967bdde86fdd",
+    "title": "Proxy or VPN opened on a MikroTik",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_way_in_opened.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1090",
+      "T1133"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien abrió en un MikroTik un proxy, una VPN o un túnel, o le dio la VPN a una persona nueva.",
+      "what_it_detects": "Cambios de la configuración (config_change) de estas clases: SOCKS, un servidor de PPTP, L2TP, SSTP u OpenVPN (… Server settings changed), un ppp secret nuevo o un cliente de VPN nuevo. Los que dicen enabled=no no cuentan, porque apagarlo es lo contrario.",
+      "why_it_matters": "Con el proxy SOCKS encendido, los ataques de otros salen con la dirección de la organización. Con una VPN, quien tomó el router vuelve como una persona más de las que trabajan desde fuera. MikroTik nombra el proxy y los túneles que nadie reconoce entre lo que hay que buscar (MITRE ATT&CK T1090 y T1133).",
+      "triage_steps": [
+        "Lea mikrotik.change y mikrotik.command para saber qué se abrió, y user.name y source.ip para saber quién fue.",
+        "Pregunte a esa persona. Darle la VPN a alguien se recuerda.",
+        "En el router: /ip socks print, /ppp secret print, y /interface print para los servidores y los túneles que salen.",
+        "Busque a la persona nueva en los vpn_tunnel_up, y desde qué dirección entra."
+      ],
+      "false_positives": [
+        "Un administrador que prepara la VPN, o se la da a alguien que va a trabajar desde fuera."
+      ],
+      "response_steps": [
+        "Si nadie lo reconoce, apáguelo: enabled=no en el servidor o en el SOCKS, y disable en el secret o en el túnel. Anote antes lo que tiene.",
+        "Mire quién está conectado (/ppp active print) y quite las sesiones que no son de nadie.",
+        "Revise el resto de la configuración: en los ataques conocidos nunca es un cambio solo."
+      ],
+      "severity_rationale": "Nivel medio: es parte del trabajo de quien administra, y pasa pocas veces."
+    },
+    "en": {
+      "summary": "Somebody opened a proxy, a VPN or a tunnel on a MikroTik, or gave the VPN to a new person.",
+      "what_it_detects": "Changes of the configuration (config_change) of these kinds: SOCKS, a server of PPTP, L2TP, SSTP or OpenVPN (… Server settings changed), a new ppp secret or a new client of VPN. The ones that say enabled=no do not count, because turning it off is the opposite.",
+      "why_it_matters": "With the SOCKS proxy on, the attacks of others go out with the address of the organization. With a VPN, whoever took the router comes back as one more of the people who work from outside. MikroTik names the proxy and the tunnels that nobody recognizes among what to look for (MITRE ATT&CK T1090 and T1133).",
+      "triage_steps": [
+        "Read mikrotik.change and mikrotik.command to know what was opened, and user.name and source.ip to know who it was.",
+        "Ask that person. Giving the VPN to somebody is remembered.",
+        "On the router: /ip socks print, /ppp secret print, and /interface print for the servers and the tunnels that go out.",
+        "Look for the new person in the vpn_tunnel_up events, and from which address they get in."
+      ],
+      "false_positives": [
+        "An administrator who sets the VPN up, or gives it to somebody who will work from outside."
+      ],
+      "response_steps": [
+        "If nobody recognizes it, turn it off: enabled=no in the server or in the SOCKS, and disable in the secret or in the tunnel. Write down what it has before.",
+        "See who is connected (/ppp active print) and take away the sessions that are of nobody.",
+        "Look over the rest of the configuration: in the known attacks it is never one change alone."
+      ],
+      "severity_rationale": "Medium level: it is part of the work of whoever manages it, and it happens seldom."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "The proxy, as in the attacks of 2018",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "socks config changed"
+        }
+      },
+      {
+        "description": "The server of a VPN",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox",
+          "mikrotik.change": "PPTP Server settings changed",
+          "mikrotik.command": "/interface pptp-server server set enabled=yes"
+        }
+      },
+      {
+        "description": "Somebody new in the VPN",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "ppp secret <luis> added"
+        }
+      },
+      {
+        "description": "A tunnel that goes out",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "ssh",
+          "mikrotik.change": "l2tp-client added",
+          "mikrotik.command": "/interface l2tp-client add connect-to=203.0.113.9 name=lvpn"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Somebody turns the proxy off",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox",
+          "mikrotik.change": "socks config changed",
+          "mikrotik.command": "/ip socks set enabled=no"
+        }
+      },
+      {
+        "description": "Somebody leaves the VPN",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "ppp secret <luis> removed"
+        }
+      },
+      {
+        "description": "A rule of NAT",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "config_change",
+          "event.outcome": "success",
+          "event.category": "configuration",
+          "mikrotik.topics": "system,info",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.change": "nat rule added"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

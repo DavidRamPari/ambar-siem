@@ -1,0 +1,25 @@
+title: Task scheduled on a MikroTik
+id: 9923575a-d9e3-489e-b99f-cd6c2ba59b3e
+name: centinela-mikrotik-script-scheduled
+status: experimental
+description: Somebody told a MikroTik to run something by itself, at an hour or each time that it starts, or changed what one of its tasks does. It is where the botnets of MikroTik live. Mēris had a task that downloaded its orders, and it is the first thing in the list that MikroTik gave to look for it.
+references:
+    - https://attack.mitre.org/techniques/T1053/
+    - https://manual.mikrotik.com/docs/system-information-and-utilities/scheduler/
+    - https://mikrotik.com/supportsec/meris-botnet
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1053
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: config_change
+        mikrotik.change|contains: 'scheduled'
+    condition: selection
+falsepositives:
+    - An administrator who schedules a copy of the configuration, a restart or an update
+level: medium

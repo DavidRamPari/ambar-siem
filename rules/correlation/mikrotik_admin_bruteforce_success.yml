@@ -1,0 +1,27 @@
+title: MikroTik administrator sign-in after a brute force
+id: ea2e66a2-a889-442a-ab2f-90522b93219e
+name: centinela-mikrotik-admin-bruteforce-success
+status: experimental
+description: A source IP that was trying passwords in the administration of a MikroTik gets in within thirty minutes. Whoever has a router can listen to what goes through it, open the network and use its address to attack others.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+    - https://attack.mitre.org/techniques/T1078/
+author: DavidRamPari
+date: 2026-12-27
+correlation:
+    type: temporal_ordered
+    rules:
+        - centinela-firewall-admin-bruteforce
+        - centinela-mikrotik-admin-login-success
+    group-by:
+        - source.ip
+    timespan: 30m
+    generate: false
+level: critical
+tags:
+    - attack.credential-access
+    - attack.initial-access
+    - attack.t1110.001
+    - attack.t1078
+falsepositives:
+    - An administrator who mistyped many times and got in at last

@@ -1,0 +1,119 @@
+{
+  "rule": {
+    "id": "181f0b2a-8cc7-433c-9c22-70fccb910b08",
+    "title": "Administrator sign-in on a MikroTik",
+    "level": "informational",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_admin_login_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien entró en la administración de un MikroTik. Es un bloque base para la correlación de la fuerza bruta, y no genera alertas por sí solo.",
+      "what_it_detects": "El mensaje user <usuario> logged in from <dirección> via <por dónde>, con los topics system,info,account. En Ámbar es event.action = admin_login con event.outcome = success.",
+      "why_it_matters": "Por sí sola es el trabajo de cada día. Después de muchos fallos desde la misma dirección, es alguien que adivinó la contraseña (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "Anote user.name, source.ip y mikrotik.service.",
+        "Compare con cómo entra esa persona otras veces: la dirección, la hora y el programa.",
+        "Vea qué cambió después: los config_change del mismo user.name."
+      ],
+      "false_positives": [
+        "Cada entrada legítima: solo alerta con la correlación."
+      ],
+      "response_steps": [
+        "Sin la correlación no hay nada que hacer."
+      ],
+      "severity_rationale": "Nivel informativo: entrar es lo normal."
+    },
+    "en": {
+      "summary": "Somebody got into the administration of a MikroTik. It is a building block for the correlation of the brute force, and it does not alert on its own.",
+      "what_it_detects": "The message user <user> logged in from <address> via <way in>, with the topics system,info,account. In Ámbar it is event.action = admin_login with event.outcome = success.",
+      "why_it_matters": "On its own it is the work of each day. After many failures from the same address, it is somebody who guessed the password (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "Write down user.name, source.ip and mikrotik.service.",
+        "Compare it with how that person gets in other times: the address, the hour and the program.",
+        "See what they changed afterwards: the config_change events of the same user.name."
+      ],
+      "false_positives": [
+        "Every legitimate sign-in: it alerts only through the correlation."
+      ],
+      "response_steps": [
+        "Without the correlation there is nothing to do."
+      ],
+      "severity_rationale": "Informational level: getting in is what is normal."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "By WinBox, from the office",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox"
+        }
+      },
+      {
+        "description": "At the screen of the router, which has no address",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.service": "local"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Somebody who does not get in",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "winbox"
+        }
+      },
+      {
+        "description": "Somebody who leaves",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_logout",
+          "event.outcome": "success",
+          "event.category": "session",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "ana.torres",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

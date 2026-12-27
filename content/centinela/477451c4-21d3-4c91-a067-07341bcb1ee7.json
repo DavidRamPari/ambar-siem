@@ -15,12 +15,12 @@
   "playbook": {
     "es": {
       "summary": "Una dirección falló al entrar en la administración de un firewall al menos diez veces en diez minutos. Suele ser un programa que prueba contraseñas.",
-      "what_it_detects": "Correlación event_count sobre centinela-fortigate-admin-login-failure, agrupada por source.ip y host.name (el firewall): 10 o más en 10 minutos. Cuentan los fallos (logid 0100032002) y las veces que el FortiGate deja de aceptar intentos de la dirección (0100032021), porque por SSH eso puede ser todo lo que escribe de varias contraseñas.",
+      "what_it_detects": "Correlación event_count sobre centinela-fortigate-admin-login-failure y centinela-mikrotik-admin-login-failure, agrupada por source.ip y host.name (el firewall): 10 o más en 10 minutos. En un FortiGate cuentan los fallos (logid 0100032002) y las veces que deja de aceptar intentos de la dirección (0100032021), porque por SSH eso puede ser todo lo que escribe de varias contraseñas.",
       "why_it_matters": "Quien administra el firewall puede abrir la red, ver lo que pasa por ella y crear cuentas de VPN (MITRE ATT&CK T1110.001). De fábrica, un FortiGate le deja a cada dirección tres intentos por minuto, y con eso caben más de cuatro mil al día.",
       "triage_steps": [
         "Vea si la source.ip es de la organización, de quien le da soporte o de Internet.",
         "Lea los user.name: admin y root son de un diccionario, y el nombre de un administrador de verdad es de alguien que lo conoce.",
-        "Lea reason: con name_invalid el administrador no existe, y con passwd_invalid sí.",
+        "En un FortiGate lea reason: con name_invalid el administrador no existe, y con passwd_invalid sí.",
         "Busque un admin_login correcto desde esa dirección, y de esos administradores desde cualquier otra.",
         "Si es un equipo de dentro, busque en él un programa que vigile el firewall o guarde sus copias. Si no lo tiene, mírelo como un equipo comprometido."
       ],
@@ -29,21 +29,21 @@
         "Una prueba de intrusión autorizada."
       ],
       "response_steps": [
-        "Quite de Internet la administración (HTTPS y SSH en la interfaz de fuera). Si hace falta desde fuera, que sea por la VPN, o con trusted hosts en todos los administradores.",
-        "Bloquee la dirección en una regla local-in si nadie la reconoce.",
-        "Suba admin-lockout-duration, el tiempo que el FortiGate deja sin intentos a una dirección.",
-        "Ponga segundo factor a los administradores, y cambie el nombre del que se llama admin."
+        "Quite de Internet la administración (HTTPS y SSH en la interfaz de fuera). Si hace falta desde fuera, que sea por la VPN, o solo para las direcciones que la usan: trusted hosts en todos los administradores de un FortiGate, y Available From en IP > Services de un MikroTik.",
+        "Si nadie la reconoce, bloquee la dirección: en una regla local-in de un FortiGate, o en la cadena input de un MikroTik.",
+        "En un FortiGate, suba admin-lockout-duration, el tiempo que deja sin intentos a una dirección.",
+        "Ponga segundo factor a los administradores donde lo haya, y cambie el nombre del que se llama admin."
       ],
       "severity_rationale": "Nivel alto: es lo más valioso de la red y alguien insiste. No es crítico porque todavía nadie entró."
     },
     "en": {
       "summary": "One address failed to get into the administration of a firewall at least ten times within ten minutes. It is usually a program that tries passwords.",
-      "what_it_detects": "An event_count correlation over centinela-fortigate-admin-login-failure, grouped by source.ip and host.name (the firewall): 10 or more within 10 minutes. The failures count (logid 0100032002) and so do the times that the FortiGate stops taking tries from the address (0100032021), because over SSH that can be all that it writes of several passwords.",
+      "what_it_detects": "An event_count correlation over centinela-fortigate-admin-login-failure and centinela-mikrotik-admin-login-failure, grouped by source.ip and host.name (the firewall): 10 or more within 10 minutes. In a FortiGate the failures count (logid 0100032002) and so do the times that it stops taking tries from the address (0100032021), because over SSH that can be all that it writes of several passwords.",
       "why_it_matters": "Whoever manages the firewall can open the network, see what goes through it and make accounts of the VPN (MITRE ATT&CK T1110.001). As it comes, a FortiGate lets each address try three times a minute, and that is room for more than four thousand a day.",
       "triage_steps": [
         "See whether the source.ip is of the organization, of whoever gives it support or of the Internet.",
         "Read the user.name values: admin and root are from a dictionary, and the name of a real administrator is from somebody who knows them.",
-        "Read reason: with name_invalid the administrator does not exist, and with passwd_invalid it does.",
+        "In a FortiGate read reason: with name_invalid the administrator does not exist, and with passwd_invalid it does.",
         "Look for an admin_login that worked from that address, and of those administrators from any other.",
         "If it is a machine inside, look on it for a program that watches the firewall or keeps its copies. If it has none, look at it as a compromised machine."
       ],
@@ -52,10 +52,10 @@
         "An authorized penetration test."
       ],
       "response_steps": [
-        "Take the administration off the Internet (HTTPS and SSH on the outside interface). If it is needed from outside, have it by the VPN, or with trusted hosts in every administrator.",
-        "Block the address in a local-in policy if nobody recognizes it.",
-        "Raise admin-lockout-duration, the time that the FortiGate leaves an address without tries.",
-        "Put a second factor on the administrators, and change the name of the one called admin."
+        "Take the administration off the Internet (HTTPS and SSH on the outside interface). If it is needed from outside, have it by the VPN, or only for the addresses that use it: trusted hosts in every administrator of a FortiGate, and Available From in IP > Services of a MikroTik.",
+        "If nobody recognizes it, block the address: in a local-in policy of a FortiGate, or in the input chain of a MikroTik.",
+        "In a FortiGate, raise admin-lockout-duration, the time that it leaves an address without tries.",
+        "Put a second factor on the administrators where there is one, and change the name of the one called admin."
       ],
       "severity_rationale": "High level: it is the most valuable thing of the network and somebody insists. It is not critical because nobody got in yet."
     }

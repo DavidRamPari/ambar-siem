@@ -288,7 +288,8 @@ describe('engine snapshot', () => {
 });
 
 describe('correlation fingerprint', () => {
-  const [bruteforce, other] = ruleSet.correlations;
+  // Of those that count one rule, which can take one more.
+  const [bruteforce, other] = ruleSet.correlations.filter(({ refs }) => refs.length === 1);
   if (bruteforce === undefined || other === undefined) throw new Error('rules not loaded');
 
   it('is stable for a rule and different between rules', () => {

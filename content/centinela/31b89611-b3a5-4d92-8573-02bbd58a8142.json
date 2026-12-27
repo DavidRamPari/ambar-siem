@@ -1,0 +1,121 @@
+{
+  "rule": {
+    "id": "31b89611-b3a5-4d92-8573-02bbd58a8142",
+    "title": "VPN sign-in failure on a MikroTik",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_vpn_login_failure.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien no pudo entrar en la VPN de un MikroTik. Es un bloque base para contar intentos, y no genera alertas por sí solo.",
+      "what_it_detects": "El mensaje user <usuario> authentication failed con los topics de L2TP, PPTP, SSTP u OpenVPN. En Ámbar es event.action = vpn_login con event.outcome = failure, y mikrotik.tunnel dice cuál de ellos es. RouterOS no escribe la dirección, así que no hay source.ip.",
+      "why_it_matters": "Una VPN con usuario y contraseña que se ve desde Internet recibe intentos todos los días, y con una cuenta que funcione se está dentro de la red (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Anote user.name y mikrotik.tunnel, y vea si esa cuenta existe (/ppp secret print).",
+        "Para saber desde dónde, busque un vpn_connection del mismo router unos segundos antes: es la línea que escribe cuando alguien llega, antes de saber quién es.",
+        "Busque un vpn_tunnel_up de la misma cuenta después."
+      ],
+      "false_positives": [
+        "Alguien que escribe mal su contraseña.",
+        "Un cliente de VPN que sigue con una contraseña que ya cambió."
+      ],
+      "response_steps": [
+        "Con un fallo suelto no hay nada que hacer.",
+        "Si los nombres no son de nadie de la organización, hay quien prueba. Si el PPTP está encendido, apáguelo: su cifrado está roto desde hace años."
+      ],
+      "severity_rationale": "Nivel bajo: un fallo suelto es un error al escribir. Lo que importa es cuántos son, y eso lo miran las correlaciones."
+    },
+    "en": {
+      "summary": "Somebody did not get into the VPN of a MikroTik. It is a building block to count tries, and it does not alert on its own.",
+      "what_it_detects": "The message user <user> authentication failed with the topics of L2TP, PPTP, SSTP or OpenVPN. In Ámbar it is event.action = vpn_login with event.outcome = failure, and mikrotik.tunnel says which of them it is. RouterOS does not write the address, so there is no source.ip.",
+      "why_it_matters": "A VPN with a user and a password that can be seen from the Internet is tried every day, and with an account that works somebody is inside of the network (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Write down user.name and mikrotik.tunnel, and see whether that account exists (/ppp secret print).",
+        "To know from where, look for a vpn_connection of the same router some seconds before: it is the line that it writes when somebody arrives, before it knows who they are.",
+        "Look for a vpn_tunnel_up of the same account afterwards."
+      ],
+      "false_positives": [
+        "Somebody who mistypes their password.",
+        "A VPN client that goes on with a password that was changed."
+      ],
+      "response_steps": [
+        "With a single failure there is nothing to do.",
+        "If the names are of nobody in the organization, somebody is trying. If PPTP is on, turn it off: its encryption has been broken for years."
+      ],
+      "severity_rationale": "Low level: a single failure is a typo. What matters is how many there are, and the correlations look at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "By L2TP",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "vpn_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "l2tp,ppp,error",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "mikrotik.tunnel": "l2tp"
+        }
+      },
+      {
+        "description": "By PPTP, with a name from a dictionary",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "vpn_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "pptp,ppp,error",
+          "host.name": "rb-01",
+          "user.name": "test",
+          "mikrotik.tunnel": "pptp"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A customer of a provider, by PPPoE",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "ppp_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "pppoe,ppp,error",
+          "host.name": "rb-01",
+          "user.name": "casa-14",
+          "mikrotik.tunnel": "pppoe"
+        }
+      },
+      {
+        "description": "Somebody who gets in",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "vpn_tunnel_up",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "l2tp,ppp,info,account",
+          "host.name": "rb-01",
+          "user.name": "ana",
+          "mikrotik.tunnel": "l2tp",
+          "source.ip": "203.0.113.40"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

@@ -3,6 +3,7 @@
  * the golden test over SigmaHQ's regression samples, Centinela's own rules exactly as
  * ARCHITECTURE §6.1 specifies, and the prefilter against exhaustive evaluation.
  */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ruleMetaSchema } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
@@ -199,6 +200,20 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
       'medium',
       false,
     ],
+    // S66: whoever takes a MikroTik.
+    ['centinela-mikrotik-admin-login-failure', { product: 'mikrotik' }, 'low', true],
+    ['centinela-mikrotik-admin-login-success', { product: 'mikrotik' }, 'informational', true],
+    ['centinela-mikrotik-admin-login-from-internet', { product: 'mikrotik' }, 'high', false],
+    ['centinela-mikrotik-ssh-bypass-attempt', { product: 'mikrotik' }, 'medium', false],
+    ['centinela-mikrotik-ssh-bypass', { product: 'mikrotik' }, 'critical', false],
+    ['centinela-mikrotik-flagged', { product: 'mikrotik' }, 'high', false],
+    ['centinela-mikrotik-user-added', { product: 'mikrotik' }, 'medium', false],
+    ['centinela-mikrotik-script-scheduled', { product: 'mikrotik' }, 'medium', false],
+    ['centinela-mikrotik-way-in-opened', { product: 'mikrotik' }, 'medium', false],
+    ['centinela-mikrotik-dns-changed', { product: 'mikrotik' }, 'medium', false],
+    ['centinela-mikrotik-log-changed', { product: 'mikrotik' }, 'medium', false],
+    ['centinela-mikrotik-vpn-login-failure', { product: 'mikrotik' }, 'low', true],
+    ['centinela-mikrotik-vpn-login-success', { product: 'mikrotik' }, 'informational', true],
   ];
 
   it.each(base)(
@@ -382,7 +397,7 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
     [
       'centinela-vpn-password-spraying-distributed',
       'value_count',
-      ['centinela-fortigate-vpn-login-failure'],
+      ['centinela-fortigate-vpn-login-failure', 'centinela-mikrotik-vpn-login-failure'],
       ['host.name'],
       60,
       20,
@@ -394,7 +409,7 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
     [
       'centinela-vpn-bruteforce',
       'event_count',
-      ['centinela-fortigate-vpn-login-failure'],
+      ['centinela-fortigate-vpn-login-failure', 'centinela-mikrotik-vpn-login-failure'],
       ['user.name', 'host.name'],
       30,
       10,
@@ -418,7 +433,7 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
     [
       'centinela-firewall-admin-bruteforce',
       'event_count',
-      ['centinela-fortigate-admin-login-failure'],
+      ['centinela-fortigate-admin-login-failure', 'centinela-mikrotik-admin-login-failure'],
       ['source.ip', 'host.name'],
       10,
       10,
@@ -438,6 +453,30 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
       false,
       'critical',
       ['T1110.001', 'T1078'],
+    ],
+    [
+      'centinela-mikrotik-admin-bruteforce-success',
+      'temporal_ordered',
+      ['centinela-firewall-admin-bruteforce', 'centinela-mikrotik-admin-login-success'],
+      ['source.ip'],
+      30,
+      null,
+      null,
+      false,
+      'critical',
+      ['T1110.001', 'T1078'],
+    ],
+    [
+      'centinela-mikrotik-vpn-bruteforce-success',
+      'temporal_ordered',
+      ['centinela-vpn-bruteforce', 'centinela-mikrotik-vpn-login-success'],
+      ['user.name', 'host.name'],
+      60,
+      null,
+      null,
+      false,
+      'high',
+      ['T1110.001', 'T1133', 'T1078'],
     ],
     [
       'centinela-win-kerberos-bruteforce-success',
@@ -491,6 +530,30 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
 
   it('the brute-force correlation keeps the id given in ARCHITECTURE §6', () => {
     expect(byName('centinela-ssh-bruteforce')?.id).toBe('6c1f0b6e-5f5a-4e61-9a0e-1f2b3c4d5e6f');
+  });
+});
+
+describe('what the documents say of them', () => {
+  const read = (path: string) => readFileSync(join(repoRoot, path), 'utf8');
+  const number = (value: number) => value.toLocaleString('en-US');
+  const own = ruleSet.rules.filter(({ meta }) => meta.origin === 'centinela').length;
+
+  it.each(['README.md', 'README.es.md'])('%s has how many there are', (path) => {
+    const text = read(path);
+    const total = number(ruleSet.rules.length);
+    expect(text).toMatch(new RegExp(`(with|con) ${total} (Sigma rules|reglas Sigma)`));
+    expect(text).toMatch(new RegExp(`(Ámbar's ${own} own rules|${own} reglas propias)`));
+  });
+
+  it('and so has DETECTION.md, by folder', () => {
+    const text = read('docs/DETECTION.md');
+    const inFolder = (folder: string) =>
+      ruleSet.rules.filter(({ meta }) => meta.path.startsWith(`rules/${folder}/`)).length;
+    expect(text).toContain(`Every one of the ${number(ruleSet.rules.length)} rules loads`);
+    for (const folder of ['sigma', 'centinela', 'correlation']) {
+      const row = text.split('\n').find((line) => line.startsWith(`| \`rules/${folder}/\` |`));
+      expect(row?.endsWith(`| ${number(inFolder(folder))} |`), folder).toBe(true);
+    }
   });
 });
 

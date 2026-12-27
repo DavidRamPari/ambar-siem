@@ -1,0 +1,24 @@
+title: DNS servers of a MikroTik changed
+id: 4b27d7d9-2f42-4186-bfa5-910952c53e81
+name: centinela-mikrotik-dns-changed
+status: experimental
+description: Somebody changed the DNS settings of a MikroTik. The machines of the network ask the router for each name, so whoever chooses the servers that it asks chooses where they end up. GhostDNS did it in 2018 to more than a hundred thousand routers of some seventy kinds, almost nine in ten of them in Brazil, to take the passwords of its banks. A name that is added by hand (static dns entry) is another message and is not here.
+references:
+    - https://attack.mitre.org/techniques/T1557/
+    - https://blog.netlab.360.com/70-different-types-of-home-routers-all-together-100000-are-being-hijacked-by-ghostdns-en/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.credential-access
+    - attack.collection
+    - attack.t1557
+logsource:
+    product: mikrotik
+detection:
+    selection:
+        event.action: config_change
+        mikrotik.change: 'dns changed'
+    condition: selection
+falsepositives:
+    - An administrator who changes the provider, or puts a filter of names
+level: medium

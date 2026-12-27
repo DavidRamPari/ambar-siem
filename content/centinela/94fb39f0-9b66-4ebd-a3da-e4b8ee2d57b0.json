@@ -1,0 +1,148 @@
+{
+  "rule": {
+    "id": "94fb39f0-9b66-4ebd-a3da-e4b8ee2d57b0",
+    "title": "Administrator sign-in on a MikroTik from the Internet",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/mikrotik/mikrotik_admin_login_from_internet.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1133",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien entró en la administración de un MikroTik desde una dirección de Internet. Puede ser quien lo administra desde fuera, o alguien que lo tomó.",
+      "what_it_detects": "El mensaje user <usuario> logged in from <dirección> via <por dónde> con una source.ip que no es de una red privada, ni la del propio equipo, ni de las que usan las VPN y algunos proveedores (100.64.0.0/10). En Ámbar: event.action = admin_login y event.outcome = success.",
+      "why_it_matters": "Un MikroTik que se administra desde Internet se toma con la contraseña, o con una falla que la lee o se la salta. En 2018, CVE-2018-14847 dejaba leer por WinBox los archivos del router, y entre ellos el de las contraseñas. En el registro quedaban un solo fallo y la entrada (MITRE ATT&CK T1133 y T1078).",
+      "triage_steps": [
+        "Pregunte a quien administra el router si fue él, y desde dónde. Hágalo por teléfono o en persona, no por un correo que otro pueda leer.",
+        "Anote source.ip, user.name y mikrotik.service. Que no haya fallos antes no tranquiliza: quien ya tiene la contraseña no falla.",
+        "Busque lo que hizo después el mismo user.name: los config_change, con lo que tocó en mikrotik.change y, en las versiones nuevas, la orden entera en mikrotik.command.",
+        "Fíjese sobre todo en usuarios, tareas, SOCKS, la VPN, reglas de NAT y el registro.",
+        "Compare la versión de RouterOS con las de los avisos de seguridad de MikroTik."
+      ],
+      "false_positives": [
+        "Un proveedor que administra el router desde su oficina. Haga una excepción con su dirección, y no con toda la regla.",
+        "Un administrador que entró desde su casa o desde el teléfono."
+      ],
+      "response_steps": [
+        "Si nadie lo reconoce, guarde primero lo que hace falta para saber qué pasó: la configuración (/export) y el registro (/log print), que vive en la memoria y se pierde al reiniciar.",
+        "Cierre la administración a Internet: en IP > Services apague lo que no use y limite lo demás a las direcciones que lo usan.",
+        "Si hay cambios que nadie hizo, no los borre uno por uno. Reinstale el router con Netinstall y vuelva a poner una configuración anterior a la entrada, leída línea por línea.",
+        "Cambie las contraseñas que estaban en él: las de sus administradores, las de la VPN (ppp secret), la del Wi-Fi y las claves de los túneles.",
+        "Actualice RouterOS."
+      ],
+      "severity_rationale": "Nivel alto: un router que se administra desde dentro no escribe este mensaje nunca, y quien lo toma con una contraseña lo deja antes que ningún cambio. No es crítico porque hay quien lo administra desde fuera."
+    },
+    "en": {
+      "summary": "Somebody got into the administration of a MikroTik from an address of the Internet. It can be whoever manages it from outside, or somebody who took it over.",
+      "what_it_detects": "The message user <user> logged in from <address> via <way in> with a source.ip that is not of a private network, nor the one of the machine itself, nor of the ones that VPNs and some providers use (100.64.0.0/10). In Ámbar: event.action = admin_login and event.outcome = success.",
+      "why_it_matters": "A MikroTik that is managed from the Internet is taken with the password, or with a flaw that reads it or skips it. In 2018, CVE-2018-14847 let anybody read the files of the router by WinBox, and the one of the passwords among them. The log had a single failure and the sign-in (MITRE ATT&CK T1133 and T1078).",
+      "triage_steps": [
+        "Ask whoever manages the router whether it was them, and from where. Do it by telephone or in person, and not by a mail that somebody else can read.",
+        "Write down source.ip, user.name and mikrotik.service. That there are no failures before it is no comfort: whoever has the password does not fail.",
+        "Look for what the same user.name did afterwards: the config_change events, with what they touched in mikrotik.change and, in the newer versions, the whole command in mikrotik.command.",
+        "Look above all at users, tasks, SOCKS, the VPN, rules of NAT and the logging.",
+        "Compare the version of RouterOS with the ones in the security notices of MikroTik."
+      ],
+      "false_positives": [
+        "A provider that manages the router from its own office. Make an exception with its address, and not with the whole rule.",
+        "An administrator who got in from home or from the telephone."
+      ],
+      "response_steps": [
+        "If nobody recognizes it, save first what is needed to know what happened: the configuration (/export) and the log (/log print), which lives in the memory and is lost when it restarts.",
+        "Close the administration to the Internet: in IP > Services turn off what is not used and limit the rest to the addresses that use it.",
+        "If there are changes that nobody made, do not delete them one by one. Install the router again with Netinstall and put back a configuration from before the sign-in, read line by line.",
+        "Change the passwords that were in it: those of its administrators, those of the VPN (ppp secret), the one of the Wi-Fi and the keys of the tunnels.",
+        "Update RouterOS."
+      ],
+      "severity_rationale": "High level: a router that is managed from inside never writes this message, and whoever takes it over with a password leaves it before any change. It is not critical because some people do manage it from outside."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "By WinBox, as in the attacks of 2018",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "winbox"
+        }
+      },
+      {
+        "description": "By SSH",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "soporte",
+          "source.ip": "203.0.113.40",
+          "mikrotik.service": "ssh"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "From the network of the office",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.15",
+          "mikrotik.service": "winbox"
+        }
+      },
+      {
+        "description": "At its screen, which has no address",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,info,account",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "mikrotik.service": "local"
+        }
+      },
+      {
+        "description": "Somebody from the Internet who does not get in",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "mikrotik.topics": "system,error,critical",
+          "host.name": "rb-01",
+          "user.name": "admin",
+          "source.ip": "198.51.100.7",
+          "mikrotik.service": "winbox"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S66",
+    "model": "AI assistant",
+    "at": "2026-12-27T07:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}
