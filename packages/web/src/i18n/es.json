@@ -3072,7 +3072,13 @@
       "authorityText": "Lo firmó esta instalación y no una autoridad que las máquinas conozcan. Sin él, Fluent Bit no confía en el servidor y no envía nada.",
       "downloadAuthority": "Descargar {{file}}",
       "place": "Déjalo donde solo los administradores puedan leerlo:",
+      "asAdministrator": "Estos comandos y los que siguen van en PowerShell, abierto como administrador.",
       "service": "Déjalo encendido, también cuando la máquina se reinicie:",
+      "auditTitle": "Dile a Windows qué anotar",
+      "auditText": "De fábrica no anota todo lo que miran las reglas. Esto le pide los inicios de sesión que fallan, los cambios en cuentas y grupos, y los servicios y las tareas nuevas. En un controlador de dominio, también los inicios de sesión de todo el dominio.",
+      "auditPrograms": "Como no elegiste Sysmon, también qué programas se abren y con qué órdenes.",
+      "auditScripts": "De PowerShell pide los scripts enteros, y no solo los que le parecen sospechosos.",
+      "auditDomain": "Si el equipo es de un dominio, pídelo en una directiva de grupo: las del dominio borran lo que se pide aquí.",
       "copyCommands": "Copiar los comandos",
       "arrived": "Ya llegan los eventos de {{host}}."
     },

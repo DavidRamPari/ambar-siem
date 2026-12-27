@@ -417,6 +417,38 @@ describe('hosts page', () => {
       channels: ['security', 'system', 'powershell', 'sysmon'],
     });
     expect(screen.getByText(/compare what Get-FileHash prints/)).toBeInTheDocument();
+    // What to ask Windows for goes by the logs that were chosen (S63).
+    expect(screen.getByText(/go in PowerShell, opened as an administrator/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Tell Windows what to write down' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/on a domain controller.*Of PowerShell it asks/i)).toBeInTheDocument();
+    expect(screen.queryByText(/You did not choose Sysmon/)).not.toBeInTheDocument();
+    const commands = screen.getByText(/auditpol/);
+    expect(commands).toHaveTextContent('Kerberos Authentication Service');
+    expect(commands).not.toHaveTextContent('Process Creation');
+  });
+
+  it('asks a Windows without Sysmon for its programs, and a Linux for nothing (S63)', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/hosts', language: 'es' });
+    await openAddHost(user, 'Agregar un host');
+    await user.click(screen.getByRole('button', { name: 'Windows' }));
+    await user.type(screen.getByLabelText('Nombre del host'), 'dc-01.corp.example');
+    const create = () =>
+      user.click(screen.getByRole('button', { name: 'Crear el token y la configuración' }));
+    await create();
+    expect(await screen.findByText('Falta instalarlo en dc-01.corp.example')).toBeInTheDocument();
+    expect(screen.getByText(/Como no elegiste Sysmon/)).toBeInTheDocument();
+    expect(screen.getByText(/auditpol/)).toHaveTextContent('Process Creation');
+    await user.click(screen.getByRole('button', { name: 'Listo' }));
+
+    await openAddHost(user, 'Agregar un host');
+    await user.type(await screen.findByLabelText('Nombre del host'), 'web-04');
+    await create();
+    expect(await screen.findByText('Falta instalarlo en web-04')).toBeInTheDocument();
+    expect(screen.queryByText('Dile a Windows qué anotar')).not.toBeInTheDocument();
+    expect(screen.queryByText(/abierto como administrador/)).not.toBeInTheDocument();
   });
 
   it('says that the address of this machine is of no use to another one (S54)', async () => {
